@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/usr/local/bin/docker exec *)",
+      "Bash(/usr/local/bin/docker compose *)",
+      "Bash(curl -s -c /tmp/odoo_fresh.txt -b /tmp/odoo_fresh.txt \"http://localhost:8069/web\")",
+      "Read(//tmp/**)",
+      "Bash(python3 -c ' *)",
+      "Bash(grep \"\\\\.js$\")"
+    ]
+  }
+}
