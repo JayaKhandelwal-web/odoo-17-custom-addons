@@ -81,11 +81,39 @@
         </record>
         
         <!-- Fuel Log Rules -->
-        <record id="simply_fleet_fuel_log_rule_user" model="ir.rule">
-            <field name="name">User can see all fuel logs</field>
+        <!-- Users can read all fuel logs but can only edit their own -->
+        <record id="simply_fleet_fuel_log_rule_user_read" model="ir.rule">
+            <field name="name">User can read all fuel logs</field>
             <field name="model_id" ref="model_simply_fleet_fuel_log"/>
             <field name="domain_force">[(1, '=', 1)]</field>
             <field name="groups" eval="[(4, ref('group_simply_fleet_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="simply_fleet_fuel_log_rule_user_write" model="ir.rule">
+            <field name="name">User can only create/edit their own fuel logs</field>
+            <field name="model_id" ref="model_simply_fleet_fuel_log"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_simply_fleet_user'))]"/>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Managers can read and edit all fuel logs -->
+        <record id="simply_fleet_fuel_log_rule_manager" model="ir.rule">
+            <field name="name">Manager has full access to fuel logs</field>
+            <field name="model_id" ref="model_simply_fleet_fuel_log"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_simply_fleet_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
         </record>
 
         <!-- Battery Rules -->
