@@ -97,6 +97,18 @@ class SimplyFleetFuelLog(models.Model):
         store=True
     )
 
+    is_fleet_manager = fields.Boolean(
+        string='Is Fleet Manager',
+        compute='_compute_is_fleet_manager',
+        store=False,
+    )
+
+    @api.depends_context('uid')
+    def _compute_is_fleet_manager(self):
+        is_manager = self.env.user.has_group('simply_fleet.group_simply_fleet_manager')
+        for record in self:
+            record.is_fleet_manager = is_manager
+
     transaction_type_id = fields.Many2one(
         'simply.fleet.transaction.type',
         string='Transaction Type',
