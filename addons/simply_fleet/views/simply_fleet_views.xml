@@ -638,6 +638,7 @@
                         If the odometer has been replaced or reversed, please check the box below and provide details.
                     </div>
                     <field name="show_odometer_replacement_warning" invisible="1"/>
+                    <field name="is_fleet_manager" invisible="1"/>
 
                     <group>
                         <group>
