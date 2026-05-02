@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError, AccessError
 from datetime import datetime
 import pytz
 import logging
@@ -739,6 +739,11 @@ class SimplyFleetFuelLog(models.Model):
         return records
 
     def write(self, vals):
+        # Block non-managers from editing existing fuel log records
+        # Allow system/superuser writes (cron jobs, computed fields, chain updates)
+        if not self.env.su and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager'):
+            raise AccessError(_("You are not allowed to edit fuel log entries. Only Fleet Managers can modify saved records."))
+
         # Prevent recursion during chain updates
         if hasattr(self.env, '_chain_update_in_progress'):
             # If we're updating within a chain update, just call super and return
