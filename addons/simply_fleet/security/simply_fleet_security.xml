@@ -94,13 +94,13 @@
         </record>
 
         <record id="simply_fleet_fuel_log_rule_user_write" model="ir.rule">
-            <field name="name">User can only create/edit their own fuel logs</field>
+            <field name="name">User cannot edit any existing fuel logs</field>
             <field name="model_id" ref="model_simply_fleet_fuel_log"/>
-            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="domain_force">[(0, '=', 1)]</field>
             <field name="groups" eval="[(4, ref('group_simply_fleet_user'))]"/>
             <field name="perm_read" eval="False"/>
             <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
+            <field name="perm_create" eval="False"/>
             <field name="perm_unlink" eval="False"/>
         </record>
 
