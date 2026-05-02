@@ -623,65 +623,69 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <field name="fill_type" widget="statusbar" options="{'clickable': '1'}"/>
+                    <field name="fill_type" widget="statusbar" options="{'clickable': '1'}" readonly="id"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
-                    
+
                     <!-- Warning banner for odometer replacement -->
-                    <div class="alert alert-warning" role="alert" 
+                    <div class="alert alert-warning" role="alert"
                          invisible="not show_odometer_replacement_warning">
-                        <i class="fa fa-exclamation-triangle"/> 
-                        <strong>Warning:</strong> The new odometer reading is significantly lower than the previous reading (difference > 25,000 km). 
+                        <i class="fa fa-exclamation-triangle"/>
+                        <strong>Warning:</strong> The new odometer reading is significantly lower than the previous reading (difference > 25,000 km).
                         If the odometer has been replaced or reversed, please check the box below and provide details.
                     </div>
                     <field name="show_odometer_replacement_warning" invisible="1"/>
-                    
+
                     <group>
                         <group>
-                            <field name="vehicle_id" options="{'no_create': True, 'no_open': False}"/>
-                            <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime"/>
-                            <field name="station_type"/>
+                            <field name="vehicle_id" options="{'no_create': True, 'no_open': False}" readonly="id"/>
+                            <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime" readonly="id"/>
+                            <field name="station_type" readonly="id"/>
                             <field name="show_transaction_type" invisible="1"/>
                             <field name="transaction_type_id"
                                    invisible="not show_transaction_type"
                                    required="show_transaction_type"
+                                   readonly="id"
                                    options="{'no_create': True}"/>
-                            <field name="fuel_type"/>
+                            <field name="fuel_type" readonly="id"/>
                         </group>
                         <group>
-                            <field name="fill_type"/>
+                            <field name="fill_type" readonly="id"/>
                             <label for="liters" string="Quantity"/>
                             <div class="o_row">
-                                <field name="liters" class="oe_inline"/> <span>L</span>
+                                <field name="liters" class="oe_inline" readonly="id"/> <span>L</span>
                             </div>
                             <field name="currency_id" invisible="1"/>
-                            <field name="price_per_liter" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                            <field name="total_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                            <field name="driver_id" required="1"/>
+                            <field name="price_per_liter" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="id"/>
+                            <field name="total_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="id"/>
+                            <field name="driver_id" required="1" readonly="id"/>
                         </group>
                     </group>
-                    
+
                     <!-- NEW: Odometer Replacement Section -->
-                    <group string="Odometer Replacement/Reversal" 
+                    <group string="Odometer Replacement/Reversal"
                            invisible="not is_odometer_replaced and not show_odometer_replacement_warning">
                         <group>
-                            <field name="is_odometer_replaced" 
-                                   string="Odometer Replaced/Reversed?" 
-                                   widget="boolean_toggle"/>
-                            <field name="odometer_replacement_reason" 
+                            <field name="is_odometer_replaced"
+                                   string="Odometer Replaced/Reversed?"
+                                   widget="boolean_toggle"
+                                   readonly="id"/>
+                            <field name="odometer_replacement_reason"
                                    invisible="not is_odometer_replaced"
-                                   required="is_odometer_replaced"/>
+                                   required="is_odometer_replaced"
+                                   readonly="id"/>
                         </group>
                         <group>
-                            <field name="odometer_replacement_notes" 
+                            <field name="odometer_replacement_notes"
                                    invisible="not is_odometer_replaced"
-                                   placeholder="Please provide details about the odometer replacement/reversal..."/>
+                                   placeholder="Please provide details about the odometer replacement/reversal..."
+                                   readonly="id"/>
                         </group>
                     </group>
-                    
+
                     <group string="Odometer Information">
                         <group>
                             <label for="previous_odometer" string="Previous Odometer"/>
@@ -690,7 +694,7 @@
                             </div>
                             <label for="odometer" string="Current Odometer"/>
                             <div class="o_row">
-                                <field name="odometer" widget="integer" class="oe_inline"/> <span>km</span>
+                                <field name="odometer" widget="integer" class="oe_inline" readonly="id"/> <span>km</span>
                             </div>
                             <label for="distance_travelled" string="Distance Travelled"/>
                             <div class="o_row">
@@ -704,11 +708,11 @@
                             <field name="created_by" options="{'no_create': True}"/>
                         </group>
                     </group>
-                    
+
                     <!-- Notes section for additional information -->
                     <notebook>
                         <page string="Notes" name="notes">
-                            <field name="notes" placeholder="Additional notes..."/>
+                            <field name="notes" placeholder="Additional notes..." readonly="id"/>
                         </page>
                     </notebook>
                 </sheet>
