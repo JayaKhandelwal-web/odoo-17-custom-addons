@@ -735,8 +735,8 @@ class SimplyFleetFuelLog(models.Model):
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')
 
-        # Create the records first
-        records = super().create(vals_list)
+        # Create the records with context flag so write() allows post-create writes
+        records = super(SimplyFleetFuelLog, self.with_context(fuel_log_creating=True)).create(vals_list)
 
         # Update chronological chain for each affected vehicle
         affected_vehicles = set()
@@ -744,16 +744,18 @@ class SimplyFleetFuelLog(models.Model):
             if record.vehicle_id:
                 affected_vehicles.add(record.vehicle_id.id)
 
-        # Update chains for all affected vehicles
+        # Update chains for all affected vehicles (also needs creating context)
         for vehicle_id in affected_vehicles:
-            records._update_chronological_chain(vehicle_id)
+            records.with_context(fuel_log_creating=True)._update_chronological_chain(vehicle_id)
 
         return records
 
     def write(self, vals):
         # Block non-managers from editing existing fuel log records
-        # Allow system/superuser writes (cron jobs, computed fields, chain updates)
-        if not self.env.su and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager'):
+        # Allow: superuser, system cron jobs, and internal writes during record creation
+        if (not self.env.su
+                and not self._context.get('fuel_log_creating')
+                and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager')):
             raise AccessError(_("You are not allowed to edit fuel log entries. Only Fleet Managers can modify saved records."))
 
         # Prevent recursion during chain updates
