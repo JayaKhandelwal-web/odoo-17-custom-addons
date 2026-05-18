@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Trip Form View -->
+    <record id="view_transport_trip_form" model="ir.ui.view">
+        <field name="name">transport.trip.form</field>
+        <field name="model">transport.trip</field>
+        <field name="arch" type="xml">
+            <form string="Trip">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="employee_transport.group_transport_org_a"/>
+                    <button name="action_start" string="Start Trip" type="object"
+                            class="btn-primary" invisible="state != 'confirmed'"
+                            groups="employee_transport.group_transport_org_a"/>
+                    <button name="action_complete" string="Complete Trip" type="object"
+                            class="btn-success" invisible="state != 'in_progress'"
+                            groups="employee_transport.group_transport_org_a"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            class="btn-secondary"
+                            invisible="state in ('completed', 'cancelled')"
+                            confirm="Cancel this trip? All bookings will also be cancelled."
+                            groups="employee_transport.group_transport_org_a"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ('confirmed', 'cancelled')"
+                            groups="employee_transport.group_transport_admin"/>
+                    <button name="action_sos" string="🚨 SOS ALERT" type="object"
+                            class="btn-danger" invisible="state != 'in_progress' or sos_triggered"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,in_progress,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bookings" type="object"
+                                class="oe_stat_button" icon="fa-users">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value"><field name="confirmed_seats"/></span>
+                                <span class="o_stat_text">Bookings</span>
+                            </div>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-user-check" type="object">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value"><field name="boarded_count"/></span>
+                                <span class="o_stat_text">On Board</span>
+                            </div>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-chair" type="object">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value"><field name="available_seats"/></span>
+                                <span class="o_stat_text">Free Seats</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- SOS Banner -->
+                    <div class="alert alert-danger" role="alert" invisible="not sos_triggered">
+                        <strong>🚨 SOS ALERT TRIGGERED</strong> — Emergency alert sent to admin and security.
+                        Time: <field name="sos_time" readonly="1"/>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="Trip Details">
+                            <field name="route_id" options="{'no_create': True}"/>
+                            <field name="date"/>
+                            <field name="shift_type" readonly="1"/>
+                            <field name="scheduled_departure"/>
+                        </group>
+                        <group string="Assignment">
+                            <field name="vehicle_id" options="{'no_create': True}"/>
+                            <field name="vehicle_capacity" readonly="1" string="Vehicle Capacity"/>
+                            <field name="driver_id" options="{'no_create': True}"/>
+                            <field name="is_night_shift"/>
+                            <field name="is_female_only" invisible="not is_night_shift"/>
+                        </group>
+                    </group>
+
+                    <group string="Journey" invisible="state == 'draft'">
+                        <group>
+                            <field name="actual_departure" readonly="state != 'in_progress'"
+                                   string="Departed At"/>
+                            <field name="actual_arrival" readonly="state != 'completed'"
+                                   string="Arrived At"/>
+                            <field name="total_distance_km"/>
+                        </group>
+                        <group>
+                            <field name="speed_violations"/>
+                            <field name="last_latitude" string="Last GPS Lat" readonly="1"/>
+                            <field name="last_longitude" string="Last GPS Lng" readonly="1"/>
+                            <field name="last_gps_update" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Stop Checklist">
+                            <field name="trip_stop_ids">
+                                <list editable="bottom" decoration-success="status == 'completed'"
+                                      decoration-info="status == 'approaching'"
+                                      decoration-muted="status == 'skipped'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" string="Stop" readonly="1"/>
+                                    <field name="stop_type" readonly="1"/>
+                                    <field name="address" readonly="1" optional="hide"/>
+                                    <field name="status" widget="badge"
+                                           decoration-secondary="status == 'pending'"
+                                           decoration-info="status == 'approaching'"
+                                           decoration-warning="status == 'reached'"
+                                           decoration-success="status == 'completed'"
+                                           decoration-muted="status == 'skipped'"/>
+                                    <field name="arrival_time"/>
+                                    <field name="departure_time"/>
+                                    <field name="headcount_boarded" string="Boarded"/>
+                                    <field name="headcount_alighted" string="Alighted"/>
+                                    <field name="delay_minutes" string="Delay (min)"/>
+                                    <field name="driver_notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bookings">
+                            <field name="booking_ids">
+                                <list decoration-success="state == 'boarded'"
+                                      decoration-muted="state in ('cancelled', 'no_show')"
+                                      decoration-info="state == 'dropped'">
+                                    <field name="name" readonly="1"/>
+                                    <field name="employee_id"/>
+                                    <field name="pickup_stop_id" string="Pick-up Stop"/>
+                                    <field name="dropoff_stop_id" string="Drop-off Stop"/>
+                                    <field name="state" widget="badge"
+                                           decoration-info="state == 'booked'"
+                                           decoration-success="state == 'boarded'"
+                                           decoration-primary="state == 'dropped'"
+                                           decoration-muted="state in ('cancelled', 'no_show')"/>
+                                    <field name="boarding_time" optional="hide"/>
+                                    <button name="action_board" type="object" string="Board"
+                                            invisible="state != 'booked'" class="btn-sm btn-success"/>
+                                    <button name="action_no_show" type="object" string="No Show"
+                                            invisible="state != 'booked'" class="btn-sm btn-warning"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="SOS / Safety" invisible="not sos_triggered">
+                            <group>
+                                <field name="sos_triggered" readonly="1"/>
+                                <field name="sos_time" readonly="1"/>
+                                <field name="sos_notes"/>
+                            </group>
+                        </page>
+                        <page string="Notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Trip List View -->
+    <record id="view_transport_trip_list" model="ir.ui.view">
+        <field name="name">transport.trip.list</field>
+        <field name="model">transport.trip</field>
+        <field name="arch" type="xml">
+            <list string="Trips" decoration-danger="sos_triggered"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="route_id"/>
+                <field name="origin_name" string="From"/>
+                <field name="destination_name" string="To"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="shift_type"/>
+                <field name="confirmed_seats" string="Bookings"/>
+                <field name="boarded_count" string="On Board"/>
+                <field name="state" widget="badge"
+                       decoration-secondary="state == 'draft'"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-success="state == 'completed'"
+                       decoration-danger="state == 'cancelled'"/>
+                <field name="sos_triggered" optional="hide"/>
+                <field name="is_night_shift" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Trip Kanban View -->
+    <record id="view_transport_trip_kanban" model="ir.ui.view">
+        <field name="name">transport.trip.kanban</field>
+        <field name="model">transport.trip</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="route_id"/>
+                <field name="driver_id"/>
+                <field name="vehicle_id"/>
+                <field name="state"/>
+                <field name="confirmed_seats"/>
+                <field name="boarded_count"/>
+                <field name="sos_triggered"/>
+                <field name="origin_name"/>
+                <field name="destination_name"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div t-if="record.sos_triggered.raw_value"
+                                 class="alert alert-danger p-1 mb-2">🚨 SOS Active</div>
+                            <strong><field name="name"/></strong>
+                            <div class="text-muted"><field name="date"/></div>
+                            <div><field name="origin_name"/> → <field name="destination_name"/></div>
+                            <div>Driver: <field name="driver_id"/></div>
+                            <div>Vehicle: <field name="vehicle_id"/></div>
+                            <div class="mt-1">
+                                <i class="fa fa-users"/> <field name="confirmed_seats"/> booked
+                                | <i class="fa fa-user-check"/> <field name="boarded_count"/> on board
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Trip Search View -->
+    <record id="view_transport_trip_search" model="ir.ui.view">
+        <field name="name">transport.trip.search</field>
+        <field name="model">transport.trip</field>
+        <field name="arch" type="xml">
+            <search string="Trips">
+                <field name="name"/>
+                <field name="route_id"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <filter string="Today" name="today" domain="[('date','=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="this_week" domain="[('date','&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state','=','confirmed')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state','=','in_progress')]"/>
+                <filter string="Completed" name="completed" domain="[('state','=','completed')]"/>
+                <separator/>
+                <filter string="SOS Triggered" name="sos" domain="[('sos_triggered','=',True)]"/>
+                <filter string="Night Shift" name="night" domain="[('is_night_shift','=',True)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Date" name="group_date" context="{'group_by': 'date'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Route" name="group_route" context="{'group_by': 'route_id'}"/>
+                    <filter string="Driver" name="group_driver" context="{'group_by': 'driver_id'}"/>
+                    <filter string="Vehicle" name="group_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Trip Actions -->
+    <record id="action_transport_trip_all" model="ir.actions.act_window">
+        <field name="name">All Trips</field>
+        <field name="res_model">transport.trip</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_transport_trip_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No trips yet!</p>
+            <p>Schedule a trip by selecting a route, vehicle, and driver.</p>
+        </field>
+    </record>
+
+    <record id="action_transport_trip_today" model="ir.actions.act_window">
+        <field name="name">Today's Trips</field>
+        <field name="res_model">transport.trip</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('date','=', context_today().strftime('%Y-%m-%d'))]</field>
+        <field name="search_view_id" ref="view_transport_trip_search"/>
+    </record>
+
+    <record id="action_transport_trip_inprogress" model="ir.actions.act_window">
+        <field name="name">Live Trips</field>
+        <field name="res_model">transport.trip</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('state','=','in_progress')]</field>
+        <field name="search_view_id" ref="view_transport_trip_search"/>
+    </record>
+
+</odoo>
