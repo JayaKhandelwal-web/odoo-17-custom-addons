@@ -59,6 +59,7 @@ jobs:
           git push origin base
 
       - name: Send success email
+        continue-on-error: true
         if: steps.conflict_check.outputs.has_conflicts == 'false'
         uses: dawidd6/action-send-mail@v3
         with:
@@ -95,6 +96,7 @@ jobs:
             — Odoo Auto-Deploy Bot
 
       - name: Send conflict email
+        continue-on-error: true
         if: steps.conflict_check.outputs.has_conflicts == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
