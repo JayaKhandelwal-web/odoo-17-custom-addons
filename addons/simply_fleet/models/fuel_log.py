@@ -524,7 +524,18 @@ class SimplyFleetFuelLog(models.Model):
             # Always hide the transaction type field regardless of station type
             record.show_transaction_type = False
 
-    # Removed the onchange_station_type method as it's no longer needed
+    @api.onchange('station_type')
+    def _onchange_station_type(self):
+        """Auto-assign fuel type based on station type.
+        - Diesel Tanker → Diesel
+        - Petrol Pump   → Petrol
+        """
+        station_to_fuel = {
+            'diesel_tanker': 'diesel',
+            'petrol_pump': 'petrol',
+        }
+        if self.station_type in station_to_fuel:
+            self.fuel_type = station_to_fuel[self.station_type]
 
     # ===== MODIFIED: Updated mileage computation to include partial fills =====
     @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime')
@@ -652,6 +663,10 @@ class SimplyFleetFuelLog(models.Model):
         if not self.fill_type:
             self.fill_type = 'full'
 
+        # Auto-fill fuel type from vehicle if vehicle has a fuel type set
+        if self.vehicle_id.fuel_type and not self.fuel_type:
+            self.fuel_type = self.vehicle_id.fuel_type
+
     # ===== NEW ONCHANGE: Handle odometer replacement checkbox =====
     @api.onchange('is_odometer_replaced')
     def _onchange_is_odometer_replaced(self):
@@ -727,10 +742,24 @@ class SimplyFleetFuelLog(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        station_to_fuel = {
+            'diesel_tanker': 'diesel',
+            'petrol_pump': 'petrol',
+        }
         for vals in vals_list:
             # Ensure liters is provided in creation
             if 'liters' not in vals or not vals.get('liters'):
                 raise UserError(_('Quantity (liters) is a required field.'))
+
+            # Auto-assign fuel type from station type if not explicitly set
+            if vals.get('station_type') and not vals.get('fuel_type'):
+                vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
+
+            # Auto-assign fuel type from vehicle if still not set
+            if not vals.get('fuel_type') and vals.get('vehicle_id'):
+                vehicle = self.env['simply.fleet.vehicle'].browse(vals['vehicle_id'])
+                if vehicle.fuel_type:
+                    vals['fuel_type'] = vehicle.fuel_type
 
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')

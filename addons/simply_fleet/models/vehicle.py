@@ -197,6 +197,15 @@ class Vehicle(models.Model):
         tracking=True,
         help='Initial odometer reading when the vehicle was added to the fleet'
     )
+    fuel_type = fields.Selection([
+        ('petrol', 'Petrol'),
+        ('diesel', 'Diesel'),
+        ('cng', 'CNG'),
+        ('electric', 'Electric'),
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
+    ], string='Fuel Type', tracking=True, help='Type of fuel used by the vehicle')
     average_mileage = fields.Float(
         string='Set the mileage',
         help='Average mileage value in km/l or MPG',
