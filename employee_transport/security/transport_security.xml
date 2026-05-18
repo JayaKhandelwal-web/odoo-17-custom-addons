@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Security Category -->
+        <record id="module_transport_category" model="ir.module.category">
+            <field name="name">Employee Transport</field>
+            <field name="description">Manage employee transport trips, routes and vehicles</field>
+            <field name="sequence">25</field>
+        </record>
+
+        <!-- Groups -->
+        <record id="group_transport_admin" model="res.groups">
+            <field name="name">Transport Administrator</field>
+            <field name="category_id" ref="module_transport_category"/>
+            <field name="implied_ids" eval="[(4, ref('group_transport_org_a')), (4, ref('group_transport_org_b'))]"/>
+            <field name="comment">Full access: routes, vehicles, drivers, all trips and reports.</field>
+        </record>
+
+        <record id="group_transport_org_a" model="res.groups">
+            <field name="name">Org A — Pick-up Manager</field>
+            <field name="category_id" ref="module_transport_category"/>
+            <field name="comment">Create and manage trips, assign routes and employees.</field>
+        </record>
+
+        <record id="group_transport_org_b" model="res.groups">
+            <field name="name">Org B — Drop-off Viewer</field>
+            <field name="category_id" ref="module_transport_category"/>
+            <field name="comment">View live trips, headcount, ETA and reports.</field>
+        </record>
+
+        <record id="group_transport_driver" model="res.groups">
+            <field name="name">Transport Driver</field>
+            <field name="category_id" ref="module_transport_category"/>
+            <field name="comment">View assigned trips, update stop status.</field>
+        </record>
+
+        <record id="group_transport_employee" model="res.groups">
+            <field name="name">Transport Employee</field>
+            <field name="category_id" ref="module_transport_category"/>
+            <field name="comment">Book seats on trips, view own bookings and ETA.</field>
+        </record>
+
+    </data>
+</odoo>
