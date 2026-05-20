@@ -38,14 +38,5 @@
         <field name="state">code</field>
         <field name="code">action = records.action_bulk_push_to_device()</field>
     </record>
-    <record id="view_employee_form_hide_last_attendance" model="ir.ui.view">
-        <field name="name">hr.employee.form.hide.last.attendance</field>
-        <field name="model">hr.employee</field>
-        <field name="inherit_id" ref="hr_attendance.view_employee_form_inherit_hr_attendance"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='last_attendance_id']" position="attributes">
-                <attribute name="groups">hr_attendance.group_hr_attendance_officer</attribute>
-            </xpath>
-        </field>
-    </record>
+    <!-- view_employee_form_hide_last_attendance removed: xpath target not available in this Odoo 17 build -->
 </odoo>

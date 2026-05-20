@@ -1,0 +1,32 @@
+/* Hide odometer many2many_binary widget but keep it in DOM for JS */
+.o_odometer_upload {
+    position: fixed;
+    top: -9999px;
+    left: -9999px;
+}
+
+/* When green odometer button is clicked, reveal widget */
+.o_odometer_upload.o_odometer_upload_visible {
+    position: static;
+    top: auto;
+    left: auto;
+    display: block;
+    margin-top: 8px;
+    width: 100%;
+}
+
+/* Hide task photo many2many_binary widget in tree rows */
+.o_task_photo_upload {
+    position: fixed;
+    top: -9999px;
+    left: -9999px;
+}
+
+/* Hide slider prev/next buttons — triggered by JS (arrow keys / swipe) */
+.o_slider_prev_btn,
+.o_slider_next_btn {
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    pointer-events: none;
+}

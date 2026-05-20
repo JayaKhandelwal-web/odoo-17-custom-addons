@@ -51,7 +51,7 @@
             'hrms_dashboard/static/src/js/hrms_dashboard.js',
             'hrms_dashboard/static/src/js/lib/d3.min.js',
             'hrms_dashboard/static/src/xml/hrms_dashboard.xml',
-            'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
+            'hrms_dashboard/static/src/js/lib/moment.min.js',
         ],
     },
     'images': ["static/description/banner.jpg"],
