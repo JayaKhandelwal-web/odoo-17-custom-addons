@@ -68,7 +68,7 @@ jobs:
           username: ${{ secrets.SMTP_USERNAME }}
           password: ${{ secrets.SMTP_PASSWORD }}
           subject: "✅ Code Merged — ${{ github.actor }} pushed new changes"
-          to: naman@annapurnatravels.co.in
+          to: naman@annapurnatravels.co.in, tanishka.g@annapurnatravels.co.in
           from: "Odoo Dev Bot <${{ secrets.SMTP_USERNAME }}>"
           body: |
             Hi Naman,
@@ -105,7 +105,7 @@ jobs:
           username: ${{ secrets.SMTP_USERNAME }}
           password: ${{ secrets.SMTP_PASSWORD }}
           subject: "⚠️ Merge Conflict — ${{ github.actor }}'s push needs your attention"
-          to: naman@annapurnatravels.co.in
+          to: naman@annapurnatravels.co.in, tanishka.g@annapurnatravels.co.in
           from: "Odoo Dev Bot <${{ secrets.SMTP_USERNAME }}>"
           body: |
             Hi Naman,
