@@ -282,11 +282,31 @@
             action="action_simply_fleet_vehicle"
             sequence="10"/>
 
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_documents"
             name="Documents"
             parent="menu_simply_fleet_root"
             action="action_simply_fleet_document"
+            sequence="20"/>
+
+        <menuitem
+            id="menu_simply_fleet_services"
+            name="Services"
+            parent="menu_simply_fleet_root"
+            sequence="22"/>
+
+        <menuitem
+            id="menu_simply_fleet_service_log"
+            name="Service Log"
+            parent="menu_simply_fleet_services"
+            action="action_simply_fleet_vehicle_service"
+            sequence="10"/>
+
+        <menuitem
+            id="menu_simply_fleet_service_tasks"
+            name="Service Tasks"
+            parent="menu_simply_fleet_services"
+            action="action_simply_fleet_service_task"
             sequence="20"/>
 
         <!-- Inspections Menu Group -->
@@ -324,14 +344,35 @@
             sequence="100"/>
 
         <!-- Configuration Menu Items -->
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_vehicle_type"
             name="Vehicle Types"
             parent="menu_simply_fleet_config"
             action="action_simply_fleet_vehicle_type"
             sequence="10"/>
 
-        <menuitem 
+        <menuitem
+            id="menu_simply_fleet_service_station"
+            name="Service Stations"
+            parent="menu_simply_fleet_config"
+            action="action_fleet_service_station"
+            sequence="14"/>
+
+        <menuitem
+            id="menu_simply_fleet_service_task_category"
+            name="Service Task Categories"
+            parent="menu_simply_fleet_config"
+            action="action_fleet_service_task_category"
+            sequence="15"/>
+
+        <menuitem
+            id="menu_simply_fleet_service_template"
+            name="Service Templates"
+            parent="menu_simply_fleet_config"
+            action="action_fleet_service_template"
+            sequence="16"/>
+
+        <menuitem
             id="menu_simply_fleet_inspection_template"
             name="Inspection Templates"
             parent="menu_simply_fleet_inspections"

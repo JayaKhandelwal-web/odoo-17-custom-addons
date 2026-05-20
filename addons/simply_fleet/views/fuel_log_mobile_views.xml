@@ -25,6 +25,8 @@
               <field name="total_amount"/>
               <field name="fuel_type"/>
               <field name="fill_type"/>
+              <field name="is_dual_fuel_vehicle"/>
+              <field name="vehicle_fuel_type_secondary"/>
               <field name="vehicle_root"/>
               <!-- Add vehicle min and max mileage for comparison -->
               <field name="vehicle_min_mileage"/>
