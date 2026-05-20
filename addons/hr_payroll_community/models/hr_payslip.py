@@ -79,6 +79,12 @@ class HrPayslip(models.Model):
                                'slip_id',
                                string='Payslip Lines',
                                help="Choose Payslip for line")
+    employee_line_ids = fields.One2many('hr.payslip.line', 'slip_id',
+                                        string='Employee Lines',
+                                        domain=[('category_id.code', 'in', ['BASIC', 'ALW', 'DED', 'NET'])])
+    employer_line_ids = fields.One2many('hr.payslip.line', 'slip_id',
+                                        string='Employer Lines',
+                                        domain=[('category_id.code', 'in', ['COMP', 'BASIC'])])
     company_id = fields.Many2one('res.company', string='Company',
                                  copy=False, help="Choose Company for line",
                                  default=lambda self: self.env[

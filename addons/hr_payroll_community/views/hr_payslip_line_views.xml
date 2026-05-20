@@ -187,35 +187,52 @@
                             </field>
                         </page>
                         <page string="Salary Computation">
-                            <field name="line_ids" colspan="4" nolabel="1"
+
+                            <!-- Part 1 Header -->
+                            <div style="background:#714B67; color:#fff; padding:6px 12px; font-weight:bold; font-size:13px; border-radius:3px; margin-bottom:4px;">
+                                Part 1 — Employee Earnings &amp; Deductions
+                            </div>
+                            <field name="employee_line_ids" colspan="4" nolabel="1"
                                    readonly="state != 'draft'">
-                                <tree string="Salary Structure"
+                                <tree string="Employee Earnings &amp; Deductions"
                                       editable="bottom"
-                                      decoration-info="total == 0">
-                                    <field name="name"/>
-                                    <field name="code"/>
-                                    <field name="category_id"/>
+                                      decoration-info="total == 0"
+                                      decoration-success="category_id.code == 'NET'"
+                                      decoration-danger="category_id.code == 'DED'">
+                                    <field name="name" string="Salary Rule Name"/>
+                                    <field name="code" string="Salary Rule Code"/>
+                                    <field name="category_id" string="Category"/>
                                     <field name="sequence" invisible="1"/>
-                                    <field name="quantity"/>
-                                    <field name="rate"/>
-                                    <field name="salary_rule_id"/>
-                                    <field name="amount"/>
-                                    <field name="total"/>
+                                    <field name="quantity" string="Quantity"/>
+                                    <field name="rate" string="Rate (%)"/>
+                                    <field name="salary_rule_id" string="Rule"/>
+                                    <field name="amount" string="Amount"/>
+                                    <field name="total" string="Total"/>
                                 </tree>
-                                <form string="Payslip Line">
-                                    <group col="4">
-                                        <field name="name"/>
-                                        <field name="code"/>
-                                        <field name="category_id"/>
-                                        <field name="sequence"/>
-                                        <field name="quantity"/>
-                                        <field name="rate"/>
-                                        <field name="amount"/>
-                                        <field name="total"/>
-                                        <field name="salary_rule_id"/>
-                                    </group>
-                                </form>
                             </field>
+
+                            <!-- Part 2 Header -->
+                            <div style="background:#1a6985; color:#fff; padding:6px 12px; font-weight:bold; font-size:13px; border-radius:3px; margin-top:16px; margin-bottom:4px;">
+                                Part 2 — Employer Contributions
+                            </div>
+                            <field name="employer_line_ids" colspan="4" nolabel="1"
+                                   readonly="state != 'draft'">
+                                <tree string="Employer Contributions"
+                                      editable="bottom"
+                                      decoration-info="total == 0"
+                                      decoration-bf="category_id.code == 'BASIC'">
+                                    <field name="name" string="Salary Rule Name"/>
+                                    <field name="code" string="Salary Rule Code"/>
+                                    <field name="category_id" string="Category"/>
+                                    <field name="sequence" invisible="1"/>
+                                    <field name="quantity" string="Quantity"/>
+                                    <field name="rate" string="Rate (%)"/>
+                                    <field name="salary_rule_id" string="Rule"/>
+                                    <field name="amount" string="Amount"/>
+                                    <field name="total" string="Total" sum="Total CTC"/>
+                                </tree>
+                            </field>
+
                         </page>
                         <page string="Details By Salary Rule Category">
 
