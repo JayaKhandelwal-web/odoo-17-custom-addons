@@ -35,6 +35,22 @@ class SimplyFleetFuelLog(models.Model):
         help='Code of the vehicle type (bus, car, etc.) for icon display'
     )
 
+    vehicle_fuel_type_secondary = fields.Selection([
+        ('petrol', 'Petrol'),
+        ('diesel', 'Diesel'),
+        ('cng', 'CNG'),
+        ('electric', 'Electric'),
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
+    ], string='Vehicle Secondary Fuel', related='vehicle_id.fuel_type_secondary', store=True)
+
+    is_dual_fuel_vehicle = fields.Boolean(
+        string='Dual Fuel Vehicle',
+        compute='_compute_is_dual_fuel_vehicle',
+        store=True,
+    )
+
     # Add related fields for vehicle min and max mileage
     vehicle_min_mileage = fields.Float(
         string='Min Mileage',
@@ -162,7 +178,9 @@ class SimplyFleetFuelLog(models.Model):
         ('diesel', 'Diesel'),
         ('cng', 'CNG'),
         ('electric', 'Electric'),
-        ('hybrid', 'Hybrid')
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
     ], string='Fuel Type', required=True, tracking=True)
 
     station_type = fields.Selection([
@@ -474,6 +492,11 @@ class SimplyFleetFuelLog(models.Model):
             else:
                 record.mileage_display = "0 km/L"
 
+    @api.depends('vehicle_id', 'vehicle_id.fuel_type_secondary')
+    def _compute_is_dual_fuel_vehicle(self):
+        for record in self:
+            record.is_dual_fuel_vehicle = bool(record.vehicle_id and record.vehicle_id.fuel_type_secondary)
+
     # New compute method for vehicle type code
     @api.depends('vehicle_id', 'vehicle_id.vehicle_type_id', 'vehicle_id.vehicle_type_id.code')
     def _compute_vehicle_type_code(self):
@@ -526,10 +549,13 @@ class SimplyFleetFuelLog(models.Model):
 
     @api.onchange('station_type')
     def _onchange_station_type(self):
-        """Auto-assign fuel type based on station type.
+        """Auto-assign fuel type based on station type, unless vehicle is dual-fuel
+        (in which case the user manually selects the fuel being filled).
         - Diesel Tanker → Diesel
         - Petrol Pump   → Petrol
         """
+        if self.is_dual_fuel_vehicle:
+            return
         station_to_fuel = {
             'diesel_tanker': 'diesel',
             'petrol_pump': 'petrol',
@@ -663,8 +689,9 @@ class SimplyFleetFuelLog(models.Model):
         if not self.fill_type:
             self.fill_type = 'full'
 
-        # Auto-fill fuel type from vehicle if vehicle has a fuel type set
-        if self.vehicle_id.fuel_type and not self.fuel_type:
+        # Auto-fill fuel type from vehicle whenever vehicle changes.
+        # For dual-fuel vehicles, default to primary fuel — user can switch to secondary.
+        if self.vehicle_id.fuel_type:
             self.fuel_type = self.vehicle_id.fuel_type
 
     # ===== NEW ONCHANGE: Handle odometer replacement checkbox =====
@@ -751,15 +778,15 @@ class SimplyFleetFuelLog(models.Model):
             if 'liters' not in vals or not vals.get('liters'):
                 raise UserError(_('Quantity (liters) is a required field.'))
 
-            # Auto-assign fuel type from station type if not explicitly set
-            if vals.get('station_type') and not vals.get('fuel_type'):
-                vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
-
-            # Auto-assign fuel type from vehicle if still not set
-            if not vals.get('fuel_type') and vals.get('vehicle_id'):
+            # Auto-assign fuel type from vehicle first (takes priority)
+            if vals.get('vehicle_id'):
                 vehicle = self.env['simply.fleet.vehicle'].browse(vals['vehicle_id'])
                 if vehicle.fuel_type:
                     vals['fuel_type'] = vehicle.fuel_type
+
+            # Fall back to station type inference only if vehicle has no fuel type set
+            if not vals.get('fuel_type') and vals.get('station_type'):
+                vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
 
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')

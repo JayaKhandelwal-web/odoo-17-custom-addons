@@ -152,6 +152,7 @@
                                     <field name="fuel_tank_capacity"/>
                                     <field name="initial_odometer"/>
                                     <field name="fuel_type"/>
+                                    <field name="fuel_type_secondary"/>
                                     <separator string="Set the mileage" colspan="2"/>
                                     <field name="min_mileage"/>
                                     <field name="max_mileage"/>
@@ -640,6 +641,15 @@
                     </div>
                     <field name="show_odometer_replacement_warning" invisible="1"/>
                     <field name="is_fleet_manager" invisible="1"/>
+                    <field name="is_dual_fuel_vehicle" invisible="1"/>
+                    <field name="vehicle_fuel_type_secondary" invisible="1"/>
+
+                    <!-- Dual-fuel prompt: shown only when vehicle supports two fuel types -->
+                    <div class="alert alert-info mb-0" role="alert"
+                         invisible="not is_dual_fuel_vehicle">
+                        <i class="fa fa-info-circle"/> This is a <strong>dual-fuel vehicle</strong>.
+                        Select the fuel type you are filling for this log entry.
+                    </div>
 
                     <group>
                         <group>
@@ -652,7 +662,7 @@
                                    required="show_transaction_type"
                                    readonly="id and not is_fleet_manager"
                                    options="{'no_create': True}"/>
-                            <field name="fuel_type" readonly="id and not is_fleet_manager"/>
+                            <field name="fuel_type" readonly="id and not is_fleet_manager and not is_dual_fuel_vehicle"/>
                         </group>
                         <group>
                             <field name="fill_type" readonly="id and not is_fleet_manager"/>
