@@ -3,7 +3,6 @@ name: Auto Merge & Notify
 on:
   push:
     branches-ignore:
-      - base
       - 'claude/**'
 
 jobs:
