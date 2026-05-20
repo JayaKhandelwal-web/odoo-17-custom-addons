@@ -1,4 +1,0 @@
-This is a test file to verify GitHub push is working.
-Date: 2026-05-18
-Branch: feature/fuel-type-auto-fill
-pushed by: naman7077-dev
