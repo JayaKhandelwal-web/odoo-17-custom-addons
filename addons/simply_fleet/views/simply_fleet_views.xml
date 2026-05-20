@@ -152,7 +152,8 @@
                                     <field name="fuel_tank_capacity"/>
                                     <field name="initial_odometer"/>
                                     <field name="fuel_type"/>
-                                    <field name="fuel_type_secondary"/>
+                                    <field name="dual_fuel" widget="boolean_toggle"/>
+                                    <field name="fuel_type_secondary" invisible="not dual_fuel"/>
                                     <separator string="Set the mileage" colspan="2"/>
                                     <field name="min_mileage"/>
                                     <field name="max_mileage"/>

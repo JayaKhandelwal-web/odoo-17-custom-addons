@@ -206,6 +206,11 @@ class Vehicle(models.Model):
         ('lpg', 'LPG'),
         ('other', 'Other'),
     ], string='Primary Fuel Type', tracking=True, help='Primary fuel type used by the vehicle')
+    dual_fuel = fields.Boolean(
+        string='Dual Fuel',
+        tracking=True,
+        help='Enable if this vehicle runs on two fuel types (e.g. Petrol + LPG)'
+    )
     fuel_type_secondary = fields.Selection([
         ('petrol', 'Petrol'),
         ('diesel', 'Diesel'),
