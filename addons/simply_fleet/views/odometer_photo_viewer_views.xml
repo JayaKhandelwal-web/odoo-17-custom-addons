@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_odometer_photo_viewer_form" model="ir.ui.view">
+        <field name="name">simply.fleet.odometer.viewer.form</field>
+        <field name="model">simply.fleet.odometer.viewer</field>
+        <field name="arch" type="xml">
+            <form string="Odometer Photo">
+                <sheet>
+                    <field name="service_id" invisible="1"/>
+                    <field name="attachment_id" invisible="1"/>
+                    <div class="text-center">
+                        <field name="image_data" widget="image" readonly="1"
+                               options="{'size': [800, 600]}" nolabel="1"/>
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Remove Photo" name="action_remove"
+                            type="object" class="btn-danger"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
