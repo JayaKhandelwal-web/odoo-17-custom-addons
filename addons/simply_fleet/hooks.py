@@ -29,8 +29,9 @@ def post_init_hook(env_or_cr, registry=None):
                 if not TransactionType.search([('name', '=', type_data['name'])]):
                     TransactionType.create(type_data)
 
-        # Note: group restriction on hr.employee.last_attendance_id cannot be
-        # modified via ir.model.fields in Odoo 17 - handled via model override instead.
+        # NOTE: Clearing group restrictions on base fields via ir.model.fields.write()
+        # is not allowed in Odoo 17. Override the field in Python model instead.
+        _logger.info("Simply Fleet: Skipping group restriction change on hr.employee.last_attendance_id (not supported in Odoo 17)")
         
         cr.commit()
     except Exception as e:

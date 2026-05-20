@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Upload / Manage view -->
+    <record id="view_task_photo_wizard_form" model="ir.ui.view">
+        <field name="name">simply.fleet.task.photo.wizard.form</field>
+        <field name="model">simply.fleet.task.photo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Task Photo" class="o_task_photo_wizard_form">
+                <sheet>
+                    <field name="service_line_id" invisible="1"/>
+                    <field name="photo_ids" widget="many2many_binary"
+                           string="Upload Photos" nolabel="1"/>
+                </sheet>
+                <footer>
+                    <button string="Done" name="action_done"
+                            type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Slider / viewer view -->
+    <record id="view_task_photo_gallery_form" model="ir.ui.view">
+        <field name="name">simply.fleet.task.photo.gallery.form</field>
+        <field name="model">simply.fleet.task.photo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Task Photos">
+                <sheet>
+                    <field name="service_line_id" invisible="1"/>
+                    <field name="photo_ids" invisible="1"/>
+                    <field name="current_index" invisible="1"/>
+                    <field name="has_prev" invisible="1"/>
+                    <field name="has_next" invisible="1"/>
+
+                    <!-- Image display -->
+                    <div class="text-center" style="min-height:320px;display:flex;align-items:center;justify-content:center;background:#f8f9fa;border-radius:8px;padding:8px;">
+                        <field name="current_image" widget="image" readonly="1" nolabel="1"
+                               options="{'size': [700, 400]}"/>
+                    </div>
+
+                    <!-- Position counter -->
+                    <div class="text-center mt-2">
+                        <span class="text-muted fw-bold">
+                            <field name="position_label" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                </sheet>
+                <footer>
+                    <!-- Hidden buttons triggered by arrow keys / swipe -->
+                    <button name="action_prev" type="object"
+                            class="o_slider_prev_btn"
+                            invisible="not has_prev"/>
+                    <button name="action_next" type="object"
+                            class="o_slider_next_btn"
+                            invisible="not has_next"/>
+                    <button string="Add / Remove" name="action_manage_photos"
+                            type="object" class="btn-primary"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

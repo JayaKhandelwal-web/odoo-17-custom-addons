@@ -55,22 +55,39 @@ class ZKiClockController(http.Controller):
                 'state': 'connected'
             })
             
+            # Handle GET requests (initial device connection handshake)
+            if request.httprequest.method == 'GET':
+                # Return proper iClock handshake response.
+                # ATT_LOG_STAMP=0 tells the device to upload ALL stored attendance records.
+                # Without this, the device enters polling mode without pushing its buffer.
+                _logger.info(f"Device {sn}: Initial connection handshake — requesting full ATTLOG upload")
+                return (
+                    "ATT_LOG_STAMP=0\n"
+                    "OPERLOG_STAMP=0\n"
+                    "ATT_LOG_STAMP=0\n"
+                    "ErrorDelay=30\n"
+                    "Delay=10\n"
+                    "TransFlag=TransData AttLog OpLog EnrollUser ChgUser EnrollFP ChgFP UserPic\n"
+                    "Realtime=1\n"
+                    "Encrypt=None\n"
+                )
+
             # Handle POST requests (actual data)
             if request.httprequest.method == 'POST':
                 table = kwargs.get('table', '')
-                
+
                 if table == 'ATTLOG':
                     # Attendance data
                     self._process_attendance_data(device, request.httprequest.data.decode('utf-8', errors='ignore'))
-                    
+
                 elif table == 'OPERLOG':
                     # Operation logs
                     _logger.info(f"Device {sn}: Operation log received")
-                    
+
                 elif table == 'USER':
                     # User data
                     _logger.info(f"Device {sn}: User data received")
-            
+
             return "OK"
             
         except Exception as e:
