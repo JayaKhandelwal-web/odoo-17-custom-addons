@@ -73,6 +73,7 @@
         'views/simply_fleet_inspection_views.xml',
         'views/simply_fleet_inspection_template_views.xml',
         'views/simply_fleet_work_order_views.xml',  # New work order views
+        'views/vehicle_service_views.xml',
         'views/barcode_wizard_views.xml',
     ],
     # Assets Configuration
