@@ -226,13 +226,17 @@ class VehicleService(models.Model):
         for rec in self:
             if not rec.vehicle_id or not rec.odometer_at_service:
                 continue
+            service_date = rec.service_date or fields.Date.today()
+            # Only compare against records on or before this service date
             last_fuel = self.env['simply.fleet.fuel.log'].search([
-                ('vehicle_id', '=', rec.vehicle_id.id)
-            ], limit=1, order='datetime desc')
+                ('vehicle_id', '=', rec.vehicle_id.id),
+                ('date', '<=', service_date),
+            ], limit=1, order='datetime desc, id desc')
             last_service = self.env['simply.fleet.vehicle.service'].search([
                 ('vehicle_id', '=', rec.vehicle_id.id),
                 ('id', '!=', rec.id),
                 ('state', '!=', 'cancelled'),
+                ('service_date', '<=', service_date),
             ], limit=1, order='service_date desc, id desc')
             min_odo = max(
                 last_fuel.odometer if last_fuel else 0,
@@ -241,7 +245,7 @@ class VehicleService(models.Model):
             if min_odo and rec.odometer_at_service < min_odo:
                 raise ValidationError(
                     f"Odometer reading ({rec.odometer_at_service:,.2f} km) cannot be less than "
-                    f"the last recorded odometer ({min_odo:,.2f} km)."
+                    f"the last recorded odometer on this date ({min_odo:,.2f} km)."
                 )
 
     @api.depends('vehicle_id')
