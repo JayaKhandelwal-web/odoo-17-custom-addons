@@ -14,18 +14,72 @@ document.addEventListener('click', function(ev) {
     if (input) input.click();
 }, true);
 
-// Task photo red button — direct file input trigger (same approach as odometer)
+// Task photo red button — upload via fetch + RPC, no wizard needed
 document.addEventListener('click', function(ev) {
     var btn = ev.target.closest('.o_task_photo_upload_btn');
     if (!btn) return;
     ev.preventDefault();
     ev.stopPropagation();
-    var row = btn.closest('tr');
-    if (!row) return;
-    var upload = row.querySelector('.o_task_photo_upload');
-    if (!upload) return;
-    var input = upload.querySelector('input[type="file"]');
-    if (input) input.click();
+
+    var row = btn.closest('tr[data-id]');
+    if (!row) {
+        alert('Please save the record first before uploading a photo.');
+        return;
+    }
+    var lineId = parseInt(row.getAttribute('data-id'));
+    if (!lineId || isNaN(lineId)) {
+        alert('Please save the record first before uploading a photo.');
+        return;
+    }
+
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.cssText = 'position:fixed;top:-9999px;left:-9999px;';
+    document.body.appendChild(input);
+
+    input.addEventListener('change', function() {
+        var file = input.files[0];
+        document.body.removeChild(input);
+        if (!file) return;
+
+        var fd = new FormData();
+        fd.append('ufile', file, file.name);
+        fd.append('model', 'simply.fleet.vehicle.service.line');
+        fd.append('id', lineId);
+        fd.append('csrf_token', odoo.csrf_token);
+
+        fetch('/web/binary/upload_attachment', { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            var attachId = Array.isArray(res) ? res[0].id : res.id;
+            if (!attachId) return;
+            return fetch('/web/dataset/call_kw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    jsonrpc: '2.0', method: 'call', id: 1,
+                    params: {
+                        model: 'simply.fleet.vehicle.service.line',
+                        method: 'write',
+                        args: [[lineId], { photo_ids: [[4, attachId]] }],
+                        kwargs: {}
+                    }
+                })
+            });
+        })
+        .then(function() {
+            // Swap red → green button without full reload
+            btn.style.display = 'none';
+            var greenBtn = row.querySelector('.btn-success');
+            if (greenBtn) {
+                greenBtn.style.removeProperty('display');
+                greenBtn.classList.remove('d-none');
+            }
+        });
+    }, { once: true });
+
+    input.click();
 }, true);
 
 // ── Slider: keyboard arrow keys ──────────────────────────────────────────────

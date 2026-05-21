@@ -312,10 +312,6 @@
                                    readonly="1"/>
                             <field name="currency_id" column_invisible="1"/>
                             <field name="has_task_photo" column_invisible="1"/>
-                            <field name="photo_ids" widget="many2many_binary"
-                                   nolabel="1" string=""
-                                   class="o_task_photo_upload"
-                                   invisible="1"/>
                             <button name="action_upload_task_photo" type="object"
                                     string="Task Photo"
                                     class="btn btn-sm btn-danger o_task_photo_upload_btn"
