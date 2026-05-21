@@ -14,24 +14,35 @@ document.addEventListener('click', function(ev) {
     if (input) input.click();
 }, true);
 
-// Task photo red button — upload via fetch + RPC, no wizard needed
+// Task photo red button — let Odoo save first, then upload via fetch + RPC
 document.addEventListener('click', function(ev) {
     var btn = ev.target.closest('.o_task_photo_upload_btn');
     if (!btn) return;
-    ev.preventDefault();
-    ev.stopPropagation();
+    // No stopPropagation — let Odoo process the click and save the record first.
+    // action_upload_task_photo returns False so no dialog opens.
 
-    var row = btn.closest('tr[data-id]');
-    if (!row) {
-        alert('Please save the record first before uploading a photo.');
-        return;
-    }
-    var lineId = parseInt(row.getAttribute('data-id'));
-    if (!lineId || isNaN(lineId)) {
-        alert('Please save the record first before uploading a photo.');
-        return;
-    }
+    var row = btn.closest('tr');
+    var tbody = row ? row.closest('tbody') : null;
+    var rowIndex = (row && tbody) ? Array.from(tbody.children).indexOf(row) : -1;
 
+    // Poll until the row has a valid integer data-id (set after Odoo saves the record)
+    var attempts = 0;
+    var poll = setInterval(function() {
+        attempts++;
+        var currentRow = (tbody && rowIndex >= 0) ? tbody.children[rowIndex] : row;
+        var lineId = currentRow ? parseInt(currentRow.getAttribute('data-id')) : NaN;
+
+        if (lineId > 0 && !isNaN(lineId)) {
+            clearInterval(poll);
+            doTaskPhotoUpload(lineId, btn, currentRow);
+        } else if (attempts >= 50) {
+            clearInterval(poll);
+            alert('Could not save the record. Please save manually and try again.');
+        }
+    }, 100);
+}, true);
+
+function doTaskPhotoUpload(lineId, btn, row) {
     var input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
@@ -69,7 +80,6 @@ document.addEventListener('click', function(ev) {
             });
         })
         .then(function() {
-            // Swap red → green button without full reload
             btn.style.display = 'none';
             var greenBtn = row.querySelector('.btn-success');
             if (greenBtn) {
@@ -80,7 +90,7 @@ document.addEventListener('click', function(ev) {
     }, { once: true });
 
     input.click();
-}, true);
+}
 
 // ── Slider: keyboard arrow keys ──────────────────────────────────────────────
 document.addEventListener('keydown', function (ev) {

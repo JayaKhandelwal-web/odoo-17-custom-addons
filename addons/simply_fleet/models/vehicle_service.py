@@ -44,18 +44,8 @@ class VehicleServiceLine(models.Model):
             rec.has_task_photo = bool(rec.photo_ids)
 
     def action_upload_task_photo(self):
-        self.ensure_one()
-        wizard = self.env['simply.fleet.task.photo.wizard'].create({
-            'service_line_id': self.id,
-        })
-        return {
-            'type': 'ir.actions.act_window',
-            'name': f'Upload Photo — {self.task_id.name}',
-            'res_model': 'simply.fleet.task.photo.wizard',
-            'view_mode': 'form',
-            'res_id': wizard.id,
-            'target': 'new',
-        }
+        # JS handles the actual upload via fetch — this just ensures the record is saved
+        return False
 
     def action_view_task_photos(self):
         self.ensure_one()
