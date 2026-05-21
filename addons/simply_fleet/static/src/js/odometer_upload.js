@@ -17,50 +17,51 @@ document.addEventListener('click', function(ev) {
 // Task photo — Odoo 17 client action receives line_id directly from Python
 import { registry } from "@web/core/registry";
 
-registry.category("actions").add("simply_fleet_task_photo_upload", (env, action) => {
+registry.category("actions").add("simply_fleet_task_photo_upload", async (env, action) => {
     const lineId = action.params && action.params.line_id;
     if (!lineId) return;
 
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
+    input.multiple = true;
     input.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
     document.body.appendChild(input);
 
-    input.addEventListener("change", function () {
-        const file = input.files[0];
+    input.addEventListener("change", async function () {
+        const files = Array.from(input.files);
         document.body.removeChild(input);
-        if (!file) return;
+        if (!files.length) return;
 
-        const fd = new FormData();
-        fd.append("ufile", file, file.name);
-        fd.append("model", "simply.fleet.vehicle.service.line");
-        fd.append("id", lineId);
-        fd.append("csrf_token", odoo.csrf_token);
+        for (const file of files) {
+            const fd = new FormData();
+            fd.append("ufile", file, file.name);
+            fd.append("model", "simply.fleet.vehicle.service.line");
+            fd.append("id", lineId);
+            fd.append("csrf_token", odoo.csrf_token);
 
-        fetch("/web/binary/upload_attachment", { method: "POST", body: fd })
-            .then((r) => r.json())
-            .then((res) => {
-                const attachId = Array.isArray(res) ? res[0].id : res.id;
-                if (!attachId) return;
-                return fetch("/web/dataset/call_kw", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        jsonrpc: "2.0", method: "call", id: 1,
-                        params: {
-                            model: "simply.fleet.vehicle.service.line",
-                            method: "write",
-                            args: [[lineId], { photo_ids: [[4, attachId]] }],
-                            kwargs: {},
-                        },
-                    }),
-                });
-            })
-            .then(() => {
-                // Reload to show green button
-                location.reload();
+            const r = await fetch("/web/binary/upload_attachment", { method: "POST", body: fd });
+            const res = await r.json();
+            const attachId = Array.isArray(res) ? res[0].id : res.id;
+            if (!attachId) continue;
+
+            await fetch("/web/dataset/call_kw", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    jsonrpc: "2.0", method: "call", id: 1,
+                    params: {
+                        model: "simply.fleet.vehicle.service.line",
+                        method: "write",
+                        args: [[lineId], { photo_ids: [[4, attachId]] }],
+                        kwargs: {},
+                    },
+                }),
             });
+        }
+
+        // Soft reload — refreshes the form in-place, no full browser reload
+        env.services.action.restore();
     }, { once: true });
 
     input.click();
