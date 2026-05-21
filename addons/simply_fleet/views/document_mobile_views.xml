@@ -42,13 +42,13 @@
                                     <!-- Document Name -->
                                     <div class="row">
                                         <div class="col-12">
-                                            <strong class="text-dark"><field name="document_name_id"/></strong>
+                                            <strong style="color: #212529 !important;"><field name="document_name_id"/></strong>
                                         </div>
                                     </div>
                                     <!-- Vehicle -->
                                     <div class="row">
                                         <div class="col-12">
-                                            <small class="text-secondary">
+                                            <small style="color: #495057 !important;">
                                                 <i class="fa fa-truck"/> <field name="vehicle_id"/>
                                             </small>
                                         </div>
@@ -56,7 +56,7 @@
                                     <!-- Expiry Date -->
                                     <div class="row">
                                         <div class="col-12">
-                                            <small class="text-muted">
+                                            <small style="color: #495057 !important;">
                                                 <i class="fa fa-calendar"/> Expiry: <field name="expiry_date"/>
                                             </small>
                                         </div>
@@ -65,7 +65,7 @@
                                     <t t-if="record.issuing_authority.raw_value">
                                         <div class="row">
                                             <div class="col-12">
-                                                <small class="text-info">
+                                                <small style="color: #495057 !important;">
                                                     <i class="fa fa-building"/> <field name="issuing_authority"/>
                                                 </small>
                                             </div>
