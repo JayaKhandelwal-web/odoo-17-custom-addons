@@ -17,7 +17,16 @@ document.addEventListener('click', function(ev) {
 // Task photo — Odoo 17 client action receives line_id directly from Python
 import { registry } from "@web/core/registry";
 
+// Capture the last-clicked task photo button so the action handler can update it
+let _lastTaskPhotoBtn = null;
+document.addEventListener("click", function (ev) {
+    const btn = ev.target.closest(".o_task_photo_upload_btn");
+    if (btn) _lastTaskPhotoBtn = btn;
+}, true);
+
 registry.category("actions").add("simply_fleet_task_photo_upload", async (env, action) => {
+    const capturedBtn = _lastTaskPhotoBtn;
+    _lastTaskPhotoBtn = null;
     const lineId = action.params && action.params.line_id;
     if (!lineId) return;
 
@@ -60,8 +69,18 @@ registry.category("actions").add("simply_fleet_task_photo_upload", async (env, a
             });
         }
 
-        // Soft reload — refreshes the form in-place, no full browser reload
-        env.services.action.restore();
+        // Swap red → green button in-place, no reload needed
+        if (capturedBtn) {
+            const row = capturedBtn.closest("tr");
+            capturedBtn.style.display = "none";
+            if (row) {
+                const greenBtn = row.querySelector(".btn-success");
+                if (greenBtn) {
+                    greenBtn.style.removeProperty("display");
+                    greenBtn.classList.remove("d-none");
+                }
+            }
+        }
     }, { once: true });
 
     input.click();
