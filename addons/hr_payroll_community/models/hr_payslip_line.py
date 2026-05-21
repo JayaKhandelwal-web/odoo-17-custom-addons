@@ -43,7 +43,7 @@ class HrPayslipLine(models.Model):
                                   required=True,
                                   help="Choose Employee for line")
     contract_id = fields.Many2one('hr.contract', string='Contract',
-                                  required=True, index=True,
+                                  required=False, index=True,
                                   help="Choose Contract for line")
     rate = fields.Float(string='Rate (%)', help="Set Rate for payslip",
                         digits=dp.get_precision('Payroll Rate'), default=100.0)
@@ -61,6 +61,27 @@ class HrPayslipLine(models.Model):
         for line in self:
             line.total = float(line.quantity) * line.amount * line.rate / 100
 
+    @api.onchange('salary_rule_id')
+    def _onchange_salary_rule_id(self):
+        """Auto-fill line fields when a salary rule is selected"""
+        if self.salary_rule_id:
+            rule = self.salary_rule_id
+            self.name = rule.name
+            self.code = rule.code
+            self.category_id = rule.category_id
+            self.sequence = rule.sequence
+            self.appears_on_payslip = rule.appears_on_payslip
+            self.is_employer_contribution = rule.is_employer_contribution
+            if rule.amount_select == 'fix':
+                self.amount = rule.amount_fix
+                self.rate = 100.0
+            elif rule.amount_select == 'percentage':
+                self.rate = rule.amount_percentage
+                self.amount = 0.0
+            else:
+                self.rate = 100.0
+                self.amount = 0.0
+
     @api.model_create_multi
     def create(self, vals_list):
         """Function for change value at the time of creation"""
@@ -71,8 +92,5 @@ class HrPayslipLine(models.Model):
                     'employee_id') or payslip.employee_id.id
                 values['contract_id'] = (values.get(
                     'contract_id') or payslip.contract_id and
-                                         payslip.contract_id.id)
-                if not values['contract_id']:
-                    raise UserError(
-                        _('You must set a contract to create a payslip line.'))
+                                         payslip.contract_id.id) or False
         return super(HrPayslipLine, self).create(vals_list)

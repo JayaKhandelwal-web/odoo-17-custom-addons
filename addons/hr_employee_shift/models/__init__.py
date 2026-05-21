@@ -25,3 +25,4 @@ from . import hr_employee
 from . import hr_payslip
 from . import hr_shift_schedule
 from . import resource_calendar
+from . import resource_calendar_attendance

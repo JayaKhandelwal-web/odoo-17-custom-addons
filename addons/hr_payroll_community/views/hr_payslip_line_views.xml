@@ -187,35 +187,63 @@
                             </field>
                         </page>
                         <page string="Salary Computation">
-                            <field name="line_ids" colspan="4" nolabel="1"
-                                   readonly="state != 'draft'">
-                                <tree string="Salary Structure"
+                            <separator string="Part 1 — Employee Earnings &amp; Deductions"/>
+                            <field name="employee_line_ids" colspan="4" nolabel="1"
+                                   readonly="state != 'draft'"
+                                   context="{'default_is_employer_contribution': False}">
+                                <tree string="Employee Earnings &amp; Deductions"
+                                      editable="bottom"
+                                      decoration-info="total == 0"
+                                      decoration-danger="total &lt; 0"
+                                      decoration-success="code == 'NET'">
+                                    <field name="salary_rule_id" string="Select Rule"
+                                           options="{'no_create': True}"/>
+                                    <field name="name" string="Salary Rule Name"/>
+                                    <field name="code" string="Rule Code"/>
+                                    <field name="category_id" string="Category"/>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="quantity" string="Qty"/>
+                                    <field name="rate" string="Rate (%)"/>
+                                    <field name="amount" string="Amount"/>
+                                    <field name="total" string="Total"/>
+                                </tree>
+                            </field>
+                            <group>
+                                <group/>
+                                <group>
+                                    <field name="net_salary_total" readonly="1"
+                                           widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </group>
+                            </group>
+
+                            <separator string="Part 2 — Employer Contributions"/>
+                            <field name="employer_line_ids" colspan="4" nolabel="1"
+                                   readonly="state != 'draft'"
+                                   context="{'default_is_employer_contribution': True}">
+                                <tree string="Employer Contributions"
                                       editable="bottom"
                                       decoration-info="total == 0">
-                                    <field name="name"/>
-                                    <field name="code"/>
-                                    <field name="category_id"/>
-                                    <field name="sequence" invisible="1"/>
-                                    <field name="quantity"/>
-                                    <field name="rate"/>
-                                    <field name="salary_rule_id"/>
-                                    <field name="amount"/>
-                                    <field name="total"/>
+                                    <field name="salary_rule_id" string="Select Rule"
+                                           options="{'no_create': True}"/>
+                                    <field name="name" string="Salary Rule Name"/>
+                                    <field name="code" string="Rule Code"/>
+                                    <field name="category_id" string="Category"/>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="quantity" string="Qty"/>
+                                    <field name="rate" string="Rate (%)"/>
+                                    <field name="amount" string="Amount"/>
+                                    <field name="total" string="Total"/>
                                 </tree>
-                                <form string="Payslip Line">
-                                    <group col="4">
-                                        <field name="name"/>
-                                        <field name="code"/>
-                                        <field name="category_id"/>
-                                        <field name="sequence"/>
-                                        <field name="quantity"/>
-                                        <field name="rate"/>
-                                        <field name="amount"/>
-                                        <field name="total"/>
-                                        <field name="salary_rule_id"/>
-                                    </group>
-                                </form>
                             </field>
+                            <group>
+                                <group/>
+                                <group>
+                                    <field name="ctc_total" readonly="1"
+                                           widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </group>
+                            </group>
                         </page>
                         <page string="Details By Salary Rule Category">
 
