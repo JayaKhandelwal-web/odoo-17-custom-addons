@@ -19,9 +19,10 @@
 
 /* Hide task photo many2many_binary widget in tree rows */
 .o_task_photo_upload {
-    position: fixed;
-    top: -9999px;
-    left: -9999px;
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    overflow: hidden !important;
 }
 
 /* Hide slider prev/next buttons — triggered by JS (arrow keys / swipe) */

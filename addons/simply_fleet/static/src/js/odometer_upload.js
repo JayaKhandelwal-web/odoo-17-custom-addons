@@ -14,86 +14,18 @@ document.addEventListener('click', function(ev) {
     if (input) input.click();
 }, true);
 
-// Task photo red button — seamless like odometer:
-// Use MutationObserver to hide the wizard dialog THE INSTANT it enters the DOM
-// (before browser paints), so user only ever sees the file picker.
+// Task photo red button — direct file input trigger (same approach as odometer)
 document.addEventListener('click', function(ev) {
     var btn = ev.target.closest('.o_task_photo_upload_btn');
     if (!btn) return;
-
-    // Watch for the dialog node to be inserted and hide it immediately
-    var dialogHidden = false;
-    var hideObserver = new MutationObserver(function(mutations) {
-        mutations.forEach(function(m) {
-            m.addedNodes.forEach(function(node) {
-                if (node.nodeType !== 1) return;
-                // Hide dialog node itself
-                var toHide = [];
-                if (node.classList && node.classList.contains('o_dialog')) {
-                    toHide.push(node);
-                }
-                if (node.querySelectorAll) {
-                    node.querySelectorAll('.o_dialog').forEach(function(d) { toHide.push(d); });
-                }
-                toHide.forEach(function(d) {
-                    d.style.setProperty('opacity', '0', 'important');
-                    d.style.setProperty('pointer-events', 'none', 'important');
-                    dialogHidden = true;
-                });
-                // Hide backdrop
-                if (node.classList && (
-                    node.classList.contains('o_overlay_backdrop') ||
-                    node.classList.contains('modal-backdrop')
-                )) {
-                    node.style.setProperty('opacity', '0', 'important');
-                    node.style.setProperty('pointer-events', 'none', 'important');
-                }
-            });
-        });
-    });
-    hideObserver.observe(document.body, { childList: true, subtree: true });
-
-    // Poll for the file input inside the (now-invisible) dialog
-    var attempts = 0;
-    var pollForInput = setInterval(function() {
-        attempts++;
-        var dialog = document.querySelector('.o_dialog');
-        var input = dialog
-            ? dialog.querySelector('.o_field_many2many_binary input[type="file"]')
-            : null;
-
-        if (input) {
-            clearInterval(pollForInput);
-            hideObserver.disconnect();
-
-            // After file selected, wait for upload then auto-save
-            input.addEventListener('change', function() {
-                var uploadAttempts = 0;
-                var pollForUpload = setInterval(function() {
-                    uploadAttempts++;
-                    var d = document.querySelector('.o_dialog');
-                    var uploaded = d ? d.querySelector(
-                        '.o_field_many2many_binary .o_attachment, ' +
-                        '.o_field_many2many_binary .o_attachments li, ' +
-                        '.o_field_many2many_binary a[href]'
-                    ) : null;
-                    if (uploaded) {
-                        clearInterval(pollForUpload);
-                        var doneBtn = d ? d.querySelector('footer button[name="action_done"]') : null;
-                        if (doneBtn) doneBtn.click();
-                    } else if (uploadAttempts >= 60) {
-                        clearInterval(pollForUpload);
-                    }
-                }, 200);
-            }, { once: true });
-
-            input.click();
-
-        } else if (attempts >= 40) {
-            clearInterval(pollForInput);
-            hideObserver.disconnect();
-        }
-    }, 100);
+    ev.preventDefault();
+    ev.stopPropagation();
+    var row = btn.closest('tr');
+    if (!row) return;
+    var upload = row.querySelector('.o_task_photo_upload');
+    if (!upload) return;
+    var input = upload.querySelector('input[type="file"]');
+    if (input) input.click();
 }, true);
 
 // ── Slider: keyboard arrow keys ──────────────────────────────────────────────
