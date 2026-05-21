@@ -64,6 +64,7 @@
         'views/hr_views.xml',
         'views/fleet_manager_assignment_views.xml',
         'views/fuel_log_mobile_views.xml',
+        'views/document_mobile_views.xml',          # ← Mobile document kanban view
         'views/battery_views.xml',
         'views/tyre_views.xml',
         'views/vehicle_image_views.xml',
