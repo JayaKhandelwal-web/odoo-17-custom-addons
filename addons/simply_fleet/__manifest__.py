@@ -74,6 +74,8 @@
         'views/simply_fleet_inspection_views.xml',
         'views/simply_fleet_inspection_template_views.xml',
         'views/simply_fleet_work_order_views.xml',  # New work order views
+        'views/odometer_photo_viewer_views.xml',
+        'views/task_photo_wizard_views.xml',
         'views/barcode_wizard_views.xml',
     ],
     # Assets Configuration
