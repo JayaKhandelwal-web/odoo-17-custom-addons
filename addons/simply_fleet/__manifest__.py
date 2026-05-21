@@ -58,13 +58,12 @@
         # Main Views
         'views/simply_fleet_views.xml',
         'views/vehicle_mobile_views.xml',          # ← Mobile vehicle views
-        'views/vehicle_service_views.xml',
         'views/simply_fleet_menus.xml',
+        'views/fuel_log_action_views.xml',
         'views/vehicle_group_views.xml',
         'views/hr_views.xml',
         'views/fleet_manager_assignment_views.xml',
         'views/fuel_log_mobile_views.xml',
-        'views/fuel_log_action_views.xml',
         'views/battery_views.xml',
         'views/tyre_views.xml',
         'views/vehicle_image_views.xml',
@@ -74,19 +73,15 @@
         'views/simply_fleet_inspection_template_views.xml',
         'views/simply_fleet_work_order_views.xml',  # New work order views
         'views/barcode_wizard_views.xml',
-        'views/odometer_photo_viewer_views.xml',
-        'views/task_photo_wizard_views.xml',
     ],
     # Assets Configuration
     'assets': {
         'web.assets_backend': [
-            '/simply_fleet/static/src/css/mobile_styles.css',
-            '/simply_fleet/static/src/css/vehicle_kanban.css',
-            '/simply_fleet/static/src/css/inspection_kanban.css',
-            '/simply_fleet/static/src/css/service_styles.css',
+            '/simply_fleet/static/src/css/mobile_styles.css',      # ← Mobile styles
             '/simply_fleet/static/src/js/barcode_handler.js',
-            '/simply_fleet/static/src/js/odometer_upload.js',
-            '/simply_fleet/static/src/js/vehicle_form_ui.js',
+            '/simply_fleet/static/src/css/vehicle_kanban.css',     # ← Vehicle kanban styles
+            '/simply_fleet/static/src/css/inspection_kanban.css',
+            '/simply_fleet/static/src/js/vehicle_form_ui.js',      # ← Discard button relocator
         ],
     },
     'demo': [],
