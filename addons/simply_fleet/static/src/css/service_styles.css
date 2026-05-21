@@ -1,8 +1,10 @@
 /* Hide odometer many2many_binary widget but keep it in DOM for JS */
 .o_odometer_upload {
-    position: fixed;
-    top: -9999px;
-    left: -9999px;
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    visibility: hidden !important;
+    overflow: hidden !important;
 }
 
 /* When green odometer button is clicked, reveal widget */
