@@ -81,11 +81,14 @@
     # Assets Configuration
     'assets': {
         'web.assets_backend': [
-            '/simply_fleet/static/src/css/mobile_styles.css',      # ← Mobile styles
-            '/simply_fleet/static/src/js/barcode_handler.js',
-            '/simply_fleet/static/src/css/vehicle_kanban.css',     # ← Vehicle kanban styles
+            '/simply_fleet/static/src/css/mobile_styles.css',
+            '/simply_fleet/static/src/css/vehicle_kanban.css',
             '/simply_fleet/static/src/css/inspection_kanban.css',
-            '/simply_fleet/static/src/js/vehicle_form_ui.js',      # ← Discard button relocator
+            '/simply_fleet/static/src/css/service_styles.css',
+            '/simply_fleet/static/src/js/barcode_handler.js',
+            '/simply_fleet/static/src/js/vehicle_form_ui.js',
+            '/simply_fleet/static/src/js/odometer_upload.js',
+            '/simply_fleet/static/src/js/mobile_view.js',
         ],
     },
     'demo': [],
