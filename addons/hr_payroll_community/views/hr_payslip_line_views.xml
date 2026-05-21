@@ -187,52 +187,63 @@
                             </field>
                         </page>
                         <page string="Salary Computation">
-
-                            <!-- Part 1 Header -->
-                            <div style="background:#714B67; color:#fff; padding:6px 12px; font-weight:bold; font-size:13px; border-radius:3px; margin-bottom:4px;">
-                                Part 1 — Employee Earnings &amp; Deductions
-                            </div>
+                            <separator string="Part 1 — Employee Earnings &amp; Deductions"/>
                             <field name="employee_line_ids" colspan="4" nolabel="1"
-                                   readonly="state != 'draft'">
+                                   readonly="state != 'draft'"
+                                   context="{'default_is_employer_contribution': False}">
                                 <tree string="Employee Earnings &amp; Deductions"
                                       editable="bottom"
                                       decoration-info="total == 0"
-                                      decoration-success="category_id.code == 'NET'"
-                                      decoration-danger="category_id.code == 'DED'">
+                                      decoration-danger="total &lt; 0"
+                                      decoration-success="code == 'NET'">
+                                    <field name="salary_rule_id" string="Select Rule"
+                                           options="{'no_create': True}"/>
                                     <field name="name" string="Salary Rule Name"/>
-                                    <field name="code" string="Salary Rule Code"/>
+                                    <field name="code" string="Rule Code"/>
                                     <field name="category_id" string="Category"/>
-                                    <field name="sequence" invisible="1"/>
-                                    <field name="quantity" string="Quantity"/>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="quantity" string="Qty"/>
                                     <field name="rate" string="Rate (%)"/>
-                                    <field name="salary_rule_id" string="Rule"/>
                                     <field name="amount" string="Amount"/>
                                     <field name="total" string="Total"/>
                                 </tree>
                             </field>
+                            <group>
+                                <group/>
+                                <group>
+                                    <field name="net_salary_total" readonly="1"
+                                           widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </group>
+                            </group>
 
-                            <!-- Part 2 Header -->
-                            <div style="background:#1a6985; color:#fff; padding:6px 12px; font-weight:bold; font-size:13px; border-radius:3px; margin-top:16px; margin-bottom:4px;">
-                                Part 2 — Employer Contributions
-                            </div>
+                            <separator string="Part 2 — Employer Contributions"/>
                             <field name="employer_line_ids" colspan="4" nolabel="1"
-                                   readonly="state != 'draft'">
+                                   readonly="state != 'draft'"
+                                   context="{'default_is_employer_contribution': True}">
                                 <tree string="Employer Contributions"
                                       editable="bottom"
-                                      decoration-info="total == 0"
-                                      decoration-bf="category_id.code == 'BASIC'">
+                                      decoration-info="total == 0">
+                                    <field name="salary_rule_id" string="Select Rule"
+                                           options="{'no_create': True}"/>
                                     <field name="name" string="Salary Rule Name"/>
-                                    <field name="code" string="Salary Rule Code"/>
+                                    <field name="code" string="Rule Code"/>
                                     <field name="category_id" string="Category"/>
-                                    <field name="sequence" invisible="1"/>
-                                    <field name="quantity" string="Quantity"/>
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="quantity" string="Qty"/>
                                     <field name="rate" string="Rate (%)"/>
-                                    <field name="salary_rule_id" string="Rule"/>
                                     <field name="amount" string="Amount"/>
-                                    <field name="total" string="Total" sum="Total CTC"/>
+                                    <field name="total" string="Total"/>
                                 </tree>
                             </field>
-
+                            <group>
+                                <group/>
+                                <group>
+                                    <field name="ctc_total" readonly="1"
+                                           widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </group>
+                            </group>
                         </page>
                         <page string="Details By Salary Rule Category">
 

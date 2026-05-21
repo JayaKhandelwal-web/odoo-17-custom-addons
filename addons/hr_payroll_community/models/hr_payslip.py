@@ -81,10 +81,13 @@ class HrPayslip(models.Model):
                                help="Choose Payslip for line")
     employee_line_ids = fields.One2many('hr.payslip.line', 'slip_id',
                                         string='Employee Lines',
-                                        domain=[('category_id.code', 'in', ['BASIC', 'ALW', 'DED', 'NET'])])
+                                        domain=[('is_employer_contribution', '=', False)])
     employer_line_ids = fields.One2many('hr.payslip.line', 'slip_id',
                                         string='Employer Lines',
-                                        domain=[('category_id.code', 'in', ['COMP', 'BASIC'])])
+                                        domain=[('is_employer_contribution', '=', True)])
+    net_salary_total = fields.Monetary(compute='_compute_salary_totals', string='Total Net Salary', currency_field='currency_id')
+    ctc_total = fields.Monetary(compute='_compute_salary_totals', string='Total CTC', currency_field='currency_id')
+    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', readonly=True)
     company_id = fields.Many2one('res.company', string='Company',
                                  copy=False, help="Choose Company for line",
                                  default=lambda self: self.env[
@@ -512,6 +515,7 @@ class HrPayslip(models.Model):
                         'category_id': rule.category_id.id,
                         'sequence': rule.sequence,
                         'appears_on_payslip': rule.appears_on_payslip,
+                        'is_employer_contribution': rule.is_employer_contribution,
                         'condition_select': rule.condition_select,
                         'condition_python': rule.condition_python,
                         'condition_range': rule.condition_range,
@@ -650,6 +654,57 @@ class HrPayslip(models.Model):
             self.struct_id = False
         self.with_context(contract=True).onchange_employee()
         return
+
+    @api.onchange('struct_id')
+    def _onchange_struct_id(self):
+        """Auto-populate salary lines from structure rules when structure is set"""
+        if not self.struct_id:
+            self.line_ids = [(5, 0, 0)]
+            return
+        rules = self.struct_id.rule_ids.filtered(
+            lambda r: r.active
+        ).sorted('sequence')
+        if not rules:
+            return
+        lines = [(5, 0, 0)]
+        for rule in rules:
+            amount = 0.0
+            rate = 100.0
+            if rule.amount_select == 'fix':
+                amount = rule.amount_fix
+            elif rule.amount_select == 'percentage':
+                rate = rule.amount_percentage
+            lines.append((0, 0, {
+                'salary_rule_id': rule.id,
+                'name': rule.name,
+                'code': rule.code,
+                'category_id': rule.category_id.id,
+                'sequence': rule.sequence,
+                'appears_on_payslip': rule.appears_on_payslip,
+                'quantity': 1.0,
+                'rate': rate,
+                'amount': amount,
+                'total': 0.0,
+                'contract_id': self.contract_id.id if self.contract_id else False,
+            }))
+        self.line_ids = lines
+
+    @api.depends('line_ids.total', 'line_ids.is_employer_contribution', 'line_ids.code')
+    def _compute_salary_totals(self):
+        for slip in self:
+            net_line = slip.line_ids.filtered(lambda l: l.code == 'NET')
+            if net_line:
+                slip.net_salary_total = net_line[0].total
+            else:
+                emp_lines = slip.line_ids.filtered(
+                    lambda l: not l.is_employer_contribution
+                    and l.category_id.code not in ('GROSS', 'NET'))
+                slip.net_salary_total = sum(emp_lines.mapped('total'))
+            basic = sum(slip.line_ids.filtered(
+                lambda l: l.category_id.code == 'BASIC').mapped('total'))
+            employer_total = sum(slip.line_ids.filtered(
+                lambda l: l.is_employer_contribution).mapped('total'))
+            slip.ctc_total = basic + employer_total
 
     def get_salary_line_total(self, code):
         """Function for getting total salary line"""

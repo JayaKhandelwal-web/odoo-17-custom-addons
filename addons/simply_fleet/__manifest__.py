@@ -60,6 +60,7 @@
         'views/vehicle_mobile_views.xml',          # ← Mobile vehicle views
         'views/fuel_log_mobile_views.xml',         # ← Must load before fuel_log_action_views (defines simply_fleet_fuel_log_kanban)
         'views/simply_fleet_menus.xml',
+        'views/fuel_log_mobile_views.xml',
         'views/fuel_log_action_views.xml',
         'views/vehicle_group_views.xml',
         'views/hr_views.xml',

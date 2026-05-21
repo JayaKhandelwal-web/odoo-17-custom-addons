@@ -71,6 +71,7 @@
                     <field name="sequence"/>
                     <field name="active"/>
                     <field name="appears_on_payslip"/>
+                    <field name="is_employer_contribution"/>
                     <field name="company_id" options="{'no_create': True}"
                            groups="base.group_multi_company"/>
                 </group>

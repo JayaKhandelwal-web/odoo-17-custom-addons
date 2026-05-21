@@ -48,9 +48,11 @@
                         </table>
 
                         <!-- Pre-calculate totals for summary rows -->
-                        <t t-set="net_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code == 'NET').mapped('total'))"/>
+                        <!-- Net = Gross + Allowances + Deductions (deductions are negative) -->
+                        <t t-set="net_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code != 'COMP').mapped('total'))"/>
                         <t t-set="gross_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code == 'BASIC').mapped('total'))"/>
                         <t t-set="comp_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code == 'COMP').mapped('total'))"/>
+                        <!-- CTC = Gross + all Employer Contributions -->
                         <t t-set="ctc_total" t-value="gross_total + comp_total"/>
 
                         <!-- ===== PART 1: EMPLOYEE EARNINGS & DEDUCTIONS ===== -->
@@ -185,7 +187,7 @@
                                     <!-- ── TOTAL CTC summary row (Gross + Employer contributions) ── -->
                                     <tr style="background:#cce5ff; font-weight:bold; border-top:2px solid #004085;">
                                         <td colspan="6" style="text-align:right; font-size:13px; padding-right:12px;">
-                                            Total CTC &nbsp;<small style="font-weight:normal; color:#555;">(Gross + Employer Contributions)</small>
+                                            Total CTC &#160;<small style="font-weight:normal; color:#555;">(Gross + Employer Contributions)</small>
                                         </td>
                                         <td style="text-align:right; font-size:13px;">
                                             <span t-esc="ctc_total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>

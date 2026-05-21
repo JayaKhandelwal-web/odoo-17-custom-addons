@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- AM/PM widget on the attendance tree (inline list inside Working Schedule) -->
+    <record id="resource_calendar_attendance_tree_ampm" model="ir.ui.view">
+        <field name="name">resource.calendar.attendance.tree.ampm</field>
+        <field name="model">resource.calendar.attendance</field>
+        <field name="inherit_id" ref="resource.view_resource_calendar_attendance_tree"/>
+        <field name="priority" eval="20"/>
+        <field name="arch" type="xml">
+            <field name="hour_from" position="attributes">
+                <attribute name="widget">float_time_ampm</attribute>
+            </field>
+            <field name="hour_to" position="attributes">
+                <attribute name="widget">float_time_ampm</attribute>
+            </field>
+        </field>
+    </record>
+
+    <!-- AM/PM widget on the attendance form -->
+    <record id="resource_calendar_attendance_form_ampm" model="ir.ui.view">
+        <field name="name">resource.calendar.attendance.form.ampm</field>
+        <field name="model">resource.calendar.attendance</field>
+        <field name="inherit_id" ref="resource.view_resource_calendar_attendance_form"/>
+        <field name="priority" eval="20"/>
+        <field name="arch" type="xml">
+            <field name="hour_from" position="attributes">
+                <attribute name="widget">float_time_ampm</attribute>
+            </field>
+            <field name="hour_to" position="attributes">
+                <attribute name="widget">float_time_ampm</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>
