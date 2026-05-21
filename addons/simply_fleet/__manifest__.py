@@ -88,7 +88,6 @@
             '/simply_fleet/static/src/js/barcode_handler.js',
             '/simply_fleet/static/src/js/vehicle_form_ui.js',
             '/simply_fleet/static/src/js/odometer_upload.js',
-            '/simply_fleet/static/src/js/mobile_view.js',
         ],
     },
     'demo': [],
