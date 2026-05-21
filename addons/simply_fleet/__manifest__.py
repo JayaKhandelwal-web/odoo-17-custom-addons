@@ -58,6 +58,7 @@
         # Main Views
         'views/simply_fleet_views.xml',
         'views/vehicle_mobile_views.xml',          # ← Mobile vehicle views
+        'views/vehicle_service_views.xml',
         'views/simply_fleet_menus.xml',
         'views/fuel_log_action_views.xml',
         'views/vehicle_group_views.xml',
@@ -73,7 +74,6 @@
         'views/simply_fleet_inspection_views.xml',
         'views/simply_fleet_inspection_template_views.xml',
         'views/simply_fleet_work_order_views.xml',  # New work order views
-        'views/vehicle_service_views.xml',
         'views/barcode_wizard_views.xml',
     ],
     # Assets Configuration
