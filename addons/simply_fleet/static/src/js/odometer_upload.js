@@ -36,8 +36,8 @@ document.addEventListener('click', function(ev) {
                     node.querySelectorAll('.o_dialog').forEach(function(d) { toHide.push(d); });
                 }
                 toHide.forEach(function(d) {
-                    d.style.setProperty('visibility', 'hidden', 'important');
                     d.style.setProperty('opacity', '0', 'important');
+                    d.style.setProperty('pointer-events', 'none', 'important');
                     dialogHidden = true;
                 });
                 // Hide backdrop
