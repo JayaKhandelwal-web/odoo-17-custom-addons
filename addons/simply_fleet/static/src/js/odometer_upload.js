@@ -14,83 +14,57 @@ document.addEventListener('click', function(ev) {
     if (input) input.click();
 }, true);
 
-// Task photo red button — let Odoo save first, then upload via fetch + RPC
-document.addEventListener('click', function(ev) {
-    var btn = ev.target.closest('.o_task_photo_upload_btn');
-    if (!btn) return;
-    // No stopPropagation — let Odoo process the click and save the record first.
-    // action_upload_task_photo returns False so no dialog opens.
+// Task photo — Odoo 17 client action receives line_id directly from Python
+import { registry } from "@web/core/registry";
 
-    var row = btn.closest('tr');
-    var tbody = row ? row.closest('tbody') : null;
-    var rowIndex = (row && tbody) ? Array.from(tbody.children).indexOf(row) : -1;
+registry.category("actions").add("simply_fleet_task_photo_upload", (env, action) => {
+    const lineId = action.params && action.params.line_id;
+    if (!lineId) return;
 
-    // Poll until the row has a valid integer data-id (set after Odoo saves the record)
-    var attempts = 0;
-    var poll = setInterval(function() {
-        attempts++;
-        var currentRow = (tbody && rowIndex >= 0) ? tbody.children[rowIndex] : row;
-        var lineId = currentRow ? parseInt(currentRow.getAttribute('data-id')) : NaN;
-
-        if (lineId > 0 && !isNaN(lineId)) {
-            clearInterval(poll);
-            doTaskPhotoUpload(lineId, btn, currentRow);
-        } else if (attempts >= 50) {
-            clearInterval(poll);
-            alert('Could not save the record. Please save manually and try again.');
-        }
-    }, 100);
-}, true);
-
-function doTaskPhotoUpload(lineId, btn, row) {
-    var input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.style.cssText = 'position:fixed;top:-9999px;left:-9999px;';
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
     document.body.appendChild(input);
 
-    input.addEventListener('change', function() {
-        var file = input.files[0];
+    input.addEventListener("change", function () {
+        const file = input.files[0];
         document.body.removeChild(input);
         if (!file) return;
 
-        var fd = new FormData();
-        fd.append('ufile', file, file.name);
-        fd.append('model', 'simply.fleet.vehicle.service.line');
-        fd.append('id', lineId);
-        fd.append('csrf_token', odoo.csrf_token);
+        const fd = new FormData();
+        fd.append("ufile", file, file.name);
+        fd.append("model", "simply.fleet.vehicle.service.line");
+        fd.append("id", lineId);
+        fd.append("csrf_token", odoo.csrf_token);
 
-        fetch('/web/binary/upload_attachment', { method: 'POST', body: fd })
-        .then(function(r) { return r.json(); })
-        .then(function(res) {
-            var attachId = Array.isArray(res) ? res[0].id : res.id;
-            if (!attachId) return;
-            return fetch('/web/dataset/call_kw', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    jsonrpc: '2.0', method: 'call', id: 1,
-                    params: {
-                        model: 'simply.fleet.vehicle.service.line',
-                        method: 'write',
-                        args: [[lineId], { photo_ids: [[4, attachId]] }],
-                        kwargs: {}
-                    }
-                })
+        fetch("/web/binary/upload_attachment", { method: "POST", body: fd })
+            .then((r) => r.json())
+            .then((res) => {
+                const attachId = Array.isArray(res) ? res[0].id : res.id;
+                if (!attachId) return;
+                return fetch("/web/dataset/call_kw", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        jsonrpc: "2.0", method: "call", id: 1,
+                        params: {
+                            model: "simply.fleet.vehicle.service.line",
+                            method: "write",
+                            args: [[lineId], { photo_ids: [[4, attachId]] }],
+                            kwargs: {},
+                        },
+                    }),
+                });
+            })
+            .then(() => {
+                // Reload to show green button
+                location.reload();
             });
-        })
-        .then(function() {
-            btn.style.display = 'none';
-            var greenBtn = row.querySelector('.btn-success');
-            if (greenBtn) {
-                greenBtn.style.removeProperty('display');
-                greenBtn.classList.remove('d-none');
-            }
-        });
     }, { once: true });
 
     input.click();
-}
+});
 
 // ── Slider: keyboard arrow keys ──────────────────────────────────────────────
 document.addEventListener('keydown', function (ev) {

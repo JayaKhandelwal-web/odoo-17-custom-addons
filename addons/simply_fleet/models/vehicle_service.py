@@ -44,8 +44,12 @@ class VehicleServiceLine(models.Model):
             rec.has_task_photo = bool(rec.photo_ids)
 
     def action_upload_task_photo(self):
-        # JS handles the actual upload via fetch — this just ensures the record is saved
-        return False
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'simply_fleet_task_photo_upload',
+            'params': {'line_id': self.id},
+        }
 
     def action_view_task_photos(self):
         self.ensure_one()
