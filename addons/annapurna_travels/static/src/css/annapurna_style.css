@@ -1,5 +1,20 @@
 /* Annapurna Travels Custom CSS - Image Slideshow Version */
 
+/* Portal Save Button - Dark Green */
+.btn-portal-save {
+    background-color: #155724;
+    border-color: #155724;
+    color: #ffffff;
+    padding-left: 1.05rem;
+    padding-right: 1.05rem;
+}
+.btn-portal-save:hover,
+.btn-portal-save:focus {
+    background-color: #0d3b17;
+    border-color: #0d3b17;
+    color: #ffffff;
+}
+
 /* Root Variables */
 :root {
     --primary-color: #ff0202;
@@ -1314,6 +1329,29 @@ body {
     font-weight: 500;
     padding: 8px 20px;
     transition: var(--transition);
+    margin-right: 12px;
+}
+
+.btn:last-child {
+    margin-right: 0;
+}
+
+/* Button group alignment and spacing */
+.btn-group,
+[class*="btn-group"],
+.button-group,
+.action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+.btn-group .btn,
+[class*="btn-group"] .btn,
+.button-group .btn,
+.action-buttons .btn {
+    margin-right: 0;
 }
 
 .btn-sm {
@@ -1377,5 +1415,201 @@ body {
 
     .fleet-card .card-footer .btn:last-child {
         margin-bottom: 0;
+    }
+}
+
+/* Desktop view - Form action buttons spacing and alignment */
+@media (min-width: 992px) {
+    /* AGGRESSIVE: Force small button styling for all form buttons */
+    .oe_form_buttons button,
+    .o_form_buttons_edit button,
+    .o_form_buttons button,
+    button.btn {
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+        height: 32px !important;
+        line-height: 1.2 !important;
+        border-radius: 4px !important;
+        margin-right: 8px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        min-width: auto !important;
+        min-height: auto !important;
+    }
+
+    /* Last button no margin */
+    .oe_form_buttons button:last-child,
+    .o_form_buttons_edit button:last-child,
+    .o_form_buttons button:last-child {
+        margin-right: 0 !important;
+    }
+
+    /* Save button styling - extra padding for text */
+    .oe_form_buttons button[class*="save"],
+    .o_form_buttons_edit button[class*="save"],
+    .oe_form_buttons .btn-success,
+    .o_form_buttons_edit .btn-success {
+        background-color: #27ae60 !important;
+        color: white !important;
+        border: none !important;
+        padding: 6px 14px !important;
+    }
+
+    .oe_form_buttons button[class*="save"]:hover,
+    .o_form_buttons_edit button[class*="save"]:hover,
+    .oe_form_buttons .btn-success:hover,
+    .o_form_buttons_edit .btn-success:hover {
+        background-color: #219a52 !important;
+    }
+
+    /* Discard/Cancel button styling */
+    .oe_form_buttons button[class*="discard"],
+    .o_form_buttons_edit button[class*="discard"],
+    .oe_form_buttons .btn-danger,
+    .o_form_buttons_edit .btn-danger {
+        background-color: #e74c3c !important;
+        color: white !important;
+        border: none !important;
+        margin-right: 0 !important;
+    }
+
+    .oe_form_buttons button[class*="discard"]:hover,
+    .o_form_buttons_edit button[class*="discard"]:hover,
+    .oe_form_buttons .btn-danger:hover,
+    .o_form_buttons_edit .btn-danger:hover {
+        background-color: #c0392b !important;
+    }
+
+    /* Settings/Secondary button styling */
+    .oe_form_buttons button[class*="setting"],
+    .o_form_buttons_edit button[class*="setting"],
+    .oe_form_buttons .btn-secondary,
+    .o_form_buttons_edit .btn-secondary {
+        background-color: #6c757d !important;
+        color: white !important;
+        border: none !important;
+    }
+
+    .oe_form_buttons button[class*="setting"]:hover,
+    .o_form_buttons_edit button[class*="setting"]:hover,
+    .oe_form_buttons .btn-secondary:hover,
+    .o_form_buttons_edit .btn-secondary:hover {
+        background-color: #5a6268 !important;
+    }
+
+    /* Icon sizing within buttons - keep icons small */
+    .oe_form_buttons button i,
+    .o_form_buttons_edit button i,
+    .o_form_buttons button i {
+        font-size: 12px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+    }
+
+    /* Form button containers - proper alignment */
+    .oe_form_buttons,
+    .o_form_buttons_edit,
+    .o_form_buttons {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding: 10px 15px !important;
+        background-color: #f8f9fa !important;
+        border-bottom: 1px solid #e9ecef !important;
+        flex-wrap: nowrap !important;
+    }
+
+    /* Ensure buttons don't overflow */
+    .oe_form_buttons button,
+    .o_form_buttons_edit button,
+    .o_form_buttons button {
+        overflow: visible !important;
+        text-overflow: clip !important;
+        max-width: none !important;
+    }
+
+    /* Override default button styles */
+    button {
+        min-width: auto !important;
+    }
+}
+
+/* Odoo Backend Button Fixes - DESKTOP ONLY */
+@media (min-width: 992px) {
+    /* AGGRESSIVE: Target ALL buttons in form footer/header */
+    .o_form_buttons_edit button,
+    .oe_form_buttons button,
+    .o_form_buttons button,
+    button[type="submit"],
+    button[type="button"] {
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+        height: 32px !important;
+        line-height: 1.2 !important;
+        border-radius: 4px !important;
+        min-height: 32px !important;
+        min-width: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        margin-right: 8px !important;
+    }
+
+    /* Last button - no margin */
+    .o_form_buttons_edit button:last-child,
+    .oe_form_buttons button:last-child,
+    .o_form_buttons button:last-child {
+        margin-right: 0 !important;
+    }
+
+    /* Save button - extra padding */
+    .o_form_buttons_edit .btn-primary,
+    .oe_form_buttons .btn-primary,
+    .o_form_buttons .btn-primary,
+    .o_form_buttons_edit button.btn-success,
+    .oe_form_buttons button.btn-success,
+    .o_form_buttons button.btn-success {
+        padding: 6px 14px !important;
+    }
+
+    /* Button spacing in container */
+    .o_form_buttons_edit,
+    .oe_form_buttons,
+    .o_form_buttons {
+        gap: 8px !important;
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+    }
+
+    /* Icons in buttons - very small */
+    .o_form_buttons_edit button i,
+    .oe_form_buttons button i,
+    .o_form_buttons button i,
+    button i {
+        font-size: 12px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+    }
+
+    /* Discard button - remove margin */
+    .o_form_buttons_edit button.btn-danger,
+    .oe_form_buttons button.btn-danger,
+    .o_form_buttons button.btn-danger,
+    .o_form_buttons_edit button[type="button"]:last-child,
+    .oe_form_buttons button[type="button"]:last-child,
+    .o_form_buttons button[type="button"]:last-child {
+        margin-right: 0 !important;
+    }
+
+    /* Fix button overflow */
+    button {
+        white-space: nowrap !important;
+        overflow: visible !important;
+        flex-shrink: 0 !important;
     }
 }

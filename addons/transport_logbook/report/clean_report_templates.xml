@@ -1,253 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Common base template for all reports - REMOVED DRIVER REFERENCES -->
     <template id="report_logbook_document_clean">
         <t t-call="web.basic_layout">
-            <!-- Set a default report type if not provided -->
-            <t t-set="report_type" t-value="env.context.get('report_type', 'selected')"/>
-            
-            <!-- Debug info to see what's happening (hidden in production) -->
-            <div style="position: fixed; top: 5px; right: 5px; background: #fff; border: 1px solid #ccc; padding: 5px; font-size: 10px; z-index: 1000; opacity: 0.8; display: none;">
-                <p>Report Debug:</p>
-                <ul>
-                    <li>Records: <t t-esc="len(docs) if docs else 'None'"/></li>
-                    <li>Report Type: <t t-esc="report_type"/></li>
-                    <li>Context: <t t-esc="env.context"/></li>
-                </ul>
-            </div>
-            
-            <!-- Sort documents by date in ascending order -->
-            <t t-set="sorted_docs" t-value="docs.sorted(key=lambda r: r.date)"/>
-            
-            <!-- Watermark as background image -->
-            <style>
-                body::before {
-                    content: "";
-                    background-image: url('data:image/png;base64,<t t-esc="image_data_uri(env.company.logo).split(',')[1]"/>');
-                    background-repeat: no-repeat;
-                    background-position: center center;
-                    background-size: 500px auto;
-                    opacity: 0.015;
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    z-index: -1;
-                    pointer-events: none;
-                }
-            </style>
-            
-            <div class="header" style="border-bottom: 1px solid #ddd; margin-bottom: 10px;">
-                <div class="row">
-                    <div class="col-4">
-                        <img t-if="env.company.logo" t-att-src="image_data_uri(env.company.logo)" style="max-height: 70px;" alt="Logo"/>
+            <t t-set="sorted_docs" t-value="docs.sorted(key=lambda r: (r.company_id.id, r.vehicle_id.id, r.date))"/>
+            <t t-set="companies" t-value="docs.mapped('company_id').sorted('name')"/>
+
+            <t t-foreach="companies" t-as="company">
+                <t t-set="co_entries" t-value="sorted_docs.filtered(lambda r: r.company_id == company)"/>
+                <t t-set="vehicles" t-value="co_entries.mapped('vehicle_id').sorted('name')"/>
+
+                <t t-foreach="vehicles" t-as="vehicle">
+                    <t t-set="veh_entries" t-value="co_entries.filtered(lambda r: r.vehicle_id == vehicle).sorted('date')"/>
+                    <t t-set="min_date" t-value="min(veh_entries.mapped('date'))"/>
+                    <t t-set="max_date" t-value="max(veh_entries.mapped('date'))"/>
+                    <t t-set="month_label" t-value="min_date.strftime('%B-%Y').upper()"/>
+                    <t t-set="date_range" t-value="min_date.strftime('%d-%m-%Y') + ' TO ' + max_date.strftime('%d-%m-%Y')"/>
+                    <t t-set="is_first" t-value="company_index == 0 and vehicle_index == 0"/>
+
+                    <div class="page"
+                         t-att-style="'' if is_first else 'page-break-before: always;'"
+                         style="font-family: Arial, sans-serif; font-size: 10pt; color: #000;">
+
+                        <!-- COMPANY HEADER -->
+                        <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
+                            <tr>
+                                <td style="text-align:center; padding:6px 4px 2px 4px;">
+                                    <strong style="font-size:13pt; letter-spacing:1px;">M/S. ANNAPURNA TOUR &amp; TRAVELS LLP</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; padding:2px 4px 6px 4px; font-size:9pt;">
+                                    C-4 AWAS SANGHRAISEN ROAD KALPANA NAGAR BHOPAL
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- INFO SECTION -->
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:6px; font-size:10pt;">
+                            <tr>
+                                <td style="padding:2px 4px; width:44%;"><strong>NAME OF COMPANY</strong></td>
+                                <td style="padding:2px 4px;">:&#160;<t t-esc="company.name.upper()"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px 4px;"><strong>TRIP/RUNNING SHEET OF VEHICLE NO.</strong></td>
+                                <td style="padding:2px 4px;">:&#160;<t t-esc="(vehicle.name or '').upper()"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px 4px;"><strong>SEAT CAPACITY</strong></td>
+                                <td style="padding:2px 4px;">:&#160;<t t-esc="company.address.upper() if company.address else ''"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px 4px;"><strong>FOR THE PERIOD FROM</strong></td>
+                                <td style="padding:2px 4px;">:&#160;<t t-esc="date_range"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px 4px;"><strong>MONTH</strong></td>
+                                <td style="padding:2px 4px;">:&#160;<t t-esc="month_label"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- DATA TABLE -->
+                        <table style="width:100%; border-collapse:collapse; font-size:10pt;">
+                            <thead>
+                                <tr>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:16%;">DATE</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:20%;">RUNNING<br/>K.M.</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:14%;">TOTAL TRIP</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:18%;">TOTAL K.M.</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:32%;">K.M. G TO G</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="total_km" t-value="0"/>
+                                <t t-foreach="veh_entries" t-as="entry">
+                                    <tr>
+                                        <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                            <t t-esc="entry.date.strftime('%d-%b-%y')"/>
+                                        </td>
+                                        <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                            <t t-esc="int(entry.running_km)"/>
+                                        </td>
+                                        <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                            <t t-esc="entry.trip_number"/>
+                                        </td>
+                                        <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                            <t t-esc="int(entry.running_km * entry.trip_number)"/>
+                                        </td>
+                                        <td style="border:1px solid #000; text-align:center; padding:3px 4px; text-transform:uppercase;">
+                                            <t t-esc="entry.day.upper() if entry.day else ''"/>
+                                            <t t-if="entry.remarks">
+                                                &#160;(<t t-esc="entry.remarks.upper()"/>)
+                                            </t>
+                                        </td>
+                                    </tr>
+                                    <t t-set="total_km" t-value="total_km + int(entry.running_km * entry.trip_number)"/>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="2" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold;">
+                                        TOTAL RUNNING K.M.
+                                    </td>
+                                    <td colspan="3" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold; font-size:14pt;">
+                                        <t t-esc="total_km"/>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <!-- SIGNATURE -->
+                        <table style="width:100%; margin-top:50px; font-size:10pt;">
+                            <tr>
+                                <td style="width:45%; padding:0 8px; vertical-align:bottom;">
+                                    <br/><br/><br/>
+                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:70%;">
+                                        Party&#160;Signature
+                                    </div>
+                                </td>
+                                <td style="width:10%;"></td>
+                                <td style="width:45%; padding:0 8px; vertical-align:bottom; text-align:right;">
+                                    <br/><br/><br/>
+                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:70%; text-align:center;">
+                                        Verified&#160;&amp;&#160;checked&#160;By
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+
                     </div>
-                    <div class="col-8 text-right" style="color: #E25822;">
-                        <h3>Annapurna Tour &amp; Travels</h3>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Page content wrapper with increased font size but slightly compressed -->
-            <div style="font-size: 1.15em;">
-                <div class="page" style="padding-top: 5px; padding-bottom: 10px;">
-                    <!-- Info Table with reduced margin -->
-                    <table class="table table-sm table-borderless" style="margin-bottom: 15px;">
-                        <tr>
-                            <td width="20%"><strong>Name of Company:</strong></td>
-                            <td width="30%" t-esc="env.context.get('company_name') or 'All Companies'"/>
-                            <td width="20%"><strong>Vehicle No:</strong></td>
-                            <td width="30%" t-esc="env.context.get('vehicle_no') or 'All Vehicles'"/>
-                        </tr>
-                        <tr>
-                            <td><strong>Route:</strong></td>
-                            <td t-esc="env.context.get('route') or 'All Routes'"/>
-                            <td><strong>For the period:</strong></td>
-                            <td t-esc="env.context.get('date_range') or 'All Time'"/>
-                        </tr>
-                        <tr>
-                            <td><strong>Month:</strong></td>
-                            <td t-esc="env.context.get('month') or (sorted_docs and len(sorted_docs) > 0 and sorted_docs[0].month) or ''"/>
-                            <td><strong>Generated on:</strong></td>
-                            <td t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
-                        </tr>
-                    </table>
-                    
-                    <!-- Always show base table with data regardless of report type -->
-                    <t t-if="not sorted_docs or len(sorted_docs) == 0">
-                        <div class="alert alert-warning text-center">
-                            <strong>No records found for this report.</strong>
-                        </div>
-                    </t>
-                    <t t-else="">
-                        <!-- Main Data Table - BUS LOGBOOK - with compact styling -->
-                        <t t-if="report_type == 'bus'">
-                            <table class="table table-sm table-bordered" style="font-size: 0.9em; margin-bottom: 15px;">
-                                <thead style="background-color: #f5f5f5;">
-                                    <tr>
-                                        <th style="width: 12%; text-align: center; padding: 4px;">Date</th>
-                                        <th style="width: 12%; text-align: center; padding: 4px;">Day</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Vehicle No</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Running KM</th>
-                                        <th style="width: 8%; text-align: center; padding: 4px;">Trip</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Extra KM Run</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Distance (km)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-set="total_distance" t-value="0.0"/>
-                                    <t t-set="total_trips" t-value="0"/>
-                                    <t t-foreach="sorted_docs" t-as="entry">
-                                        <tr>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.date.strftime('%d/%m/%Y')"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.day"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.vehicle_id.name"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.running_km"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.trip_number"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.extra_distance"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % entry.distance"/></td>
-                                        </tr>
-                                        <t t-set="total_distance" t-value="total_distance + entry.distance"/>
-                                        <t t-set="total_trips" t-value="total_trips + entry.trip_number"/>
-                                    </t>
-                                </tbody>
-                                <tfoot style="font-weight: bold;">
-                                    <tr>
-                                        <td colspan="4" class="text-right" style="padding: 3px;">Total Trips:</td>
-                                        <td style="text-align: center; padding: 3px;"><t t-esc="total_trips"/></td>
-                                        <td colspan="2" style="text-align: center; border-left: 1px solid #ddd; padding: 3px;"></td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="6" class="text-right" style="padding: 3px;">Total Distance:</td>
-                                        <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % total_distance"/> km</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </t>
-                        
-                        <!-- Main Data Table - CAB LOGBOOK -->
-                        <t t-elif="report_type == 'cab'">
-                            <table class="table table-sm table-bordered" style="font-size: 0.9em; margin-bottom: 15px;">
-                                <thead style="background-color: #f5f5f5;">
-                                    <tr>
-                                        <th style="width: 12%; text-align: center; padding: 4px;">Date</th>
-                                        <th style="width: 12%; text-align: center; padding: 4px;">Day</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Vehicle No</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Start Odometer</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">End Odometer</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Distance (km)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-set="total_distance" t-value="0.0"/>
-                                    <t t-foreach="sorted_docs" t-as="entry">
-                                        <tr>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.date.strftime('%d/%m/%Y')"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.day"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.vehicle_id.name"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.start_odometer"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.end_odometer"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % entry.distance"/></td>
-                                        </tr>
-                                        <t t-set="total_distance" t-value="total_distance + entry.distance"/>
-                                    </t>
-                                </tbody>
-                                <tfoot style="font-weight: bold;">
-                                    <tr>
-                                        <td colspan="5" class="text-right" style="padding: 3px;">Total Distance:</td>
-                                        <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % total_distance"/> km</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </t>
-                        
-                        <!-- Main Data Table - SELECTED RECORDS (mixed types) -->
-                        <t t-else="">
-                            <!-- Check if there are bus type records -->
-                            <t t-set="has_bus" t-value="any(entry.vehicle_type == 'bus' for entry in sorted_docs)"/>
-                            <!-- Check if there are cab type records -->
-                            <t t-set="has_cab" t-value="any(entry.vehicle_type == 'cab' for entry in sorted_docs)"/>
-                            
-                            <!-- If mixed types, show vehicle type column -->
-                            <table class="table table-sm table-bordered" style="font-size: 0.9em; margin-bottom: 15px;">
-                                <thead style="background-color: #f5f5f5;">
-                                    <tr>
-                                        <th style="width: 10%; text-align: center; padding: 4px;">Date</th>
-                                        <th style="width: 10%; text-align: center; padding: 4px;">Day</th>
-                                        <th style="width: 10%; text-align: center; padding: 4px;">Vehicle No</th>
-                                        <th style="width: 10%; text-align: center; padding: 4px;">Vehicle Type</th>
-                                        <th style="width: 12%; text-align: center; padding: 4px;">Running KM</th>
-                                        <th style="width: 8%; text-align: center; padding: 4px;">Trip</th>
-                                        <th style="width: 15%; text-align: center; padding: 4px;">Distance (km)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-set="total_distance" t-value="0.0"/>
-                                    <t t-set="total_trips" t-value="0"/>
-                                    <t t-foreach="sorted_docs" t-as="entry">
-                                        <tr>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.date.strftime('%d/%m/%Y')"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.day"/></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.vehicle_id.name"/></td>
-                                            <td style="text-align: center; padding: 3px;">
-                                                <t t-esc="'Bus' if entry.vehicle_type == 'bus' else 'Cab'"/>
-                                            </td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.running_km if entry.vehicle_type == 'bus' else ''" /></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="entry.trip_number if entry.vehicle_type == 'bus' else ''" /></td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % entry.distance"/></td>
-                                        </tr>
-                                        <t t-set="total_distance" t-value="total_distance + entry.distance"/>
-                                        <t t-if="entry.vehicle_type == 'bus'">
-                                            <t t-set="total_trips" t-value="total_trips + entry.trip_number"/>
-                                        </t>
-                                    </t>
-                                </tbody>
-                                <tfoot style="font-weight: bold;">
-                                    <!-- Total trips -->
-                                    <t t-if="has_bus">
-                                        <tr>
-                                            <td colspan="5" class="text-right" style="padding: 3px;">Total Trips:</td>
-                                            <td style="text-align: center; padding: 3px;"><t t-esc="total_trips"/></td>
-                                            <td></td>
-                                        </tr>
-                                    </t>
-                                    <!-- Total distance -->
-                                    <tr>
-                                        <td colspan="6" class="text-right" style="padding: 3px;">Total Distance:</td>
-                                        <td style="text-align: center; padding: 3px;"><t t-esc="'%.2f' % total_distance"/> km</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </t>
-                    </t>
-                    
-                    <!-- Signature section - only on last page with optimal top margin -->
-                    <div class="row" t-if="env.context.get('last_page', True)" style="margin-top: 20px !important;">
-                        <div class="col-4 text-center">
-                            <div style="border-top: 1px solid #000; display: inline-block; width: 80%; margin-top: 15px;"></div>
-                            <p style="margin-top: 5px; margin-bottom: 0;">Prepared By</p>
-                        </div>
-                        <div class="col-4 text-center">
-                            <div style="border-top: 1px solid #000; display: inline-block; width: 80%; margin-top: 15px;"></div>
-                            <p style="margin-top: 5px; margin-bottom: 0;">Checked By</p>
-                        </div>
-                        <div class="col-4 text-center">
-                            <div style="border-top: 1px solid #000; display: inline-block; width: 80%; margin-top: 15px;"></div>
-                            <p style="margin-top: 5px; margin-bottom: 0;">Approved By</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="footer text-center" style="border-top: 1px solid #ddd; padding-top: 5px; font-size: 9pt;">
-                <div>
-                    <span>Page: <span class="page"/> / <span class="topage"/></span>
-                </div>
-                <div>
-                    <span>info@annapurnatravels.co.in</span>
-                </div>
-            </div>
+                </t>
+            </t>
         </t>
     </template>
 </odoo>

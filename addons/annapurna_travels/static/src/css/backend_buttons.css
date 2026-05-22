@@ -1,0 +1,185 @@
+/* Annapurna Travels - Backend Button Fixes for Desktop View */
+
+@media (min-width: 992px) {
+    /* CRITICAL: Override ALL button sizing in Odoo backend */
+
+    /* Form button containers */
+    .o_form_buttons,
+    .o_form_buttons_edit,
+    .oe_form_buttons {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 8px 10px !important;
+    }
+
+    /* ALL BUTTONS - FIXED width and height for identical sizing */
+    .o_form_buttons button,
+    .o_form_buttons_edit button,
+    .oe_form_buttons button,
+    .o_cp_action_menus button,
+    .o_form_button_save,
+    .o_form_button_discard,
+    .o_form_button_cancel {
+        width: 90px !important;
+        min-width: 90px !important;
+        max-width: 90px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+        line-height: 1 !important;
+        border-radius: 4px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        margin: 0 4px 0 0 !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        border: none !important;
+    }
+
+    /* Save button — 0.3rem extra padding each side */
+    .o_form_button_save {
+        width: calc(90px + 0.6rem) !important;
+        min-width: calc(90px + 0.6rem) !important;
+        max-width: calc(90px + 0.6rem) !important;
+    }
+
+    /* SAVE button - dark green */
+    .o_form_button_save,
+    .o_form_buttons .btn-primary,
+    .o_form_buttons_edit .btn-primary,
+    .oe_form_buttons .btn-primary,
+    .o_form_buttons button.btn-success,
+    .o_form_buttons_edit button.btn-success,
+    .oe_form_buttons button.btn-success {
+        padding: 10px !important;
+        background-color: #155724 !important;
+        color: white !important;
+        border: none !important;
+    }
+
+    .o_form_button_save:hover,
+    .o_form_buttons .btn-primary:hover,
+    .o_form_buttons_edit .btn-primary:hover,
+    .oe_form_buttons .btn-primary:hover,
+    .o_form_buttons button.btn-success:hover,
+    .o_form_buttons_edit button.btn-success:hover,
+    .oe_form_buttons button.btn-success:hover {
+        background-color: #0d3b17 !important;
+    }
+
+    /* DISCARD button - no right margin */
+    .o_form_buttons button.btn-danger,
+    .o_form_buttons_edit button.btn-danger,
+    .oe_form_buttons button.btn-danger {
+        background-color: #e74c3c !important;
+        color: white !important;
+        border: none !important;
+        margin-right: 0 !important;
+    }
+
+    .o_form_buttons button.btn-danger:hover,
+    .o_form_buttons_edit button.btn-danger:hover,
+    .oe_form_buttons button.btn-danger:hover {
+        background-color: #c0392b !important;
+    }
+
+    /* SETTINGS button */
+    .o_form_buttons button.btn-secondary,
+    .o_form_buttons_edit button.btn-secondary,
+    .oe_form_buttons button.btn-secondary,
+    .o_form_buttons button[style*="gray"],
+    .o_form_buttons_edit button[style*="gray"],
+    .oe_form_buttons button[style*="gray"] {
+        padding: 10px !important;
+        font-size: 10px !important;
+        background-color: #6c757d !important;
+        color: white !important;
+        border: none !important;
+    }
+
+    .o_form_buttons button.btn-secondary:hover,
+    .o_form_buttons_edit button.btn-secondary:hover,
+    .oe_form_buttons button.btn-secondary:hover {
+        background-color: #5a6268 !important;
+    }
+
+    /* Icons in buttons - match button font size */
+    .o_form_buttons button i,
+    .o_form_buttons_edit button i,
+    .oe_form_buttons button i,
+    .o_cp_action_menus button i {
+        font-size: 10px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+    }
+
+    /* Button text spans */
+    .o_form_buttons button span,
+    .o_form_buttons_edit button span,
+    .oe_form_buttons button span,
+    .o_cp_action_menus button span {
+        font-size: 10px !important;
+    }
+
+    /* Last button - no margin */
+    .o_form_buttons button:last-child,
+    .o_form_buttons_edit button:last-child,
+    .oe_form_buttons button:last-child {
+        margin-right: 0 !important;
+    }
+
+    /* Prevent text overflow */
+    .o_form_buttons button,
+    .o_form_buttons_edit button,
+    .oe_form_buttons button {
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }
+
+    /* Default button styling */
+    .o_form_buttons .btn,
+    .o_form_buttons_edit .btn,
+    .oe_form_buttons .btn {
+        padding: 10px !important;
+        font-size: 10px !important;
+        height: 24px !important;
+    }
+
+    /* Control panel buttons */
+    .o_cp_action_menus button {
+        padding: 10px !important;
+        font-size: 10px !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        white-space: nowrap !important;
+        border-radius: 3px !important;
+        border: none !important;
+    }
+
+    /* All button element types */
+    button {
+        min-width: auto !important;
+    }
+}
+
+/* Mobile override - keep buttons normal size on mobile */
+@media (max-width: 991px) {
+    .o_form_buttons button,
+    .o_form_buttons_edit button,
+    .oe_form_buttons button {
+        padding: 8px 16px !important;
+        font-size: 13px !important;
+        height: auto !important;
+    }
+}

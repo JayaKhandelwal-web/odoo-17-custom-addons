@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="transport_logbook.LogbookCalendarDialog">
+        <Dialog title="'Select Dates — Click to Add Entry'" size="'md'">
+            <div class="logbook-calendar">
+
+                <!-- Month navigation -->
+                <div class="logbook-cal-nav">
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="prevMonth">&#8249;</button>
+                    <span class="logbook-cal-month-label" t-esc="monthLabel"/>
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="nextMonth">&#8250;</button>
+                </div>
+
+                <!-- Day headers -->
+                <div class="logbook-cal-grid">
+                    <div t-foreach="dayHeaders" t-as="h" t-key="h" class="logbook-cal-header" t-esc="h"/>
+
+                    <!-- Calendar cells -->
+                    <t t-foreach="calendarDays" t-as="day" t-key="day.key">
+                        <div t-if="day.empty" class="logbook-cal-day logbook-cal-empty"/>
+                        <div t-else=""
+                             class="logbook-cal-day"
+                             t-att-class="{
+                                 'cal-sunday':    day.isSunday,
+                                 'cal-today':     day.isToday,
+                                 'cal-has-entry': day.hasEntry,
+                                 'cal-saving':    day.saving,
+                             }"
+                             t-on-click="() => this.onDayClick(day)">
+                            <span class="cal-day-num" t-esc="day.label"/>
+                            <span t-if="day.hasEntry" class="cal-check">✓</span>
+                            <span t-if="day.saving" class="cal-spinner">…</span>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Legend -->
+                <div class="logbook-cal-legend">
+                    <span><span class="legend-box legend-available"/> Click to add</span>
+                    <span><span class="legend-box legend-sunday"/> Sunday (auto 0)</span>
+                    <span><span class="legend-box legend-saved"/> Entry saved</span>
+                    <span><span class="legend-box legend-today"/> Today</span>
+                </div>
+            </div>
+        </Dialog>
+    </t>
+</templates>
