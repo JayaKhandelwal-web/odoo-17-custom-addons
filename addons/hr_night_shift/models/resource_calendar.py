@@ -6,7 +6,7 @@ from odoo.addons.resource.models.utils import float_to_time
 class ResourceCalendar(models.Model):
     _inherit = 'resource.calendar'
 
-    def _attendance_intervals_batch(self, start_dt, end_dt, resources=None, domain=None, tz=None):
+    def _attendance_intervals_batch(self, start_dt, end_dt, resources=None, domain=None, tz=None, lunch=False):
         """Extend to support overnight shifts where hour_to >= 24 (next day)."""
         overnight = self.env['resource.calendar.attendance'].search([
             ('calendar_id', 'in', self.ids),
@@ -15,7 +15,7 @@ class ResourceCalendar(models.Model):
 
         if not overnight:
             return super()._attendance_intervals_batch(
-                start_dt, end_dt, resources=resources, domain=domain, tz=tz
+                start_dt, end_dt, resources=resources, domain=domain, tz=tz, lunch=lunch
             )
 
         # Temporarily set hour_to to a valid value so super() doesn't crash
@@ -24,7 +24,7 @@ class ResourceCalendar(models.Model):
             att.with_context(no_recompute=True).sudo().write({'hour_to': saved[att.id] - 24})
 
         result = super()._attendance_intervals_batch(
-            start_dt, end_dt, resources=resources, domain=domain, tz=tz
+            start_dt, end_dt, resources=resources, domain=domain, tz=tz, lunch=lunch
         )
 
         # Restore original hour_to values
