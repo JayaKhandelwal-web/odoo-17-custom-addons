@@ -83,7 +83,7 @@
         <field name="name">simply.fleet.vehicle.form</field>
         <field name="model">simply.fleet.vehicle</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="vehicle_form_view">
                 <header>
                     <field name="state" widget="statusbar"/>
                 </header>

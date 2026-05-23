@@ -45,10 +45,14 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'transport_logbook/static/src/css/logbook_calendar.css',
             'transport_logbook/static/src/js/odometer_widget.js',
             'transport_logbook/static/src/js/vehicle_dashboard_action.js',
             'transport_logbook/static/src/js/logbook_form_widget.js',
+            'transport_logbook/static/src/js/logbook_calendar_dialog.js',
+            'transport_logbook/static/src/js/logbook_list_controller.js',
             'transport_logbook/static/src/xml/odometer_templates.xml',
+            'transport_logbook/static/src/xml/logbook_calendar_dialog.xml',
         ],
     },
     'images': ['static/description/icon.png'],

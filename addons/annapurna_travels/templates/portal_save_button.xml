@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_my_details_save_btn" inherit_id="portal.portal_my_details">
+        <xpath expr="//button[@type='submit']" position="attributes">
+            <attribute name="class">btn btn-portal-save float-end</attribute>
+        </xpath>
+    </template>
+</odoo>
