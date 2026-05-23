@@ -1,6 +1,8 @@
-/* Diesel Tanker Module CSS */
+/* ================================================================
+   Diesel Tanker Module CSS
+   ================================================================ */
 
-/* Diesel tanker progress button in breadcrumbs */
+/* --- Existing: Progress button in breadcrumbs (fuel log list) --- */
 #diesel_tanker_progress_button {
     transition: all 0.2s ease;
     border-radius: 3px;
@@ -14,7 +16,11 @@
     height: 20px;
 }
 
-/* Color indicators for fuel levels */
+#diesel_tanker_progress_button .o_progressbar_value {
+    font-weight: bold;
+}
+
+/* --- Existing: Fuel level color indicators --- */
 .bg-success.h-100 {
     background-color: #28a745 !important;
 }
@@ -27,13 +33,201 @@
     background-color: #dc3545 !important;
 }
 
-/* Diesel tanker button in the control panel */
 .o_diesel_tanker_button {
     margin-left: 10px;
     font-weight: bold;
 }
 
-/* Additional styles for the diesel tanker progress bar */
-#diesel_tanker_progress_button .o_progressbar_value {
-    font-weight: bold;
+/* ================================================================
+   Diesel Tanker Form — Control Panel Button Styling & Grouping
+   All rules scoped to `body:has(form.diesel_tanker_form_view)`
+   so no other Odoo views are affected.
+   ================================================================ */
+
+/* --- Save Button: green, styled like Discard --- */
+body:has(form.diesel_tanker_form_view) .o_form_button_save,
+body:has(form.diesel_tanker_form_view) .o_form_button_save.btn {
+    background-color: #28a745 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 4px !important;
+    padding: 5px 14px !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+
+body:has(form.diesel_tanker_form_view) .o_form_button_save:hover,
+body:has(form.diesel_tanker_form_view) .o_form_button_save:focus {
+    background-color: #218838 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Save icon (floppy disk) via ::before */
+body:has(form.diesel_tanker_form_view) .o_form_button_save::before {
+    font-family: FontAwesome;
+    content: '\f0c7';
+    font-size: 13px !important;
+    font-style: normal;
+    line-height: 1;
+}
+
+/* Hide any built-in icon Odoo may render inside the save button */
+body:has(form.diesel_tanker_form_view) .o_form_button_save > i,
+body:has(form.diesel_tanker_form_view) .o_form_button_save > .fa,
+body:has(form.diesel_tanker_form_view) .o_form_button_save > .oi {
+    display: none !important;
+}
+
+/* --- Discard Button: red (enhance / match style) --- */
+body:has(form.diesel_tanker_form_view) .o_form_button_discard,
+body:has(form.diesel_tanker_form_view) .o_form_button_discard.btn {
+    background-color: #dc3545 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 4px !important;
+    padding: 5px 14px !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    box-shadow: none !important;
+}
+
+body:has(form.diesel_tanker_form_view) .o_form_button_discard:hover,
+body:has(form.diesel_tanker_form_view) .o_form_button_discard:focus {
+    background-color: #c82333 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Discard icon (times-circle) via ::before */
+body:has(form.diesel_tanker_form_view) .o_form_button_discard::before {
+    font-family: FontAwesome;
+    content: '\f057';
+    font-size: 13px !important;
+    font-style: normal;
+    line-height: 1;
+}
+
+/* Hide any built-in icon Odoo may render inside the discard button */
+body:has(form.diesel_tanker_form_view) .o_form_button_discard > i,
+body:has(form.diesel_tanker_form_view) .o_form_button_discard > .fa,
+body:has(form.diesel_tanker_form_view) .o_form_button_discard > .oi {
+    display: none !important;
+}
+
+/* --- Settings / Cog Action Menu: dark, styled like Save/Discard --- */
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .o_dropdown_toggler,
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .dropdown-toggle,
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus > button {
+    background-color: #343a40 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 4px !important;
+    padding: 5px 12px !important;
+    font-weight: 500 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    box-shadow: none !important;
+}
+
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .o_dropdown_toggler:hover,
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .dropdown-toggle:hover,
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus > button:hover {
+    background-color: #23272b !important;
+    color: #ffffff !important;
+}
+
+/* Keep cog icon white */
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .fa,
+body:has(form.diesel_tanker_form_view) .o_cp_action_menus .oi {
+    color: #ffffff !important;
+}
+
+/* ================================================================
+   Group all three buttons together
+   Remove flex-grow from breadcrumbs so main buttons follow inline
+   ================================================================ */
+
+body:has(form.diesel_tanker_form_view) .o_control_panel .o_control_panel_breadcrumbs {
+    flex: 0 1 auto !important;   /* don't grow — allow shrink */
+}
+
+/* Always show the main buttons area (override Bootstrap d-none) */
+body:has(form.diesel_tanker_form_view) .o_control_panel .o_control_panel_main_buttons {
+    display: flex !important;
+    gap: 6px !important;
+    align-items: center !important;
+}
+
+/* Tighten gap between the two sections */
+body:has(form.diesel_tanker_form_view) .o_control_panel {
+    gap: 6px !important;
+}
+
+/* ================================================================
+   Mobile View: icon + color only, no text
+   ================================================================ */
+
+@media (max-width: 767px) {
+    /* --- Save: hide text, keep icon --- */
+    body:has(form.diesel_tanker_form_view) .o_form_button_save {
+        font-size: 0 !important;
+        padding: 7px 10px !important;
+        min-width: 36px !important;
+        justify-content: center !important;
+    }
+
+    body:has(form.diesel_tanker_form_view) .o_form_button_save::before {
+        font-size: 16px !important;
+    }
+
+    /* --- Discard: hide text, keep icon --- */
+    body:has(form.diesel_tanker_form_view) .o_form_button_discard {
+        font-size: 0 !important;
+        padding: 7px 10px !important;
+        min-width: 36px !important;
+        justify-content: center !important;
+    }
+
+    body:has(form.diesel_tanker_form_view) .o_form_button_discard::before {
+        font-size: 16px !important;
+    }
+
+    /* --- Settings: compact, icon only --- */
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus .o_dropdown_toggler,
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus .dropdown-toggle,
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus > button {
+        padding: 7px 10px !important;
+        min-width: 36px !important;
+        justify-content: center !important;
+    }
+
+    /* Hide any text labels in the settings button */
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus span:not(.fa):not(.oi),
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus .o_dropdown_toggler > span {
+        display: none !important;
+    }
+
+    /* Ensure cog icon is properly sized */
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus .fa,
+    body:has(form.diesel_tanker_form_view) .o_cp_action_menus .oi {
+        font-size: 16px !important;
+    }
 }

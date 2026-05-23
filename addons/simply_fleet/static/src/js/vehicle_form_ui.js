@@ -1,156 +1,237 @@
-/** Simply Fleet – Global button relocator
+/** Simply Fleet – Control-panel button grouping
  *
- *  1. Discard: hidden from native position, re-created as a fixed proxy
- *     at the far-right of the control-panel row.
- *  2. Save + Gear: shifted 1.5cm (57px) to the right via inline style,
- *     same gap kept between them, functionality unchanged.
+ *  ALL form views:
+ *    Injects icon + label into Settings and Save buttons (Odoo renders
+ *    them icon-only).  A styled red proxy Discard is inserted inline
+ *    after the status-indicator so all three sit together.
+ *
+ *  Vehicle form (form.vehicle_form_view):
+ *    Same as above, but uses the native cancel button for Discard
+ *    instead of the proxy (CSS un-hides and colours it).
+ *
+ *  Mobile (≤767 px): icon only, no label text.
  */
 (function () {
     'use strict';
 
-    const PROXY_ID   = 'sf-global-discard-btn';
-    const REAL_SEL   = '.o_form_status_indicator_buttons .o_form_button_cancel';
-    const STATUS_SEL = '.o_form_status_indicator_buttons';
-    const SAVE_SEL   = '.o_form_button_save';
-    const GEAR_SEL   = '.o_cp_action_menus';
-    const GEAR_SHIFT = '57px';   /* 1.5 cm ≈ 57 px at 96 dpi */
-    const SAVE_SHIFT = '-7px';   /* 1px - 0.2cm(8px) = -7px */
-    let   debounce   = null;
+    const PROXY_ID = 'sf-global-discard-btn';
+    const GEAR_SEL = '.o_cp_action_menus';
+    let   debounce = null;
 
-    /* ── discard proxy ────────────────────────────────────────────────── */
-    function getProxy() {
-        let btn = document.getElementById(PROXY_ID);
-        if (btn) return btn;
+    /* Odoo 16 uses o_form_button_cancel; Odoo 17 OWL may use
+       o_form_button_discard or place it directly under the indicator. */
+    function findRealCancel() {
+        return document.querySelector('.o_form_status_indicator_buttons .o_form_button_cancel')
+            || document.querySelector('.o_form_status_indicator .o_form_button_cancel')
+            || document.querySelector('.o_form_status_indicator_buttons .o_form_button_discard')
+            || document.querySelector('.o_form_status_indicator .o_form_button_discard');
+    }
 
-        btn = document.createElement('button');
-        btn.id    = PROXY_ID;
-        btn.type  = 'button';
-        btn.title = 'Discard changes';
-        btn.setAttribute('data-tooltip', 'Discard changes');
-        btn.innerHTML = '<i class="fa fa-undo" style="margin-right:5px"></i>Discard';
+    /* Container to insert proxy after — prefer inner wrapper, fall back to indicator */
+    function findStatusContainer() {
+        return document.querySelector('.o_form_status_indicator_buttons')
+            || document.querySelector('.o_form_status_indicator');
+    }
 
-        Object.assign(btn.style, {
-            position:     'fixed',
-            zIndex:       '10000',
-            display:      'none',
-            alignItems:   'center',
-            background:   '#dc3545',
-            color:        '#fff',
-            border:       'none',
-            borderRadius: '5px',
-            padding:      '5px 14px',
-            fontSize:     '13px',
-            fontWeight:   '500',
-            cursor:       'pointer',
-            boxShadow:    '0 1px 4px rgba(0,0,0,.3)',
-            lineHeight:   '1.5',
-        });
+    /* Save button — same fallback pattern */
+    function findSaveBtn() {
+        return document.querySelector('.o_form_status_indicator_buttons .o_form_button_save')
+            || document.querySelector('.o_form_status_indicator .o_form_button_save')
+            || document.querySelector('.o_form_button_save');
+    }
 
-        btn.addEventListener('mouseenter', () => {
-            btn.style.background    = '#c82333';
-            btn.style.boxShadow     = '0 4px 14px rgba(220,53,69,0.65)';
-            btn.style.transform     = 'scale(1.08)';
-            btn.style.transition    = 'all 0.2s ease';
-        });
-        btn.addEventListener('mouseleave', () => {
-            btn.style.background    = '#dc3545';
-            btn.style.boxShadow     = '0 1px 4px rgba(0,0,0,.3)';
-            btn.style.transform     = 'scale(1)';
-        });
-        btn.addEventListener('mousedown', () => {
-            btn.style.transform     = 'scale(0.92)';
-            btn.style.background    = '#a71d2a';
-            btn.style.boxShadow     = '0 2px 6px rgba(220,53,69,0.35)';
-        });
-        btn.addEventListener('mouseup', () => {
-            btn.style.transform     = 'scale(1.08)';
-            btn.style.background    = '#c82333';
-        });
+    const SAVE_SEL = '.o_form_status_indicator_buttons .o_form_button_save';
+
+    function isVehicleForm() {
+        return !!document.querySelector('form.vehicle_form_view');
+    }
+
+    /* ── clear stale inline margin-shifts from old script ─────── */
+    function resetShifts() {
+        const gear = document.querySelector(GEAR_SEL);
+        if (gear) {
+            gear.style.removeProperty('margin-left');
+            gear.style.removeProperty('margin-right');
+        }
+        const save = document.querySelector('.o_form_button_save');
+        if (save) save.style.removeProperty('margin-left');
+    }
+
+    function removeProxy() {
+        const p = document.getElementById(PROXY_ID);
+        if (p) p.remove();
+    }
+
+    /* ── inject icon + label into Settings and Save (ALL forms) ── */
+    function labelSettingsAndSave() {
+        const mobile = window.innerWidth <= 767;
+        const mode   = mobile ? 'm' : 'd';
+
+        /* Save — green: bookmark icon+text on desktop, icon-only on mobile */
+        const save = findSaveBtn();
+        if (save && save.dataset.sfMode !== mode) {
+            save.dataset.sfMode = mode;
+            save.innerHTML = mobile
+                ? '<i class="fa fa-bookmark" style="font-size:16px;color:#fff;"></i>'
+                : '<i class="fa fa-bookmark" style="font-size:13px;color:#fff;margin-right:6px;"></i>Save';
+        }
+
+        /* Settings — grey: gear icon+text on desktop, icon-only on mobile */
+        const gear = document.querySelector(`${GEAR_SEL} .o_dropdown_toggler`)
+                  || document.querySelector(`${GEAR_SEL} > button`)
+                  || document.querySelector(`${GEAR_SEL} .dropdown > button`)
+                  || document.querySelector(`${GEAR_SEL} button`);
+        if (gear && gear.dataset.sfMode !== mode) {
+            gear.dataset.sfMode = mode;
+            gear.innerHTML = mobile
+                ? '<i class="fa fa-cog" style="font-size:16px;color:#fff;"></i>'
+                : '<i class="fa fa-cog" style="font-size:13px;color:#fff;margin-right:6px;"></i>Settings';
+        }
+    }
+
+    /* ── inject icon + label into native Discard (vehicle form) ── */
+    function labelNativeDiscard() {
+        const mobile = window.innerWidth <= 767;
+        const mode   = mobile ? 'm' : 'd';
+
+        const discard = findRealCancel();
+        if (discard && discard.dataset.sfMode !== mode) {
+            discard.dataset.sfMode = mode;
+            discard.innerHTML = mobile
+                ? '<i class="fa fa-undo" style="font-size:16px;color:#fff;"></i>'
+                : '<i class="fa fa-undo" style="font-size:13px;color:#fff;margin-right:4px;"></i>Discard';
+        }
+    }
+
+    /* ── proxy Discard (non-vehicle forms) ─────────────────────── */
+    function buildProxy() {
+        const btn = document.createElement('button');
+        btn.id   = PROXY_ID;
+        btn.type = 'button';
+        btn.setAttribute('title', 'Discard changes');
+
         btn.addEventListener('click', () => {
-            const real = document.querySelector(REAL_SEL);
+            const real = findRealCancel();
             if (real) real.dispatchEvent(
                 new MouseEvent('click', { bubbles: true, cancelable: true })
             );
         });
+        btn.addEventListener('mouseenter', () => {
+            btn.style.background = '#c82333';
+            btn.style.boxShadow  = '0 2px 8px rgba(220,53,69,.5)';
+        });
+        btn.addEventListener('mouseleave', () => {
+            btn.style.background = '#dc3545';
+            btn.style.boxShadow  = 'none';
+        });
+        btn.addEventListener('mousedown', () => {
+            btn.style.transform  = 'scale(0.95)';
+            btn.style.background = '#a71d2a';
+        });
+        btn.addEventListener('mouseup', () => {
+            btn.style.transform  = 'scale(1)';
+            btn.style.background = '#c82333';
+        });
 
-        document.body.appendChild(btn);
         return btn;
     }
 
+    function styleProxy(btn) {
+        const mobile = window.innerWidth <= 767;
+        Object.assign(btn.style, {
+            display:        'inline-flex',
+            alignItems:     'center',
+            justifyContent: mobile ? 'center' : 'flex-start',
+            background:     '#dc3545',
+            color:          '#fff',
+            border:         'none',
+            borderRadius:   '6px',
+            padding:        mobile ? '7px 10px' : '6px 16px',
+            fontSize:       mobile ? '0'        : '13px',
+            fontWeight:     '600',
+            cursor:         'pointer',
+            marginLeft:     '0',
+            lineHeight:     '1.5',
+            minWidth:       mobile ? '36px' : '',
+            whiteSpace:     'nowrap',
+            boxShadow:      'none',
+            transition:     'background 0.15s ease',
+            flexShrink:     '0',
+        });
+        btn.innerHTML = mobile
+            ? '<i class="fa fa-undo" style="font-size:16px;color:#fff;"></i>'
+            : '<i class="fa fa-undo" style="font-size:13px;color:#fff;margin-right:6px;"></i>Discard';
+    }
+
+    /* ── shared: reset absolute positioning + make a flex row ───── */
+    function makeFlexRow(el) {
+        if (!el) return;
+        el.style.setProperty('position',      'static',      'important');
+        el.style.setProperty('display',        'inline-flex', 'important');
+        el.style.setProperty('flex-direction', 'row',         'important');
+        el.style.setProperty('align-items',    'center',      'important');
+        el.style.setProperty('flex-wrap',      'nowrap',      'important');
+        el.style.setProperty('gap',            '4px',         'important');
+    }
+
+    /* ── fix status-indicator positioning for ALL form views ────── */
+    function alignButtonsInRow() {
+        const statEl = document.querySelector('.o_form_status_indicator');
+        const sibEl  = document.querySelector('.o_form_status_indicator_buttons');
+
+        /* Only fix the status indicator elements.
+           Do NOT walk up to parent containers — Odoo's own layout
+           already keeps .o_control_panel_actions on the right side. */
+        makeFlexRow(statEl);
+        makeFlexRow(sibEl);
+    }
+
+    /* ── main sync ─────────────────────────────────────────────── */
     function syncProxy() {
-        const proxy     = getProxy();
-        const real      = document.querySelector(REAL_SEL);
-        const statusDiv = document.querySelector(STATUS_SEL);
+        resetShifts();
+        labelSettingsAndSave(); /* always — all forms */
+        alignButtonsInRow();    /* always — fix row layout on all forms */
 
-        if (!real || !statusDiv) { proxy.style.display = 'none'; resetShift(); return; }
-
-        const rect = statusDiv.getBoundingClientRect();
-        if (rect.height === 0) { setTimeout(syncProxy, 150); return; }
-
-        proxy.style.top     = Math.round(rect.top + (rect.height - 30) / 2) + 'px';
-        proxy.style.right   = '16px';
-        proxy.style.display = 'flex';
-
-        applyShift();
-    }
-
-    /* ── shift save + gear, inject icon+label to match Discard style ──── */
-    function applyShift() {
-        const gear = document.querySelector(GEAR_SEL);
-        if (gear) {
-            gear.style.setProperty('margin-left', GEAR_SHIFT, 'important');
-            gear.style.setProperty('margin-right', '8px', 'important');
-            /* Icon-only — compact logo form for mobile */
-            const gearBtn = gear.querySelector('button, .btn');
-            if (gearBtn && !gearBtn.querySelector('.sf-gear-icon')) {
-                gearBtn.innerHTML =
-                    '<i class="fa fa-cog sf-gear-icon" style="font-size:16px;color:#fff;"></i>';
-            }
+        if (isVehicleForm()) {
+            removeProxy();
+            labelNativeDiscard();
+            return;
         }
 
-        const save = document.querySelector(SAVE_SEL);
-        if (save) {
-            save.style.setProperty('margin-left', SAVE_SHIFT, 'important');
-            /* Icon-only — compact logo form for mobile */
-            if (!save.querySelector('.sf-save-icon')) {
-                save.innerHTML =
-                    '<i class="fa fa-bookmark sf-save-icon" style="font-size:16px;color:#fff;"></i>';
-            }
+        /* Other forms: inline proxy Discard after status-indicator */
+        const real      = findRealCancel();
+        const statusDiv = findStatusContainer();
+
+        if (!real || !statusDiv) {
+            removeProxy();
+            return;
+        }
+
+        let proxy = document.getElementById(PROXY_ID);
+        if (!proxy) proxy = buildProxy();
+        styleProxy(proxy);
+
+        /* Insert proxy right after the status container (or its buttons wrapper) */
+        const anchor = findStatusContainer();
+        if (anchor && proxy !== anchor.nextElementSibling) {
+            anchor.after(proxy);
         }
     }
 
-    function resetShift() {
-        const gear = document.querySelector(GEAR_SEL);
-        if (gear) gear.style.removeProperty('margin-left');
-
-        const save = document.querySelector(SAVE_SEL);
-        if (save) save.style.removeProperty('margin-left');
-    }
-
-    function hideProxy() {
-        const p = document.getElementById(PROXY_ID);
-        if (p) p.style.display = 'none';
-        resetShift();
-    }
-
-    /* ── debounce + observe ───────────────────────────────────────────── */
     function schedule() {
         clearTimeout(debounce);
-        debounce = setTimeout(() => {
-            document.querySelector(REAL_SEL) ? syncProxy() : hideProxy();
-        }, 80);
+        debounce = setTimeout(syncProxy, 50);
     }
 
     window.addEventListener('resize', schedule);
-    window.addEventListener('scroll', schedule, true);
 
     function init() {
         const boot = () => {
             new MutationObserver(schedule).observe(document.body, {
-                childList: true, subtree: true,
-                attributes: true, attributeFilter: ['class', 'style'],
+                childList: true,
+                subtree:   true,
             });
-            setTimeout(schedule, 500);
+            setTimeout(syncProxy, 300);
         };
         document.body ? boot() : document.addEventListener('DOMContentLoaded', boot);
     }

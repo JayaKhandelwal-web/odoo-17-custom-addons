@@ -601,27 +601,20 @@ body.mobile-detected .o_action[data-model="simply.fleet.document"] .o_kanban_vie
 .o_control_panel .o_form_button_save,
 .o_form_view .o_form_button_save,
 .o_form_renderer .o_form_button_save {
-    background-color: #155724 !important;
+    background-color: #1e7e34 !important;
     color: #ffffff !important;
     border: none !important;
-    border-radius: 3px !important;
-    padding: 5px calc(10px + 0.3rem) !important;
-    font-size: 11px !important;
+    border-radius: 6px !important;
+    padding: 6px 16px !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    width: auto !important;
-    min-width: unset !important;
-    max-width: unset !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 6px !important;
     cursor: pointer;
     transition: background-color 0.15s ease;
     box-shadow: none !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
+    line-height: 1.5 !important;
 }
 
 .o_control_panel .o_form_button_save:hover,
@@ -639,27 +632,24 @@ body.mobile-detected .o_action[data-model="simply.fleet.document"] .o_kanban_vie
 .o_form_renderer .o_cp_action_menus .o_dropdown_toggler,
 .o_form_renderer .o_cp_action_menus > button,
 .o_form_renderer .o_cp_action_menus button {
-    background-color: #6c757d !important;
+    background-color: #5a6268 !important;
     color: #ffffff !important;
     border: none !important;
-    border-radius: 3px !important;
-    padding: 5px 10px !important;
-    font-size: 11px !important;
+    border-radius: 6px !important;
+    padding: 6px 16px !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
-    height: 28px !important;
-    min-height: 28px !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 6px !important;
     cursor: pointer;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
+    transition: background-color 0.15s ease;
     box-shadow: none !important;
-    line-height: 1 !important;
+    line-height: 1.5 !important;
     white-space: nowrap !important;
     overflow: visible !important;
     min-width: unset !important;
     width: auto !important;
-    flex-shrink: 0 !important;
 }
 
 .o_control_panel .o_cp_action_menus button:hover,
@@ -668,10 +658,8 @@ body.mobile-detected .o_action[data-model="simply.fleet.document"] .o_kanban_vie
 .o_form_view .o_cp_action_menus button:hover,
 .o_form_renderer .o_cp_action_menus > button:hover,
 .o_form_renderer .o_cp_action_menus button:hover {
-    background-color: #3d4349 !important;
+    background-color: #494f54 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.45) !important;
-    transform: translateY(-1px) scale(1.04) !important;
 }
 
 /* Hide Odoo-native caret (JS replaces button content) */
@@ -684,29 +672,24 @@ body.mobile-detected .o_action[data-model="simply.fleet.document"] .o_kanban_vie
 #sf-global-discard-btn {
     display: inline-flex !important;
     align-items: center !important;
-    background-color: #e74c3c !important;
+    background-color: #dc3545 !important;
     color: #ffffff !important;
     border: none !important;
-    border-radius: 3px !important;
-    padding: 5px 10px !important;
-    font-size: 11px !important;
+    border-radius: 6px !important;
+    padding: 6px 16px !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
-    height: 28px !important;
-    min-height: 28px !important;
     cursor: pointer;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
+    transition: background-color 0.15s ease;
     box-shadow: none !important;
     flex-shrink: 0 !important;
     margin-left: 0 !important;
-    line-height: 1 !important;
+    line-height: 1.5 !important;
     white-space: nowrap !important;
-    gap: 4px !important;
 }
 
 #sf-global-discard-btn:hover {
-    background-color: #b02a37 !important;
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.45) !important;
-    transform: translateY(-1px) scale(1.04) !important;
+    background-color: #c82333 !important;
 }
 
 /* ================================================================
@@ -731,7 +714,7 @@ body:has(form.vehicle_form_view) .o_form_status_indicator .o_form_button_discard
     align-items: center !important;
     gap: 6px !important;
     cursor: pointer;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
+    transition: background-color 0.15s ease;
     box-shadow: none !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
@@ -741,10 +724,9 @@ body:has(form.vehicle_form_view) .o_form_status_indicator .o_form_button_discard
 
 body:has(form.vehicle_form_view) .o_form_status_indicator_buttons .o_form_button_cancel:hover,
 body:has(form.vehicle_form_view) .o_form_status_indicator_buttons .o_form_button_cancel:focus {
-    background-color: #b02a37 !important;
+    background-color: #c82333 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.45) !important;
-    transform: translateY(-1px) scale(1.04) !important;
+    box-shadow: none !important;
     outline: none !important;
 }
 
@@ -793,7 +775,7 @@ body:has(form.vehicle_form_view) .o_cp_action_menus button {
     align-items: center !important;
     gap: 6px !important;
     cursor: pointer;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
+    transition: background-color 0.15s ease;
     box-shadow: none !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
@@ -807,10 +789,8 @@ body:has(form.vehicle_form_view) .o_cp_action_menus button {
 body:has(form.vehicle_form_view) .o_cp_action_menus .o_dropdown_toggler:hover,
 body:has(form.vehicle_form_view) .o_cp_action_menus > button:hover,
 body:has(form.vehicle_form_view) .o_cp_action_menus button:hover {
-    background-color: #3d4349 !important;
+    background-color: #494f54 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.45) !important;
-    transform: translateY(-1px) scale(1.04) !important;
 }
 
 /* JS-injected icons inherit white color */
@@ -922,113 +902,5 @@ body:has(form.vehicle_form_view) .o_cp_action_menus {
     body:has(form.vehicle_form_view) .o_cp_action_menus .fa,
     body:has(form.vehicle_form_view) .o_cp_action_menus .oi {
         font-size: 16px !important;
-    }
-}
-
-/* ================================================================
-   DESKTOP VIEW (992px+) - AGGRESSIVE GLOBAL BUTTON SIZING FOR ALL FORMS
-   Fuel Logs, Vehicle Forms, and all other forms included
-   ================================================================ */
-
-@media (min-width: 992px) {
-    /* ALL THREE BUTTONS - IDENTICAL SIZE */
-    .o_form_button_save {
-        padding: 5px calc(10px + 0.3rem) !important;
-        font-size: 11px !important;
-        height: 28px !important;
-        background-color: #155724 !important;
-        color: white !important;
-        border: none !important;
-        min-height: 28px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        white-space: nowrap !important;
-        flex-shrink: 0 !important;
-        margin-right: 6px !important;
-        line-height: 1 !important;
-        border-radius: 3px !important;
-    }
-
-    .o_form_button_save:hover {
-        background-color: #219a52 !important;
-    }
-
-    /* Discard button */
-    .o_form_button_discard,
-    .o_form_button_cancel,
-    #sf-global-discard-btn {
-        padding: 5px 10px !important;
-        font-size: 11px !important;
-        height: 28px !important;
-        background-color: #e74c3c !important;
-        color: white !important;
-        border: none !important;
-        min-height: 28px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        white-space: nowrap !important;
-        flex-shrink: 0 !important;
-        margin-right: 6px !important;
-        line-height: 1 !important;
-        border-radius: 3px !important;
-        transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
-    }
-
-    .o_form_button_discard:hover,
-    .o_form_button_cancel:hover,
-    #sf-global-discard-btn:hover {
-        background-color: #b02a37 !important;
-        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.45) !important;
-        transform: translateY(-1px) scale(1.04) !important;
-    }
-
-    /* Settings button */
-    .o_cp_action_menus button {
-        padding: 5px 10px !important;
-        font-size: 11px !important;
-        height: 28px !important;
-        background-color: #6c757d !important;
-        color: white !important;
-        border: none !important;
-        min-height: 28px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        white-space: nowrap !important;
-        flex-shrink: 0 !important;
-        margin-right: 6px !important;
-        line-height: 1 !important;
-        border-radius: 3px !important;
-        transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease !important;
-    }
-
-    .o_cp_action_menus button:hover {
-        background-color: #3d4349 !important;
-        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.45) !important;
-        transform: translateY(-1px) scale(1.04) !important;
-    }
-
-    /* Icons in buttons */
-    .o_form_button_save i,
-    .o_form_button_discard i,
-    .o_form_button_cancel i,
-    .o_cp_action_menus button i {
-        font-size: 11px !important;
-        line-height: 1 !important;
-        margin: 0 !important;
-    }
-
-    /* Button containers */
-    .o_form_status_indicator,
-    .o_form_status_indicator_buttons,
-    .o_control_panel_actions {
-        display: inline-flex !important;
-        gap: 6px !important;
-        align-items: center !important;
-        flex-wrap: nowrap !important;
-    }
-
-    /* All buttons compact */
-    button {
-        min-width: auto !important;
     }
 }
