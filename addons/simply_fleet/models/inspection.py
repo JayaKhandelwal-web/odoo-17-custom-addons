@@ -3,6 +3,35 @@ from odoo.exceptions import UserError
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 
+class InspectionTask(models.Model):
+    _name = 'simply.fleet.inspection.task'
+    _description = 'Inspection Task'
+    _order = 'name'
+
+    name = fields.Char(string='Inspection Task', required=True)
+    has_pass_fail = fields.Boolean(string='Pass/Fail', default=False,
+        help='Lets the driver/inspector mark this task as Pass or Fail. '
+             'If marked as Fail, the driver/inspector must enter a reason for failure.')
+    pass_fail_mandatory = fields.Selection([
+        ('optional', 'Optional'),
+        ('mandatory', 'Mandatory'),
+    ], string='Pass/Fail', default='mandatory',
+        help='If Mandatory, the driver/inspector must complete Pass/Fail before submitting.')
+    has_info = fields.Boolean(string='Info', default=False,
+        help='Lets the driver/inspector enter a value for this task. '
+             'E.g. for Tyre Pressure you may want the PSI value recorded.')
+    has_photo = fields.Boolean(string='Photo', default=False,
+        help='Lets the driver/inspector click an image while inspecting this task.')
+    photo_mandatory = fields.Selection([
+        ('optional', 'Optional'),
+        ('mandatory', 'Mandatory'),
+    ], string='Photo', default='optional',
+        help='If Mandatory, the driver/inspector must attach a photo before submitting.')
+    instructions = fields.Text(string='Instructions to the Driver/Inspector',
+        help='Optional instructions shown to the driver or inspector on the mobile app.')
+    active = fields.Boolean(default=True)
+
+
 class VehicleInspection(models.Model):
     _name = 'simply.fleet.vehicle.inspection'
     _description = 'Vehicle Inspection'
@@ -14,9 +43,13 @@ class VehicleInspection(models.Model):
     vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle', required=True, tracking=True)
     inspection_template_id = fields.Many2one('simply.fleet.inspection.template', 
                                            string='Inspection Template', tracking=True)
-    inspection_date = fields.Datetime(string='Inspection Date', 
-                                    default=fields.Datetime.now, required=True, tracking=True)
-    inspector_id = fields.Many2one('res.users', string='Inspector', 
+    inspection_date = fields.Date(string='Inspection Date',
+                                default=fields.Date.today, required=True, tracking=True)
+    start_time = fields.Char(string='Start Time', tracking=True,
+                            help='Time in HH:MM format (e.g., 03:51 PM)')
+    end_time = fields.Char(string='End Time', tracking=True,
+                          help='Time in HH:MM format (e.g., 04:30 PM)')
+    inspector_id = fields.Many2one('res.users', string='Inspector',
                                   default=lambda self: self.env.user, tracking=True)
     
     # Overall Status - Removed 'failed' option
@@ -70,10 +103,7 @@ class VehicleInspection(models.Model):
             for template_line in template.template_line_ids:
                 lines.append((0, 0, {
                     'sequence': template_line.sequence,
-                    'category': template_line.category,
-                    'component': template_line.component,
-                    'priority': template_line.default_priority,
-                    'description': template_line.instructions
+                    'task_id': template_line.task_id.id,
                 }))
             vals['inspection_line_ids'] = lines
             
@@ -89,23 +119,18 @@ class VehicleInspection(models.Model):
                 for template_line in template.template_line_ids:
                     lines.append((0, 0, {
                         'sequence': template_line.sequence,
-                        'category': template_line.category,
-                        'component': template_line.component,
-                        'priority': template_line.default_priority,
-                        'description': template_line.instructions
+                        'task_id': template_line.task_id.id,
                     }))
                 vals['inspection_line_ids'] = lines
         
         return super(VehicleInspection, self).write(vals)
 
-    @api.depends('inspection_line_ids', 'inspection_line_ids.status')
+    @api.depends('inspection_line_ids', 'inspection_line_ids.pass_fail_result')
     def _compute_issues(self):
         for record in self:
-            issues = record.inspection_line_ids.filtered(lambda x: x.status in ['issue', 'critical'])
-            record.total_issues = len(issues)
-            record.critical_issues = len(record.inspection_line_ids.filtered(
-                lambda x: x.status == 'critical'
-            ))
+            failed = record.inspection_line_ids.filtered(lambda x: x.pass_fail_result == 'fail')
+            record.total_issues = len(failed)
+            record.critical_issues = len(failed)
 
     @api.onchange('inspection_template_id')
     def _onchange_inspection_template(self):
@@ -119,10 +144,7 @@ class VehicleInspection(models.Model):
             for template_line in self.inspection_template_id.template_line_ids:
                 lines.append((0, 0, {
                     'sequence': template_line.sequence,
-                    'category': template_line.category,
-                    'component': template_line.component,
-                    'priority': template_line.default_priority,
-                    'description': template_line.instructions
+                    'task_id': template_line.task_id.id,
                 }))
             self.inspection_line_ids = lines
 
@@ -136,13 +158,20 @@ class VehicleInspection(models.Model):
         """Complete the inspection"""
         if not self.inspection_line_ids:
             raise UserError(_('You cannot complete an inspection without any inspection items.'))
-        
-        # Check if all inspection lines have a status
-        incomplete_lines = self.inspection_line_ids.filtered(lambda x: not x.status)
-        if incomplete_lines:
-            raise UserError(_('Please complete all inspection items before completing the inspection.'))
-            
-        # Simply mark as completed regardless of critical issues
+
+        # Check mandatory pass/fail tasks are filled
+        mandatory_incomplete = self.inspection_line_ids.filtered(
+            lambda x: x.task_id.has_pass_fail
+            and x.task_id.pass_fail_mandatory == 'mandatory'
+            and not x.pass_fail_result
+        )
+        if mandatory_incomplete:
+            task_names = ', '.join(mandatory_incomplete.mapped('task_id.name'))
+            raise UserError(_(
+                'Please complete all mandatory Pass/Fail tasks before finishing: %s'
+            ) % task_names)
+
+        # Mark as completed
         self.write({'state': 'completed'})
 
     def action_reset_to_draft(self):
@@ -163,10 +192,7 @@ class VehicleInspection(models.Model):
             self.env['simply.fleet.vehicle.inspection.line'].create({
                 'inspection_id': self.id,
                 'sequence': template_line.sequence,
-                'category': template_line.category,
-                'component': template_line.component,
-                'priority': template_line.default_priority,
-                'description': template_line.instructions
+                'task_id': template_line.task_id.id,
             })
         
         return True
@@ -178,77 +204,137 @@ class VehicleInspectionLine(models.Model):
     _order = 'sequence, id'
 
     sequence = fields.Integer(string='Sequence', default=10)
-    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection', 
-                                  string='Inspection', required=True, 
+    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection',
+                                  string='Inspection', required=True,
                                   ondelete='cascade')
-    category = fields.Selection([
-        ('exterior', 'Exterior'),
-        ('interior', 'Interior'),
-        ('engine', 'Engine'),
-        ('transmission', 'Transmission'),
-        ('brakes', 'Brakes'),
-        ('tires', 'Tires'),
-        ('electrical', 'Electrical'),
-        ('safety', 'Safety Equipment'),
-        ('other', 'Other')
-    ], string='Category', required=True)
+    # Link to task library
+    task_id = fields.Many2one('simply.fleet.inspection.task', string='Task',
+                              ondelete='set null')
 
-    component = fields.Char(string='Component', required=True)
-    status = fields.Selection([
-        ('ok', 'OK'),
-        ('issue', 'Issue Found'),
-        ('critical', 'Critical Issue'),
-        ('na', 'Not Applicable')
-    ], string='Status', required=True)
-    
-    description = fields.Text(string='Description')
-    recommended_action = fields.Text(string='Recommended Action')
-    
-    priority = fields.Selection([
-        ('0', 'Low'),
-        ('1', 'Normal'),
-        ('2', 'High'),
-        ('3', 'Critical')
-    ], string='Priority', default='1')
-    
-    estimated_cost = fields.Float(string='Estimated Cost')
+    # Pass/Fail result
+    pass_fail_result = fields.Selection([
+        ('pass', 'Pass'),
+        ('fail', 'Fail'),
+    ], string='Pass/Fail')
+    fail_reason = fields.Text(string='Reason for Failure')
 
-    # Updated image field without compute fields
+    # Info value
+    info_value = fields.Char(string='Value')
+
+    # Photo
     inspection_image_ids = fields.Many2many(
         'ir.attachment',
         'inspection_line_image_rel',
         'inspection_line_id',
         'attachment_id',
-        string='Inspection Images',
+        string='Photos',
         domain=[('mimetype', 'ilike', 'image/')],
     )
 
-    @api.onchange('status')
-    def _onchange_status(self):
-        """Update priority based on status"""
-        if self.status == 'critical':
-            self.priority = '3'
-        elif self.status == 'issue':
-            self.priority = '2'
-        elif self.status == 'ok':
-            self.priority = '1'
+    notes = fields.Text(string='Notes')
+
+    # Related display fields from task
+    task_has_pass_fail = fields.Boolean(related='task_id.has_pass_fail', string='Pass/Fail', store=False)
+    task_has_info = fields.Boolean(related='task_id.has_info', string='Info', store=False)
+    task_has_photo = fields.Boolean(related='task_id.has_photo', string='Photo', store=False)
+    task_pass_fail_mandatory = fields.Selection(related='task_id.pass_fail_mandatory', store=False)
+    task_photo_mandatory = fields.Selection(related='task_id.photo_mandatory', store=False)
+    task_instructions = fields.Text(related='task_id.instructions', string='Instructions', store=False)
 
 
 class VehicleInspectionTemplate(models.Model):
     _name = 'simply.fleet.inspection.template'
-    _description = 'Vehicle Inspection Template'
+    _description = 'Vehicle Inspection Form'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(string='Template Name', required=True, tracking=True)
-    description = fields.Text(string='Description', tracking=True)
+    name = fields.Char(string='Inspection Form', required=True, tracking=True)
+    description = fields.Char(string='Short Description', tracking=True)
+    signature_mandatory = fields.Boolean(
+        string='Signature is mandatory during submission',
+        default=False, tracking=True,
+        help='If checked, the driver/inspector must provide a signature when submitting.'
+    )
+    odometer_mandatory = fields.Boolean(
+        string='Odometer is mandatory during submission',
+        default=True, tracking=True,
+        help='If checked, the driver/inspector must enter the odometer reading when submitting.'
+    )
     active = fields.Boolean(default=True, tracking=True)
-    
+
+    # Many2many for checkbox-based task selection in the UI
+    task_ids = fields.Many2many(
+        'simply.fleet.inspection.task',
+        'inspection_form_task_selection_rel',
+        'template_id',
+        'task_id',
+        string='Inspection Tasks',
+        domain="[('active', '=', True)]"
+    )
+
     template_line_ids = fields.One2many(
         'simply.fleet.inspection.template.line',
         'template_id',
-        string='Inspection Items',
+        string='Inspection Tasks Order',
         tracking=True
     )
+
+    @api.onchange('task_ids')
+    def _onchange_task_ids(self):
+        """Sync task_ids checkbox selection → template_line_ids ordered list"""
+        # Remember the sequence of existing tasks to preserve user's order
+        existing_seq = {line.task_id.id: line.sequence for line in self.template_line_ids if line.task_id}
+        new_task_ids = [t.id for t in self.task_ids]
+
+        lines = [(5, 0, 0)]  # clear all
+        seq = 10
+        for task_id in new_task_ids:
+            lines.append((0, 0, {
+                'task_id': task_id,
+                'sequence': existing_seq.get(task_id, seq),
+            }))
+            seq += 10
+        self.template_line_ids = lines
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for record in records:
+            # On create, if task_ids were set but no template_line_ids, build them
+            if record.task_ids and not record.template_line_ids:
+                seq = 10
+                for task in record.task_ids:
+                    record.template_line_ids.create({
+                        'template_id': record.id,
+                        'task_id': task.id,
+                        'sequence': seq,
+                    })
+                    seq += 10
+            # If template_line_ids were set, sync back to task_ids
+            elif record.template_line_ids and not record.task_ids:
+                record.task_ids = record.template_line_ids.mapped('task_id')
+        return records
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'task_ids' in vals:
+            for record in self:
+                current_task_ids = set(record.template_line_ids.mapped('task_id.id'))
+                selected_task_ids = set(record.task_ids.ids)
+                # Add missing
+                max_seq = max(record.template_line_ids.mapped('sequence') or [0])
+                for task in record.task_ids:
+                    if task.id not in current_task_ids:
+                        max_seq += 10
+                        record.template_line_ids.create({
+                            'template_id': record.id,
+                            'task_id': task.id,
+                            'sequence': max_seq,
+                        })
+                # Remove deselected
+                record.template_line_ids.filtered(
+                    lambda l: l.task_id.id not in selected_task_ids
+                ).unlink()
+        return result
 
     def toggle_active(self):
         """Toggle the active state"""
@@ -258,45 +344,34 @@ class VehicleInspectionTemplate(models.Model):
     def create_inspection(self, vehicle_id, scheduled_date=None):
         """Create a new inspection from this template"""
         inspection_obj = self.env['simply.fleet.vehicle.inspection']
-        
+
         inspection = inspection_obj.create({
             'vehicle_id': vehicle_id,
             'inspection_template_id': self.id,
             'inspection_date': scheduled_date or fields.Datetime.now(),
         })
-        
+
         inspection.load_template_items()
         return inspection
 
 
 class VehicleInspectionTemplateLine(models.Model):
     _name = 'simply.fleet.inspection.template.line'
-    _description = 'Vehicle Inspection Template Line'
+    _description = 'Inspection Form Task Line'
     _order = 'sequence, id'
-    
-    template_id = fields.Many2one('simply.fleet.inspection.template', 
-                                string='Template', required=True,
+
+    template_id = fields.Many2one('simply.fleet.inspection.template',
+                                string='Inspection Form', required=True,
                                 ondelete='cascade')
     sequence = fields.Integer(string='Sequence', default=10)
-    category = fields.Selection([
-        ('exterior', 'Exterior'),
-        ('interior', 'Interior'),
-        ('engine', 'Engine'),
-        ('transmission', 'Transmission'),
-        ('brakes', 'Brakes'),
-        ('tires', 'Tires'),
-        ('electrical', 'Electrical'),
-        ('safety', 'Safety Equipment'),
-        ('other', 'Other')
-    ], required=True)
-    component = fields.Char(required=True)
-    instructions = fields.Text()
-    default_priority = fields.Selection([
-        ('0', 'Low'),
-        ('1', 'Normal'),
-        ('2', 'High'),
-        ('3', 'Critical')
-    ], default='1')
+    task_id = fields.Many2one('simply.fleet.inspection.task',
+                             string='Inspection Task', required=True,
+                             ondelete='restrict')
+
+    # Related display fields from task (read-only indicators in the list)
+    task_has_pass_fail = fields.Boolean(related='task_id.has_pass_fail', string='Pass/Fail', store=False)
+    task_has_info = fields.Boolean(related='task_id.has_info', string='Info', store=False)
+    task_has_photo = fields.Boolean(related='task_id.has_photo', string='Photo', store=False)
 
 
 class VehicleInspectionSchedule(models.Model):
@@ -306,9 +381,10 @@ class VehicleInspectionSchedule(models.Model):
 
     name = fields.Char(required=True, tracking=True)
     active = fields.Boolean(default=True, tracking=True)
+
     template_id = fields.Many2one(
         'simply.fleet.inspection.template',
-        string='Inspection Template',
+        string='Inspection Form',
         required=True,
         tracking=True
     )
@@ -317,16 +393,17 @@ class VehicleInspectionSchedule(models.Model):
         'fleet_vehicle_inspection_schedule_rel',
         'schedule_id',
         'vehicle_id',
-        string='Vehicles',
+        string='Asset',
         tracking=True
     )
-    
+
+    # Recurring or One Time
     schedule_type = fields.Selection([
-        ('mileage', 'Based on Mileage'),
-        ('time', 'Based on Time'),
-        ('both', 'Both Mileage and Time')
-    ], required=True, default='time', tracking=True)
-    
+        ('recurring', 'Recurring'),
+        ('one_time', 'One Time'),
+    ], required=True, default='recurring', tracking=True)
+
+    # Recurring fields
     interval_number = fields.Integer(string='Repeat Every', default=1, tracking=True)
     interval_type = fields.Selection([
         ('days', 'Days'),
@@ -334,10 +411,11 @@ class VehicleInspectionSchedule(models.Model):
         ('months', 'Months'),
         ('years', 'Years'),
     ], string='Interval Unit', default='months', tracking=True)
-    
-    mileage_interval = fields.Float(string='Mileage Interval', tracking=True)
     next_execution_date = fields.Date(string='Next Scheduled Date', tracking=True)
     last_execution_date = fields.Date(string='Last Execution Date', tracking=True)
+
+    # One Time fields
+    scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
 
     def toggle_active(self):
         """Toggle the active state"""
@@ -354,59 +432,45 @@ class VehicleInspectionSchedule(models.Model):
     def _generate_due_inspections(self):
         """Generate inspections for vehicles that are due"""
         today = fields.Date.today()
-        
+
         for vehicle in self.vehicle_ids:
             create_inspection = False
-            
-            # Check time-based schedule
-            if self.schedule_type in ['time', 'both']:
+
+            if self.schedule_type == 'recurring':
                 if not self.last_execution_date or \
-                   self.next_execution_date <= today:
+                   (self.next_execution_date and self.next_execution_date <= today):
                     create_inspection = True
-            
-            # Check mileage-based schedule
-            if self.schedule_type in ['mileage', 'both'] and \
-               self.mileage_interval > 0:
-                last_odometer = vehicle.odometer or 0
-                if (last_odometer - (vehicle.last_inspection_odometer or 0)) >= \
-                   self.mileage_interval:
+
+            elif self.schedule_type == 'one_time':
+                if self.scheduled_date and self.scheduled_date <= today \
+                   and not self.last_execution_date:
                     create_inspection = True
-            
+
             if create_inspection:
-                # Create inspection from template
-                inspection = self.template_id.create_inspection(
+                self.template_id.create_inspection(
                     vehicle.id,
                     fields.Datetime.now()
                 )
-                
-                # Update schedule records
                 self.write({
                     'last_execution_date': today,
                     'next_execution_date': self._calculate_next_date()
-                })
-                
-                # Update vehicle record
-                vehicle.write({
-                    'last_inspection_odometer': vehicle.odometer
+                    if self.schedule_type == 'recurring' else False,
                 })
 
     def _calculate_next_date(self):
         """Calculate the next execution date based on interval settings"""
         if not self.interval_number:
             return False
-        
         last_date = self.last_execution_date or fields.Date.today()
-        
         if self.interval_type == 'days':
-            next_date = last_date + relativedelta(days=self.interval_number)
+            return last_date + relativedelta(days=self.interval_number)
         elif self.interval_type == 'weeks':
-            next_date = last_date + relativedelta(weeks=self.interval_number)
+            return last_date + relativedelta(weeks=self.interval_number)
         elif self.interval_type == 'months':
-            next_date = last_date + relativedelta(months=self.interval_number)
+            return last_date + relativedelta(months=self.interval_number)
         elif self.interval_type == 'years':
-            next_date = last_date + relativedelta(years=self.interval_number)
-            
-        return next_date
+            return last_date + relativedelta(years=self.interval_number)
+        return False
 
     def action_schedule_inspections(self):
         """Manually trigger inspection generation for this schedule"""
@@ -422,4 +486,3 @@ class VehicleInspectionSchedule(models.Model):
                 'type': 'success',
             }
         }
-        """Calculate the next execution date based on interval settings"""
