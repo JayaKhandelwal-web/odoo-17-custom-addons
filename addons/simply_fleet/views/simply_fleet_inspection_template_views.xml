@@ -5,7 +5,7 @@
         <field name="name">simply.fleet.inspection.template.tree</field>
         <field name="model">simply.fleet.inspection.template</field>
         <field name="arch" type="xml">
-            <tree string="Inspection Forms">
+            <tree string="Inspection Forms" class="o_sf_insp_template_tree">
                 <field name="name" string="Inspection Form"/>
                 <field name="description" string="Short Description"/>
             </tree>

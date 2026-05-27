@@ -587,7 +587,7 @@
         if (!document._sfRowActionsReady) {
             document._sfRowActionsReady = true;
             document.addEventListener('click', function () {
-                document.querySelectorAll('.sf-row-menu').forEach(function (m) {
+                document.querySelectorAll('.sf-row-menu, .sf-tmpl-menu').forEach(function (m) {
                     m.style.display = 'none';
                 });
             });
@@ -975,6 +975,398 @@
         }
     }
 
+    /* ═══════════════════════════════════════════════════════════════
+       Inspection Template LIST — proxy btn + title + filter + kebab
+    ═══════════════════════════════════════════════════════════════ */
+
+    var TMPL_PROXY_ID  = 'sf-tmpl-list-add-btn';
+    var TMPL_FILTER_ID = 'sf-tmpl-list-filter';
+    var TMPL_TITLE_ID  = 'sf-tmpl-list-title';
+
+    /* ── Inject CSS to hide native CP elements on template list ── */
+    function injectTemplateCPCSS() {
+        var id = 'sf-tmpl-cp-style';
+        var existing = document.getElementById(id);
+        if (existing) existing.remove(); /* always re-inject so edits take effect */
+        var s = document.createElement('style');
+        s.id = id;
+        s.textContent = [
+            /* New button — covers all Odoo 17 CP button containers */
+            'body.sf-tmpl-list .o_control_panel .o_cp_buttons           { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_control_panel_actions { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel button.btn-primary        { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .btn-primary              { display: none !important; }',
+            /* Search bar */
+            'body.sf-tmpl-list .o_control_panel .o_searchview             { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_cp_bottom              { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_search_panel           { display: none !important; }',
+            /* Breadcrumb text */
+            'body.sf-tmpl-list .o_control_panel .o_breadcrumb             { display: none !important; }',
+            /* Pager + action menus */
+            'body.sf-tmpl-list .o_control_panel .o_pager                  { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_cp_action_menus        { display: none !important; }',
+            /* Make the header bar taller */
+            'body.sf-tmpl-list .o_control_panel { min-height: 45px !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_control_panel_main, body.sf-tmpl-list .o_control_panel .o_cp_top { min-height: 45px !important; }',
+        ].join('\n');
+        document.head.appendChild(s);
+    }
+
+    /* ── "Inspection Forms" fixed-position title ─────────────── */
+    function syncTemplateTitle(cp) {
+        var titleEl = document.getElementById(TMPL_TITLE_ID);
+        if (!titleEl) {
+            titleEl = document.createElement('div');
+            titleEl.id = TMPL_TITLE_ID;
+            titleEl.textContent = 'Inspection Forms';
+            Object.assign(titleEl.style, {
+                position:      'fixed',
+                zIndex:        '9998',
+                fontSize:      '20px',
+                fontWeight:    '600',
+                color:         '#212529',
+                fontFamily:    'Inter, sans-serif',
+                display:       'flex',
+                alignItems:    'center',
+                pointerEvents: 'none',
+            });
+            document.body.appendChild(titleEl);
+        }
+        var rect = cp.getBoundingClientRect();
+        var btnH = 28;
+        titleEl.style.top  = Math.round(rect.top + (rect.height - btnH) / 2) + 'px';
+        titleEl.style.left = Math.round(rect.left + 16) + 'px';
+    }
+
+    /* ── Proxy "Add Inspection Form" button (fixed, top-right) ── */
+    function getTemplateProxy() {
+        var btn = document.getElementById(TMPL_PROXY_ID);
+        if (btn) return btn;
+
+        btn = document.createElement('button');
+        btn.id   = TMPL_PROXY_ID;
+        btn.type = 'button';
+        btn.textContent = 'Add Inspection Form';
+
+        Object.assign(btn.style, {
+            position:     'fixed',
+            zIndex:       '9999',
+            display:      'none',
+            alignItems:   'center',
+            background:   '#205375',
+            color:        '#ffffff',
+            border:       'none',
+            borderRadius: '4px',
+            padding:      '0 10px',
+            fontSize:     '14px',
+            fontFamily:   'Inter, sans-serif',
+            fontWeight:   '400',
+            height:       '32px',
+            lineHeight:   '32px',
+            cursor:       'pointer',
+            whiteSpace:   'nowrap',
+        });
+
+        btn.addEventListener('mouseenter', function () { btn.style.background = '#184460'; });
+        btn.addEventListener('mouseleave', function () { btn.style.background = '#205375'; });
+
+        btn.addEventListener('click', function () {
+            var real = document.querySelector('.o_control_panel .btn-primary');
+            if (real) real.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        });
+
+        document.body.appendChild(btn);
+        return btn;
+    }
+
+    function syncTemplateProxyButton() {
+        injectTemplateCPCSS();
+
+        var proxy  = getTemplateProxy();
+        var inView = document.querySelector('.o_sf_insp_template_tree');
+        var cp     = document.querySelector('.o_control_panel');
+
+        if (!inView || !cp) {
+            proxy.style.display = 'none';
+            document.body.classList.remove('sf-tmpl-list');
+            var titleEl = document.getElementById(TMPL_TITLE_ID);
+            if (titleEl) titleEl.remove();
+            return;
+        }
+
+        document.body.classList.add('sf-tmpl-list');
+
+        var rect = cp.getBoundingClientRect();
+        if (rect.height === 0) { setTimeout(syncTemplateProxyButton, 150); return; }
+
+        syncTemplateTitle(cp);
+
+        var btnH = 32;
+        proxy.style.top     = Math.round(rect.top + (rect.height - btnH) / 2) + 'px';
+        proxy.style.right   = '16px';
+        proxy.style.display = 'flex';
+    }
+
+    /* ── "Filter By Keyword" bar ─────────────────────────────── */
+    function ensureTemplateListFilter() {
+        var inView = document.querySelector('.o_sf_insp_template_tree');
+
+        if (!inView) {
+            var old = document.getElementById(TMPL_FILTER_ID);
+            if (old) { filterTemplateListRows(''); old.parentNode.removeChild(old); }
+            return;
+        }
+
+        if (document.getElementById(TMPL_FILTER_ID)) {
+            /* Re-apply active filter after re-render */
+            var inp = document.querySelector('#' + TMPL_FILTER_ID + ' input');
+            if (inp && inp.value) filterTemplateListRows(inp.value.toLowerCase());
+            return;
+        }
+
+        var cp = document.querySelector('.o_control_panel');
+        if (!cp || !cp.parentNode) return;
+
+        var bar = document.createElement('div');
+        bar.id = TMPL_FILTER_ID;
+        bar.style.cssText = 'padding:8px 16px;background:#ffffff;display:flex;align-items:center;justify-content:space-between;';
+
+        var input = document.createElement('input');
+        input.type        = 'text';
+        input.placeholder = 'Filter By Keyword';
+        input.style.cssText = [
+            'width:220px;',
+            'padding:6px 12px;',
+            'border:1px solid #dee2e6;',
+            'border-radius:4px;',
+            'font-size:14px;',
+            'font-family:Inter,sans-serif;',
+            'color:#333;',
+            'outline:none;',
+        ].join('');
+
+        input.addEventListener('focus', function () { input.style.borderColor = '#86b7fe'; });
+        input.addEventListener('blur',  function () { input.style.borderColor = '#dee2e6'; });
+        input.addEventListener('input', function () { filterTemplateListRows(input.value.toLowerCase()); });
+
+        /* ── Top-right ⋮ button (matches row kebabs) ── */
+        var topKebabWrap = document.createElement('div');
+        topKebabWrap.className = 'o_sf_km_wrap';
+
+        var topKebabBtn = document.createElement('button');
+        topKebabBtn.className = 'o_sf_km_btn sf-top-km-btn';
+        topKebabBtn.type = 'button';
+        topKebabBtn.title = 'Actions';
+        topKebabBtn.innerHTML = '&#8942;';
+
+        var topKebabDrop = document.createElement('div');
+        topKebabDrop.className = 'o_sf_km_drop';
+        topKebabDrop.style.cssText = 'right:0;left:auto;';
+
+        var selectAllBtn = document.createElement('button');
+        selectAllBtn.className = 'o_sf_km_item';
+        selectAllBtn.type = 'button';
+        selectAllBtn.textContent = 'Select All';
+        selectAllBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            topKebabDrop.classList.remove('o_sf_km_open');
+            var headerCb = document.querySelector('.o_sf_insp_template_tree thead .o_checkbox input');
+            if (headerCb) headerCb.click();
+        });
+
+        topKebabDrop.appendChild(selectAllBtn);
+        topKebabWrap.appendChild(topKebabBtn);
+        topKebabWrap.appendChild(topKebabDrop);
+
+        topKebabBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            e.preventDefault();
+            var wasOpen = topKebabDrop.classList.contains('o_sf_km_open');
+            document.querySelectorAll('.o_sf_km_drop.o_sf_km_open').forEach(function (d) {
+                d.classList.remove('o_sf_km_open');
+            });
+            if (!wasOpen) topKebabDrop.classList.add('o_sf_km_open');
+        });
+
+        bar.appendChild(input);
+        bar.appendChild(topKebabWrap);
+        cp.parentNode.insertBefore(bar, cp.nextSibling);
+    }
+
+    function filterTemplateListRows(keyword) {
+        document.querySelectorAll('.o_sf_insp_template_tree .o_data_row').forEach(function (row) {
+            var text = row.textContent.toLowerCase();
+            row.style.display = (!keyword || text.indexOf(keyword) !== -1) ? '' : 'none';
+        });
+    }
+
+    /* ── ⋮ Fixed-position row dots for template list ────────── */
+    var SF_TMPL_DOT = 'sf-tmpl-dot';
+
+    function makeTemplateDotBtn(row, recordId) {
+        var wrap = document.createElement('div');
+        wrap.className = SF_TMPL_DOT;
+        wrap.setAttribute('data-rid', recordId);
+        Object.assign(wrap.style, {
+            position: 'fixed',
+            right:    '16px',
+            zIndex:   '9998',
+            display:  'none',
+        });
+
+        var btn = document.createElement('button');
+        btn.innerHTML = '&#8942;';
+        btn.title = 'Actions';
+        Object.assign(btn.style, {
+            background:   'none',
+            border:       'none',
+            cursor:       'pointer',
+            fontSize:     '20px',
+            color:        '#6c757d',
+            padding:      '0 6px',
+            borderRadius: '3px',
+            lineHeight:   '1',
+            display:      'block',
+        });
+        btn.addEventListener('mouseenter', function () { btn.style.color = '#333'; });
+        btn.addEventListener('mouseleave', function () { btn.style.color = '#6c757d'; });
+
+        var menu = document.createElement('div');
+        menu.className = 'sf-tmpl-menu';
+        Object.assign(menu.style, {
+            display:      'none',
+            position:     'absolute',
+            right:        '0',
+            top:          'calc(100% + 4px)',
+            background:   '#fff',
+            border:       '1px solid #dee2e6',
+            borderRadius: '4px',
+            boxShadow:    '0 4px 12px rgba(0,0,0,.15)',
+            zIndex:       '10000',
+            minWidth:     '110px',
+            overflow:     'hidden',
+        });
+
+        [
+            { label: 'Edit',   color: '#333333' },
+            { label: 'Delete', color: '#dc3545' },
+        ].forEach(function (it) {
+            var item = document.createElement('div');
+            item.textContent = it.label;
+            Object.assign(item.style, {
+                padding:    '8px 14px',
+                cursor:     'pointer',
+                fontSize:   '13px',
+                color:      it.color,
+                fontFamily: 'Inter, sans-serif',
+                whiteSpace: 'nowrap',
+            });
+            item.addEventListener('mouseenter', function () { item.style.background = '#f8f9fa'; });
+            item.addEventListener('mouseleave', function () { item.style.background = ''; });
+            item.addEventListener('click', function (e) {
+                e.stopPropagation();
+                menu.style.display = 'none';
+                if (it.label === 'Edit') {
+                    var cell = row.querySelector('td.o_data_cell');
+                    if (cell) cell.click(); else row.click();
+                } else {
+                    if (!confirm('Delete this inspection form?')) return;
+                    var rid = row.getAttribute('data-id') || recordId;
+                    fetch('/web/dataset/call_kw', {
+                        method:  'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            jsonrpc: '2.0', id: 1, method: 'call',
+                            params: {
+                                model:  'simply.fleet.inspection.template',
+                                method: 'unlink',
+                                args:   [[parseInt(rid, 10)]],
+                                kwargs: { context: {} },
+                            },
+                        }),
+                    }).then(function () { window.location.reload(); });
+                }
+            });
+            menu.appendChild(item);
+        });
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var wasOpen = menu.style.display !== 'none';
+            document.querySelectorAll('.sf-tmpl-menu').forEach(function (m) {
+                m.style.display = 'none';
+            });
+            menu.style.display = wasOpen ? 'none' : 'block';
+        });
+
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+        document.body.appendChild(wrap);
+        return wrap;
+    }
+
+    function syncTemplateDotPositions() {
+        /* ── Guard: if a menu is open, only reposition — never wipe ── */
+        var anyMenuOpen = false;
+        document.querySelectorAll('.sf-tmpl-menu').forEach(function (m) {
+            if (m.style.display === 'block') anyMenuOpen = true;
+        });
+        if (anyMenuOpen) {
+            var existingDots = Array.from(document.querySelectorAll('.' + SF_TMPL_DOT));
+            Array.from(document.querySelectorAll('tr.o_data_row')).forEach(function (row, idx) {
+                var rect = row.getBoundingClientRect();
+                if (existingDots[idx] && rect.height) {
+                    existingDots[idx].style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+                }
+            });
+            return;
+        }
+
+        /* Wipe old dots then recreate */
+        document.querySelectorAll('.' + SF_TMPL_DOT).forEach(function (w) { w.remove(); });
+
+        /* Detect page: class OR URL */
+        var onPage = !!document.querySelector('.o_sf_insp_template_tree') ||
+                     (window.location.href.indexOf('simply.fleet.inspection.template') !== -1 &&
+                      window.location.href.indexOf('view_type=list') !== -1);
+        if (!onPage) return;
+
+        /* Broadest possible row selector */
+        var rows = Array.from(document.querySelectorAll('tr.o_data_row'));
+        if (!rows.length) return;
+
+        rows.forEach(function (row, idx) {
+            /* "-" for empty description */
+            var descCell = row.querySelector('td[name="description"]');
+            if (descCell && descCell.textContent.trim() === '') {
+                descCell.style.color = '#adb5bd';
+                if (!descCell.querySelector('.sf-empty-dash')) {
+                    var dash = document.createElement('span');
+                    dash.className = 'sf-empty-dash';
+                    dash.textContent = '-';
+                    descCell.appendChild(dash);
+                }
+            }
+
+            var rect = row.getBoundingClientRect();
+            if (!rect.height) return;
+
+            /* Use data-id if available, else fall back to index */
+            var rid = row.getAttribute('data-id') || ('idx-' + idx);
+            var wrap = makeTemplateDotBtn(row, rid);
+            wrap.style.top        = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+            wrap.style.display    = 'flex';
+            wrap.style.alignItems = 'center';
+        });
+    }
+
+    function setupInspectionTemplateList() {
+        syncTemplateProxyButton();
+        ensureTemplateListFilter();
+        syncTemplateDotPositions();
+    }
+
     function process() {
         syncProxyButton();
         ensureFilterBar();
@@ -987,6 +1379,7 @@
         setupTaskFormHeader();
         setupInspectionFormHeader();
         setupInspectionTemplateForm();
+        setupInspectionTemplateList();
     }
 
     function schedule() {
@@ -995,7 +1388,10 @@
     }
 
     /* Instant reposition on scroll — no debounce */
-    window.addEventListener('scroll', function () { syncRowDotPositions(); }, true);
+    window.addEventListener('scroll', function () {
+        syncRowDotPositions();
+        syncTemplateDotPositions();
+    }, true);
     window.addEventListener('resize', schedule);
 
     /* ── Safe init ────────────────────────────────────────────── */
