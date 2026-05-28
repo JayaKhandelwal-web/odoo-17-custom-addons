@@ -7,15 +7,17 @@
         <field name="model">simply.fleet.vehicle.inspection</field>
         <field name="arch" type="xml">
             <tree string="Inspection Submissions"
+                  class="o_sf_insp_sub_tree"
                   decoration-success="state=='completed'"
-                  decoration-info="state=='in_progress'">
-                <field name="name" string="Reference"/>
-                <field name="vehicle_id"/>
-                <field name="inspection_template_id" string="Inspection Form"/>
-                <field name="inspection_date"/>
-                <field name="inspector_id"/>
-                <field name="total_issues" string="Failed Tasks"/>
-                <field name="state"/>
+                  decoration-info="state=='in_progress'"
+                  decoration-danger="total_issues > 0 and state=='completed'">
+                <field name="vehicle_id" string="Vehicle"/>
+                <field name="inspection_template_id" string="Form Name"/>
+                <field name="inspection_date" string="Date"/>
+                <field name="inspector_id" string="Inspection By"/>
+                <field name="total_issues" string="Issues"/>
+                <field name="state" column_invisible="1"/>
+                <field name="name" column_invisible="1"/>
             </tree>
         </field>
     </record>
@@ -187,15 +189,6 @@
     <record id="action_simply_fleet_vehicle_inspection" model="ir.actions.act_window">
         <field name="name">Inspection Submissions</field>
         <field name="res_model">simply.fleet.vehicle.inspection</field>
-        <field name="view_mode">tree,form</field>
-        <field name="context">{'search_default_my_inspections': 1}</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">
-                No inspection submissions yet
-            </p>
-            <p>
-                Inspection submissions are created when a driver or inspector completes an inspection form for a vehicle.
-            </p>
-        </field>
+        <field name="view_mode">list,form</field>
     </record>
 </odoo>
