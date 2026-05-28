@@ -379,7 +379,7 @@ class VehicleInspectionSchedule(models.Model):
     _description = 'Vehicle Inspection Schedule'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(required=True, tracking=True)
+    name = fields.Char(tracking=True, copy=False)
     active = fields.Boolean(default=True, tracking=True)
 
     template_id = fields.Many2one(
@@ -416,6 +416,149 @@ class VehicleInspectionSchedule(models.Model):
 
     # One Time fields
     scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
+
+    # ── Inspection Interval (Simply Fleet style) ──────────────────────────────
+    interval_odometer = fields.Float(
+        string='Interval Odometer (Km)',
+        help='Inspect every X km'
+    )
+    interval_duration_number = fields.Integer(
+        string='Interval Duration'
+    )
+    interval_duration_unit = fields.Selection([
+        ('days', 'Days'),
+        ('weeks', 'Weeks'),
+        ('months', 'Months'),
+        ('years', 'Years'),
+    ], string='Interval Duration Unit', default='days')
+
+    # ── Notification Settings ─────────────────────────────────────────────────
+    notify_odometer = fields.Float(
+        string='Notify Before (Km)'
+    )
+    notify_duration_number = fields.Integer(
+        string='Notify Before Duration'
+    )
+    notify_duration_unit = fields.Selection([
+        ('days', 'Days'),
+        ('weeks', 'Weeks'),
+        ('months', 'Months'),
+        ('years', 'Years'),
+    ], string='Notify Duration Unit', default='days')
+    notify_partner_ids = fields.Many2many(
+        'res.partner',
+        'insp_sched_notify_partner_rel',
+        'schedule_id',
+        'partner_id',
+        string='Notification Recipients'
+    )
+    notify_email_instructions = fields.Text(
+        string='Notification Email Preview',
+        help='Any instructions to be added in the notification email (optional)'
+    )
+
+    # ── Current odometer display (computed, not stored) ───────────────────────
+    current_odometer_display = fields.Char(
+        string='Current Odometer Reading',
+        compute='_compute_current_odometer_display',
+        store=False,
+    )
+
+    @api.depends('vehicle_ids')
+    def _compute_current_odometer_display(self):
+        for record in self:
+            if not record.vehicle_ids:
+                record.current_odometer_display = False
+                continue
+            vehicle = record.vehicle_ids[0]
+            # Try the latest fuel log first
+            latest_log = self.env['simply.fleet.fuel.log'].search([
+                ('vehicle_id', '=', vehicle.id),
+                ('odometer', '>', 0),
+            ], limit=1, order='date desc, id desc')
+            if latest_log and latest_log.odometer:
+                odo = int(latest_log.odometer)
+                record.current_odometer_display = '%s Km' % '{:,}'.format(odo)
+            elif vehicle.initial_odometer:
+                odo = int(vehicle.initial_odometer)
+                record.current_odometer_display = '%s Km' % '{:,}'.format(odo)
+            else:
+                record.current_odometer_display = '0 Km'
+
+    # ── List-view display fields (computed, not stored) ──────────────────────
+    overdue_days = fields.Integer(
+        string='Overdue Days',
+        compute='_compute_list_fields',
+        store=False,
+    )
+    status_display = fields.Char(
+        string='Status',
+        compute='_compute_list_fields',
+        store=False,
+    )
+    due_on_display = fields.Char(
+        string='Due On',
+        compute='_compute_list_fields',
+        store=False,
+    )
+    last_inspected_display = fields.Char(
+        string='Last Inspected',
+        compute='_compute_list_fields',
+        store=False,
+    )
+
+    @api.depends(
+        'schedule_type', 'next_execution_date', 'scheduled_date',
+        'last_execution_date', 'vehicle_ids', 'active',
+        'interval_odometer', 'interval_duration_number',
+    )
+    def _compute_list_fields(self):
+        today = fields.Date.today()
+        for record in self:
+            # ── Due On ──────────────────────────────────────────────
+            if record.schedule_type == 'recurring':
+                due_date = record.next_execution_date
+            else:
+                due_date = record.scheduled_date
+
+            record.due_on_display = (
+                due_date.strftime('%b %d, %Y') if due_date else '-'
+            )
+
+            # ── Status / Overdue ────────────────────────────────────
+            if due_date:
+                delta = (today - due_date).days
+                if delta > 0:
+                    record.overdue_days = delta
+                    record.status_display = 'Overdue by %d days' % delta
+                elif delta == 0:
+                    record.overdue_days = 0
+                    record.status_display = 'Due today'
+                else:
+                    record.overdue_days = 0
+                    record.status_display = 'Due in %d days' % abs(delta)
+            else:
+                record.overdue_days = 0
+                record.status_display = '-'
+
+            # ── Last Inspected ──────────────────────────────────────
+            if record.last_execution_date:
+                record.last_inspected_display = (
+                    record.last_execution_date.strftime('%b %d, %Y')
+                )
+            else:
+                record.last_inspected_display = '-'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name'):
+                # Auto-generate name: "SCHED-001", "SCHED-002" …
+                seq = self.env['ir.sequence'].next_by_code(
+                    'simply.fleet.inspection.schedule'
+                ) or fields.Date.today().strftime('SCHED-%Y%m%d')
+                vals['name'] = seq
+        return super().create(vals_list)
 
     def toggle_active(self):
         """Toggle the active state"""
