@@ -197,6 +197,29 @@ class Vehicle(models.Model):
         tracking=True,
         help='Initial odometer reading when the vehicle was added to the fleet'
     )
+    fuel_type = fields.Selection([
+        ('petrol', 'Petrol'),
+        ('diesel', 'Diesel'),
+        ('cng', 'CNG'),
+        ('electric', 'Electric'),
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
+    ], string='Primary Fuel Type', tracking=True, help='Primary fuel type used by the vehicle')
+    dual_fuel = fields.Boolean(
+        string='Dual Fuel',
+        tracking=True,
+        help='Enable if this vehicle runs on two fuel types (e.g. Petrol + LPG)'
+    )
+    fuel_type_secondary = fields.Selection([
+        ('petrol', 'Petrol'),
+        ('diesel', 'Diesel'),
+        ('cng', 'CNG'),
+        ('electric', 'Electric'),
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
+    ], string='Secondary Fuel Type', tracking=True, help='Secondary fuel type for dual-fuel vehicles (e.g. CNG alongside Petrol)')
     average_mileage = fields.Float(
         string='Set the mileage',
         help='Average mileage value in km/l or MPG',
@@ -398,6 +421,21 @@ class Vehicle(models.Model):
             if not vals.get('ref'):
                 vals['ref'] = self.env['ir.sequence'].next_by_code('simply.fleet.vehicle')
         return super().create(vals_list)
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'fuel_type' in vals:
+            for vehicle in self:
+                # Only mass-update existing logs for single-fuel vehicles.
+                # Dual-fuel vehicles track fuel type per log entry.
+                if vehicle.fuel_type_secondary:
+                    continue
+                fuel_logs = self.env['simply.fleet.fuel.log'].with_context(fuel_log_creating=True).search([
+                    ('vehicle_id', '=', vehicle.id)
+                ])
+                if fuel_logs:
+                    fuel_logs.with_context(fuel_log_creating=True).write({'fuel_type': vehicle.fuel_type})
+        return result
 
     # Action Methods
     def action_view_documents(self):

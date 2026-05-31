@@ -61,6 +61,11 @@ class HrSalaryRule(models.Model):
                                         default=True,
                                         help="Used to display the salary"
                                              "rule on payslip.")
+    is_employer_contribution = fields.Boolean(
+        string='Employer Contribution',
+        default=False,
+        help="Check this if the rule is an employer contribution "
+             "(shown in Part 2 — Employer Contributions on the payslip).")
     parent_rule_id = fields.Many2one('hr.salary.rule',
                                      string='Parent Salary Rule', index=True,
                                      help="Choose Hr Salary Rule")

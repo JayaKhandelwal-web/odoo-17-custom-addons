@@ -70,11 +70,16 @@
         'templates/bus_detail.xml',
         'templates/my_bookings.xml',
         'templates/clients_section.xml',  # Add this line in templates section
+        'templates/portal_save_button.xml',
     ],
     'assets': {
         'web.assets_frontend': [
             'annapurna_travels/static/src/css/annapurna_style.css',
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css',
+            'annapurna_travels/static/src/js/annapurna_main.js',
+        ],
+        'web.assets_backend': [
+            'annapurna_travels/static/src/css/backend_buttons.css',
             'annapurna_travels/static/src/js/annapurna_main.js',
         ],
     },

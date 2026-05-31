@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inspection Task Tree View -->
+    <record id="view_simply_fleet_inspection_task_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.inspection.task.tree</field>
+        <field name="model">simply.fleet.inspection.task</field>
+        <field name="arch" type="xml">
+            <tree string="Inspection Tasks" class="o_sf_inspection_tasks_tree">
+                <field name="name" string="Inspection Task"/>
+                <field name="has_pass_fail" string="Pass/Fail"/>
+                <field name="has_info" string="Info"/>
+                <field name="has_photo" string="Photo"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Inspection Task Form View -->
+    <record id="view_simply_fleet_inspection_task_form" model="ir.ui.view">
+        <field name="name">simply.fleet.inspection.task.form</field>
+        <field name="model">simply.fleet.inspection.task</field>
+        <field name="arch" type="xml">
+            <form string="Inspection Task" class="o_sf_task_form">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Inspection Task"/>
+                        <h1>
+                            <field name="name" placeholder="Inspection Task Name"/>
+                        </h1>
+                    </div>
+
+                    <!-- Section label -->
+                    <div style="margin-top: 20px; margin-bottom: 12px;">
+                        <span style="font-weight: 600; color: #555; font-size: 13px;">
+                            Actions that the driver/inspector can perform on this task.
+                        </span>
+                    </div>
+
+                    <!-- Pass/Fail Panel -->
+                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <field name="has_pass_fail" nolabel="1"/>
+                            <strong style="font-size: 14px;">Pass/Fail</strong>
+                        </div>
+                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 12px 24px;">
+                            Lets the driver/inspector mark this task as Pass or Fail. If the task is marked as a Fail, then the driver/inspector will have to enter the reason for failure.
+                        </p>
+                        <div class="o_sf_select_wrap">
+                            <field name="pass_fail_mandatory" nolabel="1"/>
+                        </div>
+                    </div>
+
+                    <!-- Info Panel -->
+                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <field name="has_info" nolabel="1"/>
+                            <strong style="font-size: 14px;">Info</strong>
+                        </div>
+                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 0 24px;">
+                            Lets the driver/inspector enter a value for this task. Eg, for the task Tire Pressure you may want the PSI value recorded.
+                        </p>
+                    </div>
+
+                    <!-- Photo Panel -->
+                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <field name="has_photo" nolabel="1"/>
+                            <strong style="font-size: 14px;">Photo</strong>
+                        </div>
+                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 12px 24px;">
+                            Lets the driver/inspector click an image while inspecting this task. This option only allows clicking of an image from the phone's camera app. It does not allow uploading older images from the phone.
+                        </p>
+                        <div class="o_sf_select_wrap">
+                            <field name="photo_mandatory" nolabel="1"/>
+                        </div>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div style="margin-top: 20px;">
+                        <label for="instructions" string="Instructions to the Driver/Inspector"
+                               class="o_form_label" style="display: block; margin-bottom: 6px;"/>
+                        <field name="instructions" nolabel="1"
+                               placeholder="Instructions that the driver/inspector needs to carry out while inspecting this task"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Inspection Task Search View -->
+    <record id="view_simply_fleet_inspection_task_search" model="ir.ui.view">
+        <field name="name">simply.fleet.inspection.task.search</field>
+        <field name="model">simply.fleet.inspection.task</field>
+        <field name="arch" type="xml">
+            <search string="Search Inspection Tasks">
+                <field name="name" string="Task Name"/>
+                <filter string="Pass/Fail Tasks" name="has_pass_fail"
+                        domain="[('has_pass_fail', '=', True)]"/>
+                <filter string="Info Tasks" name="has_info"
+                        domain="[('has_info', '=', True)]"/>
+                <filter string="Photo Tasks" name="has_photo"
+                        domain="[('has_photo', '=', True)]"/>
+                <separator/>
+                <filter string="Archived" name="inactive"
+                        domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Inspection Task Action -->
+    <record id="action_simply_fleet_inspection_task" model="ir.actions.act_window">
+        <field name="name">Inspection Tasks</field>
+        <field name="res_model">simply.fleet.inspection.task</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{"order": "name asc"}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first inspection task
+            </p>
+            <p>
+                Inspection tasks are the individual checklist items used inside inspection forms.
+                Each task can support Pass/Fail marking, a value entry (Info), and photo capture.
+            </p>
+        </field>
+    </record>
+</odoo>

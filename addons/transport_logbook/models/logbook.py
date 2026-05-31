@@ -5,7 +5,7 @@ from dateutil.relativedelta import relativedelta
 class TransportLogbookEntry(models.Model):
     _name = 'transport.logbook.entry'
     _description = 'Transport Logbook Entry'
-    _order = 'date desc, id desc'
+    _order = 'date asc, id asc'
     
     # Changed to reference simply.fleet.vehicle instead of transport.vehicle
     vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle', required=True)
@@ -19,16 +19,14 @@ class TransportLogbookEntry(models.Model):
     date = fields.Date(string='Date', default=fields.Date.context_today, required=True)
     
     # Fields for bus logbook
-    trip_number = fields.Integer(string='Trip', default=0, 
-                                 help="Number of trips conducted")
-    running_km = fields.Float(string='Running KM', default=0.0,
-                              help="Running kilometers for the bus")
-    
+    trip_number = fields.Integer(string='Trip', default=0)
+    running_km = fields.Float(string='Running KM', default=0.0)
+
     # Changed from Boolean to Float
-    extra_distance = fields.Float(string='Extra KMs Run?', default=0.0,
-                             help="Additional distance traveled beyond running kilometers")
-    
+    extra_distance = fields.Float(string='Extra KMs Run', default=0.0)
+
     day = fields.Char(string='Day', compute='_compute_day', store=True)
+    remarks = fields.Char(string='Remarks')
     
     # Fields for cab logbook
     start_odometer = fields.Float(string='Starting Odometer', default=0.0)
@@ -120,6 +118,23 @@ class TransportLogbookEntry(models.Model):
             self.running_km = 0
             self.extra_distance = 0
     
+    @api.onchange('date')
+    def _onchange_date(self):
+        if self.date:
+            if self.date.strftime('%A') == 'Sunday':
+                self.trip_number = 0
+                self.running_km = 0.0
+            elif not self.remarks:
+                self.trip_number = 1
+
+    @api.onchange('remarks')
+    def _onchange_remarks(self):
+        if self.remarks:
+            self.trip_number = 0
+            self.running_km = 0.0
+        elif self.date and self.date.strftime('%A') != 'Sunday':
+            self.trip_number = 1
+
     @api.onchange('vehicle_id')
     def _onchange_vehicle_id(self):
         if not self.vehicle_id:
@@ -235,6 +250,6 @@ class TransportLogbookEntry(models.Model):
             'res_model': 'transport.logbook.entry',
             'view_mode': 'form',
             'view_type': 'form',
-            'target': 'current',
+            'target': 'new',
             'context': defaults
         }

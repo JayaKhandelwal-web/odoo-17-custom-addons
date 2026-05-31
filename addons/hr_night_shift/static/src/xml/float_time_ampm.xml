@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="hr_night_shift.FloatTimeAmPmField">
+        <span t-if="props.readonly">
+            <t t-esc="formattedValue"/>
+            <span t-if="isNextDay" class="badge text-bg-warning ms-1" style="font-size:10px;">+1d</span>
+        </span>
+        <div t-else="" class="d-flex align-items-center gap-1">
+            <input
+                t-ref="timeInput"
+                class="o_input text-center fw-bold"
+                style="width:55px; font-size:13px;"
+                t-on-change="onInputChange"
+                autocomplete="off"
+                placeholder="H:MM"
+            />
+            <div class="btn-group btn-group-sm">
+                <button type="button"
+                    t-on-mousedown.prevent="() => this.setPeriod('AM')"
+                    t-att-class="period === 'AM' ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                    style="font-size:11px; padding:2px 7px;">AM</button>
+                <button type="button"
+                    t-on-mousedown.prevent="() => this.setPeriod('PM')"
+                    t-att-class="period === 'PM' ? 'btn btn-primary' : 'btn btn-outline-secondary'"
+                    style="font-size:11px; padding:2px 7px;">PM</button>
+            </div>
+            <button type="button"
+                t-on-mousedown.prevent="toggleNextDay"
+                t-att-class="isNextDay ? 'btn btn-sm btn-warning' : 'btn btn-sm btn-outline-secondary'"
+                style="font-size:10px; padding:2px 6px;" title="Next day (+1)">+1d</button>
+        </div>
+    </t>
+</templates>

@@ -6,102 +6,202 @@
             <t t-foreach="docs" t-as="o">
                 <t t-call="web.external_layout">
                     <div class="page">
-                        <h2>Pay Slip</h2>
-                        <p t-field="o.name"/>
-                        <table class="table table-sm table-bordered">
-                            <tr>
-                                <td>
-                                    <strong>Name</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.employee_id"/>
-                                </td>
-                                <td>
-                                    <strong>Designation</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.employee_id.job_id"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <strong>Email</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.employee_id.work_email"/>
-                                </td>
-                                <td>
-                                    <strong>Identification No</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.employee_id.identification_id"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <strong>Reference</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.number"/>
-                                </td>
-                                <td>
-                                    <strong>Bank Account</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.employee_id.bank_account_id"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <strong>Date From</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.date_from"/>
-                                </td>
-                                <td>
-                                    <strong>Date To</strong>
-                                </td>
-                                <td>
-                                    <span t-field="o.date_to"/>
-                                </td>
-                            </tr>
-                        </table>
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Code</th>
-                                    <th>Name</th>
-                                    <th>Quantity/rate</th>
-                                    <th>Amount</th>
-                                    <th>Total</th>
-                                </tr>
-                            </thead>
+
+                        <!-- Header -->
+                        <div style="text-align:center; margin-bottom:16px;">
+                            <h2 style="margin:0; font-size:20px; font-weight:bold; text-transform:uppercase; letter-spacing:1px;">
+                                Salary Slip
+                            </h2>
+                            <p style="margin:4px 0 0 0; color:#555; font-size:13px;">
+                                <span t-field="o.name"/>
+                            </p>
+                        </div>
+
+                        <!-- Employee Info Table -->
+                        <table class="table table-sm table-bordered" style="font-size:12px; margin-bottom:18px;">
                             <tbody>
-                                <tr t-foreach="o.line_ids.filtered(lambda line: line.appears_on_payslip)"
-                                    t-as="line">
-                                    <td>
-                                        <span t-field="line.code"/>
-                                    </td>
-                                    <td>
-                                        <span t-field="line.name"/>
-                                    </td>
-                                    <td>
-                                        <span t-field="line.quantity"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.amount"
-                                              t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.total"
-                                              t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
-                                    </td>
+                                <tr>
+                                    <td style="width:18%; background:#f7f7f7;"><strong>Employee Name</strong></td>
+                                    <td style="width:32%;"><span t-field="o.employee_id"/></td>
+                                    <td style="width:18%; background:#f7f7f7;"><strong>Designation</strong></td>
+                                    <td style="width:32%;"><span t-field="o.employee_id.job_id"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="background:#f7f7f7;"><strong>Reference</strong></td>
+                                    <td><span t-field="o.number"/></td>
+                                    <td style="background:#f7f7f7;"><strong>Bank Account</strong></td>
+                                    <td><span t-field="o.employee_id.bank_account_id"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="background:#f7f7f7;"><strong>Period From</strong></td>
+                                    <td><span t-field="o.date_from"/></td>
+                                    <td style="background:#f7f7f7;"><strong>Period To</strong></td>
+                                    <td><span t-field="o.date_to"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="background:#f7f7f7;"><strong>Department</strong></td>
+                                    <td><span t-field="o.employee_id.department_id"/></td>
+                                    <td style="background:#f7f7f7;"><strong>Identification No</strong></td>
+                                    <td><span t-field="o.employee_id.identification_id"/></td>
                                 </tr>
                             </tbody>
                         </table>
-                        <p class="text-right">
-                            <strong>Authorized signature</strong>
+
+                        <!-- Pre-calculate totals for summary rows -->
+                        <!-- Net = Gross + Allowances + Deductions (deductions are negative) -->
+                        <t t-set="net_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code != 'COMP').mapped('total'))"/>
+                        <t t-set="gross_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code == 'BASIC').mapped('total'))"/>
+                        <t t-set="comp_total" t-value="sum(o.line_ids.filtered(lambda l: l.category_id.code == 'COMP').mapped('total'))"/>
+                        <!-- CTC = Gross + all Employer Contributions -->
+                        <t t-set="ctc_total" t-value="gross_total + comp_total"/>
+
+                        <!-- ===== PART 1: EMPLOYEE EARNINGS & DEDUCTIONS ===== -->
+                        <div style="margin-bottom:4px;">
+                            <div style="background:#714B67; color:#fff; padding:7px 12px; font-size:13px; font-weight:bold; border-radius:3px 3px 0 0;">
+                                Part 1 — Employee Earnings &amp; Deductions
+                            </div>
+                            <table class="table table-sm table-bordered" style="margin-bottom:0; font-size:12px; border-top:none;">
+                                <thead>
+                                    <tr style="background:#f0eaf5; color:#333;">
+                                        <th style="width:12%;">Rule Code</th>
+                                        <th style="width:26%;">Salary Rule Name</th>
+                                        <th style="width:14%;">Category</th>
+                                        <th style="width:6%; text-align:center;">Qty</th>
+                                        <th style="width:10%; text-align:right;">Rate (%)</th>
+                                        <th style="width:16%; text-align:right;">Amount</th>
+                                        <th style="width:16%; text-align:right;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Gross (Basic) line -->
+                                    <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.category_id.code == 'BASIC')" t-as="line">
+                                        <tr style="background:#fdf8ff;">
+                                            <td><span t-field="line.code"/></td>
+                                            <td><span t-field="line.name"/></td>
+                                            <td><span t-field="line.category_id"/></td>
+                                            <td style="text-align:center;"><span t-field="line.quantity"/></td>
+                                            <td style="text-align:right;"><span t-field="line.rate"/></td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.amount" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- Allowance lines (ALW) if any -->
+                                    <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.category_id.code == 'ALW')" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.code"/></td>
+                                            <td><span t-field="line.name"/></td>
+                                            <td><span t-field="line.category_id"/></td>
+                                            <td style="text-align:center;"><span t-field="line.quantity"/></td>
+                                            <td style="text-align:right;"><span t-field="line.rate"/></td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.amount" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- Deduction lines (DED) -->
+                                    <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.category_id.code == 'DED')" t-as="line">
+                                        <tr style="background:#fff8f8;">
+                                            <td><span t-field="line.code"/></td>
+                                            <td><span t-field="line.name"/></td>
+                                            <td><span t-field="line.category_id"/></td>
+                                            <td style="text-align:center;"><span t-field="line.quantity"/></td>
+                                            <td style="text-align:right;"><span t-field="line.rate"/></td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.amount" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- ── TOTAL NET SALARY summary row ── -->
+                                    <tr style="background:#d4edda; font-weight:bold; border-top:2px solid #28a745;">
+                                        <td colspan="6" style="text-align:right; font-size:13px; padding-right:12px;">
+                                            Total Net Salary
+                                        </td>
+                                        <td style="text-align:right; font-size:13px;">
+                                            <span t-esc="net_total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- ===== PART 2: EMPLOYER CONTRIBUTIONS ===== -->
+                        <div style="margin-top:22px; margin-bottom:4px;">
+                            <div style="background:#1a6985; color:#fff; padding:7px 12px; font-size:13px; font-weight:bold; border-radius:3px 3px 0 0;">
+                                Part 2 — Employer Contributions
+                            </div>
+                            <table class="table table-sm table-bordered" style="margin-bottom:0; font-size:12px; border-top:none;">
+                                <thead>
+                                    <tr style="background:#eaf4f8; color:#333;">
+                                        <th style="width:12%;">Rule Code</th>
+                                        <th style="width:26%;">Salary Rule Name</th>
+                                        <th style="width:14%;">Category</th>
+                                        <th style="width:6%; text-align:center;">Qty</th>
+                                        <th style="width:10%; text-align:right;">Rate (%)</th>
+                                        <th style="width:16%; text-align:right;">Amount</th>
+                                        <th style="width:16%; text-align:right;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Employer contribution lines (COMP) -->
+                                    <t t-foreach="o.line_ids.filtered(lambda l: l.appears_on_payslip and l.category_id.code == 'COMP')" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.code"/></td>
+                                            <td><span t-field="line.name"/></td>
+                                            <td><span t-field="line.category_id"/></td>
+                                            <td style="text-align:center;"><span t-field="line.quantity"/></td>
+                                            <td style="text-align:right;"><span t-field="line.rate"/></td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.amount" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="line.total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- Gross Salary row (displayed separately from CTC) -->
+                                    <t t-foreach="o.line_ids.filtered(lambda l: l.category_id.code == 'BASIC')" t-as="gross">
+                                        <tr style="background:#eaf4f8;">
+                                            <td><span t-field="gross.code"/></td>
+                                            <td><span t-field="gross.name"/></td>
+                                            <td><span t-field="gross.category_id"/></td>
+                                            <td style="text-align:center;"><span t-field="gross.quantity"/></td>
+                                            <td style="text-align:right;"><span t-field="gross.rate"/></td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="gross.amount" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                            <td style="text-align:right;">
+                                                <span t-esc="gross.total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- ── TOTAL CTC summary row (Gross + Employer contributions) ── -->
+                                    <tr style="background:#cce5ff; font-weight:bold; border-top:2px solid #004085;">
+                                        <td colspan="6" style="text-align:right; font-size:13px; padding-right:12px;">
+                                            Total CTC &#160;<small style="font-weight:normal; color:#555;">(Gross + Employer Contributions)</small>
+                                        </td>
+                                        <td style="text-align:right; font-size:13px;">
+                                            <span t-esc="ctc_total" t-options='{"widget": "monetary", "display_currency": o.company_id.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <br/>
+                        <p class="text-right" style="margin-top:30px;">
+                            <strong>Authorized Signature</strong>
                         </p>
+
                     </div>
                 </t>
             </t>

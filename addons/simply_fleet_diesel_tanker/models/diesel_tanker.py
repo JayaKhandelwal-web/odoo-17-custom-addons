@@ -115,11 +115,15 @@ class SimplyFleetDieselTanker(models.Model):
     def action_refill_tanker(self):
         """Open wizard to refill the tanker"""
         self.ensure_one()
+        # Pre-create the wizard record so many2many_binary upload has a valid res_id
+        wizard = self.env['simply.fleet.tanker.refill.wizard'].create({
+            'tanker_id': self.id,
+        })
         return {
             'name': 'Refill Tanker',
             'type': 'ir.actions.act_window',
             'res_model': 'simply.fleet.tanker.refill.wizard',
+            'res_id': wizard.id,
             'view_mode': 'form',
             'target': 'new',
-            'context': {'default_tanker_id': self.id}
         }

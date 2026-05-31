@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════
+         SERVICE STATION
+    ══════════════════════════════════════════ -->
+    <record id="view_fleet_service_station_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.service.station.tree</field>
+        <field name="model">simply.fleet.service.station</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="name"/>
+                <field name="address"/>
+                <field name="phone"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_fleet_service_station" model="ir.actions.act_window">
+        <field name="name">Service Stations</field>
+        <field name="res_model">simply.fleet.service.station</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <!-- ══════════════════════════════════════════
+         SERVICE TASK CATEGORY
+    ══════════════════════════════════════════ -->
+    <record id="view_fleet_service_task_category_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.service.task.category.tree</field>
+        <field name="model">simply.fleet.service.task.category</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_fleet_service_task_category" model="ir.actions.act_window">
+        <field name="name">Service Task Categories</field>
+        <field name="res_model">simply.fleet.service.task.category</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <!-- ══════════════════════════════════════════
+         SERVICE TASK
+    ══════════════════════════════════════════ -->
+    <record id="view_simply_fleet_service_task_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.service.task.tree</field>
+        <field name="model">simply.fleet.service.task</field>
+        <field name="arch" type="xml">
+            <tree default_order="name">
+                <field name="vehicle_display" string="Vehicles"/>
+                <field name="name" string="Service Task Name"/>
+                <field name="category_id" string="Category"/>
+                <field name="is_recurring" string="Recurring" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_simply_fleet_service_task_form" model="ir.ui.view">
+        <field name="name">simply.fleet.service.task.form</field>
+        <field name="model">simply.fleet.service.task</field>
+        <field name="arch" type="xml">
+            <form string="Service Task">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="Service task name"/>
+                            <field name="comments" placeholder="Comments"/>
+                            <field name="is_recurring" widget="boolean_toggle"
+                                   help="Recurring reminders can only be set for recurring service tasks"/>
+                            <field name="apply_to_all" widget="boolean_toggle"/>
+                            <field name="vehicle_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   invisible="apply_to_all"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="category_id" options="{'no_create_edit': False}"/>
+                        </group>
+                    </group>
+
+                    <separator string="Work Order Defaults"/>
+                    <p class="text-muted ms-2 mb-3">
+                        These will be suggested as defaults when this task is used in a work order.
+                    </p>
+
+                    <separator string="Suggested Parts"/>
+                    <field name="suggested_part_ids">
+                        <tree editable="bottom">
+                            <field name="product_id" string="Part"
+                                   domain="[('type', 'in', ['product', 'consu'])]"
+                                   options="{'no_create_edit': False}"/>
+                            <field name="quantity" string="Quantity"/>
+                            <field name="uom_id" string="Unit" readonly="1"/>
+                        </tree>
+                    </field>
+
+                    <separator string="Est. Labor Time"/>
+                    <group>
+                        <label for="estimated_labor_hours" string="Labor Time"/>
+                        <div class="o_row">
+                            <field name="estimated_labor_hours" class="oe_inline" string="Hours"/>
+                            <span class="mx-1">hrs</span>
+                            <field name="estimated_labor_minutes" class="oe_inline" string="Minutes"/>
+                            <span class="ms-1">min</span>
+                        </div>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_simply_fleet_service_task_search" model="ir.ui.view">
+        <field name="name">simply.fleet.service.task.search</field>
+        <field name="model">simply.fleet.service.task</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Service task name"/>
+                <field name="category_id" string="Category"/>
+                <separator/>
+                <filter name="recurring" string="Recurring" domain="[('is_recurring','=',True)]"/>
+                <filter name="all_vehicles" string="All Vehicles" domain="[('apply_to_all','=',True)]"/>
+                <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_category" string="Category" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_simply_fleet_service_task" model="ir.actions.act_window">
+        <field name="name">Service Tasks</field>
+        <field name="res_model">simply.fleet.service.task</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_simply_fleet_service_task_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first service task!
+            </p>
+            <p>
+                Define service tasks (Oil Change, Brake Service, etc.) to use in service logs and work orders.
+            </p>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════
+         SERVICE TEMPLATE
+    ══════════════════════════════════════════ -->
+    <record id="view_fleet_service_template_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.service.template.tree</field>
+        <field name="model">simply.fleet.service.template</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name" string="Template Name"/>
+                <field name="task_count" string="Tasks"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_fleet_service_template_form" model="ir.ui.view">
+        <field name="name">simply.fleet.service.template.form</field>
+        <field name="model">simply.fleet.service.template</field>
+        <field name="arch" type="xml">
+            <form string="Maintenance Template">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="e.g. Full Service, AC Check..."/>
+                        </h1>
+                    </div>
+                    <separator string="Task Sequence"/>
+                    <p class="text-muted ms-2">Select tasks to build your template. These will be added to the service log when this template is applied.</p>
+                    <field name="task_line_ids">
+                        <tree editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="task_id" string="Service Task Name"/>
+                            <field name="suggested_parts" string="Suggested Parts" readonly="1"/>
+                            <field name="labor_time" string="Est. Labor Time" readonly="1"/>
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fleet_service_template" model="ir.actions.act_window">
+        <field name="name">Service Templates</field>
+        <field name="res_model">simply.fleet.service.template</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first service template!
+            </p>
+            <p>
+                Group multiple service tasks into a template to apply them all at once in a service log.
+            </p>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════
+         SERVICE LOG (Vehicle Service Records)
+    ══════════════════════════════════════════ -->
+    <record id="view_simply_fleet_vehicle_service_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.vehicle.service.tree</field>
+        <field name="model">simply.fleet.vehicle.service</field>
+        <field name="arch" type="xml">
+            <tree decoration-success="state=='done'"
+                  decoration-warning="state=='scheduled'"
+                  decoration-muted="state=='cancelled'"
+                  default_order="service_date desc">
+                <field name="name" string="Reference"/>
+                <field name="vehicle_id" string="Vehicle"/>
+                <field name="service_date"/>
+                <field name="odometer_at_service" string="Odometer (km)"/>
+                <field name="serviced_by_id" string="Serviced By"/>
+                <field name="service_station"/>
+                <field name="grand_total" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-success="state=='done'"
+                       decoration-warning="state=='scheduled'"
+                       decoration-danger="state=='cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_simply_fleet_vehicle_service_form" model="ir.ui.view">
+        <field name="name">simply.fleet.vehicle.service.form</field>
+        <field name="model">simply.fleet.vehicle.service</field>
+        <field name="arch" type="xml">
+            <form string="Add Service">
+                <header>
+                    <button name="action_mark_done" string="Mark as Done"
+                            type="object" class="btn-primary"
+                            invisible="state == 'done'"/>
+                    <button name="action_reschedule" string="Re-schedule"
+                            type="object"
+                            invisible="state != 'done'"/>
+                    <button name="action_cancel" string="Cancel"
+                            type="object"
+                            invisible="state == 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="scheduled,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_task_attachments" type="object"
+                                class="oe_stat_button" icon="fa-paperclip">
+                            <field name="task_attachment_count" widget="statinfo" string="Task Photos"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="vehicle_id" string="Vehicle"
+                                   options="{'no_create': True}"/>
+                            <field name="service_date"/>
+                            <field name="is_backdated" invisible="1"/>
+                            <field name="serviced_by_id" readonly="not is_backdated"/>
+                        </group>
+                        <group>
+                            <label for="odometer_at_service" string="Odometer"/>
+                            <div class="o_row odometer-upload-row">
+                                <field name="odometer_at_service" nolabel="1"/>
+                                <field name="has_odometer_photo" invisible="1"/>
+                                <span class="btn btn-sm btn-danger ms-2 o_odometer_photo_btn"
+                                      invisible="has_odometer_photo">Odometer Photo</span>
+                                <button name="action_view_odometer_photos" type="object"
+                                        class="btn btn-sm btn-success ms-2"
+                                        invisible="not has_odometer_photo">Odometer Photo</button>
+                                <div class="o_odometer_upload">
+                                    <field name="odometer_attachment_ids"
+                                           widget="many2many_binary"
+                                           nolabel="1" string=""/>
+                                </div>
+                            </div>
+                            <field name="last_odometer_display" string=" "
+                                   readonly="1"
+                                   invisible="not last_odometer_display"/>
+                            <field name="service_time" placeholder="HH:MM"/>
+                            <field name="service_station"/>
+                        </group>
+                    </group>
+
+                    <separator string="Service Tasks"/>
+                    <div class="row mb-2 ms-1 me-1 align-items-center">
+                        <label class="col-auto o_form_label pe-2" for="template_id">Apply or Create a Template</label>
+                        <div class="col">
+                            <field name="template_id" options="{'no_create': False}" nolabel="1"/>
+                        </div>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="service_line_ids">
+                        <tree editable="bottom" string="Service Tasks">
+                            <field name="task_id" string="Task Name" options="{'no_create': False}"/>
+                            <field name="task_name" column_invisible="1"/>
+                            <field name="parts_cost" string="Parts"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="labor_cost" string="Labor"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="total_cost" string="Total"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   readonly="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="has_task_photo" column_invisible="1"/>
+                            <button name="action_upload_task_photo" type="object"
+                                    string="Task Photo"
+                                    class="btn btn-sm btn-danger o_task_photo_upload_btn"
+                                    invisible="has_task_photo"/>
+                            <button name="action_view_task_photos" type="object"
+                                    string="Task Photo"
+                                    class="btn btn-sm btn-success"
+                                    invisible="not has_task_photo"/>
+                        </tree>
+                    </field>
+
+                    <!-- Totals right-aligned -->
+                    <group>
+                        <group/>
+                        <group>
+                            <field name="parts_total" readonly="1" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="labor_total" readonly="1" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="discount" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="grand_total" readonly="1" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                        </group>
+                    </group>
+
+                    <!-- Duration & Payment -->
+                    <group>
+                        <group>
+                            <field name="total_duration" string="Total Duration (hrs)"/>
+                            <field name="transaction_type"/>
+                            <field name="card_number"
+                                   invisible="transaction_type not in ('credit_card', 'debit_card')"
+                                   placeholder="Last 4 digits"/>
+                        </group>
+                        <group/>
+                    </group>
+
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" widget="mail_followers"/>
+                    <field name="activity_ids" widget="mail_activity"/>
+                    <field name="message_ids" widget="mail_thread"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_simply_fleet_vehicle_service_search" model="ir.ui.view">
+        <field name="name">simply.fleet.vehicle.service.search</field>
+        <field name="model">simply.fleet.vehicle.service</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="vehicle_id"/>
+                <field name="serviced_by_id"/>
+                <field name="service_station"/>
+                <separator/>
+                <filter name="scheduled" string="Scheduled" domain="[('state','=','scheduled')]"/>
+                <filter name="done" string="Done" domain="[('state','=','done')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state','=','cancelled')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_vehicle" string="Vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_month" string="Month" context="{'group_by': 'service_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_simply_fleet_vehicle_service" model="ir.actions.act_window">
+        <field name="name">Service Log</field>
+        <field name="res_model">simply.fleet.vehicle.service</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_simply_fleet_vehicle_service_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Log your first vehicle service!
+            </p>
+            <p>
+                Track completed services and schedule upcoming ones for your fleet.
+            </p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError, AccessError
 from datetime import datetime
 import pytz
 import logging
@@ -33,6 +33,22 @@ class SimplyFleetFuelLog(models.Model):
         compute='_compute_vehicle_type_code',
         store=True,
         help='Code of the vehicle type (bus, car, etc.) for icon display'
+    )
+
+    vehicle_fuel_type_secondary = fields.Selection([
+        ('petrol', 'Petrol'),
+        ('diesel', 'Diesel'),
+        ('cng', 'CNG'),
+        ('electric', 'Electric'),
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
+    ], string='Vehicle Secondary Fuel', related='vehicle_id.fuel_type_secondary', store=True)
+
+    is_dual_fuel_vehicle = fields.Boolean(
+        string='Dual Fuel Vehicle',
+        compute='_compute_is_dual_fuel_vehicle',
+        store=True,
     )
 
     # Add related fields for vehicle min and max mileage
@@ -97,6 +113,18 @@ class SimplyFleetFuelLog(models.Model):
         store=True
     )
 
+    is_fleet_manager = fields.Boolean(
+        string='Is Fleet Manager',
+        compute='_compute_is_fleet_manager',
+        store=False,
+    )
+
+    @api.depends_context('uid')
+    def _compute_is_fleet_manager(self):
+        is_manager = self.env.user.has_group('simply_fleet.group_simply_fleet_manager')
+        for record in self:
+            record.is_fleet_manager = is_manager
+
     transaction_type_id = fields.Many2one(
         'simply.fleet.transaction.type',
         string='Transaction Type',
@@ -150,7 +178,9 @@ class SimplyFleetFuelLog(models.Model):
         ('diesel', 'Diesel'),
         ('cng', 'CNG'),
         ('electric', 'Electric'),
-        ('hybrid', 'Hybrid')
+        ('hybrid', 'Hybrid'),
+        ('lpg', 'LPG'),
+        ('other', 'Other'),
     ], string='Fuel Type', required=True, tracking=True)
 
     station_type = fields.Selection([
@@ -462,6 +492,11 @@ class SimplyFleetFuelLog(models.Model):
             else:
                 record.mileage_display = "0 km/L"
 
+    @api.depends('vehicle_id', 'vehicle_id.fuel_type_secondary')
+    def _compute_is_dual_fuel_vehicle(self):
+        for record in self:
+            record.is_dual_fuel_vehicle = bool(record.vehicle_id and record.vehicle_id.fuel_type_secondary)
+
     # New compute method for vehicle type code
     @api.depends('vehicle_id', 'vehicle_id.vehicle_type_id', 'vehicle_id.vehicle_type_id.code')
     def _compute_vehicle_type_code(self):
@@ -512,7 +547,21 @@ class SimplyFleetFuelLog(models.Model):
             # Always hide the transaction type field regardless of station type
             record.show_transaction_type = False
 
-    # Removed the onchange_station_type method as it's no longer needed
+    @api.onchange('station_type')
+    def _onchange_station_type(self):
+        """Auto-assign fuel type based on station type, unless vehicle is dual-fuel
+        (in which case the user manually selects the fuel being filled).
+        - Diesel Tanker → Diesel
+        - Petrol Pump   → Petrol
+        """
+        if self.is_dual_fuel_vehicle:
+            return
+        station_to_fuel = {
+            'diesel_tanker': 'diesel',
+            'petrol_pump': 'petrol',
+        }
+        if self.station_type in station_to_fuel:
+            self.fuel_type = station_to_fuel[self.station_type]
 
     # ===== MODIFIED: Updated mileage computation to include partial fills =====
     @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime')
@@ -640,6 +689,11 @@ class SimplyFleetFuelLog(models.Model):
         if not self.fill_type:
             self.fill_type = 'full'
 
+        # Auto-fill fuel type from vehicle whenever vehicle changes.
+        # For dual-fuel vehicles, default to primary fuel — user can switch to secondary.
+        if self.vehicle_id.fuel_type:
+            self.fuel_type = self.vehicle_id.fuel_type
+
     # ===== NEW ONCHANGE: Handle odometer replacement checkbox =====
     @api.onchange('is_odometer_replaced')
     def _onchange_is_odometer_replaced(self):
@@ -715,16 +769,30 @@ class SimplyFleetFuelLog(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        station_to_fuel = {
+            'diesel_tanker': 'diesel',
+            'petrol_pump': 'petrol',
+        }
         for vals in vals_list:
             # Ensure liters is provided in creation
             if 'liters' not in vals or not vals.get('liters'):
                 raise UserError(_('Quantity (liters) is a required field.'))
 
+            # Auto-assign fuel type from vehicle first (takes priority)
+            if vals.get('vehicle_id'):
+                vehicle = self.env['simply.fleet.vehicle'].browse(vals['vehicle_id'])
+                if vehicle.fuel_type:
+                    vals['fuel_type'] = vehicle.fuel_type
+
+            # Fall back to station type inference only if vehicle has no fuel type set
+            if not vals.get('fuel_type') and vals.get('station_type'):
+                vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
+
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')
 
-        # Create the records first
-        records = super().create(vals_list)
+        # Create the records with context flag so write() allows post-create writes
+        records = super(SimplyFleetFuelLog, self.with_context(fuel_log_creating=True)).create(vals_list)
 
         # Update chronological chain for each affected vehicle
         affected_vehicles = set()
@@ -732,13 +800,20 @@ class SimplyFleetFuelLog(models.Model):
             if record.vehicle_id:
                 affected_vehicles.add(record.vehicle_id.id)
 
-        # Update chains for all affected vehicles
+        # Update chains for all affected vehicles (also needs creating context)
         for vehicle_id in affected_vehicles:
-            records._update_chronological_chain(vehicle_id)
+            records.with_context(fuel_log_creating=True)._update_chronological_chain(vehicle_id)
 
         return records
 
     def write(self, vals):
+        # Block non-managers from editing existing fuel log records
+        # Allow: superuser, system cron jobs, and internal writes during record creation
+        if (not self.env.su
+                and not self._context.get('fuel_log_creating')
+                and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager')):
+            raise AccessError(_("You are not allowed to edit fuel log entries. Only Fleet Managers can modify saved records."))
+
         # Prevent recursion during chain updates
         if hasattr(self.env, '_chain_update_in_progress'):
             # If we're updating within a chain update, just call super and return

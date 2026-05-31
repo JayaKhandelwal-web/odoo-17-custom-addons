@@ -1,51 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Inspection Template Views -->
+    <!-- Inspection Form (Template) Tree View -->
     <record id="view_simply_fleet_inspection_template_tree" model="ir.ui.view">
         <field name="name">simply.fleet.inspection.template.tree</field>
         <field name="model">simply.fleet.inspection.template</field>
         <field name="arch" type="xml">
-            <tree string="Inspection Templates">
-                <field name="name"/>
-                <field name="description"/>
-                <field name="active"/>
+            <tree string="Inspection Forms" class="o_sf_insp_template_tree">
+                <field name="name" string="Inspection Form"/>
+                <field name="description" string="Short Description"/>
             </tree>
         </field>
     </record>
 
+    <!-- Inspection Form (Template) Form View -->
     <record id="view_simply_fleet_inspection_template_form" model="ir.ui.view">
         <field name="name">simply.fleet.inspection.template.form</field>
         <field name="model">simply.fleet.inspection.template</field>
         <field name="arch" type="xml">
-            <form string="Inspection Template">
+            <form string="Inspection Form" class="o_sf_insp_template">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="toggle_active" type="object" class="oe_stat_button" 
+                        <button name="toggle_active" type="object" class="oe_stat_button"
                                 icon="fa-archive">
-                            <field name="active" widget="boolean_button"/>
+                            <field name="active" widget="boolean_button"
+                                   options='{"terminology": "archive"}'/>
                         </button>
                     </div>
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name" placeholder="Template Name"/>
-                        </h1>
-                    </div>
-                    <group>
-                        <field name="description"/>
-                    </group>
-                    <notebook>
-                        <page string="Inspection Items" name="inspection_items">
-                            <field name="template_line_ids">
-                                <tree editable="bottom">
+
+                    <!-- Two-column layout -->
+                    <div class="o_sf_two_col">
+
+                        <!-- LEFT: Form fields + task selection -->
+                        <div class="o_sf_col_left">
+
+                            <div class="o_sf_field_block">
+                                <div class="o_sf_field_label">Inspection Form</div>
+                                <field name="name" nolabel="1"
+                                       placeholder="Enter inspection form name"/>
+                            </div>
+
+                            <div class="o_sf_field_block">
+                                <div class="o_sf_field_label">Short Description</div>
+                                <field name="description" nolabel="1"
+                                       placeholder="Enter description for this inspection form..."/>
+                            </div>
+
+                            <div class="o_sf_mandatory_settings">
+                                <div class="o_sf_checkbox_row">
+                                    <field name="signature_mandatory" nolabel="1"/>
+                                    <label for="signature_mandatory"
+                                           string="Signature is mandatory during submission"/>
+                                </div>
+                                <div class="o_sf_checkbox_row">
+                                    <field name="odometer_mandatory" nolabel="1"/>
+                                    <label for="odometer_mandatory"
+                                           string="Odometer is mandatory during submission"/>
+                                </div>
+                            </div>
+
+                            <div class="o_sf_section_label">Inspection tasks to be added in this form</div>
+                            <field name="task_ids"
+                                   widget="many2many_checkboxes"
+                                   domain="[('active', '=', True)]"
+                                   nolabel="1"/>
+
+                        </div>
+
+                        <!-- RIGHT: Inspection Tasks Order -->
+                        <div class="o_sf_col_right">
+                            <div class="o_sf_section_heading">Inspection Tasks Order</div>
+                            <field name="template_line_ids" nolabel="1">
+                                <tree editable="bottom" string="Inspection Tasks Order"
+                                      create="false">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="category"/>
-                                    <field name="component"/>
-                                    <field name="instructions"/>
-                                    <field name="default_priority"/>
+                                    <field name="task_id" string="Inspection Task"
+                                           readonly="1"
+                                           options="{'no_create': True}"/>
+                                    <field name="task_has_pass_fail" string="Pass/Fail" readonly="1"/>
+                                    <field name="task_has_info" string="Info" readonly="1"/>
+                                    <field name="task_has_photo" string="Photo" readonly="1"/>
                                 </tree>
                             </field>
-                        </page>
-                    </notebook>
+                        </div>
+
+                    </div>
+
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" widget="mail_followers"/>
@@ -56,64 +95,217 @@
         </field>
     </record>
 
-    <!-- Inspection Schedule Views -->
+    <!-- Inspection Form (Template) Search View -->
+    <record id="view_simply_fleet_inspection_template_search" model="ir.ui.view">
+        <field name="name">simply.fleet.inspection.template.search</field>
+        <field name="model">simply.fleet.inspection.template</field>
+        <field name="arch" type="xml">
+            <search string="Search Inspection Forms">
+                <field name="name" string="Form Name"/>
+                <field name="description" string="Short Description"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Inspection Schedule Tree View -->
     <record id="view_simply_fleet_inspection_schedule_tree" model="ir.ui.view">
         <field name="name">simply.fleet.inspection.schedule.tree</field>
         <field name="model">simply.fleet.inspection.schedule</field>
         <field name="arch" type="xml">
-            <tree string="Inspection Schedules">
-                <field name="name"/>
-                <field name="template_id"/>
-                <field name="schedule_type"/>
-                <field name="next_execution_date"/>
-                <field name="active"/>
+            <tree string="Inspection Schedules" class="o_sf_insp_schedule_tree"
+                  decoration-danger="overdue_days > 0">
+                <field name="vehicle_ids" widget="many2many_tags" string="Vehicle"
+                       options="{'no_open': True}"/>
+                <field name="template_id" string="Form Name"/>
+                <field name="status_display" string="Status"/>
+                <field name="overdue_days" column_invisible="1"/>
+                <field name="due_on_display" string="Due On"/>
+                <field name="last_inspected_display" string="Last Inspected"/>
             </tree>
         </field>
     </record>
 
+    <!-- Inspection Schedule Form View -->
     <record id="view_simply_fleet_inspection_schedule_form" model="ir.ui.view">
         <field name="name">simply.fleet.inspection.schedule.form</field>
         <field name="model">simply.fleet.inspection.schedule</field>
         <field name="arch" type="xml">
-            <form string="Inspection Schedule">
+            <form string="Inspection Schedule" class="o_sf_insp_schedule">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="toggle_active" type="object" class="oe_stat_button" 
+                        <button name="toggle_active" type="object" class="oe_stat_button"
                                 icon="fa-archive">
-                            <field name="active" widget="boolean_button"/>
+                            <field name="active" widget="boolean_button"
+                                   options='{"terminology": "archive"}'/>
                         </button>
                     </div>
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name" placeholder="Schedule Name"/>
-                        </h1>
-                    </div>
-                    <group>
-                        <group>
-                            <field name="template_id"/>
-                            <field name="schedule_type"/>
-                        </group>
-                        <group>
-                            <field name="next_execution_date"/>
-                            <field name="last_execution_date"/>
-                        </group>
-                    </group>
-                    <notebook>
-                        <page string="Scheduling" name="scheduling">
-                            <group>
-                                <group string="Time-based Schedule" invisible="schedule_type == 'mileage'">
-                                    <field name="interval_number"/>
-                                    <field name="interval_type"/>
-                                </group>
-                                <group string="Mileage-based Schedule" invisible="schedule_type == 'time'">
-                                    <field name="mileage_interval"/>
-                                </group>
-                            </group>
-                        </page>
-                        <page string="Vehicles" name="vehicles">
-                            <field name="vehicle_ids"/>
-                        </page>
-                    </notebook>
+
+                    <!-- Schedule Name (hidden, auto-generated by sequence on save) -->
+                    <field name="name" invisible="1"/>
+
+                    <!-- Main card -->
+                    <div class="o_sf_schedule_card">
+
+                        <!-- Toggle: Recurring / One Time -->
+                        <div class="o_sf_schedule_toggle_wrap">
+                            <field name="schedule_type" widget="radio"
+                                   options="{'horizontal': True}" nolabel="1"/>
+                        </div>
+
+                        <!-- Common: Asset + Inspection Form -->
+                        <div class="o_sf_schedule_row">
+                            <div class="o_sf_schedule_col">
+                                <div class="o_sf_schedule_field_label">Asset</div>
+                                <field name="vehicle_ids" nolabel="1"
+                                       widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                            </div>
+                            <div class="o_sf_schedule_col">
+                                <div class="o_sf_schedule_field_label">Inspection Form</div>
+                                <field name="template_id" nolabel="1"
+                                       domain="[('active', '=', True)]"
+                                       options="{'no_create': True}"/>
+                            </div>
+                        </div>
+
+                        <!-- Recurring-only fields -->
+                        <div invisible="schedule_type != 'recurring'" class="o_sf_sched_recurring_fields">
+                            <div class="o_sf_schedule_row">
+                                <div class="o_sf_schedule_col">
+                                    <div class="o_sf_schedule_field_label">Repeat Every</div>
+                                    <field name="interval_number" nolabel="1"/>
+                                </div>
+                                <div class="o_sf_schedule_col">
+                                    <div class="o_sf_schedule_field_label">Interval Unit</div>
+                                    <field name="interval_type" nolabel="1"/>
+                                </div>
+                            </div>
+                            <div class="o_sf_schedule_row">
+                                <div class="o_sf_schedule_col">
+                                    <div class="o_sf_schedule_field_label">Next Scheduled Date</div>
+                                    <field name="next_execution_date" nolabel="1"/>
+                                </div>
+                                <div class="o_sf_schedule_col">
+                                    <div class="o_sf_schedule_field_label">Last Execution Date</div>
+                                    <field name="last_execution_date" nolabel="1"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- One-Time-only fields -->
+                        <div invisible="schedule_type != 'one_time'" class="o_sf_sched_onetime_fields">
+                            <div class="o_sf_schedule_row">
+                                <div class="o_sf_schedule_col">
+                                    <div class="o_sf_schedule_field_label">Scheduled Date</div>
+                                    <field name="scheduled_date" nolabel="1"/>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div><!-- /o_sf_schedule_card -->
+
+                    <!-- ══ Simply Fleet extra sections (shown once asset + form filled) ══ -->
+                    <div class="o_sf_sched_extra_wrap"
+                         invisible="not vehicle_ids or not template_id">
+
+                        <!-- Two-column layout: main content | schedule preview -->
+                        <div class="o_sf_sched_extra_body">
+
+                            <!-- LEFT: odometer + interval + notifications -->
+                            <div class="o_sf_sched_extra_left">
+
+                                <!-- Current Odometer Reading -->
+                                <div class="o_sf_sched_section">
+                                    <div class="o_sf_sched_section_title">Current Odometer Reading</div>
+                                    <field name="current_odometer_display" nolabel="1" readonly="1"
+                                           class="o_sf_sched_odo_value"/>
+                                </div>
+
+                                <!-- Inspection Interval -->
+                                <div class="o_sf_sched_section">
+                                    <div class="o_sf_sched_section_title">Inspection Interval</div>
+                                    <div class="o_sf_sched_sub_label">Inspect every</div>
+                                    <div class="o_sf_sched_interval_row">
+                                        <!-- Odometer + Km inside one box -->
+                                        <div class="o_sf_intvl_group">
+                                            <field name="interval_odometer" nolabel="1"
+                                                   placeholder="Odometer"/>
+                                            <span class="o_sf_intvl_addon">Km</span>
+                                        </div>
+                                        <span class="o_sf_sched_or">or</span>
+                                        <!-- Duration + Days inside one box -->
+                                        <div class="o_sf_intvl_group">
+                                            <field name="interval_duration_number" nolabel="1"
+                                                   placeholder="Duration"/>
+                                            <field name="interval_duration_unit" nolabel="1"
+                                                   class="o_sf_intvl_unit"/>
+                                        </div>
+                                        <span class="o_sf_sched_suffix">whichever comes first</span>
+                                    </div>
+                                </div>
+
+                                <!-- Notification Settings -->
+                                <div class="o_sf_sched_section">
+                                    <div class="o_sf_sched_section_title">
+                                        Notification Settings
+                                        <span class="o_sf_sched_paid_badge">●</span>
+                                    </div>
+                                    <div class="o_sf_sched_notify_desc">
+                                        Notifications will be sent on the mobile app and via email
+                                    </div>
+                                    <div class="o_sf_sched_sub_label">Notify me</div>
+                                    <div class="o_sf_sched_interval_row">
+                                        <!-- Odometer + Km inside one box -->
+                                        <div class="o_sf_intvl_group">
+                                            <field name="notify_odometer" nolabel="1"
+                                                   placeholder="Odometer"/>
+                                            <span class="o_sf_intvl_addon">Km</span>
+                                        </div>
+                                        <span class="o_sf_sched_or">or</span>
+                                        <!-- Duration + Days inside one box -->
+                                        <div class="o_sf_intvl_group">
+                                            <field name="notify_duration_number" nolabel="1"
+                                                   placeholder="Duration"/>
+                                            <field name="notify_duration_unit" nolabel="1"
+                                                   class="o_sf_intvl_unit"/>
+                                        </div>
+                                        <span class="o_sf_sched_suffix">before inspection date</span>
+                                    </div>
+                                    <div class="o_sf_sched_notify_to">
+                                        <div class="o_sf_sched_notify_to_label">Send notification to</div>
+                                        <field name="notify_partner_ids" nolabel="1"
+                                               widget="many2many_tags"
+                                               options="{'no_create': True}"
+                                               placeholder="Notification Recipients"/>
+                                    </div>
+
+                                    <!-- Notification Email Preview -->
+                                    <div class="o_sf_sched_notify_preview">
+                                        <div class="o_sf_sched_notify_to_label">Notification Email Preview</div>
+                                        <field name="notify_email_instructions" nolabel="1"
+                                               placeholder="Any instructions to be added in the notification email (optional)"/>
+                                    </div>
+                                </div>
+
+                            </div><!-- /left -->
+
+                            <!-- RIGHT: Schedule Preview -->
+                            <div class="o_sf_sched_extra_right">
+                                <div class="o_sf_sched_preview_card">
+                                    <div class="o_sf_sched_preview_title">Schedule Preview</div>
+                                    <div class="o_sf_sched_preview_body">
+                                        <span class="o_sf_sched_preview_hint">
+                                            Schedule Preview will be available once Schedule Interval is defined.
+                                        </span>
+                                    </div>
+                                </div>
+                            </div><!-- /right -->
+
+                        </div><!-- /extra_body -->
+                    </div><!-- /extra_wrap -->
+
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" widget="mail_followers"/>
@@ -124,22 +316,42 @@
         </field>
     </record>
 
+    <!-- Inspection Schedule Search View -->
     <record id="view_simply_fleet_inspection_schedule_search" model="ir.ui.view">
         <field name="name">simply.fleet.inspection.schedule.search</field>
         <field name="model">simply.fleet.inspection.schedule</field>
         <field name="arch" type="xml">
             <search string="Search Inspection Schedules">
-                <field name="name"/>
-                <field name="template_id"/>
-                <filter string="Time-based" name="time_based" 
-                        domain="[('schedule_type', 'in', ['time', 'both'])]"/>
-                <filter string="Mileage-based" name="mileage_based" 
-                        domain="[('schedule_type', 'in', ['mileage', 'both'])]"/>
+
+                <!-- Search fields -->
+                <field name="name" string="Schedule Name"/>
+                <field name="vehicle_ids" string="Vehicle"
+                       filter_domain="[('vehicle_ids.name', 'ilike', self)]"/>
+                <field name="template_id" string="Form Name"/>
+
+                <!-- Status filters -->
+                <!-- Overdue: 2 conditions per side → ['|', '&', A, B, '&', C, D] -->
+                <filter string="Overdue" name="overdue"
+                        domain="['|', '&amp;', ('schedule_type', '=', 'recurring'), ('next_execution_date', '&lt;', context_today().strftime('%Y-%m-%d')), '&amp;', ('schedule_type', '=', 'one_time'), ('scheduled_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <!-- Due This Week: 3 conditions per side → ['|', '&', '&', A, B, C, '&', '&', D, E, F] -->
+                <filter string="Due This Week" name="due_week"
+                        domain="['|', '&amp;', '&amp;', ('schedule_type', '=', 'recurring'), ('next_execution_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('next_execution_date', '&lt;=', (context_today() + datetime.timedelta(days=7)).strftime('%Y-%m-%d')), '&amp;', '&amp;', ('schedule_type', '=', 'one_time'), ('scheduled_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('scheduled_date', '&lt;=', (context_today() + datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="Recurring" name="recurring"
+                        domain="[('schedule_type', '=', 'recurring')]"/>
+                <filter string="One Time" name="one_time"
+                        domain="[('schedule_type', '=', 'one_time')]"/>
+                <separator/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+
+                <!-- Group By -->
                 <group expand="0" string="Group By">
-                    <filter string="Template" name="group_template" 
+                    <filter string="Vehicle Group" name="group_vehicle_group"
+                            context="{'group_by': 'vehicle_ids'}"/>
+                    <filter string="Form Name" name="group_template"
                             context="{'group_by': 'template_id'}"/>
-                    <filter string="Schedule Type" name="group_type" 
+                    <filter string="Schedule Type" name="group_type"
                             context="{'group_by': 'schedule_type'}"/>
                 </group>
             </search>
@@ -148,16 +360,15 @@
 
     <!-- Action Windows -->
     <record id="action_simply_fleet_inspection_template" model="ir.actions.act_window">
-        <field name="name">Inspection Templates</field>
+        <field name="name">Inspection Forms</field>
         <field name="res_model">simply.fleet.inspection.template</field>
-        <field name="view_mode">kanban,tree,form</field>
-        <field name="context">{'default_view': 'kanban'}</field>
+        <field name="view_mode">tree,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Create your first inspection template
+                Create your first inspection form
             </p>
             <p>
-                Create standardized templates for vehicle inspections.
+                Inspection forms bundle tasks from your task library. Assign a form to a schedule to automatically trigger inspections for your vehicles.
             </p>
         </field>
     </record>
@@ -165,8 +376,7 @@
     <record id="action_simply_fleet_inspection_schedule" model="ir.actions.act_window">
         <field name="name">Inspection Schedules</field>
         <field name="res_model">simply.fleet.inspection.schedule</field>
-        <field name="view_mode">tree,form</field>
-        <field name="context">{'search_default_active': 1}</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create your first inspection schedule

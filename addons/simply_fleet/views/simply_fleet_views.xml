@@ -83,7 +83,7 @@
         <field name="name">simply.fleet.vehicle.form</field>
         <field name="model">simply.fleet.vehicle</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="vehicle_form_view">
                 <header>
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -151,6 +151,9 @@
                                 <group>
                                     <field name="fuel_tank_capacity"/>
                                     <field name="initial_odometer"/>
+                                    <field name="fuel_type"/>
+                                    <field name="dual_fuel" widget="boolean_toggle"/>
+                                    <field name="fuel_type_secondary" invisible="not dual_fuel"/>
                                     <separator string="Set the mileage" colspan="2"/>
                                     <field name="min_mileage"/>
                                     <field name="max_mileage"/>
@@ -601,17 +604,17 @@
                 <field name="datetime" string="Date &amp; Time"/>
                 <field name="fuel_type" optional="hide"/>
                 <field name="fill_type" optional="hide"/>
-                <field name="liters_display" string="Quantity" class="font-weight-bold"/>
                 <field name="price_per_liter" optional="hide" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                 <field name="total_amount" optional="hide" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                 <field name="previous_odometer_display" optional="hide" string="Previous ODO"/>
-                <field name="odometer_display" string="ODO"/>
+                <field name="odometer_display" string="Odo"/>
                 <field name="distance_travelled_display" string="Distance"/>
-                <field name="mileage_display" class="font-weight-bold"/>
+                <field name="liters_display" string="Quantity" class="font-weight-bold"/>
+                <field name="mileage_display" string="Efficiency" class="font-weight-bold"/>
                 <field name="is_odometer_replaced" optional="hide" string="Meter Replaced"/>
                 <field name="odometer_replacement_reason" optional="hide" string="Reason"/>
-                <field name="created_by"/>
                 <field name="station_type"/>
+                <field name="created_by"/>
             </tree>
         </field>
     </record>
@@ -623,65 +626,79 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <field name="fill_type" widget="statusbar" options="{'clickable': '1'}"/>
+                    <field name="fill_type" widget="statusbar" options="{'clickable': '1'}" readonly="id and not is_fleet_manager"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
-                    
+
                     <!-- Warning banner for odometer replacement -->
-                    <div class="alert alert-warning" role="alert" 
+                    <div class="alert alert-warning" role="alert"
                          invisible="not show_odometer_replacement_warning">
-                        <i class="fa fa-exclamation-triangle"/> 
-                        <strong>Warning:</strong> The new odometer reading is significantly lower than the previous reading (difference > 25,000 km). 
+                        <i class="fa fa-exclamation-triangle"/>
+                        <strong>Warning:</strong> The new odometer reading is significantly lower than the previous reading (difference > 25,000 km).
                         If the odometer has been replaced or reversed, please check the box below and provide details.
                     </div>
                     <field name="show_odometer_replacement_warning" invisible="1"/>
-                    
+                    <field name="is_fleet_manager" invisible="1"/>
+                    <field name="is_dual_fuel_vehicle" invisible="1"/>
+                    <field name="vehicle_fuel_type_secondary" invisible="1"/>
+
+                    <!-- Dual-fuel prompt: shown only when vehicle supports two fuel types -->
+                    <div class="alert alert-info mb-0" role="alert"
+                         invisible="not is_dual_fuel_vehicle">
+                        <i class="fa fa-info-circle"/> This is a <strong>dual-fuel vehicle</strong>.
+                        Select the fuel type you are filling for this log entry.
+                    </div>
+
                     <group>
                         <group>
-                            <field name="vehicle_id" options="{'no_create': True, 'no_open': False}"/>
-                            <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime"/>
-                            <field name="station_type"/>
+                            <field name="vehicle_id" options="{'no_create': True, 'no_open': False}" readonly="id and not is_fleet_manager"/>
+                            <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime" readonly="id and not is_fleet_manager"/>
+                            <field name="station_type" readonly="id and not is_fleet_manager"/>
                             <field name="show_transaction_type" invisible="1"/>
                             <field name="transaction_type_id"
                                    invisible="not show_transaction_type"
                                    required="show_transaction_type"
+                                   readonly="id and not is_fleet_manager"
                                    options="{'no_create': True}"/>
-                            <field name="fuel_type"/>
+                            <field name="fuel_type" readonly="id and not is_fleet_manager and not is_dual_fuel_vehicle"/>
                         </group>
                         <group>
-                            <field name="fill_type"/>
+                            <field name="fill_type" readonly="id and not is_fleet_manager"/>
                             <label for="liters" string="Quantity"/>
                             <div class="o_row">
-                                <field name="liters" class="oe_inline"/> <span>L</span>
+                                <field name="liters" class="oe_inline" readonly="id and not is_fleet_manager"/> <span>L</span>
                             </div>
                             <field name="currency_id" invisible="1"/>
-                            <field name="price_per_liter" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                            <field name="total_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                            <field name="driver_id" required="1"/>
+                            <field name="price_per_liter" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="id and not is_fleet_manager"/>
+                            <field name="total_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="id and not is_fleet_manager"/>
+                            <field name="driver_id" required="1" readonly="id and not is_fleet_manager"/>
                         </group>
                     </group>
-                    
+
                     <!-- NEW: Odometer Replacement Section -->
-                    <group string="Odometer Replacement/Reversal" 
+                    <group string="Odometer Replacement/Reversal"
                            invisible="not is_odometer_replaced and not show_odometer_replacement_warning">
                         <group>
-                            <field name="is_odometer_replaced" 
-                                   string="Odometer Replaced/Reversed?" 
-                                   widget="boolean_toggle"/>
-                            <field name="odometer_replacement_reason" 
+                            <field name="is_odometer_replaced"
+                                   string="Odometer Replaced/Reversed?"
+                                   widget="boolean_toggle"
+                                   readonly="id and not is_fleet_manager"/>
+                            <field name="odometer_replacement_reason"
                                    invisible="not is_odometer_replaced"
-                                   required="is_odometer_replaced"/>
+                                   required="is_odometer_replaced"
+                                   readonly="id and not is_fleet_manager"/>
                         </group>
                         <group>
-                            <field name="odometer_replacement_notes" 
+                            <field name="odometer_replacement_notes"
                                    invisible="not is_odometer_replaced"
-                                   placeholder="Please provide details about the odometer replacement/reversal..."/>
+                                   placeholder="Please provide details about the odometer replacement/reversal..."
+                                   readonly="id and not is_fleet_manager"/>
                         </group>
                     </group>
-                    
+
                     <group string="Odometer Information">
                         <group>
                             <label for="previous_odometer" string="Previous Odometer"/>
@@ -690,7 +707,7 @@
                             </div>
                             <label for="odometer" string="Current Odometer"/>
                             <div class="o_row">
-                                <field name="odometer" widget="integer" class="oe_inline"/> <span>km</span>
+                                <field name="odometer" widget="integer" class="oe_inline" readonly="id and not is_fleet_manager"/> <span>km</span>
                             </div>
                             <label for="distance_travelled" string="Distance Travelled"/>
                             <div class="o_row">
@@ -704,11 +721,11 @@
                             <field name="created_by" options="{'no_create': True}"/>
                         </group>
                     </group>
-                    
+
                     <!-- Notes section for additional information -->
                     <notebook>
                         <page string="Notes" name="notes">
-                            <field name="notes" placeholder="Additional notes..."/>
+                            <field name="notes" placeholder="Additional notes..." readonly="id and not is_fleet_manager"/>
                         </page>
                     </notebook>
                 </sheet>

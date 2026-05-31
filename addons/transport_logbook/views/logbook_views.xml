@@ -12,39 +12,21 @@
             <sheet>
                 <group>
                     <group>
-                        <field name="vehicle_id" options="{'no_create': True, 'no_open': False}"/>
-                        <field name="vehicle_type"/>
-                        <field name="company_id"/>
-                        <!-- REMOVED driver_id field -->
+                        <field name="vehicle_id" invisible="1" options="{'no_create': True, 'no_open': False}"/>
+                        <field name="vehicle_type" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
                         <field name="date"/>
                         <field name="day" invisible="1"/>
                     </group>
                     <group>
-                        <!-- Bus specific fields -->
-                        <field name="trip_number" 
-                               invisible="vehicle_type != 'bus'" 
-                               required="vehicle_type == 'bus'"/>
-                        <field name="running_km" 
-                               invisible="vehicle_type != 'bus'" 
-                               required="vehicle_type == 'bus'"/>
-                        
-                        <!-- Changed from checkbox to numeric field -->
-                        <field name="extra_distance" 
-                               invisible="vehicle_type != 'bus'" 
-                               widget="odometer"/>
-                        
-                        <!-- Cab specific fields -->
-                        <field name="start_odometer" 
-                               invisible="vehicle_type != 'cab'" 
-                               required="vehicle_type == 'cab'" 
-                               widget="odometer"/>
-                        <field name="end_odometer" 
-                               invisible="vehicle_type != 'cab'" 
-                               required="vehicle_type == 'cab'" 
-                               widget="odometer"/>
-                        
-                        <!-- Common field -->
-                        <field name="distance" readonly="1" widget="odometer"/>
+                        <field name="trip_number" invisible="1"/>
+                        <field name="running_km" invisible="1"/>
+                        <field name="extra_distance" invisible="1"/>
+                        <field name="start_odometer" invisible="1"/>
+                        <field name="end_odometer" invisible="1"/>
+                        <field name="distance" invisible="1"/>
+
+                        <field name="remarks" placeholder="e.g. HOLI, EID"/>
                     </group>
                 </group>
             </sheet>
@@ -57,7 +39,7 @@
         <field name="name">transport.logbook.entry.tree</field>
         <field name="model">transport.logbook.entry</field>
         <field name="arch" type="xml">
-            <tree string="Logbook Entries">
+            <tree string="Logbook Entries" js_class="transport_logbook_list">
                 <field name="date"/>
                 <field name="day"/>
                 <field name="vehicle_id"/>

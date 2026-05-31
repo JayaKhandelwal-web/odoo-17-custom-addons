@@ -12,3 +12,10 @@ from . import vehicle_asset
 from . import inspection
 from . import work_order
 from . import barcode_wizard
+from . import service_task
+from . import service_template
+from . import service_station
+from . import vehicle_service
+from . import ir_attachment_compress
+from . import odometer_photo_viewer
+from . import task_photo_wizard

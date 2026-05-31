@@ -1,0 +1,1655 @@
+/* ============================================================
+   Simply Fleet — Inspection Form Field Borders
+   Always-visible borders across all inspection forms
+   ============================================================ */
+
+/* Title (oe_title h1) — Schedule Name, Form Name, Task Name */
+.o_sf_insp_form .oe_title h1 {
+    border-bottom: 2px solid #6c757d;
+    padding-bottom: 6px;
+}
+
+/* ==================== ALL FORM FIELDS ==================== */
+/* Target field widgets directly - these render as text in group views */
+
+.o_sf_insp_form .o_field_char,
+.o_sf_insp_form .o_field_integer,
+.o_sf_insp_form .o_field_float,
+.o_sf_insp_form .o_field_date,
+.o_sf_insp_form .o_field_datetime,
+.o_sf_insp_form .o_field_many2one,
+.o_sf_insp_form .o_field_many2many_tags,
+.o_sf_insp_form .o_field_selection {
+    border-bottom: 2px solid #6c757d !important;
+    padding-bottom: 6px !important;
+    display: block !important;
+}
+
+/* ==================== TEXT INPUT FIELDS ==================== */
+.o_sf_insp_form .o_field_char input,
+.o_sf_insp_form .o_field_integer input,
+.o_sf_insp_form .o_field_float input,
+.o_sf_insp_form .o_field_date input,
+.o_sf_insp_form .o_field_datetime input,
+.o_sf_insp_form .o_field_many2one input,
+.o_sf_insp_form .o_field_selection input {
+    border: none !important;
+    border-bottom: 2px solid #6c757d !important;
+    padding-bottom: 4px !important;
+    background: transparent !important;
+    outline: none;
+}
+
+/* ==================== SELECTION DROPDOWNS ==================== */
+.o_sf_insp_form .o_field_selection select {
+    border: none !important;
+    border-bottom: 2px solid #6c757d !important;
+    padding-bottom: 4px !important;
+    background: transparent !important;
+    outline: none;
+}
+
+/* ==================== TEXTAREA FIELDS ==================== */
+.o_sf_insp_form .o_field_text,
+.o_sf_insp_form .o_field_text textarea {
+    border: 1px solid #6c757d !important;
+    border-radius: 4px;
+    padding: 8px !important;
+    min-height: 80px;
+}
+
+/* ==================== HOVER & FOCUS STATES ==================== */
+.o_sf_insp_form .o_field_char input:focus,
+.o_sf_insp_form .o_field_char input:hover,
+.o_sf_insp_form .o_field_integer input:focus,
+.o_sf_insp_form .o_field_integer input:hover,
+.o_sf_insp_form .o_field_float input:focus,
+.o_sf_insp_form .o_field_float input:hover,
+.o_sf_insp_form .o_field_date input:focus,
+.o_sf_insp_form .o_field_date input:hover,
+.o_sf_insp_form .o_field_datetime input:focus,
+.o_sf_insp_form .o_field_datetime input:hover,
+.o_sf_insp_form .o_field_many2one input:focus,
+.o_sf_insp_form .o_field_many2one input:hover,
+.o_sf_insp_form .o_field_selection select:focus,
+.o_sf_insp_form .o_field_selection select:hover {
+    border-bottom-color: #495057 !important;
+    background: #f8f9fa !important;
+}
+
+.o_sf_insp_form .o_field_text textarea:focus,
+.o_sf_insp_form .o_field_text textarea:hover {
+    border-color: #495057 !important;
+    background: #f8f9fa !important;
+    outline: none;
+}
+
+/* ============================================================
+   Inspection Tasks Tree View — Match Simply Fleet Design
+   ============================================================ */
+
+/* Tree view container styling */
+.o_sf_inspection_tasks_tree {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.o_sf_inspection_tasks_tree thead {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.o_sf_inspection_tasks_tree thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    color: #495057;
+    border: none;
+}
+
+/* First column (Inspection Task name) */
+.o_sf_inspection_tasks_tree thead th:first-child {
+    width: 40%;
+}
+
+/* Task Attributes section header styling */
+.o_sf_inspection_tasks_tree thead th:nth-child(2),
+.o_sf_inspection_tasks_tree thead th:nth-child(3),
+.o_sf_inspection_tasks_tree thead th:nth-child(4) {
+    text-align: center;
+    width: 20%;
+    font-size: 12px;
+    color: #6c757d;
+}
+
+/* Table body rows */
+.o_sf_inspection_tasks_tree tbody tr {
+    border-bottom: 1px solid #dee2e6;
+    background-color: #ffffff;
+}
+
+.o_sf_inspection_tasks_tree tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.o_sf_inspection_tasks_tree tbody td {
+    padding: 14px 16px;
+    border: none;
+    vertical-align: middle;
+}
+
+/* Task name cell */
+.o_sf_inspection_tasks_tree tbody td:first-child {
+    font-weight: 500;
+    color: #212529;
+}
+
+/* Boolean columns — center aligned */
+.o_sf_inspection_tasks_tree tbody td:nth-child(2),
+.o_sf_inspection_tasks_tree tbody td:nth-child(3),
+.o_sf_inspection_tasks_tree tbody td:nth-child(4) {
+    text-align: center;
+}
+
+/* Boolean field widget — hide native checkbox, show custom ✓ */
+
+/* Center the field widget */
+.o_sf_inspection_tasks_tree .o_field_boolean {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 22px;
+}
+
+/* Hide the native <input type="checkbox"> completely */
+.o_sf_inspection_tasks_tree .o_field_boolean input[type="checkbox"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    all: unset;
+    display: block;
+    width: 0 !important;
+    height: 0 !important;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Also hide any <label> the widget might render as the visual box */
+.o_sf_inspection_tasks_tree .o_field_boolean label,
+.o_sf_inspection_tasks_tree .o_field_boolean .o_checkbox label {
+    display: none !important;
+}
+
+/* Show ✓ ONLY when value is TRUE (input is :checked) */
+.o_sf_inspection_tasks_tree .o_field_boolean:has(input[type="checkbox"]:checked)::after {
+    content: '✓';
+    color: #6c757d;
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1;
+    display: block;
+}
+
+/* FALSE values show nothing at all */
+
+/* ================================================================
+   Inspection Tasks — Kebab (⋮) Row Action Menu
+   ================================================================ */
+
+/* Empty header cell for the kebab column */
+.o_sf_kebab_th {
+    width: 48px !important;
+    min-width: 48px;
+    padding: 0 !important;
+}
+
+/* Data cell containing the kebab button */
+.o_sf_kebab_cell {
+    width: 48px !important;
+    min-width: 48px;
+    padding: 0 8px !important;
+    border: none !important;
+    vertical-align: middle;
+}
+
+/* Wrapper — relative so the dropdown can position against it */
+.o_sf_km_wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* The ⋮ button */
+.o_sf_km_btn {
+    background: transparent;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 16px;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 2px 7px;
+    line-height: 1.4;
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.o_sf_km_btn:hover {
+    background: #f1f3f5;
+    border-color: #adb5bd;
+    color: #343a40;
+}
+
+/* Dropdown panel — hidden by default, shown via .o_sf_km_open */
+.o_sf_km_drop {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    z-index: 9999;
+    min-width: 110px;
+    overflow: hidden;
+}
+
+.o_sf_km_drop.o_sf_km_open {
+    display: block;
+}
+
+/* Dropdown items */
+.o_sf_km_item {
+    display: block;
+    width: 100%;
+    padding: 9px 16px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #212529;
+    white-space: nowrap;
+    transition: background 0.1s ease;
+}
+
+.o_sf_km_item:hover {
+    background-color: #f8f9fa;
+}
+
+/* Delete item — red */
+.o_sf_km_del {
+    color: #dc3545 !important;
+}
+
+.o_sf_km_del:hover {
+    background-color: #fff5f5 !important;
+}
+
+/* Action buttons container */
+.o_sf_action_buttons {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    white-space: nowrap;
+    margin-left: 12px;
+}
+
+.o_sf_action_buttons .btn {
+    padding: 2px 6px !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    min-width: 30px;
+}
+
+.o_sf_edit_btn {
+    color: #0c63e4 !important;
+    background: transparent !important;
+    border: none !important;
+    transition: all 0.2s ease;
+    font-size: 14px !important;
+}
+
+.o_sf_edit_btn:hover {
+    color: #0b5ed7 !important;
+    text-decoration: underline;
+}
+
+.o_sf_delete_btn {
+    color: #dc3545 !important;
+    background: transparent !important;
+    border: none !important;
+    transition: all 0.2s ease;
+    font-size: 14px !important;
+}
+
+.o_sf_delete_btn:hover {
+    color: #bb2d3b !important;
+    text-decoration: underline;
+}
+
+/* ==================== INSPECTION FORM - MANDATORY SETTINGS ==================== */
+.o_sf_mandatory_settings {
+    margin: 12px 0 20px 0;
+    padding: 12px 0;
+    border-top: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.o_sf_checkbox_row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #495057;
+}
+
+.o_sf_checkbox_row:last-child {
+    margin-bottom: 0;
+}
+
+.o_sf_checkbox_row .o_field_boolean {
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+}
+
+/* ================================================================
+   Inspection Template Form — Box-bordered Name + Description fields
+   ================================================================ */
+
+/* ── Two-column layout ───────────────────────────────────── */
+.o_sf_insp_template .o_sf_two_col {
+    display: flex;
+    gap: 32px;
+    align-items: stretch;
+    width: 100%;
+}
+
+/* Left column: form fields + task selection */
+.o_sf_insp_template .o_sf_col_left {
+    flex: 0 0 50%;
+    max-width: 50%;
+    min-width: 0;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 20px;
+    background: #ffffff;
+}
+
+/* Right column: Inspection Tasks Order — matches Simply Fleet card */
+.o_sf_insp_template .o_sf_col_right {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 0;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+/* Right column heading */
+.o_sf_insp_template .o_sf_section_heading {
+    font-size: 15px;
+    font-weight: 600;
+    color: #212529;
+    padding: 14px 20px;
+    border-bottom: 1px solid #dee2e6;
+    background: #ffffff;
+    margin: 0;
+}
+
+/* Strip all default list/tree widget styles inside right panel */
+.o_sf_insp_template .o_sf_col_right .o_field_widget {
+    padding: 0 !important;
+}
+
+/* Table inside right panel */
+.o_sf_insp_template .o_sf_col_right .o_list_table {
+    border: none !important;
+    width: 100% !important;
+}
+
+/* Column headers */
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th {
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #6c757d !important;
+    background: #f8f9fa !important;
+    border-bottom: 1px solid #dee2e6 !important;
+    border-left: none !important;
+    border-right: none !important;
+    padding: 8px 12px !important;
+}
+
+/* Hide sort/resize/dropdown buttons in right panel headers */
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th button,
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th .o_resize,
+.o_sf_insp_template .o_sf_col_right .o_list_table thead .o_list_record_selector {
+    display: none !important;
+}
+
+/* Table rows */
+.o_sf_insp_template .o_sf_col_right .o_list_table td {
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 1px solid #f1f3f5 !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+}
+
+/* Hide row selector checkbox in right panel */
+.o_sf_insp_template .o_sf_col_right .o_list_record_selector {
+    display: none !important;
+}
+
+/* Hide optional columns button */
+.o_sf_insp_template .o_sf_col_right .o_optional_columns_dropdown_toggle {
+    display: none !important;
+}
+
+/* Left column sub-section label */
+.o_sf_insp_template .o_sf_section_label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+    margin: 16px 0 8px 0;
+}
+
+/* Field blocks inside the left column fill full column width */
+.o_sf_insp_template .o_sf_field_block {
+    width: 100%;
+    margin-bottom: 16px;
+    display: block;
+}
+
+/* Make the field widget fill its parent */
+.o_sf_insp_template .o_sf_field_block .o_field_widget,
+.o_sf_insp_template .o_sf_field_block .o_field_char,
+.o_sf_insp_template .o_sf_field_block .o_field_text {
+    width: 100% !important;
+    display: block !important;
+}
+
+/* Label above the field */
+.o_sf_insp_template .o_sf_field_label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #212529;
+    margin-bottom: 6px;
+}
+
+/* Name (char) field — box border, full width */
+.o_sf_insp_template .o_sf_field_block .o_field_char input {
+    display: block;
+    width: 100% !important;
+    padding: 9px 12px !important;
+    font-size: 14px;
+    color: #212529;
+    background: #ffffff;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    outline: none;
+    transition: border-color 0.15s ease;
+    box-sizing: border-box !important;
+}
+
+.o_sf_insp_template .o_sf_field_block .o_field_char input:focus,
+.o_sf_insp_template .o_sf_field_block .o_field_char input:hover {
+    border-color: #86b7fe !important;
+}
+
+/* Description (text) field — box border */
+.o_sf_insp_template .o_sf_field_block .o_field_text textarea {
+    display: block;
+    width: 100%;
+    padding: 9px 12px !important;
+    font-size: 13px;
+    color: #212529;
+    background: #ffffff;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    outline: none;
+    min-height: 72px;
+    resize: vertical;
+    transition: border-color 0.15s ease;
+    box-sizing: border-box;
+}
+
+.o_sf_insp_template .o_sf_field_block .o_field_text textarea:focus,
+.o_sf_insp_template .o_sf_field_block .o_field_text textarea:hover {
+    border-color: #86b7fe !important;
+}
+
+/* Readonly mode — show plain text with a bordered box */
+.o_sf_insp_template .o_sf_field_block .o_field_char span,
+.o_sf_insp_template .o_sf_field_block .o_field_text span {
+    display: block;
+    padding: 9px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 13px;
+    color: #212529;
+    min-height: 38px;
+}
+
+/* ================================================================
+   Inspection Task Form — Mandatory/Optional Select Dropdown
+   Styled to match Simply Fleet: grey border, wider, clean look
+   ================================================================ */
+
+.o_sf_select_wrap {
+    max-width: 300px;
+}
+
+/* The select element itself — styled chevron matching Simply Fleet */
+.o_sf_task_form .o_sf_select_wrap select,
+.o_sf_task_form .o_sf_select_wrap .o_field_selection select {
+    display: block;
+    width: 100%;
+    padding: 8px 36px 8px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    color: #212529;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px 14px;
+    border: 1px solid #ced4da !important;
+    border-radius: 4px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    outline: none;
+    font-family: inherit;
+}
+
+.o_sf_task_form .o_sf_select_wrap select:hover,
+.o_sf_task_form .o_sf_select_wrap .o_field_selection select:hover {
+    border-color: #adb5bd !important;
+}
+
+.o_sf_task_form .o_sf_select_wrap select:focus,
+.o_sf_task_form .o_sf_select_wrap .o_field_selection select:focus {
+    border-color: #86b7fe !important;
+    box-shadow:   none    !important;
+}
+
+/* Readonly mode — show as styled text span */
+.o_sf_task_form .o_sf_select_wrap .o_field_selection .o_form_uri,
+.o_sf_task_form .o_sf_select_wrap .o_field_selection span {
+    display: inline-block;
+    padding: 7px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 13px;
+    color: #212529;
+    min-width: 120px;
+}
+
+/* ================================================================
+   Inspection Schedule Form — Simply Fleet Style
+   ================================================================ */
+
+/* Card — no border, matching Simply Fleet's open layout */
+.o_sf_insp_schedule .o_sf_schedule_card {
+    border: none;
+    border-radius: 0;
+    padding: 24px 0 12px 0;
+    background: #ffffff;
+    margin-top: 0;
+}
+
+/* ── Toggle: Recurring / One Time ────────────────────────── */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 28px;
+}
+
+/* Pill container */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio {
+    display: inline-flex;
+    background: #f1f3f5;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 4px;
+    gap: 2px;
+}
+
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item {
+    display: inline-block;
+}
+
+/* Hide native radio input */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item input[type="radio"] {
+    position: absolute !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    pointer-events: none;
+}
+
+/* Label = the clickable pill */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item label {
+    display: block;
+    padding: 8px 36px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6c757d;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+}
+
+/* Active/selected pill */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item:has(input[type="radio"]:checked) label {
+    background: #343a40;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+/* Hover on inactive pill */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item:not(:has(input[type="radio"]:checked)) label:hover {
+    background: #e9ecef;
+    color: #343a40;
+}
+
+/* ── Two-column field rows ───────────────────────────────── */
+.o_sf_insp_schedule .o_sf_schedule_row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.o_sf_insp_schedule .o_sf_schedule_col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* Label above each field */
+.o_sf_insp_schedule .o_sf_schedule_field_label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+}
+
+/* Fields fill their column */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_widget {
+    width: 100% !important;
+}
+
+/* ── Inspection Form (many2one) — full-width with chevron ── */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one {
+    position: relative;
+    display: block !important;
+    width: 100% !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_input {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 10px 36px 10px 12px !important;
+    font-size: 13px;
+    color: #212529;
+    background: #ffffff;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    outline: none;
+    height: 42px !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_input:focus {
+    border-color: #86b7fe !important;
+}
+/* Chevron arrow on many2one */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: contain;
+    pointer-events: none;
+}
+/* Hide ALL native Odoo buttons/icons inside the many2one field */
+.o_sf_insp_schedule .o_sf_schedule_col .o_external_button,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one_external,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one button,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_button_icon,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .fa-caret-down,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .fa-chevron-down,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_dropdown_button,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .dropdown-toggle {
+    display: none !important;
+}
+
+/* ── Asset (many2many_tags) — full-width with chevron ── */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags {
+    position: relative;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 6px 36px 6px 10px !important;
+    background: #ffffff;
+    min-height: 42px;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags:focus-within {
+    border-color: #86b7fe !important;
+}
+/* Chevron arrow on many2many */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: contain;
+    pointer-events: none;
+}
+/* Inner search input of the tags widget */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_input {
+    border: none !important;
+    padding: 2px 0 !important;
+    outline: none !important;
+    flex: 1 !important;
+    min-width: 80px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: transparent !important;
+}
+/* Inspection Form — disabled state (JS-controlled via .sf-tmpl-disabled) */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one.sf-tmpl-disabled {
+    pointer-events: none !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one.sf-tmpl-disabled .o_input {
+    background:   #f8f9fa !important;
+    color:        #adb5bd !important;
+    cursor:       not-allowed !important;
+}
+
+/* Hide ALL native Odoo dropdown buttons/carets inside the many2many field */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags button.btn,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_dropdown_button,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .dropdown-toggle,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .fa-caret-down,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .fa-chevron-down,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags i.fa:not(.o_delete),
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .oi-chevron-down,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags span.o_dropdown_button {
+    display: none !important;
+}
+
+/* Text/date/integer inputs (used for recurring/one-time date fields) */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_integer input,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_date input {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 10px 12px !important;
+    font-size: 13px;
+    color: #212529;
+    background: #ffffff;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    outline: none;
+    height: 42px !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_integer input:focus,
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_date input:focus {
+    border-color: #86b7fe !important;
+}
+
+/* ================================================================
+   Inspection Tasks — hide search, dropdown, pager + real button
+   Proxy button (JS) handles the visible "Add Inspection Task"
+   ================================================================ */
+body:has(.o_sf_inspection_tasks_tree) .o_searchview,
+body:has(.o_sf_inspection_tasks_tree) .o_pager,
+body:has(.o_sf_inspection_tasks_tree) .o_searchview_dropdown_button,
+body:has(.o_sf_inspection_tasks_tree) .o_dropdown,
+body:has(.o_sf_inspection_tasks_tree) .o_search_panel,
+body:has(.o_sf_inspection_tasks_tree) .o_cp_searchview,
+body:has(.o_sf_inspection_tasks_tree) .o_cog_button,
+body:has(.o_sf_inspection_tasks_tree) .o_optional_columns_dropdown,
+body:has(.o_sf_inspection_tasks_tree) .o_optional_columns_dropdown_toggle,
+body:has(.o_sf_inspection_tasks_tree) .o_cp_action_menus,
+body:has(.o_sf_inspection_tasks_tree) .o_action_menus {
+    display: none !important;
+}
+
+/* Hide sort arrows and resize handles on all column headers */
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_resize,
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_sort_order,
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th button {
+    display: none !important;
+}
+
+/* Make all text black in the inspection tasks table */
+.o_sf_inspection_tasks_tree .o_list_table td,
+.o_sf_inspection_tasks_tree .o_list_table th,
+.o_sf_inspection_tasks_tree .o_list_table td *,
+.o_sf_inspection_tasks_tree .o_list_table th * {
+    color: #000000 !important;
+}
+
+/* Normalize all column header text — same weight, size, style */
+.o_sf_inspection_tasks_tree .o_list_table thead tr:not(.o_sf_ta_header_row) th {
+    font-weight: 400 !important;
+    font-size:   13px !important;
+    font-style:  normal !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+
+/* Hide floating Discard proxy button on task/template forms (our Cancel btn replaces it) */
+body:has(.o_sf_task_form) #sf-global-discard-btn,
+body:has(.o_sf_insp_template) #sf-global-discard-btn {
+    display: none !important;
+}
+
+/* Hide the ? help tooltip icon on all labels in task form */
+.o_sf_task_form .o_form_label .o_form_label_help,
+.o_sf_task_form label .o_form_label_help,
+.o_sf_task_form .o_wrap_field > label .o_form_label_help,
+.o_sf_task_form .o_field_info,
+.o_sf_task_form sup,
+.o_sf_task_form .o_form_label sup,
+.o_sf_task_form label sup,
+.o_sf_task_form .o_label_help,
+.o_sf_task_form i.fa-info-circle,
+.o_sf_task_form .o_form_label_help {
+    display: none !important;
+}
+
+/* Instructions textarea — bordered box matching Simply Fleet */
+.o_sf_task_form [name="instructions"] textarea,
+.o_sf_task_form .o_field_text textarea {
+    width:         100%              !important;
+    max-width:     640px             !important;
+    min-height:    30px              !important;
+    border:        1px solid #ced4da !important;
+    border-radius: 4px               !important;
+    padding:       8px 12px          !important;
+    font-size:     14px              !important;
+    color:         #212529           !important;
+    background:    #ffffff           !important;
+    box-shadow:    none              !important;
+    resize:        vertical          !important;
+    box-sizing:    border-box        !important;
+    outline:       none              !important;
+}
+
+.o_sf_task_form [name="instructions"] textarea:focus,
+.o_sf_task_form .o_field_text textarea:focus {
+    border-color: #86b7fe !important;
+    box-shadow:   none    !important;
+}
+
+/* Bottom spacing so form doesn't end flush after the Instructions box */
+.o_sf_task_form .o_form_sheet {
+    padding-bottom: 48px !important;
+}
+
+/* Hide the real "New" button — JS proxy replaces it visually */
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
+    opacity:        0           !important;
+    pointer-events: none        !important;
+    position:       absolute    !important;
+    left:           -9999px     !important;
+}
+
+/* ================================================================
+   Inspection Tasks — column widths via JS colgroup injection
+   ================================================================ */
+.o_sf_inspection_tasks_tree .o_list_table {
+    table-layout: fixed !important;
+    width:         100%  !important;
+}
+/* Remove separator line between columns */
+.o_sf_inspection_tasks_tree .o_list_table th,
+.o_sf_inspection_tasks_tree .o_list_table td {
+    border-left:  none !important;
+    border-right: none !important;
+}
+
+/* Light vertical divider between Inspection Task and Task Attributes */
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(2),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(2) {
+    border-right: 1px solid #dee2e6 !important;
+}
+
+/* ================================================================
+   Inspection Tasks — "Task Attributes" injected spanning header
+   ================================================================ */
+.o_sf_ta_header_row th {
+    background-color: #ffffff !important;
+    border:           none    !important;
+    padding:          4px 0  !important;
+}
+.o_sf_ta_label {
+    text-align:    center          !important;
+    font-size:     12px            !important;
+    font-weight:   500             !important;
+    color:         #6c757d         !important;
+    border-bottom: 1px solid #dee2e6 !important;
+    padding:       5px 5px 4px    !important;
+    background:    #f8f9fa        !important;
+}
+.o_sf_ta_empty {
+    background: #ffffff !important;
+    border:     none    !important;
+    padding:    0       !important;
+}
+
+/* ================================================================
+   Inspection Tasks — fixed-position ⋮ row action button
+   ================================================================ */
+.sf-row-dot-wrap {
+    pointer-events: auto;
+}
+
+/* ================================================================
+   Inspection Tasks — replace checkbox widgets with plain ✓ ticks
+   ================================================================ */
+
+/* Centre the boolean field and its inner wrapper */
+.o_sf_inspection_tasks_tree td .o_field_boolean,
+.o_sf_inspection_tasks_tree td .o_field_boolean .o_checkbox {
+    display:         flex    !important;
+    justify-content: center  !important;
+    align-items:     center  !important;
+}
+
+/* Strip ALL native checkbox rendering */
+.o_sf_inspection_tasks_tree td .o_field_boolean input[type="checkbox"] {
+    -webkit-appearance: none        !important;
+    appearance:         none        !important;
+    width:              18px        !important;
+    height:             18px        !important;
+    margin:             0           !important;
+    padding:            0           !important;
+    border:             none        !important;
+    background-color:   transparent !important;
+    box-shadow:         none        !important;
+    outline:            none        !important;
+    cursor:             default     !important;
+    flex-shrink:        0           !important;
+}
+
+/* Checked → thin ✓ drawn with an inline SVG */
+.o_sf_inspection_tasks_tree td .o_field_boolean input[type="checkbox"]:checked {
+    background-image:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
+    background-repeat:   no-repeat  !important;
+    background-position: center     !important;
+    background-size:     15px 15px  !important;
+}
+
+/* Hide the <label> that sits next to the checkbox */
+.o_sf_inspection_tasks_tree td .o_field_boolean .o_checkbox label {
+    display: none !important;
+}
+
+/* JS-injected tick span (fallback) */
+.sf-bool-tick {
+    display:     block;
+    text-align:  center;
+    font-size:   15px;
+    font-weight: 400;
+    color:       #4a4a4a;
+    line-height: 1;
+    width:       100%;
+}
+
+/* ================================================================
+   Inspection Task Form — name field styled as plain bordered input
+   ================================================================ */
+
+/* Constrain the oe_title container width */
+.o_sf_task_form .oe_title {
+    max-width:   520px !important;
+    margin-bottom: 4px !important;
+}
+
+/* Label above the input */
+.o_sf_task_form .oe_title > label {
+    font-size:   13px  !important;
+    font-weight: 400   !important;
+    color:       #6c757d !important;
+    margin-bottom: 6px !important;
+    display:     block !important;
+}
+
+/* Strip h1 styling — make it behave like a normal container */
+.o_sf_task_form .oe_title h1 {
+    font-size:   14px  !important;
+    font-weight: 400   !important;
+    line-height: normal !important;
+    margin:      0     !important;
+    padding:     0     !important;
+    border:      none  !important;
+    background:  none  !important;
+}
+
+/* The actual input inside h1 — styled as a clean bordered box */
+.o_sf_task_form .oe_title h1 input[type="text"],
+.o_sf_task_form .oe_title h1 .o_field_char input {
+    font-size:    14px          !important;
+    font-weight:  400           !important;
+    color:        #212529       !important;
+    border:       1px solid #ced4da !important;
+    border-radius: 4px          !important;
+    padding:      8px 12px      !important;
+    width:        100%          !important;
+    box-shadow:   none          !important;
+    outline:      none          !important;
+    background:   #fff          !important;
+    box-sizing:   border-box    !important;
+}
+
+.o_sf_task_form .oe_title h1 input[type="text"]:focus,
+.o_sf_task_form .oe_title h1 .o_field_char input:focus {
+    border-color: #86b7fe !important;
+    box-shadow:   none    !important;
+}
+
+/* Readonly/saved state — show as plain text, same size as input */
+.o_sf_task_form .oe_title h1 .o_field_char span {
+    font-size:   14px  !important;
+    font-weight: 400   !important;
+    color:       #212529 !important;
+}
+
+/* ================================================================
+   Inspection Template Form — Hide ? help tooltip icons
+   ================================================================ */
+.o_sf_insp_template .o_form_label_help,
+.o_sf_insp_template .o_label_help,
+.o_sf_insp_template sup.o_label_help,
+.o_sf_insp_template label sup,
+.o_sf_insp_template .o_field_info,
+.o_sf_insp_template i.fa-info-circle,
+.o_sf_insp_template .oi-question-circle,
+.o_sf_insp_template i.oi.oi-question-circle {
+    display: none !important;
+}
+
+/* ================================================================
+   Inspection Template Form — Task checkbox list scrollable
+   ================================================================ */
+.o_sf_insp_template [name="task_ids"] {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    background: #fff;
+    width: 100% !important;
+    display: block !important;
+}
+
+/* Force the inner wrapper to full width so the scrollbar reaches the right edge */
+.o_sf_insp_template [name="task_ids"] > div {
+    width: 100% !important;
+    display: block !important;
+}
+
+
+/* Give the checkbox items a bit of breathing room */
+.o_sf_insp_template [name="task_ids"] .o_checkbox,
+.o_sf_insp_template [name="task_ids"] .form-check {
+    padding: 4px 0 4px 17px;
+}
+
+/* Label text next to each checkbox */
+.o_sf_insp_template [name="task_ids"] .o_checkbox label,
+.o_sf_insp_template [name="task_ids"] .form-check-label {
+    font-size: 13px;
+    color: #212529;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* ================================================================
+   Inspection Template — right panel native delete button → × style
+   ================================================================ */
+
+/* Hide the row selector checkbox column */
+.o_sf_insp_template .o_sf_col_right .o_list_record_selector {
+    display: none !important;
+}
+
+/* Delete cell sizing */
+.o_sf_insp_template .o_sf_col_right .o_list_actions_cell {
+    width: 36px !important;
+    text-align: center !important;
+    padding: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+}
+
+/* Style delete button as × — generic, covers all Odoo 17 variants */
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button {
+    background:  none        !important;
+    border:      none        !important;
+    box-shadow:  none        !important;
+    cursor:      pointer     !important;
+    padding:     0 4px       !important;
+    line-height: 1           !important;
+    font-size:   0           !important;
+    color:       transparent !important;
+}
+
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button::after {
+    content:   '\00D7'  !important;
+    font-size: 20px     !important;
+    color:     #adb5bd  !important;
+    display:   inline   !important;
+}
+
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button:hover::after {
+    color: #dc3545 !important;
+}
+
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button i,
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button .fa,
+.o_sf_insp_template .o_sf_col_right tbody tr.o_data_row td button .oi {
+    display: none !important;
+}
+
+/* ================================================================
+   Inspection Template List — top-right ⋮ button
+   ================================================================ */
+.sf-top-km-btn {
+    background:    #f1f3f5 !important;
+    border:        1px solid #ced4da !important;
+    border-radius: 6px !important;
+    color:         #495057 !important;
+    font-size:     18px !important;
+    padding:       4px 10px !important;
+    line-height:   1.3 !important;
+    cursor:        pointer !important;
+    transition:    background 0.15s, border-color 0.15s !important;
+}
+.sf-top-km-btn:hover {
+    background:    #e2e6ea !important;
+    border-color:  #adb5bd !important;
+    color:         #212529 !important;
+}
+
+/* ================================================================
+   Inspection Template List — spacing between checkbox and first column
+   ================================================================ */
+.o_sf_insp_template_tree thead th[data-name="name"],
+.o_sf_insp_template_tree tbody td[name="name"] {
+    padding-left: 39px !important;
+}
+
+/* ================================================================
+   Inspection Schedule FORM — Simply Fleet style
+   ================================================================ */
+
+/* Hide archive button box (not in Simply Fleet) */
+.o_sf_insp_schedule .oe_button_box {
+    display: none !important;
+}
+
+/* Hide Schedule Name field — auto-generated, not shown to user */
+.o_sf_insp_schedule .oe_title {
+    display: none !important;
+}
+
+/* Hide Repeat Every / Interval Unit / Next+Last Execution Date (recurring fields) */
+.o_sf_sched_recurring_fields {
+    display: none !important;
+}
+
+/* Interval Unit select — chevron + clean border */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_selection select {
+    -webkit-appearance: none !important;
+    appearance:         none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat:   no-repeat !important;
+    background-position: right 12px center !important;
+    background-size:     14px 14px !important;
+    padding-right:       36px !important;
+    cursor: pointer !important;
+}
+
+/* Hide chatter on schedule form */
+body:has(.o_sf_insp_schedule) .oe_chatter {
+    display: none !important;
+}
+
+/* Hide global discard proxy button on schedule form (our Cancel btn replaces it) */
+body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
+    display: none !important;
+}
+
+/* ================================================================
+   Inspection Schedule LIST — Simply Fleet style
+   ================================================================ */
+
+/* Column spacing — first data column (Vehicle) */
+.o_sf_insp_schedule_tree thead th[data-name="vehicle_ids"],
+.o_sf_insp_schedule_tree tbody td[name="vehicle_ids"] {
+    padding-left: 16px !important;
+}
+
+/* Status column — badge styling */
+.o_sf_insp_schedule_tree td[name="status_display"] {
+    font-weight: 500;
+}
+
+/* Overdue rows — red text on status badge */
+.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] span,
+.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] {
+    color: #dc3545 !important;
+    font-weight: 600;
+}
+
+/* Overdue rows — subtle red background on the whole row */
+.o_sf_insp_schedule_tree tr.text-danger td {
+    background-color: #fff5f5 !important;
+}
+
+/* Status pill for overdue */
+.o_sf_insp_schedule_tree td[name="status_display"] {
+    white-space: nowrap;
+}
+
+/* Due On and Last Inspected columns — muted date style */
+.o_sf_insp_schedule_tree td[name="due_on_display"],
+.o_sf_insp_schedule_tree td[name="last_inspected_display"] {
+    color: #555;
+}
+
+/* Hide sort/resize/dropdown controls on schedule list headers */
+.o_sf_insp_schedule_tree thead th button,
+.o_sf_insp_schedule_tree thead th .o_resize,
+.o_sf_insp_schedule_tree thead th .o_sort_order,
+.o_sf_insp_schedule_tree thead th .o_optional_columns_dropdown_toggle {
+    display:    none !important;
+    visibility: hidden !important;
+}
+
+/* Hide Scheduled Date box in One Time view */
+.o_sf_sched_onetime_fields {
+    display: none !important;
+}
+
+/* ================================================================
+   Inspection Schedule — Extra Sections (Simply Fleet style)
+   Odometer · Interval · Notification · Schedule Preview
+   ================================================================ */
+
+/* Outer wrapper — flush below the card */
+.o_sf_sched_extra_wrap {
+    margin-top: 24px;
+}
+
+/* Two-column layout */
+.o_sf_sched_extra_body {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+}
+
+/* Left column — grows to fill available space */
+.o_sf_sched_extra_left {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Right column — fixed width for preview, stretches full height */
+.o_sf_sched_extra_right {
+    flex: 0 0 280px;
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ─── Each section card ─────────────────────────────────────── */
+.o_sf_sched_section {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+}
+
+/* Section title */
+.o_sf_sched_section_title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Green dot badge for Notification Settings */
+.o_sf_sched_paid_badge {
+    color: #28a745;
+    font-size: 10px;
+}
+
+/* Current odometer value */
+.o_sf_sched_odo_value .o_field_char,
+.o_sf_sched_odo_value {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #212529 !important;
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+/* ─── Interval / Notify row ─────────────────────────────────── */
+.o_sf_sched_interval_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+/* "Inspect every" / "Notify me" — block label above the row */
+.o_sf_sched_sub_label {
+    font-size: 13px;
+    color: #495057;
+    margin-bottom: 8px;
+}
+
+/* suffix ("whichever comes first" / "before inspection date") */
+.o_sf_sched_suffix {
+    font-size: 13px;
+    color: #495057;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+
+/* "or" separator */
+.o_sf_sched_or {
+    font-size: 13px;
+    color: #6c757d;
+    padding: 0 2px;
+    flex-shrink: 0;
+}
+
+/* ── Input group: bordered box containing input + addon ─────── */
+.o_sf_intvl_group {
+    flex: 1 1 0;
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    overflow: hidden;
+    background: #ffffff;
+    min-height: 42px;
+    min-width: 0;
+}
+
+/* Field widget inside the group — no border, fills remaining space */
+.o_sf_intvl_group .o_field_widget {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Actual <input> inside the group */
+.o_sf_intvl_group input {
+    width: 100% !important;
+    height: 42px !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    padding: 10px 14px !important;
+    font-size: 14px !important;
+    color: #495057 !important;
+    -moz-appearance: textfield !important;
+}
+.o_sf_intvl_group input::-webkit-inner-spin-button,
+.o_sf_intvl_group input::-webkit-outer-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+}
+.o_sf_intvl_group input::placeholder {
+    color: #adb5bd !important;
+    font-size: 14px !important;
+}
+
+/* "Km" addon on the right side of the odometer box */
+.o_sf_intvl_addon {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    background: #f8f9fa;
+    border-left: 1px solid #ced4da;
+    font-size: 13px;
+    font-weight: 500;
+    color: #6c757d;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Days/Weeks/Months select inside the group — right side of duration box */
+.o_sf_intvl_group .o_sf_intvl_unit {
+    flex-shrink: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    background: #f8f9fa;
+    border-left: 1px solid #ced4da;
+}
+.o_sf_intvl_group .o_sf_intvl_unit .o_field_selection,
+.o_sf_intvl_group .o_sf_intvl_unit .o_field_widget {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    flex: none !important;
+}
+.o_sf_intvl_group .o_sf_intvl_unit select,
+.o_sf_intvl_group .o_sf_intvl_unit .o_field_selection select {
+    height: 42px !important;
+    border: none !important;
+    background-color: transparent !important;
+    /* Custom chevron arrow — replaces Bootstrap/Odoo's hidden select arrow */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23495057' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 9px !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    padding: 8px 26px 8px 120px !important;
+    font-size: 14px !important;
+    color: #495057 !important;
+    cursor: pointer !important;
+    width: auto !important;
+    min-width: unset !important;
+    outline: none !important;
+}
+
+/* ─── Notification sub-rows ─────────────────────────────────── */
+.o_sf_sched_notify_desc {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 12px;
+}
+
+
+.o_sf_sched_notify_to {
+    margin-top: 16px;
+}
+
+.o_sf_sched_notify_to_label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 8px;
+}
+
+/* Notification recipients many2many tags */
+.o_sf_sched_notify_to .o_field_many2many_tags,
+.o_sf_sched_notify_to .o_field_widget {
+    width: 100% !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 6px 12px !important;
+    min-height: 42px !important;
+    background: #fff !important;
+    box-sizing: border-box !important;
+}
+
+/* Notification Email Preview textarea */
+.o_sf_sched_notify_preview {
+    margin-top: 16px;
+}
+.o_sf_sched_notify_preview .o_field_text textarea,
+.o_sf_sched_notify_preview textarea {
+    width: 100% !important;
+    min-height: 80px !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    color: #495057 !important;
+    background: #fff !important;
+    resize: vertical !important;
+    box-sizing: border-box !important;
+}
+.o_sf_sched_notify_preview textarea::placeholder {
+    color: #adb5bd !important;
+    font-size: 13px !important;
+}
+
+/* ─── Schedule Preview card (right) ─────────────────────────── */
+.o_sf_sched_preview_card {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 20px 24px;
+    flex: 1 1 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.o_sf_sched_preview_title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 10px;
+}
+
+.o_sf_sched_preview_body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+}
+
+.o_sf_sched_preview_hint {
+    font-size: 12px;
+    color: #adb5bd;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* Responsive: stack columns on narrow screens */
+@media (max-width: 900px) {
+    .o_sf_sched_extra_body {
+        flex-direction: column;
+    }
+    .o_sf_sched_extra_right {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
+/* ================================================================
+   Inspection Submissions list (Simply Fleet style)
+   ================================================================ */
+
+/* Column header styling */
+.o_sf_insp_sub_tree thead th {
+    font-size:      12px;
+    color:          #6c757d;
+    font-weight:    500;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+/* Vehicle name bold */
+.o_sf_insp_sub_tree td[name="vehicle_id"] {
+    font-weight: 600;
+    color: #212529;
+}
+
+/* Form Name muted */
+.o_sf_insp_sub_tree td[name="inspection_template_id"] {
+    color: #495057;
+}
+
+/* Date muted */
+.o_sf_insp_sub_tree td[name="inspection_date"] {
+    color: #6c757d;
+}
+
+/* Issues count — red when > 0 */
+.o_sf_insp_sub_tree td[name="total_issues"] {
+    font-weight: 600;
+}
+.o_sf_insp_sub_tree tr.o_decoration_danger td[name="total_issues"] {
+    color: #dc3545;
+}
+
+/* Completed row — subtle green tint */
+.o_sf_insp_sub_tree tr.o_decoration_success td {
+    color: #198754;
+}
+
+/* In-progress row — subtle blue tint */
+.o_sf_insp_sub_tree tr.o_decoration_info td {
+    color: #0d6efd;
+}
+
+/* Warning banner */
+#sf-insp-sub-banner {
+    animation: sfBannerIn 0.2s ease;
+}
+@keyframes sfBannerIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
