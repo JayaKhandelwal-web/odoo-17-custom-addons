@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_transport_trip" model="ir.actions.report">
+        <field name="name">Trip Details</field>
+        <field name="model">transport.trip</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">transport_tracking.report_transport_trip</field>
+        <field name="report_file">transport_tracking.report_transport_trip</field>
+        <field name="print_report_name">'Trip - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_transport_trip"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

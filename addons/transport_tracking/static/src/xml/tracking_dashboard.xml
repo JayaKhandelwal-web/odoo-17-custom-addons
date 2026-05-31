@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="transport_tracking.TrackingDashboard" owl="1">
+        <div class="o_tracking_dashboard h-100 w-100 d-flex flex-column bg-white">
+            <div class="o_dashboard_header p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+                <div class="d-flex align-items-center">
+                    <h2 class="mb-0 me-3 text-primary"><i class="fa fa-globe me-2"/>Fleet Live Monitor</h2>
+                    <span class="badge rounded-pill bg-success p-2 px-3 shadow-sm">
+                        <i class="fa fa-circle me-1 animate-pulse"/> Live
+                    </span>
+                </div>
+                <div class="o_dashboard_stats d-flex gap-4">
+                    <div class="stat-item text-center">
+                        <div class="h4 mb-0 text-dark"><t t-esc="state.activeTripsCount"/></div>
+                        <small class="text-muted text-uppercase fw-bold">Active Trips</small>
+                    </div>
+                </div>
+                <div class="o_dashboard_actions">
+                    <button class="btn btn-outline-primary rounded-pill" t-on-click="refreshData">
+                        <i class="fa fa-refresh me-1"/> Refresh
+                    </button>
+                </div>
+            </div>
+            <div class="o_dashboard_main flex-grow-1 position-relative">
+                <div t-ref="mapElement" class="w-100 h-100">
+                    <!-- Global map goes here -->
+                </div>
+                <div class="o_trip_list_overlay position-absolute top-0 start-0 m-3 p-3 bg-white rounded shadow-lg border" style="width: 300px; z-index: 1000; max-height: 80%; overflow-y: auto; opacity: 0.95;">
+                    <h5 class="border-bottom pb-2 mb-3">Started Trips</h5>
+                    <div t-if="state.activeTrips.length === 0" class="text-muted text-center py-4">
+                        No active trips at the moment.
+                    </div>
+                    <div t-foreach="state.activeTrips" t-as="trip" t-key="trip.id" 
+                         class="trip-item p-2 mb-2 border rounded hover-bg-light cursor-pointer transition-all"
+                         t-on-click="() => this.focusTrip(trip)">
+                        <div class="fw-bold text-truncate"><t t-esc="trip.name"/></div>
+                        <div class="small text-muted d-flex align-items-center gap-1">
+                            <i class="fa fa-bus"/> <t t-esc="trip.vehicle_name"/>
+                        </div>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-info" role="progressbar" t-attf-style="width: {{trip.progress}}%" t-att-aria-valuenow="trip.progress" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

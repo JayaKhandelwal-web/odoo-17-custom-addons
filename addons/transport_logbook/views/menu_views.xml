@@ -10,10 +10,17 @@
               action="action_transport_vehicle_dashboard"
               sequence="1"/>
     
+    <!-- Monthly Sheet Menu - Opens vehicle+month wizard -->
+    <menuitem id="menu_transport_logbook_sheet"
+              name="Monthly Sheet"
+              parent="menu_transport_logbook_root"
+              action="action_logbook_sheet_wizard"
+              sequence="5"/>
+
     <!-- Logbooks Menu - Direct link to all logbooks -->
-    <menuitem id="menu_transport_logbook" 
-              name="Logbooks" 
-              parent="menu_transport_logbook_root" 
+    <menuitem id="menu_transport_logbook"
+              name="Logbooks"
+              parent="menu_transport_logbook_root"
               action="action_transport_logbook_entry"
               sequence="10"/>
               

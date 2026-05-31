@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="transport_tracking.MapWidget" owl="1">
+        <div class="o_map_widget_container" t-ref="mapContainer">
+            <div class="o_map_view" t-ref="mapElement" style="height: 400px; width: 100%; border-radius: 8px; z-index: 1;">
+                <!-- Map will be rendered here -->
+            </div>
+            <div t-if="props.record.data.state === 'started'" class="o_map_overlay_controls mt-2">
+                <button class="btn btn-primary btn-sm rounded-pill shadow-sm" t-on-click="onSimulateClick">
+                    <i class="fa fa-play me-1"/> Simulate Next Movement
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

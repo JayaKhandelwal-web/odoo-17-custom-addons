@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_transport_route,transport.route,model_transport_route,base.group_user,1,1,1,1
+access_transport_route_stop,transport.route.stop,model_transport_route_stop,base.group_user,1,1,1,1
+access_transport_trip,transport.trip,model_transport_trip,base.group_user,1,1,1,1
+access_transport_trip_stop,transport.trip.stop,model_transport_trip_stop,base.group_user,1,1,1,1

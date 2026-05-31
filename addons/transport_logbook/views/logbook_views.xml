@@ -163,6 +163,42 @@
         </field>
     </record>
 
+    <!-- Editable Monthly Sheet Tree View -->
+    <record id="view_transport_logbook_entry_sheet_tree" model="ir.ui.view">
+        <field name="name">transport.logbook.entry.sheet.tree</field>
+        <field name="model">transport.logbook.entry</field>
+        <field name="arch" type="xml">
+            <tree string="Monthly Logbook Sheet" editable="bottom" create="0" delete="0"
+                  decoration-warning="day == 'Sunday'">
+                <field name="date" readonly="1"/>
+                <field name="day" readonly="1"/>
+                <field name="vehicle_type" column_invisible="1"/>
+                <!-- Bus columns -->
+                <field name="trip_number"
+                       column_invisible="vehicle_type != 'bus'"/>
+                <field name="running_km"
+                       column_invisible="vehicle_type != 'bus'"/>
+                <field name="extra_distance"
+                       string="Extra KMs"
+                       column_invisible="vehicle_type != 'bus'"/>
+                <!-- Cab columns -->
+                <field name="start_odometer"
+                       widget="odometer"
+                       column_invisible="vehicle_type != 'cab'"/>
+                <field name="end_odometer"
+                       widget="odometer"
+                       column_invisible="vehicle_type != 'cab'"/>
+                <!-- Common -->
+                <field name="distance"
+                       string="Distance (km)"
+                       readonly="1"
+                       sum="Total KM"
+                       widget="odometer"/>
+                <field name="remarks" placeholder="Holiday / Special remarks…"/>
+            </tree>
+        </field>
+    </record>
+
     <!-- Quick Entry Form View for Dashboard -->
     <record id="view_transport_logbook_entry_quick_form" model="ir.ui.view">
         <field name="name">transport.logbook.entry.quick.form</field>

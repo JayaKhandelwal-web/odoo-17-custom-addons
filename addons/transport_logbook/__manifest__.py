@@ -37,9 +37,10 @@
         'report/logbook_report.xml',
         'report/clean_report_templates.xml',
         
-        # Wizard views 
+        # Wizard views
         'views/report_wizard_views.xml',
-        
+        'views/logbook_sheet_wizard_views.xml',
+
         # Menu should be absolutely last
         'views/menu_views.xml',
     ],

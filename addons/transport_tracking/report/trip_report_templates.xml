@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_transport_trip_document">
+        <t t-call="web.external_layout">
+            <t t-set="doc" t-value="doc.with_context(lang=user.lang)" />
+            <div class="page">
+                <div class="oe_structure"/>
+                
+                <h2 class="text-center mt-4">Transport Trip Details</h2>
+                <h3 class="text-center"><t t-esc="doc.name"/></h3>
+                
+                <div class="row mt-4 mb-4">
+                    <div class="col-6">
+                        <strong>Vehicle:</strong> <t t-esc="doc.vehicle_id.name"/><br/>
+                        <strong>Driver:</strong> <t t-esc="doc.driver_id.name or 'N/A'"/><br/>
+                        <strong>Route:</strong> <t t-esc="doc.route_id.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Start Time:</strong> <t t-esc="doc.start_datetime"/><br/>
+                        <strong>End Time:</strong> <t t-esc="doc.end_datetime or 'Running...'"/><br/>
+                        <strong>Status:</strong> <t t-esc="dict(doc._fields['state'].selection).get(doc.state)"/>
+                    </div>
+                </div>
+
+                <table class="table table-sm o_main_table mt-4">
+                    <thead>
+                        <tr>
+                            <th>Sequence</th>
+                            <th>Stop Name</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="stops" t-value="doc.route_id.stop_ids.sorted(lambda s: s.sequence)"/>
+                        <tr t-foreach="stops" t-as="stop">
+                            <td><t t-esc="stop_index + 1"/></td>
+                            <td><t t-esc="stop.name"/></td>
+                            <td><t t-esc="stop.location_lat"/>, <t t-esc="stop.location_lng"/></td>
+                            <td>
+                                <t t-if="doc.current_stop_id and stop.sequence &lt;= doc.current_stop_id.sequence">
+                                    <span class="badge badge-success">Passed</span>
+                                </t>
+                                <t t-else="">
+                                    <span class="badge badge-secondary">Pending</span>
+                                </t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <strong>Progress:</strong>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 t-attf-style="width: #{doc.progress}%;" 
+                                 t-att-aria-valuenow="doc.progress" 
+                                 aria-valuemin="0" aria-valuemax="100">
+                                <t t-esc="int(doc.progress)"/>%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oe_structure"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_transport_trip">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="transport_tracking.report_transport_trip_document" t-lang="user.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

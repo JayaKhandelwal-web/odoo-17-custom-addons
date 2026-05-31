@@ -212,6 +212,7 @@ class SimplyFleetTankerDispensing(models.Model):
                     # Create fuel log
                     fuel_log = self.env['simply.fleet.fuel.log'].with_context(from_dispensing=True).create({
                         'vehicle_id': vehicle_id,
+                        'driver_id': vehicle.driver_id.id,
                         'datetime': vals.get('date'),
                         'liters': quantity,
                         'odometer': vals.get('odometer'),

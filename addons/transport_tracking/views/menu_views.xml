@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_transport_tracking_root" 
+              name="Transport Tracking" 
+              web_icon="transport_tracking,static/description/icon.png"
+              sequence="10"/>
+
+    <menuitem id="menu_transport_tracking_dashboard" 
+              name="Tracking Map" 
+              parent="menu_transport_tracking_root" 
+              action="action_tracking_dashboard"
+              sequence="5"/>
+
+    <menuitem id="menu_transport_tracking_trip" 
+              name="Live Trips" 
+              parent="menu_transport_tracking_root" 
+              action="action_transport_trip"
+              sequence="10"/>
+
+    <menuitem id="menu_transport_tracking_route" 
+              name="Routes" 
+              parent="menu_transport_tracking_root" 
+              action="action_transport_route"
+              sequence="20"/>
+</odoo>

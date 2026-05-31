@@ -518,9 +518,22 @@ body.mobile-detected .o_action[data-model="simply.fleet.document"] .o_kanban_vie
     .o_action[data-model="simply.fleet.document"] .o_list_view {
         display: none !important;
     }
-    
+
     .o_action[data-model="simply.fleet.vehicle"] .o_kanban_view,
     .o_action[data-model="simply.fleet.document"] .o_kanban_view {
         display: block !important;
     }
+}
+
+/* Vehicle Form - Move discard (X) button to top-right corner of control panel */
+.o_action[data-model="simply.fleet.vehicle"] .o_control_panel {
+    position: relative;
+}
+
+.o_action[data-model="simply.fleet.vehicle"] .o_cp_buttons .o_form_button_cancel {
+    position: absolute !important;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
 }
