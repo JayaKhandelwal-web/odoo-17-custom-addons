@@ -1,15 +1,28 @@
 /* ============================================================
    Transport Logbook — Vehicle Dashboard (Bus & Car)
+   Full scroll support — desktop & mobile
    ============================================================ */
 
-/* ── Layout ─────────────────────────────────────────────── */
-.tl-dashboard {
-    padding: 24px;
-    background: #f4f5f9;
-    min-height: 100%;
+/* ── Root scroll fix — let Odoo's content area scroll ──────── */
+.o_action_manager,
+.o_content,
+.o_view_controller {
+    overflow: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
 }
 
-/* ── Loading ─────────────────────────────────────────────── */
+/* ── Dashboard wrapper ───────────────────────────────────────  */
+.tl-dashboard {
+    padding: 20px 24px 40px;
+    background: #f4f5f9;
+    min-height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;   /* smooth scroll on iOS */
+    box-sizing: border-box;
+}
+
+/* ── Loading ─────────────────────────────────────────────────  */
 .tl-loading {
     display: flex;
     flex-direction: column;
@@ -21,28 +34,45 @@
     font-size: 16px;
 }
 
-/* ── Page header ─────────────────────────────────────────── */
+/* ── Page header ─────────────────────────────────────────────  */
 .tl-page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
 }
 .tl-page-title {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 800;
     color: #2d1b5e;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
-.tl-search-wrap { position: relative; display: flex; align-items: center; }
-.tl-search-icon { position: absolute; left: 12px; color: #888; pointer-events: none; }
+
+/* Search */
+.tl-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 320px;
+}
+.tl-search-icon {
+    position: absolute;
+    left: 12px;
+    color: #888;
+    pointer-events: none;
+    font-size: 13px;
+}
 .tl-search-input {
     padding: 9px 14px 9px 36px;
     border: 2px solid #ddd;
     border-radius: 28px;
     font-size: 14px;
-    width: 260px;
+    width: 100%;
     outline: none;
     background: white;
     transition: border-color 0.2s, box-shadow 0.2s;
@@ -52,35 +82,34 @@
     box-shadow: 0 0 0 3px rgba(123,31,162,.12);
 }
 
-/* ── Summary bar ─────────────────────────────────────────── */
+/* ── Summary bar ─────────────────────────────────────────────  */
 .tl-summary-bar {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 14px;
-    margin-bottom: 24px;
+    gap: 12px;
+    margin-bottom: 22px;
 }
-@media (max-width: 1100px) { .tl-summary-bar { grid-template-columns: repeat(3,1fr); } }
-@media (max-width: 700px)  { .tl-summary-bar { grid-template-columns: repeat(2,1fr); } }
 
 .tl-summary-card {
     background: white;
     border-radius: 14px;
-    padding: 18px 16px;
+    padding: 16px 14px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     box-shadow: 0 2px 10px rgba(0,0,0,.07);
     transition: box-shadow .2s, transform .2s;
+    min-width: 0;                 /* allow cards to shrink */
 }
 .tl-summary-card:hover {
     box-shadow: 0 8px 24px rgba(0,0,0,.12);
     transform: translateY(-2px);
 }
 .tl-s-icon {
-    width: 52px; height: 52px;
-    border-radius: 14px;
+    width: 48px; height: 48px;
+    border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: white; flex-shrink: 0;
+    font-size: 18px; color: white; flex-shrink: 0;
 }
 .tl-icon-purple { background: linear-gradient(135deg,#4a148c,#7b1fa2); }
 .tl-icon-teal   { background: linear-gradient(135deg,#00695c,#00897b); }
@@ -89,27 +118,33 @@
 .tl-icon-orange { background: linear-gradient(135deg,#e65100,#f57c00); }
 
 .tl-s-value {
-    font-size: 24px; font-weight: 800; color: #222; line-height: 1;
+    font-size: 22px; font-weight: 800; color: #222; line-height: 1;
 }
-.tl-s-value small { font-size: 12px; font-weight: 600; }
+.tl-s-value small { font-size: 11px; font-weight: 600; }
 .tl-s-label {
-    font-size: 11px; color: #888; margin-top: 3px;
-    font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+    font-size: 10px; color: #888; margin-top: 3px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+    white-space: nowrap;
 }
 
-/* ── Tabs ────────────────────────────────────────────────── */
+/* ── Tabs ────────────────────────────────────────────────────  */
 .tl-tabs {
     display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
+    gap: 4px;
+    margin-bottom: 18px;
     border-bottom: 2px solid #e0e0e0;
+    overflow-x: auto;                 /* scroll tabs on small screens */
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     padding-bottom: 0;
 }
+.tl-tabs::-webkit-scrollbar { display: none; }
+
 .tl-tab {
-    padding: 9px 20px;
+    padding: 9px 18px;
     border: none;
     background: transparent;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: #666;
     cursor: pointer;
@@ -120,27 +155,31 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .tl-tab:hover { color: #4a148c; }
-.tl-tab-active { color: #4a148c !important; border-bottom-color: #4a148c !important; }
-.tl-tab-bus.tl-tab-active  { color: #4a148c !important; border-bottom-color: #4a148c !important; }
-.tl-tab-car.tl-tab-active  { color: #00695c !important; border-bottom-color: #00695c !important; }
+.tl-tab-active            { color: #4a148c !important; border-bottom-color: #4a148c !important; }
+.tl-tab-bus.tl-tab-active { color: #4a148c !important; border-bottom-color: #4a148c !important; }
+.tl-tab-car.tl-tab-active { color: #00695c !important; border-bottom-color: #00695c !important; }
+
 .tl-tab-badge {
     background: #eee; color: #555;
     font-size: 11px; font-weight: 700;
-    padding: 1px 8px; border-radius: 12px;
+    padding: 1px 7px; border-radius: 12px;
 }
-.tl-tab-active .tl-tab-badge { background: #4a148c; color: white; }
+.tl-tab-active .tl-tab-badge            { background: #4a148c; color: white; }
 .tl-tab-car.tl-tab-active .tl-tab-badge { background: #00695c; }
 
-/* ── Vehicle Grid ─────────────────────────────────────────── */
+/* ── Vehicle Grid ────────────────────────────────────────────  */
 .tl-vehicle-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 18px;
+    padding-bottom: 20px;          /* breathing room at bottom */
 }
 
-/* ── Vehicle Card ─────────────────────────────────────────── */
+/* ── Vehicle Card ────────────────────────────────────────────  */
 .tl-v-card {
     background: white;
     border-radius: 14px;
@@ -153,55 +192,49 @@
     border: 2px solid transparent;
 }
 .tl-v-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
     box-shadow: 0 12px 32px rgba(0,0,0,.14);
 }
 
-/* Bus card — purple border */
+/* Bus — purple */
 .tl-card-bus { border-color: #7b1fa2; }
 .tl-card-bus .tl-v-header { background: linear-gradient(135deg,#4a148c 0%,#7b1fa2 100%); }
 
-/* Car card — teal border */
+/* Car — teal */
 .tl-card-car { border-color: #00897b; }
 .tl-card-car .tl-v-header { background: linear-gradient(135deg,#00695c 0%,#00897b 100%); }
 
-/* ── Type badge ──────────────────────────────────────────── */
+/* ── Type badge ──────────────────────────────────────────────  */
 .tl-type-badge {
     position: absolute;
-    top: -11px;
-    right: 14px;
+    top: -11px; right: 14px;
     padding: 2px 12px;
     border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
     box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    z-index: 1;
 }
 .tl-badge-bus { background: #4a148c; color: white; }
 .tl-badge-car { background: #00695c; color: white; }
 
-/* ── Card header ─────────────────────────────────────────── */
+/* ── Card header ─────────────────────────────────────────────  */
 .tl-v-header {
     padding: 18px 16px 14px;
     text-align: center;
     border-radius: 12px 12px 0 0;
 }
 .tl-v-plate {
-    font-size: 16px;
-    font-weight: 800;
-    color: white;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
+    font-size: 15px; font-weight: 800; color: white;
+    letter-spacing: 1.2px; text-transform: uppercase;
 }
 
-/* ── Stats row ───────────────────────────────────────────── */
+/* ── Stats row ───────────────────────────────────────────────  */
 .tl-v-stats {
     display: grid;
     grid-template-columns: repeat(3,1fr);
-    gap: 8px;
-    padding: 14px 10px 6px;
+    gap: 7px;
+    padding: 12px 10px 6px;
     flex: 1;
 }
 .tl-stat {
@@ -209,57 +242,124 @@
     align-items: center; border-radius: 10px;
     padding: 8px 4px; gap: 2px;
 }
-.tl-stat i { font-size: 14px; margin-bottom: 2px; }
-.tl-stat-num { font-size: 15px; font-weight: 800; line-height: 1; }
+.tl-stat i         { font-size: 13px; margin-bottom: 2px; }
+.tl-stat-num       { font-size: 15px; font-weight: 800; line-height: 1; }
 .tl-stat-num small { font-size: 9px; font-weight: 600; }
-.tl-stat-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; opacity: .75; }
+.tl-stat-lbl       { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; opacity: .75; }
 
 .tl-stat-trips   { background: #e3f2fd; color: #1565c0; }
 .tl-stat-dist    { background: #e8f5e9; color: #2e7d32; }
 .tl-stat-entries { background: #fff3e0; color: #e65100; }
 
-/* ── Card footer ─────────────────────────────────────────── */
+/* ── Card footer ─────────────────────────────────────────────  */
 .tl-v-footer {
     padding: 8px 12px 14px;
-    display: flex;
-    gap: 6px;
-    align-items: center;
+    display: flex; gap: 6px; align-items: center;
 }
 .tl-btn-logbook {
     flex: 1;
     background: linear-gradient(135deg,#6c757d 0%,#495057 100%);
-    color: white;
-    border: none;
-    border-radius: 20px;
-    padding: 7px 0;
-    font-size: 12px;
-    font-weight: 600;
+    color: white; border: none;
+    border-radius: 20px; padding: 8px 0;
+    font-size: 12px; font-weight: 600;
     cursor: pointer;
-    transition: opacity .2s, transform .1s;
+    transition: opacity .2s;
     box-shadow: 0 2px 6px rgba(0,0,0,.15);
 }
-.tl-btn-logbook:hover { opacity: .85; transform: scale(1.02); }
+.tl-btn-logbook:hover { opacity: .85; }
 
 .tl-btn-add {
-    width: 32px; height: 32px;
+    width: 34px; height: 34px;
     background: linear-gradient(135deg,#4a148c,#7b1fa2);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    font-size: 13px;
-    cursor: pointer;
+    color: white; border: none; border-radius: 50%;
+    font-size: 14px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 2px 6px rgba(74,20,140,.3);
     transition: opacity .2s, transform .1s;
     flex-shrink: 0;
 }
-.tl-card-car .tl-btn-add { background: linear-gradient(135deg,#00695c,#00897b); box-shadow: 0 2px 6px rgba(0,105,92,.3); }
+.tl-card-car .tl-btn-add {
+    background: linear-gradient(135deg,#00695c,#00897b);
+    box-shadow: 0 2px 6px rgba(0,105,92,.3);
+}
 .tl-btn-add:hover { opacity: .85; transform: scale(1.1); }
 
-/* ── Empty state ─────────────────────────────────────────── */
+/* ── Empty state ─────────────────────────────────────────────  */
 .tl-empty-state {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: 80px 20px;
     color: #bbb; gap: 12px; font-size: 16px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE — Tablet (≤ 1024px)
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+    .tl-summary-bar {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .tl-vehicle-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+}
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE — Mobile (≤ 768px)
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    .tl-dashboard {
+        padding: 14px 14px 60px;    /* extra bottom padding for thumb scroll */
+    }
+
+    /* Header stacks vertically */
+    .tl-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .tl-page-title { font-size: 18px; }
+
+    /* Search full-width */
+    .tl-search-wrap { max-width: 100%; }
+    .tl-search-input { width: 100%; font-size: 15px; }
+
+    /* Summary: 2 columns */
+    .tl-summary-bar {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    .tl-summary-card { padding: 14px 12px; gap: 10px; }
+    .tl-s-icon  { width: 42px; height: 42px; font-size: 16px; }
+    .tl-s-value { font-size: 20px; }
+
+    /* Tabs: scrollable row */
+    .tl-tabs { gap: 2px; }
+    .tl-tab   { padding: 8px 14px; font-size: 12px; }
+
+    /* Cards: 1 column */
+    .tl-vehicle-grid {
+        grid-template-columns: 1fr;
+        gap: 22px;                  /* space for the top badge */
+    }
+
+    /* Card stat numbers bigger for readability */
+    .tl-stat-num { font-size: 17px; }
+    .tl-v-plate  { font-size: 16px; letter-spacing: 1.5px; }
+
+    /* Footer buttons easier to tap */
+    .tl-btn-logbook { padding: 10px 0; font-size: 13px; }
+    .tl-btn-add     { width: 38px; height: 38px; font-size: 15px; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE — Small Mobile (≤ 480px)
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+    .tl-summary-bar {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .tl-s-label { font-size: 9px; }
+    .tl-vehicle-grid { gap: 20px; }
 }
