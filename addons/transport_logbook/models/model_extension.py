@@ -50,42 +50,54 @@ class SimplyFleetVehicleDashboard(models.Model):
     
     @api.model
     def get_dashboard_data(self):
-        """Return summary stats + per-vehicle stats for the OWL dashboard."""
+        """Return summary + per-vehicle stats (ALL vehicles, bus & car separated)."""
         cr = self.env.cr
         cr.execute("""
             SELECT
                 v.id,
                 v.name,
+                COALESCE(v.logbook_type, 'car')                             AS logbook_type,
                 COUNT(DISTINCT l.id)                                         AS entry_count,
                 COALESCE(SUM(
                     CASE WHEN l.vehicle_type = 'bus' THEN l.trip_number ELSE 1 END
                 ), 0)                                                        AS total_trips,
                 COALESCE(SUM(l.distance), 0)                                AS total_distance
             FROM simply_fleet_vehicle v
-            JOIN transport_logbook_entry l ON l.vehicle_id = v.id
-            GROUP BY v.id, v.name
-            ORDER BY v.name
+            LEFT JOIN transport_logbook_entry l ON l.vehicle_id = v.id
+            GROUP BY v.id, v.name, v.logbook_type
+            ORDER BY v.logbook_type, v.name
         """)
         rows = cr.dictfetchall()
 
-        total_trips    = sum(int(r['total_trips'])    for r in rows)
-        total_distance = sum(float(r['total_distance']) for r in rows)
-        total_entries  = sum(int(r['entry_count'])    for r in rows)
+        # Split by type
+        buses = [r for r in rows if (r['logbook_type'] or '').lower() == 'bus']
+        cars  = [r for r in rows if (r['logbook_type'] or '').lower() != 'bus']
+
+        def _vehicle(r):
+            return {
+                'id':             r['id'],
+                'name':           r['name'],
+                'logbook_type':   r['logbook_type'] or 'car',
+                'total_trips':    int(r['total_trips']),
+                'total_distance': round(float(r['total_distance']), 1),
+                'entry_count':    int(r['entry_count']),
+            }
+
+        all_vehicles = [_vehicle(r) for r in rows]
+        total_trips    = sum(v['total_trips']    for v in all_vehicles)
+        total_distance = sum(v['total_distance'] for v in all_vehicles)
+        total_entries  = sum(v['entry_count']    for v in all_vehicles)
 
         return {
             'summary': {
                 'total_vehicles': len(rows),
+                'total_buses':    len(buses),
+                'total_cars':     len(cars),
                 'total_trips':    total_trips,
                 'total_distance': round(total_distance, 1),
                 'total_entries':  total_entries,
             },
-            'vehicles': [{
-                'id':             r['id'],
-                'name':           r['name'],
-                'total_trips':    int(r['total_trips']),
-                'total_distance': round(float(r['total_distance']), 1),
-                'entry_count':    int(r['entry_count']),
-            } for r in rows],
+            'vehicles': all_vehicles,
         }
 
     def action_view_vehicle_logbook_from_dashboard(self):

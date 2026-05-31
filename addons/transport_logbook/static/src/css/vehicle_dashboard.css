@@ -1,16 +1,15 @@
 /* ============================================================
-   Transport Logbook — Vehicle Dashboard styles
+   Transport Logbook — Vehicle Dashboard (Bus & Car)
    ============================================================ */
 
-/* ── Layout ─────────────────────────────────────────────────── */
+/* ── Layout ─────────────────────────────────────────────── */
 .tl-dashboard {
     padding: 24px;
     background: #f4f5f9;
     min-height: 100%;
-    font-family: inherit;
 }
 
-/* ── Loading ─────────────────────────────────────────────────── */
+/* ── Loading ─────────────────────────────────────────────── */
 .tl-loading {
     display: flex;
     flex-direction: column;
@@ -22,224 +21,213 @@
     font-size: 16px;
 }
 
-/* ── Page header ─────────────────────────────────────────────── */
+/* ── Page header ─────────────────────────────────────────── */
 .tl-page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
     flex-wrap: wrap;
     gap: 12px;
 }
-
 .tl-page-title {
     font-size: 22px;
-    font-weight: 700;
+    font-weight: 800;
     color: #2d1b5e;
 }
-
-.tl-search-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.tl-search-icon {
-    position: absolute;
-    left: 12px;
-    color: #888;
-    pointer-events: none;
-}
-
+.tl-search-wrap { position: relative; display: flex; align-items: center; }
+.tl-search-icon { position: absolute; left: 12px; color: #888; pointer-events: none; }
 .tl-search-input {
-    padding: 8px 12px 8px 34px;
-    border: 1px solid #ddd;
-    border-radius: 24px;
+    padding: 9px 14px 9px 36px;
+    border: 2px solid #ddd;
+    border-radius: 28px;
     font-size: 14px;
-    width: 240px;
+    width: 260px;
     outline: none;
     background: white;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
-
 .tl-search-input:focus {
     border-color: #7b1fa2;
-    box-shadow: 0 0 0 3px rgba(123, 31, 162, 0.12);
+    box-shadow: 0 0 0 3px rgba(123,31,162,.12);
 }
 
-/* ── Summary bar ─────────────────────────────────────────────── */
+/* ── Summary bar ─────────────────────────────────────────── */
 .tl-summary-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 28px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
 }
-
-@media (max-width: 900px) {
-    .tl-summary-bar { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 500px) {
-    .tl-summary-bar { grid-template-columns: 1fr; }
-}
+@media (max-width: 1100px) { .tl-summary-bar { grid-template-columns: repeat(3,1fr); } }
+@media (max-width: 700px)  { .tl-summary-bar { grid-template-columns: repeat(2,1fr); } }
 
 .tl-summary-card {
     background: white;
     border-radius: 14px;
-    padding: 20px;
+    padding: 18px 16px;
     display: flex;
     align-items: center;
-    gap: 16px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
-    transition: box-shadow 0.2s;
+    gap: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    transition: box-shadow .2s, transform .2s;
 }
-
 .tl-summary-card:hover {
-    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    transform: translateY(-2px);
 }
-
 .tl-s-icon {
-    width: 56px;
-    height: 56px;
+    width: 52px; height: 52px;
     border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    color: white;
-    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: white; flex-shrink: 0;
 }
-
-.tl-s-body {}
+.tl-icon-purple { background: linear-gradient(135deg,#4a148c,#7b1fa2); }
+.tl-icon-teal   { background: linear-gradient(135deg,#00695c,#00897b); }
+.tl-icon-blue   { background: linear-gradient(135deg,#1565c0,#1976d2); }
+.tl-icon-green  { background: linear-gradient(135deg,#2e7d32,#388e3c); }
+.tl-icon-orange { background: linear-gradient(135deg,#e65100,#f57c00); }
 
 .tl-s-value {
-    font-size: 26px;
-    font-weight: 800;
-    color: #222;
-    line-height: 1.1;
+    font-size: 24px; font-weight: 800; color: #222; line-height: 1;
 }
-
+.tl-s-value small { font-size: 12px; font-weight: 600; }
 .tl-s-label {
-    font-size: 12px;
-    color: #888;
-    margin-top: 2px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-size: 11px; color: #888; margin-top: 3px;
+    font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
 }
 
-/* ── Section header ──────────────────────────────────────────── */
-.tl-section-header {
+/* ── Tabs ────────────────────────────────────────────────── */
+.tl-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e0e0e0;
+    padding-bottom: 0;
+}
+.tl-tab {
+    padding: 9px 20px;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    border-radius: 4px 4px 0 0;
+    transition: color .15s, border-color .15s;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-    font-size: 15px;
-    font-weight: 700;
-    color: #333;
+    gap: 6px;
 }
-
-.tl-count-badge {
-    background: #4a148c;
-    color: white;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 12px;
-    border-radius: 20px;
+.tl-tab:hover { color: #4a148c; }
+.tl-tab-active { color: #4a148c !important; border-bottom-color: #4a148c !important; }
+.tl-tab-bus.tl-tab-active  { color: #4a148c !important; border-bottom-color: #4a148c !important; }
+.tl-tab-car.tl-tab-active  { color: #00695c !important; border-bottom-color: #00695c !important; }
+.tl-tab-badge {
+    background: #eee; color: #555;
+    font-size: 11px; font-weight: 700;
+    padding: 1px 8px; border-radius: 12px;
 }
+.tl-tab-active .tl-tab-badge { background: #4a148c; color: white; }
+.tl-tab-car.tl-tab-active .tl-tab-badge { background: #00695c; }
 
-/* ── Vehicle grid ────────────────────────────────────────────── */
+/* ── Vehicle Grid ─────────────────────────────────────────── */
 .tl-vehicle-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
 }
 
-/* ── Vehicle card ────────────────────────────────────────────── */
+/* ── Vehicle Card ─────────────────────────────────────────── */
 .tl-v-card {
     background: white;
     border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    overflow: visible;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    transition: transform .2s, box-shadow .2s;
     display: flex;
     flex-direction: column;
+    position: relative;
+    border: 2px solid transparent;
 }
-
 .tl-v-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 28px rgba(74, 20, 140, 0.18);
+    transform: translateY(-5px);
+    box-shadow: 0 12px 32px rgba(0,0,0,.14);
 }
 
+/* Bus card — purple border */
+.tl-card-bus { border-color: #7b1fa2; }
+.tl-card-bus .tl-v-header { background: linear-gradient(135deg,#4a148c 0%,#7b1fa2 100%); }
+
+/* Car card — teal border */
+.tl-card-car { border-color: #00897b; }
+.tl-card-car .tl-v-header { background: linear-gradient(135deg,#00695c 0%,#00897b 100%); }
+
+/* ── Type badge ──────────────────────────────────────────── */
+.tl-type-badge {
+    position: absolute;
+    top: -11px;
+    right: 14px;
+    padding: 2px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+.tl-badge-bus { background: #4a148c; color: white; }
+.tl-badge-car { background: #00695c; color: white; }
+
+/* ── Card header ─────────────────────────────────────────── */
 .tl-v-header {
-    background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%);
     padding: 18px 16px 14px;
     text-align: center;
+    border-radius: 12px 12px 0 0;
 }
-
 .tl-v-plate {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
     color: white;
     letter-spacing: 1.5px;
     text-transform: uppercase;
 }
 
-/* ── Stats row ───────────────────────────────────────────────── */
+/* ── Stats row ───────────────────────────────────────────── */
 .tl-v-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3,1fr);
     gap: 8px;
-    padding: 14px 10px 8px;
+    padding: 14px 10px 6px;
     flex: 1;
 }
-
 .tl-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border-radius: 10px;
-    padding: 8px 4px;
-    gap: 2px;
+    display: flex; flex-direction: column;
+    align-items: center; border-radius: 10px;
+    padding: 8px 4px; gap: 2px;
 }
+.tl-stat i { font-size: 14px; margin-bottom: 2px; }
+.tl-stat-num { font-size: 15px; font-weight: 800; line-height: 1; }
+.tl-stat-num small { font-size: 9px; font-weight: 600; }
+.tl-stat-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; opacity: .75; }
 
-.tl-stat i {
-    font-size: 14px;
-    margin-bottom: 2px;
-}
+.tl-stat-trips   { background: #e3f2fd; color: #1565c0; }
+.tl-stat-dist    { background: #e8f5e9; color: #2e7d32; }
+.tl-stat-entries { background: #fff3e0; color: #e65100; }
 
-.tl-stat-num {
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 1;
-}
-
-.tl-stat-num small {
-    font-size: 9px;
-    font-weight: 500;
-}
-
-.tl-stat-lbl {
-    font-size: 9px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    opacity: 0.75;
-}
-
-/* stat colour themes */
-.tl-stat.trips   { background: #e3f2fd; color: #1565c0; }
-.tl-stat.dist    { background: #e8f5e9; color: #2e7d32; }
-.tl-stat.entries { background: #fff3e0; color: #e65100; }
-
-/* ── Card footer ─────────────────────────────────────────────── */
+/* ── Card footer ─────────────────────────────────────────── */
 .tl-v-footer {
-    padding: 8px 14px 14px;
-    text-align: center;
+    padding: 8px 12px 14px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
 }
-
 .tl-btn-logbook {
-    width: 100%;
-    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    flex: 1;
+    background: linear-gradient(135deg,#6c757d 0%,#495057 100%);
     color: white;
     border: none;
     border-radius: 20px;
@@ -247,23 +235,31 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: opacity 0.2s, transform 0.1s;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    transition: opacity .2s, transform .1s;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
 }
+.tl-btn-logbook:hover { opacity: .85; transform: scale(1.02); }
 
-.tl-btn-logbook:hover {
-    opacity: 0.88;
-    transform: scale(1.02);
+.tl-btn-add {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg,#4a148c,#7b1fa2);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(74,20,140,.3);
+    transition: opacity .2s, transform .1s;
+    flex-shrink: 0;
 }
+.tl-card-car .tl-btn-add { background: linear-gradient(135deg,#00695c,#00897b); box-shadow: 0 2px 6px rgba(0,105,92,.3); }
+.tl-btn-add:hover { opacity: .85; transform: scale(1.1); }
 
-/* ── Empty state ─────────────────────────────────────────────── */
+/* ── Empty state ─────────────────────────────────────────── */
 .tl-empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
     padding: 80px 20px;
-    color: #bbb;
-    gap: 12px;
-    font-size: 16px;
+    color: #bbb; gap: 12px; font-size: 16px;
 }

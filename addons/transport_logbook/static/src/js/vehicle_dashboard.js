@@ -17,6 +17,7 @@ class VehicleDashboard extends Component {
             summary:    {},
             vehicles:   [],
             searchText: "",
+            activeTab:  "all",   // "all" | "bus" | "car"
         });
 
         onWillStart(async () => {
@@ -36,14 +37,20 @@ class VehicleDashboard extends Component {
     }
 
     get filteredVehicles() {
-        const q = (this.state.searchText || "").toLowerCase().trim();
-        if (!q) return this.state.vehicles;
-        return this.state.vehicles.filter(v => v.name.toLowerCase().includes(q));
+        const q   = (this.state.searchText || "").toLowerCase().trim();
+        const tab = this.state.activeTab;
+        let list  = this.state.vehicles;
+
+        if (tab === "bus") list = list.filter(v => (v.logbook_type || "").toLowerCase() === "bus");
+        if (tab === "car") list = list.filter(v => (v.logbook_type || "").toLowerCase() !== "bus");
+        if (q)             list = list.filter(v => v.name.toLowerCase().includes(q));
+        return list;
     }
 
-    onSearch(ev) {
-        this.state.searchText = ev.target.value;
-    }
+    isBus(v) { return (v.logbook_type || "").toLowerCase() === "bus"; }
+
+    onSearch(ev) { this.state.searchText = ev.target.value; }
+    setTab(tab)  { this.state.activeTab  = tab; }
 
     viewLogbook(vehicleId, vehicleName) {
         this.action.doAction({
@@ -57,11 +64,16 @@ class VehicleDashboard extends Component {
         });
     }
 
-    formatDistance(val) {
-        if (val >= 1000) {
-            return (val / 1000).toFixed(1) + " K km";
-        }
-        return val + " km";
+    newEntry(vehicleId) {
+        this.action.doAction({
+            name:      "New Logbook Entry",
+            type:      "ir.actions.act_window",
+            res_model: "transport.logbook.entry",
+            view_mode: "form",
+            views:     [[false, "form"]],
+            target:    "new",
+            context:   { default_vehicle_id: vehicleId },
+        });
     }
 }
 
