@@ -1,0 +1,269 @@
+/* ============================================================
+   Transport Logbook — Vehicle Dashboard styles
+   ============================================================ */
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.tl-dashboard {
+    padding: 24px;
+    background: #f4f5f9;
+    min-height: 100%;
+    font-family: inherit;
+}
+
+/* ── Loading ─────────────────────────────────────────────────── */
+.tl-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 60vh;
+    color: #4a148c;
+    gap: 16px;
+    font-size: 16px;
+}
+
+/* ── Page header ─────────────────────────────────────────────── */
+.tl-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.tl-page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2d1b5e;
+}
+
+.tl-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.tl-search-icon {
+    position: absolute;
+    left: 12px;
+    color: #888;
+    pointer-events: none;
+}
+
+.tl-search-input {
+    padding: 8px 12px 8px 34px;
+    border: 1px solid #ddd;
+    border-radius: 24px;
+    font-size: 14px;
+    width: 240px;
+    outline: none;
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tl-search-input:focus {
+    border-color: #7b1fa2;
+    box-shadow: 0 0 0 3px rgba(123, 31, 162, 0.12);
+}
+
+/* ── Summary bar ─────────────────────────────────────────────── */
+.tl-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+@media (max-width: 900px) {
+    .tl-summary-bar { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 500px) {
+    .tl-summary-bar { grid-template-columns: 1fr; }
+}
+
+.tl-summary-card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    transition: box-shadow 0.2s;
+}
+
+.tl-summary-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+
+.tl-s-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: white;
+    flex-shrink: 0;
+}
+
+.tl-s-body {}
+
+.tl-s-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: #222;
+    line-height: 1.1;
+}
+
+.tl-s-label {
+    font-size: 12px;
+    color: #888;
+    margin-top: 2px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ── Section header ──────────────────────────────────────────── */
+.tl-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+}
+
+.tl-count-badge {
+    background: #4a148c;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 20px;
+}
+
+/* ── Vehicle grid ────────────────────────────────────────────── */
+.tl-vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+/* ── Vehicle card ────────────────────────────────────────────── */
+.tl-v-card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.tl-v-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(74, 20, 140, 0.18);
+}
+
+.tl-v-header {
+    background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%);
+    padding: 18px 16px 14px;
+    text-align: center;
+}
+
+.tl-v-plate {
+    font-size: 17px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+/* ── Stats row ───────────────────────────────────────────────── */
+.tl-v-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 14px 10px 8px;
+    flex: 1;
+}
+
+.tl-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 10px;
+    padding: 8px 4px;
+    gap: 2px;
+}
+
+.tl-stat i {
+    font-size: 14px;
+    margin-bottom: 2px;
+}
+
+.tl-stat-num {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.tl-stat-num small {
+    font-size: 9px;
+    font-weight: 500;
+}
+
+.tl-stat-lbl {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    opacity: 0.75;
+}
+
+/* stat colour themes */
+.tl-stat.trips   { background: #e3f2fd; color: #1565c0; }
+.tl-stat.dist    { background: #e8f5e9; color: #2e7d32; }
+.tl-stat.entries { background: #fff3e0; color: #e65100; }
+
+/* ── Card footer ─────────────────────────────────────────────── */
+.tl-v-footer {
+    padding: 8px 14px 14px;
+    text-align: center;
+}
+
+.tl-btn-logbook {
+    width: 100%;
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 7px 0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.tl-btn-logbook:hover {
+    opacity: 0.88;
+    transform: scale(1.02);
+}
+
+/* ── Empty state ─────────────────────────────────────────────── */
+.tl-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    color: #bbb;
+    gap: 12px;
+    font-size: 16px;
+}

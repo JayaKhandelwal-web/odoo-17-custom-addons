@@ -3,11 +3,11 @@
     <!-- Main Menu -->
     <menuitem id="menu_transport_logbook_root" name="Transport Logbook"/>
     
-    <!-- Dashboard Menu - Direct link to vehicle dashboard -->
-    <menuitem id="menu_transport_dashboard" 
-              name="Dashboard" 
-              parent="menu_transport_logbook_root" 
-              action="action_transport_vehicle_dashboard"
+    <!-- Dashboard Menu - OWL client action dashboard -->
+    <menuitem id="menu_transport_dashboard"
+              name="Dashboard"
+              parent="menu_transport_logbook_root"
+              action="action_transport_vehicle_dashboard_client"
               sequence="1"/>
     
     <!-- Monthly Sheet Menu - Opens vehicle+month wizard -->

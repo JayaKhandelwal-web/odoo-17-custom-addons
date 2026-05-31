@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+<t t-name="transport_logbook.VehicleDashboard">
+    <div class="tl-dashboard">
+
+        <!-- ── Loading ───────────────────────────────────────────── -->
+        <t t-if="state.loading">
+            <div class="tl-loading">
+                <i class="fa fa-spinner fa-spin fa-3x"/>
+                <p>Loading dashboard…</p>
+            </div>
+        </t>
+
+        <t t-else="">
+
+            <!-- ── Page header ────────────────────────────────────── -->
+            <div class="tl-page-header">
+                <div class="tl-page-title">
+                    <i class="fa fa-truck me-2"/>
+                    Vehicle Dashboard
+                </div>
+                <div class="tl-search-wrap">
+                    <i class="fa fa-search tl-search-icon"/>
+                    <input
+                        type="text"
+                        class="tl-search-input"
+                        placeholder="Search vehicle number…"
+                        t-on-input="onSearch"
+                    />
+                </div>
+            </div>
+
+            <!-- ── Summary bar ────────────────────────────────────── -->
+            <div class="tl-summary-bar">
+
+                <div class="tl-summary-card">
+                    <div class="tl-s-icon" style="background:linear-gradient(135deg,#4a148c,#7b1fa2);">
+                        <i class="fa fa-car"/>
+                    </div>
+                    <div class="tl-s-body">
+                        <div class="tl-s-value"><t t-esc="state.summary.total_vehicles"/></div>
+                        <div class="tl-s-label">Active Vehicles</div>
+                    </div>
+                </div>
+
+                <div class="tl-summary-card">
+                    <div class="tl-s-icon" style="background:linear-gradient(135deg,#1565c0,#1976d2);">
+                        <i class="fa fa-road"/>
+                    </div>
+                    <div class="tl-s-body">
+                        <div class="tl-s-value"><t t-esc="state.summary.total_trips"/></div>
+                        <div class="tl-s-label">Total Trips</div>
+                    </div>
+                </div>
+
+                <div class="tl-summary-card">
+                    <div class="tl-s-icon" style="background:linear-gradient(135deg,#2e7d32,#388e3c);">
+                        <i class="fa fa-tachometer"/>
+                    </div>
+                    <div class="tl-s-body">
+                        <div class="tl-s-value">
+                            <t t-esc="formatDistance(state.summary.total_distance)"/>
+                        </div>
+                        <div class="tl-s-label">Total Distance</div>
+                    </div>
+                </div>
+
+                <div class="tl-summary-card">
+                    <div class="tl-s-icon" style="background:linear-gradient(135deg,#e65100,#f57c00);">
+                        <i class="fa fa-book"/>
+                    </div>
+                    <div class="tl-s-body">
+                        <div class="tl-s-value"><t t-esc="state.summary.total_entries"/></div>
+                        <div class="tl-s-label">Log Entries</div>
+                    </div>
+                </div>
+
+            </div><!-- /.tl-summary-bar -->
+
+            <!-- ── Section header ─────────────────────────────────── -->
+            <div class="tl-section-header">
+                <span><i class="fa fa-th-large me-1"/> Fleet Overview</span>
+                <span class="tl-count-badge">
+                    <t t-esc="filteredVehicles.length"/> Vehicles
+                </span>
+            </div>
+
+            <!-- ── Vehicle grid ───────────────────────────────────── -->
+            <div t-if="filteredVehicles.length" class="tl-vehicle-grid">
+                <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+
+                    <div class="tl-v-card">
+                        <!-- Header -->
+                        <div class="tl-v-header">
+                            <div class="tl-v-plate"><t t-esc="v.name"/></div>
+                        </div>
+
+                        <!-- Stats row -->
+                        <div class="tl-v-stats">
+
+                            <div class="tl-stat trips">
+                                <i class="fa fa-road"/>
+                                <div class="tl-stat-num"><t t-esc="v.total_trips"/></div>
+                                <div class="tl-stat-lbl">Trips</div>
+                            </div>
+
+                            <div class="tl-stat dist">
+                                <i class="fa fa-tachometer"/>
+                                <div class="tl-stat-num">
+                                    <t t-esc="v.total_distance"/>
+                                    <small>km</small>
+                                </div>
+                                <div class="tl-stat-lbl">Distance</div>
+                            </div>
+
+                            <div class="tl-stat entries">
+                                <i class="fa fa-book"/>
+                                <div class="tl-stat-num"><t t-esc="v.entry_count"/></div>
+                                <div class="tl-stat-lbl">Entries</div>
+                            </div>
+
+                        </div><!-- /.tl-v-stats -->
+
+                        <!-- Footer button -->
+                        <div class="tl-v-footer">
+                            <button
+                                class="tl-btn-logbook"
+                                t-on-click="() => this.viewLogbook(v.id, v.name)"
+                            >
+                                <i class="fa fa-book me-1"/> View Logbook
+                            </button>
+                        </div>
+                    </div><!-- /.tl-v-card -->
+
+                </t>
+            </div><!-- /.tl-vehicle-grid -->
+
+            <!-- ── Empty state ────────────────────────────────────── -->
+            <div t-else="" class="tl-empty-state">
+                <i class="fa fa-search fa-3x"/>
+                <p>No vehicles match "<t t-esc="state.searchText"/>"</p>
+            </div>
+
+        </t><!-- /t-else (loaded) -->
+    </div><!-- /.tl-dashboard -->
+</t>
+
+</templates>

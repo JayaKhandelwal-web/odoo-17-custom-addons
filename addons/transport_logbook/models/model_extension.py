@@ -48,6 +48,46 @@ class SimplyFleetVehicleDashboard(models.Model):
             vehicle.logbook_total_distance = total_distance
             vehicle.logbook_entry_count = len(entries)
     
+    @api.model
+    def get_dashboard_data(self):
+        """Return summary stats + per-vehicle stats for the OWL dashboard."""
+        cr = self.env.cr
+        cr.execute("""
+            SELECT
+                v.id,
+                v.name,
+                COUNT(DISTINCT l.id)                                         AS entry_count,
+                COALESCE(SUM(
+                    CASE WHEN l.vehicle_type = 'bus' THEN l.trip_number ELSE 1 END
+                ), 0)                                                        AS total_trips,
+                COALESCE(SUM(l.distance), 0)                                AS total_distance
+            FROM simply_fleet_vehicle v
+            JOIN transport_logbook_entry l ON l.vehicle_id = v.id
+            GROUP BY v.id, v.name
+            ORDER BY v.name
+        """)
+        rows = cr.dictfetchall()
+
+        total_trips    = sum(int(r['total_trips'])    for r in rows)
+        total_distance = sum(float(r['total_distance']) for r in rows)
+        total_entries  = sum(int(r['entry_count'])    for r in rows)
+
+        return {
+            'summary': {
+                'total_vehicles': len(rows),
+                'total_trips':    total_trips,
+                'total_distance': round(total_distance, 1),
+                'total_entries':  total_entries,
+            },
+            'vehicles': [{
+                'id':             r['id'],
+                'name':           r['name'],
+                'total_trips':    int(r['total_trips']),
+                'total_distance': round(float(r['total_distance']), 1),
+                'entry_count':    int(r['entry_count']),
+            } for r in rows],
+        }
+
     def action_view_vehicle_logbook_from_dashboard(self):
         """Action to view logbook entries for this vehicle from dashboard"""
         self.ensure_one()
