@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+  <t t-name="transport_logbook.MonthPicker" owl="1">
+    <div class="lmp-wrap">
+
+      <!-- Year navigation bar -->
+      <div class="lmp-year-nav">
+        <button class="lmp-arrow" t-on-click="prevYear" title="Previous year">&#8249;</button>
+        <span class="lmp-year-label" t-esc="state.year"/>
+        <button class="lmp-arrow" t-on-click="nextYear" title="Next year">&#8250;</button>
+      </div>
+
+      <!-- 4 × 3 month grid -->
+      <div class="lmp-grid">
+        <t t-foreach="months" t-as="m" t-key="m_index">
+          <button
+            t-att-class="'lmp-cell'
+              + (isSelected(m_index)      ? ' lmp-selected' : '')
+              + (isCurrentMonth(m_index)  ? ' lmp-current'  : '')"
+            t-on-click="() => this.selectMonth(m_index)"
+            type="button">
+            <span class="lmp-month-short" t-esc="m"/>
+          </button>
+        </t>
+      </div>
+
+      <!-- Selected label -->
+      <div class="lmp-selected-label" t-esc="selectedLabel"/>
+
+    </div>
+  </t>
+</templates>

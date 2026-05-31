@@ -29,32 +29,33 @@
         <field name="binding_view_types">list</field>
     </record>
     
-    <!-- Hidden report actions for different report types -->
+    <!-- Bus logbook report – fleet.logbook.entry, trip/KM columns -->
     <record id="action_report_bus_logbook" model="ir.actions.report">
         <field name="name">Bus Logbook Report</field>
-        <field name="model">transport.logbook.entry</field>
+        <field name="model">fleet.logbook.entry</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">transport_logbook.report_logbook_document_clean</field>
-        <field name="report_file">transport_logbook.report_logbook_document_clean</field>
+        <field name="report_name">transport_logbook.report_bus_logbook_document</field>
+        <field name="report_file">transport_logbook.report_bus_logbook_document</field>
         <field name="paperformat_id" ref="paperformat_transport_logbook"/>
         <field name="binding_type">report</field>
         <field name="print_report_name">'Bus Logbook Report'</field>
     </record>
-    
+
+    <!-- Cab logbook report – fleet.logbook.entry, odometer columns -->
     <record id="action_report_cab_logbook" model="ir.actions.report">
         <field name="name">Cab Logbook Report</field>
-        <field name="model">transport.logbook.entry</field>
+        <field name="model">fleet.logbook.entry</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">transport_logbook.report_logbook_document_clean</field>
-        <field name="report_file">transport_logbook.report_logbook_document_clean</field>
+        <field name="report_name">transport_logbook.report_cab_logbook_document</field>
+        <field name="report_file">transport_logbook.report_cab_logbook_document</field>
         <field name="paperformat_id" ref="paperformat_transport_logbook"/>
         <field name="binding_type">report</field>
         <field name="print_report_name">'Cab Logbook Report'</field>
     </record>
-    
+
     <record id="action_report_company_logbook" model="ir.actions.report">
         <field name="name">Company Logbook Report</field>
-        <field name="model">transport.logbook.entry</field>
+        <field name="model">fleet.logbook.entry</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">transport_logbook.report_logbook_document_clean</field>
         <field name="report_file">transport_logbook.report_logbook_document_clean</field>

@@ -2,21 +2,7 @@
 <odoo>
     <!-- Main Menu -->
     <menuitem id="menu_transport_logbook_root" name="Transport Logbook"/>
-    
-    <!-- Dashboard Menu - Direct link to vehicle dashboard -->
-    <menuitem id="menu_transport_dashboard" 
-              name="Dashboard" 
-              parent="menu_transport_logbook_root" 
-              action="action_transport_vehicle_dashboard"
-              sequence="1"/>
-    
-    <!-- Logbooks Menu - Direct link to all logbooks -->
-    <menuitem id="menu_transport_logbook" 
-              name="Logbooks" 
-              parent="menu_transport_logbook_root" 
-              action="action_transport_logbook_entry"
-              sequence="10"/>
-              
+
     <!-- Configuration Menu -->
     <menuitem id="menu_transport_configuration" 
               name="Configuration" 

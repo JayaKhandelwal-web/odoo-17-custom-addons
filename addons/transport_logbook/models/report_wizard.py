@@ -8,6 +8,8 @@ class LogbookReportWizard(models.TransientModel):
     company_id = fields.Many2one('transport.company', string='Company')
     vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle')
     route = fields.Char(string='Route')
+    seat_capacity = fields.Char(string='Seat Capacity / Route Info')
+    parking_km = fields.Float(string='Parking & Maintenance KM', default=0.0)
     start_date = fields.Date(string='Start Date', required=True, default=fields.Date.context_today)
     end_date = fields.Date(string='End Date', required=True, default=fields.Date.context_today)
     report_type = fields.Selection([
@@ -22,32 +24,28 @@ class LogbookReportWizard(models.TransientModel):
             self.end_date = self.start_date
     
     def print_report(self):
-        # Determine which entries to include
+        # Company is display-only (report header). Filter by vehicle + date + type only.
         domain = []
-        if self.company_id:
-            domain.append(('company_id', '=', self.company_id.id))
         if self.vehicle_id:
             domain.append(('vehicle_id', '=', self.vehicle_id.id))
         if self.start_date:
             domain.append(('date', '>=', self.start_date))
         if self.end_date:
             domain.append(('date', '<=', self.end_date))
-        
-        # Get report type specific domain
         if self.report_type == 'bus':
             domain.append(('vehicle_type', '=', 'bus'))
         elif self.report_type == 'cab':
             domain.append(('vehicle_type', '=', 'cab'))
-        
-        entries = self.env['transport.logbook.entry'].search(domain)
-        
+
+        entries = self.env['fleet.logbook.entry'].search(domain)
+
         if not entries:
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': 'No entries found',
-                    'message': 'No logbook entries match the selected criteria.',
+                    'message': 'No logbook entries exist for the selected vehicle, date range, and report type.',
                     'sticky': False,
                     'type': 'warning',
                 }
@@ -69,6 +67,8 @@ class LogbookReportWizard(models.TransientModel):
             'vehicle_no': self.vehicle_id.name if self.vehicle_id else 'All Vehicles',
             'route': self.route or 'All Routes',
             'month': month or '',
+            'seat_capacity': self.seat_capacity or '',
+            'parking_km': self.parking_km or 0.0,
         }
         
         # Use the appropriate report based on report_type

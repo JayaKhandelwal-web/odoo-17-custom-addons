@@ -136,3 +136,20 @@
 .legend-sunday    { background-color: #fff3cd; border-color: #ffc107; }
 .legend-saved     { background-color: #d4edda; border-color: #28a745; }
 .legend-today     { background-color: transparent; border: 2px solid #155724; }
+
+/* Vehicle Dashboard - left-align kanban cards */
+.o_transport_vehicle_kanban .o_kanban_renderer {
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+    align-content: flex-start !important;
+}
+.o_transport_vehicle_kanban .o_kanban_record {
+    flex: 0 0 280px !important;
+    max-width: 280px !important;
+    min-width: 280px !important;
+    margin: 8px !important;
+}
+/* Hide empty kanban record wrappers (vehicles with no logbook entries) */
+.o_transport_vehicle_kanban .o_kanban_record:not(:has(.oe_kanban_card)) {
+    display: none !important;
+}

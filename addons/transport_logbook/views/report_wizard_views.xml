@@ -17,7 +17,7 @@
                             <field name="vehicle_id" options="{'no_create': True}"/>
                         </group>
                         <group>
-                            <field name="route" placeholder="e.g. Bhopal to Indore"/>
+                            <field name="seat_capacity" placeholder="e.g. 56 SEAT ISBT GENERAL SHIFT BUS"/>
                             <label for="start_date" string="For the period"/>
                             <div class="o_row">
                                 <field name="start_date" class="oe_inline"/> to

@@ -24,7 +24,10 @@
     'data': [
         # Security first
         'security/ir.model.access.csv',
-        
+
+        # Default data
+        'data/default_companies.xml',
+
         # Views first (no menus yet)
         'views/vehicle_views.xml',
         'views/logbook_views.xml',
@@ -37,22 +40,26 @@
         'report/logbook_report.xml',
         'report/clean_report_templates.xml',
         
-        # Wizard views 
+        # Wizard views
         'views/report_wizard_views.xml',
-        
+        'views/logbook_sheet_wizard_views.xml',
+
         # Menu should be absolutely last
         'views/menu_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
             'transport_logbook/static/src/css/logbook_calendar.css',
+            'transport_logbook/static/src/css/vehicle_dashboard.css',
             'transport_logbook/static/src/js/odometer_widget.js',
             'transport_logbook/static/src/js/vehicle_dashboard_action.js',
+            'transport_logbook/static/src/js/vehicle_dashboard.js',
             'transport_logbook/static/src/js/logbook_form_widget.js',
             'transport_logbook/static/src/js/logbook_calendar_dialog.js',
             'transport_logbook/static/src/js/logbook_list_controller.js',
             'transport_logbook/static/src/xml/odometer_templates.xml',
             'transport_logbook/static/src/xml/logbook_calendar_dialog.xml',
+            'transport_logbook/static/src/xml/vehicle_dashboard.xml',
         ],
     },
     'images': ['static/description/icon.png'],
