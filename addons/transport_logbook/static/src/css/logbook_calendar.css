@@ -136,3 +136,22 @@
 .legend-sunday    { background-color: #fff3cd; border-color: #ffc107; }
 .legend-saved     { background-color: #d4edda; border-color: #28a745; }
 .legend-today     { background-color: transparent; border: 2px solid #155724; }
+
+/* Fix: Allow Odoo datetime picker to render fully inside logbook entry dialog */
+.o_dialog .modal-content,
+.o_dialog .modal-body,
+.o_dialog .o_form_view,
+.o_dialog .o_form_sheet,
+.o_dialog .o_form_sheet_bg {
+    overflow: visible !important;
+}
+
+/* Ensure the datepicker popup appears above all dialog layers */
+.o_datetime_picker {
+    z-index: 9999 !important;
+}
+
+/* Give the logbook entry form dialog enough height for the datepicker */
+.o_dialog .o_form_view .o_form_sheet {
+    min-height: 420px;
+}
