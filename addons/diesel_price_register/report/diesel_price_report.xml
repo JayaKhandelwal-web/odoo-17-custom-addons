@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_diesel_price" model="ir.actions.report">
+        <field name="name">Diesel Price Register</field>
+        <field name="model">diesel.price.register</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">diesel_price_register.report_diesel_price_template</field>
+        <field name="report_file">diesel_price_register.report_diesel_price_template</field>
+        <field name="print_report_name">'Diesel Price - ' + (object.title or object.name)</field>
+        <field name="binding_model_id" ref="model_diesel_price_register"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

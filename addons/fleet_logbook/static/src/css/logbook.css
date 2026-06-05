@@ -1,0 +1,25 @@
+/* Push the Settings (CogMenu) button to the right edge of the breadcrumb row.
+   The breadcrumb is a column-flex container whose width is set by the wider
+   path row above. Without this, Settings sits mid-left with a large gap to Save. */
+.o_control_panel_breadcrumbs .o_control_panel_breadcrumbs_actions {
+    margin-left: auto !important;
+}
+
+/* Fix: Odoo 17 can give .o_form_status_indicator position:absolute,
+   pulling Save/Discard out of the flex flow. Force it back inline. */
+.o_form_status_indicator {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin: 0 !important;
+    margin-right: 0 !important;
+}
+
+.o_form_status_indicator_buttons {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin: 0 !important;
+}

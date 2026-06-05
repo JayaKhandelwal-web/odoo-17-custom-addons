@@ -12,3 +12,6 @@ from . import vehicle_asset
 from . import inspection
 from . import work_order
 from . import barcode_wizard
+from . import logbook
+from . import logbook_wizard
+from . import logbook_entry_wizard

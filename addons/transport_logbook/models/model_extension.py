@@ -59,7 +59,9 @@ class SimplyFleetVehicleDashboard(models.Model):
                 COALESCE(v.logbook_type, 'car')                             AS logbook_type,
                 COUNT(DISTINCT l.id)                                         AS entry_count,
                 COALESCE(SUM(
-                    CASE WHEN l.vehicle_type = 'bus' THEN l.trip_number ELSE 1 END
+                    CASE WHEN l.id IS NULL THEN 0
+                         WHEN l.vehicle_type = 'bus' THEN l.trip_number
+                         ELSE 1 END
                 ), 0)                                                        AS total_trips,
                 COALESCE(SUM(l.distance), 0)                                AS total_distance
             FROM simply_fleet_vehicle v

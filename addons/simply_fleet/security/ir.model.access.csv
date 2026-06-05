@@ -56,3 +56,10 @@ access_simply_fleet_vehicle_work_order_part_line_user,simply.fleet.vehicle.work.
 access_simply_fleet_vehicle_work_order_part_line_manager,simply.fleet.vehicle.work.order.part.line.manager,model_simply_vehicle_work_order_part_line,simply_fleet.group_simply_fleet_manager,1,1,1,1
 access_vehicle_work_order_barcode_wizard,simply.vehicle.work.order.barcode.wizard,model_simply_vehicle_work_order_barcode_wizard,base.group_user,1,1,1,1
 access_vehicle_work_order_barcode_wizard_line,simply.vehicle.work.order.barcode.wizard.line,model_simply_vehicle_work_order_barcode_wizard_line,base.group_user,1,1,1,1
+access_simply_fleet_logbook_user,simply.fleet.logbook.user,model_simply_fleet_logbook,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_logbook_manager,simply.fleet.logbook.manager,model_simply_fleet_logbook,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_logbook_line_user,simply.fleet.logbook.line.user,model_simply_fleet_logbook_line,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_logbook_line_manager,simply.fleet.logbook.line.manager,model_simply_fleet_logbook_line,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_logbook_wizard,simply.fleet.logbook.wizard,model_simply_fleet_logbook_wizard,base.group_user,1,1,1,1
+access_simply_fleet_logbook_entry_wizard,simply.fleet.logbook.entry.wizard,model_simply_fleet_logbook_entry_wizard,base.group_user,1,1,1,1
+access_simply_fleet_logbook_entry_wizard,simply.fleet.logbook.entry.wizard,model_simply_fleet_logbook_entry_wizard,base.group_user,1,1,1,1

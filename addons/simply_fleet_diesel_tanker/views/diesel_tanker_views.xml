@@ -21,7 +21,7 @@
         <field name="name">simply.fleet.diesel.tanker.form</field>
         <field name="model">simply.fleet.diesel.tanker</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="diesel_tanker_form_view">
                 <header>
                     <button name="action_refill_tanker" string="Refill Tanker" type="object" class="oe_highlight"/>
                     <field name="state" widget="statusbar"/>

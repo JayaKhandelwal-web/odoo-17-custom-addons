@@ -157,7 +157,27 @@ class Vehicle(models.Model):
         compute='_compute_show_helper',
         store=True,
     )
+
+    # Logbook type - used to filter vehicles in logbook wizards
+    logbook_type = fields.Selection([
+        ('bus', 'Bus Logbook'),
+        ('car', 'Car Logbook'),
+    ], string='Logbook Type',
+       compute='_compute_logbook_type',
+       store=True,
+       help='Auto-detected: Bus if vehicle type has "bus" in name/code, else Car.')
     
+    @api.depends('vehicle_type_id')
+    def _compute_logbook_type(self):
+        for rec in self:
+            if rec.vehicle_type_id and (
+                'bus' in (rec.vehicle_type_id.code or '').lower() or
+                'bus' in (rec.vehicle_type_id.name or '').lower()
+            ):
+                rec.logbook_type = 'bus'
+            else:
+                rec.logbook_type = 'car'
+
     # Compute method for show_helper - NEW ADDITION
     @api.depends('vehicle_type_id')
     def _compute_show_helper(self):

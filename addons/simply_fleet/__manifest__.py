@@ -59,6 +59,9 @@
         'views/simply_fleet_views.xml',
         'views/vehicle_mobile_views.xml',          # ← Mobile vehicle views
         'views/fuel_log_mobile_views.xml',         # ← Must load before fuel_log_action_views (defines simply_fleet_fuel_log_kanban)
+        'views/logbook_wizard_views.xml',          # ← Must be before menus (menu references its action)
+        'views/logbook_entry_wizard_views.xml',    # ← Quick-add entry popup
+        'views/logbook_views.xml',                 # ← Must be before menus
         'views/simply_fleet_menus.xml',
         'views/fuel_log_mobile_views.xml',
         'views/fuel_log_action_views.xml',
