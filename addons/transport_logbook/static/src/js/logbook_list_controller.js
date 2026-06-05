@@ -3,22 +3,26 @@
 import { registry } from "@web/core/registry";
 import { listView } from "@web/views/list/list_view";
 import { ListController } from "@web/views/list/list_controller";
-import { LogbookCalendarDialog } from "./logbook_calendar_dialog";
 import { useService } from "@web/core/utils/hooks";
 
 class TransportLogbookListController extends ListController {
     setup() {
         super.setup();
-        this.dialogService = useService("dialog");
+        this.actionService = useService("action");
     }
 
+    /**
+     * Override "New" to open the month+vehicle wizard instead of creating
+     * a blank record directly.
+     */
     async createRecord({ group } = {}) {
-        this.dialogService.add(LogbookCalendarDialog, {
-            context: { ...this.props.context },
-            onEntrySaved: async () => {
-                await this.model.load();
-                this.render(true);
-            },
+        await this.actionService.doAction({
+            type: "ir.actions.act_window",
+            res_model: "transport.logbook.sheet.wizard",
+            view_mode: "form",
+            views: [[false, "form"]],
+            target: "new",
+            context: this.props.context || {},
         });
     }
 }

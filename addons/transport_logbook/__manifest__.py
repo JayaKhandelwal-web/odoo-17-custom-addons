@@ -24,7 +24,10 @@
     'data': [
         # Security first
         'security/ir.model.access.csv',
-        
+
+        # Default data
+        'data/default_companies.xml',
+
         # Views first (no menus yet)
         'views/vehicle_views.xml',
         'views/logbook_views.xml',

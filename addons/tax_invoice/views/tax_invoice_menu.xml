@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Root menu under Invoicing -->
+    <menuitem id="menu_tax_invoice_root"
+              name="Tax Invoice"
+              parent="account.menu_finance"
+              sequence="25"/>
+
+    <menuitem id="menu_tax_invoice_list"
+              name="Tax Invoices"
+              parent="menu_tax_invoice_root"
+              action="action_tax_invoice"
+              sequence="1"/>
+
+</odoo>

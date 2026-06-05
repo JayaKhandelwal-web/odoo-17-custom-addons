@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pg_bus_billing,pg.bus.billing,model_pg_bus_billing,,1,1,1,1
+access_pg_bus_billing_line,pg.bus.billing.line,model_pg_bus_billing_line,,1,1,1,1

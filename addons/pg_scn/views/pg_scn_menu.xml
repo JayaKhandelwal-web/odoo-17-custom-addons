@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Parent menu item inside Invoicing (account.menu_finance) -->
+    <menuitem id="menu_pg_scn_root"
+              name="P&amp;G SCN"
+              parent="account.menu_finance"
+              sequence="100"/>
+
+    <menuitem id="menu_pg_scn_list"
+              name="Service Completion Notes"
+              parent="menu_pg_scn_root"
+              action="action_pg_scn"
+              sequence="1"/>
+
+</odoo>

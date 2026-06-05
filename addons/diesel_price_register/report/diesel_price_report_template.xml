@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="report_diesel_price_template">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+        <div class="page" style="font-family:Arial,sans-serif; font-size:11px; max-width:400px; margin:0 auto;">
+
+            <!-- Title -->
+            <div style="text-align:center; border:1px solid #555; border-bottom:none; padding:7px; font-weight:bold; font-size:14px; background:#f9f9f9;">
+                <t t-esc="o.title"/>
+            </div>
+
+            <!-- Table -->
+            <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead>
+                    <tr style="background:#ddd; font-weight:bold; text-align:center;">
+                        <th style="border:1px solid #555; padding:4px 6px; width:50px;">S no</th>
+                        <th style="border:1px solid #555; padding:4px 8px;">Date</th>
+                        <th style="border:1px solid #555; padding:4px 8px;">Diesel Price INR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="o.line_ids.sorted('date')" t-as="line">
+                    <tr>
+                        <td style="border:1px solid #aaa; padding:3px 6px; text-align:center;"><t t-esc="line_index + 1"/></td>
+                        <td style="border:1px solid #aaa; padding:3px 8px; text-align:center;"><t t-esc="line.date"/></td>
+                        <td style="border:1px solid #aaa; padding:3px 8px; text-align:center;"><t t-esc="'%.2f' % line.diesel_price"/></td>
+                    </tr>
+                    </t>
+                </tbody>
+                <tfoot>
+                    <tr style="font-weight:bold; background:#f0f0f0;">
+                        <td colspan="2" style="border:1px solid #555; padding:4px 8px; text-align:center;">Total</td>
+                        <td style="border:1px solid #555; padding:4px 8px; text-align:center;"><t t-esc="'%.2f' % o.total_price"/></td>
+                    </tr>
+                    <tr style="font-weight:bold; background:#fffde7; color:#1a237e;">
+                        <td colspan="2" style="border:1px solid #555; padding:5px 8px; text-align:center; font-size:12px;">Average</td>
+                        <td style="border:1px solid #555; padding:5px 8px; text-align:center; font-size:13px;"><t t-esc="'%.2f' % o.average_price"/></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <!-- Signature -->
+            <div style="display:flex; justify-content:flex-end; margin-top:40px;">
+                <div style="text-align:center; border-top:1px solid #555; padding-top:4px; min-width:150px; font-size:10px; color:#555;">
+                    Authorised Signatory
+                </div>
+            </div>
+
+        </div>
+        </t>
+        </t>
+    </t>
+</template>
+</odoo>

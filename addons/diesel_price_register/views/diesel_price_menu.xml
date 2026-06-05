@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_diesel_price_root"
+              name="Diesel Price"
+              parent="account.menu_finance"
+              sequence="35"/>
+    <menuitem id="menu_diesel_price_list"
+              name="Diesel Price Registers"
+              parent="menu_diesel_price_root"
+              action="action_diesel_price_register"
+              sequence="1"/>
+</odoo>

@@ -1,5 +1,293 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+
+    <!-- ═══════════════════════════════════════════════════════
+         BUS LOGBOOK REPORT TEMPLATE
+         Columns: Date | Running KM | Trips | Total KM | G-to-G/Remarks
+    ════════════════════════════════════════════════════════════ -->
+    <template id="report_bus_logbook_document">
+        <t t-call="web.basic_layout">
+            <t t-set="sorted_docs" t-value="docs.filtered(lambda r: r.vehicle_type == 'bus').sorted(key=lambda r: (r.vehicle_id.id, r.date))"/>
+            <t t-set="vehicles" t-value="sorted_docs.mapped('vehicle_id').sorted('name')"/>
+
+            <t t-foreach="vehicles" t-as="vehicle">
+                <t t-set="veh_entries" t-value="sorted_docs.filtered(lambda r: r.vehicle_id == vehicle).sorted('date')"/>
+                <t t-set="min_date"    t-value="min(veh_entries.mapped('date'))"/>
+                <t t-set="max_date"    t-value="max(veh_entries.mapped('date'))"/>
+                <t t-set="month_label" t-value="min_date.strftime('%B %Y').upper()"/>
+                <t t-set="date_range"  t-value="min_date.strftime('%d-%m-%Y').upper() + ' TO ' + max_date.strftime('%d-%m-%Y').upper()"/>
+                <t t-set="ctx_company"  t-value="docs.env.context.get('company_name', '')"/>
+                <t t-set="ctx_seat"     t-value="docs.env.context.get('seat_capacity', '')"/>
+                <t t-set="ctx_parking"  t-value="docs.env.context.get('parking_km', 0)"/>
+                <t t-set="display_company" t-value="ctx_company if ctx_company else (veh_entries[0].company_id.name if veh_entries else '')"/>
+
+                <div class="page"
+                     t-att-style="'page-break-before: always;' if not vehicle_first else ''"
+                     style="font-family: Arial, sans-serif; font-size: 10pt; color: #000;">
+
+                    <!-- HEADER -->
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:4px;">
+                        <tr>
+                            <td style="text-align:center; padding:6px 4px 2px 4px;">
+                                <strong style="font-size:13pt; letter-spacing:1px;">
+                                    M/S. ANNAPURNA TOUR &amp; TRAVELS LLP
+                                </strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align:center; padding:2px 4px 4px 4px; font-size:9pt;">
+                                C-4 AWAS SANGH RAISEN ROAD KALPANA NAGAR BHOPAL
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align:center; padding:2px 4px 6px 4px;">
+                                <strong style="font-size:11pt; letter-spacing:2px;">BUS LOGBOOK</strong>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- INFO -->
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:6px; font-size:10pt;">
+                        <tr>
+                            <td style="padding:2px 4px; width:46%;"><strong>NAME OF COMPANY</strong></td>
+                            <td style="padding:2px 4px;">:&#160;<t t-esc="display_company.upper() if display_company else ''"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:2px 4px;"><strong>TRIP / RUNNING SHEET OF VEHICLE NO.</strong></td>
+                            <td style="padding:2px 4px;">:&#160;<t t-esc="(vehicle.name or '').upper()"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:2px 4px;"><strong>SEAT CAPACITY</strong></td>
+                            <td style="padding:2px 4px;">:&#160;<t t-esc="ctx_seat.upper() if ctx_seat else ''"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:2px 4px;"><strong>FOR THE PERIOD FROM</strong></td>
+                            <td style="padding:2px 4px;">:&#160;<t t-esc="date_range"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:2px 4px;"><strong>MONTH</strong></td>
+                            <td style="padding:2px 4px;">:&#160;<t t-esc="month_label"/></td>
+                        </tr>
+                    </table>
+
+                    <!-- DATA TABLE -->
+                    <table style="width:100%; border-collapse:collapse; font-size:10pt;">
+                        <thead>
+                            <tr style="background:#f0f0f0;">
+                                <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:14%;">DATE</th>
+                                <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:18%;">RUNNING<br/>K.M.</th>
+                                <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:14%;">TOTAL<br/>TRIP</th>
+                                <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:16%;">TOTAL<br/>K.M.</th>
+                                <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:38%;">K.M. G TO G</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="total_km" t-value="0.0"/>
+                            <t t-foreach="veh_entries" t-as="entry">
+                                <tr>
+                                    <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                        <t t-esc="entry.date.strftime('%d-%b-%y').upper()"/>
+                                    </td>
+                                    <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                        <t t-esc="'%.0f' % entry.running_km if entry.running_km else ''"/>
+                                    </td>
+                                    <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                        <t t-esc="entry.trip_number"/>
+                                    </td>
+                                    <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                        <t t-esc="'%.0f' % entry.distance"/>
+                                    </td>
+                                    <td style="border:1px solid #000; text-align:center; padding:3px 4px; text-transform:uppercase;">
+                                        <t t-esc="entry.day.upper() if entry.day else ''"/>
+                                        <t t-if="entry.remarks">&#160;(<t t-esc="entry.remarks.upper()"/>)</t>
+                                    </td>
+                                </tr>
+                                <t t-set="total_km" t-value="total_km + entry.distance"/>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" style="border:1px solid #000; text-align:left; padding:4px 6px; font-weight:bold;">
+                                    PARKING &amp; MAINTENANCE KM
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:4px; font-weight:bold;">
+                                    <t t-if="ctx_parking"><t t-esc="'%.0f' % ctx_parking"/></t>
+                                </td>
+                                <td style="border:1px solid #000; padding:4px;"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="border:1px solid #000; text-align:left; padding:5px 6px; font-weight:bold; font-size:11pt;">
+                                    TOTAL RUNNING K.M.
+                                </td>
+                                <td colspan="3" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold; font-size:14pt;">
+                                    <t t-esc="'%.0f' % total_km"/>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- SIGNATURES -->
+                    <table style="width:100%; margin-top:40px; font-size:10pt;">
+                        <tr>
+                            <td style="width:40%; padding:0 8px; vertical-align:bottom;">
+                                <br/><br/>
+                                <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%;">
+                                    Party&#160;Signature
+                                </div>
+                            </td>
+                            <td style="width:20%;"></td>
+                            <td style="width:40%; padding:0 8px; vertical-align:bottom; text-align:right;">
+                                <br/><br/>
+                                <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%; text-align:center;">
+                                    Verified&#160;&amp;&#160;Checked&#160;By
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+            </t>
+        </t>
+    </template>
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         CAB LOGBOOK REPORT TEMPLATE
+         Format matches paper: Date|Open KM|Close KM|Vehicle No|Total KM|Day
+    ════════════════════════════════════════════════════════════ -->
+    <template id="report_cab_logbook_document">
+        <t t-call="web.basic_layout">
+            <!-- All cab entries sorted by date (multi-vehicle combined on one sheet) -->
+            <t t-set="all_entries" t-value="docs.filtered(lambda r: r.vehicle_type == 'cab').sorted('date')"/>
+            <t t-set="min_date"    t-value="min(all_entries.mapped('date'))"/>
+            <t t-set="max_date"    t-value="max(all_entries.mapped('date'))"/>
+            <t t-set="month_label" t-value="min_date.strftime('%B %Y').upper()"/>
+            <t t-set="date_range"  t-value="'01-' + min_date.strftime('%m-%Y').upper() + ' TO ' + max_date.strftime('%d-%m-%Y').upper()"/>
+            <t t-set="ctx_company"  t-value="docs.env.context.get('company_name', '')"/>
+            <t t-set="ctx_seat"     t-value="docs.env.context.get('seat_capacity', '')"/>
+            <!-- Primary vehicle = the one with most entries -->
+            <t t-set="primary_vehicle" t-value="all_entries[0].vehicle_id if all_entries else docs.env['simply.fleet.vehicle']"/>
+            <t t-set="display_company" t-value="ctx_company if ctx_company else ''"/>
+
+            <div class="page" style="font-family: Arial, sans-serif; font-size: 10pt; color: #000;">
+
+                <!-- ══ HEADER ══ -->
+                <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:4px;">
+                    <tr>
+                        <td style="text-align:center; padding:6px 4px 2px 4px;">
+                            <strong style="font-size:13pt; letter-spacing:1px;">
+                                M/S. ANNAPURNA TOUR &amp; TRAVELS LLP
+                            </strong>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:center; padding:2px 4px 6px 4px; font-size:9pt;">
+                            C-4 AWAS SANGH RAISEN ROAD KALPANA NAGAR BHOPAL
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- ══ INFO SECTION ══ -->
+                <table style="width:100%; border-collapse:collapse; margin-bottom:6px; font-size:10pt;">
+                    <tr>
+                        <td style="padding:2px 4px; width:50%;"><strong>NAME OF COMPANY</strong></td>
+                        <td style="padding:2px 4px;">:&#160;<t t-esc="display_company.upper() if display_company else ''"/></td>
+                    </tr>
+                    <tr>
+                        <td style="padding:2px 4px;"><strong>TRIP/RUNNING SHEET OF VEHICLE NO.</strong></td>
+                        <td style="padding:2px 4px;">:&#160;<t t-esc="(primary_vehicle.name or '').upper()"/></td>
+                    </tr>
+                    <tr>
+                        <td style="padding:2px 4px;"><strong>SEAT CAPACITY</strong></td>
+                        <td style="padding:2px 4px;">:&#160;<t t-esc="ctx_seat.upper() if ctx_seat else ''"/></td>
+                    </tr>
+                    <tr>
+                        <td style="padding:2px 4px;"><strong>FOR THE PERIOD FROM</strong></td>
+                        <td style="padding:2px 4px;">:&#160;<t t-esc="date_range"/></td>
+                    </tr>
+                    <tr>
+                        <td style="padding:2px 4px;"><strong>MONTH</strong></td>
+                        <td style="padding:2px 4px;">:&#160;<t t-esc="month_label"/></td>
+                    </tr>
+                </table>
+
+                <!-- ══ DATA TABLE ══ -->
+                <table style="width:100%; border-collapse:collapse; font-size:10pt;">
+                    <thead>
+                        <tr style="background:#f0f0f0;">
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:12%;">DATE</th>
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:18%;">OPEN RUNNING<br/>K.M.</th>
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:18%;">CLOSE RUNNING<br/>K.M.</th>
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:22%;">VEHICLE NO.</th>
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:14%;">TOTAL<br/>K.M.</th>
+                            <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:16%;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="total_km" t-value="0.0"/>
+                        <t t-foreach="all_entries" t-as="entry">
+                            <tr>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                    <t t-esc="entry.date.strftime('%d-%b-%y').upper()"/>
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                    <t t-esc="'%.0f' % entry.start_odometer if entry.start_odometer else ''"/>
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                    <t t-esc="'%.0f' % entry.end_odometer if entry.end_odometer else ''"/>
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px; font-size:9pt;">
+                                    <t t-esc="(entry.vehicle_id.name or '').upper()"/>
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
+                                    <t t-esc="'%.0f' % entry.distance if entry.distance else ''"/>
+                                </td>
+                                <td style="border:1px solid #000; text-align:center; padding:3px 4px; text-transform:uppercase;">
+                                    <t t-esc="entry.day.upper() if entry.day else ''"/>
+                                </td>
+                            </tr>
+                            <t t-set="total_km" t-value="total_km + entry.distance"/>
+                        </t>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" style="border:1px solid #000; text-align:left; padding:5px 6px; font-weight:bold; font-size:11pt;">
+                                TOTAL RUNNING K.M.
+                            </td>
+                            <td colspan="3" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold; font-size:14pt;">
+                                <t t-esc="'%.0f' % total_km"/>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <!-- ══ SIGNATURES ══ -->
+                <table style="width:100%; margin-top:40px; font-size:10pt;">
+                    <tr>
+                        <td style="width:40%; padding:0 8px; vertical-align:bottom;">
+                            <br/><br/>
+                            <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%;">
+                                Party&#160;Signature
+                            </div>
+                        </td>
+                        <td style="width:20%;"></td>
+                        <td style="width:40%; padding:0 8px; vertical-align:bottom; text-align:right;">
+                            <br/><br/>
+                            <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%; text-align:center;">
+                                Verified&#160;&amp;&#160;checked&#160;By
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+            </div>
+        </t>
+    </template>
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         GENERIC / COMPANY LOGBOOK (unchanged)
+    ════════════════════════════════════════════════════════════ -->
     <template id="report_logbook_document_clean">
         <t t-call="web.basic_layout">
             <t t-set="sorted_docs" t-value="docs.sorted(key=lambda r: (r.company_id.id, r.vehicle_id.id, r.date))"/>
@@ -13,78 +301,96 @@
                     <t t-set="veh_entries" t-value="co_entries.filtered(lambda r: r.vehicle_id == vehicle).sorted('date')"/>
                     <t t-set="min_date" t-value="min(veh_entries.mapped('date'))"/>
                     <t t-set="max_date" t-value="max(veh_entries.mapped('date'))"/>
-                    <t t-set="month_label" t-value="min_date.strftime('%B-%Y').upper()"/>
-                    <t t-set="date_range" t-value="min_date.strftime('%d-%m-%Y') + ' TO ' + max_date.strftime('%d-%m-%Y')"/>
+                    <t t-set="month_label" t-value="min_date.strftime('%B %Y').upper()"/>
+                    <t t-set="date_range" t-value="'01-' + min_date.strftime('%m-%Y').upper() + ' TO ' + max_date.strftime('%d-%m-%Y').upper()"/>
                     <t t-set="is_first" t-value="company_index == 0 and vehicle_index == 0"/>
+
+                    <!-- Pull wizard context values if available -->
+                    <t t-set="ctx_seat"    t-value="docs.env.context.get('seat_capacity', '')"/>
+                    <t t-set="ctx_parking" t-value="docs.env.context.get('parking_km', 0)"/>
+                    <!-- Fallback: use company.address when not set in wizard -->
+                    <t t-set="seat_cap"   t-value="ctx_seat if ctx_seat else (company.address or '')"/>
 
                     <div class="page"
                          t-att-style="'' if is_first else 'page-break-before: always;'"
                          style="font-family: Arial, sans-serif; font-size: 10pt; color: #000;">
 
-                        <!-- COMPANY HEADER -->
-                        <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
+                        <!-- ═══════════════ COMPANY HEADER ═══════════════ -->
+                        <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:4px;">
                             <tr>
                                 <td style="text-align:center; padding:6px 4px 2px 4px;">
-                                    <strong style="font-size:13pt; letter-spacing:1px;">M/S. ANNAPURNA TOUR &amp; TRAVELS LLP</strong>
+                                    <strong style="font-size:13pt; letter-spacing:1px;">
+                                        M/S. ANNAPURNA TOUR &amp; TRAVELS LLP
+                                    </strong>
                                 </td>
                             </tr>
                             <tr>
                                 <td style="text-align:center; padding:2px 4px 6px 4px; font-size:9pt;">
-                                    C-4 AWAS SANGHRAISEN ROAD KALPANA NAGAR BHOPAL
+                                    C-4 AWAS SANGH RAISEN ROAD KALPANA NAGAR BHOPAL
                                 </td>
                             </tr>
                         </table>
 
-                        <!-- INFO SECTION -->
+                        <!-- ═══════════════ INFO SECTION ═══════════════ -->
                         <table style="width:100%; border-collapse:collapse; margin-bottom:6px; font-size:10pt;">
                             <tr>
-                                <td style="padding:2px 4px; width:44%;"><strong>NAME OF COMPANY</strong></td>
-                                <td style="padding:2px 4px;">:&#160;<t t-esc="company.name.upper()"/></td>
+                                <td style="padding:2px 4px; width:46%;"><strong>NAME OF COMPANY</strong></td>
+                                <td style="padding:2px 4px;">
+                                    :&#160;<t t-esc="company.name.upper()"/>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding:2px 4px;"><strong>TRIP/RUNNING SHEET OF VEHICLE NO.</strong></td>
-                                <td style="padding:2px 4px;">:&#160;<t t-esc="(vehicle.name or '').upper()"/></td>
+                                <td style="padding:2px 4px;">
+                                    :&#160;<t t-esc="(vehicle.name or '').upper()"/>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding:2px 4px;"><strong>SEAT CAPACITY</strong></td>
-                                <td style="padding:2px 4px;">:&#160;<t t-esc="company.address.upper() if company.address else ''"/></td>
+                                <td style="padding:2px 4px;">
+                                    :&#160;<t t-esc="seat_cap.upper() if seat_cap else ''"/>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding:2px 4px;"><strong>FOR THE PERIOD FROM</strong></td>
-                                <td style="padding:2px 4px;">:&#160;<t t-esc="date_range"/></td>
+                                <td style="padding:2px 4px;">
+                                    :&#160;<t t-esc="date_range"/>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding:2px 4px;"><strong>MONTH</strong></td>
-                                <td style="padding:2px 4px;">:&#160;<t t-esc="month_label"/></td>
+                                <td style="padding:2px 4px;">
+                                    :&#160;<t t-esc="month_label"/>
+                                </td>
                             </tr>
                         </table>
 
-                        <!-- DATA TABLE -->
+                        <!-- ═══════════════ DATA TABLE ═══════════════ -->
                         <table style="width:100%; border-collapse:collapse; font-size:10pt;">
                             <thead>
-                                <tr>
-                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:16%;">DATE</th>
-                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:20%;">RUNNING<br/>K.M.</th>
-                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:14%;">TOTAL TRIP</th>
-                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:18%;">TOTAL K.M.</th>
-                                    <th style="border:1px solid #000; text-align:center; padding:5px; width:32%;">K.M. G TO G</th>
+                                <tr style="background:#f0f0f0;">
+                                    <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:16%;">DATE</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:18%;">RUNNING<br/>K.M.</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:14%;">TOTAL<br/>TRIP</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:16%;">TOTAL</th>
+                                    <th style="border:1px solid #000; text-align:center; padding:5px 3px; width:36%;">K.M. G TO G</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <t t-set="total_km" t-value="0"/>
+                                <t t-set="total_trip_km" t-value="0"/>
                                 <t t-foreach="veh_entries" t-as="entry">
                                     <tr>
                                         <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
-                                            <t t-esc="entry.date.strftime('%d-%b-%y')"/>
+                                            <t t-esc="entry.date.strftime('%d-%b-%y').upper()"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
-                                            <t t-esc="int(entry.running_km)"/>
+                                            <t t-esc="int(entry.running_km) if entry.running_km else ''"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
                                             <t t-esc="entry.trip_number"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:center; padding:3px 4px;">
-                                            <t t-esc="int(entry.running_km * entry.trip_number)"/>
+                                            <t t-esc="int(entry.running_km * entry.trip_number) if entry.trip_number else ''"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:center; padding:3px 4px; text-transform:uppercase;">
                                             <t t-esc="entry.day.upper() if entry.day else ''"/>
@@ -93,34 +399,47 @@
                                             </t>
                                         </td>
                                     </tr>
-                                    <t t-set="total_km" t-value="total_km + int(entry.running_km * entry.trip_number)"/>
+                                    <t t-set="total_trip_km" t-value="total_trip_km + int(entry.running_km * entry.trip_number)"/>
                                 </t>
                             </tbody>
                             <tfoot>
+                                <!-- PARKING & MAINTENANCE ROW -->
                                 <tr>
-                                    <td colspan="2" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold;">
+                                    <td colspan="3" style="border:1px solid #000; text-align:left; padding:4px 6px; font-weight:bold;">
+                                        PARKING &amp; MAINTANCE KM
+                                    </td>
+                                    <td style="border:1px solid #000; text-align:center; padding:4px; font-weight:bold;">
+                                        <t t-if="ctx_parking">
+                                            <t t-esc="int(ctx_parking)"/>
+                                        </t>
+                                    </td>
+                                    <td style="border:1px solid #000; padding:4px;"></td>
+                                </tr>
+                                <!-- TOTAL RUNNING KM ROW -->
+                                <tr>
+                                    <td colspan="2" style="border:1px solid #000; text-align:left; padding:5px 6px; font-weight:bold; font-size:11pt;">
                                         TOTAL RUNNING K.M.
                                     </td>
                                     <td colspan="3" style="border:1px solid #000; text-align:center; padding:5px; font-weight:bold; font-size:14pt;">
-                                        <t t-esc="total_km"/>
+                                        <t t-esc="total_trip_km"/>
                                     </td>
                                 </tr>
                             </tfoot>
                         </table>
 
-                        <!-- SIGNATURE -->
-                        <table style="width:100%; margin-top:50px; font-size:10pt;">
+                        <!-- ═══════════════ SIGNATURE ═══════════════ -->
+                        <table style="width:100%; margin-top:40px; font-size:10pt;">
                             <tr>
-                                <td style="width:45%; padding:0 8px; vertical-align:bottom;">
-                                    <br/><br/><br/>
-                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:70%;">
+                                <td style="width:40%; padding:0 8px; vertical-align:bottom;">
+                                    <br/><br/>
+                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%;">
                                         Party&#160;Signature
                                     </div>
                                 </td>
-                                <td style="width:10%;"></td>
-                                <td style="width:45%; padding:0 8px; vertical-align:bottom; text-align:right;">
-                                    <br/><br/><br/>
-                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:70%; text-align:center;">
+                                <td style="width:20%;"></td>
+                                <td style="width:40%; padding:0 8px; vertical-align:bottom; text-align:right;">
+                                    <br/><br/>
+                                    <div style="border-top:1px solid #000; padding-top:4px; display:inline-block; width:75%; text-align:center;">
                                         Verified&#160;&amp;&#160;checked&#160;By
                                     </div>
                                 </td>

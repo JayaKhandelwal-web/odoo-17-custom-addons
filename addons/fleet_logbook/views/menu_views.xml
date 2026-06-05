@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Root menu -->
+    <menuitem id="menu_fleet_logbook_root"
+              name="Fleet Logbook"
+              sequence="50"/>
+
+    <!-- All Entries -->
+    <menuitem id="menu_fleet_logbook_all"
+              name="All Entries"
+              parent="menu_fleet_logbook_root"
+              action="action_fleet_logbook_entry"
+              sequence="1"/>
+
+    <!-- Bus Logbook — opens wizard to select vehicle + month -->
+    <menuitem id="menu_fleet_logbook_bus"
+              name="Bus Logbook"
+              parent="menu_fleet_logbook_root"
+              action="fleet_logbook.action_fleet_bus_logbook_wizard"
+              sequence="2"/>
+
+    <!-- Cab Logbook — opens wizard to select vehicle + month -->
+    <menuitem id="menu_fleet_logbook_cab"
+              name="Cab Logbook"
+              parent="menu_fleet_logbook_root"
+              action="fleet_logbook.action_fleet_cab_logbook_wizard"
+              sequence="3"/>
+</odoo>

@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- ════════════════════════════════════════════════════════════════
+     FORM VIEW  — Tax Invoice (Physical Document Layout)
+════════════════════════════════════════════════════════════════ -->
+<record id="view_tax_invoice_form" model="ir.ui.view">
+    <field name="name">tax.invoice.form</field>
+    <field name="model">tax.invoice</field>
+    <field name="arch" type="xml">
+        <form string="Tax Invoice">
+
+            <header>
+                <button name="action_confirm" string="Confirm Invoice" type="object"
+                        class="btn-primary" invisible="state != 'draft'"/>
+                <button name="action_mark_paid" string="Mark as Paid" type="object"
+                        class="btn-success" invisible="state != 'confirmed'"/>
+                <button name="action_cancel" string="Cancel" type="object"
+                        invisible="state in ('draft','cancelled','paid')"/>
+                <button name="action_reset_draft" string="Reset to Draft" type="object"
+                        invisible="state != 'cancelled'"/>
+                <button name="action_print_invoice" string="Print Invoice"
+                        type="object" icon="fa-print" class="btn-secondary"/>
+                <field name="state" widget="statusbar"
+                       statusbar_visible="draft,confirmed,paid"/>
+            </header>
+
+            <sheet>
+              <div style="border:1px solid #999; max-width:1050px; margin:0 auto; background:#fff; font-size:12px; font-family:Arial,sans-serif;">
+
+                <!-- ══ DOCUMENT TITLE ══ -->
+                <div style="text-align:center; border-bottom:1px solid #999; padding:6px 0; font-size:18px; font-weight:bold; letter-spacing:1px;">
+                    Tax Invoice
+                </div>
+
+                <!-- ══ ROW 1: SELLER (left) | INVOICE META (right) ══ -->
+                <div style="display:flex; border-bottom:1px solid #999;">
+
+                    <!-- SELLER block -->
+                    <div style="flex:1; border-right:1px solid #999; padding:8px 12px;">
+                        <div style="font-weight:bold; font-size:13px; margin-bottom:4px;">
+                            <field name="seller_name" nolabel="1"
+                                   placeholder="Seller / Company Name"
+                                   style="font-weight:bold; font-size:13px; width:100%;"/>
+                        </div>
+                        <group style="margin:0;">
+                            <field name="seller_address"  string="Address" widget="text"/>
+                            <field name="seller_gstin"    string="GSTIN/UIN"/>
+                            <field name="seller_state_name" string="State Name"/>
+                            <field name="seller_state_code" string="State Code"/>
+                            <field name="seller_cin"      string="CIN"/>
+                            <field name="seller_pan"      string="PAN"/>
+                            <field name="seller_email"    string="E-Mail"/>
+                        </group>
+                    </div>
+
+                    <!-- INVOICE META block (right) -->
+                    <div style="width:320px; font-size:12px;">
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Invoice No.</span>
+                            <span style="flex:1; padding:4px 8px; font-weight:bold;">
+                                <field name="name" readonly="1" nolabel="1" style="font-weight:bold;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Dated</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="invoice_date" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Delivery Note</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="delivery_note" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Reference No. &amp; Date</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="reference_no"   nolabel="1" style="width:100%;"/>
+                                <field name="reference_date" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Other References</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="other_references" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Buyer's Order No.</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="buyer_order_no" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Dated</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="buyer_order_date" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Dispatch Doc No.</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="dispatch_doc_no" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Delivery Note Date</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="delivery_note_date" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex; border-bottom:1px solid #999;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Dispatched through</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="dispatched_through" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                        <div style="display:flex;">
+                            <span style="flex:1; padding:4px 8px; background:#f5f5f5; font-weight:bold; border-right:1px solid #ddd;">Destination</span>
+                            <span style="flex:1; padding:4px 8px;">
+                                <field name="destination" nolabel="1" style="width:100%;"/>
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ══ ROW 2: CONSIGNEE (left) | BUYER (right) ══ -->
+                <div style="display:flex; border-bottom:1px solid #999;">
+
+                    <!-- Consignee (Ship to) -->
+                    <div style="flex:1; border-right:1px solid #999; padding:8px 12px;">
+                        <div style="font-size:11px; color:#555; font-style:italic; margin-bottom:2px;">Consignee (Ship to)</div>
+                        <group style="margin:0;">
+                            <field name="consignee_name"    string="Name"/>
+                            <field name="consignee_address" string="Address" widget="text"/>
+                            <field name="consignee_gstin"   string="GSTIN/UIN"/>
+                            <field name="consignee_pan"     string="PAN/IT No."/>
+                            <field name="consignee_state"   string="State Name"/>
+                        </group>
+                    </div>
+
+                    <!-- Buyer (Bill to) -->
+                    <div style="flex:1; padding:8px 12px;">
+                        <div style="font-size:11px; color:#555; font-style:italic; margin-bottom:2px;">Buyer (Bill to)</div>
+                        <group style="margin:0;">
+                            <field name="buyer_name"    string="Name"/>
+                            <field name="buyer_address" string="Address" widget="text"/>
+                            <field name="buyer_gstin"   string="GSTIN/UIN"/>
+                            <field name="buyer_pan"     string="PAN/IT No."/>
+                            <field name="buyer_state"   string="State Name"/>
+                        </group>
+                    </div>
+
+                </div>
+
+                <!-- ══ GST TYPE CONFIG ══ -->
+                <div style="border-bottom:1px solid #999; padding:6px 12px; background:#fafafa; display:flex; gap:30px; align-items:center;">
+                    <span style="font-weight:bold;">GST Type:</span>
+                    <field name="gst_type" nolabel="1" style="min-width:200px;"/>
+                    <span style="font-weight:bold;">CGST Rate (%):</span>
+                    <field name="cgst_rate" nolabel="1" style="width:60px;" invisible="gst_type != 'cgst_sgst'"/>
+                    <span invisible="gst_type != 'cgst_sgst'">  SGST Rate (%):</span>
+                    <field name="sgst_rate" nolabel="1" style="width:60px;" invisible="gst_type != 'cgst_sgst'"/>
+                    <span invisible="gst_type != 'igst'">IGST Rate (%):</span>
+                    <field name="igst_rate" nolabel="1" style="width:60px;" invisible="gst_type != 'igst'"/>
+                </div>
+
+                <!-- ══ SERVICE LINE ITEMS TABLE ══ -->
+                <div style="border-bottom:1px solid #999;">
+                    <!-- Header row -->
+                    <div style="display:flex; background:#f0f0f0; border-bottom:1px solid #999; font-weight:bold; font-size:12px;">
+                        <span style="flex:1; padding:5px 10px; border-right:1px solid #999;">Particulars</span>
+                        <span style="width:90px;  padding:5px 10px; border-right:1px solid #999; text-align:center;">HSN/SAC</span>
+                        <span style="width:80px;  padding:5px 10px; border-right:1px solid #999; text-align:center;">Qty</span>
+                        <span style="width:110px; padding:5px 10px; border-right:1px solid #999; text-align:right;">Rate (₹)</span>
+                        <span style="width:130px; padding:5px 10px; text-align:right;">Amount (₹)</span>
+                    </div>
+
+                    <!-- Editable lines -->
+                    <field name="line_ids" nolabel="1">
+                        <tree editable="bottom">
+                            <field name="sequence"    widget="handle"/>
+                            <field name="particulars" string="Particulars" optional="show"/>
+                            <field name="hsn_sac"     string="HSN/SAC"     optional="show"/>
+                            <field name="qty"         string="Qty"         optional="show"/>
+                            <field name="rate"        string="Rate (₹)"    optional="show"/>
+                            <field name="amount"      string="Amount (₹)"/>
+                        </tree>
+                    </field>
+
+                    <!-- SGST / CGST / IGST rows -->
+                    <div style="display:flex; border-top:1px solid #ddd; font-size:12px;"
+                         invisible="gst_type != 'cgst_sgst'">
+                        <span style="flex:1; padding:4px 10px;"></span>
+                        <span style="width:90px;  padding:4px 10px;"></span>
+                        <span style="width:80px;  padding:4px 10px;"></span>
+                        <span style="width:110px; padding:4px 10px; text-align:right; font-weight:bold;">SGST</span>
+                        <span style="width:130px; padding:4px 10px; text-align:right;">
+                            <field name="sgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                    <div style="display:flex; border-top:1px solid #ddd; font-size:12px;"
+                         invisible="gst_type != 'cgst_sgst'">
+                        <span style="flex:1; padding:4px 10px;"></span>
+                        <span style="width:90px;  padding:4px 10px;"></span>
+                        <span style="width:80px;  padding:4px 10px;"></span>
+                        <span style="width:110px; padding:4px 10px; text-align:right; font-weight:bold;">CGST</span>
+                        <span style="width:130px; padding:4px 10px; text-align:right;">
+                            <field name="cgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                    <div style="display:flex; border-top:1px solid #ddd; font-size:12px;"
+                         invisible="gst_type != 'igst'">
+                        <span style="flex:1; padding:4px 10px;"></span>
+                        <span style="width:90px;  padding:4px 10px;"></span>
+                        <span style="width:80px;  padding:4px 10px;"></span>
+                        <span style="width:110px; padding:4px 10px; text-align:right; font-weight:bold;">IGST</span>
+                        <span style="width:130px; padding:4px 10px; text-align:right;">
+                            <field name="igst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                    <!-- Round Off -->
+                    <div style="display:flex; border-top:1px solid #ddd; font-size:12px;">
+                        <span style="flex:1; padding:4px 10px; font-style:italic; color:#555;">Less: Round Off</span>
+                        <span style="width:90px;  padding:4px 10px;"></span>
+                        <span style="width:80px;  padding:4px 10px;"></span>
+                        <span style="width:110px; padding:4px 10px;"></span>
+                        <span style="width:130px; padding:4px 10px; text-align:right; color:#c62828;">
+                            <field name="round_off" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                    <!-- Grand Total row -->
+                    <div style="display:flex; border-top:2px solid #333; background:#f5f5f5; font-weight:bold; font-size:12px;">
+                        <span style="flex:1; padding:6px 10px;"></span>
+                        <span style="width:90px;  padding:6px 10px; text-align:right; font-weight:bold;">Total</span>
+                        <span style="width:80px;  padding:6px 10px;"></span>
+                        <span style="width:110px; padding:6px 10px;"></span>
+                        <span style="width:130px; padding:6px 10px; text-align:right; font-weight:bold; font-size:13px;">
+                            ₹ <field name="grand_total" readonly="1" nolabel="1" style="font-weight:bold;"/>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ══ AMOUNT IN WORDS ══ -->
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid #999; padding:5px 10px; font-size:11px;">
+                    <span>
+                        <b>Amount Chargeable (in words): </b>
+                        <field name="grand_total_words" readonly="1" nolabel="1"
+                               style="display:inline; font-style:italic;"/>
+                    </span>
+                    <span style="font-style:italic; color:#555;">E. &amp; O.E.</span>
+                </div>
+
+                <!-- ══ GST SUMMARY TABLE ══ -->
+                <div style="border-bottom:1px solid #999; font-size:11px;">
+                    <!-- Header -->
+                    <div style="display:flex; background:#f0f0f0; font-weight:bold; border-bottom:1px solid #999;">
+                        <span style="width:140px; padding:4px 8px; border-right:1px solid #999; text-align:right;">Taxable Value</span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #999; text-align:center;"
+                              invisible="gst_type != 'cgst_sgst'">CGST Rate %</span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #999; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">CGST Amount</span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #999; text-align:center;"
+                              invisible="gst_type != 'cgst_sgst'">SGST/UTGST %</span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #999; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">SGST Amount</span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #999; text-align:center;"
+                              invisible="gst_type != 'igst'">IGST Rate %</span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #999; text-align:right;"
+                              invisible="gst_type != 'igst'">IGST Amount</span>
+                        <span style="flex:1; padding:4px 8px; text-align:right;">Total Tax Amount</span>
+                    </div>
+                    <!-- Data row -->
+                    <div style="display:flex; border-bottom:1px solid #ddd;">
+                        <span style="width:140px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;">
+                            <field name="taxable_value" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px; padding:4px 8px; border-right:1px solid #ddd; text-align:center;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="cgst_rate" nolabel="1" style="width:100%;"/>%
+                        </span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="cgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px; padding:4px 8px; border-right:1px solid #ddd; text-align:center;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="sgst_rate" nolabel="1" style="width:100%;"/>%
+                        </span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="sgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px; padding:4px 8px; border-right:1px solid #ddd; text-align:center;"
+                              invisible="gst_type != 'igst'">
+                            <field name="igst_rate" nolabel="1" style="width:100%;"/>%
+                        </span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'igst'">
+                            <field name="igst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="flex:1; padding:4px 8px; text-align:right; font-weight:bold;">
+                            <field name="total_tax" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                    <!-- Total row -->
+                    <div style="display:flex; background:#f5f5f5; font-weight:bold;">
+                        <span style="width:140px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;">
+                            Total: <field name="taxable_value" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #ddd;"
+                              invisible="gst_type != 'cgst_sgst'"></span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="cgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #ddd;"
+                              invisible="gst_type != 'cgst_sgst'"></span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'cgst_sgst'">
+                            <field name="sgst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px;  padding:4px 8px; border-right:1px solid #ddd;"
+                              invisible="gst_type != 'igst'"></span>
+                        <span style="width:100px; padding:4px 8px; border-right:1px solid #ddd; text-align:right;"
+                              invisible="gst_type != 'igst'">
+                            <field name="igst_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="flex:1; padding:4px 8px; text-align:right;">
+                            <field name="total_tax" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ══ TAX AMOUNT IN WORDS ══ -->
+                <div style="border-bottom:1px solid #999; padding:5px 10px; font-size:11px; background:#fafafa;">
+                    <b>Tax Amount (in words): </b>
+                    <field name="tax_amount_words" readonly="1" nolabel="1"
+                           style="display:inline; font-style:italic;"/>
+                </div>
+
+                <!-- ══ BANK DETAILS + SIGNATURE ══ -->
+                <div style="display:flex; border-bottom:1px solid #999;">
+
+                    <!-- Bank Details (left) -->
+                    <div style="flex:1; border-right:1px solid #999; padding:8px 12px; font-size:11px;">
+                        <div style="font-weight:bold; margin-bottom:6px;">Company's Bank Details</div>
+                        <group style="margin:0;">
+                            <field name="bank_account_holder" string="A/c Holder's Name"/>
+                            <field name="bank_name"           string="Bank Name"/>
+                            <field name="bank_account_no"     string="A/c No."/>
+                            <field name="bank_branch_ifsc"    string="Branch &amp; IFS Code"/>
+                            <field name="bank_swift"          string="SWIFT Code"/>
+                        </group>
+                    </div>
+
+                    <!-- Signature (right) -->
+                    <div style="width:280px; padding:8px 12px; text-align:center; font-size:12px;">
+                        <div style="font-size:11px; margin-bottom:4px;">
+                            for <b><field name="seller_name" readonly="1" nolabel="1" style="font-weight:bold; display:inline;"/></b>
+                        </div>
+                        <div style="height:55px; border-bottom:1px solid #999; margin-bottom:6px;"></div>
+                        <field name="authorised_signatory" nolabel="1"
+                               placeholder="Authorised Signatory Name"
+                               style="text-align:center; width:100%;"/>
+                        <div style="font-size:11px; color:#555; margin-top:2px;">Authorised Signatory</div>
+                    </div>
+
+                </div>
+
+                <!-- ══ COMPANY PAN + FOOTER ══ -->
+                <div style="display:flex; justify-content:space-between; padding:5px 12px; font-size:11px; border-bottom:1px solid #999;">
+                    <span>
+                        <b>Company's PAN: </b>
+                        <field name="company_pan" nolabel="1" style="display:inline; min-width:100px;"/>
+                    </span>
+                    <span style="font-style:italic; color:#555;">This is a Computer Generated Invoice</span>
+                </div>
+
+              </div>
+            </sheet>
+
+            <div class="oe_chatter">
+                <field name="message_follower_ids"/>
+                <field name="activity_ids"/>
+                <field name="message_ids"/>
+            </div>
+        </form>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════════
+     TREE VIEW
+════════════════════════════════════════════════════════════════ -->
+<record id="view_tax_invoice_tree" model="ir.ui.view">
+    <field name="name">tax.invoice.tree</field>
+    <field name="model">tax.invoice</field>
+    <field name="arch" type="xml">
+        <tree string="Tax Invoices"
+              decoration-success="state=='paid'"
+              decoration-info="state=='confirmed'"
+              decoration-muted="state=='cancelled'">
+            <field name="name"           string="Invoice No."/>
+            <field name="invoice_date"   string="Date"/>
+            <field name="seller_name"    string="Seller"/>
+            <field name="buyer_name"     string="Buyer"/>
+            <field name="buyer_order_no" string="PO No."/>
+            <field name="grand_total"    string="Total (₹)"/>
+            <field name="state" widget="badge"
+                   decoration-success="state=='paid'"
+                   decoration-warning="state=='confirmed'"
+                   decoration-danger="state=='cancelled'"/>
+        </tree>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SEARCH VIEW
+════════════════════════════════════════════════════════════════ -->
+<record id="view_tax_invoice_search" model="ir.ui.view">
+    <field name="name">tax.invoice.search</field>
+    <field name="model">tax.invoice</field>
+    <field name="arch" type="xml">
+        <search string="Search Tax Invoices">
+            <field name="name"/>
+            <field name="buyer_order_no"/>
+            <field name="seller_name"/>
+            <field name="buyer_name"/>
+            <filter string="Draft"     name="draft"     domain="[('state','=','draft')]"/>
+            <filter string="Confirmed" name="confirmed" domain="[('state','=','confirmed')]"/>
+            <filter string="Paid"      name="paid"      domain="[('state','=','paid')]"/>
+            <group expand="0" string="Group By">
+                <filter string="Seller" name="group_seller" context="{'group_by':'seller_name'}"/>
+                <filter string="Buyer"  name="group_buyer"  context="{'group_by':'buyer_name'}"/>
+                <filter string="Month"  name="group_month"  context="{'group_by':'invoice_date:month'}"/>
+            </group>
+        </search>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════════
+     WINDOW ACTION
+════════════════════════════════════════════════════════════════ -->
+<record id="action_tax_invoice" model="ir.actions.act_window">
+    <field name="name">Tax Invoices</field>
+    <field name="res_model">tax.invoice</field>
+    <field name="view_mode">tree,form</field>
+    <field name="search_view_id" ref="view_tax_invoice_search"/>
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">Create your first Tax Invoice</p>
+    </field>
+</record>
+
+<!-- Sequence -->
+<record id="seq_tax_invoice" model="ir.sequence">
+    <field name="name">Tax Invoice Sequence</field>
+    <field name="code">tax.invoice</field>
+    <field name="prefix">%(year)s-</field>
+    <field name="padding">4</field>
+    <field name="company_id" eval="False"/>
+</record>
+
+</odoo>

@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initActiveNavLinks();
     initResponsiveFixes();
     initMobileNavigation();
+    initButtonSpacing();
 
     // Responsive Fixes for Device Compatibility
     function initResponsiveFixes() {
@@ -249,6 +250,103 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             });
         }
+    }
+
+    // Button Spacing for Settings, Save, and Discard buttons - AGGRESSIVE SIZING
+    function initButtonSpacing() {
+        // Fix button spacing on desktop view only
+        if (window.innerWidth >= 992) {
+            // Find all form buttons
+            const allButtons = document.querySelectorAll(
+                '.oe_form_buttons button, ' +
+                '.o_form_buttons_edit button, ' +
+                '.o_form_buttons button'
+            );
+
+            // Apply AGGRESSIVE compact sizing
+            allButtons.forEach((btn, index) => {
+                const btnText = btn.textContent.trim().toLowerCase();
+                const isLastButton = index === allButtons.length - 1;
+
+                // Ultra-compact sizing for all form buttons
+                btn.style.padding = '6px 12px';
+                btn.style.fontSize = '12px';
+                btn.style.height = '32px';
+                btn.style.lineHeight = '1.2';
+                btn.style.borderRadius = '4px';
+                btn.style.display = 'inline-flex';
+                btn.style.alignItems = 'center';
+                btn.style.gap = '5px';
+                btn.style.whiteSpace = 'nowrap';
+                btn.style.flexShrink = '0';
+                btn.style.minWidth = 'auto';
+
+                // Adjust spacing between buttons
+                if (isLastButton || btnText.includes('discard')) {
+                    btn.style.marginRight = '0';
+                } else {
+                    btn.style.marginRight = '8px';
+                }
+
+                // Extra padding for Save button to fit text properly
+                if (btnText.includes('save')) {
+                    btn.style.padding = '6px 14px';
+                }
+
+                // Make icons smaller
+                const icons = btn.querySelectorAll('i, [class*="icon"]');
+                icons.forEach(icon => {
+                    icon.style.fontSize = '12px';
+                    icon.style.lineHeight = '1';
+                    icon.style.margin = '0';
+                });
+            });
+
+            // Find and fix parent containers
+            const buttonContainers = document.querySelectorAll(
+                '.oe_form_buttons, .o_form_buttons_edit, .o_form_buttons'
+            );
+
+            buttonContainers.forEach(container => {
+                if (!container.classList.contains('button-spacing-fixed')) {
+                    container.style.display = 'flex';
+                    container.style.alignItems = 'center';
+                    container.style.gap = '8px';
+                    container.style.padding = '10px 15px';
+                    container.style.flexWrap = 'nowrap';
+                    container.style.backgroundColor = '#f8f9fa';
+                    container.style.borderBottom = '1px solid #e9ecef';
+                    container.classList.add('button-spacing-fixed');
+                }
+            });
+        }
+
+        // Re-apply on window resize
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(function() {
+                if (window.innerWidth >= 992) {
+                    initButtonSpacing();
+                }
+            }, 250);
+        });
+
+        // Also re-apply when DOM changes (Odoo might dynamically update buttons)
+        const observer = new MutationObserver(function() {
+            if (window.innerWidth >= 992) {
+                // Debounce the observer callback
+                clearTimeout(observer.timeout);
+                observer.timeout = setTimeout(function() {
+                    initButtonSpacing();
+                }, 100);
+            }
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
     }
 
     // Form validation

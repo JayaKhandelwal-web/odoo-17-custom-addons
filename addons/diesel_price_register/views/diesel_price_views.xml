@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- ════════════════════════════════════════════════════════════
+     FORM VIEW
+════════════════════════════════════════════════════════════ -->
+<record id="view_diesel_price_form" model="ir.ui.view">
+    <field name="name">diesel.price.register.form</field>
+    <field name="model">diesel.price.register</field>
+    <field name="arch" type="xml">
+        <form string="Diesel Price Register">
+
+            <header>
+                <button name="action_generate_lines" string="Generate Days"
+                        type="object" class="btn-secondary"
+                        invisible="state != 'draft'"
+                        help="Auto-fill one row per day for the selected month"/>
+                <button name="action_confirm" string="Confirm" type="object"
+                        class="btn-primary" invisible="state != 'draft'"/>
+                <button name="action_cancel" string="Cancel" type="object"
+                        invisible="state in ('draft','cancelled')"/>
+                <button name="action_reset_draft" string="Reset to Draft" type="object"
+                        invisible="state != 'cancelled'"/>
+                <button name="action_print" string="Print" type="object"
+                        icon="fa-print" class="btn-secondary"/>
+                <field name="state" widget="statusbar"
+                       statusbar_visible="draft,confirmed"/>
+            </header>
+
+            <sheet>
+              <div style="max-width:500px; margin:0 auto; background:#fff; font-size:12px; font-family:Arial,sans-serif;">
+
+                <!-- ── TITLE ── -->
+                <div style="text-align:center; border:1px solid #999; border-bottom:none; padding:6px 10px; font-weight:bold; font-size:14px; background:#f9f9f9;">
+                    <field name="title" readonly="1" nolabel="1"
+                           style="font-weight:bold; font-size:14px; text-align:center; width:100%;"/>
+                </div>
+
+                <!-- ── MONTH / YEAR selector ── -->
+                <div style="display:flex; border:1px solid #999; border-bottom:none; padding:6px 10px; gap:20px; background:#fafafa; justify-content:center;">
+                    <span style="font-weight:bold;">Month:</span>
+                    <field name="month" nolabel="1" style="min-width:110px;"/>
+                    <span style="font-weight:bold;">Year:</span>
+                    <field name="year" nolabel="1" style="width:70px;"/>
+                    <span style="color:#555; font-size:11px;">Ref: <field name="name" readonly="1" nolabel="1" style="display:inline;"/></span>
+                </div>
+
+                <!-- ── TABLE HEADER ── -->
+                <div style="display:flex; background:#e0e0e0; border:1px solid #999; border-bottom:none; font-weight:bold; font-size:12px; text-align:center;">
+                    <span style="width:60px;  padding:5px 4px; border-right:1px solid #999;">S.no</span>
+                    <span style="flex:1;      padding:5px 4px; border-right:1px solid #999;">Date</span>
+                    <span style="width:140px; padding:5px 4px;">Diesel Price INR</span>
+                </div>
+
+                <!-- ── DAILY PRICE LINES ── -->
+                <div style="border:1px solid #999; border-bottom:none;">
+                    <field name="line_ids" nolabel="1">
+                        <tree editable="bottom">
+                            <field name="date"          string="Date"/>
+                            <field name="diesel_price"  string="Diesel Price INR" digits="[10,2]"/>
+                        </tree>
+                    </field>
+                </div>
+
+                <!-- ── TOTAL row ── -->
+                <div style="display:flex; border:1px solid #999; border-bottom:none; font-weight:bold; font-size:12px;">
+                    <span style="width:60px;  padding:5px 4px; border-right:1px solid #999; text-align:center;"></span>
+                    <span style="flex:1;      padding:5px 10px; border-right:1px solid #999; font-weight:bold;">Total</span>
+                    <span style="width:140px; padding:5px 10px; text-align:center; font-weight:bold;">
+                        <field name="total_price" readonly="1" nolabel="1"/>
+                    </span>
+                </div>
+
+                <!-- ── AVERAGE row ── -->
+                <div style="display:flex; border:1px solid #999; font-weight:bold; font-size:12px; background:#fffde7;">
+                    <span style="width:60px;  padding:5px 4px; border-right:1px solid #999; text-align:center;"></span>
+                    <span style="flex:1;      padding:5px 10px; border-right:1px solid #999; font-weight:bold; color:#1a237e;">Average</span>
+                    <span style="width:140px; padding:5px 10px; text-align:center; font-weight:bold; font-size:14px; color:#1a237e;">
+                        <field name="average_price" readonly="1" nolabel="1"/>
+                    </span>
+                </div>
+
+              </div>
+            </sheet>
+
+            <div class="oe_chatter">
+                <field name="message_follower_ids"/>
+                <field name="activity_ids"/>
+                <field name="message_ids"/>
+            </div>
+        </form>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     TREE VIEW
+════════════════════════════════════════════════════════════ -->
+<record id="view_diesel_price_tree" model="ir.ui.view">
+    <field name="name">diesel.price.register.tree</field>
+    <field name="model">diesel.price.register</field>
+    <field name="arch" type="xml">
+        <tree string="Diesel Price Registers"
+              decoration-success="state=='confirmed'"
+              decoration-muted="state=='cancelled'">
+            <field name="name"          string="Reference"/>
+            <field name="title"         string="Title"/>
+            <field name="month"         string="Month"/>
+            <field name="year"          string="Year"/>
+            <field name="day_count"     string="Days"/>
+            <field name="total_price"   string="Total (₹)"/>
+            <field name="average_price" string="Average (₹)"/>
+            <field name="state" widget="badge"
+                   decoration-success="state=='confirmed'"
+                   decoration-danger="state=='cancelled'"/>
+        </tree>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     SEARCH VIEW
+════════════════════════════════════════════════════════════ -->
+<record id="view_diesel_price_search" model="ir.ui.view">
+    <field name="name">diesel.price.register.search</field>
+    <field name="model">diesel.price.register</field>
+    <field name="arch" type="xml">
+        <search string="Search Diesel Price Registers">
+            <field name="name"/>
+            <field name="month"/>
+            <field name="year"/>
+            <filter string="Draft"     name="draft"     domain="[('state','=','draft')]"/>
+            <filter string="Confirmed" name="confirmed" domain="[('state','=','confirmed')]"/>
+            <group expand="0" string="Group By">
+                <filter string="Year"  name="grp_year"  context="{'group_by':'year'}"/>
+                <filter string="Month" name="grp_month" context="{'group_by':'month'}"/>
+            </group>
+        </search>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     WINDOW ACTION
+════════════════════════════════════════════════════════════ -->
+<record id="action_diesel_price_register" model="ir.actions.act_window">
+    <field name="name">Diesel Price Registers</field>
+    <field name="res_model">diesel.price.register</field>
+    <field name="view_mode">tree,form</field>
+    <field name="search_view_id" ref="view_diesel_price_search"/>
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">Create your first Diesel Price Register</p>
+        <p>Track daily diesel prices per month and compute the monthly average.</p>
+    </field>
+</record>
+
+<!-- Sequence -->
+<record id="seq_diesel_price_register" model="ir.sequence">
+    <field name="name">Diesel Price Register Sequence</field>
+    <field name="code">diesel.price.register</field>
+    <field name="prefix">DPR/%(year)s/%(month)s/</field>
+    <field name="padding">3</field>
+    <field name="company_id" eval="False"/>
+</record>
+
+</odoo>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_fleet_logbook" model="ir.actions.report">
+        <field name="name">Fleet Logbook Report</field>
+        <field name="model">fleet.logbook.entry</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">fleet_logbook.report_logbook_template</field>
+        <field name="report_file">fleet_logbook.report_logbook_template</field>
+        <field name="print_report_name">'Fleet Logbook - %s' % (object.vehicle_id.name)</field>
+        <field name="binding_model_id" ref="model_fleet_logbook_entry"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

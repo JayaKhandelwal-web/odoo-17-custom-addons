@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Form View -->
+    <record id="view_pg_scn_form" model="ir.ui.view">
+        <field name="name">pg.scn.form</field>
+        <field name="model">pg.scn</field>
+        <field name="arch" type="xml">
+            <form string="Service Completion Note (SCN)">
+                <header>
+                    <button name="action_submit" string="Submit for Approval" type="object"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            class="btn-success" invisible="state != 'submitted'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancelled','draft')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="state != 'cancelled'"/>
+                    <button name="action_print_scn" string="Print SCN" type="object"
+                            class="btn-secondary" icon="fa-print"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <sheet>
+
+                    <!-- ═══════════════════════════════════════════════════
+                         DOCUMENT HEADER
+                    ═══════════════════════════════════════════════════ -->
+                    <div style="border:1px solid #bbb; padding:18px 22px; background:#fff; max-width:980px; margin:0 auto;">
+
+                        <!-- Business Use tag + SCN Ref -->
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                            <span style="font-size:11px; color:#888; font-style:italic;">Business Use</span>
+                            <span style="font-size:12px; font-weight:600;">
+                                SCN Ref: <field name="name" readonly="1" nolabel="1" style="display:inline; font-weight:700;"/>
+                            </span>
+                        </div>
+
+                        <!-- Company + Document title -->
+                        <div style="text-align:center; border-bottom:2px solid #4a235a; padding-bottom:8px; margin-bottom:10px;">
+                            <div style="font-weight:bold; font-size:15px; color:#4a235a;">
+                                Procter &amp; Gamble Home Products Private Limited — Mandideep Site
+                            </div>
+                            <div style="font-weight:bold; font-size:13px; text-decoration:underline; margin-top:2px;">
+                                Service Completion Note (SCN)
+                            </div>
+                        </div>
+
+                        <!-- Description text block -->
+                        <div style="font-size:11px; line-height:1.55; border-left:3px solid #4a235a; padding-left:10px; margin-bottom:14px; color:#333;">
+                            <p style="margin:3px 0;">This <b>Service Completion Note (SCN)</b> is used as formal document between both parties (P&amp;G and Seller) that the service in the following purchase order (PO) had been completed and accepted by P&amp;G. Seller can invoice P&amp;G according to the term in PO or MoA.</p>
+                            <p style="margin:3px 0;">The P&amp;G representative who authorized to sign this SCN is the Originator as stated in each PO. This SCN will not be valid until the right approver has approved it.</p>
+                            <p style="margin:3px 0;">Seller must attach approved SCN with the commercial invoice and give to P&amp;G central receiver to start payment process. P&amp;G will not accept any invoice without approved SCN.</p>
+                        </div>
+
+                        <!-- ─── PO Details Section ─── -->
+                        <div style="border:1px solid #bbb; margin-bottom:10px;">
+                            <div style="background:#4a235a; color:#fff; font-weight:bold; padding:4px 10px; font-size:12px;">
+                                PO &amp; SERVICE DETAILS
+                            </div>
+                            <group style="margin:0; padding:0;">
+                                <group>
+                                    <field name="po_number" string="PO Number"/>
+                                    <field name="po_date" string="PO Date"/>
+                                    <field name="description_of_service" string="Description of Service"/>
+                                    <field name="partner_id" string="Vendor"/>
+                                </group>
+                                <group>
+                                    <field name="service_start_date" string="Service Start Date"/>
+                                    <field name="service_end_date" string="Service End Date"/>
+                                    <field name="seller_name" string="Seller Name"/>
+                                </group>
+                            </group>
+                        </div>
+
+                        <!-- ─── Service Lines ─── -->
+                        <div style="border:1px solid #bbb; margin-bottom:2px;">
+                            <div style="background:#4a235a; color:#fff; font-weight:bold; padding:4px 10px; font-size:12px;">
+                                SERVICE LINE ITEMS
+                            </div>
+                            <field name="line_ids" nolabel="1">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="service_description" string="Service Description"/>
+                                    <field name="unit_price" string="Unit Price (₹)"/>
+                                    <field name="qty" string="Qty"/>
+                                    <field name="total_cost" readonly="1" string="Total Cost / Line Item (₹)"/>
+                                </tree>
+                            </field>
+                        </div>
+
+                        <!-- ─── Totals ─── -->
+                        <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+                            <div style="width:340px; border:1px solid #bbb; font-size:12px;">
+                                <div style="display:flex; border-bottom:1px solid #ddd;">
+                                    <span style="flex:1; padding:5px 10px; background:#f5f5f5; font-weight:bold;">GST Rate (%)</span>
+                                    <span style="width:130px; padding:5px 10px;">
+                                        <field name="gst_rate" nolabel="1" style="width:100%;"/>
+                                    </span>
+                                </div>
+                                <div style="display:flex; border-bottom:1px solid #ddd;">
+                                    <span style="flex:1; padding:5px 10px; background:#f5f5f5; font-weight:bold;">GST Amount (₹)</span>
+                                    <span style="width:130px; padding:5px 10px; text-align:right;">
+                                        <field name="gst_amount" readonly="1" nolabel="1"/>
+                                    </span>
+                                </div>
+                                <div style="display:flex; border-bottom:1px solid #ddd;">
+                                    <span style="flex:1; padding:5px 10px; background:#f5f5f5; font-weight:bold;">Round Off</span>
+                                    <span style="width:130px; padding:5px 10px; text-align:right;">
+                                        <field name="round_off" readonly="1" nolabel="1"/>
+                                    </span>
+                                </div>
+                                <div style="display:flex; background:#e8f5e9; border-top:2px solid #2e7d32;">
+                                    <span style="flex:1; padding:6px 10px; font-weight:bold; font-size:12px;">Total Service Value (Approved for Payment)</span>
+                                    <span style="width:130px; padding:6px 10px; font-weight:bold; text-align:right;">
+                                        <field name="total_service_value" readonly="1" nolabel="1"/>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ─── Checklist ─── -->
+                        <div style="border:1px solid #bbb; padding:10px 14px; margin-bottom:14px; font-size:12px;">
+                            <div style="font-weight:bold; margin-bottom:6px;">
+                                Note: I have checked below points before submitting (Tick ✓ — mandatory for user)
+                            </div>
+                            <group style="margin:0;">
+                                <field name="check_po_date"
+                                       string="Check PO date and Invoice date. It is not POAI case."/>
+                                <field name="check_period"
+                                       string="Check period of service. No Service taken without valid PO and Invoice is After PO date."/>
+                                <field name="check_proofs"
+                                       string="I have attached all the necessary proofs as per POP standard."/>
+                            </group>
+                        </div>
+
+                        <!-- ─── Sign-off ─── -->
+                        <div style="display:flex; gap:10px; margin-bottom:14px;">
+
+                            <!-- Vendor side -->
+                            <div style="flex:1; border:1px solid #bbb; padding:10px 14px; font-size:12px;">
+                                <div style="font-weight:bold; font-size:13px; border-bottom:1px solid #ddd; padding-bottom:4px; margin-bottom:8px;">
+                                    Vendor
+                                </div>
+                                <group style="margin:0;">
+                                    <field name="vendor_name" string="Vendor Name"/>
+                                    <field name="vendor_signature_date" string="Date"/>
+                                </group>
+                                <div style="margin-top:10px; border-top:1px solid #bbb; padding-top:6px; font-size:11px; color:#888;">
+                                    Signature &amp; Stamp: ___________________________
+                                </div>
+                            </div>
+
+                            <!-- P&G side -->
+                            <div style="flex:1; border:1px solid #bbb; padding:10px 14px; font-size:12px;">
+                                <div style="font-weight:bold; font-size:13px; border-bottom:1px solid #ddd; padding-bottom:4px; margin-bottom:8px;">
+                                    P&amp;G Representative
+                                </div>
+                                <group style="margin:0;">
+                                    <field name="pg_username" string="Username"/>
+                                    <field name="pg_t_number" string="T. Number"/>
+                                    <field name="pg_signature_date" string="Date"/>
+                                </group>
+                                <div style="margin-top:4px; font-size:11px; color:#888;">
+                                    Signature: ___________________________
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Footer -->
+                        <div style="font-size:10px; color:#888; text-align:left; border-top:1px solid #ddd; padding-top:6px;">
+                            SOP: MDP-Paper-MAT-034 (Storeroom Material Receipt)
+                        </div>
+
+                    </div>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_pg_scn_tree" model="ir.ui.view">
+        <field name="name">pg.scn.tree</field>
+        <field name="model">pg.scn</field>
+        <field name="arch" type="xml">
+            <tree string="Service Completion Notes" decoration-success="state=='approved'"
+                  decoration-info="state=='submitted'" decoration-muted="state=='cancelled'">
+                <field name="name"/>
+                <field name="po_number"/>
+                <field name="po_date"/>
+                <field name="seller_name"/>
+                <field name="service_start_date"/>
+                <field name="service_end_date"/>
+                <field name="total_service_value" string="Total (₹)"/>
+                <field name="state" widget="badge"
+                       decoration-success="state=='approved'"
+                       decoration-warning="state=='submitted'"
+                       decoration-danger="state=='cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_pg_scn_search" model="ir.ui.view">
+        <field name="name">pg.scn.search</field>
+        <field name="model">pg.scn</field>
+        <field name="arch" type="xml">
+            <search string="Search SCN">
+                <field name="name"/>
+                <field name="po_number"/>
+                <field name="seller_name"/>
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="Submitted" name="submitted" domain="[('state','=','submitted')]"/>
+                <filter string="Approved" name="approved" domain="[('state','=','approved')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Seller" name="group_seller" context="{'group_by':'seller_name'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by':'state'}"/>
+                    <filter string="PO Date" name="group_po_date" context="{'group_by':'po_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_pg_scn" model="ir.actions.act_window">
+        <field name="name">Service Completion Notes</field>
+        <field name="res_model">pg.scn</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_pg_scn_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first P&amp;G Service Completion Note
+            </p>
+        </field>
+    </record>
+
+    <!-- Sequence -->
+    <record id="seq_pg_scn" model="ir.sequence">
+        <field name="name">P&amp;G SCN Sequence</field>
+        <field name="code">pg.scn</field>
+        <field name="prefix">SCN/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>

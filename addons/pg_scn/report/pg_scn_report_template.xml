@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="report_pg_scn_template">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="doc">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <style>
+                        body { font-family: Arial, sans-serif; font-size: 11px; }
+                        .pg-header-right { text-align: right; font-size: 10px; color: #555; font-style: italic; }
+                        .pg-company { font-size: 13px; font-weight: bold; color: #4a235a; margin: 4px 0; }
+                        .pg-scn-title { font-size: 12px; font-weight: bold; color: #333; margin: 2px 0 8px 0; }
+                        .disclaimer { font-size: 9.5px; color: #444; margin: 8px 0; line-height: 1.5; }
+                        .info-table { width: 100%; border-collapse: collapse; margin: 10px 0; border: 1px solid #999; }
+                        .info-table td { padding: 4px 8px; font-size: 11px; border: 1px solid #ccc; }
+                        .info-table td.label { font-weight: bold; background: #f5eeff; width: 35%; }
+                        .lines-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+                        .lines-table th { border: 1px solid #999; padding: 5px 7px; background: #ede0ff; font-weight: bold; font-size: 10.5px; text-align: center; }
+                        .lines-table td { border: 1px solid #ccc; padding: 4px 7px; font-size: 11px; }
+                        .lines-table td.num { text-align: right; }
+                        .lines-table td.ctr { text-align: center; }
+                        .row-gst td { font-weight: bold; background: #fafafa; }
+                        .row-roundoff td { background: #fafafa; }
+                        .row-total td { font-weight: bold; font-size: 12px; background: #ede0ff; }
+                        .checklist { font-size: 10.5px; margin: 10px 0; }
+                        .checklist p { margin: 4px 0; }
+                        .signoff-wrap { width: 100%; margin-top: 18px; }
+                        .signoff-wrap td { width: 50%; vertical-align: top; padding: 0 10px; font-size: 11px; }
+                        .sig-field { border-bottom: 1px solid #555; min-height: 20px; margin: 4px 0 10px 0; }
+                        .sig-stamp { border: 1px solid #999; min-height: 50px; margin: 4px 0 10px 0; }
+                        .sop-ref { font-size: 9px; color: #777; margin-top: 20px; }
+                        hr.pg-divider { border: 1px solid #6c3484; margin: 6px 0; }
+                    </style>
+
+                    <div class="pg-header-right">Business Use</div>
+                    <div class="pg-company">Procter &amp; Gamble Home Products Private Limited — Mandideep Site</div>
+                    <div class="pg-scn-title">Service Completion Note (SCN)</div>
+                    <hr class="pg-divider"/>
+
+                    <div class="disclaimer">
+                        This "Service Completion Note (SCN)" is used as formal document between both parties (P&amp;G and Seller)
+                        that the service in following purchase order (PO) had been completed and accepted by P&amp;G.
+                        Seller can invoice P&amp;G according to the term in PO or MoA.<br/>
+                        The P&amp;G representative who authorized to sign approve this SCN is the Originator as stated in each PO.
+                        This SCN will not valid until the right approver had approved in this SCN.<br/>
+                        It's responsible for Seller to complete all information in this SCN according to the agreement in PO or MoA.
+                        If the additional information is required for back up document (eg: expense report, commissioning result, etc.),
+                        seller shall attached all document with the SCN before submit for approval.<br/>
+                        Seller must attach approved SCN with the commercial invoice and give to P&amp;G central receiver to start
+                        payment process. P&amp;G will not accept any invoice without approved SCN.
+                    </div>
+
+                    <table class="info-table">
+                        <tr><td class="label">PO Number</td><td><t t-esc="doc.po_number"/></td></tr>
+                        <tr><td class="label">PO Date</td><td><t t-esc="doc.po_date"/></td></tr>
+                        <tr><td class="label">Description of Service</td><td><t t-esc="doc.description_of_service"/></td></tr>
+                        <tr><td class="label">Service Start Date</td><td><t t-esc="doc.service_start_date"/></td></tr>
+                        <tr><td class="label">Service End Date</td><td><t t-esc="doc.service_end_date"/></td></tr>
+                        <tr><td class="label">Seller Name</td><td><b><t t-esc="doc.seller_name"/></b></td></tr>
+                    </table>
+
+                    <table class="lines-table">
+                        <thead>
+                            <tr>
+                                <th style="width:8%;">Line Item #</th>
+                                <th>Service Description</th>
+                                <th style="width:18%;">Unit Price</th>
+                                <th style="width:8%;">Qty</th>
+                                <th style="width:20%;">Total Cost / Line Item</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="doc.line_ids" t-as="line">
+                                <tr>
+                                    <td class="ctr"><t t-esc="line_index + 1"/></td>
+                                    <td><t t-esc="line.service_description"/></td>
+                                    <td class="num"><t t-esc="'{:,.2f}'.format(line.unit_price)"/></td>
+                                    <td class="ctr"><t t-esc="line.qty"/></td>
+                                    <td class="num"><t t-esc="'{:,.2f}'.format(line.total_cost)"/></td>
+                                </tr>
+                            </t>
+                            <tr class="row-gst">
+                                <td colspan="4" style="text-align:right; padding-right:10px;">
+                                    GST @<t t-esc="doc.gst_rate"/>%
+                                </td>
+                                <td class="num"><t t-esc="'{:,.2f}'.format(doc.gst_amount)"/></td>
+                            </tr>
+                            <tr class="row-roundoff">
+                                <td colspan="4" style="text-align:right; padding-right:10px;">Round Off</td>
+                                <td class="num"><t t-esc="'{:,.2f}'.format(doc.round_off)"/></td>
+                            </tr>
+                            <tr class="row-total">
+                                <td colspan="4" style="text-align:right; padding-right:10px;">
+                                    Total service value (Approved for Payment)
+                                </td>
+                                <td class="num"><t t-esc="'{:,.2f}'.format(doc.total_service_value)"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="checklist">
+                        <b>Note: I have checked below point before submitting (Tick ✓ and this is mandatory field for user)</b>
+                        <p>
+                            <t t-if="doc.check_po_date">☑</t><t t-else="">☐</t>
+                            &#160; Check PO date and Invoice date. It is not POAI case.
+                        </p>
+                        <p>
+                            <t t-if="doc.check_period">☑</t><t t-else="">☐</t>
+                            &#160; Check period of service. No Service taken without a valid PO and Invoice is After PO date.
+                        </p>
+                        <p>
+                            <t t-if="doc.check_proofs">☑</t><t t-else="">☐</t>
+                            &#160; I have attached all the necessary proofs as per POP standard.
+                        </p>
+                    </div>
+
+                    <table class="signoff-wrap">
+                        <tr>
+                            <td>
+                                <b>Vendor Name:</b>
+                                <div class="sig-field"><t t-esc="doc.vendor_name or ''"/></div>
+                                <b>Signature &amp; Stamp:</b>
+                                <div class="sig-stamp"></div>
+                                <b>Date:</b>
+                                <div class="sig-field"><t t-esc="doc.vendor_signature_date or ''"/></div>
+                            </td>
+                            <td>
+                                <b>Username:</b>
+                                <div class="sig-field"><t t-esc="doc.pg_username or ''"/></div>
+                                <b>T. Number:</b>
+                                <div class="sig-field"><t t-esc="doc.pg_t_number or ''"/></div>
+                                <b>Signature:</b>
+                                <div class="sig-stamp"></div>
+                                <b>Date:</b>
+                                <div class="sig-field"><t t-esc="doc.pg_signature_date or ''"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="sop-ref">SOP: MDP-Paper-MAT-034 (Storeroom Material Receipt)</div>
+                </div>
+            </t>
+        </t>
+    </t>
+</template>
+</odoo>
