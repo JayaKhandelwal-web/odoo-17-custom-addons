@@ -311,7 +311,35 @@
             action="action_simply_fleet_fuel_log"
             sequence="30"/>
 
-        <menuitem 
+        <!-- Logbook Menu -->
+        <menuitem
+            id="menu_simply_fleet_logbook_root"
+            name="Logbook"
+            parent="menu_simply_fleet_root"
+            sequence="35"/>
+
+        <menuitem
+            id="menu_simply_fleet_bus_logbook"
+            name="Bus Logbook"
+            parent="menu_simply_fleet_logbook_root"
+            action="simply_fleet.action_simply_fleet_bus_logbook_wizard"
+            sequence="10"/>
+
+        <menuitem
+            id="menu_simply_fleet_car_logbook"
+            name="Car Logbook"
+            parent="menu_simply_fleet_logbook_root"
+            action="simply_fleet.action_simply_fleet_car_logbook_wizard"
+            sequence="20"/>
+
+        <menuitem
+            id="menu_simply_fleet_logbook_list"
+            name="All Logbooks"
+            parent="menu_simply_fleet_logbook_root"
+            action="simply_fleet.action_simply_fleet_logbook"
+            sequence="30"/>
+
+        <menuitem
             id="menu_simply_fleet_reporting"
             name="Reporting"
             parent="menu_simply_fleet_root"

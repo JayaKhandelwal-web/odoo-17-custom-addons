@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_pg_bus_billing_root"
+              name="Bus Billing"
+              parent="account.menu_finance"
+              sequence="30"/>
+    <menuitem id="menu_pg_bus_billing_list"
+              name="Bus Billing Statements"
+              parent="menu_pg_bus_billing_root"
+              action="action_pg_bus_billing"
+              sequence="1"/>
+</odoo>

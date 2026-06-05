@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pg_scn_user,pg.scn user,model_pg_scn,,1,1,1,0
+access_pg_scn_manager,pg.scn manager,model_pg_scn,base.group_system,1,1,1,1
+access_pg_scn_line_user,pg.scn.line user,model_pg_scn_line,,1,1,1,1

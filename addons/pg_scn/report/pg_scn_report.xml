@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_pg_scn" model="ir.actions.report">
+        <field name="name">Service Completion Note</field>
+        <field name="model">pg.scn</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pg_scn.report_pg_scn_template</field>
+        <field name="report_file">pg_scn.report_pg_scn_template</field>
+        <field name="binding_model_id" ref="model_pg_scn"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>
