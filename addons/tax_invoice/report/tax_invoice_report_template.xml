@@ -27,7 +27,6 @@
                     <span t-if="o.seller_address"><t t-esc="o.seller_address"/><br/></span>
                     <span t-if="o.seller_gstin">GSTIN: <t t-esc="o.seller_gstin"/><br/></span>
                     <span t-if="o.seller_pan">PAN: <t t-esc="o.seller_pan"/><br/></span>
-                    <span t-if="o.seller_sac">SAC: <t t-esc="o.seller_sac"/></span>
                 </div>
                 <div style="flex:1; border:1px solid #bbb; padding:8px 12px; font-size:11px;">
                     <div style="font-weight:bold; background:#1a237e; color:#fff; padding:2px 8px; margin:-8px -12px 6px -12px; font-size:11px;">BUYER / BILL TO</div>
@@ -41,10 +40,8 @@
 
             <!-- PO Reference -->
             <div style="border:1px solid #bbb; padding:6px 12px; margin-bottom:10px; font-size:11px; display:flex; gap:30px;">
-                <span t-if="o.po_number"><b>PO No.:</b> <t t-esc="o.po_number"/></span>
-                <span t-if="o.po_date"><b>PO Date:</b> <t t-esc="o.po_date"/></span>
-                <span t-if="o.service_period_from"><b>Service From:</b> <t t-esc="o.service_period_from"/></span>
-                <span t-if="o.service_period_to"><b>To:</b> <t t-esc="o.service_period_to"/></span>
+                <span t-if="o.buyer_order_no"><b>PO No.:</b> <t t-esc="o.buyer_order_no"/></span>
+                <span t-if="o.buyer_order_date"><b>PO Date:</b> <t t-esc="o.buyer_order_date"/></span>
             </div>
 
             <!-- Line Items Table -->
@@ -54,7 +51,6 @@
                         <th style="padding:5px 8px; text-align:left; width:4%;">#</th>
                         <th style="padding:5px 8px; text-align:left;">Description</th>
                         <th style="padding:5px 8px; text-align:center; width:8%;">SAC/HSN</th>
-                        <th style="padding:5px 8px; text-align:center; width:6%;">Unit</th>
                         <th style="padding:5px 8px; text-align:right; width:7%;">Qty</th>
                         <th style="padding:5px 8px; text-align:right; width:12%;">Unit Price (₹)</th>
                         <th style="padding:5px 8px; text-align:right; width:12%;">Amount (₹)</th>
@@ -64,12 +60,11 @@
                     <t t-foreach="o.line_ids" t-as="line">
                     <tr style="border-bottom:1px solid #ddd;">
                         <td style="padding:4px 8px;"><t t-esc="line_index + 1"/></td>
-                        <td style="padding:4px 8px;"><t t-esc="line.description"/></td>
-                        <td style="padding:4px 8px; text-align:center;"><t t-esc="line.sac_hsn"/></td>
-                        <td style="padding:4px 8px; text-align:center;"><t t-esc="line.unit"/></td>
+                        <td style="padding:4px 8px;"><t t-esc="line.particulars"/></td>
+                        <td style="padding:4px 8px; text-align:center;"><t t-esc="line.hsn_sac"/></td>
                         <td style="padding:4px 8px; text-align:right;"><t t-esc="line.qty"/></td>
-                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.unit_price"/></td>
-                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.total_amount"/></td>
+                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.rate"/></td>
+                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.amount"/></td>
                     </tr>
                     </t>
                 </tbody>
@@ -80,18 +75,18 @@
                 <table style="width:340px; border-collapse:collapse; font-size:11px;">
                     <tr style="border:1px solid #ddd;">
                         <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">Taxable Value (₹)</td>
-                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.subtotal"/></td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.taxable_value"/></td>
                     </tr>
                     <tr t-if="o.gst_type == 'igst'" style="border:1px solid #ddd;">
-                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">IGST (<t t-esc="o.gst_rate"/>%)</td>
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">IGST (<t t-esc="o.igst_rate"/>%)</td>
                         <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.igst_amount"/></td>
                     </tr>
                     <tr t-if="o.gst_type == 'cgst_sgst'" style="border:1px solid #ddd;">
-                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">CGST (<t t-esc="o.gst_rate / 2"/>%)</td>
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">CGST (<t t-esc="o.cgst_rate"/>%)</td>
                         <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.cgst_amount"/></td>
                     </tr>
                     <tr t-if="o.gst_type == 'cgst_sgst'" style="border:1px solid #ddd;">
-                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">SGST (<t t-esc="o.gst_rate / 2"/>%)</td>
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">SGST (<t t-esc="o.sgst_rate"/>%)</td>
                         <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.sgst_amount"/></td>
                     </tr>
                     <tr style="border:1px solid #ddd;">
@@ -115,19 +110,14 @@
             <!-- Bank Details -->
             <div style="border:1px solid #bbb; padding:6px 12px; font-size:11px; margin-bottom:10px;">
                 <div style="font-weight:bold; background:#37474f; color:#fff; padding:2px 8px; margin:-6px -12px 5px -12px; font-size:11px;">BANK DETAILS</div>
-                <span t-if="o.seller_bank"><b>Bank:</b> <t t-esc="o.seller_bank"/> </span>
-                <span t-if="o.seller_account"><b>A/C No.:</b> <t t-esc="o.seller_account"/> </span>
-                <span t-if="o.seller_ifsc"><b>IFSC:</b> <t t-esc="o.seller_ifsc"/></span>
-                <span t-if="o.payment_terms"><br/><b>Payment Terms:</b> <t t-esc="o.payment_terms"/></span>
+                <span t-if="o.bank_name"><b>Bank:</b> <t t-esc="o.bank_name"/> </span>
+                <span t-if="o.bank_account_no"><b>A/C No.:</b> <t t-esc="o.bank_account_no"/> </span>
+                <span t-if="o.bank_branch_ifsc"><b>IFSC:</b> <t t-esc="o.bank_branch_ifsc"/></span>
             </div>
 
-            <!-- Declaration + Signature -->
+            <!-- Signature -->
             <div style="display:flex; gap:10px; margin-bottom:6px; font-size:11px;">
-                <div style="flex:1; border:1px solid #bbb; padding:8px 12px;">
-                    <b>Declaration:</b><br/>
-                    <t t-esc="o.declaration"/>
-                </div>
-                <div style="width:260px; border:1px solid #bbb; padding:8px 12px; text-align:center;">
+                <div style="width:260px; border:1px solid #bbb; padding:8px 12px; text-align:center; margin-left:auto;">
                     <div style="font-weight:bold;">For <t t-esc="o.seller_name"/></div>
                     <div style="height:50px;"></div>
                     <div style="border-top:1px solid #999; padding-top:4px;">
