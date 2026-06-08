@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Odoo – Kredily Payroll</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; background: #f4f5f7; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── TOP NAV ─────────────────────────────────────────────────────────── */
+  .topbar { background: #1b2a47; height: 52px; display: flex; align-items: center; padding: 0 18px; gap: 14px; position: sticky; top: 0; z-index: 100; }
+  .logo-wrap { display: flex; align-items: center; gap: 8px; }
+  .logo-k { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+  .logo-k span { color: #e84040; }
+  .topbar-search { flex: 1; max-width: 480px; position: relative; margin: 0 24px; }
+  .topbar-search input { width: 100%; padding: 7px 14px 7px 36px; border-radius: 20px; border: none; background: #263550; color: #cdd5e0; font-size: 13px; outline: none; }
+  .topbar-search input::placeholder { color: #7a8aaa; }
+  .topbar-search .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #7a8aaa; font-size: 14px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .admin-toggle { background: #e84040; color: #fff; border-radius: 20px; padding: 4px 14px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .admin-toggle .dot { width: 10px; height: 10px; background: #fff; border-radius: 50%; }
+  .notif-bell { color: #cdd5e0; font-size: 18px; position: relative; cursor: pointer; }
+  .notif-bell .badge { position: absolute; top: -4px; right: -4px; background: #e84040; color: #fff; font-size: 9px; border-radius: 50%; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: #4a90d9; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+  /* ── LAYOUT ──────────────────────────────────────────────────────────── */
+  .app-body { display: flex; flex: 1; }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────────────────── */
+  .sidebar { width: 64px; background: #1b2a47; display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 4px; position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto; }
+  .sidebar-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px; border-radius: 8px; cursor: pointer; width: 56px; color: #7a8aaa; transition: all .15s; }
+  .sidebar-item:hover, .sidebar-item.active { background: #263550; color: #fff; }
+  .sidebar-item .si-icon { font-size: 20px; }
+  .sidebar-item .si-label { font-size: 9px; text-align: center; line-height: 1.2; }
+
+  /* ── MAIN CONTENT ────────────────────────────────────────────────────── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* payroll header */
+  .payroll-header { background: #1b2a47; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+  .payroll-title { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+  .btn-getting-started { background: transparent; border: 1.5px solid #4a90d9; color: #4a90d9; border-radius: 4px; padding: 3px 12px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .btn-getting-started:hover { background: #4a90d9; color: #fff; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .mode-toggle { display: flex; border-radius: 6px; overflow: hidden; border: 1.5px solid #4a90d9; }
+  .mode-toggle button { padding: 4px 16px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; background: transparent; color: #4a90d9; }
+  .mode-toggle button.active { background: #4a90d9; color: #fff; }
+  .month-nav { background: #fff; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; align-items: center; width: 86px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .month-nav-header { background: #4a90d9; color: #fff; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; font-size: 12px; font-weight: 700; }
+  .month-nav-header button { background: none; border: none; color: #fff; cursor: pointer; font-size: 14px; line-height: 1; }
+  .month-nav-body { padding: 2px 0 4px; font-size: 12px; font-weight: 700; color: #1b2a47; }
+  .month-nav-footer { font-size: 10px; color: #e84040; font-weight: 600; padding-bottom: 3px; }
+
+  /* top tabs */
+  .top-tabs { background: #1b2a47; border-top: 1px solid #263550; display: flex; gap: 2px; padding: 0 20px; }
+  .top-tab { padding: 8px 14px; color: #9aa8be; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .top-tab:hover { color: #fff; }
+  .top-tab.active { color: #fff; border-bottom-color: #4a90d9; }
+  .top-tab .tab-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .top-tab .tab-dot.red { background: #e84040; }
+  .top-tab .tab-dot.orange { background: #f90; }
+  .top-tab .tab-x { font-size: 11px; color: #e84040; margin-left: 2px; cursor: pointer; }
+
+  /* sub-tabs */
+  .sub-tabs { background: #fff; border-bottom: 2px solid #e8ecf2; display: flex; gap: 0; padding: 0 20px; }
+  .sub-tab { padding: 10px 16px; color: #555; font-size: 12px; cursor: pointer; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 5px; margin-bottom: -2px; white-space: nowrap; }
+  .sub-tab:hover { color: #1b2a47; }
+  .sub-tab.active { color: #4a90d9; border-bottom-color: #4a90d9; font-weight: 600; background: #f0f6ff; border-radius: 4px 4px 0 0; }
+  .sub-tab .sdot { width: 7px; height: 7px; border-radius: 50%; background: #e84040; }
+  .sub-tab .sx { font-size: 11px; color: #e84040; }
+
+  /* steps bar */
+  .steps-bar { background: #fff; border-bottom: 1px solid #e8ecf2; display: flex; overflow-x: auto; padding: 0 20px; gap: 0; }
+  .step { display: flex; align-items: center; padding: 9px 14px; font-size: 12px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 3px solid transparent; gap: 6px; }
+  .step:hover { color: #1b2a47; }
+  .step.active { color: #4a90d9; border-bottom-color: #4a90d9; font-weight: 600; }
+  .step-num { width: 18px; height: 18px; border-radius: 50%; background: #4a90d9; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step-icon { font-size: 15px; }
+  .step .sdot { width: 7px; height: 7px; border-radius: 50%; background: #e84040; }
+
+  /* content area */
+  .content { padding: 20px; flex: 1; }
+
+  /* inner tabs (Variable / Adhoc) */
+  .inner-tabs { display: flex; gap: 0; border-bottom: 2px solid #dee3ec; margin-bottom: 16px; }
+  .inner-tab { padding: 8px 20px; font-size: 13px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 4px 4px 0 0; color: #555; font-weight: 500; }
+  .inner-tab:hover { color: #1b2a47; }
+  .inner-tab.active { background: #4a90d9; color: #fff; border-bottom-color: #4a90d9; }
+
+  /* toolbar */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .toolbar-left { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .toolbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .count-badge { background: #e8ecf2; color: #555; border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  .search-box { display: flex; align-items: center; border: 1.5px solid #d0d7e3; border-radius: 4px; overflow: hidden; }
+  .search-box input { border: none; outline: none; padding: 6px 10px; font-size: 12px; width: 200px; }
+  .search-box button { background: #f4f5f7; border: none; border-left: 1.5px solid #d0d7e3; padding: 6px 10px; cursor: pointer; color: #555; font-size: 14px; }
+  .search-box button:hover { background: #e8ecf2; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 4px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; transition: all .15s; }
+  .btn-blue { background: #4a90d9; color: #fff; }
+  .btn-blue:hover { background: #3a7bc8; }
+  .btn-red { background: #e84040; color: #fff; }
+  .btn-red:hover { background: #cc3333; }
+  .btn-outline { background: #fff; border: 1.5px solid #4a90d9; color: #4a90d9; }
+  .btn-outline:hover { background: #f0f6ff; }
+  .btn-outline-teal { background: #fff; border: 1.5px solid #17a589; color: #17a589; }
+  .btn-outline-teal:hover { background: #eafaf7; }
+
+  .show-select { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; }
+  .show-select select { border: 1.5px solid #d0d7e3; border-radius: 4px; padding: 5px 8px; font-size: 12px; outline: none; }
+
+  /* table */
+  .data-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .data-table thead tr { background: #f4f5f7; }
+  .data-table th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 600; color: #444; border-bottom: 1.5px solid #dee3ec; white-space: nowrap; }
+  .data-table th .th-inner { display: flex; align-items: center; gap: 4px; }
+  .data-table th .filter-icon { color: #aaa; font-size: 10px; cursor: pointer; }
+  .data-table td { padding: 10px 14px; font-size: 12px; color: #333; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+  .data-table tr:hover td { background: #f8f9fc; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .empty-msg { text-align: center; color: #888; padding: 30px !important; font-size: 13px; }
+  .emp-avatar { width: 28px; height: 28px; border-radius: 50%; background: #4a90d9; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; margin-right: 6px; vertical-align: middle; }
+  .emp-name-cell { display: flex; align-items: center; gap: 6px; }
+  .action-icons { display: flex; gap: 6px; }
+  .action-icon { width: 26px; height: 26px; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; border: 1.5px solid #d0d7e3; color: #555; background: #fff; transition: all .15s; }
+  .action-icon:hover { background: #f0f6ff; border-color: #4a90d9; color: #4a90d9; }
+  .action-icon.delete:hover { background: #fff0f0; border-color: #e84040; color: #e84040; }
+  .checkbox-cell { width: 36px; }
+  input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; }
+
+  /* pagination */
+  .pagination { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+  .page-btn { width: 28px; height: 28px; border-radius: 4px; border: 1.5px solid #d0d7e3; background: #fff; color: #555; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .page-btn.active { background: #4a90d9; border-color: #4a90d9; color: #fff; }
+  .page-btn:hover:not(.active) { background: #f0f6ff; border-color: #4a90d9; }
+  .page-label { font-size: 12px; color: #888; }
+
+  /* add employee link */
+  .add-emp-link { display: inline-flex; align-items: center; gap: 5px; color: #4a90d9; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 10px; padding: 4px 0; }
+  .add-emp-link:hover { text-decoration: underline; }
+
+  /* ── MODAL ───────────────────────────────────────────────────────────── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 999; display: flex; align-items: center; justify-content: center; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 8px; width: 620px; max-width: 96vw; box-shadow: 0 8px 32px rgba(0,0,0,.22); overflow: hidden; position: relative; }
+  .modal-header { background: #1b2a47; color: #fff; padding: 14px 20px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .modal-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+  .modal-body { padding: 24px 24px 16px; }
+  .form-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .form-group { flex: 1; min-width: 200px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: #444; margin-bottom: 5px; }
+  .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1.5px solid #d0d7e3; border-radius: 4px; font-size: 13px; outline: none; transition: border .15s; background: #fff; }
+  .form-group input:focus, .form-group select:focus { border-color: #4a90d9; }
+  .form-group input::placeholder { color: #aaa; }
+  .amount-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .amount-group { flex: 1; min-width: 160px; position: relative; }
+  .recurrence-group { flex: 1.5; min-width: 200px; }
+  .recurrence-label { font-size: 12px; font-weight: 600; color: #444; margin-bottom: 5px; }
+  .recurrence-toggle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .toggle-group { display: flex; border-radius: 20px; overflow: hidden; border: 1.5px solid #4a90d9; }
+  .toggle-group button { padding: 5px 14px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; background: #fff; color: #4a90d9; transition: all .15s; }
+  .toggle-group button.active { background: #4a90d9; color: #fff; }
+  .till-group { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; }
+  .till-group select { border: 1.5px solid #d0d7e3; border-radius: 4px; padding: 5px 8px; font-size: 12px; outline: none; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 24px 20px; }
+
+  /* formula tooltip */
+  .formula-help { position: absolute; left: calc(100% + 10px); top: 0; background: #1b2a47; color: #fff; border-radius: 6px; padding: 14px 16px; width: 340px; box-shadow: 0 4px 18px rgba(0,0,0,.3); font-size: 12px; z-index: 1100; display: none; }
+  .formula-help.show { display: block; }
+  .formula-help h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: #e0e8f5; }
+  .formula-cols { display: flex; gap: 20px; }
+  .formula-col h5 { font-size: 11px; font-weight: 600; color: #9ab; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .formula-col ul { list-style: none; }
+  .formula-col ul li { font-size: 12px; color: #cdd5e0; margin-bottom: 4px; }
+  .formula-col p { font-size: 12px; color: #cdd5e0; line-height: 1.5; }
+
+  /* autocomplete */
+  .autocomplete-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #d0d7e3; border-radius: 0 0 4px 4px; z-index: 1200; max-height: 200px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,.1); display: none; }
+  .autocomplete-dropdown.show { display: block; }
+  .autocomplete-item { padding: 8px 12px; font-size: 12px; cursor: pointer; color: #333; transition: background .1s; }
+  .autocomplete-item:hover, .autocomplete-item.highlighted { background: #4a90d9; color: #fff; }
+  .emp-search-wrap { position: relative; }
+  .emp-search-wrap input { width: 100%; }
+
+  /* component name dropdown */
+  .comp-name-wrap { position: relative; }
+  .comp-name-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #d0d7e3; border-radius: 0 0 4px 4px; z-index: 1200; box-shadow: 0 4px 12px rgba(0,0,0,.1); display: none; }
+  .comp-name-dropdown.show { display: block; }
+  .comp-search { padding: 6px 8px; border-bottom: 1px solid #eee; }
+  .comp-search input { width: 100%; border: 1.5px solid #d0d7e3; border-radius: 3px; padding: 4px 8px; font-size: 12px; outline: none; }
+  .comp-list { max-height: 180px; overflow-y: auto; }
+  .comp-item { padding: 7px 12px; font-size: 12px; cursor: pointer; color: #333; }
+  .comp-item:hover, .comp-item.selected { background: #4a90d9; color: #fff; }
+
+  /* toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #27ae60; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; z-index: 9999; opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #e84040; }
+
+  /* copy prev month modal */
+  .confirm-modal { background: #fff; border-radius: 8px; width: 380px; padding: 24px; box-shadow: 0 8px 32px rgba(0,0,0,.22); }
+  .confirm-modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #1b2a47; }
+  .confirm-modal p { font-size: 13px; color: #555; margin-bottom: 20px; }
+  .confirm-modal .btn-row { display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #f1f1f1; }
+  ::-webkit-scrollbar-thumb { background: #c0c9d8; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="topbar">
+  <div class="logo-wrap">
+    <div class="logo-k">K<span>R</span>EDILY</div>
+  </div>
+  <div class="topbar-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Search Employees" />
+  </div>
+  <div class="topbar-right">
+    <div class="admin-toggle"><div class="dot"></div>Admin</div>
+    <div class="notif-bell">🔔<span class="badge">1</span></div>
+    <div class="avatar">A</div>
+    <span style="color:#9ab;font-size:16px;cursor:pointer">▾</span>
+  </div>
+</div>
+
+<!-- ── APP BODY ── -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-item active" title="Home">
+      <span class="si-icon">🏠</span>
+      <span class="si-label">Home</span>
+    </div>
+    <div class="sidebar-item" title="Company Profile">
+      <span class="si-icon">🏢</span>
+      <span class="si-label">Company Profile</span>
+    </div>
+    <div class="sidebar-item" title="My Profile">
+      <span class="si-icon">👤</span>
+      <span class="si-label">My Profile</span>
+    </div>
+    <div class="sidebar-item" title="Directory">
+      <span class="si-icon">📋</span>
+      <span class="si-label">Directory</span>
+    </div>
+    <div class="sidebar-item" title="Attendance">
+      <span class="si-icon">📅</span>
+      <span class="si-label">Attendance</span>
+    </div>
+    <div class="sidebar-item" title="Leave">
+      <span class="si-icon">🌊</span>
+      <span class="si-label">Leave</span>
+    </div>
+    <div class="sidebar-item active" title="Payroll">
+      <span class="si-icon">💰</span>
+      <span class="si-label">Payroll</span>
+    </div>
+    <div class="sidebar-item" title="Rewards">
+      <span class="si-icon">🎁</span>
+      <span class="si-label">Rewards</span>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- Payroll header bar -->
+    <div class="payroll-header">
+      <div class="payroll-title">PAYROLL | MAY 2023</div>
+      <button class="btn-getting-started">▶ Getting Started</button>
+      <div class="header-right">
+        <div class="mode-toggle">
+          <button onclick="setMode('basic',this)">Basic</button>
+          <button class="active" onclick="setMode('expert',this)">Expert</button>
+        </div>
+        <div class="month-nav">
+          <div class="month-nav-header">
+            <button onclick="prevMonth()">&#8249;</button>
+            <span id="monthLabel">May</span>
+            <button onclick="nextMonth()">&#8250;</button>
+          </div>
+          <div class="month-nav-body" id="yearLabel">2023</div>
+          <div class="month-nav-footer">⚬ Pending - 1</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top tabs -->
+    <div class="top-tabs">
+      <div class="top-tab active">Run Payroll <span class="tab-dot red"></span></div>
+      <div class="top-tab">Setup Payroll <span class="tab-dot red"></span></div>
+      <div class="top-tab">Declaration</div>
+      <div class="top-tab">Advanced Settings</div>
+      <div class="top-tab">Audit History</div>
+      <div class="top-tab">Statutory <span class="tab-x">✕</span> <span class="tab-dot orange"></span></div>
+    </div>
+
+    <!-- Sub-tabs -->
+    <div class="sub-tabs">
+      <div class="sub-tab active">Run Payroll <span class="sdot"></span></div>
+      <div class="sub-tab">Pay Register</div>
+      <div class="sub-tab">Payout</div>
+      <div class="sub-tab">Statutory and Reports <span class="sx">✕</span></div>
+      <div class="sub-tab">JV Output <span class="sx">✕</span></div>
+    </div>
+
+    <!-- Steps bar -->
+    <div class="steps-bar">
+      <div class="step">
+        <span class="step-icon">📊</span> Overview <span class="sdot"></span>
+      </div>
+      <div class="step">
+        <span class="step-num">1</span> Attendance &amp; Leave <span class="sdot"></span>
+      </div>
+      <div class="step active">
+        <span class="step-num">2</span> Variable &amp; Adhoc <span class="sdot"></span>
+      </div>
+      <div class="step">
+        <span class="step-num">3</span> Salary Revision <span class="sdot"></span>
+      </div>
+      <div class="step">
+        <span class="step-num">4</span> Tax Override <span class="sdot"></span>
+      </div>
+      <div class="step">
+        <span class="step-num">5</span> Salary on H…
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- Inner tabs -->
+      <div class="inner-tabs">
+        <div class="inner-tab active" id="tab-variable" onclick="switchInnerTab('variable')">Variable</div>
+        <div class="inner-tab" id="tab-adhoc" onclick="switchInnerTab('adhoc')">Adhoc</div>
+      </div>
+
+      <!-- VARIABLE PANEL -->
+      <div id="panel-variable">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="count-badge" id="var-count">0</div>
+            <div class="search-box">
+              <input type="text" id="var-search" placeholder="" oninput="filterVariable()" />
+              <button>🔍</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-blue" onclick="exportData('variable')">⬆ Export</button>
+            <div class="show-select">
+              Show <select id="var-show" onchange="renderVariableTable()">
+                <option>20</option><option>50</option><option>100</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <table class="data-table" id="var-table">
+          <thead>
+            <tr>
+              <th><div class="th-inner">ID <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Employee Name <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Variable Type <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Amount</div></th>
+              <th>Pay Action</th>
+            </tr>
+          </thead>
+          <tbody id="var-tbody"></tbody>
+        </table>
+        <div class="pagination" id="var-pagination"></div>
+      </div>
+
+      <!-- ADHOC PANEL -->
+      <div id="panel-adhoc" style="display:none">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="count-badge" id="adhoc-count">0</div>
+            <div class="search-box">
+              <input type="text" id="adhoc-search" placeholder="" oninput="filterAdhoc()" />
+              <button>🔍</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-outline-teal" onclick="showCopyPrev()">Copy from previous month</button>
+            <button class="btn btn-red" onclick="document.getElementById('import-file').click()">⬇ Import</button>
+            <input type="file" id="import-file" accept=".csv,.xlsx" style="display:none" onchange="handleImport(event)" />
+            <button class="btn btn-blue" onclick="exportData('adhoc')">⬆ Export</button>
+            <div class="show-select">
+              Show <select id="adhoc-show" onchange="renderAdhocTable()">
+                <option>20</option><option>50</option><option>100</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <table class="data-table" id="adhoc-table">
+          <thead>
+            <tr>
+              <th class="checkbox-cell"><input type="checkbox" id="adhoc-check-all" onchange="toggleAllAdhoc(this)" /></th>
+              <th><div class="th-inner">ID <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Employee Name <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Component Type <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Component Name <span class="filter-icon">▼</span></div></th>
+              <th><div class="th-inner">Amount</div></th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adhoc-tbody"></tbody>
+        </table>
+        <div class="add-emp-link" onclick="openModal()">➕ Add Employee</div>
+        <div class="pagination" id="adhoc-pagination"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app-body -->
+
+<!-- ── ADD EMPLOYEE MODAL ── -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="closeModalIfBg(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      Add Employee
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Employee search -->
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>Employee</label>
+          <div class="emp-search-wrap">
+            <input type="text" id="emp-input" placeholder="Search employee..." oninput="filterEmployees()" onblur="hideEmpDropdown()" autocomplete="off" />
+            <div class="autocomplete-dropdown" id="emp-dropdown"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Component Type & Name -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Component Type</label>
+          <select id="comp-type" onchange="updateComponentNames()">
+            <option value="Earning">Earning</option>
+            <option value="Deduction">Deduction</option>
+            <option value="Benefit">Benefit</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Component Name</label>
+          <div class="comp-name-wrap">
+            <input type="text" id="comp-name-input" placeholder="Select component..." readonly onclick="toggleCompDropdown()" />
+            <div class="comp-name-dropdown" id="comp-name-dropdown">
+              <div class="comp-search"><input type="text" id="comp-search" placeholder="Search..." oninput="filterCompNames()" /></div>
+              <div class="comp-list" id="comp-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Amount & Recurrence -->
+      <div class="amount-row">
+        <div class="amount-group form-group">
+          <label>Amount</label>
+          <input type="text" id="amount-input" placeholder="Enter Amount"
+            onfocus="showFormulaHelp()" onblur="hideFormulaHelpDelayed()" oninput="validateAmount()" autocomplete="off" />
+          <div class="formula-help" id="formula-help">
+            <h4>Formula Help</h4>
+            <div class="formula-cols">
+              <div class="formula-col">
+                <h5>Valid Expression Examples:</h5>
+                <ul>
+                  <li>1. 12000</li>
+                  <li>2. 12000 * 2</li>
+                  <li>3. CTC * 0.12</li>
+                  <li>4. BASIC * 0.12</li>
+                </ul>
+              </div>
+              <div class="formula-col">
+                <h5>Available Variables:</h5>
+                <p>CTC = Total Cost To Company including Fixed, Variables, Benefits and Retirals</p>
+                <br/><p><strong>BASIC</strong></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="recurrence-group">
+          <div class="recurrence-label">Recurrence</div>
+          <div class="recurrence-toggle">
+            <div class="toggle-group">
+              <button class="active" id="btn-onetime" onclick="setRecurrence('onetime')">One Time</button>
+              <button id="btn-recurring" onclick="setRecurrence('recurring')">Recurring</button>
+            </div>
+            <div class="till-group">
+              Till
+              <select id="till-month">
+                <option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option>
+                <option selected>May</option><option>Jun</option><option>Jul</option><option>Aug</option>
+                <option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option>
+              </select>
+              <select id="till-year">
+                <option>2022</option><option selected>2023</option><option>2024</option><option>2025</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">✕ CANCEL</button>
+      <button class="btn btn-blue" onclick="saveEmployee()">✔ SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── COPY PREV MONTH MODAL ── -->
+<div class="modal-overlay hidden" id="copy-modal-overlay" onclick="closeCopyModal()">
+  <div class="confirm-modal" onclick="event.stopPropagation()">
+    <h3>Copy from Previous Month</h3>
+    <p>This will copy all adhoc entries from April 2023 into May 2023. Existing entries will not be overwritten.</p>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="closeCopyModal()">Cancel</button>
+      <button class="btn btn-blue" onclick="doCopyPrev()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL (reuses add employee) -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let currentMonth = 4; // 0-indexed, May
+let currentYear = 2023;
+
+const EMPLOYEES = [
+  { id: 'AT41', name: 'Chand (Mec)', initials: 'CM' },
+  { id: 'AT42', name: 'Ravi Kumar',  initials: 'RK' },
+  { id: 'AT43', name: 'Priya Singh', initials: 'PS' },
+  { id: 'AT44', name: 'Ankit Verma', initials: 'AV' },
+  { id: 'AT45', name: 'Sunita Devi', initials: 'SD' },
+  { id: 'AT46', name: 'Mohit Sharma',initials: 'MS' },
+  { id: 'AT47', name: 'Neha Gupta',  initials: 'NG' },
+  { id: 'AT48', name: 'Deepak Joshi',initials: 'DJ' },
+];
+
+const COMPONENT_NAMES = {
+  Earning:   ['Incentive','Salary Advance','salary distribution advance','salary advance paid','EXTRA DUTIES TILL 15 TH','Salary Advance 1','Salary Advance 2','Salary Advance 3'],
+  Deduction: ['Loan Deduction','TDS','PF Deduction','ESI Deduction','Advance Recovery'],
+  Benefit:   ['Medical Allowance','Travel Allowance','HRA','LTA'],
+};
+
+const VARIABLE_TYPES = ['Bonus','Overtime','Performance Pay','Shift Allowance','Special Pay'];
+
+// Adhoc data
+let adhocData = [
+  { id: 'AT41', empId:'AT41', name:'Chand (Mec)', initials:'CM', compType:'Earning', compName:'Salary Advance', amount:30000, recurrence:'onetime', till:'May 2023' },
+];
+
+// Variable data
+let variableData = [];
+
+// ── MONTH NAV ─────────────────────────────────────────────────────────────
+function updateMonthDisplay(){
+  document.getElementById('monthLabel').textContent = MONTHS[currentMonth];
+  document.getElementById('yearLabel').textContent  = currentYear;
+}
+function prevMonth(){
+  currentMonth--;
+  if(currentMonth < 0){ currentMonth = 11; currentYear--; }
+  updateMonthDisplay();
+}
+function nextMonth(){
+  currentMonth++;
+  if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+  updateMonthDisplay();
+}
+
+// ── MODE TOGGLE ───────────────────────────────────────────────────────────
+function setMode(mode, btn){
+  document.querySelectorAll('.mode-toggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── INNER TABS ────────────────────────────────────────────────────────────
+function switchInnerTab(tab){
+  document.getElementById('tab-variable').classList.toggle('active', tab==='variable');
+  document.getElementById('tab-adhoc').classList.toggle('active', tab==='adhoc');
+  document.getElementById('panel-variable').style.display = tab==='variable' ? '' : 'none';
+  document.getElementById('panel-adhoc').style.display    = tab==='adhoc'    ? '' : 'none';
+}
+
+// ── VARIABLE TABLE ────────────────────────────────────────────────────────
+function filterVariable(){
+  renderVariableTable();
+}
+function renderVariableTable(){
+  const q    = document.getElementById('var-search').value.toLowerCase();
+  const show = parseInt(document.getElementById('var-show').value);
+  const filtered = variableData.filter(r =>
+    r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)
+  );
+  document.getElementById('var-count').textContent = filtered.length;
+  const tbody = document.getElementById('var-tbody');
+  if(!filtered.length){
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">No data available in table</td></tr>`;
+    document.getElementById('var-pagination').innerHTML = '';
+    return;
+  }
+  tbody.innerHTML = filtered.slice(0,show).map(r=>`
+    <tr>
+      <td>${r.id}</td>
+      <td>${r.name}</td>
+      <td>${r.varType}</td>
+      <td>${r.amount.toLocaleString()}</td>
+      <td><button class="btn btn-outline" style="padding:3px 10px;font-size:11px">Process</button></td>
+    </tr>`).join('');
+}
+
+// ── ADHOC TABLE ───────────────────────────────────────────────────────────
+let adhocEditIndex = null;
+function filterAdhoc(){ renderAdhocTable(); }
+function renderAdhocTable(){
+  const q    = document.getElementById('adhoc-search').value.toLowerCase();
+  const show = parseInt(document.getElementById('adhoc-show').value);
+  const filtered = adhocData.filter(r =>
+    r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) ||
+    r.compName.toLowerCase().includes(q) || r.compType.toLowerCase().includes(q)
+  );
+  document.getElementById('adhoc-count').textContent = filtered.length;
+  const tbody = document.getElementById('adhoc-tbody');
+  if(!filtered.length){
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No data available in table</td></tr>`;
+    renderPagination('adhoc-pagination',0,show,0);
+    return;
+  }
+  const page = filtered.slice(0,show);
+  tbody.innerHTML = page.map((r,i)=>`
+    <tr>
+      <td class="checkbox-cell"><input type="checkbox" class="adhoc-row-check" /></td>
+      <td>${r.id}</td>
+      <td><div class="emp-name-cell"><div class="emp-avatar">${r.initials}</div>${r.name}</div></td>
+      <td>${r.compType}</td>
+      <td>${r.compName}</td>
+      <td>${Number(r.amount).toLocaleString()}</td>
+      <td><div class="action-icons">
+        <div class="action-icon" title="Edit" onclick="editRow(${adhocData.indexOf(r)})">✏️</div>
+        <div class="action-icon delete" title="Delete" onclick="deleteRow(${adhocData.indexOf(r)})">🗑️</div>
+      </div></td>
+    </tr>`).join('');
+  renderPagination('adhoc-pagination', filtered.length, show, 1);
+}
+function toggleAllAdhoc(cb){
+  document.querySelectorAll('.adhoc-row-check').forEach(c=>c.checked=cb.checked);
+}
+function renderPagination(id, total, perPage, current){
+  const el = document.getElementById(id);
+  const pages = Math.ceil(total/perPage)||1;
+  let html = `<span class="page-label">< PREVIOUS</span>`;
+  for(let i=1;i<=Math.min(pages,5);i++){
+    html += `<button class="page-btn ${i===current?'active':''}" onclick="">${i}</button>`;
+  }
+  html += `<span class="page-label">NEXT ></span>`;
+  el.innerHTML = html;
+}
+
+// ── EDIT ROW ──────────────────────────────────────────────────────────────
+function editRow(idx){
+  const r = adhocData[idx];
+  adhocEditIndex = idx;
+  document.getElementById('emp-input').value      = r.name;
+  document.getElementById('comp-type').value      = r.compType;
+  document.getElementById('comp-name-input').value= r.compName;
+  document.getElementById('amount-input').value   = r.amount;
+  updateComponentNames();
+  setRecurrence(r.recurrence||'onetime');
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function deleteRow(idx){
+  if(confirm('Delete this entry?')){ adhocData.splice(idx,1); renderAdhocTable(); showToast('Entry deleted'); }
+}
+
+// ── ADD/SAVE MODAL ────────────────────────────────────────────────────────
+function openModal(){
+  adhocEditIndex = null;
+  document.getElementById('emp-input').value       = '';
+  document.getElementById('comp-name-input').value = '';
+  document.getElementById('amount-input').value    = '';
+  document.getElementById('comp-type').value       = 'Earning';
+  updateComponentNames();
+  setRecurrence('onetime');
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.add('hidden');
+  hideFormulaHelp();
+  hideCompDropdown();
+}
+function closeModalIfBg(e){ if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+
+function saveEmployee(){
+  const empName  = document.getElementById('emp-input').value.trim();
+  const compType = document.getElementById('comp-type').value;
+  const compName = document.getElementById('comp-name-input').value.trim();
+  const amount   = document.getElementById('amount-input').value.trim();
+
+  if(!empName){ showToast('Please select an employee','error'); return; }
+  if(!compName){ showToast('Please select a component name','error'); return; }
+  if(!amount){ showToast('Please enter an amount','error'); return; }
+  if(isNaN(evalFormula(amount))){ showToast('Invalid amount expression','error'); return; }
+
+  const emp = EMPLOYEES.find(e=>e.name===empName) || { id:'AT'+Math.floor(Math.random()*90+10), initials: empName.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2) };
+  const tillM = document.getElementById('till-month').value;
+  const tillY = document.getElementById('till-year').value;
+  const entry = {
+    id: emp.id, empId: emp.id, name: empName, initials: emp.initials||'??',
+    compType, compName, amount: evalFormula(amount),
+    recurrence: document.getElementById('btn-onetime').classList.contains('active') ? 'onetime':'recurring',
+    till: `${tillM} ${tillY}`,
+  };
+  if(adhocEditIndex !== null){ adhocData[adhocEditIndex] = entry; showToast('Entry updated successfully'); }
+  else { adhocData.push(entry); showToast('Employee added successfully'); }
+  renderAdhocTable();
+  closeModal();
+}
+
+function evalFormula(expr){
+  try{
+    const safe = expr.replace(/CTC/g,'500000').replace(/BASIC/g,'20000');
+    return Math.round(Function('"use strict"; return ('+safe+')')());
+  }catch(e){ return NaN; }
+}
+function validateAmount(){
+  const v = document.getElementById('amount-input').value.trim();
+  if(v && isNaN(evalFormula(v))){ document.getElementById('amount-input').style.borderColor='#e84040'; }
+  else { document.getElementById('amount-input').style.borderColor=''; }
+}
+
+// ── RECURRENCE TOGGLE ─────────────────────────────────────────────────────
+function setRecurrence(type){
+  document.getElementById('btn-onetime').classList.toggle('active', type==='onetime');
+  document.getElementById('btn-recurring').classList.toggle('active', type==='recurring');
+}
+
+// ── FORMULA HELP ──────────────────────────────────────────────────────────
+let formulaTimer;
+function showFormulaHelp(){ clearTimeout(formulaTimer); document.getElementById('formula-help').classList.add('show'); }
+function hideFormulaHelpDelayed(){ formulaTimer = setTimeout(hideFormulaHelp,300); }
+function hideFormulaHelp(){ document.getElementById('formula-help').classList.remove('show'); }
+
+// ── EMPLOYEE AUTOCOMPLETE ─────────────────────────────────────────────────
+function filterEmployees(){
+  const q = document.getElementById('emp-input').value.toLowerCase();
+  const dd = document.getElementById('emp-dropdown');
+  const matches = EMPLOYEES.filter(e=>e.name.toLowerCase().includes(q)||e.id.toLowerCase().includes(q));
+  if(!q||!matches.length){ dd.classList.remove('show'); return; }
+  dd.innerHTML = matches.map(e=>`<div class="autocomplete-item" onmousedown="selectEmployee('${e.name}')">${e.name} (${e.id})</div>`).join('');
+  dd.classList.add('show');
+}
+function selectEmployee(name){ document.getElementById('emp-input').value = name; document.getElementById('emp-dropdown').classList.remove('show'); }
+function hideEmpDropdown(){ setTimeout(()=>document.getElementById('emp-dropdown').classList.remove('show'),150); }
+
+// ── COMPONENT NAME DROPDOWN ───────────────────────────────────────────────
+function updateComponentNames(){
+  const type = document.getElementById('comp-type').value;
+  renderCompList(COMPONENT_NAMES[type]||[]);
+}
+function renderCompList(names){
+  document.getElementById('comp-list').innerHTML = names.map(n=>`
+    <div class="comp-item" onmousedown="selectCompName('${n}')">${n}</div>`).join('');
+}
+function filterCompNames(){
+  const q = document.getElementById('comp-search').value.toLowerCase();
+  const type = document.getElementById('comp-type').value;
+  const filtered = (COMPONENT_NAMES[type]||[]).filter(n=>n.toLowerCase().includes(q));
+  renderCompList(filtered);
+}
+function toggleCompDropdown(){
+  const dd = document.getElementById('comp-name-dropdown');
+  dd.classList.toggle('show');
+  if(dd.classList.contains('show')){ updateComponentNames(); document.getElementById('comp-search').value=''; document.getElementById('comp-search').focus(); }
+}
+function hideCompDropdown(){ document.getElementById('comp-name-dropdown').classList.remove('show'); }
+function selectCompName(name){
+  document.getElementById('comp-name-input').value = name;
+  document.querySelectorAll('.comp-item').forEach(el=>el.classList.toggle('selected', el.textContent===name));
+  setTimeout(hideCompDropdown, 100);
+}
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.comp-name-wrap')) hideCompDropdown();
+});
+
+// ── COPY PREV MONTH ───────────────────────────────────────────────────────
+function showCopyPrev(){ document.getElementById('copy-modal-overlay').classList.remove('hidden'); }
+function closeCopyModal(){ document.getElementById('copy-modal-overlay').classList.add('hidden'); }
+function doCopyPrev(){
+  // Simulate copy: add a sample entry from "previous month"
+  const prevEntry = { id:'AT43', empId:'AT43', name:'Priya Singh', initials:'PS', compType:'Earning', compName:'Incentive', amount:5000, recurrence:'onetime', till:'May 2023' };
+  const exists = adhocData.some(r=>r.empId===prevEntry.empId && r.compName===prevEntry.compName);
+  if(!exists){ adhocData.push(prevEntry); showToast('Copied from previous month'); }
+  else { showToast('No new entries to copy (already exist)','error'); }
+  renderAdhocTable();
+  closeCopyModal();
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────
+function exportData(type){
+  const data = type==='adhoc' ? adhocData : variableData;
+  if(!data.length){ showToast('No data to export','error'); return; }
+  const headers = type==='adhoc'
+    ? ['ID','Employee Name','Component Type','Component Name','Amount','Recurrence','Till']
+    : ['ID','Employee Name','Variable Type','Amount'];
+  const rows = data.map(r=>type==='adhoc'
+    ? [r.id, r.name, r.compType, r.compName, r.amount, r.recurrence||'', r.till||'']
+    : [r.id, r.name, r.varType, r.amount]
+  );
+  const csv = [headers, ...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `${type}_${MONTHS[currentMonth]}_${currentYear}.csv`;
+  a.click();
+  showToast('Export started');
+}
+
+// ── IMPORT ────────────────────────────────────────────────────────────────
+function handleImport(event){
+  const file = event.target.files[0];
+  if(!file){ return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const lines = e.target.result.split('\n').filter(l=>l.trim());
+    let added = 0;
+    lines.slice(1).forEach(line=>{
+      const cols = line.split(',').map(c=>c.replace(/^"|"$/g,'').trim());
+      if(cols.length >= 4){
+        const emp = EMPLOYEES.find(em=>em.id===cols[0]) || { id:cols[0], name:cols[1]||'Unknown', initials:(cols[1]||'??').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase() };
+        adhocData.push({ id:emp.id, empId:emp.id, name:emp.name, initials:emp.initials, compType:cols[2]||'Earning', compName:cols[3]||'', amount:parseFloat(cols[4])||0, recurrence:'onetime', till:`${MONTHS[currentMonth]} ${currentYear}` });
+        added++;
+      }
+    });
+    renderAdhocTable();
+    showToast(`Imported ${added} record(s)`);
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type==='error'?' error':'');
+  setTimeout(()=>t.className='toast',2800);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderVariableTable();
+renderAdhocTable();
+</script>
+</body>
+</html>

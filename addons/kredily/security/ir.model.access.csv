@@ -1,0 +1,21 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kredily_payroll_user,kredily.payroll user,model_kredily_payroll,base.group_user,1,1,1,0
+access_kredily_payroll_manager,kredily.payroll manager,model_kredily_payroll,base.group_system,1,1,1,1
+access_kredily_adhoc_user,kredily.adhoc user,model_kredily_adhoc,base.group_user,1,1,1,1
+access_kredily_adhoc_manager,kredily.adhoc manager,model_kredily_adhoc,base.group_system,1,1,1,1
+access_kredily_attendance_user,kredily.attendance.entry user,model_kredily_attendance_entry,base.group_user,1,1,1,1
+access_kredily_attendance_manager,kredily.attendance.entry manager,model_kredily_attendance_entry,base.group_system,1,1,1,1
+access_kredily_leave_user,kredily.leave.entry user,model_kredily_leave_entry,base.group_user,1,1,1,1
+access_kredily_leave_manager,kredily.leave.entry manager,model_kredily_leave_entry,base.group_system,1,1,1,1
+access_kredily_overtime_user,kredily.overtime.entry user,model_kredily_overtime_entry,base.group_user,1,1,1,1
+access_kredily_overtime_manager,kredily.overtime.entry manager,model_kredily_overtime_entry,base.group_system,1,1,1,1
+access_kredily_pay_register_user,kredily.pay.register user,model_kredily_pay_register,base.group_user,1,1,1,1
+access_kredily_pay_register_manager,kredily.pay.register manager,model_kredily_pay_register,base.group_system,1,1,1,1
+access_kredily_salary_revision_user,kredily.salary.revision user,model_kredily_salary_revision,base.group_user,1,1,1,1
+access_kredily_salary_revision_manager,kredily.salary.revision manager,model_kredily_salary_revision,base.group_system,1,1,1,1
+access_kredily_tax_override_user,kredily.tax.override user,model_kredily_tax_override,base.group_user,1,1,1,1
+access_kredily_tax_override_manager,kredily.tax.override manager,model_kredily_tax_override,base.group_system,1,1,1,1
+access_kredily_salary_hold_user,kredily.salary.hold user,model_kredily_salary_hold,base.group_user,1,1,1,1
+access_kredily_salary_hold_manager,kredily.salary.hold manager,model_kredily_salary_hold,base.group_system,1,1,1,1
+access_kredily_wage_input_user,kredily.wage.input user,model_kredily_wage_input,base.group_user,1,1,1,1
+access_kredily_wage_input_manager,kredily.wage.input manager,model_kredily_wage_input,base.group_system,1,1,1,1

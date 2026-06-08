@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_kredily_dashboard" model="ir.actions.client">
+        <field name="name">Kredily Payroll</field>
+        <field name="tag">kredily_dashboard</field>
+    </record>
+
+    <menuitem
+        id="menu_kredily_root"
+        name="Kredily"
+        sequence="95"
+        web_icon="kredily,static/description/icon.png"
+        action="action_kredily_dashboard"
+    />
+
+</odoo>
