@@ -235,6 +235,24 @@ class KredilyDashboard extends Component {
                 bulk_kyc: false, bulk_exit: false, esi: false,
             },
 
+            // Advanced Settings
+            activeAdvTab: 'payroll_settings',
+            advTabs: [
+                { key: 'payroll_settings', label: 'Payroll Settings' },
+                { key: 'pf_esi',           label: 'PF & ESI Settings' },
+                { key: 'pt',               label: 'PT Settings' },
+                { key: 'declaration',      label: 'Declaration Settings' },
+                { key: 'component',        label: 'Component' },
+                { key: 'payout',           label: 'Payout Settings' },
+                { key: 'payslip',          label: 'Payslip Settings' },
+                { key: 'bank',             label: 'Bank Integration' },
+            ],
+            payrollEnabled: true,
+            activePayTab: 'pay_settings',
+            decimalPayslip: false,
+            wageEsiOvertime: false,
+            enableDA: false,
+
             // Add/Edit dialog
             showDialog: false,
             dialogMode: 'add',   // 'add' or 'edit'
@@ -319,6 +337,10 @@ class KredilyDashboard extends Component {
     // ── Navigation ────────────────────────────────────────────
 
     setMainTab(tab) { this.state.activeMainTab = tab; }
+    // Advanced Settings methods
+    setAdvTab(tab) { this.state.activeAdvTab = tab; }
+    setPayTab(tab) { this.state.activePayTab = tab; }
+    togglePayroll() { this.state.payrollEnabled = !this.state.payrollEnabled; }
 
     // ── Setup Payroll ─────────────────────────────────────────
 

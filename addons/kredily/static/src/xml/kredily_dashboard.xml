@@ -2266,11 +2266,179 @@
           </div>
         </t>
 
+        <!-- Advanced Settings tab -->
+        <t t-if="state.activeMainTab === 'advanced'">
+          <div class="kd-adv-wrapper">
+            <!-- Top sub-tab bar -->
+            <div class="kd-adv-tabbar">
+              <button t-foreach="state.advTabs" t-as="tab" t-key="tab.key"
+                      t-att-class="'kd-adv-tab' + (state.activeAdvTab === tab.key ? ' kd-adv-tab-active' : '')"
+                      t-on-click="() => this.setAdvTab(tab.key)"
+                      t-esc="tab.label"/>
+              <button class="kd-adv-tab kd-adv-tab-hide" t-on-click="() => this.setMainTab('run')">
+                Hide Advanced Settings
+              </button>
+            </div>
+
+            <!-- Payroll Settings content -->
+            <t t-if="state.activeAdvTab === 'payroll_settings'">
+              <div class="kd-adv-content">
+                <!-- Payroll header row -->
+                <div class="kd-adv-payroll-header">
+                  <div class="kd-adv-payroll-title-row">
+                    <span class="kd-adv-payroll-title">Payroll</span>
+                    <div class="kd-toggle-wrap">
+                      <div t-att-class="'kd-toggle' + (state.payrollEnabled ? ' kd-toggle-on' : '')"
+                           t-on-click="togglePayroll">
+                        <div class="kd-toggle-knob"/>
+                      </div>
+                      <span t-esc="state.payrollEnabled ? 'ON' : 'OFF'" class="kd-toggle-label"/>
+                    </div>
+                  </div>
+                  <div class="kd-adv-effective-date">
+                    Effective Date: April 1, 2026
+                    <i class="fa fa-pencil kd-adv-edit-icon"/>
+                  </div>
+                </div>
+
+                <!-- Inner sub-tabs: Pay Settings / Pay Days Calculation / Access Control -->
+                <div class="kd-adv-inner-tabs">
+                  <button t-att-class="'kd-adv-inner-tab' + (state.activePayTab === 'pay_settings' ? ' kd-adv-inner-tab-active' : '')"
+                          t-on-click="() => this.setPayTab('pay_settings')">Pay Settings</button>
+                  <button t-att-class="'kd-adv-inner-tab' + (state.activePayTab === 'pay_days' ? ' kd-adv-inner-tab-active' : '')"
+                          t-on-click="() => this.setPayTab('pay_days')">Pay Days Calculation</button>
+                  <button t-att-class="'kd-adv-inner-tab' + (state.activePayTab === 'access_control' ? ' kd-adv-inner-tab-active' : '')"
+                          t-on-click="() => this.setPayTab('access_control')">
+                    Access Control <span class="kd-adv-badge-orange">&#8855;</span>
+                  </button>
+                </div>
+
+                <!-- Pay Settings content -->
+                <t t-if="state.activePayTab === 'pay_settings'">
+                  <div class="kd-adv-pay-settings-body">
+                    <div class="kd-adv-pay-left">
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Pay Frequency</span>
+                        <span class="kd-adv-field-value">Monthly</span>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Pay Cycle</span>
+                        <span class="kd-adv-field-value">From 1st to 31st</span>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Payroll Leave and Attendance Input Cycle</span>
+                        <span class="kd-adv-field-value">From 1st to 31st</span>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Payout Date</span>
+                        <span class="kd-adv-field-value">7th Day of the Month</span>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Payroll DOJ Cut Off Date for New Joinees</span>
+                        <span class="kd-adv-field-value">15th Day of the Month</span>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Decimal Value in Payslip</span>
+                        <div class="kd-toggle-wrap">
+                          <div t-att-class="'kd-toggle kd-toggle-sm' + (state.decimalPayslip ? ' kd-toggle-on' : '')"
+                               t-on-click="() => { this.state.decimalPayslip = !this.state.decimalPayslip; }">
+                            <div class="kd-toggle-knob"/>
+                          </div>
+                          <span t-esc="state.decimalPayslip ? 'Yes' : 'No'" class="kd-toggle-label"/>
+                        </div>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Wage ESI for Overtime</span>
+                        <div class="kd-toggle-wrap">
+                          <div t-att-class="'kd-toggle kd-toggle-sm' + (state.wageEsiOvertime ? ' kd-toggle-on' : '')"
+                               t-on-click="() => { this.state.wageEsiOvertime = !this.state.wageEsiOvertime; }">
+                            <div class="kd-toggle-knob"/>
+                          </div>
+                          <span t-esc="state.wageEsiOvertime ? 'Yes' : 'No'" class="kd-toggle-label"/>
+                        </div>
+                      </div>
+                      <div class="kd-adv-field-row">
+                        <span class="kd-adv-field-label">Enable DA for Payroll Calculation</span>
+                        <div class="kd-toggle-wrap">
+                          <div t-att-class="'kd-toggle kd-toggle-sm' + (state.enableDA ? ' kd-toggle-on' : '')"
+                               t-on-click="() => { this.state.enableDA = !this.state.enableDA; }">
+                            <div class="kd-toggle-knob"/>
+                          </div>
+                          <span t-esc="state.enableDA ? 'Yes' : 'No'" class="kd-toggle-label"/>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Right: Month table -->
+                    <div class="kd-adv-pay-right">
+                      <table class="kd-adv-month-table">
+                        <thead>
+                          <tr>
+                            <th>Month</th>
+                            <th>September</th>
+                            <th>October</th>
+                            <th>November</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Pay Period</td>
+                            <td>Sep 1 – Sep 30</td>
+                            <td>Oct 1 – Oct 31</td>
+                            <td>Nov 1 – Nov 30</td>
+                          </tr>
+                          <tr>
+                            <td>Attendance Cycle</td>
+                            <td>Sep 1 – Sep 30</td>
+                            <td>Oct 1 – Oct 31</td>
+                            <td>Nov 1 – Nov 30</td>
+                          </tr>
+                          <tr>
+                            <td>Payout Date</td>
+                            <td>Oct 7</td>
+                            <td>Nov 7</td>
+                            <td>Dec 7</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </t>
+
+                <!-- Pay Days Calculation placeholder -->
+                <t t-if="state.activePayTab === 'pay_days'">
+                  <div class="kd-adv-placeholder">
+                    <i class="fa fa-calendar kd-empty-icon"/>
+                    <p>Pay Days Calculation settings.</p>
+                  </div>
+                </t>
+
+                <!-- Access Control placeholder -->
+                <t t-if="state.activePayTab === 'access_control'">
+                  <div class="kd-adv-placeholder">
+                    <i class="fa fa-lock kd-empty-icon"/>
+                    <p>Access Control settings.</p>
+                  </div>
+                </t>
+
+              </div>
+            </t>
+
+            <!-- Other advanced sub-tab placeholders -->
+            <t t-if="state.activeAdvTab !== 'payroll_settings'">
+              <div class="kd-adv-content kd-adv-placeholder">
+                <i class="fa fa-cogs kd-empty-icon"/>
+                <p><t t-esc="state.advTabs.find(t => t.key === state.activeAdvTab) ? state.advTabs.find(t => t.key === state.activeAdvTab).label : ''"/> settings.</p>
+              </div>
+            </t>
+          </div>
+        </t>
+
         <!-- Other non-run tabs -->
-        <t t-if="state.activeMainTab !== 'run' and state.activeMainTab !== 'setup'">
+        <t t-if="state.activeMainTab !== 'run' and state.activeMainTab !== 'setup' and state.activeMainTab !== 'advanced'">
           <div class="kd-panel kd-empty-panel">
             <i class="fa fa-cogs kd-empty-icon"/>
-            <p><t t-esc="state.activeMainTab === 'declaration' ? 'Declaration' : state.activeMainTab === 'advanced' ? 'Advanced Settings' : state.activeMainTab === 'audit' ? 'Audit History' : 'Statutory'"/> section.</p>
+            <p><t t-esc="state.activeMainTab === 'declaration' ? 'Declaration' : state.activeMainTab === 'audit' ? 'Audit History' : 'Statutory'"/> section.</p>
           </div>
         </t>
 

@@ -3120,6 +3120,223 @@ body:has(.kd-root) .o_action_manager {
 .kd-cs-rules-table td:nth-child(3) { border-left: 2px solid #e5e7eb; }
 
 /* =====================
+   ADVANCED SETTINGS
+   ===================== */
+.kd-adv-wrapper {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+}
+.kd-adv-tabbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    background: #f8fafc;
+    border-bottom: 2px solid #e5e7eb;
+    padding: 0 8px;
+}
+.kd-adv-tab {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #6b7280;
+    cursor: pointer;
+    font-weight: 500;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+.kd-adv-tab:hover { color: #2563eb; }
+.kd-adv-tab-active {
+    color: #2563eb !important;
+    border-bottom-color: #2563eb !important;
+    font-weight: 600;
+}
+.kd-adv-tab-hide {
+    margin-left: auto;
+    color: #ef4444 !important;
+}
+.kd-adv-tab-hide:hover { color: #b91c1c !important; }
+
+.kd-adv-content {
+    padding: 20px 24px;
+}
+
+/* Payroll header */
+.kd-adv-payroll-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0 16px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.kd-adv-payroll-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.kd-adv-payroll-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1f2937;
+}
+.kd-adv-effective-date {
+    font-size: 13px;
+    color: #6b7280;
+    margin-left: auto;
+}
+.kd-adv-edit-icon {
+    color: #2563eb;
+    cursor: pointer;
+    margin-left: 6px;
+}
+
+/* Toggle */
+.kd-toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.kd-toggle {
+    width: 44px;
+    height: 24px;
+    background: #d1d5db;
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+.kd-toggle-on { background: #22c55e; }
+.kd-toggle-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: left 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.kd-toggle-on .kd-toggle-knob { left: 23px; }
+.kd-toggle-sm { width: 36px; height: 20px; border-radius: 10px; }
+.kd-toggle-sm .kd-toggle-knob { width: 14px; height: 14px; top: 3px; left: 3px; }
+.kd-toggle-on.kd-toggle-sm .kd-toggle-knob { left: 19px; }
+.kd-toggle-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+/* Inner sub-tabs */
+.kd-adv-inner-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 20px;
+}
+.kd-adv-inner-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 18px;
+    font-size: 13px;
+    color: #6b7280;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s;
+}
+.kd-adv-inner-tab:hover { color: #2563eb; }
+.kd-adv-inner-tab-active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+    font-weight: 600;
+}
+.kd-adv-badge-orange {
+    color: #f97316;
+    font-size: 14px;
+    margin-left: 4px;
+}
+
+/* Pay Settings body */
+.kd-adv-pay-settings-body {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+}
+.kd-adv-pay-left {
+    flex: 1;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.kd-adv-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #f0f0f0;
+}
+.kd-adv-field-label {
+    font-size: 13px;
+    color: #374151;
+    flex: 1;
+}
+.kd-adv-field-value {
+    font-size: 13px;
+    color: #1f2937;
+    font-weight: 500;
+    text-align: right;
+}
+
+/* Right example table */
+.kd-adv-pay-right {
+    flex: 1;
+    min-width: 260px;
+}
+.kd-adv-month-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+}
+.kd-adv-month-table thead tr {
+    background: #2563eb;
+    color: #fff;
+}
+.kd-adv-month-table th,
+.kd-adv-month-table td {
+    padding: 8px 10px;
+    text-align: center;
+    border: 1px solid #e5e7eb;
+}
+.kd-adv-month-table tbody tr:nth-child(odd) { background: #f8fafc; }
+
+/* Placeholder for sub-tabs */
+.kd-adv-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+    font-size: 14px;
+    gap: 10px;
+}
+.kd-adv-placeholder .kd-empty-icon { font-size: 32px; }
+
+/* =====================
    RESPONSIVE
    ===================== */
 @media (max-width: 900px) {
