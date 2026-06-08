@@ -30,14 +30,14 @@ class TaxInvoice(models.Model):
     destination = fields.Char(string='Destination')
 
     # ── Seller / Supplier ──────────────────────────────────────
-    seller_name = fields.Char(string='Seller Name', required=True)
-    seller_address = fields.Text(string='Seller Address')
-    seller_gstin = fields.Char(string='GSTIN/UIN')
-    seller_state_name = fields.Char(string='State Name')
-    seller_state_code = fields.Char(string='State Code')
+    seller_name = fields.Char(string='Seller Name', required=True, default='Annapurna Tour & Travels')
+    seller_address = fields.Text(string='Seller Address', default='Kalpana Nagar')
+    seller_gstin = fields.Char(string='GSTIN/UIN', default='23ABXFA4396D126')
+    seller_state_name = fields.Char(string='State Name', default='Madhya Pradesh')
+    seller_state_code = fields.Char(string='State Code', default='23')
     seller_cin = fields.Char(string='CIN')
-    seller_pan = fields.Char(string='PAN')
-    seller_email = fields.Char(string='E-Mail')
+    seller_pan = fields.Char(string='PAN', default='ABA.2823')
+    seller_email = fields.Char(string='E-Mail', default='info@annapurnatravels.co.in')
 
     # ── Consignee (Ship To) ────────────────────────────────────
     consignee_name = fields.Char(string='Consignee Name')
