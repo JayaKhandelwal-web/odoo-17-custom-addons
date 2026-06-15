@@ -1,3 +1,4 @@
+import io
 from odoo import http
 from odoo.http import request
 
@@ -154,6 +155,78 @@ class KredilyController(http.Controller):
         employees = request.env['hr.employee'].search(domain, limit=limit, order='name asc')
         return [{'id': e.id, 'name': e.name} for e in employees]
 
+    # ── Adhoc Component Settings ───────────────────────────────
+
+    @http.route('/kredily/adhoc_comp/list', type='json', auth='user')
+    def adhoc_comp_list(self):
+        return request.env['hr.salary.rule'].get_adhoc_comp_list()
+
+    @http.route('/kredily/adhoc_comp/create', type='json', auth='user')
+    def adhoc_comp_create(self, vals):
+        return request.env['hr.salary.rule'].create_adhoc_comp(vals)
+
+    @http.route('/kredily/adhoc_comp/update', type='json', auth='user')
+    def adhoc_comp_update(self, rule_id, vals):
+        return request.env['hr.salary.rule'].update_adhoc_comp(rule_id, vals)
+
+    @http.route('/kredily/adhoc_comp/delete', type='json', auth='user')
+    def adhoc_comp_delete(self, rule_id):
+        return request.env['hr.salary.rule'].delete_adhoc_comp(rule_id)
+
+    # ── Variable Component Settings ────────────────────────────
+
+    @http.route('/kredily/variable_comp/list', type='json', auth='user')
+    def variable_comp_list(self, search=''):
+        return request.env['hr.salary.rule'].get_variable_list(search=search)
+
+    @http.route('/kredily/variable_comp/create', type='json', auth='user')
+    def variable_comp_create(self, vals):
+        return request.env['hr.salary.rule'].create_variable(vals)
+
+    @http.route('/kredily/variable_comp/update', type='json', auth='user')
+    def variable_comp_update(self, rule_id, vals):
+        return request.env['hr.salary.rule'].update_variable(rule_id, vals)
+
+    @http.route('/kredily/variable_comp/delete', type='json', auth='user')
+    def variable_comp_delete(self, rule_id):
+        return request.env['hr.salary.rule'].delete_variable(rule_id)
+
+    @http.route('/kredily/variable_comp/toggle', type='json', auth='user')
+    def variable_comp_toggle(self, rule_id):
+        return request.env['hr.salary.rule'].toggle_variable(rule_id)
+
+    # ── Component Settings ─────────────────────────────────────
+
+    @http.route('/kredily/component/list', type='json', auth='user')
+    def component_list(self, search=''):
+        return request.env['hr.salary.rule'].get_recurring_list(search=search)
+
+    @http.route('/kredily/component/create', type='json', auth='user')
+    def component_create(self, vals):
+        return request.env['hr.salary.rule'].create_recurring(vals)
+
+    @http.route('/kredily/component/update', type='json', auth='user')
+    def component_update(self, rule_id, vals):
+        return request.env['hr.salary.rule'].update_recurring(rule_id, vals)
+
+    @http.route('/kredily/component/delete', type='json', auth='user')
+    def component_delete(self, rule_id):
+        return request.env['hr.salary.rule'].delete_recurring(rule_id)
+
+    @http.route('/kredily/component/toggle', type='json', auth='user')
+    def component_toggle(self, rule_id):
+        return request.env['hr.salary.rule'].toggle_recurring(rule_id)
+
+    # ── Payout Settings ────────────────────────────────────────
+
+    @http.route('/kredily/payout_settings/employees', type='json', auth='user')
+    def payout_settings_employees(self, search=''):
+        return request.env['hr.employee'].get_payout_employee_list(search=search)
+
+    @http.route('/kredily/payout_settings/update', type='json', auth='user')
+    def payout_settings_update(self, emp_id, vals):
+        return request.env['hr.employee'].update_payout_employee(emp_id, vals)
+
     # ── Assign Structure ───────────────────────────────────────
     @http.route('/kredily/assign_structure/list', type='json', auth='user')
     def assign_structure_list(self, page=1, per_page=100, search='', annual=True):
@@ -260,6 +333,19 @@ class KredilyController(http.Controller):
         except Exception as e:
             return {'success': False, 'error': str(e)}
 
+    @http.route('/kredily/assign_structure/unassign', type='json', auth='user')
+    def assign_structure_unassign(self, employee_id):
+        try:
+            contract = request.env['hr.contract'].search(
+                [('employee_id', '=', int(employee_id)),
+                 ('state', 'not in', ['cancel'])],
+                order='date_start desc', limit=1)
+            if contract:
+                contract.write({'struct_id': False})
+            return {'success': True}
+        except Exception as e:
+            return {'success': False, 'error': str(e)}
+
     @http.route('/kredily/assign_structure/assign', type='json', auth='user')
     def assign_structure_assign(self, employee_ids, structure_id, effective_date=None):
         try:
@@ -281,3 +367,112 @@ class KredilyController(http.Controller):
             return {'success': True}
         except Exception as e:
             return {'success': False, 'error': str(e)}
+
+    # ── Audit History Download ─────────────────────────────────
+    @http.route('/kredily/audit/download', type='http', auth='user', methods=['GET'], csrf=False)
+    def audit_download(self, request_type='Calculate Monthly Salary.', actioned_by='', schedule_on='', **kwargs):
+        try:
+            import xlsxwriter
+        except ImportError:
+            return request.make_response('xlsxwriter not available', status=500)
+
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        worksheet = workbook.add_worksheet('Sheet')
+
+        # Column widths to match screenshot
+        worksheet.set_column(0, 0, 14)
+        worksheet.set_column(1, 1, 18)
+        worksheet.set_column(2, 2, 28)
+        worksheet.set_column(3, 3, 12)
+        worksheet.set_column(4, 4, 38)
+
+        # Row height
+        worksheet.set_row(0, 30)
+        worksheet.set_row(1, 20)
+
+        # Blue header format (matching screenshot)
+        hdr = workbook.add_format({
+            'bold': True,
+            'bg_color': '#00B0F0',
+            'font_color': '#000000',
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'font_size': 11,
+        })
+        # Data cell format
+        cell = workbook.add_format({
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'font_size': 11,
+        })
+
+        # Headers
+        for col, h in enumerate(['Employee ID', 'Employee Name', 'Request Type', 'Status', 'Details']):
+            worksheet.write(0, col, h, hdr)
+
+        # Details text per request type
+        details_map = {
+            'Calculate Monthly Salary.': 'Monthly Salary is being calculated.',
+            'Employee Update': 'Employee records have been updated.',
+        }
+        details = details_map.get(request_type, request_type + ' processed successfully.')
+
+        worksheet.write(1, 0, '-', cell)
+        worksheet.write(1, 1, '-', cell)
+        worksheet.write(1, 2, request_type, cell)
+        worksheet.write(1, 3, 'Success', cell)
+        worksheet.write(1, 4, details, cell)
+
+        workbook.close()
+        output.seek(0)
+
+        safe_name = request_type.lower().replace(' ', '_').rstrip('.')
+        filename = f'{safe_name}_result.xlsx'
+
+        return request.make_response(
+            output.read(),
+            headers=[
+                ('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+                ('Content-Disposition', f'attachment; filename="{filename}"'),
+            ]
+        )
+
+
+    # ── Challan Export ─────────────────────────────────────────
+    @http.route('/kredily/challan/export', type='http', auth='user', methods=['GET'], csrf=False)
+    def challan_export(self, quarter='q4', financial_year='2026-2027', **kwargs):
+        import xlsxwriter
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        worksheet = workbook.add_worksheet('Sheet')
+
+        headers = [
+            'Payroll Month', 'Challan Serial No.', 'Total Challan Amount',
+            'TDS', 'Health and Education Cess', 'Surcharge', 'Interest',
+            'Others', 'Late Fee', 'BSR Code', 'Voucher Date',
+            'Bank Name', 'Cheque No.', 'Payment Date', 'Bank Challan No.',
+            'Minor Head of Challan',
+        ]
+
+        hdr_fmt = workbook.add_format({
+            'bold': True, 'bg_color': '#00B0F0', 'font_color': '#000000',
+            'align': 'center', 'valign': 'vcenter', 'border': 1, 'font_size': 10,
+        })
+
+        worksheet.set_row(0, 22)
+        for col, h in enumerate(headers):
+            worksheet.set_column(col, col, max(len(h) + 4, 16))
+            worksheet.write(0, col, h, hdr_fmt)
+
+        workbook.close()
+        output.seek(0)
+
+        q_num = quarter.replace('q', '')
+        filename = f'challan_quarter_{q_num}.xlsx'
+        return request.make_response(output.read(), headers=[
+            ('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+            ('Content-Disposition', f'attachment; filename="{filename}"'),
+        ])
