@@ -5,7 +5,7 @@
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',
     'author': 'Kredily',
-    'depends': ['base', 'hr', 'web'],
+    'depends': ['base', 'hr', 'web', 'hr_payroll_community'],
     'data': [
         'security/ir.model.access.csv',
         'views/menu.xml',
@@ -13,8 +13,8 @@
     'assets': {
         'web.assets_backend': [
             'kredily/static/src/css/kredily.css',
-            'kredily/static/src/xml/kredily_dashboard.xml',
-            'kredily/static/src/js/kredily_dashboard.js',
+            'kredily/static/src/xml/kredily_dashboard_v2.xml',
+            'kredily/static/src/js/kredily_dashboard_v2.js',
         ],
     },
     'installable': True,
