@@ -845,29 +845,27 @@ body:has(.o_sf_inspection_tasks_tree) .o_action_menus {
 
 /* Remove border between title and filter bar */
 body:has(.o_sf_inspection_tasks_tree) .o_control_panel {
-    border-bottom: none !important;
-    border-top: none !important;
-}
-
-/* Remove any borders from header sections */
-body:has(.o_sf_inspection_tasks_tree) .o_form_header {
-    border-bottom: none !important;
-}
-
-/* Remove filter bar top border if it exists */
-#sf-insp-filter-bar {
-    border-top: none !important;
-    margin-top: 0 !important;
-}
-
-/* Remove spacing between control panel and filter */
-body:has(#sf-insp-filter-bar) .o_control_panel {
+    border: none !important;
     margin-bottom: 0 !important;
     padding-bottom: 0 !important;
 }
 
-body:has(#sf-insp-filter-bar) .o_cp_bottom {
+body:has(.o_sf_inspection_tasks_tree) .o_list_renderer {
     border-top: none !important;
+}
+
+/* Remove filter bar borders completely */
+#sf-insp-filter-bar {
+    border-top: none !important;
+    border-bottom: none !important;
+    margin-top: -1px !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+}
+
+/* Remove any line from content area */
+body:has(.o_sf_inspection_tasks_tree) .o_content {
+    border: none !important;
 }
 
 /* Hide native pager from control panel — custom bottom pagination replaces it */
