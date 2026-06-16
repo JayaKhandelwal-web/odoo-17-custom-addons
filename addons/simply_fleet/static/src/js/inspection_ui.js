@@ -9,6 +9,34 @@
     var _t       = null;
     var PROXY_ID = 'sf-insp-add-btn';
 
+    /* ── Remove border line between title and filter bar ─── */
+    function removeBorderLine() {
+        // Wait for filter bar to be injected
+        setTimeout(function() {
+            var filterBar = document.getElementById(FILTER_ID);
+            if (!filterBar) return;
+
+            var cp = filterBar.previousElementSibling;
+            if (cp && cp.classList.contains('o_control_panel')) {
+                cp.style.borderBottom = 'none';
+                cp.style.marginBottom = '0';
+            }
+
+            // Also remove from parent container
+            var parent = filterBar.parentNode;
+            if (parent) {
+                // Find and remove any visible border elements
+                var allChildren = parent.querySelectorAll('*');
+                allChildren.forEach(function(el) {
+                    var styles = window.getComputedStyle(el);
+                    if (styles.borderBottom && styles.borderBottom !== 'none') {
+                        el.style.borderBottom = 'none !important';
+                    }
+                });
+            }
+        }, 100);
+    }
+
     /* ── Proxy "Add Inspection Task" button (fixed, top-right) ─── */
     function getProxy() {
         var btn = document.getElementById(PROXY_ID);
@@ -4023,6 +4051,7 @@
         ensureSFSidebar();
         syncProxyButton();
         ensureFilterBar();
+        removeBorderLine();
         setColumnWidths();
         injectTaskAttributesHeader();
         applyCheckmarkStyle();
