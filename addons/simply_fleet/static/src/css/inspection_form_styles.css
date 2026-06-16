@@ -843,13 +843,37 @@ body:has(.o_sf_inspection_tasks_tree) .o_action_menus {
     display: none !important;
 }
 
-/* Remove border between title and filter bar - hide control panel separator */
-body:has(#sf-insp-filter-bar) .o_control_panel {
+/* Aggressively remove line between title and filter bar */
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel {
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel::after {
+    display: none !important;
+}
+
+/* Hide all separator elements */
+#sf-insp-filter-bar::before,
+#sf-insp-filter-bar::after {
+    display: none !important;
+}
+
+/* Remove list renderer top border */
+body:has(.o_sf_inspection_tasks_tree) .o_list_renderer {
+    border-top: none !important;
     border-bottom: none !important;
 }
 
-body:has(#sf-insp-filter-bar) .o_cp_bottom {
-    display: none !important;
+/* Clear any form view borders */
+body:has(.o_sf_inspection_tasks_tree) .o_form_view {
+    border: none !important;
+}
+
+/* Remove all box-shadows that might create visual lines */
+body:has(#sf-insp-filter-bar) * {
+    box-shadow: none !important;
 }
 
 /* Hide native pager from control panel — custom bottom pagination replaces it */
