@@ -102,8 +102,10 @@
             alignItems:     'center',
             justifyContent: 'space-between',
             padding:        '12px 16px',
-            background:     '#f8f9fa',
-            borderBottom:   '1px solid #e9ecef',
+            background:     '#ffffff',
+            borderBottom:   'none',
+            borderTop:      'none',
+            marginTop:      '-1px',
         });
 
         /* Left: Filter By Keyword input */
