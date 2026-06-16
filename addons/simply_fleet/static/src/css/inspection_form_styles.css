@@ -843,6 +843,11 @@ body:has(.o_sf_inspection_tasks_tree) .o_action_menus {
     display: none !important;
 }
 
+/* Remove border between title and filter bar */
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel {
+    border-bottom: none !important;
+}
+
 /* Hide native pager from control panel — custom bottom pagination replaces it */
 body:has(.o_sf_inspection_tasks_tree) .o_control_panel .o_pager {
     opacity:  0           !important;
