@@ -1,0 +1,60 @@
+from odoo import fields, models
+
+AVATAR_COLORS = [
+    '#4A90D9','#E74C3C','#2ECC71','#9B59B6','#F39C12',
+    '#1ABC9C','#E67E22','#3498DB','#16A085','#8E44AD',
+]
+
+
+class HrEmployeePayoutKredily(models.Model):
+    _inherit = 'hr.employee'
+
+    kredily_payment_mode = fields.Char(string='Payment Mode', default='')
+    kredily_bank_name = fields.Char(string='Bank Name', default='')
+    kredily_city = fields.Char(string='City (Bank)', default='')
+    kredily_branch_name = fields.Char(string='Branch Name', default='')
+    kredily_ifsc_code = fields.Char(string='IFSC Code', default='')
+    kredily_account_number = fields.Char(string='Account Number', default='')
+
+    def get_payout_employee_list(self, search=''):
+        domain = [('active', '=', True)]
+        if search:
+            domain.append(('name', 'ilike', search))
+        employees = self.search(domain, order='id')
+        result = []
+        for i, emp in enumerate(employees):
+            initials = ''.join(w[0].upper() for w in emp.name.split()[:2]) if emp.name else '?'
+            color = AVATAR_COLORS[emp.id % len(AVATAR_COLORS)]
+            result.append({
+                'id': emp.id,
+                'seq': i + 1,
+                'name': emp.name,
+                'initials': initials,
+                'avatar_color': color,
+                'payment_mode': emp.kredily_payment_mode or '',
+                'bank_name': emp.kredily_bank_name or '',
+                'city': emp.kredily_city or '',
+                'branch_name': emp.kredily_branch_name or '',
+                'ifsc_code': emp.kredily_ifsc_code or '',
+                'account_number': emp.kredily_account_number or '',
+            })
+        return result
+
+    def update_payout_employee(self, emp_id, vals):
+        emp = self.browse(int(emp_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Not found'}
+        write_vals = {}
+        field_map = {
+            'payment_mode': 'kredily_payment_mode',
+            'bank_name': 'kredily_bank_name',
+            'city': 'kredily_city',
+            'branch_name': 'kredily_branch_name',
+            'ifsc_code': 'kredily_ifsc_code',
+            'account_number': 'kredily_account_number',
+        }
+        for k, v in vals.items():
+            if k in field_map:
+                write_vals[field_map[k]] = v
+        emp.write(write_vals)
+        return {'success': True}

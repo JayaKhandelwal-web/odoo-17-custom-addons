@@ -11,11 +11,11 @@
     </div>
     <div class="kd-sidebar-item"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
     <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
-    <div class="kd-sidebar-item kd-sidebar-active"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='directory'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='attendance'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='leave'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='payroll'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='rewards'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
   </nav>
 
   <!-- Main -->
@@ -23,7 +23,12 @@
 
     <!-- Topbar -->
     <header class="kd-topbar">
-      <div class="kd-logo"><span class="kd-logo-k">K</span><span class="kd-logo-redily">REDILY</span></div>
+      <div class="kd-logo">
+        <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
+          <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a3a">KREDILY</text>
+          <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
+        </svg>
+      </div>
       <div class="kd-search"><i class="fa fa-search kd-search-icon"/><input type="text" class="kd-search-input" placeholder="Search Employees"/></div>
       <div class="kd-topbar-right">
         <button class="kd-admin-toggle"><span class="kd-admin-label">Admin</span><span class="kd-toggle-switch kd-toggle-on"/></button>
@@ -32,7 +37,185 @@
       </div>
     </header>
 
-    <div class="kd-body">
+    <!-- Attendance Module -->
+    <div class="kd-att-module" t-if="state.activeApp === 'attendance'">
+      <!-- Attendance Header -->
+      <div class="kd-att-header">
+        <div class="kd-att-title-row">
+          <h1 class="kd-att-title">Attendance</h1>
+          <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
+        </div>
+        <div class="kd-att-subnav">
+          <button class="kd-att-subtab active">Logs</button>
+          <button class="kd-att-subtab">Automation Logs <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+          <button class="kd-att-subtab">Approvals</button>
+          <button class="kd-att-subtab">Rules</button>
+          <button class="kd-att-subtab">Analytics</button>
+          <button class="kd-att-subtab">Settings</button>
+        </div>
+      </div>
+
+      <!-- Attendance Content -->
+      <div class="kd-att-content">
+        <!-- View Toggles -->
+        <div class="kd-att-view-toggles">
+          <button class="kd-att-view-btn active">Table View</button>
+          <button class="kd-att-view-btn">Calendar View</button>
+        </div>
+
+        <hr class="kd-att-divider"/>
+
+        <div class="kd-att-logs-section">
+          <!-- Logs Header -->
+          <div class="kd-att-logs-header">
+            <h2 class="kd-att-logs-title">Attendance Logs</h2>
+            <div class="kd-att-date-nav">
+              <button class="kd-att-date-btn">&lt; PREVIOUS</button>
+              <div class="kd-att-date-picker">
+                <input type="text" class="kd-att-date-input" value="18/06/2026"/>
+                <i class="fa fa-calendar kd-att-cal-icon"/>
+              </div>
+              <button class="kd-att-date-btn">NEXT &gt;</button>
+            </div>
+          </div>
+
+          <!-- Action Toolbar -->
+          <div class="kd-att-toolbar">
+            <div class="kd-att-search">
+              <i class="fa fa-search kd-att-search-icon"/>
+              <input type="text" class="kd-att-search-input" placeholder="Search..."/>
+            </div>
+            <div class="kd-att-actions">
+              <button class="kd-att-action-btn import"><i class="fa fa-arrow-circle-down"/> Import</button>
+              <button class="kd-att-action-btn export"><i class="fa fa-arrow-circle-up"/> Export</button>
+              <div class="kd-att-show-dropdown">
+                <span>Show</span> 10 <i class="fa fa-caret-down"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="kd-att-filters">
+            <div class="kd-att-filter-group">
+              <button class="kd-att-filter-btn">Department <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Grade <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Location <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Manager Name <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Status <i class="fa fa-angle-down"/></button>
+            </div>
+            <div class="kd-att-sort">
+              Sort By <i class="fa fa-exchange" style="transform: rotate(90deg); margin-left: 5px;"/>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div class="kd-att-table-wrapper">
+            <table class="kd-att-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Employee Name</th>
+                  <th>Status</th>
+                  <th>In Time</th>
+                  <th>Out Time</th>
+                  <th>Work Duration</th>
+                  <th style="width:30px;"><div class="kd-att-add-icon"><i class="fa fa-plus"/></div></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>57</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AKRAM KHAN</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>67</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ALOK AHIRWAR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>1</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AMAN VOHRA</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>ATT2...</td>
+                  <td><div class="kd-att-emp-col"><img src="https://i.pravatar.cc/150?img=32" class="kd-att-avatar-img"/> <span>Anchal Gupta</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>36</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ANKIT PAL</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>38</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARJUN GURJAR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>55</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARVIND GOUR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="kd-att-pagination">
+            <span class="kd-att-page-info">1 to 10 of 92</span>
+            <div class="kd-att-page-controls">
+              <i class="fa fa-step-backward kd-att-page-icon disabled"/>
+              <i class="fa fa-chevron-left kd-att-page-icon disabled"/>
+              <span>Page 1 of 10</span>
+              <i class="fa fa-chevron-right kd-att-page-icon"/>
+              <i class="fa fa-step-forward kd-att-page-icon"/>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Legend -->
+        <div class="kd-att-legend">
+          <p><strong>* Status Legend:</strong></p>
+          <p>P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work From Home, <span style="color:#d32f2f;">AN: Anomaly, AC: Auto Clock-out</span></p>
+          <p>Out time will be the same as the last punch time in cases of Auto Clock-out and odd number of punch timings</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Payroll Module -->
+    <div class="kd-body" t-if="state.activeApp === 'payroll'">
 
       <!-- Payroll Header -->
       <div class="kd-payroll-header">
@@ -1788,6 +1971,15 @@
                   </div>
                 </div>
 
+                <!-- Save button — shown only when a toggle has been changed -->
+                <t t-if="state.psHasChanges">
+                  <div class="kd-ps-save-bar">
+                    <button class="kd-ps-save-btn" t-on-click="savePayrollSettings">
+                      <i class="fa fa-check"/> Save
+                    </button>
+                  </div>
+                </t>
+
               </div>
             </t>
 
@@ -1811,22 +2003,46 @@
                             t-att-title="state.asSelectedIds.length ? 'Assign structure to ' + state.asSelectedIds.length + ' employee(s)' : 'Select employees first'">
                       <i class="fa fa-check-square kd-as-assign-icon"/> Assign Structure
                     </button>
-                    <div class="kd-as-annual-wrap" t-on-click="toggleAsAnnual">
-                      <span class="kd-as-annual-label">Annual</span>
-                      <div t-att-class="'kd-as-toggle-track ' + (state.asAnnual ? 'kd-as-toggle-on' : 'kd-as-toggle-off')">
-                        <div class="kd-as-toggle-knob"/>
-                      </div>
+                    <div class="kd-as-period-pills">
+                      <button t-att-class="'kd-as-period-pill ' + (state.asAnnual ? 'kd-as-period-pill-active' : '')"
+                              t-on-click="() => this.setAsPeriod(true)">Annual</button>
+                      <button t-att-class="'kd-as-period-pill ' + (!state.asAnnual ? 'kd-as-period-pill-active' : '')"
+                              t-on-click="() => this.setAsPeriod(false)">Monthly</button>
                     </div>
                   </div>
-                  <div class="kd-as-toolbar-right">
-                    <button class="kd-as-import-btn">
+                  <div class="kd-as-toolbar-right" style="position:relative;">
+                    <button class="kd-as-import-btn" t-on-click="asToggleImportModal">
                       <span class="kd-as-io-circle kd-as-io-red"><i class="fa fa-arrow-down"/></span>
                       <span class="kd-as-io-label">Import</span>
                     </button>
-                    <button class="kd-as-export-btn">
+                    <button class="kd-as-export-btn" t-on-click="asOpenExportModal">
                       <span class="kd-as-io-circle kd-as-io-blue"><i class="fa fa-arrow-up"/></span>
                       <span class="kd-as-io-label">Export</span>
                     </button>
+
+                    <!-- Import Modal -->
+                    <t t-if="state.asImportModalOpen">
+                      <div class="kd-as-import-modal">
+                        <button class="kd-as-import-select-file" t-on-click="asSelectFile">SELECT FILE</button>
+                        <div class="kd-as-import-dl-label">Download format for import</div>
+                        <label class="kd-as-import-cb-row">
+                          <input type="checkbox" t-att-checked="state.asImportCb1" t-on-change="() => { this.state.asImportCb1 = !this.state.asImportCb1; }"/>
+                          <span>Update Only CTC</span>
+                        </label>
+                        <label class="kd-as-import-cb-row">
+                          <input type="checkbox" t-att-checked="state.asImportCb2" t-on-change="() => { this.state.asImportCb2 = !this.state.asImportCb2; }"/>
+                          <span>Assign Salary Structure</span>
+                        </label>
+                        <label class="kd-as-import-cb-row">
+                          <input type="checkbox" t-att-checked="state.asImportCb3" t-on-change="() => { this.state.asImportCb3 = !this.state.asImportCb3; }"/>
+                          <span>Update CTC And Components</span>
+                        </label>
+                        <a class="kd-as-import-dl-link" t-on-click="asDownloadFormat">Download Here</a>
+                        <t t-if="state.asImportMsg">
+                          <div t-att-class="'kd-as-import-msg ' + state.asImportMsgType" t-esc="state.asImportMsg"/>
+                        </t>
+                      </div>
+                    </t>
                   </div>
                 </div>
 
@@ -1857,17 +2073,18 @@
                           <th>Designation</th>
                           <th>Rules Applied</th>
                           <th>CTC / Wage</th>
+
                           <th>Overtime</th>
                           <th>Basic</th>
-                          <th>GROSS</th>
                           <th>HRA</th>
-                          <th>Travel Allowance</th>
-                          <th>Medical Allowance</th>
-                          <th>Abc</th>
-                          <th></th>
+                          <th>Employee PF</th>
+                          <th>Employee ESI</th>
                           <th>ESI Employer</th>
                           <th>PF Employer</th>
                           <th>Special Allowances</th>
+                          <th>Medical Allowance</th>
+                          <th>Hostel Allowance</th>
+                          <th>Petrol Allowance</th>
                           <th class="kd-as-th-action">Action</th>
                         </tr>
                       </thead>
@@ -1888,28 +2105,54 @@
                                 <span t-esc="row.name"/>
                               </div>
                             </td>
-                            <td t-esc="row.location"/>
-                            <td t-esc="row.designation"/>
-                            <td>
-                              <div class="kd-as-structure-cell">
-                                <span class="kd-as-structure-badge" t-att-style="'background:' + row.structure_color">
-                                  <t t-esc="row.structure_initial"/>
-                                </span>
-                                <a class="kd-as-structure-link" t-esc="row.structure_name"/>
+                            <!-- Location -->
+                            <td class="kd-as-editable-cell" t-on-click="() => this.startAsCellEdit(row.id, 'location', row.location)">
+                              <t t-if="state.asCellEdit.rowId === row.id and state.asCellEdit.field === 'location'">
+                                <input class="kd-as-cell-input" t-att-value="state.asCellEdit.val"
+                                       t-on-input="ev => this.state.asCellEdit.val = ev.target.value"
+                                       t-on-blur="saveAsCellEdit"
+                                       t-on-keydown="ev => (ev.key==='Enter' &amp;&amp; this.saveAsCellEdit(), ev.key==='Escape' &amp;&amp; this.cancelAsCellEdit())"
+                                       t-ref="asCellInputFocus"/>
+                              </t>
+                              <t t-else=""><t t-esc="row.location"/></t>
+                            </td>
+                            <!-- Designation -->
+                            <td class="kd-as-editable-cell" t-on-click="() => this.startAsCellEdit(row.id, 'designation', row.designation)">
+                              <t t-if="state.asCellEdit.rowId === row.id and state.asCellEdit.field === 'designation'">
+                                <input class="kd-as-cell-input" t-att-value="state.asCellEdit.val"
+                                       t-on-input="ev => this.state.asCellEdit.val = ev.target.value"
+                                       t-on-blur="saveAsCellEdit"
+                                       t-on-keydown="ev => (ev.key==='Enter' &amp;&amp; this.saveAsCellEdit(), ev.key==='Escape' &amp;&amp; this.cancelAsCellEdit())"/>
+                              </t>
+                              <t t-else=""><t t-esc="row.designation"/></t>
+                            </td>
+                            <!-- Rules Applied -->
+                            <td class="kd-ra-cell">
+                              <div class="kd-ra-chips-preview">
+                                <t t-foreach="(row.rules_applied || ['Kredily']).slice(0,2)" t-as="chip" t-key="chip_index">
+                                  <span class="kd-ra-chip-mini">
+                                    <span class="kd-ra-chip-icon">K</span>
+                                    <span t-esc="chip"/>
+                                    <span class="kd-ra-chip-remove" t-on-click.stop="() => this.openAsDeleteConfirm(row)">&#x2715;</span>
+                                  </span>
+                                </t>
+                                <t t-if="(row.rules_applied || ['Kredily']).length > 2">
+                                  <span class="kd-ra-more">+<t t-esc="(row.rules_applied || ['Kredily']).length - 2"/></span>
+                                </t>
                               </div>
                             </td>
-                            <td t-esc="asFormatVal(row.ctc)"/>
-                            <td t-esc="asFormatVal(row.overtime)"/>
-                            <td t-esc="asFormatVal(row.basic)"/>
-                            <td t-esc="asFormatVal(row.gross)"/>
-                            <td t-esc="asFormatVal(row.hra)"/>
-                            <td t-esc="asFormatVal(row.travel)"/>
-                            <td t-esc="asFormatVal(row.medical)"/>
-                            <td/>
-                            <td/>
-                            <td t-esc="asFormatVal(row.esi_employer)"/>
-                            <td t-esc="asFormatVal(row.pf_employer)"/>
-                            <td t-esc="asFormatVal(row.special)"/>
+                            <!-- Numeric editable cells -->
+                            <t t-foreach="[['ctc',row.ctc],['overtime',row.overtime],['basic',row.basic],['hra',row.hra],['employee_pf',row.employee_pf],['employee_esi',row.employee_esi],['esi_employer',row.esi_employer],['pf_employer',row.pf_employer],['special',row.special],['medical_allowance',row.medical_allowance],['hostel_allowance',row.hostel_allowance],['petrol_allowance',row.petrol_allowance]]" t-as="cf" t-key="cf[0]">
+                              <td class="kd-as-editable-cell kd-as-num-cell" t-on-click="() => this.startAsCellEdit(row.id, cf[0], cf[1])">
+                                <t t-if="state.asCellEdit.rowId === row.id and state.asCellEdit.field === cf[0]">
+                                  <input class="kd-as-cell-input kd-as-cell-input-num" type="number" t-att-value="state.asCellEdit.val"
+                                         t-on-input="ev => this.state.asCellEdit.val = ev.target.value"
+                                         t-on-blur="saveAsCellEdit"
+                                         t-on-keydown="ev => (ev.key==='Enter' &amp;&amp; this.saveAsCellEdit(), ev.key==='Escape' &amp;&amp; this.cancelAsCellEdit())"/>
+                                </t>
+                                <t t-else=""><t t-esc="asFormatVal(cf[1])"/></t>
+                              </td>
+                            </t>
                             <td class="kd-as-action-cell">
                               <a class="kd-as-edit-link" t-on-click="() => this.openAsEditModal(row)">Edit</a>
                             </td>
@@ -1948,7 +2191,58 @@
 
               </div>
 
-              <!-- Assign Structure Dialog -->
+              <!-- Rules Applied Sidebar -->
+              <t t-if="state.raOpen">
+                <div class="kd-ra-sidebar">
+                  <button class="kd-ra-close-btn" t-on-click="closeRulesPanel">
+                    <i class="fa fa-times"/>
+                  </button>
+                  <div class="kd-ra-header">Rules Applied</div>
+                  <div class="kd-ra-list">
+                    <t t-foreach="state.raRules" t-as="rule" t-key="rule_index">
+                      <div class="kd-ra-item">
+                        <span class="kd-ra-item-icon">K</span>
+                        <span class="kd-ra-item-name" t-esc="rule"/>
+                        <button class="kd-ra-item-edit"><i class="fa fa-pencil"/></button>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+
+<!-- Export Queued Modal -->
+              <t t-if="state.asExportModalOpen">
+                <div class="kd-modal-overlay" t-on-click="asCloseExportModal"/>
+                <div class="kd-as-export-modal">
+                  <div class="kd-as-export-check-wrap">
+                    <svg class="kd-as-export-check-svg" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="30" cy="30" r="28" fill="none" stroke="#4caf50" stroke-width="3"/>
+                      <polyline points="16,31 25,41 44,20" fill="none" stroke="#4caf50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                  <div class="kd-as-export-title">Your request for export have been queued</div>
+                  <div class="kd-as-export-body">As soon as the export process is complete, you will receive an email with the download link. You may also view the status of your request by clicking File Manager</div>
+                  <div class="kd-as-export-actions">
+                    <button class="kd-as-export-filemgr" t-on-click="asCloseExportModal">File Manager</button>
+                    <button class="kd-as-export-close" t-on-click="asCloseExportModal">Close</button>
+                  </div>
+                </div>
+              </t>
+
+<!-- Delete Confirmation Modal -->
+              <t t-if="state.asDeleteConfirmOpen">
+                <div class="kd-modal-overlay" t-on-click="closeAsDeleteConfirm"/>
+                <div class="kd-as-delete-modal">
+                  <div class="kd-as-delete-title">Delete Confirmation</div>
+                  <div class="kd-as-delete-body">Are you sure you want to delete?</div>
+                  <div class="kd-as-delete-actions">
+                    <button class="kd-as-delete-yes" t-on-click="confirmAsDelete">YES</button>
+                    <button class="kd-as-delete-no" t-on-click="closeAsDeleteConfirm">NO</button>
+                  </div>
+                </div>
+              </t>
+
+<!-- Assign Structure Dialog -->
               <t t-if="state.asShowAssignDialog">
                 <div class="kd-modal-overlay" t-on-click="closeAssignStructureDialog"/>
                 <div class="kd-as-assign-dialog">
@@ -2075,40 +2369,28 @@
                       <!-- Structure items -->
                       <t t-foreach="state.csStructures" t-as="struct" t-key="struct.id">
                         <div class="kd-cs-list-item"
-                             t-att-class="(state.csSelectedId === struct.id ? 'kd-cs-list-item-active' : '') + (struct.id === 1 ? ' kd-cs-item-default' : '')"
+                             t-att-class="state.csSelectedId === struct.id ? 'kd-cs-list-item-active' : ''"
                              t-on-click="() => this.selectCsStructure(struct.id)">
-                          <!-- Name + count -->
                           <div class="kd-cs-item-body">
                             <div class="kd-cs-item-name" t-esc="struct.name"/>
                             <div class="kd-cs-item-count">
-                              <t t-if="struct.employees === 1">
-                                <strong>1</strong> Employee
-                              </t>
-                              <t t-elif="struct.employees > 1">
-                                <strong t-esc="struct.employees"/> Employees
-                              </t>
+                              <t t-if="struct.employees === 1"><strong>1</strong> Employee</t>
+                              <t t-elif="struct.employees > 1"><strong t-esc="struct.employees"/> Employees</t>
                               <t t-else="">No Employees</t>
                             </div>
                           </div>
-                          <!-- Side: copy/trash (selected only) above ⊗ -->
                           <div class="kd-cs-item-side">
                             <t t-if="state.csSelectedId === struct.id">
-                              <div class="kd-cs-item-extra-btns">
-                                <button class="kd-cs-action-btn kd-cs-copy-btn" title="Duplicate" t-on-click.stop="() => {}">
-                                  <i class="fa fa-copy"/>
-                                </button>
-                                <button class="kd-cs-action-btn kd-cs-trash-btn" title="Delete"
-                                        t-on-click.stop="() => this.deleteCsStructure(struct.id)">
-                                  <i class="fa fa-trash"/>
-                                </button>
-                              </div>
+                              <button class="kd-cs-action-btn kd-cs-copy-btn" title="Duplicate" t-on-click.stop="() => {}">
+                                <i class="fa fa-copy"/>
+                              </button>
                             </t>
                             <t t-else="">
-                              <span class="kd-cs-item-spacer"/>
+                              <button class="kd-cs-action-btn kd-cs-close-btn" title="Remove"
+                                      t-on-click.stop="() => this.removeCsStructure(struct.id)">
+                                <i class="fa fa-times-circle"/>
+                              </button>
                             </t>
-                            <button class="kd-cs-action-btn kd-cs-close-btn" title="Remove" t-on-click.stop="() => {}">
-                              <i class="fa fa-times-circle"/>
-                            </button>
                           </div>
                         </div>
                       </t>
@@ -2154,95 +2436,140 @@
                     <t t-if="csSelectedStructure">
                       <div class="kd-cs-detail">
 
-                        <!-- Header -->
-                        <div class="kd-cs-detail-header">
-                          <span class="kd-cs-detail-title" t-esc="csSelectedStructure.name"/>
-                          <button class="kd-cs-default-btn">Set as Company Default</button>
-                        </div>
-
-                        <!-- Tabs -->
-                        <div class="kd-cs-detail-tabs">
-                          <button class="kd-cs-detail-tab kd-cs-detail-tab-active">Overview</button>
-                        </div>
-
-                        <!-- Body -->
-                        <div class="kd-cs-detail-body">
-
-                          <!-- Salary Structure Name field (stacked) -->
-                          <div class="kd-cs-stacked-field">
-                            <div class="kd-cs-stacked-label-row">
-                              <label class="kd-cs-stacked-label">Salary Structure Name</label>
-                              <t t-if="!state.csEditingName">
-                                <button class="kd-cs-pencil-btn" t-on-click="startCsEditName" title="Edit name">
+                        <!-- VIEW MODE -->
+                        <t t-if="!state.csEditingName">
+                          <div class="kd-cs-detail-header">
+                            <span class="kd-cs-detail-title" t-esc="csSelectedStructure.name"/>
+                            <div class="kd-cs-detail-header-btns">
+                              <button t-att-class="csSelectedStructure.isDefault ? 'kd-cs-default-btn kd-cs-default-btn-active' : 'kd-cs-default-btn'"
+                                      t-on-click="() => this.setCsDefault(csSelectedStructure.id)">
+                                <i t-att-class="csSelectedStructure.isDefault ? 'fa fa-check-circle' : 'fa fa-circle-o'"/>
+                                <span t-esc="csSelectedStructure.isDefault ? 'Company Default' : 'Set as Default'"/>
+                              </button>
+                              <button class="kd-cs-remove-btn" t-on-click="() => this.removeCsStructure(csSelectedStructure.id)">
+                                <i class="fa fa-times"/> Remove
+                              </button>
+                            </div>
+                          </div>
+                          <div class="kd-cs-detail-tabs">
+                            <button class="kd-cs-detail-tab kd-cs-detail-tab-active">Overview</button>
+                          </div>
+                          <div class="kd-cs-detail-body">
+                            <div class="kd-cs-stacked-field">
+                              <div class="kd-cs-stacked-label-row">
+                                <label class="kd-cs-stacked-label">Salary Structure Name</label>
+                                <button class="kd-cs-pencil-btn" t-on-click="startCsEditName" title="Edit">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                              </t>
-                              <t t-else="">
-                                <button class="kd-cs-save-btn" t-on-click="saveCsName" title="Save">
-                                  <i class="fa fa-check"/>
-                                </button>
-                              </t>
-                            </div>
-                            <t t-if="!state.csEditingName">
+                              </div>
                               <div class="kd-cs-stacked-value" t-esc="csSelectedStructure.name"/>
-                            </t>
-                            <t t-else="">
-                              <input class="kd-cs-name-input"
-                                     t-att-value="state.csNameInput"
-                                     t-on-input="ev => this.state.csNameInput = ev.target.value"/>
-                            </t>
-                          </div>
-
-                          <!-- Description field (stacked) -->
-                          <div class="kd-cs-stacked-field">
-                            <div class="kd-cs-stacked-label-row">
+                            </div>
+                            <div class="kd-cs-stacked-field">
                               <label class="kd-cs-stacked-label">Description</label>
                             </div>
-                            <div class="kd-cs-stacked-value kd-cs-field-empty">—</div>
+                            <div class="kd-cs-rules-section">
+                              <div class="kd-cs-rules-heading">Salary Structure</div>
+                              <table class="kd-cs-rules-table">
+                                <thead>
+                                  <tr>
+                                    <th class="kd-cs-th">Earnings</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                    <th class="kd-cs-th kd-cs-th-ded">Deductions</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <t t-set="maxRows" t-value="Math.max((csSelectedStructure.earnings || []).length, (csSelectedStructure.deductions || []).length)"/>
+                                  <t t-foreach="Array.from({length: maxRows}, (_, i) => i)" t-as="ri" t-key="ri">
+                                    <tr>
+                                      <td class="kd-cs-td kd-cs-td-name"><t t-if="(csSelectedStructure.earnings||[])[ri]"><t t-esc="(csSelectedStructure.earnings||[])[ri].name"/></t></td>
+                                      <td class="kd-cs-td kd-cs-td-calc"><t t-if="(csSelectedStructure.earnings||[])[ri]"><t t-esc="(csSelectedStructure.earnings||[])[ri].calc"/></t></td>
+                                      <td class="kd-cs-td kd-cs-td-name kd-cs-td-ded"><t t-if="(csSelectedStructure.deductions||[])[ri]"><t t-esc="(csSelectedStructure.deductions||[])[ri].name"/></t></td>
+                                      <td class="kd-cs-td kd-cs-td-calc"><t t-if="(csSelectedStructure.deductions||[])[ri]"><t t-esc="(csSelectedStructure.deductions||[])[ri].calc"/></t></td>
+                                    </tr>
+                                  </t>
+                                  <t t-if="maxRows === 0">
+                                    <tr><td colspan="4" class="kd-cs-td kd-cs-no-components">No components added yet.</td></tr>
+                                  </t>
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
+                        </t>
 
-                          <!-- Salary Structure 4-column table -->
-                          <div class="kd-cs-rules-section">
-                            <div class="kd-cs-rules-heading">Salary Structure</div>
-                            <table class="kd-cs-rules-table">
-                              <thead>
-                                <tr>
-                                  <th class="kd-cs-th">Earnings</th>
-                                  <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
-                                  <th class="kd-cs-th kd-cs-th-ded">Deductions</th>
-                                  <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr>
-                                  <td class="kd-cs-td kd-cs-td-name">Basic</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">CTC * 0.4</td>
-                                  <td class="kd-cs-td kd-cs-td-name">PF Employer</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">System Calculated</td>
-                                </tr>
-                                <tr>
-                                  <td class="kd-cs-td kd-cs-td-name">HRA</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">BASIC * 0.2</td>
-                                  <td class="kd-cs-td kd-cs-td-name">ESI Employer</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">System Calculated</td>
-                                </tr>
-                                <tr>
-                                  <td class="kd-cs-td kd-cs-td-name">Special Allowances</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">Balancing Amount of CTC</td>
-                                  <td class="kd-cs-td"/>
-                                  <td class="kd-cs-td"/>
-                                </tr>
-                                <tr>
-                                  <td class="kd-cs-td kd-cs-td-name">Overtime</td>
-                                  <td class="kd-cs-td kd-cs-td-calc">0</td>
-                                  <td class="kd-cs-td"/>
-                                  <td class="kd-cs-td"/>
-                                </tr>
-                              </tbody>
-                            </table>
+                        <!-- EDIT MODE (triggered by pencil) -->
+                        <t t-else="">
+                          <div class="kd-cs-edit-panel">
+                            <!-- Name -->
+                            <div class="kd-cs-edit-field">
+                              <label class="kd-cs-edit-label">Name</label>
+                              <input class="kd-cs-edit-name-input"
+                                     t-att-value="state.csNameInput"
+                                     t-on-input="ev => this.state.csNameInput = ev.target.value"/>
+                            </div>
+                            <!-- Description -->
+                            <div class="kd-cs-edit-field">
+                              <label class="kd-cs-edit-label">Description</label>
+                              <textarea class="kd-cs-edit-desc" placeholder="Enter your description here"/>
+                            </div>
+                            <!-- Salary Structure table edit -->
+                            <div class="kd-cs-edit-field">
+                              <label class="kd-cs-edit-label">Salary Structure</label>
+                              <table class="kd-cs-rules-table">
+                                <thead>
+                                  <tr>
+                                    <th class="kd-cs-th">Earnings</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation (Annual)</th>
+                                    <th class="kd-cs-th kd-cs-th-ded">Deductions</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation (Annual)</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <t t-set="maxRows" t-value="Math.max((csSelectedStructure.earnings || []).length, (csSelectedStructure.deductions || []).length)"/>
+                                  <t t-foreach="Array.from({length: maxRows}, (_, i) => i)" t-as="ri" t-key="ri">
+                                    <tr>
+                                      <td class="kd-cs-td kd-cs-td-name">
+                                        <t t-if="(csSelectedStructure.earnings||[])[ri]"><t t-esc="(csSelectedStructure.earnings||[])[ri].name"/></t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-calc">
+                                        <t t-if="(csSelectedStructure.earnings||[])[ri]">
+                                          <input class="kd-cs-edit-cell-input" t-att-value="(csSelectedStructure.earnings||[])[ri].calc"/>
+                                        </t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-name kd-cs-td-ded">
+                                        <t t-if="(csSelectedStructure.deductions||[])[ri]"><t t-esc="(csSelectedStructure.deductions||[])[ri].name"/></t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-calc">
+                                        <t t-if="(csSelectedStructure.deductions||[])[ri]">
+                                          <span class="kd-cs-sys-calc" t-esc="(csSelectedStructure.deductions||[])[ri].calc"/>
+                                        </t>
+                                      </td>
+                                    </tr>
+                                  </t>
+                                </tbody>
+                              </table>
+                              <!-- Add component rows -->
+                              <div class="kd-cs-add-comp-row">
+                                <button class="kd-cs-add-comp-btn"><i class="fa fa-plus"/> Add Earning Component <i class="fa fa-caret-down"/></button>
+                                <button class="kd-cs-add-comp-btn kd-cs-add-comp-btn-ded"><i class="fa fa-plus"/> Add Deduction Component <i class="fa fa-caret-down"/></button>
+                              </div>
+                            </div>
+                            <!-- Create New Component link -->
+                            <div class="kd-cs-create-comp-link">
+                              <i class="fa fa-plus-circle"/> Create New Component
+                            </div>
+                            <!-- Footer actions -->
+                            <div class="kd-cs-edit-footer">
+                              <button class="kd-cs-cancel-btn" t-on-click="saveCsName">
+                                <i class="fa fa-times"/> CANCEL
+                              </button>
+                              <button class="kd-cs-save-btn-main" t-on-click="saveCsName">
+                                <i class="fa fa-check"/> SAVE
+                              </button>
+                            </div>
                           </div>
+                        </t>
 
-                        </div>
                       </div>
                     </t>
                     <t t-else="">
@@ -2257,11 +2584,101 @@
               </div>
             </t>
 
-            <!-- AI Wizard tab (placeholder) -->
+            <!-- AI Payroll Setup Wizard tab -->
             <t t-if="state.activeSetupTab === 'ai_wizard'">
-              <div class="kd-panel kd-empty-panel">
-                <i class="fa fa-cogs kd-empty-icon"/>
-                <p>Payroll AI Setup Wizard section.</p>
+              <div class="kd-wizard-root">
+
+                <!-- Hero Banner -->
+                <div class="kd-wz-hero">
+                  <!-- Floating: green dollar bill left -->
+                  <span class="kd-wz-float kd-wz-f1">
+                    <svg width="54" height="32" viewBox="0 0 54 32" fill="none">
+                      <rect width="54" height="32" rx="4" fill="#4caf50"/>
+                      <rect x="4" y="4" width="46" height="24" rx="2" fill="#388e3c"/>
+                      <circle cx="27" cy="16" r="7" fill="#4caf50" stroke="#81c784" stroke-width="1.5"/>
+                      <text x="27" y="20.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                      <rect x="2" y="2" width="50" height="28" rx="3" fill="none" stroke="#81c784" stroke-width="1"/>
+                    </svg>
+                  </span>
+                  <!-- Floating: small capsule left-center -->
+                  <span class="kd-wz-float kd-wz-f2">
+                    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                      <ellipse cx="13" cy="13" rx="12" ry="8" fill="#f9a825"/>
+                      <ellipse cx="13" cy="11" rx="12" ry="8" fill="#fdd835"/>
+                      <ellipse cx="13" cy="11" rx="9" ry="6" fill="#f9a825"/>
+                      <text x="13" y="14.5" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                    </svg>
+                  </span>
+                  <!-- Floating: cash bundle right -->
+                  <span class="kd-wz-float kd-wz-f3">
+                    <svg width="52" height="30" viewBox="0 0 52 30" fill="none">
+                      <rect y="4" width="52" height="24" rx="3" fill="#66bb6a"/>
+                      <rect x="3" y="7" width="46" height="18" rx="2" fill="#43a047"/>
+                      <circle cx="26" cy="16" r="6" fill="#66bb6a" stroke="#a5d6a7" stroke-width="1.2"/>
+                      <text x="26" y="19.5" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                    </svg>
+                  </span>
+                  <!-- Floating: large rupee coin far right -->
+                  <span class="kd-wz-float kd-wz-f4">
+                    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+                      <circle cx="26" cy="26" r="25" fill="#fdd835"/>
+                      <circle cx="26" cy="26" r="21" fill="#f9a825"/>
+                      <circle cx="26" cy="26" r="18" fill="#fdd835"/>
+                      <text x="26" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#e65100" font-family="Arial">&#8377;</text>
+                    </svg>
+                  </span>
+                  <!-- Floating: small pill far right lower -->
+                  <span class="kd-wz-float kd-wz-f5">
+                    <svg width="22" height="38" viewBox="0 0 22 38" fill="none">
+                      <rect x="2" y="2" width="18" height="34" rx="9" fill="#fdd835"/>
+                      <rect x="2" y="2" width="18" height="16" rx="9" fill="#f9a825"/>
+                      <line x1="2" y1="19" x2="20" y2="19" stroke="#e65100" stroke-width="1"/>
+                    </svg>
+                  </span>
+                  <div class="kd-wz-hero-title">Welcome aboard ! Let's set up payroll</div>
+                  <div class="kd-wz-hero-sub">Set the foundation for a smooth and customized experience.</div>
+                </div>
+
+                <!-- White content card -->
+                <div class="kd-wz-body">
+                  <div class="kd-wz-card">
+
+                    <div class="kd-wz-section-title">1. Add Employee's Salary Details</div>
+                    <p class="kd-wz-desc1">Get your team's payroll set up and working in sync from day one!</p>
+                    <p class="kd-wz-desc2">In your Excel payroll data, make sure to include columns for <strong>Emp ID</strong> (for existing employees) and <strong>CTC</strong>. For a smoother experience, we also recommend adding some earning components (such as Basic, HRA) and deduction components (like PF, ESI, PT).</p>
+
+                    <div class="kd-wz-upload-lbl">Magic Upload</div>
+
+                    <div class="kd-wz-dropzone" t-on-dragover="onWzDragOver" t-on-dragleave="onWzDragLeave" t-on-drop="onWzDrop" t-on-click="onWzDropzoneClick">
+                      <div class="kd-wz-dz-icon">
+                        <svg width="38" height="38" viewBox="0 0 24 24" fill="none"
+                             stroke="#3a7bd5" stroke-width="1.7"
+                             stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                          <polyline points="17 8 12 3 7 8"/>
+                          <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                      </div>
+                      <div class="kd-wz-dz-main">
+                        Drag &amp; Drop files here (or)&#160;<a class="kd-wz-browse-link" t-on-click.stop="onWzBrowseClick">Browse Files</a>
+                      </div>
+                      <div class="kd-wz-dz-sub">Upload your employee master data/pay register/all employees data sheet.</div>
+                      <t t-if="state.wzFileName">
+                        <div class="kd-wz-filename"><i class="fa fa-check-circle" style="color:#3a7bd5;margin-right:6px;"/><t t-esc="state.wzFileName"/></div>
+                      </t>
+                    </div>
+
+                    <div class="kd-wz-footer">
+                      <a class="kd-wz-manual-link" t-on-click.prevent="onWzManualSetup">Manual Setup</a>
+                      <div class="kd-wz-btns">
+                        <button class="kd-wz-btn-cancel" t-on-click="onWzCancel">Cancel</button>
+                        <button class="kd-wz-btn-save" t-on-click="onWzSave">Save &amp; Continue</button>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+
               </div>
             </t>
 
@@ -4569,11 +4986,509 @@
           </div>
         </t>
 
-        <!-- Other non-run tabs -->
-        <t t-if="state.activeMainTab !== 'run' and state.activeMainTab !== 'setup' and state.activeMainTab !== 'advanced'">
+        <!-- Declaration Tab -->
+        <t t-if="state.activeMainTab === 'declaration'">
+          <div class="kd-decl-page">
+
+            <!-- Top bar -->
+            <div class="kd-decl-topbar">
+              <div class="kd-decl-finyear-wrap">
+                <span class="kd-decl-finyear-label">Financial Year</span>
+                <div class="kd-decl-finyear-dropdown-wrap">
+                  <span class="kd-decl-finyear-val" t-on-click.stop="toggleDeclFinYear">
+                    <t t-esc="state.declFinYear"/>
+                    <i class="fa fa-caret-down kd-decl-finyear-caret"/>
+                  </span>
+                  <t t-if="state.declFinYearOpen">
+                    <div class="kd-decl-finyear-overlay" t-on-click="() => { this.state.declFinYearOpen = false; }"/>
+                    <div class="kd-decl-finyear-menu">
+                      <t t-foreach="state.declFinYearList" t-as="yr" t-key="yr">
+                        <div t-att-class="'kd-decl-finyear-item' + (state.declFinYear === yr ? ' kd-decl-finyear-item-active' : '')"
+                             t-on-click.stop="() => this.selectDeclFinYear(yr)">
+                          <t t-esc="yr"/>
+                        </div>
+                      </t>
+                    </div>
+                  </t>
+                </div>
+                <span class="kd-decl-finyear-dot"/>
+              </div>
+              <div class="kd-decl-topbar-actions">
+                <div class="kd-decl-export-wrap">
+                  <button class="kd-decl-export-btn" t-on-click.stop="toggleDeclExportPopup">
+                    <i class="fa fa-download"/>
+                    <span>Export</span>
+                  </button>
+                  <t t-if="state.declShowExportPopup">
+                    <div class="kd-decl-export-overlay" t-on-click="closeDeclExportPopup"/>
+                    <div class="kd-decl-export-popup">
+                      <div class="kd-decl-export-title">Export by Status</div>
+                      <label class="kd-decl-export-label">
+                        <input type="checkbox"
+                               t-att-checked="state.declExportApproved"
+                               t-on-change="() => { this.state.declExportApproved = !this.state.declExportApproved; }"/>
+                        Approved
+                      </label>
+                      <label class="kd-decl-export-label">
+                        <input type="checkbox"
+                               t-att-checked="state.declExportSubmitted"
+                               t-on-change="() => { this.state.declExportSubmitted = !this.state.declExportSubmitted; }"/>
+                        Submitted
+                      </label>
+                      <button class="kd-decl-export-do-btn" t-on-click="doDeclExport">EXPORT</button>
+                    </div>
+                  </t>
+                </div>
+                <button class="kd-decl-dlproofs-btn" t-on-click="openDeclDownloadModal">
+                  <i class="fa fa-download"/>
+                  <span>Download Proofs</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sub tabs -->
+            <div class="kd-decl-subtabs">
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='tax_scheme' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('tax_scheme')">Tax Scheme</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='hra' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('hra')">HRA</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='deduction' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('deduction')">Deduction</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='house_property' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('house_property')">Income/Loss from House Property</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='lta' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('lta')">LTA</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='prev_employer' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('prev_employer')">Income from Previous Employer</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='reimbursements' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('reimbursements')">Reimbursements</button>
+              <button t-att-class="'kd-decl-subtab' + (state.declPageTab==='forms' ? ' kd-decl-subtab-active' : '')" t-on-click="() => this.setDeclPageTab('forms')">
+                Forms <span class="kd-decl-subtab-close" t-on-click.stop="() => this.setDeclPageTab('tax_scheme')">&#x2715;</span>
+              </button>
+            </div>
+
+            <!-- Table section -->
+            <div class="kd-decl-table-section">
+              <div class="kd-decl-table-toolbar">
+                <div class="kd-decl-count-badge"><t t-esc="state.declSelectedIds.length"/></div>
+                <div class="kd-decl-search-wrap">
+                  <input type="text" class="kd-decl-search-input" placeholder="Search"
+                         t-att-value="state.declSearch"
+                         t-on-input="ev => { this.state.declSearch = ev.target.value; }"/>
+                  <i class="fa fa-search kd-decl-search-icon"/>
+                </div>
+                <button class="kd-decl-bulk-approve-btn">Bulk Approve</button>
+                <div class="kd-decl-show-wrap">
+                  <span>Show</span>
+                  <select class="kd-decl-per-page-select" t-on-change="ev => { this.state.declPerPage = parseInt(ev.target.value); }">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- HRA-specific table -->
+              <t t-if="state.declPageTab === 'hra'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('entry_id')">
+                        ID <i t-att-class="'fa ' + (state.declSortCol === 'entry_id' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                      </th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Date Range <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('annual_amount')">
+                        Annual Amount <i t-att-class="'fa ' + (state.declSortCol === 'annual_amount' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                        <i class="fa fa-filter kd-decl-filter-icon"/>
+                      </th>
+                      <th>Landlord PAN <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="10" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.date_range || ''"/>
+                        <td t-esc="row.annual_amount || ''"/>
+                        <td t-esc="row.landlord_pan || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Deduction-specific table -->
+              <t t-if="state.declPageTab === 'deduction'">
+                <!-- Section 80C / Other Exemptions inner tabs -->
+                <div class="kd-ded-inner-tabs">
+                  <button t-att-class="'kd-ded-inner-tab' + (state.dedInnerTab === 'sec80c' ? ' kd-ded-inner-tab-active' : '')"
+                          t-on-click="() => this.setDedInnerTab('sec80c')">Section 80C</button>
+                  <button t-att-class="'kd-ded-inner-tab' + (state.dedInnerTab === 'other' ? ' kd-ded-inner-tab-active' : '')"
+                          t-on-click="() => this.setDedInnerTab('other')">Other Exemptions</button>
+                </div>
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th>ID <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Declared Amount <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="8" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.declared_amount || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Income/Loss from House Property table -->
+              <t t-if="state.declPageTab === 'house_property'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('entry_id')">
+                        ID <i t-att-class="'fa ' + (state.declSortCol === 'entry_id' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                      </th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Type <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Income / Loss <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="9" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.hp_type || ''"/>
+                        <td t-esc="row.income_loss || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- LTA table -->
+              <t t-if="state.declPageTab === 'lta'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('entry_id')">
+                        ID <i t-att-class="'fa ' + (state.declSortCol === 'entry_id' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                      </th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Component <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Declared Amount <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="9" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.component || ''"/>
+                        <td t-esc="row.declared_amount || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Income from Previous Employer table -->
+              <t t-if="state.declPageTab === 'prev_employer'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('entry_id')">
+                        ID <i t-att-class="'fa ' + (state.declSortCol === 'entry_id' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                      </th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Income <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Income Tax <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>PF <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>PT <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="11" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.income || ''"/>
+                        <td t-esc="row.income_tax || ''"/>
+                        <td t-esc="row.pf || ''"/>
+                        <td t-esc="row.pt || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Reimbursements table -->
+              <t t-if="state.declPageTab === 'reimbursements'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th class="kd-decl-th-sortable" t-on-click="() => this.declSort('entry_id')">
+                        ID <i t-att-class="'fa ' + (state.declSortCol === 'entry_id' ? (state.declSortDir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort')"/>
+                      </th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Component <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Declared Amount <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Documents <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Comment</th>
+                      <th>Status <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="9" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.component || ''"/>
+                        <td t-esc="row.declared_amount || ''"/>
+                        <td>
+                          <t t-if="row.documents">
+                            <a class="kd-decl-doc-link" t-att-href="row.documents" target="_blank"><i class="fa fa-paperclip"/> View</a>
+                          </t>
+                        </td>
+                        <td t-esc="row.comment || ''"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Forms tab -->
+              <t t-if="state.declPageTab === 'forms'">
+                <div class="kd-forms-inner-tabs">
+                  <button t-att-class="'kd-forms-inner-tab' + (state.formsInnerTab === 'form12bb' ? ' kd-forms-inner-tab-active' : '')"
+                          t-on-click="() => { this.state.formsInnerTab = 'form12bb'; }">Form 12BB</button>
+                  <button t-att-class="'kd-forms-inner-tab' + (state.formsInnerTab === 'form16' ? ' kd-forms-inner-tab-active' : '')"
+                          t-on-click="() => { this.state.formsInnerTab = 'form16'; }">Form 16</button>
+                </div>
+                <div class="kd-forms-content">
+                  <span class="kd-forms-coming-soon">Coming Soon.</span>
+                </div>
+              </t>
+
+              <!-- Generic table for remaining tabs -->
+              <t t-if="state.declPageTab !== 'hra' and state.declPageTab !== 'deduction' and state.declPageTab !== 'house_property' and state.declPageTab !== 'lta' and state.declPageTab !== 'prev_employer' and state.declPageTab !== 'reimbursements' and state.declPageTab !== 'forms'">
+                <table class="kd-decl-table">
+                  <thead>
+                    <tr>
+                      <th class="kd-decl-th-cb"><input type="checkbox" t-on-change="declToggleAll"/></th>
+                      <th>ID <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Employee Name <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Location <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th><t t-esc="getDeclTabLabel()"/> <i class="fa fa-filter kd-decl-filter-icon"/></th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-if="state.declRows.length === 0">
+                      <tr>
+                        <td colspan="6" class="kd-decl-empty-cell">No data available in table</td>
+                      </tr>
+                    </t>
+                    <t t-foreach="state.declRows" t-as="row" t-key="row.id">
+                      <tr>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td t-esc="row.entry_id"/>
+                        <td t-esc="row.name"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.scheme"/>
+                        <td><span t-att-class="'kd-decl-status-badge kd-decl-status-' + (row.status || 'pending')" t-esc="row.status || 'Pending'"/></td>
+                      </tr>
+                    </t>
+                  </tbody>
+                </table>
+              </t>
+
+              <!-- Pagination -->
+              <div class="kd-decl-pagination">
+                <button class="kd-decl-pg-btn" t-att-disabled="state.declPage === 1" t-on-click="() => { this.state.declPage > 1 &amp;&amp; this.state.declPage--; }">&#60; PREVIOUS</button>
+                <button class="kd-decl-pg-btn" t-att-disabled="state.declRows.length === 0" t-on-click="() => { this.state.declPage++; }">NEXT &#62;</button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Download Proofs queued modal -->
+          <t t-if="state.declShowDownloadModal">
+            <div class="kd-modal-overlay" t-on-click="closeDeclDownloadModal"/>
+            <div class="kd-export-dialog">
+              <div class="kd-export-dialog-icon">
+                <i class="fa fa-check-circle"/>
+              </div>
+              <div class="kd-export-dialog-title">Your request for export have been queued</div>
+              <div class="kd-export-dialog-msg">
+                As soon as the export process is complete, you will receive an email with the download link.
+                You may also view the status of your request by clicking File Manager
+              </div>
+              <div class="kd-export-dialog-btns">
+                <button class="kd-btn-file-manager">File Manager</button>
+                <button class="kd-btn-close-export" t-on-click="closeDeclDownloadModal">Close</button>
+              </div>
+            </div>
+          </t>
+
+        </t>
+
+        <!-- Audit History Tab -->
+        <t t-if="state.activeMainTab === 'audit'">
+          <div class="kah-content">
+            <div class="kah-search-row">
+              <div class="kah-search-box">
+                <input type="text" placeholder="Search" class="kah-search-input" t-on-input="onAuditSearch"/>
+                <i class="fa fa-search kah-search-icon"/>
+              </div>
+            </div>
+            <table class="kah-table">
+              <thead>
+                <tr>
+                  <th>Schedule On <span class="kah-filter-icon"><i class="fa fa-sort"/></span></th>
+                  <th>Request type <span class="kah-filter-icon"><i class="fa fa-sort"/></span></th>
+                  <th>Status <span class="kah-filter-icon"><i class="fa fa-sort"/></span></th>
+                  <th>Outcome</th>
+                  <th>Actioned By <span class="kah-filter-icon"><i class="fa fa-sort"/></span></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <t t-foreach="filteredAuditRecords" t-as="rec" t-key="rec.id">
+                  <tr>
+                    <td><a class="kah-link"><t t-esc="rec.scheduleOn"/></a></td>
+                    <td><a class="kah-link"><t t-esc="rec.requestType"/></a></td>
+                    <td>Completed</td>
+                    <td>
+                      <div class="kah-pass">Pass: <t t-esc="rec.pass"/></div>
+                      <div class="kah-fail">Fail: <t t-esc="rec.fail"/></div>
+                    </td>
+                    <td>
+                      <t t-if="rec.isLink"><a class="kah-link"><t t-esc="rec.actionedBy"/></a></t>
+                      <t t-else=""><span><t t-esc="rec.actionedBy"/></span></t>
+                    </td>
+                    <td><div class="kah-dl-btn" title="Download"><i class="fa fa-download"/></div></td>
+                  </tr>
+                </t>
+                <t t-if="filteredAuditRecords.length === 0">
+                  <tr><td colspan="6" style="text-align:center;padding:24px;color:#999;">No records found.</td></tr>
+                </t>
+              </tbody>
+            </table>
+          </div>
+        </t>
+
+        <!-- Statutory Tab -->
+        <t t-if="state.activeMainTab !== 'run' and state.activeMainTab !== 'setup' and state.activeMainTab !== 'advanced' and state.activeMainTab !== 'declaration' and state.activeMainTab !== 'audit'">
           <div class="kd-panel kd-empty-panel">
             <i class="fa fa-cogs kd-empty-icon"/>
-            <p><t t-esc="state.activeMainTab === 'declaration' ? 'Declaration' : state.activeMainTab === 'audit' ? 'Audit History' : 'Statutory'"/> section.</p>
+            <p>Statutory section.</p>
           </div>
         </t>
 

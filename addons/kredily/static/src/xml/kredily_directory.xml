@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.DirectoryDashboard" owl="1">
+        <div class="kredily-directory-container">
+            <!-- Topbar -->
+            <header class="kd-topbar">
+              <div class="kd-logo">
+                <img src="/kredily/static/src/img/kredily_logo.svg" alt="Kredily" style="height: 28px; margin-top: 4px;"/>
+              </div>
+              <div class="kd-search">
+                <i class="fa fa-search kd-search-icon"/>
+                <input type="text" class="kd-search-input" placeholder="Search Employees" t-on-keyup="onSearch"/>
+              </div>
+              <div class="kd-topbar-right">
+                <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/></div>
+                <div class="kd-avatar">
+                  <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img" alt="User"/>
+                  <i class="fa fa-chevron-down kd-avatar-arrow"/>
+                </div>
+              </div>
+            </header>
+            
+            <!-- Subheader -->
+            <div class="subheader">
+                <div class="subheader-content">
+                    <div class="subheader-left">
+                        <div class="title-row">
+                            <h1>DIRECTORY</h1>
+                            <button class="getting-started-btn"><i class="fa-solid fa-play"></i> Getting Started</button>
+                        </div>
+                        <div class="employee-count">Number of Employees : <strong><t t-esc="state.total"/></strong></div>
+                        <div class="tabs">
+                            <div class="tab active">Directory <div class="active-line"></div></div>
+                            <div class="tab">Verify <span class="verify-badge"><i class="fa-solid fa-xmark"></i></span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="subheader-right">
+                        <div class="add-employee" t-on-click="onAddEmployee">
+                            <button class="add-btn"><i class="fa-solid fa-plus"></i></button>
+                            <span>Add Employee</span>
+                        </div>
+                        <div class="plan-card">
+                            <div class="plan-info">
+                                <span class="plan-label">Your Plan: <span class="plan-type"><i class="fa-solid fa-circle pink-dot"></i> Enterprise</span></span>
+                                <span class="licenses">Available Licenses: 33</span>
+                            </div>
+                            <button class="purchase-btn">Purchase Licenses</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <div class="card">
+                    <!-- Top Controls -->
+                    <div class="controls-top">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="includeInactive" t-att-checked="state.excludeInactive" t-on-change="toggleExcludeInactive"/>
+                            <label for="includeInactive">Include Inactive Employees</label>
+                        </div>
+                        <div class="action-buttons-right">
+                            <button class="btn btn-blue">CONFIRM PROBATION</button>
+                            <button class="btn btn-blue" t-on-click="() => this.onBulkAction('resend')">RESEND ACTIVATION</button>
+                        </div>
+                    </div>
+
+                    <!-- Stats Bar -->
+                    <div class="stats-bar">
+                        <div class="stat-item text-red">
+                            <i class="fa-regular fa-envelope"></i> Invalid Email <strong>1</strong>
+                        </div>
+                        <div class="stat-item text-green">
+                            <i class="fa-solid fa-mobile-screen"></i> Mobile Users <strong>2</strong>
+                        </div>
+                        <div class="stat-item text-green">
+                            <i class="fa-regular fa-circle-check"></i> Signed In <strong>5</strong>
+                        </div>
+                        <div class="stat-item text-red">
+                            <i class="fa-solid fa-rotate-right"></i> Not Signed In <strong>87</strong>
+                        </div>
+                    </div>
+
+                    <!-- Action Toolbar -->
+                    <div class="action-toolbar">
+                        <div class="action-left">
+                            <div class="table-search">
+                                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                                <input type="text" placeholder="Search..." t-on-keyup="onSearch"/>
+                            </div>
+                            
+                            <button class="icon-text-btn">
+                                <span class="icon-circle blue-circle"><i class="fa-solid fa-check"></i></span> Bulk Edit
+                            </button>
+                            
+                            <button class="icon-text-btn" t-on-click="() => this.onBulkAction('invite')">
+                                <span class="icon-circle blue-circle"><i class="fa-solid fa-envelope"></i></span> Mail
+                            </button>
+                        </div>
+                        
+                        <div class="action-right">
+                            <button class="icon-text-btn">
+                                <span class="icon-circle red-circle"><i class="fa-regular fa-trash-can"></i></span> Delete
+                            </button>
+                            <button class="icon-text-btn">
+                                <span class="icon-circle red-circle"><i class="fa-solid fa-arrow-down"></i></span> Import
+                            </button>
+                            <button class="icon-text-btn" t-on-click="() => this.onBulkAction('download')">
+                                <span class="icon-circle blue-circle"><i class="fa-solid fa-arrow-up"></i></span> Export
+                            </button>
+                            <div class="show-dropdown">
+                                Show 
+                                <select t-on-change="changePerPage" t-att-value="state.perPage">
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filters Bar -->
+                    <div class="filters-bar">
+                        <div class="filters-left">
+                            <select class="filter-select">
+                                <option value="All">Signed In</option>
+                            </select>
+                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('manager', ev)">
+                                <option value="">Manager</option>
+                            </select>
+                            <select class="filter-select">
+                                <option value="">Grade</option>
+                            </select>
+                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('department', ev)">
+                                <option value="">Department</option>
+                            </select>
+                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('location', ev)">
+                                <option value="">Work Location</option>
+                            </select>
+                        </div>
+                        <div class="filters-right">
+                            <div class="sort-by">Sort By: <i class="fa-solid fa-arrow-up-arrow-down"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="selected-text-bar">
+                        <t t-esc="state.selectedIds.length"/> Employee<t t-if="state.selectedIds.length !== 1">s</t> selected. <span class="blue-link" t-on-click="() => this.toggleSelectAll({target: {checked: !state.selectAll}})">Select All <t t-esc="state.total"/> Employees in your Directory</span>
+                    </div>
+
+                    <!-- Table Container -->
+                    <div class="table-container">
+                        <t t-if="state.loading">
+                            <div style="padding: 20px; text-align: center;">Loading data...</div>
+                        </t>
+                        <table class="data-table" t-if="!state.loading">
+                            <thead>
+                                <tr>
+                                    <th class="fixed-col checkbox-col">
+                                        <input type="checkbox" t-att-checked="state.selectAll" t-on-change="toggleSelectAll"/>
+                                    </th>
+                                    <th class="fixed-col id-col">ID</th>
+                                    <th class="fixed-col name-col">Employee Name</th>
+                                    <th class="scroll-col">Department</th>
+                                    <th class="scroll-col">Designation</th>
+                                    <th class="scroll-col">Grade</th>
+                                    <th class="scroll-col">Employee Manager <button class="add-col-btn"><i class="fa-solid fa-plus"></i></button></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.employees" t-as="emp" t-key="emp.id">
+                                    <tr t-att-class="isSelected(emp.id) ? 'selected-row' : ''">
+                                        <td class="fixed-col checkbox-cell">
+                                            <input type="checkbox" t-att-checked="isSelected(emp.id)" t-on-change="() => this.toggleSelect(emp.id)"/>
+                                        </td>
+                                        <td class="fixed-col"><t t-esc="emp.id"/></td>
+                                        <td class="fixed-col border-right-fixed">
+                                            <div class="employee-name">
+                                                <div class="avatar" t-attf-style="background-color: {{emp.avatar_color || '#1890ff'}};">
+                                                    <t t-esc="emp.avatar || 'U'"/>
+                                                </div>
+                                                <span><t t-esc="emp.name"/></span>
+                                            </div>
+                                        </td>
+                                        <td class="scroll-col"><t t-esc="emp.department"/></td>
+                                        <td class="scroll-col"><t t-esc="emp.designation"/></td>
+                                        <td class="scroll-col"></td>
+                                        <td class="scroll-col"><t t-esc="emp.manager"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="pagination-bar">
+                        <div class="page-controls">
+                            <span class="page-count"><t t-esc="((state.page - 1) * state.perPage) + 1"/> to <t t-esc="Math.min(state.page * state.perPage, state.total)"/> of <t t-esc="state.total"/></span>
+                            <button t-on-click="() => this.setPage(1)" t-att-disabled="state.page === 1" class="pag-nav">|&lt;</button>
+                            <button t-on-click="() => this.setPage(state.page - 1)" t-att-disabled="state.page === 1" class="pag-nav">&lt;</button>
+                            <span class="page-info-text">Page <strong><t t-esc="state.page"/> of <t t-esc="state.pages"/></strong></span>
+                            <button t-on-click="() => this.setPage(state.page + 1)" t-att-disabled="state.page === state.pages" class="pag-nav">&gt;</button>
+                            <button t-on-click="() => this.setPage(state.pages)" t-att-disabled="state.page === state.pages" class="pag-nav">&gt;|</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </t>
+</templates>
