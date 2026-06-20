@@ -96,59 +96,62 @@
 
 .o_sf_inspection_tasks_tree thead {
     background-color: #f8f9fa;
-    border-bottom: 2px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
 }
 
 .o_sf_inspection_tasks_tree thead th {
     padding: 12px 16px;
     text-align: left;
-    font-weight: 600;
+    font-weight: 500;
     font-size: 13px;
-    color: #495057;
+    color: #6c757d;
     border: none;
 }
 
-/* First column (Inspection Task name) */
+/* Col 1 = Odoo selector checkbox; col 2 = task name header */
 .o_sf_inspection_tasks_tree thead th:first-child {
-    width: 40%;
+    width: 40px;
 }
 
-/* Task Attributes section header styling */
-.o_sf_inspection_tasks_tree thead th:nth-child(2),
+/* Task Attributes column headers (Pass/Fail=3, Info=4, Photo=5) */
 .o_sf_inspection_tasks_tree thead th:nth-child(3),
-.o_sf_inspection_tasks_tree thead th:nth-child(4) {
+.o_sf_inspection_tasks_tree thead th:nth-child(4),
+.o_sf_inspection_tasks_tree thead th:nth-child(5) {
     text-align: center;
     width: 20%;
-    font-size: 12px;
+    font-size: 13px;
     color: #6c757d;
+    font-weight: 500;
 }
 
 /* Table body rows */
 .o_sf_inspection_tasks_tree tbody tr {
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid #e9ecef;
     background-color: #ffffff;
 }
 
 .o_sf_inspection_tasks_tree tbody tr:hover {
-    background-color: #f8f9fa;
+    background-color: #f9f9f9;
 }
 
 .o_sf_inspection_tasks_tree tbody td {
-    padding: 14px 16px;
+    padding: 12px 16px;
     border: none;
     vertical-align: middle;
+    font-size: 13px;
 }
 
-/* Task name cell */
-.o_sf_inspection_tasks_tree tbody td:first-child {
+/* Task name cell — col 2 (col 1 is the Odoo row-selector checkbox) */
+.o_sf_inspection_tasks_tree tbody td:nth-child(2) {
     font-weight: 500;
     color: #212529;
+    font-size: 13px;
 }
 
-/* Boolean columns — center aligned */
-.o_sf_inspection_tasks_tree tbody td:nth-child(2),
+/* Boolean columns — center aligned (Pass/Fail=3, Info=4, Photo=5) */
 .o_sf_inspection_tasks_tree tbody td:nth-child(3),
-.o_sf_inspection_tasks_tree tbody td:nth-child(4) {
+.o_sf_inspection_tasks_tree tbody td:nth-child(4),
+.o_sf_inspection_tasks_tree tbody td:nth-child(5) {
     text-align: center;
 }
 
@@ -222,24 +225,23 @@
     align-items: center;
 }
 
-/* The ⋮ button */
+/* The ⋮ button — borderless like SF */
 .o_sf_km_btn {
     background: transparent;
-    border: 1px solid #dee2e6;
+    border: none;
     border-radius: 4px;
     font-size: 16px;
-    color: #6c757d;
+    color: #adb5bd;
     cursor: pointer;
-    padding: 2px 7px;
-    line-height: 1.4;
+    padding: 4px 8px;
+    line-height: 1.2;
     user-select: none;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: all 0.15s ease;
 }
 
 .o_sf_km_btn:hover {
-    background: #f1f3f5;
-    border-color: #adb5bd;
-    color: #343a40;
+    background: #f8f9fa;
+    color: #495057;
 }
 
 /* Dropdown panel — hidden by default, shown via .o_sf_km_open */
@@ -251,9 +253,9 @@
     background: #ffffff;
     border: 1px solid #dee2e6;
     border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     z-index: 9999;
-    min-width: 110px;
+    min-width: 120px;
     overflow: hidden;
 }
 
@@ -265,7 +267,7 @@
 .o_sf_km_item {
     display: block;
     width: 100%;
-    padding: 9px 16px;
+    padding: 8px 16px;
     text-align: left;
     background: transparent;
     border: none;
@@ -274,6 +276,7 @@
     color: #212529;
     white-space: nowrap;
     transition: background 0.1s ease;
+    font-family: inherit;
 }
 
 .o_sf_km_item:hover {
@@ -286,7 +289,7 @@
 }
 
 .o_sf_km_del:hover {
-    background-color: #fff5f5 !important;
+    background-color: #fff8f8 !important;
 }
 
 /* Action buttons container */
@@ -828,7 +831,6 @@
    Proxy button (JS) handles the visible "Add Inspection Task"
    ================================================================ */
 body:has(.o_sf_inspection_tasks_tree) .o_searchview,
-body:has(.o_sf_inspection_tasks_tree) .o_pager,
 body:has(.o_sf_inspection_tasks_tree) .o_searchview_dropdown_button,
 body:has(.o_sf_inspection_tasks_tree) .o_dropdown,
 body:has(.o_sf_inspection_tasks_tree) .o_search_panel,
@@ -839,6 +841,46 @@ body:has(.o_sf_inspection_tasks_tree) .o_optional_columns_dropdown_toggle,
 body:has(.o_sf_inspection_tasks_tree) .o_cp_action_menus,
 body:has(.o_sf_inspection_tasks_tree) .o_action_menus {
     display: none !important;
+}
+
+/* Aggressively remove line between title and filter bar */
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel {
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel::after {
+    display: none !important;
+}
+
+/* Hide all separator elements */
+#sf-insp-filter-bar::before,
+#sf-insp-filter-bar::after {
+    display: none !important;
+}
+
+/* Remove list renderer top border */
+body:has(.o_sf_inspection_tasks_tree) .o_list_renderer {
+    border-top: none !important;
+    border-bottom: none !important;
+}
+
+/* Clear any form view borders */
+body:has(.o_sf_inspection_tasks_tree) .o_form_view {
+    border: none !important;
+}
+
+/* Remove all box-shadows that might create visual lines */
+body:has(#sf-insp-filter-bar) * {
+    box-shadow: none !important;
+}
+
+/* Hide native pager from control panel — custom bottom pagination replaces it */
+body:has(.o_sf_inspection_tasks_tree) .o_control_panel .o_pager {
+    opacity:  0           !important;
+    position: absolute    !important;
+    left:     -9999px     !important;
 }
 
 /* Hide sort arrows and resize handles on all column headers */
@@ -937,10 +979,10 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     border-right: none !important;
 }
 
-/* Light vertical divider between Inspection Task and Task Attributes */
+/* Light vertical divider between Inspection Task and Task Attributes — Simply Fleet style */
 .o_sf_inspection_tasks_tree .o_list_table th:nth-child(2),
 .o_sf_inspection_tasks_tree .o_list_table td:nth-child(2) {
-    border-right: 1px solid #dee2e6 !important;
+    border-right: 1px solid #e9ecef !important;
 }
 
 /* ================================================================
@@ -949,16 +991,17 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 .o_sf_ta_header_row th {
     background-color: #ffffff !important;
     border:           none    !important;
-    padding:          4px 0  !important;
+    padding:          6px 0  !important;
 }
 .o_sf_ta_label {
-    text-align:    center          !important;
-    font-size:     12px            !important;
-    font-weight:   500             !important;
-    color:         #6c757d         !important;
-    border-bottom: 1px solid #dee2e6 !important;
-    padding:       5px 5px 4px    !important;
-    background:    #f8f9fa        !important;
+    text-align:    center                      !important;
+    font-size:     12px                        !important;
+    font-weight:   500                         !important;
+    color:         #6c757d                     !important;
+    border-bottom: 1px solid #e9ecef           !important;
+    border-left:   1px solid #e9ecef           !important;
+    padding:       6px 5px 5px                !important;
+    background:    #ffffff                    !important;
 }
 .o_sf_ta_empty {
     background: #ffffff !important;
@@ -1001,12 +1044,12 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     flex-shrink:        0           !important;
 }
 
-/* Checked → thin ✓ drawn with an inline SVG */
+/* Checked → thin ✓ drawn with an inline SVG — grey #6c757d matches Simply Fleet */
 .o_sf_inspection_tasks_tree td .o_field_boolean input[type="checkbox"]:checked {
-    background-image:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
+    background-image:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
     background-repeat:   no-repeat  !important;
     background-position: center     !important;
-    background-size:     15px 15px  !important;
+    background-size:     16px 16px  !important;
 }
 
 /* Hide the <label> that sits next to the checkbox */
