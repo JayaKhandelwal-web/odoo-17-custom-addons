@@ -11,11 +11,11 @@
     </div>
     <div class="kd-sidebar-item"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
     <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
-    <div class="kd-sidebar-item kd-sidebar-active"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='directory'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='attendance'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='leave'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='payroll'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp==='rewards'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
   </nav>
 
   <!-- Main -->
@@ -23,21 +23,409 @@
 
     <!-- Topbar -->
     <header class="kd-topbar">
-      <div class="kd-logo">
-        <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
-          <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a3a">KREDILY</text>
-          <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
-        </svg>
+      <div class="kd-topbar-left">
+        <i class="fa fa-bars kd-hamburger-icon"/>
+        <div class="kd-logo" t-on-click="() => this.openAppLauncher()" style="cursor: pointer;">
+          <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
+            <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a3a">KREDILY</text>
+            <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="kd-btn-started-small"><i class="fa fa-play-circle"/> Getting Started</button>
       </div>
-      <div class="kd-search"><i class="fa fa-search kd-search-icon"/><input type="text" class="kd-search-input" placeholder="Search Employees"/></div>
+      
+      <div class="kd-topbar-middle">
+        <span class="kd-greeting">Hi Jaya!</span>
+        <div class="kd-search">
+          <i class="fa fa-search kd-search-icon"/>
+          <input type="text" class="kd-search-input" placeholder="Search Employees"/>
+        </div>
+      </div>
+
       <div class="kd-topbar-right">
-        <button class="kd-admin-toggle"><span class="kd-admin-label">Admin</span><span class="kd-toggle-switch kd-toggle-on"/></button>
+        <span class="kd-date-display">THU 18, JUN 2026</span>
         <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/><span class="kd-badge">1</span></div>
-        <div class="kd-avatar"><i class="fa fa-user-circle-o kd-avatar-icon"/><i class="fa fa-caret-down"/></div>
+        <div class="kd-avatar">
+          <img src="https://i.pravatar.cc/150?img=32" class="kd-avatar-img-small" alt="User"/>
+          <i class="fa fa-angle-down kd-avatar-arrow"/>
+        </div>
       </div>
     </header>
 
-    <div class="kd-body">
+    <!-- App Launcher Module -->
+    <!-- Home Dashboard Module -->
+    <div class="kd-home-layout" t-if="state.activeApp === 'launcher'">
+      
+      <!-- Left Sidebar -->
+      <div class="kd-home-left">
+        <div class="kd-company-profile-card">
+          <div class="kd-company-logo">
+            <svg viewBox="0 0 100 100" class="kd-company-svg">
+              <!-- Placeholder for Annapurna Logo -->
+              <path d="M50 10 L80 80 L20 80 Z" fill="none" stroke="#2c3e50" stroke-width="4"/>
+              <path d="M35 80 L65 80 L50 40 Z" fill="#e53935"/>
+              <text x="50" y="95" text-anchor="middle" font-size="10" font-weight="bold" fill="#e53935">ANNAPURNA</text>
+            </svg>
+          </div>
+          <h3 class="kd-company-name">annapurnatrave<br/>ls</h3>
+          <div class="kd-social-icons">
+            <i class="fa fa-linkedin kd-social kd-linkedin"/>
+            <i class="fa fa-facebook kd-social kd-facebook"/>
+            <i class="fa fa-twitter kd-social kd-twitter"/>
+          </div>
+          <div class="kd-activation-banner">
+            <p><strong>XX%</strong> of Employees have not<br/>activated their accounts</p>
+            <i class="fa fa-envelope kd-activation-icon"/>
+          </div>
+        </div>
+
+        <div class="kd-manager-card">
+          <div class="kd-manager-header">Customer ID: 91615</div>
+          <div class="kd-manager-body">
+            <div class="kd-plan-info">
+              <span class="kd-plan-name"><i class="fa fa-check-circle" style="color:#e53935"/> You are on<br/>Enterprise Plan</span>
+              <span class="kd-plan-valid">Valid Till<br/><strong>26 May 2027</strong></span>
+            </div>
+            <hr/>
+            <div class="kd-manager-contact">
+              <div class="kd-manager-label">Account<br/>Manager</div>
+              <div class="kd-manager-details">
+                <div><i class="fa fa-user"/> Kiranmai K</div>
+                <div><i class="fa fa-phone"/> 080 470 92711</div>
+                <div><i class="fa fa-envelope"/> support@kredily.com</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kd-demo-card">
+          <div class="kd-demo-tag">1-ON-1 DEMO <i class="fa fa-calendar pull-right"/></div>
+          <h4 class="kd-demo-title">Schedule a Demo</h4>
+          <p class="kd-demo-desc">Talk to a product expert</p>
+          <div class="kd-demo-footer">
+            <span>30 Min Call</span>
+            <button class="kd-demo-btn">Book Now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Content -->
+      <div class="kd-home-middle">
+        <div class="kd-protect-banner">
+          <div class="kd-protect-content">
+            <span class="kd-protect-tag">EMPLOYEE PROTECTION</span>
+            <h2 class="kd-protect-title">Kredily Protect</h2>
+            <p class="kd-protect-desc">Integrated health &amp; workforce coverage</p>
+            <button class="kd-protect-btn">Secure Now</button>
+          </div>
+          <div class="kd-protect-price">
+            <h2>₹2,154</h2>
+            <p>Per Employee / Year</p>
+          </div>
+          <i class="fa fa-shield kd-protect-bg-icon"/>
+        </div>
+
+        <div class="kd-launcher-grid">
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('setup')">
+            <div class="kd-launcher-icon setup-icon"><i class="fa fa-window-maximize"/></div>
+            <span class="kd-launcher-title">Setup<br/>Wizard</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('attendance')">
+            <div class="kd-launcher-icon attendance-icon"><i class="fa fa-calendar-check-o"/></div>
+            <span class="kd-launcher-title">Attendance</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('leave')">
+            <div class="kd-launcher-icon leave-icon"><i class="fa fa-umbrella"/></div>
+            <span class="kd-launcher-title">Leave</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('payroll')">
+            <div class="kd-launcher-icon payroll-icon"><i class="fa fa-file-text-o"/></div>
+            <span class="kd-launcher-title">Payroll</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('directory')">
+            <div class="kd-launcher-icon directory-icon"><i class="fa fa-address-book-o"/></div>
+            <span class="kd-launcher-title">Directory</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('konnect')">
+            <div class="kd-launcher-icon konnect-icon"><i class="fa fa-comments-o"/></div>
+            <span class="kd-launcher-title">Konnect</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('id_card')">
+            <div class="kd-launcher-icon idcard-icon"><i class="fa fa-id-card-o"/><span class="kd-launcher-badge">🚀</span></div>
+            <span class="kd-launcher-title">ID &amp; Visiting<br/>Card</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('letter_ai')">
+            <div class="kd-launcher-icon letter-icon"><i class="fa fa-magic"/></div>
+            <span class="kd-launcher-title">Letter AI</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('insurance')">
+            <div class="kd-launcher-icon insurance-icon"><i class="fa fa-shield"/></div>
+            <span class="kd-launcher-title">Insurance<br/>Management</span>
+            <span class="kd-launcher-tag new-tag">NEW</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('pms')">
+            <div class="kd-launcher-icon pms-icon"><i class="fa fa-tachometer"/></div>
+            <span class="kd-launcher-title" style="color: #999;">PMS</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('expense')">
+            <div class="kd-launcher-icon expense-icon"><i class="fa fa-receipt"/></div>
+            <span class="kd-launcher-title">Expense</span>
+          </div>
+          <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('support')">
+            <div class="kd-launcher-icon support-icon"><i class="fa fa-phone-square"/></div>
+            <span class="kd-launcher-title">Support</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar -->
+      <div class="kd-home-right">
+        <div class="kd-announcement-card">
+          <div class="kd-announcement-header">Company Announcement</div>
+          <div class="kd-announcement-body">
+            <i class="fa fa-bullhorn kd-announce-icon"/>
+            <p>Your Company's<br/>Announcements come<br/>here.</p>
+          </div>
+        </div>
+
+        <div class="kd-referral-card">
+          <div class="kd-referral-header">
+            <i class="fa fa-bullhorn kd-ref-horn"/>
+            <h3>Refer your friend to<br/>Kredily</h3>
+          </div>
+          <div class="kd-referral-body">
+            <p><i class="fa fa-check-square" style="color:#4caf50"/> They get Payroll OS plan worth ₹40,000 complimentary for 1 Year</p>
+            <p><i class="fa fa-thumbs-up" style="color:#ff9800"/> You win <strong>20% referral commission</strong></p>
+            <div class="kd-ref-link-box">
+              <span class="kd-ref-label">Copy &amp; Share</span>
+              <div class="kd-ref-input-group">
+                <input type="text" value="http://app.kredily.com/q/?short_key=KBU1CT" readonly="1"/>
+                <button><i class="fa fa-copy"/></button>
+              </div>
+            </div>
+            <div class="kd-ref-socials">
+              <img src="https://i.pravatar.cc/150?img=1" class="kd-ref-img"/>
+              <div class="kd-ref-share-icons">
+                <span>Share Referral Link</span>
+                <i class="fa fa-times kd-social-btn kd-x"/>
+                <i class="fa fa-facebook kd-social-btn kd-fb"/>
+                <i class="fa fa-linkedin kd-social-btn kd-in"/>
+                <i class="fa fa-whatsapp kd-social-btn kd-wa"/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kd-whats-new-card">
+          <h3>WHAT'S <span class="kd-new-badge">NEW</span></h3>
+        </div>
+
+        <div class="kd-insurance-dash-card">
+          <h3>Insurance Management<br/>Dashboard</h3>
+          <p>Your Insurance, Your Control <i class="fa fa-shield"/></p>
+          <button class="kd-ins-dash-btn">Get Started</button>
+        </div>
+
+        <div class="kd-stats-card">
+          <div class="kd-stat-item">
+            <span class="kd-stat-label">Employees Onboarded</span>
+            <span class="kd-stat-value">92</span>
+          </div>
+          <div class="kd-stat-item">
+            <span class="kd-stat-label">Employees Not Activated</span>
+            <span class="kd-stat-value">87</span>
+          </div>
+          <div class="kd-stat-item">
+            <span class="kd-stat-label">Invalid Email</span>
+            <span class="kd-stat-value">1</span>
+          </div>
+          <div class="kd-stat-item">
+            <span class="kd-stat-label">Mobile Number Not<br/>Verified</span>
+          </div>
+          <button class="kd-stats-add-btn">Add employees</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance Module -->
+    <div class="kd-att-module" t-if="state.activeApp === 'attendance'">
+      <!-- Attendance Header -->
+      <div class="kd-att-header">
+        <div class="kd-att-title-row">
+          <h1 class="kd-att-title">Attendance</h1>
+          <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
+        </div>
+        <div class="kd-att-subnav">
+          <button class="kd-att-subtab active">Logs</button>
+          <button class="kd-att-subtab">Automation Logs <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+          <button class="kd-att-subtab">Approvals</button>
+          <button class="kd-att-subtab">Rules</button>
+          <button class="kd-att-subtab">Analytics</button>
+          <button class="kd-att-subtab">Settings</button>
+        </div>
+      </div>
+
+      <!-- Attendance Content -->
+      <div class="kd-att-content">
+        <!-- View Toggles -->
+        <div class="kd-att-view-toggles">
+          <button class="kd-att-view-btn active">Table View</button>
+          <button class="kd-att-view-btn">Calendar View</button>
+        </div>
+
+        <hr class="kd-att-divider"/>
+
+        <div class="kd-att-logs-section">
+          <!-- Logs Header -->
+          <div class="kd-att-logs-header">
+            <h2 class="kd-att-logs-title">Attendance Logs</h2>
+            <div class="kd-att-date-nav">
+              <button class="kd-att-date-btn">&lt; PREVIOUS</button>
+              <div class="kd-att-date-picker">
+                <input type="text" class="kd-att-date-input" value="18/06/2026"/>
+                <i class="fa fa-calendar kd-att-cal-icon"/>
+              </div>
+              <button class="kd-att-date-btn">NEXT &gt;</button>
+            </div>
+          </div>
+
+          <!-- Action Toolbar -->
+          <div class="kd-att-toolbar">
+            <div class="kd-att-search">
+              <i class="fa fa-search kd-att-search-icon"/>
+              <input type="text" class="kd-att-search-input" placeholder="Search..."/>
+            </div>
+            <div class="kd-att-actions">
+              <button class="kd-att-action-btn import"><i class="fa fa-arrow-circle-down"/> Import</button>
+              <button class="kd-att-action-btn export"><i class="fa fa-arrow-circle-up"/> Export</button>
+              <div class="kd-att-show-dropdown">
+                <span>Show</span> 10 <i class="fa fa-caret-down"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="kd-att-filters">
+            <div class="kd-att-filter-group">
+              <button class="kd-att-filter-btn">Department <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Grade <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Location <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Manager Name <i class="fa fa-angle-down"/></button>
+              <button class="kd-att-filter-btn">Status <i class="fa fa-angle-down"/></button>
+            </div>
+            <div class="kd-att-sort">
+              Sort By <i class="fa fa-exchange" style="transform: rotate(90deg); margin-left: 5px;"/>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div class="kd-att-table-wrapper">
+            <table class="kd-att-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Employee Name</th>
+                  <th>Status</th>
+                  <th>In Time</th>
+                  <th>Out Time</th>
+                  <th>Work Duration</th>
+                  <th style="width:30px;"><div class="kd-att-add-icon"><i class="fa fa-plus"/></div></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>57</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AKRAM KHAN</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>67</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ALOK AHIRWAR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>1</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AMAN VOHRA</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>ATT2...</td>
+                  <td><div class="kd-att-emp-col"><img src="https://i.pravatar.cc/150?img=32" class="kd-att-avatar-img"/> <span>Anchal Gupta</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>36</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ANKIT PAL</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>38</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARJUN GURJAR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>55</td>
+                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARVIND GOUR</span></div></td>
+                  <td>A</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="kd-att-pagination">
+            <span class="kd-att-page-info">1 to 10 of 92</span>
+            <div class="kd-att-page-controls">
+              <i class="fa fa-step-backward kd-att-page-icon disabled"/>
+              <i class="fa fa-chevron-left kd-att-page-icon disabled"/>
+              <span>Page 1 of 10</span>
+              <i class="fa fa-chevron-right kd-att-page-icon"/>
+              <i class="fa fa-step-forward kd-att-page-icon"/>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Legend -->
+        <div class="kd-att-legend">
+          <p><strong>* Status Legend:</strong></p>
+          <p>P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work From Home, <span style="color:#d32f2f;">AN: Anomaly, AC: Auto Clock-out</span></p>
+          <p>Out time will be the same as the last punch time in cases of Auto Clock-out and odd number of punch timings</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Payroll Module -->
+    <div class="kd-body" t-if="state.activeApp === 'payroll'">
 
       <!-- Payroll Header -->
       <div class="kd-payroll-header">
@@ -1826,10 +2214,11 @@
                       <i class="fa fa-check-square kd-as-assign-icon"/> Assign Structure
                     </button>
                     <div class="kd-as-annual-wrap" t-on-click="toggleAsAnnual">
-                      <span class="kd-as-annual-label">Annual</span>
+                      <span t-att-class="'kd-as-annual-label ' + (!state.asAnnual ? '' : 'kd-as-annual-label-inactive')">Monthly</span>
                       <div t-att-class="'kd-as-toggle-track ' + (state.asAnnual ? 'kd-as-toggle-on' : 'kd-as-toggle-off')">
                         <div class="kd-as-toggle-knob"/>
                       </div>
+                      <span t-att-class="'kd-as-annual-label ' + (state.asAnnual ? '' : 'kd-as-annual-label-inactive')">Annual</span>
                     </div>
                   </div>
                   <div class="kd-as-toolbar-right" style="position:relative;">
@@ -1868,7 +2257,9 @@
                   </div>
                 </div>
 
-                <!-- Table Container -->
+                <div class="kd-logo-container">
+                    <img src="/kredily/static/src/img/kredily_logo.svg" alt="Kredily" class="kd-logo"/>
+                </div>
                 <div class="kd-as-table-container">
                   <!-- Loading overlay -->
                   <t t-if="state.asLoading">
@@ -1898,11 +2289,15 @@
 
                           <th>Overtime</th>
                           <th>Basic</th>
-                          <th>GROSS</th>
                           <th>HRA</th>
+                          <th>Employee PF</th>
+                          <th>Employee ESI</th>
                           <th>ESI Employer</th>
                           <th>PF Employer</th>
                           <th>Special Allowances</th>
+                          <th>Medical Allowance</th>
+                          <th>Hostel Allowance</th>
+                          <th>Petrol Allowance</th>
                           <th class="kd-as-th-action">Action</th>
                         </tr>
                       </thead>
@@ -1960,21 +2355,7 @@
                               </div>
                             </td>
                             <!-- Numeric editable cells -->
-                            <t t-foreach="[['ctc',row.ctc],['overtime',row.overtime],['basic',row.basic],['gross',row.gross],['hra',row.hra]]" t-as="cf" t-key="cf[0]">
-                              <td class="kd-as-editable-cell kd-as-num-cell" t-on-click="() => this.startAsCellEdit(row.id, cf[0], cf[1])">
-                                <t t-if="state.asCellEdit.rowId === row.id and state.asCellEdit.field === cf[0]">
-                                  <input class="kd-as-cell-input kd-as-cell-input-num" type="number" t-att-value="state.asCellEdit.val"
-                                         t-on-input="ev => this.state.asCellEdit.val = ev.target.value"
-                                         t-on-blur="saveAsCellEdit"
-                                         t-on-keydown="ev => (ev.key==='Enter' &amp;&amp; this.saveAsCellEdit(), ev.key==='Escape' &amp;&amp; this.cancelAsCellEdit())"/>
-                                </t>
-                                <t t-else=""><t t-esc="asFormatVal(cf[1])"/></t>
-                              </td>
-                            </t>
-                            <td/>
-                            <td/>
-                            <!-- ESI / PF / Special editable -->
-                            <t t-foreach="[['esi_employer',row.esi_employer],['pf_employer',row.pf_employer],['special',row.special]]" t-as="cf" t-key="cf[0]">
+                            <t t-foreach="[['ctc',row.ctc],['overtime',row.overtime],['basic',row.basic],['hra',row.hra],['employee_pf',row.employee_pf],['employee_esi',row.employee_esi],['esi_employer',row.esi_employer],['pf_employer',row.pf_employer],['special',row.special],['medical_allowance',row.medical_allowance],['hostel_allowance',row.hostel_allowance],['petrol_allowance',row.petrol_allowance]]" t-as="cf" t-key="cf[0]">
                               <td class="kd-as-editable-cell kd-as-num-cell" t-on-click="() => this.startAsCellEdit(row.id, cf[0], cf[1])">
                                 <t t-if="state.asCellEdit.rowId === row.id and state.asCellEdit.field === cf[0]">
                                   <input class="kd-as-cell-input kd-as-cell-input-num" type="number" t-att-value="state.asCellEdit.val"
@@ -2266,96 +2647,162 @@
                   <!-- RIGHT PANEL: detail view -->
                   <div class="kd-cs-right">
                     <t t-if="csSelectedStructure">
-                      <div class="kd-cs-detail">
+                      <t t-if="!state.csEditingName">
+                        <div class="kd-cs-detail">
 
-                        <!-- Header -->
-                        <div class="kd-cs-detail-header">
-                          <span class="kd-cs-detail-title" t-esc="csSelectedStructure.name"/>
-                          <div class="kd-cs-detail-header-btns">
-                            <button t-att-class="csSelectedStructure.isDefault ? 'kd-cs-default-btn kd-cs-default-btn-active' : 'kd-cs-default-btn'"
-                                    t-on-click="() => this.setCsDefault(csSelectedStructure.id)">
-                              <i t-att-class="csSelectedStructure.isDefault ? 'fa fa-check-circle' : 'fa fa-circle-o'"/>
-                              <span t-esc="csSelectedStructure.isDefault ? 'Company Default' : 'Set as Default'"/>
-                            </button>
-                            <button class="kd-cs-remove-btn"
-                                    t-on-click="() => this.removeCsStructure(csSelectedStructure.id)">
-                              <i class="fa fa-times"/> Remove
-                            </button>
+                          <!-- Header -->
+                          <div class="kd-cs-detail-header">
+                            <span class="kd-cs-detail-title" t-esc="csSelectedStructure.name"/>
+                            <div class="kd-cs-detail-header-btns">
+                              <button t-att-class="csSelectedStructure.isDefault ? 'kd-cs-default-btn kd-cs-default-btn-active' : 'kd-cs-default-btn'"
+                                      t-on-click="() => this.setCsDefault(csSelectedStructure.id)">
+                                <i t-att-class="csSelectedStructure.isDefault ? 'fa fa-check-circle' : 'fa fa-circle-o'"/>
+                                <span t-esc="csSelectedStructure.isDefault ? 'Company Default' : 'Set as Default'"/>
+                              </button>
+                              <button class="kd-cs-remove-btn"
+                                      t-on-click="() => this.removeCsStructure(csSelectedStructure.id)">
+                                <i class="fa fa-times"/> Remove
+                              </button>
+                            </div>
                           </div>
-                        </div>
 
-                        <!-- Tabs -->
-                        <div class="kd-cs-detail-tabs">
-                          <button class="kd-cs-detail-tab kd-cs-detail-tab-active">Overview</button>
-                        </div>
+                          <!-- Tabs -->
+                          <div class="kd-cs-detail-tabs">
+                            <button class="kd-cs-detail-tab kd-cs-detail-tab-active">Overview</button>
+                          </div>
 
-                        <!-- Body -->
-                        <div class="kd-cs-detail-body">
+                          <!-- Body -->
+                          <div class="kd-cs-detail-body">
 
-                          <!-- Salary Structure Name field -->
-                          <div class="kd-cs-stacked-field">
-                            <div class="kd-cs-stacked-label-row">
-                              <label class="kd-cs-stacked-label">Salary Structure Name</label>
-                              <t t-if="!state.csEditingName">
+                            <!-- Salary Structure Name field -->
+                            <div class="kd-cs-stacked-field">
+                              <div class="kd-cs-stacked-label-row">
+                                <label class="kd-cs-stacked-label">Salary Structure Name</label>
                                 <button class="kd-cs-pencil-btn" t-on-click="startCsEditName" title="Edit name">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                              </t>
-                              <t t-else="">
-                                <button class="kd-cs-save-btn" t-on-click="saveCsName" title="Save">
-                                  <i class="fa fa-check"/>
-                                </button>
-                              </t>
-                            </div>
-                            <t t-if="!state.csEditingName">
+                              </div>
                               <div class="kd-cs-stacked-value" t-esc="csSelectedStructure.name"/>
-                            </t>
-                            <t t-else="">
-                              <input class="kd-cs-name-input"
-                                     t-att-value="state.csNameInput"
-                                     t-on-input="ev => this.state.csNameInput = ev.target.value"/>
-                            </t>
+                            </div>
+
+                            <!-- Description field -->
+                            <div class="kd-cs-stacked-field">
+                              <label class="kd-cs-stacked-label">Description</label>
+                              <div class="kd-cs-stacked-value" t-esc="csSelectedStructure.description || 'Enter your description here'"/>
+                            </div>
+
+                            <!-- Salary Structure table — dynamic rows -->
+                            <div class="kd-cs-rules-section">
+                              <div class="kd-cs-rules-heading">Salary Structure</div>
+                              <table class="kd-cs-rules-table">
+                                <thead>
+                                  <tr>
+                                    <th class="kd-cs-th">Earnings</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                    <th class="kd-cs-th kd-cs-th-ded">Deductions</th>
+                                    <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <t t-set="maxRows" t-value="Math.max((csSelectedStructure.earnings || []).length, (csSelectedStructure.deductions || []).length)"/>
+                                  <t t-foreach="Array.from({length: maxRows}, (_, i) => i)" t-as="ri" t-key="ri">
+                                    <tr>
+                                      <td class="kd-cs-td kd-cs-td-name">
+                                        <t t-if="(csSelectedStructure.earnings || [])[ri]">
+                                          <t t-esc="(csSelectedStructure.earnings || [])[ri].name"/>
+                                        </t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-calc">
+                                        <t t-if="(csSelectedStructure.earnings || [])[ri]">
+                                          <t t-esc="(csSelectedStructure.earnings || [])[ri].calc"/>
+                                        </t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-name kd-cs-td-ded">
+                                        <t t-if="(csSelectedStructure.deductions || [])[ri]">
+                                          <t t-esc="(csSelectedStructure.deductions || [])[ri].name"/>
+                                        </t>
+                                      </td>
+                                      <td class="kd-cs-td kd-cs-td-calc">
+                                        <t t-if="(csSelectedStructure.deductions || [])[ri]">
+                                          <t t-esc="(csSelectedStructure.deductions || [])[ri].calc"/>
+                                        </t>
+                                      </td>
+                                    </tr>
+                                  </t>
+                                  <t t-if="maxRows === 0">
+                                    <tr><td colspan="4" class="kd-cs-td kd-cs-no-components">No components added yet.</td></tr>
+                                  </t>
+                                </tbody>
+                              </table>
+                            </div>
+
+                          </div>
+                        </div>
+                      </t>
+                      <t t-else="">
+                        <div class="kd-cs-edit-panel">
+                          <!-- Name field -->
+                          <div class="kd-cs-edit-field">
+                            <label class="kd-cs-edit-label">Name</label>
+                            <input class="kd-cs-edit-name-input"
+                                   t-att-value="state.csNameInput"
+                                   t-on-input="ev => this.state.csNameInput = ev.target.value"/>
                           </div>
 
                           <!-- Description field -->
-                          <div class="kd-cs-stacked-field">
-                            <label class="kd-cs-stacked-label">Description</label>
+                          <div class="kd-cs-edit-field">
+                            <label class="kd-cs-edit-label">Description</label>
+                            <textarea class="kd-cs-edit-desc"
+                                      placeholder="Enter your description here"
+                                      t-on-input="ev => this.state.csDescriptionInput = ev.target.value"><t t-esc="state.csDescriptionInput"/></textarea>
                           </div>
 
-                          <!-- Salary Structure table — dynamic rows -->
+                          <!-- Salary Structure table -->
                           <div class="kd-cs-rules-section">
                             <div class="kd-cs-rules-heading">Salary Structure</div>
                             <table class="kd-cs-rules-table">
                               <thead>
                                 <tr>
                                   <th class="kd-cs-th">Earnings</th>
-                                  <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                  <th class="kd-cs-th kd-cs-th-calc">Calculation (Annual)</th>
                                   <th class="kd-cs-th kd-cs-th-ded">Deductions</th>
-                                  <th class="kd-cs-th kd-cs-th-calc">Calculation</th>
+                                  <th class="kd-cs-th kd-cs-th-calc">Calculation (Annual)</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                <t t-set="maxRows" t-value="Math.max((csSelectedStructure.earnings || []).length, (csSelectedStructure.deductions || []).length)"/>
+                                <t t-set="maxRows" t-value="Math.max((state.csEarningsInput || []).length, (state.csDeductionsInput || []).length)"/>
                                 <t t-foreach="Array.from({length: maxRows}, (_, i) => i)" t-as="ri" t-key="ri">
                                   <tr>
+                                    <!-- Earnings -->
                                     <td class="kd-cs-td kd-cs-td-name">
-                                      <t t-if="(csSelectedStructure.earnings || [])[ri]">
-                                        <t t-esc="(csSelectedStructure.earnings || [])[ri].name"/>
+                                      <t t-if="(state.csEarningsInput || [])[ri]">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                          <button class="kd-cs-row-del-btn" t-on-click="() => this.removeCsEarningInputRow(ri)" title="Delete component">✕</button>
+                                          <span t-esc="state.csEarningsInput[ri].name"/>
+                                        </div>
                                       </t>
                                     </td>
                                     <td class="kd-cs-td kd-cs-td-calc">
-                                      <t t-if="(csSelectedStructure.earnings || [])[ri]">
-                                        <t t-esc="(csSelectedStructure.earnings || [])[ri].calc"/>
+                                      <t t-if="(state.csEarningsInput || [])[ri]">
+                                        <input class="kd-cs-inline-input kd-cs-calc-input"
+                                               t-att-value="state.csEarningsInput[ri].calc"
+                                               t-on-input="ev => this.state.csEarningsInput[ri].calc = ev.target.value"/>
                                       </t>
                                     </td>
+                                    <!-- Deductions -->
                                     <td class="kd-cs-td kd-cs-td-name kd-cs-td-ded">
-                                      <t t-if="(csSelectedStructure.deductions || [])[ri]">
-                                        <t t-esc="(csSelectedStructure.deductions || [])[ri].name"/>
+                                      <t t-if="(state.csDeductionsInput || [])[ri]">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                          <button class="kd-cs-row-del-btn" t-on-click="() => this.removeCsDeductionInputRow(ri)" title="Delete component">✕</button>
+                                          <span t-esc="state.csDeductionsInput[ri].name"/>
+                                        </div>
                                       </t>
                                     </td>
                                     <td class="kd-cs-td kd-cs-td-calc">
-                                      <t t-if="(csSelectedStructure.deductions || [])[ri]">
-                                        <t t-esc="(csSelectedStructure.deductions || [])[ri].calc"/>
+                                      <t t-if="(state.csDeductionsInput || [])[ri]">
+                                        <input class="kd-cs-inline-input kd-cs-calc-input"
+                                               t-att-value="state.csDeductionsInput[ri].calc"
+                                               t-on-input="ev => this.state.csDeductionsInput[ri].calc = ev.target.value"/>
                                       </t>
                                     </td>
                                   </tr>
@@ -2365,10 +2812,55 @@
                                 </t>
                               </tbody>
                             </table>
+
+                            <!-- Add Component Dropdowns -->
+                            <div class="kd-cs-add-comp-row">
+                              <!-- Add Earning Component -->
+                              <div style="position:relative; display:inline-block;">
+                                <select class="kd-cs-add-comp-btn" t-on-change="addCsEarningComponent">
+                                  <option value="" disabled="disabled" selected="selected">+ Add Earning Component</option>
+                                  <option value="Basic">Basic</option>
+                                  <option value="HRA">HRA</option>
+                                  <option value="Special Allowances">Special Allowances</option>
+                                  <option value="Overtime">Overtime</option>
+                                  <option value="LTA">LTA</option>
+                                  <option value="Medical Allowance">Medical Allowance</option>
+                                  <option value="Conveyance Allowance">Conveyance Allowance</option>
+                                  <option value="Travel Allowance">Travel Allowance</option>
+                                  <option value="Food Allowance">Food Allowance</option>
+                                  <option value="Performance Bonus">Performance Bonus</option>
+                                  <option value="Mobile Reimbursement">Mobile Reimbursement</option>
+                                </select>
+                              </div>
+                              
+                              <!-- Add Deduction Component -->
+                              <div style="position:relative; display:inline-block; margin-left:auto;">
+                                <select class="kd-cs-add-comp-btn kd-cs-add-comp-btn-ded" t-on-change="addCsDeductionComponent">
+                                  <option value="" disabled="disabled" selected="selected">+ Add Deduction Component</option>
+                                  <option value="PF Employer">PF Employer</option>
+                                  <option value="ESI Employer">ESI Employer</option>
+                                  <option value="Professional Tax">Professional Tax</option>
+                                  <option value="Income Tax">Income Tax</option>
+                                  <option value="Salary Advance">Salary Advance</option>
+                                  <option value="PF Employee">PF Employee</option>
+                                  <option value="ESI Employee">ESI Employee</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <!-- Create New Component link -->
+                            <div style="margin-top: 14px;">
+                              <a class="kd-cs-create-comp-link" href="#" t-on-click.prevent="() => this.openCreateCompModal()"><i class="fa fa-plus-circle"/> Create New Component</a>
+                            </div>
                           </div>
 
+                          <!-- Edit Footer with CANCEL / SAVE -->
+                          <div class="kd-cs-edit-footer">
+                            <button class="kd-cs-cancel-btn" t-on-click="cancelCsEdit">✕ CANCEL</button>
+                            <button class="kd-cs-save-btn-main" t-on-click="saveCsAll">✓ SAVE</button>
+                          </div>
                         </div>
-                      </div>
+                      </t>
                     </t>
                     <t t-else="">
                       <div class="kd-cs-no-selection">
@@ -2543,19 +3035,85 @@
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl">Pay Cycle</span>
-                          <span class="kd-adv-field-val" t-esc="'From ' + this.ordinal(state.payCycleFrom) + ' to 31st'"/>
+                          <div class="kd-adv-field-val kd-cycle-wrap">
+                            <span class="kd-cycle-label">From</span>
+                            <div class="kd-day-select-box" t-on-click.stop="() => this.togglePayDrop('payCycleFrom')">
+                              <span t-esc="state.payCycleFrom"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.payDropOpen === 'payCycleFrom'">
+                                <div class="kd-day-drop">
+                                  <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
+                                    <div class="kd-day-drop-item" t-att-class="state.payCycleFrom === d ? 'kd-day-drop-sel' : ''"
+                                         t-on-click.stop="() => this.setPayDrop('payCycleFrom', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                            <span class="kd-cycle-label">To</span>
+                            <span class="kd-cycle-fixed">31</span>
+                          </div>
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl">Payroll Leave and Attendance Input Cycle</span>
-                          <span class="kd-adv-field-val" t-esc="'From ' + this.ordinal(state.leaveCycleFrom) + ' to 31st'"/>
+                          <div class="kd-adv-field-val kd-cycle-wrap">
+                            <span class="kd-cycle-label">From</span>
+                            <div class="kd-day-select-box" t-on-click.stop="() => this.togglePayDrop('leaveCycleFrom')">
+                              <span t-esc="state.leaveCycleFrom"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.payDropOpen === 'leaveCycleFrom'">
+                                <div class="kd-day-drop">
+                                  <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
+                                    <div class="kd-day-drop-item" t-att-class="state.leaveCycleFrom === d ? 'kd-day-drop-sel' : ''"
+                                         t-on-click.stop="() => this.setPayDrop('leaveCycleFrom', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                            <span class="kd-cycle-label">To</span>
+                            <span class="kd-cycle-fixed">31</span>
+                          </div>
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl">Payout Date</span>
-                          <span class="kd-adv-field-val" t-esc="this.ordinal(state.payoutDate) + ' Day of the Month'"/>
+                          <div class="kd-adv-field-val">
+                            <div class="kd-day-select-box" t-on-click.stop="() => this.togglePayDrop('payoutDate')">
+                              <span t-esc="state.payoutDate"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.payDropOpen === 'payoutDate'">
+                                <div class="kd-day-drop">
+                                  <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
+                                    <div class="kd-day-drop-item" t-att-class="state.payoutDate === d ? 'kd-day-drop-sel' : ''"
+                                         t-on-click.stop="() => this.setPayDrop('payoutDate', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                          </div>
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl">Payroll DOJ Cut Off Date for New Joinees</span>
-                          <span class="kd-adv-field-val" t-esc="this.ordinal(state.dojCutOff) + ' Day of the Month'"/>
+                          <div class="kd-adv-field-val">
+                            <div class="kd-day-select-box" t-on-click.stop="() => this.togglePayDrop('dojCutOff')">
+                              <span t-esc="state.dojCutOff"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.payDropOpen === 'dojCutOff'">
+                                <div class="kd-day-drop">
+                                  <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
+                                    <div class="kd-day-drop-item" t-att-class="state.dojCutOff === d ? 'kd-day-drop-sel' : ''"
+                                         t-on-click.stop="() => this.setPayDrop('dojCutOff', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                          </div>
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl kd-lbl-link">Decimal Value in Payslip</span>
@@ -2619,11 +3177,29 @@
                           <span class="kd-pill-knob"/>
                         </div>
                       </div>
-                      <div class="kd-adv-field-row kd-adv-field-row-top">
+                      <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Fixed Paydays</span>
-                        <div class="kd-adv-day-grid">
-                          <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
-                            <span class="kd-adv-day-cell" t-esc="d"/>
+                        <div class="kd-fixed-payday-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.fixedPaydays ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.fixedPaydays = !this.state.fixedPaydays; this.state.payDaysDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.fixedPaydays ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                          <t t-if="state.fixedPaydays">
+                            <div class="kd-day-select-box" t-on-click.stop="() => this.togglePayDrop('fixedPaydayVal')">
+                              <span t-esc="state.fixedPaydayVal"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.payDropOpen === 'fixedPaydayVal'">
+                                <div class="kd-day-drop">
+                                  <t t-foreach="[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]" t-as="d" t-key="d">
+                                    <div class="kd-day-drop-item" t-att-class="state.fixedPaydayVal === d ? 'kd-day-drop-sel' : ''"
+                                         t-on-click.stop="() => this.setPayDrop('fixedPaydayVal', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
                           </t>
                         </div>
                       </div>
@@ -6392,6 +6968,24 @@
     </div>
   </t>
 
+
+  <!-- Success Modal -->
+  <t t-if="state.showSuccessModal">
+    <div class="kd-success-overlay" t-on-click="closeSuccessModal">
+      <div class="kd-success-modal" t-on-click.stop="">
+        <div class="kd-success-icon-wrap">
+          <svg viewBox="0 0 52 52" class="kd-success-svg">
+            <circle cx="26" cy="26" r="25" fill="none" stroke="#a8e6b0" stroke-width="2"/>
+            <path fill="none" stroke="#4caf50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M14 27 l8 8 l16-16"/>
+          </svg>
+        </div>
+        <div class="kd-success-text">Success</div>
+        <button class="kd-success-ok-btn" t-on-click="closeSuccessModal">OK</button>
+      </div>
+    </div>
+  </t>
+
 </div>
 </t>
 </templates>
+

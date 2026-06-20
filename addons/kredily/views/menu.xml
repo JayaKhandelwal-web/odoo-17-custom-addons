@@ -4,6 +4,13 @@
     <record id="action_kredily_dashboard" model="ir.actions.client">
         <field name="name">Kredily Payroll</field>
         <field name="tag">kredily_dashboard</field>
+        <field name="target">fullscreen</field>
+    </record>
+
+    <record id="action_kredily_directory" model="ir.actions.client">
+        <field name="name">Directory</field>
+        <field name="tag">kredily_directory</field>
+        <field name="target">fullscreen</field>
     </record>
 
     <menuitem
@@ -12,6 +19,14 @@
         sequence="95"
         web_icon="kredily,static/description/icon.png"
         action="action_kredily_dashboard"
+    />
+
+    <menuitem
+        id="menu_directory_root"
+        name="Directory"
+        sequence="96"
+        web_icon="kredily,static/description/icon.png"
+        action="action_kredily_directory"
     />
 
 </odoo>
