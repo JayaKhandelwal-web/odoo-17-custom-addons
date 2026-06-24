@@ -5,7 +5,7 @@
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',
     'author': 'Kredily',
-    'depends': ['base', 'hr', 'web', 'hr_payroll_community'],
+    'depends': ['base', 'hr', 'web', 'hr_payroll_community', 'hr_attendance'],
     'data': [
         'security/ir.model.access.csv',
         'views/menu.xml',

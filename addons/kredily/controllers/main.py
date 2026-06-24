@@ -752,7 +752,7 @@ class KredilyController(http.Controller):
 
     # ── Directory ──────────────────────────────────────────────
     @http.route('/kredily/directory/data', type='json', auth='user')
-    def directory_data(self, search='', filters=None, page=1, per_page=10, **kwargs):
+    def directory_data(self, search='', filters=None, page=1, per_page=10, sort_by='name', sort_dir='asc', **kwargs):
         env = request.env
         domain = []
         
@@ -776,9 +776,27 @@ class KredilyController(http.Controller):
                 domain.append(('work_location_id', '=', int(filters['location'])))
                 
         total = env['hr.employee'].search_count(domain)
-        
+
         offset = (max(1, int(page)) - 1) * int(per_page)
-        employees = env['hr.employee'].search(domain, limit=int(per_page), offset=offset, order='name asc')
+        direction = 'desc' if sort_dir == 'desc' else 'asc'
+
+        SORT_FIELD_MAP = {
+            'id': 'id',
+            'name': 'name',
+            'department': 'department_id',
+            'designation': 'job_id',
+            'grade': 'employee_type_id',
+            'manager': 'parent_id',
+            'email': 'work_email',
+        }
+
+        if sort_by == 'signed_in':
+            all_employees = env['hr.employee'].search(domain, order='name asc')
+            all_employees = all_employees.sorted(key=lambda e: bool(e.user_id), reverse=(direction == 'desc'))
+            employees = all_employees[offset:offset + int(per_page)]
+        else:
+            order_field = SORT_FIELD_MAP.get(sort_by, 'name')
+            employees = env['hr.employee'].search(domain, limit=int(per_page), offset=offset, order=f'{order_field} {direction}')
         
         COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32', '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
         
@@ -791,11 +809,17 @@ class KredilyController(http.Controller):
                 'id': emp.id,
                 'name': emp.name,
                 'email': emp.work_email or '',
+                'phone': emp.work_phone or getattr(emp, 'mobile_phone', '') or '',
+                'signed_in': 'Yes' if getattr(emp, 'user_id', None) else 'No',
+                'email_verified': bool(getattr(emp, 'user_id', None)),
+                'invite_count': emp.kredily_invite_count,
+                'dob': emp.birthday.strftime('%d %b %Y') if getattr(emp, 'birthday', None) else '',
                 'avatar': initials,
                 'avatar_color': COLORS[emp.id % len(COLORS)],
                 'role': emp.job_id.name if emp.job_id else '',
                 'payroll': 'Active' if emp.active else 'Inactive',
                 'designation': emp.job_id.name if emp.job_id else '',
+                'grade': emp.employee_type_id.name if getattr(emp, 'employee_type_id', None) else '',
                 'manager': emp.parent_id.name if emp.parent_id else 'No Manager',
                 'gender': dict(env['hr.employee']._fields['gender'].selection).get(emp.gender, 'Other') if emp.gender else '',
                 'department': emp.department_id.name if emp.department_id else '',
@@ -812,10 +836,129 @@ class KredilyController(http.Controller):
             'pages': pages
         }
 
+    @http.route('/kredily/directory/reinvite', type='json', auth='user')
+    def directory_reinvite(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        emp.kredily_invite_count += 1
+        return {'invite_count': emp.kredily_invite_count}
+
+    @http.route('/kredily/directory/add_employee', type='json', auth='user')
+    def directory_add_employee(self, name, email='', phone='', pre_onboarding=False):
+        emp = request.env['hr.employee'].create({
+            'name': name,
+            'work_email': email or False,
+            'work_phone': phone or False,
+        })
+        return {'id': emp.id}
+
+    @http.route('/kredily/attendance/logs', type='json', auth='user')
+    def attendance_logs(self, date=None, search='', department_id=None, location_id=None, manager_id=None, status=None, page=1, per_page=10):
+        env = request.env
+        import math
+
+        try:
+            sel_date = datetime.date.fromisoformat(date) if date else datetime.date.today()
+        except ValueError:
+            sel_date = datetime.date.today()
+
+        domain = []
+        if search:
+            domain += [('name', 'ilike', search)]
+        if department_id:
+            domain += [('department_id', '=', int(department_id))]
+        if location_id:
+            domain += [('work_location_id', '=', int(location_id))]
+        if manager_id:
+            domain += [('parent_id', '=', int(manager_id))]
+
+        all_employees = env['hr.employee'].search(domain, order='name asc')
+
+        day_start = datetime.datetime.combine(sel_date, datetime.time.min)
+        day_end = datetime.datetime.combine(sel_date, datetime.time.max)
+        is_weekly_off = sel_date.weekday() == 6  # Sunday
+
+        COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32', '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+
+        def compute_row(emp):
+            attendances = env['hr.attendance'].search([
+                ('employee_id', '=', emp.id),
+                ('check_in', '>=', day_start),
+                ('check_in', '<=', day_end),
+            ], order='check_in asc')
+
+            parts = emp.name.strip().split()
+            initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
+
+            shift_start = datetime.time(10, 0)
+            late_arrived = 'No'
+            late_duration = '--'
+            outstanding_anomalies = 'No'
+
+            if attendances:
+                first_in = attendances[0].check_in
+                last_out = attendances[-1].check_out
+                in_time = first_in.strftime('%I:%M %p') if first_in else '--'
+                if first_in and first_in.time() > shift_start:
+                    late_arrived = 'Yes'
+                    late_minutes = (first_in.hour * 60 + first_in.minute) - (shift_start.hour * 60 + shift_start.minute)
+                    late_duration = f'{late_minutes // 60}h {late_minutes % 60}m' if late_minutes >= 60 else f'{late_minutes}m'
+                if last_out:
+                    out_time = last_out.strftime('%I:%M %p')
+                    duration_hrs = sum(a.worked_hours for a in attendances)
+                    h = int(duration_hrs)
+                    m = int(round((duration_hrs - h) * 60))
+                    work_duration = f'{h}h {m}m'
+                    emp_status = 'P'
+                else:
+                    out_time = '--'
+                    work_duration = '--'
+                    emp_status = 'AC'
+                    outstanding_anomalies = 'Yes'
+            elif is_weekly_off:
+                in_time = out_time = work_duration = '--'
+                emp_status = 'WO'
+            else:
+                in_time = out_time = work_duration = '--'
+                emp_status = 'A'
+
+            return {
+                'id': emp.id,
+                'name': emp.name,
+                'avatar': initials,
+                'avatar_color': COLORS[emp.id % len(COLORS)],
+                'status': emp_status,
+                'in_time': in_time,
+                'out_time': out_time,
+                'work_duration': work_duration,
+                'department': emp.department_id.name if emp.department_id else '',
+                'location': emp.work_location_id.name if getattr(emp, 'work_location_id', None) else '',
+                'grade': emp.employee_type_id.name if getattr(emp, 'employee_type_id', None) else '',
+                'outstanding_anomalies': outstanding_anomalies,
+                'late_arrived': late_arrived,
+                'late_duration': late_duration,
+            }
+
+        rows = [compute_row(e) for e in all_employees]
+        if status:
+            rows = [r for r in rows if r['status'] == status]
+
+        total = len(rows)
+        offset = (max(1, int(page)) - 1) * int(per_page)
+        page_rows = rows[offset:offset + int(per_page)]
+        pages = max(1, math.ceil(total / int(per_page))) if per_page else 1
+
+        return {
+            'rows': page_rows,
+            'total': total,
+            'page': int(page),
+            'pages': pages,
+            'date': sel_date.isoformat(),
+        }
+
     @http.route('/kredily/directory/filters', type='json', auth='user')
     def directory_filters(self):
         env = request.env
-        
+
         departments = [{'id': d.id, 'name': d.name} for d in env['hr.department'].search([])]
         locations = [{'id': l.id, 'name': l.name} for l in env['hr.work.location'].search([])]
         
@@ -826,7 +969,8 @@ class KredilyController(http.Controller):
         return {
             'departments': departments,
             'locations': locations,
-            'managers': managers
+            'managers': managers,
+            'grades': [],
         }
 
 

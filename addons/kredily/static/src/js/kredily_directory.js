@@ -12,7 +12,20 @@ export class KredilyDirectory extends Component {
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         
+        this.companyName = session.company_name || 'Company';
+
         this.state = useState({
+            view: 'list',
+            onboardTab: 'mandatory',
+            preOnboarding: false,
+            onboardForm: {
+                first_name: '',
+                middle_name: '',
+                last_name: '',
+                email: '',
+                phone: '',
+                date_of_joining: ''
+            },
             search: '',
             filters: {
                 payroll: 'All',
@@ -34,7 +47,12 @@ export class KredilyDirectory extends Component {
             selectedIds: [],
             selectAll: false,
             excludeInactive: false,
-            loading: false
+            loading: false,
+            sortDropdownOpen: false,
+            sortBy: 'name',
+            sortDir: 'asc',
+            pendingSortBy: 'name',
+            pendingSortDir: 'asc'
         });
 
         onWillStart(async () => {
@@ -72,7 +90,9 @@ export class KredilyDirectory extends Component {
                 search: this.state.search,
                 filters: filters,
                 page: this.state.page,
-                per_page: this.state.perPage
+                per_page: this.state.perPage,
+                sort_by: this.state.sortBy,
+                sort_dir: this.state.sortDir
             });
             this.state.employees = res.rows;
             this.state.total = res.total;
@@ -158,15 +178,65 @@ export class KredilyDirectory extends Component {
         this.state.selectAll = this.state.employees.every(e => this.state.selectedIds.includes(e.id));
     }
 
-    // Actions
-    onAddEmployee() {
+    onEditEmployee(empId) {
         this.action.doAction({
             type: 'ir.actions.act_window',
-            name: 'Employees',
+            name: 'Employee',
             res_model: 'hr.employee',
+            res_id: empId,
             views: [[false, 'form']],
             target: 'current'
         });
+    }
+
+    // Actions
+    onAddEmployee() {
+        this.state.onboardForm = {
+            first_name: '',
+            middle_name: '',
+            last_name: '',
+            email: '',
+            phone: '',
+            date_of_joining: ''
+        };
+        this.state.preOnboarding = false;
+        this.state.onboardTab = 'mandatory';
+        this.state.view = 'onboard';
+    }
+
+    onCancelOnboard() {
+        this.state.view = 'list';
+    }
+
+    setOnboardTab(tab) {
+        this.state.onboardTab = tab;
+    }
+
+    togglePreOnboarding(ev) {
+        this.state.preOnboarding = ev.target.checked;
+    }
+
+    async onOnboardNext() {
+        if (this.state.onboardTab === 'mandatory') {
+            this.state.onboardTab = 'optional';
+            return;
+        }
+        const f = this.state.onboardForm;
+        const name = [f.first_name, f.middle_name, f.last_name].filter(Boolean).join(' ');
+        if (!name) {
+            alert('Please enter the employee name.');
+            this.state.onboardTab = 'mandatory';
+            return;
+        }
+        await this.rpc('/kredily/directory/add_employee', {
+            name: name,
+            email: f.email,
+            phone: f.phone,
+            pre_onboarding: this.state.preOnboarding
+        });
+        this.state.view = 'list';
+        this.state.page = 1;
+        await this.loadData();
     }
 
     onBulkAction(actionType) {
@@ -186,6 +256,40 @@ export class KredilyDirectory extends Component {
                 alert(`Resending activation to ${this.state.selectedIds.length} employees...`);
                 break;
         }
+    }
+
+    toggleSortDropdown() {
+        if (!this.state.sortDropdownOpen) {
+            this.state.pendingSortBy = this.state.sortBy;
+            this.state.pendingSortDir = this.state.sortDir;
+        }
+        this.state.sortDropdownOpen = !this.state.sortDropdownOpen;
+    }
+
+    setPendingSortDir(dir) {
+        this.state.pendingSortDir = dir;
+    }
+
+    setPendingSortBy(field) {
+        this.state.pendingSortBy = field;
+    }
+
+    resetSorting() {
+        this.state.pendingSortBy = 'name';
+        this.state.pendingSortDir = 'asc';
+    }
+
+    applySorting() {
+        this.state.sortBy = this.state.pendingSortBy;
+        this.state.sortDir = this.state.pendingSortDir;
+        this.state.sortDropdownOpen = false;
+        this.state.page = 1;
+        this.loadData();
+    }
+
+    async onReinvite(emp) {
+        const res = await this.rpc('/kredily/directory/reinvite', { employee_id: emp.id });
+        emp.invite_count = res.invite_count;
     }
 
     openSidebarModule(module) {
