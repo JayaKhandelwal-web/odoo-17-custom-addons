@@ -1,3 +1,4 @@
+
 /* ============================================================
    Simply Fleet — Inspection Form Field Borders
    Always-visible borders across all inspection forms
@@ -88,10 +89,39 @@
    Inspection Tasks Tree View — Match Simply Fleet Design
    ============================================================ */
 
+/* ── 3-zone backgrounds matching Simply Fleet ── */
+/* Pink zone: page/outer background */
+.o_sf_inspection_tasks_tree ~ .o_content,
+.o_view_controller:has(.o_sf_inspection_tasks_tree) {
+    background: #f2f4f7 !important;
+}
+/* Green zone: filter bar */
+#sf-insp-filter-bar {
+    background: #f9f9f9 !important;
+}
+/* White zone: table itself */
+.o_sf_inspection_tasks_tree,
+.o_list_renderer:has(.o_sf_inspection_tasks_tree) {
+    background: #ffffff !important;
+}
+
 /* Tree view container styling */
 .o_sf_inspection_tasks_tree {
     width: 100%;
     border-collapse: collapse;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
+    background: #ffffff !important;
+}
+
+/* Apply Inter 14px to all text on the inspection tasks page */
+.o_sf_inspection_tasks_tree *,
+.o_action_manager .o_sf_inspection_tasks_tree ~ * ,
+.o_view_controller.o_action .o_content *,
+#sf-insp-filter-bar *,
+#sf-insp-filter-bar {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
 }
 
 .o_sf_inspection_tasks_tree thead {
@@ -99,24 +129,29 @@
     border-bottom: 1px solid #dee2e6;
 }
 
-.o_sf_inspection_tasks_tree thead th {
-    padding: 12px 16px;
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th {
+    padding: 10px 0px;
     text-align: left;
     font-weight: 500;
     font-size: 13px;
     color: #6c757d;
-    border: none;
+    border: none !important;
 }
 
-/* Col 1 = Odoo selector checkbox; col 2 = task name header */
-.o_sf_inspection_tasks_tree thead th:first-child {
+/* Col 1 = checkbox */
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th:first-child {
     width: 40px;
+    padding: 10px 0px 10px 24px;
+}
+/* Col 2 = Inspection Task header */
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th:nth-child(2) {
+    padding: 10px 0px 10px 16px;
 }
 
 /* Task Attributes column headers (Pass/Fail=3, Info=4, Photo=5) */
-.o_sf_inspection_tasks_tree thead th:nth-child(3),
-.o_sf_inspection_tasks_tree thead th:nth-child(4),
-.o_sf_inspection_tasks_tree thead th:nth-child(5) {
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th:nth-child(3),
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th:nth-child(4),
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table thead th:nth-child(5) {
     text-align: center;
     width: 20%;
     font-size: 13px;
@@ -125,33 +160,52 @@
 }
 
 /* Table body rows */
-.o_sf_inspection_tasks_tree tbody tr {
-    border-bottom: 1px solid #e9ecef;
-    background-color: #ffffff;
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row {
+    border-bottom: 1px solid #f0f2f5 !important;
+    background-color: #ffffff !important;
+}
+/* Remove all individual td borders — row border handles separators */
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row td,
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row th {
+    border: none !important;
 }
 
-.o_sf_inspection_tasks_tree tbody tr:hover {
-    background-color: #f9f9f9;
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row:nth-child(even) {
+    background-color: #f8f9fa !important;
 }
 
-.o_sf_inspection_tasks_tree tbody td {
-    padding: 12px 16px;
-    border: none;
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row:hover {
+    background-color: #f1f3f5 !important;
+}
+
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row td {
+    padding: 10px 0px !important;
+}
+/* Checkbox cell left padding */
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row td:first-child {
+    padding: 10px 0px 10px 24px !important;
+    border: none !important;
+}
+/* Task name cell left padding */
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row td:nth-child(2) {
+    padding: 10px 0px 10px 16px !important;
+    border: none !important;
+    border: none !important;
     vertical-align: middle;
     font-size: 13px;
 }
 
 /* Task name cell — col 2 (col 1 is the Odoo row-selector checkbox) */
-.o_sf_inspection_tasks_tree tbody td:nth-child(2) {
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody td:nth-child(2) {
     font-weight: 500;
     color: #212529;
     font-size: 13px;
 }
 
 /* Boolean columns — center aligned (Pass/Fail=3, Info=4, Photo=5) */
-.o_sf_inspection_tasks_tree tbody td:nth-child(3),
-.o_sf_inspection_tasks_tree tbody td:nth-child(4),
-.o_sf_inspection_tasks_tree tbody td:nth-child(5) {
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody td:nth-child(3),
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody td:nth-child(4),
+.o_list_view.o_sf_inspection_tasks_tree .o_list_table tbody td:nth-child(5) {
     text-align: center;
 }
 
@@ -871,8 +925,8 @@ body:has(.o_sf_inspection_tasks_tree) .o_form_view {
     border: none !important;
 }
 
-/* Remove all box-shadows that might create visual lines */
-body:has(#sf-insp-filter-bar) * {
+/* Remove box-shadows only on the control panel to avoid visual separator lines */
+body:has(#sf-insp-filter-bar) .o_control_panel {
     box-shadow: none !important;
 }
 
@@ -883,10 +937,28 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .o_pager {
     left:     -9999px     !important;
 }
 
-/* Hide sort arrows and resize handles on all column headers */
-body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_resize,
-body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_sort_order,
+/* Hide only resize handles — keep sort buttons visible */
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_resize {
+    display: none !important;
+}
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th .o_sort_order {
+    display: none !important;
+}
+/* Style sort button to match SF — small clean arrow */
 body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th button {
+    background: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 0 0 4px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    color: #6c757d !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+}
+body:has(.o_sf_inspection_tasks_tree) .o_list_table thead th button .o_sort_order {
     display: none !important;
 }
 
@@ -979,17 +1051,42 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     border-right: none !important;
 }
 
-/* Light vertical divider between Inspection Task and Task Attributes — Simply Fleet style */
+/* Columns 1 & 2 background: white */
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(1),
 .o_sf_inspection_tasks_tree .o_list_table th:nth-child(2),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(1),
 .o_sf_inspection_tasks_tree .o_list_table td:nth-child(2) {
-    border-right: 1px solid #e9ecef !important;
+    background-color: #ffffff !important;
+}
+
+/* Columns 3, 4, 5, 6 background: light grey */
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(3),
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(4),
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(5),
+.o_sf_inspection_tasks_tree .o_list_table th:nth-child(6),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(3),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(4),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(5),
+.o_sf_inspection_tasks_tree .o_list_table td:nth-child(6) {
+    background-color: #fafafa !important;
+}
+
+/* Hover background animation */
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(1),
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(2) {
+    background-color: #f8f9fa !important;
+}
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(3),
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(4),
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(5),
+.o_sf_inspection_tasks_tree .o_list_table tr:hover td:nth-child(6) {
+    background-color: #f1f3f5 !important;
 }
 
 /* ================================================================
    Inspection Tasks — "Task Attributes" injected spanning header
    ================================================================ */
 .o_sf_ta_header_row th {
-    background-color: #ffffff !important;
     border:           none    !important;
     padding:          6px 0  !important;
 }
@@ -999,9 +1096,10 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     font-weight:   500                         !important;
     color:         #6c757d                     !important;
     border-bottom: 1px solid #e9ecef           !important;
-    border-left:   1px solid #e9ecef           !important;
+    border-left:   none                        !important;
+    border-right:  none                        !important;
     padding:       6px 5px 5px                !important;
-    background:    #ffffff                    !important;
+    background:    #fafafa                    !important;
 }
 .o_sf_ta_empty {
     background: #ffffff !important;

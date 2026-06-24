@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet',
-    'version': '17.0.1.0.2',
+    'version': '17.0.1.0.3',
     'category': 'Fleet',
     'summary': 'Vehicle Fleet Management System with Advanced Document Tracking',
     'sequence': 1,
@@ -63,8 +63,8 @@
         'views/vehicle_group_views.xml',
         'views/hr_views.xml',
         'views/fleet_manager_assignment_views.xml',
-        'views/fuel_log_action_views.xml',
         'views/fuel_log_mobile_views.xml',
+        'views/fuel_log_action_views.xml',
         'views/simply_fleet_document_mobile_views.xml',
         'views/battery_views.xml',
         'views/tyre_views.xml',
@@ -74,10 +74,10 @@
         'views/odometer_photo_viewer_views.xml',
         'views/task_photo_wizard_views.xml',
         'views/simply_fleet_inspection_views.xml',
+        'views/simply_fleet_menus.xml',
         'views/simply_fleet_work_order_views.xml',
         'views/simply_fleet_work_order_menus.xml',
         'views/barcode_wizard_views.xml',
-        'views/simply_fleet_menus.xml',
     ],
     # Assets Configuration
     'assets': {
