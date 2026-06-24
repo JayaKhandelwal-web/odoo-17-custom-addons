@@ -46,7 +46,7 @@ Key Features:
     'assets': {
         'web.assets_backend': [
             #'fleetx_integration/static/src/css/fleetx_styles.css',
-            'fleetx_integration/static/src/js/fleetx_dashboard.js',
+            #'fleetx_integration/static/src/js/fleetx_dashboard.js',
         ],
     },
     'demo': [],
