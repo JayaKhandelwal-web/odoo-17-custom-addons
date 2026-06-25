@@ -333,7 +333,7 @@
             var cg = document.createElement('colgroup');
             cg.className = 'sf-cols';
             // checkbox | Inspection Task | Pass/Fail | Info | Photo | actions(⋮)
-            ['40px', '50%', '120px', '120px', '120px', '48px'].forEach(function (w) {
+            ['40px', '30%', '120px', '120px', '120px', '48px'].forEach(function (w) {
                 var col = document.createElement('col');
                 if (w) col.style.width = w;
                 cg.appendChild(col);
