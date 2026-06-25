@@ -12,7 +12,8 @@
 
     /* ── Inject 3-zone background CSS once ── */
     (function injectZoneCSS() {
-        if (document.getElementById('sf-zone-bg-style')) return;
+        var existing = document.getElementById('sf-zone-bg-style');
+        if (existing) existing.parentNode.removeChild(existing);
         var s = document.createElement('style');
         s.id = 'sf-zone-bg-style';
         s.textContent = [
@@ -30,9 +31,13 @@
             '#sf-insp-filter-bar input::placeholder { color: #acb1b5 !important; }',
 
             /* ── Card 2 bottom: table content ── */
-            '.o_sf_inspection_tasks_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important; overflow: hidden !important; flex: 1 !important; }',
+            '.o_sf_inspection_tasks_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
             '.o_sf_inspection_tasks_tree > #sf-insp-filter-bar + .o_content, .o_sf_inspection_tasks_tree > .o_content { margin-top: 0 !important; }',
             '.o_sf_inspection_tasks_tree .o_list_renderer { background: #ffffff !important; }',
+            /* white background on all table rows and cells */
+            'html body .o_sf_inspection_tasks_tree .o_list_table,html body .o_sf_inspection_tasks_tree .o_list_table tbody,html body .o_sf_inspection_tasks_tree .o_list_table tbody tr,html body .o_sf_inspection_tasks_tree .o_list_table tbody tr td,html body .o_sf_inspection_tasks_tree .o_list_table tbody tr.o_data_row { background: #ffffff !important; background-color: #ffffff !important; }',
+            /* force browser to respect colgroup widths */
+            '.o_sf_inspection_tasks_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
             /* checkbox column padding */
             'html body .o_sf_inspection_tasks_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
             /* task name column — cell immediately after checkbox */
@@ -41,7 +46,37 @@
             /* sort button — show cleanly, hide resize & sort-order number */
             'html body .o_sf_inspection_tasks_tree .o_list_table thead th .o_resize { display: none !important; }',
             'html body .o_sf_inspection_tasks_tree .o_list_table thead th .o_sort_order { display: none !important; }',
-            'html body .o_sf_inspection_tasks_tree .o_list_table thead th button { background: none !important; border: none !important; padding: 0 !important; margin: 0 0 0 4px !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; color: #6c757d !important; font-size: 12px !important; vertical-align: middle !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead th button { background: none !important; border: none !important; padding: 0 !important; margin: 0 0 0 4px !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; color: #333333 !important; font-size: 12px !important; vertical-align: middle !important; }',
+            /* remove horizontal border between thead and tbody */
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead tr:last-child th { border-bottom: none !important; border-bottom-width: 0 !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table tbody tr:first-child td { border-top: none !important; border-top-width: 0 !important; }',
+            /* Task Attributes header row — white background */
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead .o_sf_ta_header_row th { background: #ffffff !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead tr th { background: #ffffff !important; }',
+            /* vertical divider line between Inspection Task col and Task Attributes cols — full height */
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead tr:not(.o_sf_ta_header_row) th:nth-child(2),html body .o_sf_inspection_tasks_tree .o_list_table tbody tr td:nth-child(2) { border-right: 1px solid #efefef !important; }',
+            /* o_sf_ta_header_row first th has colspan=2 so border-right falls at end of Inspection Task col */
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead .o_sf_ta_header_row th:nth-child(1) { border-right: 1px solid #efefef !important; }',
+            /* dark bold header text — Inspection Task, Pass/Fail, Info, Photo, Task Attributes */
+            'html body .o_sf_inspection_tasks_tree .o_list_table thead th { color: #1a1a1a !important; font-weight: 547 !important; font-size: 13px !important; }',
+            /* dark row text — inspection task names/numbers */
+            'html body .o_sf_inspection_tasks_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 547 !important; font-size: 13px !important; }',
+            /* remove border from pagination footer */
+            'html body .o_sf_inspection_tasks_tree .o_cp_pager { border: none !important; border-top: none !important; box-shadow: none !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_cp_bottom { border: none !important; border-top: none !important; box-shadow: none !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_control_panel_bottom { border: none !important; border-top: none !important; box-shadow: none !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_pager { border: none !important; border-top: none !important; box-shadow: none !important; }',
+            /* shift optional columns toggler button left away from scrollbar */
+            'html body .o_sf_inspection_tasks_tree .o_optional_columns_toggler { margin-right: 40px !important; position: relative !important; right: 0 !important; }',
+            /* 3-dot action column — shift button 40px left from scrollbar */
+            'html body .o_sf_inspection_tasks_tree .o_list_table td:last-child { padding-right: 0 !important; text-align: left !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table td:last-child .o_dropdown_kanban, html body .o_sf_inspection_tasks_tree .o_list_table td:last-child button, html body .o_sf_inspection_tasks_tree .o_list_table td:last-child .o_kebab { margin-right: 40px !important; }',
+            /* checkmark tick color — Odoo 17 renders booleans as o-checkbox input elements */
+            'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox input[type="checkbox"] { accent-color: #4a4a4a !important; opacity: 1 !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox { color: #4a4a4a !important; }',
+            'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox input[type="checkbox"]:checked { accent-color: #4a4a4a !important; }',
         ].join('\n');
         document.head.appendChild(s);
     })();
@@ -340,12 +375,72 @@
             });
             table.insertBefore(cg, table.firstChild);
 
-            /* Apply left padding to checkbox + task name columns */
+            /* Shrink table width so scrollbar doesn't overlap last column */
+            table.style.setProperty('table-layout', 'fixed', 'important');
+            table.style.setProperty('width', '100%', 'important');
+            /* Also pad the renderer so scrollbar has room */
+            var renderer = table.closest('.o_list_renderer');
+            if (renderer) renderer.style.setProperty('padding-right', '0', 'important');
+
+            /* Force white background on list renderer, table, thead, tbody */
+            var listRenderer = table.closest('.o_list_renderer');
+            if (listRenderer) listRenderer.style.setProperty('background', '#ffffff', 'important');
+            table.style.setProperty('background', '#ffffff', 'important');
+            var tbody = table.querySelector('tbody');
+            if (tbody) tbody.style.setProperty('background', '#ffffff', 'important');
+            var thead = table.querySelector('thead');
+            if (thead) thead.style.setProperty('background', '#ffffff', 'important');
+
+            /* Remove horizontal line between thead and tbody */
+            if (thead) {
+                thead.style.setProperty('border-bottom', 'none', 'important');
+                thead.style.setProperty('border', 'none', 'important');
+            }
+            var theadRows = table.querySelectorAll('thead tr');
+            var lastTheadRow = theadRows[theadRows.length - 1];
+            if (lastTheadRow) {
+                lastTheadRow.style.setProperty('border-bottom', 'none', 'important');
+                lastTheadRow.querySelectorAll('th').forEach(function(th) {
+                    th.style.setProperty('border-bottom', 'none', 'important');
+                    th.style.setProperty('border-bottom-width', '0', 'important');
+                });
+            }
+            var tbodyFirstRow = table.querySelector('tbody tr:first-child');
+            if (tbodyFirstRow) {
+                tbodyFirstRow.style.setProperty('border-top', 'none', 'important');
+                tbodyFirstRow.querySelectorAll('td').forEach(function(td) {
+                    td.style.setProperty('border-top', 'none', 'important');
+                    td.style.setProperty('border-top-width', '0', 'important');
+                });
+            }
+
+            /* Apply left padding to checkbox + task name columns; right padding to last (3-dot) column */
             var allRows = table.querySelectorAll('thead tr, tbody tr');
             allRows.forEach(function (tr) {
+                tr.style.setProperty('background', '#ffffff', 'important');
                 var cells = tr.querySelectorAll('th, td');
+                cells.forEach(function(cell) {
+                    cell.style.setProperty('background', '#ffffff', 'important');
+                    cell.style.setProperty('color', '#000000', 'important');
+                    cell.style.setProperty('font-weight', '547', 'important');
+                    cell.style.setProperty('font-size', '13px', 'important');
+                });
                 if (cells[0]) cells[0].style.setProperty('padding-left', '24px', 'important');
-                if (cells[1]) cells[1].style.setProperty('padding-left', '32px', 'important');
+                if (cells[1]) {
+                    cells[1].style.setProperty('padding-left', '32px', 'important');
+                    cells[1].style.setProperty('border-right', '1px solid #efefef', 'important');
+                }
+                var lastCell = cells[cells.length - 1];
+                if (lastCell) {
+                    lastCell.style.setProperty('padding-right', '40px', 'important');
+                    lastCell.style.setProperty('text-align', 'center', 'important');
+                    var lastBtn = lastCell.querySelector('button, .o_dropdown_kanban, .o_kebab, .o_list_record_remove');
+                    if (lastBtn) {
+                        lastBtn.style.setProperty('margin-right', '40px', 'important');
+                        lastBtn.style.setProperty('position', 'relative', 'important');
+                        lastBtn.style.setProperty('right', '0', 'important');
+                    }
+                }
             });
         });
     }
@@ -378,6 +473,8 @@
                 var before = document.createElement('th');
                 before.colSpan = pfIdx;
                 before.className = 'o_sf_ta_empty';
+                before.style.setProperty('background', '#ffffff', 'important');
+                before.style.setProperty('border-right', '1px solid #efefef', 'important');
                 row.appendChild(before);
             }
 
@@ -385,6 +482,7 @@
             label.colSpan = photoIdx - pfIdx + 1;
             label.className = 'o_sf_ta_label';
             label.textContent = 'Task Attributes';
+            label.style.setProperty('background', '#ffffff', 'important');
             row.appendChild(label);
 
             var remaining = ths.length - photoIdx - 1;
@@ -392,8 +490,14 @@
                 var after = document.createElement('th');
                 after.colSpan = remaining;
                 after.className = 'o_sf_ta_empty';
+                after.style.setProperty('background', '#ffffff', 'important');
                 row.appendChild(after);
             }
+
+            /* Also force all th in the regular header row to white */
+            Array.from(baseRow.querySelectorAll('th')).forEach(function(th) {
+                th.style.setProperty('background', '#ffffff', 'important');
+            });
 
             thead.insertBefore(row, baseRow);
         });
@@ -540,7 +644,7 @@
             '    cursor:             default !important;',
             '}',
 
-            /* Checked → grey ✓ matching Simply Fleet rgb(136,136,136) = #888888 */
+            /* Checked → grey ✓ matching Simply Fleet rgb(136,136,136) = #4a4a4a */
             '.o_sf_inspection_tasks_tree td:not(.o_list_record_selector) input[type="checkbox"]:checked,',
             '.o_sf_inspection_tasks_tree td:not(.o_list_record_selector) .form-check-input:checked {',
             '    background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'%3E%3Cpath fill=\'none\' stroke=\'%23888888\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\' d=\'M20 6L9 17l-5-5\'/%3E%3C/svg%3E") !important;',
@@ -626,7 +730,7 @@
 
         Object.assign(wrap.style, {
             position: 'fixed',
-            right:    '16px',
+            right:    '56px',
             zIndex:   '9998',
             display:  'none',
         });
@@ -641,7 +745,7 @@
             borderRadius: '4px',
             cursor:       'pointer',
             fontSize:     '16px',
-            color:        '#6c757d',
+            color:        '#333333',
             padding:      '2px 7px',
             lineHeight:   '1.4',
             userSelect:   'none',
@@ -656,7 +760,7 @@
         btn.addEventListener('mouseleave', function () {
             btn.style.background   = 'transparent';
             btn.style.borderColor  = '#dee2e6';
-            btn.style.color        = '#6c757d';
+            btn.style.color        = '#333333';
         });
 
         var menu = document.createElement('div');
@@ -825,18 +929,19 @@
                 'display:flex;',
                 'align-items:center;',
                 'justify-content:space-between;',
-                'padding:10px 16px;',
+                'padding:6px 16px;',
                 'background:#ffffff;',
-                'border-top:1px solid #dee2e6;',
-                'font-size:13px;',
+                'border-top:none;',
+                'border:none;',
+                'font-size:12px;',
                 'font-family:Inter,sans-serif;',
                 'color:#495057;',
                 'flex-wrap:wrap;',
-                'gap:8px;',
+                'gap:6px;',
                 'position:sticky;',
                 'bottom:0;',
                 'z-index:10;',
-                'box-shadow:0 -2px 6px rgba(0,0,0,0.05);',
+                'box-shadow:none;',
             ].join('');
 
             /* Single left-aligned group: page buttons + "Showing X to Y" + Show N dropdown */
@@ -851,7 +956,7 @@
             /* "Showing X to Y of Z" */
             var pgCenter = document.createElement('div');
             pgCenter.id = SF_PGBAR_ID + '-info';
-            pgCenter.style.cssText = 'font-size:13px;color:#6c757d;white-space:nowrap;';
+            pgCenter.style.cssText = 'font-size:12px;color:#333333;white-space:nowrap;';
             pgLeftGroup.appendChild(pgCenter);
 
             /* "Show N" dropdown — inline with the rest */
@@ -862,10 +967,10 @@
             var _pgRightDummy = document.createElement('div');
             var sel = document.createElement('select');
             sel.style.cssText = [
-                'padding:4px 28px 4px 10px;',
+                'padding:3px 24px 3px 8px;',
                 'border:1px solid #ced4da;',
                 'border-radius:4px;',
-                'font-size:13px;',
+                'font-size:12px;',
                 'color:#495057;',
                 'background:#fff;',
                 'cursor:pointer;',
@@ -1141,7 +1246,7 @@
             '.o_sf_insp_form [name="inspection_template_id"] .o_dropdown_button   { display: none !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection button { display: none !important; }',
             /* custom single chevron */
-            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection::after { content: "\\25BE" !important; font-size: 18px !important; color: #6c757d !important; flex-shrink: 0 !important; pointer-events: none !important; margin-left: 8px !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection::after { content: "\\25BE" !important; font-size: 18px !important; color: #333333 !important; flex-shrink: 0 !important; pointer-events: none !important; margin-left: 8px !important; }',
         ].join('\n');
         document.head.appendChild(s);
     }
@@ -1792,14 +1897,14 @@
             border:       'none',
             cursor:       'pointer',
             fontSize:     '20px',
-            color:        '#6c757d',
+            color:        '#333333',
             padding:      '0 6px',
             borderRadius: '3px',
             lineHeight:   '1',
             display:      'block',
         });
         btn.addEventListener('mouseenter', function () { btn.style.color = '#333'; });
-        btn.addEventListener('mouseleave', function () { btn.style.color = '#6c757d'; });
+        btn.addEventListener('mouseleave', function () { btn.style.color = '#333333'; });
 
         var menu = document.createElement('div');
         menu.className = 'sf-tmpl-menu';
@@ -1998,7 +2103,7 @@
         var assetInput = form.querySelector('[name="vehicle_ids"] input');
         if (assetInput) {
             assetInput.placeholder = 'Search vehicles';
-            assetInput.style.setProperty('color', '#6c757d', 'important');
+            assetInput.style.setProperty('color', '#333333', 'important');
         }
 
         /* Set placeholder on Inspection Form */
@@ -2371,7 +2476,7 @@
         if (vehicle.active === false) {
             var badge = document.createElement('span');
             badge.textContent = 'Inactive';
-            badge.style.cssText = 'font-size:10px;background:#e9ecef;color:#6c757d;border-radius:3px;padding:1px 5px;flex-shrink:0;';
+            badge.style.cssText = 'font-size:10px;background:#e9ecef;color:#333333;border-radius:3px;padding:1px 5px;flex-shrink:0;';
             nameRow.appendChild(badge);
         }
         item.appendChild(nameRow);
@@ -2380,7 +2485,7 @@
         if (vehicle.vehicle_type_id) {
             var typeSpan = document.createElement('div');
             typeSpan.textContent = Array.isArray(vehicle.vehicle_type_id) ? vehicle.vehicle_type_id[1] : vehicle.vehicle_type_id;
-            typeSpan.style.cssText = 'font-size:11px;color:#6c757d;margin-top:2px;';
+            typeSpan.style.cssText = 'font-size:11px;color:#333333;margin-top:2px;';
             item.appendChild(typeSpan);
         }
 
@@ -2427,7 +2532,7 @@
         var mclose = document.createElement('button');
         mclose.innerHTML = '&#x2715;';
         mclose.type = 'button';
-        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#6c757d;padding:0;line-height:1;';
+        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#333333;padding:0;line-height:1;';
         mclose.addEventListener('click', function () { overlay.remove(); });
         mhdr.appendChild(mtitle);
         mhdr.appendChild(mclose);
@@ -2575,7 +2680,7 @@
                     wrap.style.cssText = 'margin-bottom:10px;';
                     var lbl4 = document.createElement('div');
                     lbl4.textContent = labelTxt;
-                    lbl4.style.cssText = 'font-size:12px;color:#6c757d;margin-bottom:4px;font-weight:500;';
+                    lbl4.style.cssText = 'font-size:12px;color:#333333;margin-bottom:4px;font-weight:500;';
                     wrap.appendChild(lbl4);
                     var di = document.createElement('input');
                     di.type = 'date'; di.value = initVal;
@@ -2727,7 +2832,7 @@
         var mclose = document.createElement('button');
         mclose.innerHTML = '&#x2715;';
         mclose.type = 'button';
-        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#6c757d;padding:0;line-height:1;';
+        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#333333;padding:0;line-height:1;';
         mclose.addEventListener('click', function () { overlay.remove(); });
         mhdr.appendChild(mtitle); mhdr.appendChild(mclose);
         modal.appendChild(mhdr);
@@ -2888,7 +2993,7 @@
             document.querySelectorAll('.sf-flt-panel').forEach(function (p) { p.style.display = 'none'; });
             if (isOpen) return;
             gd.panel.style.display = 'block';
-            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#6c757d;font-size:13px;">Loading...</div>';
+            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
             gd.panel.style.cssText += 'min-width:200px;max-height:280px;overflow-y:auto;';
 
             function renderGroups(groups) {
@@ -2974,7 +3079,7 @@
             });
 
             if (_sfSchedVehicleCache) { renderVehicles(_sfSchedVehicleCache, ''); setTimeout(function () { srch.focus(); }, 0); return; }
-            vList.innerHTML = '<div style="padding:8px 12px;color:#6c757d;font-size:13px;">Loading...</div>';
+            vList.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
             _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'active'], function (vehicles) {
                 _sfSchedVehicleCache = vehicles;
                 vList.innerHTML = '';
@@ -3128,14 +3233,14 @@
             border:       'none',
             cursor:       'pointer',
             fontSize:     '20px',
-            color:        '#6c757d',
+            color:        '#333333',
             padding:      '0 6px',
             borderRadius: '3px',
             lineHeight:   '1',
             display:      'block',
         });
         btn.addEventListener('mouseenter', function () { btn.style.color = '#333'; });
-        btn.addEventListener('mouseleave', function () { btn.style.color = '#6c757d'; });
+        btn.addEventListener('mouseleave', function () { btn.style.color = '#333333'; });
 
         var menu = document.createElement('div');
         menu.className = 'sf-sched-menu';
@@ -3414,7 +3519,7 @@
                 noRec.id = NO_REC_ID;
                 var td = document.createElement('td');
                 td.colSpan = 10;
-                td.style.cssText = 'text-align:center;padding:32px 0;color:#6c757d;font-size:14px;font-family:Inter,sans-serif;';
+                td.style.cssText = 'text-align:center;padding:32px 0;color:#333333;font-size:14px;font-family:Inter,sans-serif;';
                 td.textContent = 'No Records';
                 noRec.appendChild(td);
             }
@@ -3635,7 +3740,7 @@
             }
 
             if (_sfInspGroupCache) { renderGroups(_sfInspGroupCache); return; }
-            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#6c757d;font-size:13px;">Loading...</div>';
+            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
             _sfFetch('simply.fleet.vehicle.group', [], ['id', 'name'], function (groups) {
                 _sfInspGroupCache = groups; renderGroups(groups);
             });
@@ -3687,7 +3792,7 @@
             });
 
             if (_sfInspVehicleCache) { renderVehicles(_sfInspVehicleCache, ''); setTimeout(function () { srch.focus(); }, 0); return; }
-            vList.innerHTML = '<div style="padding:8px 12px;color:#6c757d;font-size:13px;">Loading...</div>';
+            vList.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
             _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'active'], function (vehicles) {
                 _sfInspVehicleCache = vehicles; vList.innerHTML = '';
                 renderVehicles(vehicles, ''); setTimeout(function () { srch.focus(); }, 0);
@@ -3749,7 +3854,7 @@
 
             var dFromLbl = document.createElement('div');
             dFromLbl.textContent = 'From';
-            dFromLbl.style.cssText = 'font-size:11px;color:#6c757d;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
+            dFromLbl.style.cssText = 'font-size:11px;color:#333333;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
             var dFromInp = document.createElement('input');
             dFromInp.type = 'date'; dFromInp.value = _sfInspFilter.dateFrom || '';
             dFromInp.style.cssText = 'width:100%;padding:6px 8px;border:1px solid #dee2e6;border-radius:4px;font-size:13px;outline:none;box-sizing:border-box;cursor:pointer;';
@@ -3758,7 +3863,7 @@
 
             var dToLbl = document.createElement('div');
             dToLbl.textContent = 'To';
-            dToLbl.style.cssText = 'font-size:11px;color:#6c757d;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
+            dToLbl.style.cssText = 'font-size:11px;color:#333333;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
             var dToInp = document.createElement('input');
             dToInp.type = 'date'; dToInp.value = _sfInspFilter.dateTo || '';
             dToInp.style.cssText = 'width:100%;padding:6px 8px;border:1px solid #dee2e6;border-radius:4px;font-size:13px;outline:none;box-sizing:border-box;cursor:pointer;';
@@ -4208,6 +4313,16 @@
         ensureFilterBar();
         removeBorderLine();
         setColumnWidths();
+        /* Remove border from pagination footer row */
+        document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
+            el.style.setProperty('border', 'none', 'important');
+            el.style.setProperty('border-top', 'none', 'important');
+            el.style.setProperty('box-shadow', 'none', 'important');
+            if (el.parentElement) {
+                el.parentElement.style.setProperty('border', 'none', 'important');
+                el.parentElement.style.setProperty('border-top', 'none', 'important');
+            }
+        });
         injectTaskAttributesHeader();
         applyCheckmarkStyle();
         injectDeleteBtnCSS();
