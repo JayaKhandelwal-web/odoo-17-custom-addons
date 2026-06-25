@@ -1,3 +1,4 @@
+from . import kredily_employee
 from . import kredily_payroll
 from . import kredily_component
 from . import kredily_adhoc

@@ -3,50 +3,72 @@
 <t t-name="kredily.Dashboard" owl="1">
 <div class="kd-root">
 
-  <!-- Sidebar -->
-  <nav class="kd-sidebar">
-    <div class="kd-sidebar-home">
+  <!-- Sidebar (Attendance + Payroll + Leave modules) -->
+  <nav class="kd-sidebar" t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave'">
+    <div class="kd-sidebar-home" t-on-click="openAppLauncher">
       <i class="fa fa-home kd-sidebar-home-icon"/>
       <span class="kd-sidebar-home-label">Home</span>
     </div>
-    <div class="kd-sidebar-item"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
-    <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp==='directory'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp==='attendance'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp==='leave'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp==='payroll'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp==='rewards'?'kd-sidebar-active':''" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('company')"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'attendance' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'leave' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'payroll' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
   </nav>
 
   <!-- Main -->
   <div class="kd-main">
 
-    <!-- Topbar -->
-    <header class="kd-topbar">
+    <!-- Topbar: Attendance + Payroll (white style) -->
+    <header class="atb-topbar" t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave'">
+      <div class="atb-logo">
+        <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+      </div>
+      <div class="atb-search">
+        <i class="fa fa-search atb-search-icon"/>
+        <input type="text" class="atb-search-input" placeholder="Search Employees"/>
+      </div>
+      <div class="atb-topbar-right">
+        <button class="atb-admin-toggle">
+          <span class="atb-admin-label">Admin</span>
+          <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
+        </button>
+        <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
+        <div class="atb-avatar">
+          <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
+          <i class="fa fa-chevron-down atb-avatar-arrow"/>
+        </div>
+      </div>
+    </header>
+
+    <!-- Topbar: Dashboard / Home (dark style) -->
+    <header class="kd-topbar" t-else="">
       <div class="kd-topbar-left">
         <i class="fa fa-bars kd-hamburger-icon"/>
-        <div class="kd-logo" t-on-click="() => this.openAppLauncher()" style="cursor: pointer;">
+        <div class="kd-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
           <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
-            <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a3a">KREDILY</text>
+            <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#ffffff">KREDILY</text>
             <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
           </svg>
         </div>
         <button class="kd-btn-started-small"><i class="fa fa-play-circle"/> Getting Started</button>
       </div>
-      
+
       <div class="kd-topbar-middle">
-        <span class="kd-greeting">Hi Jaya!</span>
+        <span class="kd-greeting">Hi <t t-esc="userName"/>!</span>
         <div class="kd-search">
-          <i class="fa fa-search kd-search-icon"/>
           <input type="text" class="kd-search-input" placeholder="Search Employees"/>
+          <button class="kd-search-btn"><i class="fa fa-search"/></button>
         </div>
       </div>
 
       <div class="kd-topbar-right">
-        <span class="kd-date-display">THU 18, JUN 2026</span>
+        <span class="kd-date-display" t-esc="dateLabel"/>
         <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/><span class="kd-badge">1</span></div>
         <div class="kd-avatar">
-          <img src="https://i.pravatar.cc/150?img=32" class="kd-avatar-img-small" alt="User"/>
+          <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img-small" alt="User"/>
           <i class="fa fa-angle-down kd-avatar-arrow"/>
         </div>
       </div>
@@ -55,75 +77,23 @@
     <!-- App Launcher Module -->
     <!-- Home Dashboard Module -->
     <div class="kd-home-layout" t-if="state.activeApp === 'launcher'">
-      
+
       <!-- Left Sidebar -->
       <div class="kd-home-left">
         <div class="kd-company-profile-card">
-          <div class="kd-company-logo">
-            <svg viewBox="0 0 100 100" class="kd-company-svg">
-              <!-- Placeholder for Annapurna Logo -->
-              <path d="M50 10 L80 80 L20 80 Z" fill="none" stroke="#2c3e50" stroke-width="4"/>
-              <path d="M35 80 L65 80 L50 40 Z" fill="#e53935"/>
-              <text x="50" y="95" text-anchor="middle" font-size="10" font-weight="bold" fill="#e53935">ANNAPURNA</text>
-            </svg>
-          </div>
-          <h3 class="kd-company-name">annapurnatrave<br/>ls</h3>
+          <img t-att-src="companyLogoUrl" class="kd-company-logo-img" alt="Company"/>
+          <div class="kd-company-name"><t t-esc="companyName"/></div>
           <div class="kd-social-icons">
-            <i class="fa fa-linkedin kd-social kd-linkedin"/>
-            <i class="fa fa-facebook kd-social kd-facebook"/>
-            <i class="fa fa-twitter kd-social kd-twitter"/>
-          </div>
-          <div class="kd-activation-banner">
-            <p><strong>XX%</strong> of Employees have not<br/>activated their accounts</p>
-            <i class="fa fa-envelope kd-activation-icon"/>
+            <span class="kd-social kd-linkedin"><i class="fa fa-linkedin"/></span>
+            <span class="kd-social kd-facebook"><i class="fa fa-facebook"/></span>
+            <span class="kd-social kd-twitter"><i class="fa fa-twitter"/></span>
           </div>
         </div>
 
-        <div class="kd-manager-card">
-          <div class="kd-manager-header">Customer ID: 91615</div>
-          <div class="kd-manager-body">
-            <div class="kd-plan-info">
-              <span class="kd-plan-name"><i class="fa fa-check-circle" style="color:#e53935"/> You are on<br/>Enterprise Plan</span>
-              <span class="kd-plan-valid">Valid Till<br/><strong>26 May 2027</strong></span>
-            </div>
-            <hr/>
-            <div class="kd-manager-contact">
-              <div class="kd-manager-label">Account<br/>Manager</div>
-              <div class="kd-manager-details">
-                <div><i class="fa fa-user"/> Kiranmai K</div>
-                <div><i class="fa fa-phone"/> 080 470 92711</div>
-                <div><i class="fa fa-envelope"/> support@kredily.com</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="kd-demo-card">
-          <div class="kd-demo-tag">1-ON-1 DEMO <i class="fa fa-calendar pull-right"/></div>
-          <h4 class="kd-demo-title">Schedule a Demo</h4>
-          <p class="kd-demo-desc">Talk to a product expert</p>
-          <div class="kd-demo-footer">
-            <span>30 Min Call</span>
-            <button class="kd-demo-btn">Book Now</button>
-          </div>
-        </div>
       </div>
 
       <!-- Middle Content -->
       <div class="kd-home-middle">
-        <div class="kd-protect-banner">
-          <div class="kd-protect-content">
-            <span class="kd-protect-tag">EMPLOYEE PROTECTION</span>
-            <h2 class="kd-protect-title">Kredily Protect</h2>
-            <p class="kd-protect-desc">Integrated health &amp; workforce coverage</p>
-            <button class="kd-protect-btn">Secure Now</button>
-          </div>
-          <div class="kd-protect-price">
-            <h2>₹2,154</h2>
-            <p>Per Employee / Year</p>
-          </div>
-          <i class="fa fa-shield kd-protect-bg-icon"/>
-        </div>
 
         <div class="kd-launcher-grid">
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('setup')">
@@ -168,7 +138,7 @@
             <span class="kd-launcher-title" style="color: #999;">PMS</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('expense')">
-            <div class="kd-launcher-icon expense-icon"><i class="fa fa-receipt"/></div>
+            <div class="kd-launcher-icon expense-icon"><i class="fa fa-money"/></div>
             <span class="kd-launcher-title">Expense</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('support')">
@@ -180,71 +150,27 @@
 
       <!-- Right Sidebar -->
       <div class="kd-home-right">
-        <div class="kd-announcement-card">
-          <div class="kd-announcement-header">Company Announcement</div>
-          <div class="kd-announcement-body">
-            <i class="fa fa-bullhorn kd-announce-icon"/>
-            <p>Your Company's<br/>Announcements come<br/>here.</p>
+        <div class="kd-onboard-stats-card">
+          <div class="kd-onboard-stat-row">
+            <span>Employees Onboarded</span>
+            <span class="kd-onboard-stat-value"><t t-esc="state.onboardedCount"/></span>
           </div>
-        </div>
-
-        <div class="kd-referral-card">
-          <div class="kd-referral-header">
-            <i class="fa fa-bullhorn kd-ref-horn"/>
-            <h3>Refer your friend to<br/>Kredily</h3>
+          <div class="kd-onboard-stat-row">
+            <span>Employees Not Activated</span>
+            <span class="kd-onboard-stat-value"><t t-esc="state.notActivatedCount"/></span>
           </div>
-          <div class="kd-referral-body">
-            <p><i class="fa fa-check-square" style="color:#4caf50"/> They get Payroll OS plan worth ₹40,000 complimentary for 1 Year</p>
-            <p><i class="fa fa-thumbs-up" style="color:#ff9800"/> You win <strong>20% referral commission</strong></p>
-            <div class="kd-ref-link-box">
-              <span class="kd-ref-label">Copy &amp; Share</span>
-              <div class="kd-ref-input-group">
-                <input type="text" value="http://app.kredily.com/q/?short_key=KBU1CT" readonly="1"/>
-                <button><i class="fa fa-copy"/></button>
-              </div>
-            </div>
-            <div class="kd-ref-socials">
-              <img src="https://i.pravatar.cc/150?img=1" class="kd-ref-img"/>
-              <div class="kd-ref-share-icons">
-                <span>Share Referral Link</span>
-                <i class="fa fa-times kd-social-btn kd-x"/>
-                <i class="fa fa-facebook kd-social-btn kd-fb"/>
-                <i class="fa fa-linkedin kd-social-btn kd-in"/>
-                <i class="fa fa-whatsapp kd-social-btn kd-wa"/>
-              </div>
-            </div>
+          <div class="kd-onboard-stat-row">
+            <span>Invalid Email</span>
+            <span class="kd-onboard-stat-value"><t t-esc="state.invalidEmailCount"/></span>
           </div>
-        </div>
-
-        <div class="kd-whats-new-card">
-          <h3>WHAT'S <span class="kd-new-badge">NEW</span></h3>
-        </div>
-
-        <div class="kd-insurance-dash-card">
-          <h3>Insurance Management<br/>Dashboard</h3>
-          <p>Your Insurance, Your Control <i class="fa fa-shield"/></p>
-          <button class="kd-ins-dash-btn">Get Started</button>
-        </div>
-
-        <div class="kd-stats-card">
-          <div class="kd-stat-item">
-            <span class="kd-stat-label">Employees Onboarded</span>
-            <span class="kd-stat-value">92</span>
+          <div class="kd-onboard-stat-row">
+            <span>Mobile Number Not Verified</span>
+            <span class="kd-onboard-stat-value"><t t-esc="state.mobileNotVerifiedCount"/></span>
           </div>
-          <div class="kd-stat-item">
-            <span class="kd-stat-label">Employees Not Activated</span>
-            <span class="kd-stat-value">87</span>
-          </div>
-          <div class="kd-stat-item">
-            <span class="kd-stat-label">Invalid Email</span>
-            <span class="kd-stat-value">1</span>
-          </div>
-          <div class="kd-stat-item">
-            <span class="kd-stat-label">Mobile Number Not<br/>Verified</span>
-          </div>
-          <button class="kd-stats-add-btn">Add employees</button>
+          <button class="kd-onboard-add-btn" t-on-click="onAddEmployee">Add employees</button>
         </div>
       </div>
+
     </div>
 
     <!-- Attendance Module -->
@@ -256,36 +182,37 @@
           <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
         </div>
         <div class="kd-att-subnav">
-          <button class="kd-att-subtab active">Logs</button>
-          <button class="kd-att-subtab">Automation Logs <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
-          <button class="kd-att-subtab">Approvals</button>
-          <button class="kd-att-subtab">Rules</button>
-          <button class="kd-att-subtab">Analytics</button>
-          <button class="kd-att-subtab">Settings</button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setAttSubTab('logs')">Logs</button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'automation' ? 'active' : ''" t-on-click="() => this.setAttSubTab('automation')">Automation Logs <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'approvals' ? 'active' : ''" t-on-click="() => this.setAttSubTab('approvals')">Approvals</button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'rules' ? 'active' : ''" t-on-click="() => this.setAttSubTab('rules')">Rules</button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'analytics' ? 'active' : ''" t-on-click="() => this.setAttSubTab('analytics')">Analytics</button>
+          <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'settings' ? 'active' : ''" t-on-click="() => this.setAttSubTab('settings')">Settings</button>
         </div>
       </div>
 
       <!-- Attendance Content -->
       <div class="kd-att-content">
+        <t t-if="state.activeAttSubTab === 'logs'">
         <!-- View Toggles -->
         <div class="kd-att-view-toggles">
-          <button class="kd-att-view-btn active">Table View</button>
-          <button class="kd-att-view-btn">Calendar View</button>
+          <button class="kd-att-view-btn" t-att-class="state.attLogs.view === 'table' ? 'active' : ''" t-on-click="() => this.setAttView('table')">Table View</button>
+          <button class="kd-att-view-btn" t-att-class="state.attLogs.view === 'calendar' ? 'active' : ''" t-on-click="() => this.setAttView('calendar')">Calendar View</button>
         </div>
 
         <hr class="kd-att-divider"/>
 
-        <div class="kd-att-logs-section">
+        <div class="kd-att-logs-section" t-if="state.attLogs.view === 'table'">
           <!-- Logs Header -->
           <div class="kd-att-logs-header">
             <h2 class="kd-att-logs-title">Attendance Logs</h2>
             <div class="kd-att-date-nav">
-              <button class="kd-att-date-btn">&lt; PREVIOUS</button>
+              <button class="kd-att-date-btn" t-on-click="() => this.shiftAttDate(-1)">&lt; PREVIOUS</button>
               <div class="kd-att-date-picker">
-                <input type="text" class="kd-att-date-input" value="18/06/2026"/>
+                <input type="date" class="kd-att-date-input" t-att-value="state.attLogs.date" t-on-change="onAttDateChange"/>
                 <i class="fa fa-calendar kd-att-cal-icon"/>
               </div>
-              <button class="kd-att-date-btn">NEXT &gt;</button>
+              <button class="kd-att-date-btn" t-on-click="() => this.shiftAttDate(1)">NEXT &gt;</button>
             </div>
           </div>
 
@@ -293,13 +220,13 @@
           <div class="kd-att-toolbar">
             <div class="kd-att-search">
               <i class="fa fa-search kd-att-search-icon"/>
-              <input type="text" class="kd-att-search-input" placeholder="Search..."/>
+              <input type="text" class="kd-att-search-input" placeholder="Search..." t-on-input="onAttSearch"/>
             </div>
             <div class="kd-att-actions">
               <button class="kd-att-action-btn import"><i class="fa fa-arrow-circle-down"/> Import</button>
               <button class="kd-att-action-btn export"><i class="fa fa-arrow-circle-up"/> Export</button>
               <div class="kd-att-show-dropdown">
-                <span>Show</span> 10 <i class="fa fa-caret-down"/>
+                <span>Show</span> <t t-esc="state.attLogs.perPage"/> <i class="fa fa-caret-down"/>
               </div>
             </div>
           </div>
@@ -307,14 +234,32 @@
           <!-- Filters -->
           <div class="kd-att-filters">
             <div class="kd-att-filter-group">
-              <button class="kd-att-filter-btn">Department <i class="fa fa-angle-down"/></button>
-              <button class="kd-att-filter-btn">Grade <i class="fa fa-angle-down"/></button>
-              <button class="kd-att-filter-btn">Location <i class="fa fa-angle-down"/></button>
-              <button class="kd-att-filter-btn">Manager Name <i class="fa fa-angle-down"/></button>
-              <button class="kd-att-filter-btn">Status <i class="fa fa-angle-down"/></button>
+              <select class="kd-att-filter-btn" t-on-change="setAttDeptFilter">
+                <option value="">Department</option>
+                <option t-foreach="state.attDepartments" t-as="dept" t-key="dept.id" t-att-value="dept.id" t-esc="dept.name"/>
+              </select>
+              <select class="kd-att-filter-btn" t-on-change="setAttGradeFilter">
+                <option value="">Grade</option>
+                <option t-foreach="state.attGrades" t-as="grade" t-key="grade.id" t-att-value="grade.id" t-esc="grade.name"/>
+              </select>
+              <select class="kd-att-filter-btn" t-on-change="setAttLocationFilter">
+                <option value="">Location</option>
+                <option t-foreach="state.attLocations" t-as="loc" t-key="loc.id" t-att-value="loc.id" t-esc="loc.name"/>
+              </select>
+              <select class="kd-att-filter-btn" t-on-change="setAttManagerFilter">
+                <option value="">Manager Name</option>
+                <option t-foreach="state.attManagers" t-as="mgr" t-key="mgr.id" t-att-value="mgr.id" t-esc="mgr.name"/>
+              </select>
+              <select class="kd-att-filter-btn" t-on-change="setAttStatusFilter">
+                <option value="">Status</option>
+                <option value="P">Present</option>
+                <option value="A">Absent</option>
+                <option value="WO">Weekly Off</option>
+                <option value="AC">Auto Clock-out</option>
+              </select>
             </div>
             <div class="kd-att-sort">
-              Sort By <i class="fa fa-exchange" style="transform: rotate(90deg); margin-left: 5px;"/>
+              Sort By <i class="fa fa-long-arrow-up"/><i class="fa fa-long-arrow-down"/>
             </div>
           </div>
 
@@ -329,98 +274,1771 @@
                   <th>In Time</th>
                   <th>Out Time</th>
                   <th>Work Duration</th>
+                  <th>Location</th>
+                  <th>Department</th>
+                  <th>Grade</th>
+                  <th>Outstanding Anomalies</th>
+                  <th>Late Arrived</th>
+                  <th>Late Duration</th>
                   <th style="width:30px;"><div class="kd-att-add-icon"><i class="fa fa-plus"/></div></th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td>57</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AKRAM KHAN</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>67</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ALOK AHIRWAR</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>1</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>AMAN VOHRA</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>ATT2...</td>
-                  <td><div class="kd-att-emp-col"><img src="https://i.pravatar.cc/150?img=32" class="kd-att-avatar-img"/> <span>Anchal Gupta</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>36</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ANKIT PAL</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>38</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARJUN GURJAR</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
-                <tr>
-                  <td>55</td>
-                  <td><div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span>ARVIND GOUR</span></div></td>
-                  <td>A</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td>--</td>
-                  <td></td>
-                </tr>
+                <t t-if="state.attLogs.loading">
+                  <tr><td colspan="13" style="text-align:center; padding:20px;">Loading...</td></tr>
+                </t>
+                <t t-else="">
+                  <tr t-foreach="state.attLogs.rows" t-as="row" t-key="row.id">
+                    <td t-esc="row.id"/>
+                    <td><div class="kd-att-emp-col"><div class="kd-att-avatar" t-attf-style="background-color: {{row.avatar_color}};" t-esc="row.avatar"/> <span t-esc="row.name"/></div></td>
+                    <td t-esc="row.status"/>
+                    <td t-esc="row.in_time"/>
+                    <td t-esc="row.out_time"/>
+                    <td t-esc="row.work_duration"/>
+                    <td t-esc="row.location"/>
+                    <td t-esc="row.department"/>
+                    <td t-esc="row.grade"/>
+                    <td t-esc="row.outstanding_anomalies"/>
+                    <td t-esc="row.late_arrived"/>
+                    <td t-esc="row.late_duration"/>
+                    <td></td>
+                  </tr>
+                  <tr t-if="state.attLogs.rows.length === 0">
+                    <td colspan="13" style="text-align:center; color:#9ca3af; padding:20px;">No records found</td>
+                  </tr>
+                </t>
               </tbody>
             </table>
           </div>
 
           <!-- Pagination -->
           <div class="kd-att-pagination">
-            <span class="kd-att-page-info">1 to 10 of 92</span>
+            <span class="kd-att-page-info">
+              <t t-esc="((state.attLogs.page - 1) * state.attLogs.perPage) + 1"/> to <t t-esc="Math.min(state.attLogs.page * state.attLogs.perPage, state.attLogs.total)"/> of <t t-esc="state.attLogs.total"/>
+            </span>
             <div class="kd-att-page-controls">
-              <i class="fa fa-step-backward kd-att-page-icon disabled"/>
-              <i class="fa fa-chevron-left kd-att-page-icon disabled"/>
-              <span>Page 1 of 10</span>
-              <i class="fa fa-chevron-right kd-att-page-icon"/>
-              <i class="fa fa-step-forward kd-att-page-icon"/>
+              <i class="fa fa-step-backward kd-att-page-icon" t-att-class="state.attLogs.page === 1 ? 'disabled' : ''" t-on-click="() => this.setAttPage(1)"/>
+              <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.attLogs.page === 1 ? 'disabled' : ''" t-on-click="() => this.setAttPage(state.attLogs.page - 1)"/>
+              <span>Page <t t-esc="state.attLogs.page"/> of <t t-esc="state.attLogs.pages"/></span>
+              <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attLogs.page === state.attLogs.pages ? 'disabled' : ''" t-on-click="() => this.setAttPage(state.attLogs.page + 1)"/>
+              <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.attLogs.page === state.attLogs.pages ? 'disabled' : ''" t-on-click="() => this.setAttPage(state.attLogs.pages)"/>
             </div>
           </div>
 
         </div>
 
-        <!-- Legend -->
-        <div class="kd-att-legend">
-          <p><strong>* Status Legend:</strong></p>
-          <p>P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work From Home, <span style="color:#d32f2f;">AN: Anomaly, AC: Auto Clock-out</span></p>
-          <p>Out time will be the same as the last punch time in cases of Auto Clock-out and odd number of punch timings</p>
+        <!-- Calendar View -->
+        <div class="kd-cal-section" t-if="state.attLogs.view === 'calendar'">
+          <div class="kd-cal-toolbar">
+            <div class="kd-att-search">
+              <input type="text" class="kd-att-search-input" placeholder="Name, ID" t-on-input="onAttCalSearch"/>
+              <i class="fa fa-search kd-att-search-icon"/>
+            </div>
+            <div class="kd-cal-toolbar-right">
+              <button class="kd-cal-export-btn"><i class="fa fa-arrow-circle-up"/></button>
+              <span class="kd-cal-export-label">Export</span>
+              <div class="kd-cal-ym">
+                <span class="kd-cal-ym-label">Year</span>
+                <select class="kd-cal-ym-select" t-on-change="onAttCalYearChange">
+                  <option t-foreach="calYearOptions" t-as="y" t-key="y" t-att-value="y" t-att-selected="y === state.attLogs.calYear" t-esc="y"/>
+                </select>
+              </div>
+              <div class="kd-cal-ym">
+                <span class="kd-cal-ym-label">Month</span>
+                <select class="kd-cal-ym-select" t-on-change="onAttCalMonthChange">
+                  <option t-foreach="calMonthOptions" t-as="m" t-key="m.value" t-att-value="m.value" t-att-selected="m.value === state.attLogs.calMonth" t-esc="m.label"/>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="kd-cal-table-wrapper">
+            <table class="kd-cal-table">
+              <thead>
+                <tr>
+                  <th class="kd-cal-fixed-col kd-cal-id-col">ID</th>
+                  <th class="kd-cal-fixed-col kd-cal-name-col">Employee Name</th>
+                  <th t-foreach="monthDays" t-as="d" t-key="d.day" class="kd-cal-day-col">
+                    <div class="kd-cal-day-num" t-esc="d.day"/>
+                    <div class="kd-cal-day-wd" t-esc="d.weekday"/>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <t t-if="state.attLogs.calLoading">
+                  <tr><td t-attf-colspan="{{monthDays.length + 2}}" style="text-align:center; padding:20px;">Loading...</td></tr>
+                </t>
+                <t t-else="">
+                  <tr t-foreach="state.attLogs.calRows" t-as="emp" t-key="emp.id">
+                    <td class="kd-cal-fixed-col kd-cal-id-col" t-esc="emp.id"/>
+                    <td class="kd-cal-fixed-col kd-cal-name-col">
+                      <div class="kd-att-emp-col"><div class="kd-att-avatar" t-attf-style="background-color: {{emp.avatar_color}};" t-esc="emp.avatar"/> <span t-esc="emp.name"/></div>
+                    </td>
+                    <td t-foreach="monthDays" t-as="d" t-key="d.day" class="kd-cal-day-cell">NA</td>
+                  </tr>
+                </t>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="kd-att-pagination">
+            <span class="kd-att-page-info">
+              <t t-esc="((state.attLogs.calPage - 1) * state.attLogs.calPerPage) + 1"/> to <t t-esc="Math.min(state.attLogs.calPage * state.attLogs.calPerPage, state.attLogs.calTotal)"/> of <t t-esc="state.attLogs.calTotal"/>
+            </span>
+            <div class="kd-att-page-controls">
+              <i class="fa fa-step-backward kd-att-page-icon" t-att-class="state.attLogs.calPage === 1 ? 'disabled' : ''" t-on-click="() => this.setAttCalPage(1)"/>
+              <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.attLogs.calPage === 1 ? 'disabled' : ''" t-on-click="() => this.setAttCalPage(state.attLogs.calPage - 1)"/>
+              <span>Page <t t-esc="state.attLogs.calPage"/> of <t t-esc="state.attLogs.calPages"/></span>
+              <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attLogs.calPage === state.attLogs.calPages ? 'disabled' : ''" t-on-click="() => this.setAttCalPage(state.attLogs.calPage + 1)"/>
+              <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.attLogs.calPage === state.attLogs.calPages ? 'disabled' : ''" t-on-click="() => this.setAttCalPage(state.attLogs.calPages)"/>
+            </div>
+          </div>
         </div>
 
+        <!-- Legend -->
+        <div class="kd-att-legend kd-att-legend-dots">
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#22c55e;"/>Present</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#fca5a5;"/>Absent</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#2563eb;"/>Leave</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#6b7280;"/>Weekly Off</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#d1d5db;"/>Holiday</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#22d3ee;"/>Half Day Leave</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#4ade80;"/>Work From Home</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#f59e0b;"/>Anomaly</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#7f1d1d;"/>Auto Clock-out</span>
+          <span class="kd-att-legend-item"><span class="kd-att-legend-dot" style="background:#ef4444;"/>LOP</span>
+        </div>
+        </t>
+
+        <!-- Automation Logs -->
+        <t t-if="state.activeAttSubTab === 'automation'">
+          <div class="kd-auto-subtabs">
+            <button class="kd-auto-subtab" t-att-class="state.autoLogTab === 'penalty' ? 'active' : ''" t-on-click="() => this.setAutoLogTab('penalty')">Penalty Logs</button>
+            <button class="kd-auto-subtab" t-att-class="state.autoLogTab === 'compoff' ? 'active' : ''" t-on-click="() => this.setAutoLogTab('compoff')">Comp Off Logs</button>
+            <button class="kd-auto-subtab" t-att-class="state.autoLogTab === 'overtime' ? 'active' : ''" t-on-click="() => this.setAutoLogTab('overtime')">Overtime Requires Approval</button>
+          </div>
+
+          <!-- Penalty Logs -->
+          <t t-if="state.autoLogTab === 'penalty'">
+            <div class="kd-auto-toolbar">
+              <div class="kd-auto-count-badge" t-esc="state.penaltyLogs.selectedIds.length"/>
+              <div class="kd-att-search">
+                <input type="text" class="kd-att-search-input" placeholder="Search" t-on-input="onPenaltySearch"/>
+                <i class="fa fa-search kd-att-search-icon"/>
+              </div>
+              <div class="kd-auto-toolbar-right">
+                <button class="kd-auto-bulk-revert-btn" t-on-click="onBulkRevertPenalty">BULK REVERT</button>
+                <button class="kd-cal-export-btn"><i class="fa fa-arrow-circle-up"/></button>
+                <span class="kd-cal-export-label">Export</span>
+                <div class="kd-att-show-dropdown">
+                  <span>Show</span> <t t-esc="state.penaltyLogs.perPage"/> <i class="fa fa-caret-down"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-att-table-wrapper">
+              <table class="kd-att-table kd-penalty-table">
+                <thead>
+                  <tr>
+                    <th class="kd-cal-fixed-col" style="left:0; width:36px;">
+                      <input type="checkbox" t-att-checked="penaltySelectAll" t-on-change="toggleSelectAllPenalty"/>
+                    </th>
+                    <th class="kd-cal-fixed-col" style="left:36px;">ID</th>
+                    <th class="kd-cal-fixed-col" style="left:96px;">Employee Name</th>
+                    <th>Anomaly Type <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Penalty Type <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Leave Type <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Deduction</th>
+                    <th>Month <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Applied On <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <t t-if="state.penaltyLogs.loading">
+                    <tr><td colspan="10" style="text-align:center; padding:20px;">Loading...</td></tr>
+                  </t>
+                  <t t-else="">
+                    <tr t-foreach="penaltyPageRows" t-as="row" t-key="row.id">
+                      <td class="kd-cal-fixed-col" style="left:0;">
+                        <input type="checkbox" t-att-checked="state.penaltyLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectPenalty(row.id)"/>
+                      </td>
+                      <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.entryId"/>
+                      <td class="kd-cal-fixed-col" style="left:96px;">
+                        <div class="kd-att-emp-col"><div class="kd-att-avatar" t-attf-style="background-color: {{row.avatarColor}};" t-esc="row.avatar"/> <span t-esc="row.name"/></div>
+                      </td>
+                      <td t-esc="row.anomalyType"/>
+                      <td t-esc="row.penaltyType"/>
+                      <td t-esc="row.leaveType"/>
+                      <td t-esc="row.deduction"/>
+                      <td t-esc="row.month"/>
+                      <td t-esc="row.appliedOn"/>
+                      <td><button class="kd-revert-btn" t-on-click="() => this.onRevertPenalty(row.id)">REVERT</button></td>
+                    </tr>
+                    <tr t-if="penaltyPageRows.length === 0">
+                      <td colspan="10" style="text-align:center; color:#9ca3af; padding:20px;">No penalty logs found</td>
+                    </tr>
+                  </t>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kd-att-pagination">
+              <button class="kd-att-date-btn" t-att-disabled="state.penaltyLogs.page === 1" t-on-click="() => this.setPenaltyPage(state.penaltyLogs.page - 1)">&lt; PREVIOUS</button>
+              <div class="kd-pg-numbers">
+                <button t-foreach="penaltyPageNumbers" t-as="pn" t-key="pn" t-att-class="pn === state.penaltyLogs.page ? 'kd-pg-num-btn kd-pg-num-active' : 'kd-pg-num-btn'"
+                        t-on-click="() => this.setPenaltyPage(pn)" t-esc="pn === '...' ? '...' : pn" t-att-disabled="pn === '...'"/>
+              </div>
+              <button class="kd-att-date-btn" t-att-disabled="state.penaltyLogs.page === penaltyTotalPages" t-on-click="() => this.setPenaltyPage(state.penaltyLogs.page + 1)">NEXT &gt;</button>
+            </div>
+
+            <p class="kd-auto-footnote">* Penalty logs will be visible only when Auto Deduction is enabled. Use Export functionality to view the logs if auto deduction is not enabled.</p>
+          </t>
+
+          <!-- Comp Off Logs -->
+          <t t-if="state.autoLogTab === 'compoff'">
+            <div class="kd-att-table-wrapper">
+              <table class="kd-att-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Employee Name</th>
+                    <th>Comp Off Earned</th>
+                    <th>Date Earned</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5" style="text-align:center; color:#9ca3af; padding:20px;">No comp off logs found</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </t>
+
+          <!-- Overtime Requires Approval -->
+          <t t-if="state.autoLogTab === 'overtime'">
+            <div class="kd-att-table-wrapper">
+              <table class="kd-att-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Employee Name</th>
+                    <th>Overtime Hours</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5" style="text-align:center; color:#9ca3af; padding:20px;">No overtime requests pending approval</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </t>
+        </t>
+
+        <!-- Approvals -->
+        <t t-if="state.activeAttSubTab === 'approvals'">
+          <h1 class="kd-appr-title">Attendance Approvals</h1>
+
+          <div class="kd-appr-card">
+            <div class="kd-auto-toolbar">
+              <div class="kd-auto-count-badge" t-esc="state.attendanceApprovals.selectedIds.length"/>
+              <div class="kd-att-search">
+                <input type="text" class="kd-att-search-input" placeholder="Search" t-model="state.attendanceApprovals.search"/>
+                <i class="fa fa-search kd-att-search-icon"/>
+              </div>
+              <label class="kd-appr-closed-anomalies">
+                <input type="checkbox" t-model="state.attendanceApprovals.closedAnomalies"/> Closed Anomalies
+              </label>
+              <button class="kd-appr-bulk-approve-btn">BULK APPROVE</button>
+              <button class="kd-appr-bulk-reject-btn">BULK REJECT</button>
+              <a class="kd-appr-link" href="#" t-on-click.prevent="() => this.setAttSubTab('automation')">View More Logs</a>
+              <a class="kd-appr-link" href="#" t-on-click.prevent="resetApprovalFilters">Reset Filter</a>
+              <div class="kd-auto-toolbar-right">
+                <button class="kd-cal-export-btn"><i class="fa fa-arrow-circle-up"/></button>
+                <span class="kd-cal-export-label">Export</span>
+                <div class="kd-att-show-dropdown">
+                  <span>Show</span> 20 <i class="fa fa-caret-down"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-att-table-wrapper">
+              <table class="kd-att-table kd-appr-table">
+                <thead>
+                  <tr>
+                    <th class="kd-cal-fixed-col" style="left:0; width:36px;"><input type="checkbox"/></th>
+                    <th class="kd-cal-fixed-col" style="left:36px;">ID</th>
+                    <th class="kd-cal-fixed-col" style="left:96px;">Employee Name</th>
+                    <th>Department <i class="fa fa-filter" style="font-size:10px;"/></th>
+                    <th>Employee Manager</th>
+                    <th>In Time</th>
+                    <th>Out Time</th>
+                    <th>Work Duration</th>
+                    <th>Date</th>
+                    <th>Anomalies</th>
+                    <th>Approver</th>
+                    <th>Reason</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.attendanceApprovals.rows" t-as="ap" t-key="ap.id">
+                    <td class="kd-cal-fixed-col" style="left:0;"><input type="checkbox"/></td>
+                    <td class="kd-cal-fixed-col" style="left:36px;" t-esc="ap.id"/>
+                    <td class="kd-cal-fixed-col" style="left:96px;">
+                      <div class="kd-att-emp-col"><div class="kd-att-avatar">A</div> <span t-esc="ap.name"/></div>
+                    </td>
+                    <td t-esc="ap.department"/>
+                    <td t-esc="ap.manager"/>
+                    <td t-esc="ap.inTime"/>
+                    <td t-esc="ap.outTime"/>
+                    <td t-esc="ap.workDuration"/>
+                    <td t-esc="ap.date"/>
+                    <td t-esc="ap.anomalies"/>
+                    <td t-esc="ap.approver"/>
+                    <td t-esc="ap.reason"/>
+                    <td>
+                      <button class="kd-att-action-btn export" t-on-click="() => this.onApproveAttendance(ap.id)"><i class="fa fa-check"/> Approve</button>
+                      <button class="kd-att-action-btn import" t-on-click="() => this.onRejectAttendance(ap.id)"><i class="fa fa-times"/> Reject</button>
+                    </td>
+                  </tr>
+                  <tr t-if="state.attendanceApprovals.rows.length === 0">
+                    <td colspan="12" class="kd-appr-no-data">No data available in table</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kd-att-pagination">
+              <button class="kd-att-date-btn" disabled="disabled">&lt; PREVIOUS</button>
+              <button class="kd-att-date-btn" disabled="disabled">NEXT &gt;</button>
+            </div>
+
+            <p class="kd-auto-footnote">* In/Out time reflected in blue is the new time entered by the employee for regularization.</p>
+          </div>
+        </t>
+
+        <!-- Rules -->
+        <t t-if="state.activeAttSubTab === 'rules'">
+          <div class="kd-rules-shift-row">
+            <div class="kd-rules-shift-tabs">
+              <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'normal' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('normal')">Normal Shift</button>
+              <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'rotational' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('rotational')">Rotational Shift <sup class="kd-rules-beta">Beta</sup> <span class="kd-rules-beta-dot"/></button>
+            </div>
+            <button class="kd-rules-resend-btn">RESEND REMINDER</button>
+          </div>
+
+          <t t-if="state.attRules.shiftTab === 'normal'">
+          <div class="kd-rules-inner-tabs">
+            <button class="kd-rules-inner-tab" t-att-class="state.attRules.rulesSubTab === 'attendance' ? 'active' : ''" t-on-click="() => this.setRulesSubTab('attendance')">Attendance Rules</button>
+            <button class="kd-rules-inner-tab" t-att-class="state.attRules.rulesSubTab === 'assign' ? 'active' : ''" t-on-click="() => this.setRulesSubTab('assign')">Assign Attendance Rules</button>
+          </div>
+
+          <div class="kd-rules-layout" t-if="state.attRules.rulesSubTab === 'attendance'">
+            <!-- Left: Shift Groups List -->
+            <div class="kd-rules-sidebar">
+              <div t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id"
+                   t-attf-class="kd-rules-group-item {{ grp.id === state.attRules.selectedGroupId ? 'active' : '' }}"
+                   t-on-click="() => this.selectRuleGroup(grp.id)">
+                <div class="kd-rules-group-name" t-esc="grp.name"/>
+                <div class="kd-rules-group-count" t-esc="grp.employeeCount ? grp.employeeCount + ' Employees' : 'No Employees'"/>
+                <i t-if="grp.id === state.attRules.selectedGroupId" class="fa fa-clone kd-rules-group-icon"/>
+              </div>
+              <button class="kd-rules-create-btn"><i class="fa fa-plus-circle"/> Create New Rule <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+            </div>
+
+            <!-- Right: Rule Detail Panel -->
+            <div class="kd-rules-detail">
+              <div class="kd-rules-detail-header">
+                <div class="kd-rules-detail-tabs">
+                  <a class="kd-rules-detail-tab" t-att-class="state.attRules.detailTab === 'general' ? 'active' : ''" t-on-click="() => this.setRulesDetailTab('general')">General Rules</a>
+                  <a class="kd-rules-detail-tab" t-att-class="state.attRules.detailTab === 'advanced' ? 'active' : ''" t-on-click="() => this.setRulesDetailTab('advanced')">Advanced Rules <span class="kd-rules-beta-dot"/></a>
+                </div>
+                <button class="kd-rules-default-btn">Set as Company Default</button>
+              </div>
+
+              <t t-if="state.attRules.detailTab === 'general'">
+                <div class="kd-rules-field-row">
+                  <label class="kd-rules-field-label">Rule Name</label>
+                  <i class="fa fa-pencil kd-rules-edit-icon"/>
+                </div>
+
+                <div class="kd-rules-field-row">
+                  <label class="kd-rules-field-label">Description</label>
+                  <div class="kd-rules-desc-text">This is a default description for the Attendance. You can customise this.</div>
+                </div>
+
+                <div class="kd-rules-section-title">Shift Timings</div>
+
+                <div class="kd-rules-time-field">
+                  <label>In Time</label>
+                  <div class="kd-rules-time-input">
+                    <span t-esc="state.attRules.inTime"/>
+                    <i class="fa fa-clock-o"/>
+                  </div>
+                </div>
+                <div class="kd-rules-time-field">
+                  <label>Out Time</label>
+                  <div class="kd-rules-time-input">
+                    <span t-esc="state.attRules.outTime"/>
+                    <i class="fa fa-clock-o"/>
+                  </div>
+                </div>
+
+                <div class="kd-rules-toggle-row">
+                  <span class="kd-rules-toggle-label">Enable Auto Deduction</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.autoDeduction" t-on-change="toggleAutoDeduction"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                  <i class="fa fa-info-circle kd-rules-info-icon"/>
+                </div>
+
+                <t t-if="state.attRules.autoDeduction">
+                  <div class="kd-rules-subfield">
+                    <label>Manual deduction date</label>
+                    <span t-esc="state.attRules.manualDeductionDate"/>
+                  </div>
+                  <p class="kd-rules-note">* Manual deduction date has to be greater than your attendance cycle end date</p>
+                  <a class="kd-appr-link" href="#">Click here</a> <span class="kd-rules-note-inline">to manually run deduction</span>
+                </t>
+
+                <div class="kd-rules-toggle-row">
+                  <span class="kd-rules-toggle-label">Enable Anomaly Tracking</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.anomalyTracking" t-on-change="toggleAnomalyTracking"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <t t-if="state.attRules.anomalyTracking">
+                  <div class="kd-rules-section-title">Anomaly Settings</div>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.inTimeEnabled" t-on-change="() => this.toggleRulesField('inTimeEnabled')"/>
+                    <label>In Time</label>
+                  </div>
+                  <t t-if="state.attRules.inTimeEnabled">
+                    <div class="kd-rules-time-field kd-rules-indent">
+                      <label>In Time Grace Period</label>
+                      <div class="kd-rules-time-input"><span t-esc="state.attRules.inTimeGrace"/><i class="fa fa-clock-o"/></div>
+                    </div>
+                  </t>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.outTimeEnabled" t-on-change="() => this.toggleRulesField('outTimeEnabled')"/>
+                    <label>Out Time</label>
+                  </div>
+                  <t t-if="state.attRules.outTimeEnabled">
+                    <div class="kd-rules-time-field kd-rules-indent">
+                      <label>Out Time Grace Period</label>
+                      <div class="kd-rules-time-input"><span t-esc="state.attRules.outTimeGrace"/><i class="fa fa-clock-o"/></div>
+                    </div>
+                  </t>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.workDurationEnabled" t-on-change="() => this.toggleRulesField('workDurationEnabled')"/>
+                    <label>Work Duration</label>
+                  </div>
+                  <t t-if="state.attRules.workDurationEnabled">
+                    <div class="kd-rules-time-field kd-rules-indent">
+                      <label>Full Day</label>
+                      <div class="kd-rules-time-input"><span t-esc="state.attRules.fullDayHours"/><i class="fa fa-clock-o"/></div>
+                    </div>
+                    <div class="kd-rules-time-field kd-rules-indent">
+                      <label>Half Day</label>
+                      <div class="kd-rules-time-input"><span t-esc="state.attRules.halfDayHours"/><i class="fa fa-clock-o"/></div>
+                    </div>
+                  </t>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreakDurationEnabled" t-on-change="() => this.toggleRulesField('maxBreakDurationEnabled')"/>
+                    <label>Maximum Total Break Duration</label>
+                  </div>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreaksEnabled" t-on-change="() => this.toggleRulesField('maxBreaksEnabled')"/>
+                    <label>Maximum No. of Breaks</label>
+                  </div>
+
+                  <div class="kd-rules-checkbox-row">
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.autoClockOutEnabled" t-on-change="() => this.toggleRulesField('autoClockOutEnabled')"/>
+                    <label>Auto clock-out</label>
+                  </div>
+                </t>
+              </t>
+
+              <t t-else="">
+                <div class="kd-adv-field-row">
+                  <div>
+                    <div class="kd-rules-toggle-label">Enable Clock In/Out <i class="fa fa-info-circle kd-adv-info-icon"/></div>
+                    <div class="kd-adv-sub-text">*Select the device for attendance</div>
+                  </div>
+                  <div class="kd-adv-device-group">
+                    <button t-attf-class="kd-adv-device-btn {{ state.attRules.clockDevice === 'mobile' ? 'active' : '' }}" t-on-click="() => this.setClockDevice('mobile')">
+                      <i class="fa fa-mobile"/><span>Mobile</span>
+                    </button>
+                    <button t-attf-class="kd-adv-device-btn {{ state.attRules.clockDevice === 'web' ? 'active' : '' }}" t-on-click="() => this.setClockDevice('web')">
+                      <i class="fa fa-desktop"/><span>Web</span>
+                    </button>
+                    <button t-attf-class="kd-adv-device-btn {{ state.attRules.clockDevice === 'both' ? 'active' : '' }}" t-on-click="() => this.setClockDevice('both')">
+                      <i class="fa fa-clone"/><span>Both</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="kd-adv-toggle-pair">
+                  <div class="kd-adv-toggle-row">
+                    <span class="kd-rules-toggle-label">Enable Overtime</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.overtimeEnabled" t-on-change="() => this.toggleRulesField('overtimeEnabled')"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="kd-adv-toggle-row">
+                    <span class="kd-rules-toggle-label">Overtime Requires Approval</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.overtimeApprovalEnabled" t-on-change="() => this.toggleRulesField('overtimeApprovalEnabled')"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable 24 Hours Shift</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.shift24HoursEnabled" t-on-change="() => this.toggleRulesField('shift24HoursEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable IP Restriction <i class="fa fa-info-circle kd-adv-info-icon"/></span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.ipRestrictionEnabled" t-on-change="() => this.toggleRulesField('ipRestrictionEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable KredEYE</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.kredEyeEnabled" t-on-change="() => this.toggleRulesField('kredEyeEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Auto Clock IN/OUT Rule</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.autoClockInOutEnabled" t-on-change="() => this.toggleRulesField('autoClockInOutEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Attendance with Selfie</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.selfieAttendanceEnabled" t-on-change="() => this.toggleRulesField('selfieAttendanceEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Geo Fencing <span class="kd-adv-geo-dot"><i class="fa fa-map-marker"/></span></span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.geoFencingEnabled" t-on-change="() => this.toggleRulesField('geoFencingEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <t t-if="state.attRules.geoFencingEnabled">
+                  <div class="kd-adv-geo-panel">
+                    <label class="kd-adv-geo-label">Select a Location</label>
+                    <select class="kd-adv-geo-select" t-on-change="onSelectGeoLocation">
+                      <option value="">Choose a Location to Edit</option>
+                      <option t-foreach="state.attRules.geoLocations" t-as="loc" t-key="loc.id" t-att-value="loc.id" t-att-selected="loc.id === state.attRules.selectedLocationId" t-esc="loc.name"/>
+                    </select>
+
+                    <a class="kd-adv-add-location" href="#" t-on-click.prevent="onAddGeoLocation"><i class="fa fa-plus-circle"/> Add Location</a>
+
+                    <div class="kd-adv-radius-row">
+                      <label class="kd-adv-geo-label">Maximum Attendance Radius</label>
+                      <input type="number" class="kd-adv-radius-input" t-model="state.attRules.attendanceRadius"/>
+                    </div>
+
+                    <div class="kd-adv-slider-wrap">
+                      <input type="range" class="kd-adv-slider" min="50" max="1000" step="10" t-att-value="state.attRules.attendanceRadius" t-on-input="onRadiusSliderChange"/>
+                      <div class="kd-adv-slider-labels">
+                        <span>50 m</span>
+                        <span>1000 m</span>
+                      </div>
+                    </div>
+
+                    <div class="kd-adv-map-wrap">
+                      <div class="kd-adv-map-toggle">
+                        <button t-attf-class="kd-adv-map-btn {{ state.attRules.mapType === 'roadmap' ? 'active' : '' }}" t-on-click="() => this.setMapType('roadmap')">Map</button>
+                        <button t-attf-class="kd-adv-map-btn {{ state.attRules.mapType === 'satellite' ? 'active' : '' }}" t-on-click="() => this.setMapType('satellite')">Satellite</button>
+                      </div>
+                      <iframe class="kd-adv-map-frame" t-att-src="geoMapSrc" frameborder="0" loading="lazy"/>
+                    </div>
+                  </div>
+
+                  <div class="kd-adv-toggle-row kd-adv-full-row">
+                    <span class="kd-rules-toggle-label">Enable Comp Off</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" t-on-change="() => this.toggleRulesField('compOffEnabled')"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="kd-adv-toggle-row kd-adv-full-row">
+                    <span class="kd-rules-toggle-label">Enable Simple Punches</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.simplePunchesEnabled" t-on-change="() => this.toggleRulesField('simplePunchesEnabled')"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
+                </t>
+
+                <div class="kd-adv-footer-actions">
+                  <span class="kd-appr-link" t-on-click="onCancelAdvancedRules"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="kd-rules-default-btn" t-on-click="onSaveAdvancedRules"><i class="fa fa-check"/> SAVE</button>
+                </div>
+              </t>
+            </div>
+          </div>
+
+          <!-- Assign Attendance Rules -->
+          <div class="kd-appr-card" t-if="state.attRules.rulesSubTab === 'assign'">
+            <div class="kd-auto-toolbar">
+              <div class="kd-auto-count-badge" t-esc="state.attRules.assign.selectedIds.length"/>
+              <div class="kd-att-search">
+                <input type="text" class="kd-att-search-input" placeholder="Search..." t-on-input="onAssignSearch"/>
+                <i class="fa fa-search kd-att-search-icon"/>
+              </div>
+              <button class="kd-rules-default-btn kd-assign-rules-btn" t-on-click="onAssignRulesClick"><i class="fa fa-check-circle"/> Assign Rules</button>
+              <div class="kd-auto-toolbar-right">
+                <button class="kd-cal-export-btn" t-on-click="onAddAssignRule"><i class="fa fa-plus"/></button>
+              </div>
+            </div>
+
+            <div class="kd-att-table-wrapper">
+              <table class="kd-att-table kd-appr-table">
+                <thead>
+                  <tr>
+                    <th class="kd-cal-fixed-col" style="left:0; width:36px;">
+                      <input type="checkbox" t-att-checked="assignSelectAll" t-on-change="toggleSelectAllAssign"/>
+                    </th>
+                    <th class="kd-cal-fixed-col" style="left:36px;">ID</th>
+                    <th class="kd-cal-fixed-col" style="left:96px;">Employee Name</th>
+                    <th>Department</th>
+                    <th>Manager</th>
+                    <th>Type</th>
+                    <th>Rules Applied</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <t t-if="state.attRules.assign.loading">
+                    <tr><td colspan="7" style="text-align:center; padding:20px;">Loading...</td></tr>
+                  </t>
+                  <t t-else="">
+                    <tr t-foreach="assignPageRows" t-as="row" t-key="row.id">
+                      <td class="kd-cal-fixed-col" style="left:0;">
+                        <input type="checkbox" t-att-checked="state.attRules.assign.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectAssign(row.id)"/>
+                      </td>
+                      <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.id"/>
+                      <td class="kd-cal-fixed-col" style="left:96px;">
+                        <div class="kd-att-emp-col"><div class="kd-att-avatar" t-attf-style="background-color: {{row.avatar_color}};" t-esc="row.avatar"/> <span t-esc="row.name"/></div>
+                      </td>
+                      <td t-esc="row.department"/>
+                      <td t-esc="row.manager"/>
+                      <td class="kd-assign-type">Full Time</td>
+                      <td t-esc="row.rulesApplied || ''"/>
+                    </tr>
+                  </t>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kd-att-pagination">
+              <span class="kd-att-page-info">
+                <t t-esc="((state.attRules.assign.page - 1) * state.attRules.assign.perPage) + 1"/> to <t t-esc="Math.min(state.attRules.assign.page * state.attRules.assign.perPage, state.attRules.assign.total)"/> of <t t-esc="state.attRules.assign.total"/>
+              </span>
+              <div class="kd-att-page-controls">
+                <i class="fa fa-step-backward kd-att-page-icon" t-att-class="state.attRules.assign.page === 1 ? 'disabled' : ''" t-on-click="() => this.setAssignPage(1)"/>
+                <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.attRules.assign.page === 1 ? 'disabled' : ''" t-on-click="() => this.setAssignPage(state.attRules.assign.page - 1)"/>
+                <span>Page <t t-esc="state.attRules.assign.page"/> of <t t-esc="state.attRules.assign.pages"/></span>
+                <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attRules.assign.page === state.attRules.assign.pages ? 'disabled' : ''" t-on-click="() => this.setAssignPage(state.attRules.assign.page + 1)"/>
+                <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.attRules.assign.page === state.attRules.assign.pages ? 'disabled' : ''" t-on-click="() => this.setAssignPage(state.attRules.assign.pages)"/>
+              </div>
+            </div>
+          </div>
+          </t>
+
+          <!-- Rotational Shift -->
+          <t t-if="state.attRules.shiftTab === 'rotational'">
+            <div class="kd-rules-inner-tabs">
+              <button class="kd-rules-inner-tab" t-att-class="state.attRules.rotSubTab === 'roster' ? 'active' : ''" t-on-click="() => this.setRotSubTab('roster')">Roster Rule</button>
+              <button class="kd-rules-inner-tab" t-att-class="state.attRules.rotSubTab === 'assign' ? 'active' : ''" t-on-click="() => this.setRotSubTab('assign')">Assign Roster Rule</button>
+              <button class="kd-rules-inner-tab" t-att-class="state.attRules.rotSubTab === 'calendar' ? 'active' : ''" t-on-click="() => this.setRotSubTab('calendar')">Calendar</button>
+            </div>
+
+            <!-- Roster Rule -->
+            <div class="kd-rules-layout" t-if="state.attRules.rotSubTab === 'roster'">
+              <div class="kd-rules-sidebar">
+                <div t-foreach="state.attRules.rosters" t-as="roster" t-key="roster.id"
+                     t-attf-class="kd-rules-group-item kd-roster-item {{ roster.id === state.attRules.selectedRosterId ? 'active' : '' }}"
+                     t-on-click="() => this.selectRoster(roster.id)">
+                  <div class="kd-rules-group-name" t-esc="roster.name"/>
+                  <div class="kd-rules-group-count" t-esc="roster.employeeCount ? roster.employeeCount + ' Employees' : 'No Employees'"/>
+                  <div class="kd-roster-item-icons">
+                    <i class="fa fa-clone" t-on-click.stop="() => this.duplicateRoster(roster.id)"/>
+                    <i class="fa fa-trash-o" t-on-click.stop="() => this.deleteRoster(roster.id)"/>
+                  </div>
+                </div>
+                <button class="kd-rules-create-btn" t-on-click="onCreateRoster"><i class="fa fa-plus-circle"/> Create New Rule</button>
+              </div>
+
+              <div class="kd-roster-detail">
+                <div class="kd-roster-chain">
+                  <t t-foreach="rosterShifts" t-as="shift" t-key="shift_index">
+                    <div class="kd-roster-shift-box" t-esc="shift"/>
+                    <i t-if="!shift_last" class="fa fa-long-arrow-right kd-roster-arrow"/>
+                  </t>
+                  <div class="kd-roster-loop-arrow">
+                    <i class="fa fa-long-arrow-up"/>
+                  </div>
+                </div>
+
+                <div class="kd-roster-input-row">
+                  <input type="text" class="kd-roster-name-input" placeholder="Roster name" t-model="state.attRules.rosterName"/>
+                  <i class="fa fa-check kd-roster-confirm-icon"/>
+                  <button class="kd-roster-import-btn" t-on-click="onImportRoster"><i class="fa fa-arrow-down"/></button>
+                  <span class="kd-roster-import-label">Import</span>
+                </div>
+
+                <div class="kd-roster-table-area">
+                  <p t-if="!state.attRules.rosterShiftRows.length" class="kd-rules-desc-text" style="padding:30px; text-align:center;">No shifts configured for this roster yet.</p>
+                  <table t-else="" class="kd-att-table">
+                    <thead>
+                      <tr><th>Day</th><th>Shift</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr t-foreach="state.attRules.rosterShiftRows" t-as="r" t-key="r_index">
+                        <td t-esc="r.day"/>
+                        <td t-esc="r.shift"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Assign Roster Rule -->
+            <div t-if="state.attRules.rotSubTab === 'assign'" class="kd-rules-desc-text" style="padding:30px;">Assign Roster Rule configuration coming soon.</div>
+
+            <!-- Calendar -->
+            <div t-if="state.attRules.rotSubTab === 'calendar'" class="kd-rules-desc-text" style="padding:30px;">Roster calendar coming soon.</div>
+          </t>
+
+          <!-- Footer -->
+          <div class="kd-stat-footer" style="margin-top:24px;">
+            <span>© PeopleProsper Technologies Pvt. Ltd. 2026</span>
+            <span class="kd-stat-footer-sep">|</span>
+            <a class="kd-stat-footer-link">Terms &amp; Conditions</a>
+            <span class="kd-stat-footer-sep">|</span>
+            <a class="kd-stat-footer-link">Privacy Policy</a>
+          </div>
+        </t>
+
+        <!-- Analytics -->
+        <t t-if="state.activeAttSubTab === 'analytics'">
+          <div class="kd-an-toolbar">
+            <div class="kd-an-view">
+              <span class="kd-an-view-label">View :</span>
+              <select class="kd-an-view-select" t-model="state.analyticsView">
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+            <div class="kd-an-range">
+              <i class="fa fa-chevron-left kd-an-range-arrow" t-on-click="prevAnalyticsRange"/>
+              <span class="kd-an-range-label" t-esc="analyticsRangeLabel"/>
+              <i class="fa fa-chevron-right kd-an-range-arrow" t-on-click="nextAnalyticsRange"/>
+            </div>
+          </div>
+
+          <div class="kd-an-grid">
+            <div class="kd-an-card">
+              <div class="kd-an-card-title">In Time</div>
+              <div class="kd-an-donut-row">
+                <div class="kd-an-donut" t-att-style="'background: conic-gradient(' + analyticsInTime.gradient + ')'">
+                  <div class="kd-an-donut-center">
+                    <div class="kd-an-donut-avg-label">Average</div>
+                    <div class="kd-an-donut-avg-value" t-esc="analyticsInTime.average"/>
+                  </div>
+                </div>
+                <div class="kd-an-legend">
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-green"/><span class="kd-an-legend-count" t-esc="analyticsInTime.early"/><span class="kd-an-legend-text">Early</span></div>
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-blue"/><span class="kd-an-legend-count" t-esc="analyticsInTime.onTime"/><span class="kd-an-legend-text">On Time</span></div>
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-orange"/><span class="kd-an-legend-count" t-esc="analyticsInTime.late"/><span class="kd-an-legend-text">Late</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-an-card">
+              <div class="kd-an-card-title">Out Time</div>
+              <div class="kd-an-donut-row">
+                <div class="kd-an-donut" t-att-style="'background: conic-gradient(' + analyticsOutTime.gradient + ')'">
+                  <div class="kd-an-donut-center">
+                    <div class="kd-an-donut-avg-label">Average</div>
+                    <div class="kd-an-donut-avg-value" t-esc="analyticsOutTime.average"/>
+                  </div>
+                </div>
+                <div class="kd-an-legend">
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-green"/><span class="kd-an-legend-count" t-esc="analyticsOutTime.early"/><span class="kd-an-legend-text">Early</span></div>
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-blue"/><span class="kd-an-legend-count" t-esc="analyticsOutTime.onTime"/><span class="kd-an-legend-text">On Time</span></div>
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-orange"/><span class="kd-an-legend-count" t-esc="analyticsOutTime.late"/><span class="kd-an-legend-text">Late</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-an-card kd-an-card-wide">
+              <div class="kd-an-card-title">Work Duration</div>
+              <div class="kd-an-wd-row">
+                <svg class="kd-an-wd-chart" viewBox="0 0 600 160" preserveAspectRatio="none">
+                  <line x1="30" y1="10" x2="30" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+                  <line x1="30" y1="10" x2="580" y2="10" stroke="#f0f2f6" stroke-width="1"/>
+                  <line x1="30" y1="42" x2="580" y2="42" stroke="#f0f2f6" stroke-width="1"/>
+                  <line x1="30" y1="75" x2="580" y2="75" stroke="#f0f2f6" stroke-width="1"/>
+                  <line x1="30" y1="108" x2="580" y2="108" stroke="#f0f2f6" stroke-width="1"/>
+                  <line x1="30" y1="140" x2="580" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+                  <text x="4" y="14" class="kd-an-wd-axis-text">1</text>
+                  <text x="0" y="46" class="kd-an-wd-axis-text">0.5</text>
+                  <text x="6" y="79" class="kd-an-wd-axis-text">0</text>
+                  <text x="-4" y="112" class="kd-an-wd-axis-text">-0.5</text>
+                  <text x="-2" y="144" class="kd-an-wd-axis-text">-1</text>
+                  <polyline t-att-points="analyticsWorkDuration.points" fill="none" stroke="#27ae60" stroke-width="2"/>
+                  <t t-foreach="analyticsWorkDuration.xLabels" t-as="lbl" t-key="lbl_index">
+                    <text t-att-x="lbl.x" y="156" class="kd-an-wd-axis-text" t-esc="lbl.text"/>
+                  </t>
+                </svg>
+                <div class="kd-an-legend kd-an-wd-legend">
+                  <div class="kd-an-legend-item"><span class="kd-an-legend-dot kd-an-dot-green"/><span class="kd-an-legend-text">Average</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </t>
+
+        <!-- Settings -->
+        <t t-if="state.activeAttSubTab === 'settings'">
+          <div class="kd-aset-wrap">
+
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">ATTENDANCE CYCLE</span>
+                <i class="fa fa-pencil kd-aset-edit-icon"/>
+              </div>
+              <div class="kd-aset-label">Attendance Input Cycle</div>
+              <div class="kd-aset-value">1 To 31</div>
+
+              <div class="kd-aset-sub-title">Attendance Regularization Rules</div>
+              <div class="kd-aset-check-row">
+                <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitBackdatedAR" t-on-change="() => this.toggleAttSetting('limitBackdatedAR')"/>
+                <div>
+                  <div class="kd-aset-label">Limit Backdated AR Applications</div>
+                  <div class="kd-aset-sublabel">No Limit</div>
+                </div>
+              </div>
+              <div class="kd-aset-check-row">
+                <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitARPerMonth" t-on-change="() => this.toggleAttSetting('limitARPerMonth')"/>
+                <div>
+                  <div class="kd-aset-label">Limit number of AR application per month</div>
+                  <div class="kd-aset-sublabel">No Limit</div>
+                </div>
+              </div>
+
+              <div class="kd-aset-row">
+                <div class="kd-aset-label">Manual Penalty Deduction</div>
+                <div class="kd-aset-pill" t-att-class="state.attSettings.manualPenaltyDeduction ? 'kd-aset-pill-on' : ''" t-on-click="() => this.toggleAttSetting('manualPenaltyDeduction')">
+                  <span class="kd-aset-pill-dot"/>
+                  <span class="kd-aset-pill-text" t-esc="state.attSettings.manualPenaltyDeduction ? 'enabled' : 'disabled'"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">ATTENDANCE REMINDERS</span>
+              </div>
+              <div class="kd-aset-row">
+                <div class="kd-aset-label kd-aset-label-link">Comp-off Eligibility Reminder</div>
+                <div class="kd-aset-pill" t-att-class="state.attSettings.compOffReminder ? 'kd-aset-pill-on' : ''" t-on-click="() => this.toggleAttSetting('compOffReminder')">
+                  <span class="kd-aset-pill-dot"/>
+                  <span class="kd-aset-pill-text" t-esc="state.attSettings.compOffReminder ? 'enabled' : 'disabled'"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">MULTI LEVEL APPROVAL</span>
+              </div>
+              <div class="kd-aset-row">
+                <div class="kd-aset-label kd-aset-label-link">Enable Skip Level Approval (Your Manager's Reporter)</div>
+                <div class="kd-aset-pill" t-att-class="state.attSettings.skipLevelApproval ? 'kd-aset-pill-on' : ''" t-on-click="() => this.toggleAttSetting('skipLevelApproval')">
+                  <span class="kd-aset-pill-dot"/>
+                  <span class="kd-aset-pill-text" t-esc="state.attSettings.skipLevelApproval ? 'enabled' : 'disabled'"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">BIOMETRIC DEVICE INTEGRATIONS</span>
+                <i class="fa fa-exclamation-triangle kd-aset-warn-icon"/>
+              </div>
+              <div class="kd-aset-bio-row">
+                <span class="kd-aset-label kd-aset-label-link">MS SQL users</span>
+                <button class="kd-aset-download-btn">DOWNLOAD SOFTWARE</button>
+              </div>
+              <div class="kd-aset-bio-row">
+                <span class="kd-aset-label kd-aset-label-link">MS Access Versions 2010 (32bit) or before</span>
+                <button class="kd-aset-download-btn">DOWNLOAD SOFTWARE</button>
+              </div>
+              <div class="kd-aset-bio-row">
+                <span class="kd-aset-label kd-aset-label-link">MS Access Versions 2010 (64bit) or later</span>
+                <button class="kd-aset-download-btn">DOWNLOAD SOFTWARE</button>
+              </div>
+            </div>
+
+          </div>
+        </t>
+
+      </div>
+    </div>
+
+    <!-- Leave Module -->
+    <div class="kd-att-module" t-if="state.activeApp === 'leave'">
+      <!-- Leave Header -->
+      <div class="kd-att-header">
+        <div class="kd-att-title-row">
+          <h1 class="kd-att-title">Leaves</h1>
+          <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
+        </div>
+        <div class="kd-att-subnav">
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('logs')">Logs <i class="fa fa-play-circle kd-lv-logs-dot"/></button>
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'rules' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('rules')">Rules</button>
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'balance' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('balance')">Balance</button>
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'analytics' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('analytics')">Analytics</button>
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'settings' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('settings')">Settings</button>
+        </div>
+      </div>
+
+      <!-- Leave Content -->
+      <div class="kd-att-content">
+        <t t-if="state.activeLeaveSubTab === 'logs'">
+          <div class="kd-lv-logs-header">
+            <h2 class="kd-att-logs-title">Leave Logs</h2>
+            <div class="kd-lv-year-select">
+              <span class="kd-lv-year-label">Select Year</span>
+              <select class="kd-lv-year-dropdown" t-model="state.leaveLogs.year">
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kd-lv-toolbar">
+            <span class="kd-lv-count-badge" t-esc="state.leaveLogs.selectedCount"/>
+            <div class="kd-lv-search">
+              <input type="text" class="kd-lv-search-input" placeholder="Search" t-model="state.leaveLogs.search"/>
+              <i class="fa fa-search kd-lv-search-icon"/>
+            </div>
+            <div class="kd-lv-toolbar-right">
+              <button class="kd-lv-bulk-approve-btn">BULK APPROVE</button>
+              <button class="kd-lv-export-btn"><i class="fa fa-arrow-circle-up"/> Export</button>
+              <div class="kd-lv-show-dropdown"><span>Show</span> <t t-esc="state.leaveLogs.perPage"/> <i class="fa fa-caret-down"/></div>
+            </div>
+          </div>
+
+          <div class="kd-lv-table-wrap">
+            <table class="kd-table kd-lv-table">
+              <thead>
+                <tr>
+                  <th style="width:28px;"><input type="checkbox"/></th>
+                  <th>ID</th>
+                  <th>Employee Name</th>
+                  <th>Manager Name <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Sub-Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Type <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Start Date</th>
+                  <th>End Date</th>
+                  <th>Days</th>
+                  <th>Status <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr t-if="!state.leaveLogs.rows.length">
+                  <td colspan="11" class="kd-lv-empty">No data available in table</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="kd-lv-pagination">
+            <button class="kd-lv-page-btn" disabled="disabled">&lt; PREVIOUS</button>
+            <button class="kd-lv-page-btn" disabled="disabled">NEXT &gt;</button>
+          </div>
+        </t>
+
+        <!-- Rules -->
+        <t t-if="state.activeLeaveSubTab === 'rules'">
+          <div class="kd-lr-subtabs">
+            <button class="kd-lr-subtab" t-att-class="state.leaveRules.activeTab==='rules' ? 'active' : ''" t-on-click="() => this.setLeaveRulesTab('rules')">Leave Rules</button>
+            <button class="kd-lr-subtab" t-att-class="state.leaveRules.activeTab==='assign' ? 'active' : ''" t-on-click="() => this.setLeaveRulesTab('assign')">Assign Leave Rules</button>
+          </div>
+
+          <t t-if="state.leaveRules.activeTab === 'rules'">
+            <div class="kd-lr-body">
+              <div class="kd-lr-list">
+                <div t-foreach="state.leaveRules.types" t-as="ruleType" t-key="ruleType.id"
+                     class="kd-lr-list-item" t-att-class="state.leaveRules.selectedId === ruleType.id ? 'kd-lr-list-item-active' : ''"
+                     t-on-click="() => this.selectLeaveRule(ruleType.id)">
+                  <div>
+                    <div class="kd-lr-list-name" t-esc="ruleType.name"/>
+                    <div class="kd-lr-list-sub" t-esc="ruleType.employees"/>
+                  </div>
+                  <i t-if="ruleType.disabled" class="fa fa-ban kd-lr-disable-icon"/>
+                </div>
+                <button class="kd-lr-create-btn"><i class="fa fa-plus-circle"/> Create New Rule</button>
+              </div>
+
+              <div class="kd-lr-detail">
+                <h3 class="kd-lr-detail-title" t-esc="selectedLeaveRule.name"/>
+                <div class="kd-lr-detail-tabs">
+                  <span class="kd-lr-detail-tab" t-att-class="state.leaveRules.detailTab==='general' ? 'active' : ''" t-on-click="() => this.setLeaveRuleDetailTab('general')">General Settings</span>
+                  <span class="kd-lr-detail-tab" t-att-class="state.leaveRules.detailTab==='advanced' ? 'active' : ''" t-on-click="() => this.setLeaveRuleDetailTab('advanced')">Advanced Settings <i class="fa fa-ban kd-lr-disable-icon-sm"/></span>
+                </div>
+
+                <t t-if="state.leaveRules.detailTab === 'general'">
+                  <!-- Read-only display mode -->
+                  <t t-if="!state.leaveRules.editingGeneral">
+                    <div class="kd-lr-form-row">
+                      <div class="kd-lr-display-label-row">
+                        <label class="kd-lr-form-label">Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                        <i class="fa fa-pencil kd-lr-edit-pencil" t-on-click="() => this.toggleLeaveRuleEdit()"/>
+                      </div>
+                      <div class="kd-lr-display-value" t-esc="selectedLeaveRule.name"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Description <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-value kd-lr-display-value-muted" t-esc="selectedLeaveRule.description"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Leave Short Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-value" t-esc="selectedLeaveRule.shortName || '--'"/>
+                    </div>
+
+                    <div class="kd-lr-divider"/>
+
+                    <t t-if="selectedLeaveRule.isLOP">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-label-strong">Weekends Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.weekendsCountAsLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Holidays Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.holidaysBetweenLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-display-label-strong">Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.allowedUnderProbation ? 'Yes' : 'No'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.allowedUnderNotice ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                      <div class="kd-lr-section-grid" style="margin-top:14px;">
+                        <div>
+                          <div class="kd-lr-display-label-strong">Show LOP Summary to Employee <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.lopSummaryToEmployee ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                    </t>
+
+                    <t t-else="">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-label-strong">Leaves Allowed in a Year</div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.leavesAllowed"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Holidays Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.holidaysBetweenLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Weekends Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.weekendsCountAsLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Accrual</div>
+                          <div class="kd-lr-display-label-strong">Creditable On Accrual Basis <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.accrualBasis ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Accrual Frequency <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.accrualFrequency"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Creditable On Present Day Basis <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.presentDayBasis ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Accrual Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.accrualPeriod"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-display-label-strong">Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.allowedUnderProbation ? 'Yes' : 'No'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.allowedUnderNotice ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leave Encash</div>
+                          <div class="kd-lr-display-label-strong">Leave Encash Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.leaveEncashEnabled ? 'Yes' : 'No'"/>
+                          <t t-if="selectedLeaveRule.leaveEncashEnabled">
+                            <div class="kd-lr-display-label-strong" style="margin-top:14px;">Max. Leaves Encashable <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.maxLeavesEncashable"/>
+                          </t>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Carry Forward</div>
+                          <div class="kd-lr-display-label-strong">Carry Forward Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.carryForwardEnabled ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:8px;">All Remaining Leaves <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.allRemainingLeaves ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                    </t>
+                  </t>
+
+                  <!-- Edit mode -->
+                  <t t-if="state.leaveRules.editingGeneral">
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <input type="text" class="kd-lr-form-input" t-model="selectedLeaveRule.name"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Description <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <textarea class="kd-lr-form-textarea" t-model="selectedLeaveRule.description"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Leave Short Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <input type="text" class="kd-lr-form-input" placeholder="Enter 2-letter short name (e.g., CL)" t-model="selectedLeaveRule.shortName"/>
+                    </div>
+
+                    <div class="kd-lr-divider"/>
+
+                    <t t-if="selectedLeaveRule.isLOP">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.weekendsCountAsLeave"/>
+                            <label>Weekends Between Leave Count as Leave</label>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.holidaysBetweenLeave"/>
+                            <label>Holidays Between Leave Count as Leave</label>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="kd-lr-divider"/>
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.allowedUnderProbation"/>
+                            <label>Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">&#160;</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.allowedUnderNotice"/>
+                            <label>Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="kd-lr-checkbox-row" style="margin-top:14px;">
+                        <input type="checkbox" t-model="selectedLeaveRule.lopSummaryToEmployee"/>
+                        <label>Show LOP Summary to Employee <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      </div>
+                    </t>
+
+                    <t t-else="">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <label class="kd-lr-form-label">Leaves Allowed in a Year</label>
+                          <input type="text" class="kd-lr-form-input kd-lr-input-sm" t-model="selectedLeaveRule.leavesAllowed"/>
+                          <div class="kd-lr-checkbox-row" style="margin-top:14px;">
+                            <input type="checkbox" t-model="selectedLeaveRule.holidaysBetweenLeave"/>
+                            <label>Holidays Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                          <div class="kd-lr-checkbox-sub">Count as Leave</div>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Weekends Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.weekendsCountAsLeave"/>
+                            <label>Count as Leave</label>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Accrual</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.accrualBasis"/>
+                            <label>Creditable On Accrual Basis <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                          <label class="kd-lr-form-label" style="margin-top:14px;">Accrual Frequency <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          <select class="kd-lr-form-select" t-model="selectedLeaveRule.accrualFrequency">
+                            <option value="Monthly">Monthly</option>
+                            <option value="Quarterly">Quarterly</option>
+                            <option value="Yearly">Yearly</option>
+                          </select>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">&#160;</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.presentDayBasis"/>
+                            <label>Creditable On Present Day Basis <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                          <label class="kd-lr-form-label" style="margin-top:14px;">Accrual Period <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          <select class="kd-lr-form-select" t-model="selectedLeaveRule.accrualPeriod">
+                            <option value="End">End</option>
+                            <option value="Start">Start</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.allowedUnderProbation"/>
+                            <label>Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">&#160;</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.allowedUnderNotice"/>
+                            <label>Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leave Encash</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.leaveEncashEnabled"/>
+                            <label>Leave Encash Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                          <t t-if="selectedLeaveRule.leaveEncashEnabled">
+                            <label class="kd-lr-form-label" style="margin-top:14px;">Max. Leaves Encashable <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.maxLeavesEncashable">
+                              <option t-foreach="leaveRuleDayOptions" t-as="encOpt" t-key="encOpt.value" t-att-value="encOpt.value" t-esc="encOpt.label"/>
+                            </select>
+                          </t>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Carry Forward</div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.carryForwardEnabled"/>
+                            <label>Carry Forward Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.allRemainingLeaves"/>
+                            <label>All Remaining Leaves <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+                        </div>
+                      </div>
+                    </t>
+
+                    <div class="kd-lr-form-actions">
+                      <button class="kd-lr-cancel-btn" t-on-click="() => this.cancelLeaveRuleEdit()"><i class="fa fa-times"/> Cancel</button>
+                      <button class="kd-lr-save-btn" t-on-click="() => this.saveLeaveRuleEdit()"><i class="fa fa-check"/> Save</button>
+                    </div>
+                  </t>
+                </t>
+
+                <t t-if="state.leaveRules.detailTab === 'advanced'">
+                  <t t-if="selectedLeaveRule.futureDatedLeavesAllowed !== undefined">
+                    <!-- Read-only display mode -->
+                    <t t-if="!state.leaveRules.editingAdvanced">
+                      <t t-if="selectedLeaveRule.maxLeavesAllowedInMonth !== undefined">
+                        <div class="kd-lr-adv-grid">
+                          <div class="kd-lr-adv-misc-label">Leaves Count</div>
+                          <div class="kd-lr-adv-col">
+                            <div class="kd-lr-display-label-row">
+                              <div class="kd-lr-display-label-strong">Max. Leaves Allowed in a Month <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                              <i class="fa fa-pencil kd-lr-edit-pencil" t-on-click="() => this.toggleLeaveRuleAdvancedEdit()"/>
+                            </div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.maxLeavesAllowedInMonth"/>
+                          </div>
+                          <div class="kd-lr-adv-col">
+                            <div class="kd-lr-display-label-strong">Continuous Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.continuousLeavesAllowed"/>
+                          </div>
+                        </div>
+                        <div class="kd-lr-divider"/>
+                        <div class="kd-lr-adv-grid">
+                          <div class="kd-lr-adv-misc-label">Applicability</div>
+                          <div class="kd-lr-adv-col">
+                            <div class="kd-lr-display-label-strong">Negative Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.negativeLeavesAllowed ? 'Yes' : 'No'"/>
+                          </div>
+                          <div class="kd-lr-adv-col" t-if="selectedLeaveRule.negativeLeavesAllowed">
+                            <div class="kd-lr-display-label-strong">Negative Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.negativeLeavesCount"/>
+                          </div>
+                        </div>
+                        <div class="kd-lr-divider"/>
+                      </t>
+                      <div class="kd-lr-adv-grid">
+                        <div class="kd-lr-adv-misc-label">Miscellaneous</div>
+                        <div class="kd-lr-adv-col">
+                          <div class="kd-lr-display-label-row">
+                            <div class="kd-lr-display-label-strong">Future-dated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <i t-if="selectedLeaveRule.maxLeavesAllowedInMonth === undefined" class="fa fa-pencil kd-lr-edit-pencil" t-on-click="() => this.toggleLeaveRuleAdvancedEdit()"/>
+                          </div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.futureDatedLeavesAllowed ? 'Yes' : 'No'"/>
+
+                          <div class="kd-lr-display-label-strong" style="margin-top:18px;">Backdated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.backdatedLeavesAllowed ? 'Yes' : 'No'"/>
+
+                          <div class="kd-lr-display-label-strong" style="margin-top:18px;">Apply Leaves for Next Year Till <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.applyLeavesForNextYearTill"/>
+                        </div>
+                        <div class="kd-lr-adv-col">
+                          <t t-if="selectedLeaveRule.futureDatedLeavesAllowed">
+                            <div class="kd-lr-display-label-strong">Future-dated Leaves Allowed After <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.futureDatedLeavesAllowedAfter + ' Days'"/>
+                          </t>
+                          <t t-if="selectedLeaveRule.backdatedLeavesAllowed">
+                            <div class="kd-lr-display-label-strong" t-att-style="selectedLeaveRule.futureDatedLeavesAllowed ? 'margin-top:18px;' : ''">Backdated Leaves Allowed up to <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveRule.backdatedLeavesAllowedUpTo + ' Days'"/>
+                          </t>
+                        </div>
+                      </div>
+                    </t>
+
+                    <!-- Edit mode -->
+                    <t t-if="state.leaveRules.editingAdvanced">
+                      <t t-if="selectedLeaveRule.maxLeavesAllowedInMonth !== undefined">
+                        <div class="kd-lr-adv-grid">
+                          <div class="kd-lr-adv-misc-label">Leaves Count</div>
+                          <div class="kd-lr-adv-col">
+                            <label class="kd-lr-form-label">Max. Leaves Allowed in a Month <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.maxLeavesAllowedInMonth">
+                              <option t-foreach="leaveRuleHalfStepOptions" t-as="maxOpt" t-key="maxOpt.value" t-att-value="maxOpt.value" t-esc="maxOpt.label"/>
+                            </select>
+                          </div>
+                          <div class="kd-lr-adv-col">
+                            <label class="kd-lr-form-label">Continuous Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.continuousLeavesAllowed">
+                              <option t-foreach="leaveRuleIntegerOptions" t-as="contOpt" t-key="contOpt.value" t-att-value="contOpt.value" t-esc="contOpt.label"/>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="kd-lr-divider"/>
+                        <div class="kd-lr-adv-grid">
+                          <div class="kd-lr-adv-misc-label">Applicability</div>
+                          <div class="kd-lr-adv-col">
+                            <div class="kd-lr-checkbox-row">
+                              <input type="checkbox" t-model="selectedLeaveRule.negativeLeavesAllowed"/>
+                              <label>Negative Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            </div>
+                          </div>
+                          <div class="kd-lr-adv-col" t-if="selectedLeaveRule.negativeLeavesAllowed">
+                            <label class="kd-lr-form-label">Negative Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.negativeLeavesCount">
+                              <option t-foreach="leaveRuleDayOptions" t-as="negOpt" t-key="negOpt.value" t-att-value="negOpt.value" t-esc="negOpt.label"/>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="kd-lr-divider"/>
+                      </t>
+                      <div class="kd-lr-adv-grid">
+                        <div class="kd-lr-adv-misc-label">Miscellaneous</div>
+                        <div class="kd-lr-adv-col">
+                          <div class="kd-lr-checkbox-row">
+                            <input type="checkbox" t-model="selectedLeaveRule.futureDatedLeavesAllowed"/>
+                            <label>Future-dated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+
+                          <div class="kd-lr-checkbox-row" style="margin-top:18px;">
+                            <input type="checkbox" t-model="selectedLeaveRule.backdatedLeavesAllowed"/>
+                            <label>Backdated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          </div>
+
+                          <label class="kd-lr-form-label" style="margin-top:18px;">Apply Leaves for Next Year Till <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                          <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.applyLeavesForNextYearTill">
+                            <option value="January">January</option>
+                            <option value="February">February</option>
+                            <option value="March">March</option>
+                            <option value="April">April</option>
+                            <option value="May">May</option>
+                            <option value="June">June</option>
+                            <option value="July">July</option>
+                            <option value="August">August</option>
+                            <option value="September">September</option>
+                            <option value="October">October</option>
+                            <option value="November">November</option>
+                            <option value="December">December</option>
+                          </select>
+                        </div>
+                        <div class="kd-lr-adv-col">
+                          <t t-if="selectedLeaveRule.futureDatedLeavesAllowed">
+                            <label class="kd-lr-form-label">Future-dated Leaves Allowed After <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <div class="kd-lr-adv-days-row">
+                              <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.futureDatedLeavesAllowedAfter">
+                                <option t-foreach="leaveRuleLargeDayOptions" t-as="dayOpt" t-key="dayOpt.value" t-att-value="dayOpt.value" t-esc="dayOpt.label"/>
+                              </select>
+                              <span>Days</span>
+                            </div>
+                          </t>
+                          <t t-if="selectedLeaveRule.backdatedLeavesAllowed">
+                            <label class="kd-lr-form-label" t-att-style="selectedLeaveRule.futureDatedLeavesAllowed ? 'margin-top:18px;' : ''">Backdated Leaves Allowed up to <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                            <div class="kd-lr-adv-days-row">
+                              <select class="kd-lr-form-select kd-lr-input-sm" t-model="selectedLeaveRule.backdatedLeavesAllowedUpTo">
+                                <option t-foreach="leaveRuleLargeDayOptions" t-as="bdOpt" t-key="bdOpt.value" t-att-value="bdOpt.value" t-esc="bdOpt.label"/>
+                              </select>
+                              <span>Days</span>
+                            </div>
+                          </t>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-form-actions">
+                        <button class="kd-lr-cancel-btn" t-on-click="() => this.cancelLeaveRuleAdvancedEdit()"><i class="fa fa-times"/> Cancel</button>
+                        <button class="kd-lr-save-btn" t-on-click="() => this.saveLeaveRuleAdvancedEdit()"><i class="fa fa-check"/> Save</button>
+                      </div>
+                    </t>
+                  </t>
+                  <t t-else="">
+                    <div class="kd-lv-placeholder">Advanced settings coming soon.</div>
+                  </t>
+                </t>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="state.leaveRules.activeTab === 'assign'">
+            <div class="kd-lar-toolbar">
+              <div class="kd-lar-count-badge" t-esc="state.leaveRules.assign.selectedIds.length"/>
+              <div class="kd-lar-search">
+                <input type="text" class="kd-lar-search-input" placeholder="Search" t-on-input="onLeaveAssignSearch"/>
+                <i class="fa fa-search kd-lar-search-icon"/>
+              </div>
+              <button class="kd-lar-assign-btn" t-on-click="() => this.onLeaveAssignRulesClick()"><i class="fa fa-check-circle"/> Assign Rules</button>
+              <div class="kd-lar-toolbar-right">
+                <button class="kd-lar-bulk-delete-btn"><i class="fa fa-trash"/> Bulk Delete</button>
+                <button class="kd-lar-import-btn"><i class="fa fa-arrow-circle-down"/> Import</button>
+                <div class="kd-lar-show-dropdown"><span>Show</span> <t t-esc="state.leaveRules.assign.perPage"/> <i class="fa fa-caret-down"/></div>
+              </div>
+            </div>
+
+            <div class="kd-lar-table-wrap">
+              <button class="kd-lar-add-btn"><i class="fa fa-plus"/></button>
+              <table class="kd-table kd-lar-table">
+                <thead>
+                  <tr>
+                    <th style="width:28px;"><input type="checkbox" t-att-checked="leaveAssignSelectAll" t-on-change="() => this.toggleSelectAllLeaveAssign()"/></th>
+                    <th>ID</th>
+                    <th>Employee Name</th>
+                    <th>Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                    <th>Manager <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                    <th>Type</th>
+                    <th>Rules Applied</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="leaveAssignPageRows" t-as="arow" t-key="arow.id">
+                    <td><input type="checkbox" t-att-checked="state.leaveRules.assign.selectedIds.includes(arow.id)" t-on-change="() => this.toggleSelectLeaveAssign(arow.id)"/></td>
+                    <td t-esc="arow.id"/>
+                    <td>
+                      <div class="kd-att-emp-col">
+                        <div class="kd-att-avatar" t-attf-style="background-color: {{arow.avatarColor}};" t-esc="arow.avatar"/>
+                        <span t-esc="arow.name"/>
+                      </div>
+                    </td>
+                    <td t-esc="arow.department"/>
+                    <td t-esc="arow.manager"/>
+                    <td t-esc="arow.type"/>
+                    <td>
+                      <span t-foreach="arow.rulesApplied" t-as="rule" t-key="rule" class="kd-lar-rule-chip"><i class="fa fa-circle"/> <t t-esc="rule"/></span>
+                    </td>
+                  </tr>
+                  <tr t-if="leaveAssignPageRows.length === 0">
+                    <td colspan="7" class="kd-lv-empty">No data available in table</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kd-lar-pagination">
+              <button class="kd-lar-page-btn" t-att-disabled="state.leaveRules.assign.page === 1" t-on-click="() => this.setLeaveAssignPage(state.leaveRules.assign.page - 1)">&lt; PREVIOUS</button>
+              <button t-foreach="leaveAssignPageNumbers" t-as="pgNum" t-key="pgNum" class="kd-lar-page-num" t-att-class="state.leaveRules.assign.page === pgNum ? 'active' : ''" t-on-click="() => this.setLeaveAssignPage(pgNum)" t-esc="pgNum"/>
+              <button class="kd-lar-page-btn" t-att-disabled="state.leaveRules.assign.page === leaveAssignTotalPages" t-on-click="() => this.setLeaveAssignPage(state.leaveRules.assign.page + 1)">NEXT &gt;</button>
+            </div>
+          </t>
+        </t>
+
+        <t t-if="state.activeLeaveSubTab === 'balance'">
+          <div class="kd-lv-logs-header">
+            <h2 class="kd-att-logs-title">Leave Balance</h2>
+          </div>
+
+          <div class="kd-lar-toolbar">
+            <div class="kd-lar-count-badge">0</div>
+            <div class="kd-lar-search">
+              <input type="text" class="kd-lar-search-input" placeholder="Search" t-on-input="onLeaveBalanceSearch"/>
+              <i class="fa fa-search kd-lar-search-icon"/>
+            </div>
+            <div class="kd-lar-toolbar-right">
+              <button class="kd-lar-bulk-delete-btn"><i class="fa fa-arrow-circle-down"/> Import</button>
+              <button class="kd-lar-assign-btn"><i class="fa fa-arrow-circle-up"/> Export</button>
+              <div class="kd-lar-show-dropdown"><span>Show</span> <t t-esc="state.leaveBalance.perPage"/> <i class="fa fa-caret-down"/></div>
+            </div>
+          </div>
+
+          <div class="kd-lar-table-wrap">
+            <button class="kd-lar-add-btn"><i class="fa fa-plus"/></button>
+            <table class="kd-table kd-lar-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Employee Name</th>
+                  <th>Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Location <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                  <th>Comp Off</th>
+                  <th>Office Staff Leave</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr t-foreach="leaveBalancePageRows" t-as="brow" t-key="brow.id">
+                  <td t-esc="brow.id"/>
+                  <td>
+                    <div class="kd-att-emp-col">
+                      <div class="kd-att-avatar" t-attf-style="background-color: {{brow.avatarColor}};" t-esc="brow.avatar"/>
+                      <span t-esc="brow.name"/>
+                    </div>
+                  </td>
+                  <td t-esc="brow.department"/>
+                  <td t-esc="brow.location"/>
+                  <td t-esc="brow.compOff"/>
+                  <td t-esc="brow.officeStaffLeave"/>
+                </tr>
+                <tr t-if="leaveBalancePageRows.length === 0">
+                  <td colspan="6" class="kd-lv-empty">No data available in table</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="kd-lar-pagination">
+            <button class="kd-lar-page-btn" t-att-disabled="state.leaveBalance.page === 1" t-on-click="() => this.setLeaveBalancePage(state.leaveBalance.page - 1)">&lt; PREVIOUS</button>
+            <button t-foreach="leaveBalancePageNumbers" t-as="bpgNum" t-key="bpgNum" class="kd-lar-page-num" t-att-class="state.leaveBalance.page === bpgNum ? 'active' : ''" t-on-click="() => this.setLeaveBalancePage(bpgNum)" t-esc="bpgNum"/>
+            <button class="kd-lar-page-btn" t-att-disabled="state.leaveBalance.page === leaveBalanceTotalPages" t-on-click="() => this.setLeaveBalancePage(state.leaveBalance.page + 1)">NEXT &gt;</button>
+          </div>
+        </t>
+
+        <t t-if="state.activeLeaveSubTab === 'analytics'">
+          <div class="kd-lan-toolbar">
+            <div class="kd-lan-view">
+              <span class="kd-lan-view-label">View :</span>
+              <select class="kd-lan-view-select" t-on-change="onLeaveAnalyticsViewChange">
+                <option value="Weekly" t-att-selected="state.leaveAnalytics.view === 'Weekly'">Weekly</option>
+                <option value="Monthly" t-att-selected="state.leaveAnalytics.view === 'Monthly'">Monthly</option>
+              </select>
+            </div>
+            <div class="kd-lan-range">
+              <i class="fa fa-chevron-left kd-lan-range-arrow" t-on-click="prevLeaveAnalyticsRange"/>
+              <span class="kd-lan-range-label" t-esc="leaveAnalyticsRangeLabel"/>
+              <i class="fa fa-chevron-right kd-lan-range-arrow" t-on-click="nextLeaveAnalyticsRange"/>
+            </div>
+          </div>
+
+          <div class="kd-lan-donut-grid">
+            <div class="kd-lan-card">
+              <div class="kd-lan-card-title">By Leave Type</div>
+              <div class="kd-an-donut-row">
+                <div class="kd-an-donut" t-attf-style="background: conic-gradient({{leaveAnalyticsDonutData.gradient}})">
+                  <div class="kd-an-donut-center">
+                    <div class="kd-an-donut-avg-label">Total</div>
+                    <div class="kd-an-donut-avg-value" t-esc="leaveAnalyticsDonutData.total"/>
+                  </div>
+                </div>
+                <div class="kd-an-legend">
+                  <div class="kd-an-legend-item" t-foreach="leaveAnalyticsDonutData.segments" t-as="seg" t-key="seg.name">
+                    <span class="kd-an-legend-dot" t-attf-style="background:{{seg.color}};"/>
+                    <span class="kd-an-legend-count" t-esc="seg.count"/>
+                    <span class="kd-an-legend-text" t-esc="seg.name"/>
+                  </div>
+                </div>
+              </div>
+              <div class="kd-lan-card-caption">For <strong>5</strong> Employees</div>
+            </div>
+            <div class="kd-lan-card">
+              <div class="kd-lan-card-title">By Department</div>
+              <div class="kd-an-donut-row">
+                <div class="kd-an-donut" t-attf-style="background: conic-gradient({{leaveAnalyticsDonutData.gradient}})">
+                  <div class="kd-an-donut-center">
+                    <div class="kd-an-donut-avg-label">Total</div>
+                    <div class="kd-an-donut-avg-value" t-esc="leaveAnalyticsDonutData.total"/>
+                  </div>
+                </div>
+                <div class="kd-an-legend">
+                  <div class="kd-an-legend-item" t-foreach="leaveAnalyticsDonutData.segments" t-as="seg2" t-key="seg2.name">
+                    <span class="kd-an-legend-dot" t-attf-style="background:{{seg2.color}};"/>
+                    <span class="kd-an-legend-count" t-esc="seg2.count"/>
+                    <span class="kd-an-legend-text" t-esc="seg2.name"/>
+                  </div>
+                </div>
+              </div>
+              <div class="kd-lan-card-caption">For <strong>5</strong> Departments</div>
+            </div>
+          </div>
+
+          <div class="kd-lan-card">
+            <div class="kd-lan-filter-row">
+              <span class="kd-lan-filter-label">By Leave Type :</span>
+              <select class="kd-lan-filter-select" t-on-change="onLeaveAnalyticsByLeaveTypeChange">
+                <option value="Comp Off" t-att-selected="state.leaveAnalytics.byLeaveType === 'Comp Off'">Comp Off</option>
+                <option value="Casual Leave" t-att-selected="state.leaveAnalytics.byLeaveType === 'Casual Leave'">Casual Leave</option>
+                <option value="Earned Leave" t-att-selected="state.leaveAnalytics.byLeaveType === 'Earned Leave'">Earned Leave</option>
+                <option value="Sick Leave" t-att-selected="state.leaveAnalytics.byLeaveType === 'Sick Leave'">Sick Leave</option>
+              </select>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="kd-lan-line-chart" viewBox="0 0 600 160" preserveAspectRatio="none">
+              <line x1="30" y1="10" x2="30" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+              <line x1="30" y1="10" x2="580" y2="10" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="42" x2="580" y2="42" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="75" x2="580" y2="75" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="108" x2="580" y2="108" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="140" x2="580" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+              <text x="4" y="14" class="kd-lan-axis-text">1.0</text>
+              <text x="0" y="46" class="kd-lan-axis-text">0.5</text>
+              <text x="6" y="79" class="kd-lan-axis-text">0.0</text>
+              <text x="-4" y="112" class="kd-lan-axis-text">-0.5</text>
+              <text x="-2" y="144" class="kd-lan-axis-text">-1.0</text>
+              <polyline t-att-points="leaveAnalyticsMonthChart.points" fill="none" stroke="#2563eb" stroke-width="2"/>
+              <circle t-foreach="leaveAnalyticsMonthChart.dots" t-as="dotPt" t-key="dotPt.cx" t-att-cx="dotPt.cx" t-att-cy="dotPt.cy" r="4" fill="#2563eb"/>
+              <text t-foreach="leaveAnalyticsMonthChart.xLabels" t-as="lblM" t-key="lblM.text" t-att-x="lblM.x" y="156" class="kd-lan-axis-text" t-esc="lblM.text"/>
+            </svg>
+          </div>
+
+          <div class="kd-lan-card">
+            <div class="kd-lan-filter-row">
+              <span class="kd-lan-filter-label">By Department :</span>
+              <span class="kd-lan-dept-tag" t-foreach="state.leaveAnalytics.byDepartmentTags" t-as="deptTag" t-key="deptTag" t-esc="deptTag"/>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="kd-lan-line-chart" viewBox="0 0 600 160" preserveAspectRatio="none">
+              <line x1="30" y1="10" x2="30" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+              <line x1="30" y1="10" x2="580" y2="10" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="42" x2="580" y2="42" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="75" x2="580" y2="75" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="108" x2="580" y2="108" stroke="#f0f2f6" stroke-width="1"/>
+              <line x1="30" y1="140" x2="580" y2="140" stroke="#e5e9f0" stroke-width="1"/>
+              <text x="4" y="14" class="kd-lan-axis-text">1.0</text>
+              <text x="0" y="46" class="kd-lan-axis-text">0.5</text>
+              <text x="6" y="79" class="kd-lan-axis-text">0.0</text>
+              <text x="-4" y="112" class="kd-lan-axis-text">-0.5</text>
+              <text x="-2" y="144" class="kd-lan-axis-text">-1.0</text>
+              <polyline t-att-points="leaveAnalyticsMonthChart.points" fill="none" stroke="#fbc02d" stroke-width="2"/>
+              <circle t-foreach="leaveAnalyticsMonthChart.dots" t-as="dotPt2" t-key="dotPt2.cx" t-att-cx="dotPt2.cx" t-att-cy="dotPt2.cy" r="4" fill="#fbc02d"/>
+              <text t-foreach="leaveAnalyticsMonthChart.xLabels" t-as="lblM2" t-key="lblM2.text" t-att-x="lblM2.x" y="156" class="kd-lan-axis-text" t-esc="lblM2.text"/>
+            </svg>
+          </div>
+        </t>
+
+        <t t-if="state.activeLeaveSubTab === 'settings'">
+          <div class="kd-aset-wrap">
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">ANNUAL LEAVE CYCLE</span>
+              </div>
+              <div class="kd-aset-row">
+                <div class="kd-aset-label kd-aset-label-link">Enable Financial Year Cycle (Default is Calendar Year Cycle)</div>
+                <div class="kd-aset-pill" t-att-class="state.leaveSettings.financialYearCycle ? 'kd-aset-pill-on' : ''" t-on-click="() => this.toggleLeaveSetting('financialYearCycle')">
+                  <span class="kd-aset-pill-dot"/>
+                  <span class="kd-aset-pill-text" t-esc="state.leaveSettings.financialYearCycle ? 'On' : 'Off'"/>
+                </div>
+              </div>
+            </div>
+            <div class="kd-aset-card">
+              <div class="kd-aset-card-head">
+                <span class="kd-aset-card-title">MULTI LEVEL APPROVAL</span>
+              </div>
+              <div class="kd-aset-row">
+                <div class="kd-aset-label kd-aset-label-link">Enable Skip Level Approval (Your Manager's Reporter)</div>
+                <div class="kd-aset-pill" t-att-class="state.leaveSettings.skipLevelApproval ? 'kd-aset-pill-on' : ''" t-on-click="() => this.toggleLeaveSetting('skipLevelApproval')">
+                  <span class="kd-aset-pill-dot"/>
+                  <span class="kd-aset-pill-text" t-esc="state.leaveSettings.skipLevelApproval ? 'On' : 'Off'"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </t>
+
+        <t t-if="state.activeLeaveSubTab !== 'logs' &amp;&amp; state.activeLeaveSubTab !== 'rules' &amp;&amp; state.activeLeaveSubTab !== 'balance' &amp;&amp; state.activeLeaveSubTab !== 'analytics' &amp;&amp; state.activeLeaveSubTab !== 'settings'">
+          <div class="kd-lv-placeholder">This section is coming soon.</div>
+        </t>
       </div>
     </div>
 
@@ -6438,11 +8056,6 @@
     </div>
   </t>
 
-  <!-- Chat Widget -->
-  <div class="kd-chat-widget">
-    <div class="kd-chat-bubble"><i class="fa fa-comment kd-chat-icon"/><span class="kd-chat-badge">1</span></div>
-  </div>
-
   <!-- ══ Individual PF & ESI Modal ══ -->
   <t t-if="state.indivModalOpen">
     <div class="kd-indiv-overlay" t-on-click.self="() => this.closeIndivModal()">
@@ -6981,6 +8594,42 @@
         </div>
         <div class="kd-success-text">Success</div>
         <button class="kd-success-ok-btn" t-on-click="closeSuccessModal">OK</button>
+      </div>
+    </div>
+  </t>
+
+  <!-- Leave Assign Info Modal -->
+  <t t-if="state.showLeaveAssignInfoModal">
+    <div class="kd-modal-overlay" t-on-click="closeLeaveAssignInfoModal"/>
+    <div class="kd-lar-info-modal">
+      <div class="kd-lar-info-icon-wrap">
+        <i class="fa fa-info-circle"/>
+      </div>
+      <div class="kd-lar-info-badge">Info</div>
+      <div class="kd-lar-info-msg">Select at least One Employee</div>
+      <button class="kd-lar-info-ok-btn" t-on-click="closeLeaveAssignInfoModal">OK</button>
+    </div>
+  </t>
+
+  <!-- Assign Rule Modal -->
+  <t t-if="state.leaveRules.assign.showAssignRuleModal">
+    <div class="kd-modal-overlay" t-on-click="closeAssignRuleModal"/>
+    <div class="kd-lar-assign-modal">
+      <label class="kd-lar-assign-modal-label">Select Rule</label>
+      <div class="kd-lar-assign-rule-list">
+        <label class="kd-lar-assign-rule-item" t-foreach="assignableLeaveRuleTypes" t-as="ruleType" t-key="ruleType.id">
+          <input type="checkbox" t-att-checked="state.leaveRules.assign.assignRuleSelectedIds.includes(ruleType.id)" t-on-change="() => this.toggleAssignRuleType(ruleType.id)"/>
+          <span t-esc="ruleType.name"/>
+        </label>
+      </div>
+      <label class="kd-lar-assign-modal-label" style="margin-top:14px;">Effective Date</label>
+      <div class="kd-lar-assign-date-field">
+        <input type="date" class="kd-lar-assign-date-input" t-model="state.leaveRules.assign.assignEffectiveDate"/>
+        <i class="fa fa-calendar kd-lar-assign-date-icon"/>
+      </div>
+      <div class="kd-lar-assign-modal-actions">
+        <button class="kd-lar-assign-cancel-btn" t-on-click="closeAssignRuleModal"><i class="fa fa-times"/> CANCEL</button>
+        <button class="kd-lar-assign-apply-btn" t-on-click="applyAssignRule"><i class="fa fa-check"/> APPLY</button>
       </div>
     </div>
   </t>
