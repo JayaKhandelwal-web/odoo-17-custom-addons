@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.DirectoryDashboard" owl="1">
+        <div class="kd-root kredily-directory-root">
+            <!-- Sidebar -->
+            <nav class="kd-sidebar">
+                <div class="kd-sidebar-home" t-on-click="() => this.openSidebarModule('home')">
+                    <i class="fa fa-home kd-sidebar-home-icon"/>
+                    <span class="kd-sidebar-home-label">Home</span>
+                </div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('company')"><i class="fa fa-building-o kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
+                <div class="kd-sidebar-item kd-sidebar-active"><i class="fa fa-folder-open-o kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar-o kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text-o kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+                <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+            </nav>
+
+            <div class="kd-main directory-main-area">
+                <!-- Topbar -->
+                <header class="kd-topbar dir-topbar">
+                    <div class="dir-home-btn" t-on-click="() => this.openSidebarModule('home')">
+                        <i class="fa fa-home dir-home-icon"/>
+                        <span class="dir-home-label">Home</span>
+                    </div>
+                    <div class="kd-logo">
+                        <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+                    </div>
+                    <div class="dir-search-wrap">
+                        <i class="fa fa-search kd-search-icon"/>
+                        <input type="text" class="kd-search-input" placeholder="Search Employees" t-on-keyup="onSearch"/>
+                    </div>
+                    <div class="kd-topbar-right">
+                        <div class="kd-notif-wrapper"><img src="/web/static/img/user_menu_avatar.png" style="width: 28px; height: 28px; border-radius: 50%; display: none;"/> <i class="fa fa-bell" style="color: #888; font-size: 18px;"/></div>
+                        <div class="kd-avatar">
+                            <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img" alt="User"/>
+                            <i class="fa fa-chevron-down kd-avatar-arrow"/>
+                        </div>
+                    </div>
+                </header>
+                
+                <!-- Subheader -->
+                <div class="dir-subheader">
+                    <div class="dir-subheader-content">
+                        <div class="dir-subheader-left">
+                            <div class="dir-title-row">
+                                <h1>DIRECTORY</h1>
+                                <button class="dir-getting-started-btn"><i class="fa fa-play" style="margin-right: 4px;"></i> Getting Started</button>
+                            </div>
+                            <div class="dir-employee-count">Number of Employees : <strong><t t-esc="state.total"/></strong></div>
+                            <div class="dir-tabs">
+                                <div class="dir-tab active">Directory <div class="dir-active-line"></div></div>
+                                <div class="dir-tab">Verify <span class="dir-verify-badge"><i class="fa fa-times"></i></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="dir-subheader-right">
+                            <div class="dir-add-employee" t-on-click="onAddEmployee">
+                                <button class="dir-add-btn"><i class="fa fa-plus"></i></button>
+                                <span>Add Employee</span>
+                            </div>
+                            <div class="dir-plan-card">
+                                <div class="dir-plan-info">
+                                    <span class="dir-plan-label">Your Plan: <span class="dir-plan-type"><i class="fa fa-circle pink-dot"></i> Enterprise</span></span>
+                                    <span class="dir-licenses">Available Licenses: 33</span>
+                                </div>
+                                <button class="dir-purchase-btn">Purchase Licenses</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <main class="dir-main-content">
+                    <div class="dir-card">
+                        <!-- Top Controls & Stats -->
+                        <div class="dir-top-actions">
+                            <div class="dir-top-actions-left">
+                                <div class="dir-checkbox-wrapper">
+                                    <input type="checkbox" id="includeInactive" t-att-checked="state.excludeInactive" t-on-change="toggleExcludeInactive"/>
+                                    <label for="includeInactive">Include Inactive Employees</label>
+                                </div>
+                                <div class="dir-stats-row">
+                                    <span class="dir-stat">
+                                        <i class="fa fa-envelope-o text-red"></i> Invalid Email <strong class="text-black">1</strong>
+                                    </span>
+                                    <span class="dir-stat">
+                                        <i class="fa fa-mobile text-green" style="font-size: 15px; position: relative; top: 1px;"></i> Mobile Users <strong class="text-black">2</strong>
+                                    </span>
+                                    <span class="dir-stat">
+                                        <i class="fa fa-check-circle-o text-green"></i> Signed In <strong class="text-black">5</strong>
+                                    </span>
+                                    <span class="dir-stat">
+                                        <i class="fa fa-refresh text-red"></i> Not Signed In <strong class="text-black">87</strong>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="dir-top-actions-right">
+                                <button class="btn-confirm">CONFIRM PROBATION</button>
+                                <button class="btn-resend" t-on-click="() => this.onBulkAction('resend')">RESEND ACTIVATION</button>
+                            </div>
+                        </div>
+
+                        <div class="dir-divider-dashed"></div>
+
+                        <!-- Action Toolbar -->
+                        <div class="dir-action-toolbar">
+                            <div class="dir-action-left">
+                                <div class="dir-search-box">
+                                    <input type="text" placeholder="Search..." t-on-keyup="onSearch"/>
+                                    <i class="fa fa-search search-icon"></i>
+                                </div>
+                                
+                                <button class="dir-icon-btn">
+                                    <div class="icon-circle-blue"><i class="fa fa-check-square-o"></i></div> <span>Bulk Edit</span>
+                                </button>
+                                
+                                <button class="dir-icon-btn" t-on-click="() => this.onBulkAction('invite')">
+                                    <div class="icon-circle-blue"><i class="fa fa-envelope"></i></div> <span>Mail</span>
+                                </button>
+                            </div>
+                            
+                            <div class="dir-action-right">
+                                <button class="dir-icon-btn">
+                                    <div class="icon-circle-red"><i class="fa fa-trash-o"></i></div> <span>Delete</span>
+                                </button>
+                                <button class="dir-icon-btn">
+                                    <div class="icon-circle-red"><i class="fa fa-arrow-down" style="border-bottom: 2px solid white; padding-bottom: 0px; line-height: 10px;"></i></div> <span>Import</span>
+                                </button>
+                                <button class="dir-icon-btn" t-on-click="() => this.onBulkAction('download')">
+                                    <div class="icon-circle-blue"><i class="fa fa-arrow-up" style="border-bottom: 2px solid white; padding-bottom: 0px; line-height: 10px;"></i></div> <span>Export</span>
+                                </button>
+                                <div class="dir-show-dropdown">
+                                    Show <span class="show-number">10</span> <i class="fa fa-caret-down"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filters Bar -->
+                        <div class="dir-filters-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                            <div class="dir-filters-left" style="display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; align-items: center;">
+                                <div class="filter-dropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">Signed In <i class="fa fa-angle-down"></i></div>
+                                <div class="filter-dropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">Manager <i class="fa fa-angle-down"></i></div>
+                                <div class="filter-dropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">Grade <i class="fa fa-angle-down"></i></div>
+                                <div class="filter-dropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">Department <i class="fa fa-angle-down"></i></div>
+                                <div class="filter-dropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">Work Location <i class="fa fa-angle-down"></i></div>
+                            </div>
+                            <div class="dir-filters-right" style="display: flex; align-items: center; position: relative;">
+                                <div class="filter-dropdown sort-dropdown" t-on-click="toggleSortDropdown" style="background-color: #f1f5f9; color: #64748b; padding: 6px 12px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 500;">Sort By: <i class="fa fa-long-arrow-up" style="margin-right: -2px;"></i><i class="fa fa-long-arrow-down"></i></div>
+
+                                <t t-if="state.sortDropdownOpen">
+                                    <div class="dir-sort-panel">
+                                        <div class="dir-sort-dir-row">
+                                            <button t-attf-class="dir-sort-dir-btn {{ state.pendingSortDir === 'asc' ? 'active' : '' }}" t-on-click="() => this.setPendingSortDir('asc')">
+                                                Ascending <i class="fa fa-long-arrow-up"></i>
+                                            </button>
+                                            <button t-attf-class="dir-sort-dir-btn {{ state.pendingSortDir === 'desc' ? 'active' : '' }}" t-on-click="() => this.setPendingSortDir('desc')">
+                                                Descending <i class="fa fa-long-arrow-up"></i>
+                                            </button>
+                                        </div>
+                                        <div class="dir-sort-options">
+                                            <label t-foreach="[
+                                                ['id', 'Employee ID'],
+                                                ['name', 'Employee Name'],
+                                                ['department', 'Department'],
+                                                ['designation', 'Designation'],
+                                                ['manager', 'Employee Manager'],
+                                                ['email', 'Email'],
+                                                ['signed_in', 'Signed In'],
+                                            ]" t-as="opt" t-key="opt[0]" class="dir-sort-option">
+                                                <input type="radio" name="dir-sort-field" t-att-checked="state.pendingSortBy === opt[0]" t-on-change="() => this.setPendingSortBy(opt[0])"/>
+                                                <span><t t-esc="opt[1]"/></span>
+                                            </label>
+                                        </div>
+                                        <div class="dir-sort-footer">
+                                            <span class="dir-sort-reset" t-on-click="resetSorting"><i class="fa fa-undo"></i> Reset Sorting</span>
+                                            <button class="dir-sort-apply" t-on-click="applySorting">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Pagination -->
+                        <div class="dir-pagination-bar">
+                            <div class="dir-page-controls">
+                                <span class="dir-page-count"><t t-esc="((state.page - 1) * state.perPage) + 1"/> to <t t-esc="Math.min(state.page * state.perPage, state.total)"/> of <t t-esc="state.total"/></span>
+                                <button t-on-click="() => this.setPage(1)" t-att-disabled="state.page === 1" class="dir-pag-nav">|&lt;</button>
+                                <button t-on-click="() => this.setPage(state.page - 1)" t-att-disabled="state.page === 1" class="dir-pag-nav">&lt;</button>
+                                <span class="dir-page-info-text">Page <strong><t t-esc="state.page"/> of <t t-esc="state.pages"/></strong></span>
+                                <button t-on-click="() => this.setPage(state.page + 1)" t-att-disabled="state.page === state.pages" class="dir-pag-nav">&gt;</button>
+                                <button t-on-click="() => this.setPage(state.pages)" t-att-disabled="state.page === state.pages" class="dir-pag-nav">&gt;|</button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </t>
+</templates>

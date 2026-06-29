@@ -8,6 +8,9 @@
     'depends': ['base', 'hr', 'web', 'hr_payroll_community', 'hr_attendance'],
     'data': [
         'security/ir.model.access.csv',
+        'data/kredily_sequence.xml',
+        'data/kredily_departments.xml',
+        'data/kredily_designations.xml',
         'views/menu.xml',
     ],
     'assets': {

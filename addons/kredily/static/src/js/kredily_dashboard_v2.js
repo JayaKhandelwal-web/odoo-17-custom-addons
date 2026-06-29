@@ -60,6 +60,10 @@ export class KredilyDashboard extends Component {
         this.companyLogoUrl = `/web/image/res.company/${companyId}/logo?v=${Date.now()}`;
         this.companyName = 'Annapurna Travels';
         this.userName = (session.name || '').split(' ')[0] || 'there';
+        const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+        const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        const today = new Date();
+        this.dateLabel = `${DOW[today.getDay()]} ${today.getDate()}, ${MON[today.getMonth()]} ${today.getFullYear()}`;
         const nameParts = (session.name || '').trim().split(' ');
         this.userInitials = (nameParts[0] ? nameParts[0][0] : '') + (nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : '');
         this.userInitials = this.userInitials.toUpperCase() || 'U';
@@ -108,8 +112,175 @@ export class KredilyDashboard extends Component {
             invalidEmailCount: 1,
             mobileNotVerifiedCount: 2,
             hasAvatar: false,
+            showLeaveAssignInfoModal: false,
             activeApp: 'launcher',
+            dashboardSearchTerm: '',
+            companyProfileTab: 'overview',
+            companyProfile: null,
+            companyProfileEditing: false,
+            companyProfileForm: {},
+            companyAddresses: [],
+            editingAddressId: null,
+            editAddressForm: {},
+            addingAddress: false,
+            newAddressForm: {},
+            companyDepartments: [],
+            companyEmployeesList: [],
+            editingDepartmentId: null,
+            editDepartmentForm: {},
+            addingDepartment: false,
+            newDepartmentForm: {},
+            showMenuDrawer: false,
+            menuDrawerOpenGroups: {},
             activeAttSubTab: 'logs',
+            analyticsView: 'monthly',
+            analyticsRangeOffset: 0,
+            activeLeaveSubTab: 'logs',
+            leaveLogs: {
+                year: '2026',
+                search: '',
+                perPage: 20,
+                rows: [],
+                selectedCount: 0,
+            },
+            leaveSettings: {
+                financialYearCycle: false,
+                skipLevelApproval: false,
+            },
+            leaveAnalytics: {
+                view: 'Weekly',
+                rangeOffset: 0,
+                byLeaveType: 'Comp Off',
+                byDepartmentTags: ['Crompton Greaves', 'Mandideep'],
+            },
+            leaveBalance: {
+                search: '',
+                page: 1,
+                perPage: 20,
+                rows: [
+                    { id: 88, name: 'Jaya Khandelwal', avatar: 'JK', avatarColor: '#9c27b0', department: '', location: '', compOff: '0.00', officeStaffLeave: '-' },
+                    { id: 2, name: 'Vishnu Shrivasta...', avatar: 'VS', avatarColor: '#26a69a', department: '', location: '', compOff: '0.00', officeStaffLeave: '-' },
+                    { id: 1, name: 'Aman Vohra', avatar: 'AV', avatarColor: '#5c6bc0', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 31, name: 'Surendra Kol', avatar: 'SK', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 3, name: 'Sanjay Bueria', avatar: 'SB', avatarColor: '#26a69a', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 4, name: 'Ritu Jain', avatar: 'RJ', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 5, name: 'Atul Jain', avatar: 'AJ', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 6, name: 'Ayushi Rajput', avatar: 'AR', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 17, name: 'Shaikh Habib', avatar: 'SH', avatarColor: '#5c6bc0', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                ],
+            },
+            leaveRules: {
+                activeTab: 'rules',
+                detailTab: 'general',
+                selectedId: 'earned',
+                editingGeneral: false,
+                editingAdvanced: false,
+                assign: {
+                    search: '',
+                    selectedIds: [],
+                    page: 1,
+                    perPage: 20,
+                    showAssignRuleModal: false,
+                    assignRuleSelectedIds: [],
+                    assignEffectiveDate: '',
+                    rows: [
+                        { id: 88, name: 'Jaya Khandelwal', avatar: 'JK', avatarColor: '#9c27b0', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
+                        { id: 2, name: 'Vishnu Shrivasta...', avatar: 'VS', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
+                        { id: 1, name: 'Aman Vohra', avatar: 'AV', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 31, name: 'Surendra Kol', avatar: 'SK', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 3, name: 'Sanjay Bueria', avatar: 'SB', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 4, name: 'Ritu Jain', avatar: 'RJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 5, name: 'Atul Jain', avatar: 'AJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 6, name: 'Ayushi Rajput', avatar: 'AR', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 17, name: 'Shaikh Habib', avatar: 'SH', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                    ],
+                },
+                types: [
+                    { id: 'earned', name: 'Earned Leave', employees: 'No Employees', disabled: false },
+                    { id: 'lop', name: 'Loss Of Pay', employees: '7 Employees', disabled: false },
+                    { id: 'casual', name: 'Casual Leave', employees: 'No Employees', disabled: true },
+                    { id: 'wfh', name: 'Work From Home', employees: 'No Employees', disabled: true },
+                    { id: 'sick', name: 'Sick Leave', employees: 'No Employees', disabled: true },
+                    { id: 'maternity', name: 'Maternity Leave', employees: 'No Employees', disabled: true },
+                    { id: 'paternity', name: 'Paternity Leave', employees: 'No Employees', disabled: true },
+                    { id: 'onduty', name: 'ON Duty Leave', employees: 'No Employees', disabled: true },
+                    { id: 'event', name: 'Event Leave', employees: 'No Employees', disabled: true },
+                    { id: 'compoff', name: 'Comp Off', employees: 'No Employees', disabled: true },
+                    { id: 'officestaff', name: 'Office Staff Leave', employees: '1 Employee', disabled: true },
+                    { id: 'leavetype2', name: 'Leave Type 2', employees: 'No Employees', disabled: true },
+                ],
+                details: {
+                    earned: {
+                        name: 'Earned Leave',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '',
+                        leavesAllowed: '48.0',
+                        weekendsCountAsLeave: false,
+                        holidaysBetweenLeave: false,
+                        accrualBasis: true,
+                        presentDayBasis: false,
+                        accrualFrequency: 'Monthly',
+                        accrualPeriod: 'End',
+                        allowedUnderProbation: false,
+                        allowedUnderNotice: false,
+                        leaveEncashEnabled: true,
+                        maxLeavesEncashable: '01',
+                        carryForwardEnabled: true,
+                        allRemainingLeaves: true,
+                        maxLeavesAllowedInMonth: '4',
+                        continuousLeavesAllowed: '2',
+                        negativeLeavesAllowed: true,
+                        negativeLeavesCount: '01',
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '120',
+                        backdatedLeavesAllowed: true,
+                        backdatedLeavesAllowedUpTo: '120',
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                    casual: {
+                        name: 'Casual Leave',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '',
+                        leavesAllowed: '12.0',
+                        weekendsCountAsLeave: false,
+                        holidaysBetweenLeave: false,
+                        accrualBasis: true,
+                        presentDayBasis: false,
+                        accrualFrequency: 'Monthly',
+                        accrualPeriod: 'End',
+                        allowedUnderProbation: false,
+                        allowedUnderNotice: false,
+                        leaveEncashEnabled: false,
+                        maxLeavesEncashable: '01',
+                        carryForwardEnabled: false,
+                        allRemainingLeaves: false,
+                        maxLeavesAllowedInMonth: '4',
+                        continuousLeavesAllowed: '4',
+                        negativeLeavesAllowed: false,
+                        negativeLeavesCount: '01',
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '0',
+                        backdatedLeavesAllowed: true,
+                        backdatedLeavesAllowedUpTo: '15',
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                    lop: {
+                        isLOP: true,
+                        name: 'Loss of Pay',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '--',
+                        weekendsCountAsLeave: true,
+                        holidaysBetweenLeave: true,
+                        allowedUnderProbation: true,
+                        allowedUnderNotice: false,
+                        lopSummaryToEmployee: false,
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '0',
+                        backdatedLeavesAllowed: false,
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                },
+            },
             attLogs: {
                 date: new Date().toISOString().slice(0, 10),
                 search: '',
@@ -153,6 +324,11 @@ export class KredilyDashboard extends Component {
                 geoFencing: false,
                 autoClockoutHours: 12,
                 missedPunchReminder: true,
+                limitBackdatedAR: false,
+                limitARPerMonth: false,
+                manualPenaltyDeduction: false,
+                compOffReminder: false,
+                skipLevelApproval: false,
             },
             attendanceApprovals: {
                 rows: [],
@@ -1115,6 +1291,110 @@ export class KredilyDashboard extends Component {
         return { present: 5, absent: 87, onLeave: 0, avgHours: '8.2 hrs' };
     }
 
+    _donutGradient(early, onTime, late) {
+        const total = early + onTime + late || 1;
+        const p1 = (early / total) * 100;
+        const p2 = p1 + (onTime / total) * 100;
+        return `#2ecc71 0% ${p1}%, #3b82f6 ${p1}% ${p2}%, #f5a623 ${p2}% 100%`;
+    }
+
+    get analyticsInTime() {
+        const early = 0, onTime = 0, late = 1;
+        return { early, onTime, late, average: '01:14 PM', gradient: this._donutGradient(early, onTime, late) };
+    }
+
+    get analyticsOutTime() {
+        const early = 1, onTime = 0, late = 0;
+        return { early, onTime, late, average: '01:14 PM', gradient: this._donutGradient(early, onTime, late) };
+    }
+
+    get analyticsRangeLabel() {
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.analyticsRangeOffset * 30));
+        const start = new Date(end);
+        start.setDate(start.getDate() - 30);
+        const fmt = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}, ${d.getFullYear()}`;
+        return `${fmt(start)} - ${fmt(end)}`;
+    }
+
+    prevAnalyticsRange() {
+        this.state.analyticsRangeOffset += 1;
+    }
+
+    nextAnalyticsRange() {
+        if (this.state.analyticsRangeOffset > 0) this.state.analyticsRangeOffset -= 1;
+    }
+
+    get analyticsWorkDuration() {
+        const xs = [30, 167, 305, 442, 580];
+        const points = xs.map(x => `${x},75`).join(' ');
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.analyticsRangeOffset * 30));
+        const labels = [];
+        for (let i = 0; i < xs.length; i++) {
+            const d = new Date(end);
+            d.setDate(d.getDate() - (xs.length - 1 - i) * 7);
+            labels.push({ x: xs[i] - 14, text: `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}` });
+        }
+        return { points, xLabels: labels };
+    }
+
+    _multiSegmentGradient(segments) {
+        let pos = 0;
+        const parts = segments.map(seg => {
+            const start = pos;
+            pos += seg.pct;
+            return `${seg.color} ${start}% ${pos}%`;
+        });
+        return parts.join(', ');
+    }
+
+    get leaveAnalyticsDonutData() {
+        const segments = [
+            { name: 'Casual Leave', count: 110, pct: 37.9, color: '#2563eb' },
+            { name: 'Earned Leave', count: 20, pct: 6.9, color: '#e53935' },
+            { name: 'Sick Leave', count: 70, pct: 24.1, color: '#5c6bc0' },
+            { name: 'On Duty', count: 70, pct: 6.9, color: '#43a047' },
+            { name: 'Others', count: 70, pct: 24.1, color: '#f5a623' },
+        ];
+        return { segments, total: 44, gradient: this._multiSegmentGradient(segments) };
+    }
+
+    get leaveAnalyticsRangeLabel() {
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.leaveAnalytics.rangeOffset * 7));
+        const start = new Date(end);
+        start.setDate(start.getDate() - 7);
+        const fmt = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}, ${d.getFullYear()}`;
+        return `${fmt(start)} - ${fmt(end)}`;
+    }
+
+    prevLeaveAnalyticsRange() {
+        this.state.leaveAnalytics.rangeOffset += 1;
+    }
+
+    nextLeaveAnalyticsRange() {
+        if (this.state.leaveAnalytics.rangeOffset > 0) this.state.leaveAnalytics.rangeOffset -= 1;
+    }
+
+    get leaveAnalyticsMonthChart() {
+        const months = MONTHS.map(m => m.slice(0, 3));
+        const usableWidth = 540;
+        const xStep = usableWidth / (months.length - 1);
+        const points = months.map((m, i) => `${30 + i * xStep},75`).join(' ');
+        const labels = months.map((m, i) => ({ x: 30 + i * xStep, text: m }));
+        const dots = months.map((m, i) => ({ cx: 30 + i * xStep, cy: 75 }));
+        return { points, xLabels: labels, dots };
+    }
+
+    onLeaveAnalyticsViewChange(ev) {
+        this.state.leaveAnalytics.view = ev.target.value;
+    }
+
+    onLeaveAnalyticsByLeaveTypeChange(ev) {
+        this.state.leaveAnalytics.byLeaveType = ev.target.value;
+    }
+
     onApproveAttendance(id) {
         this.state.attendanceApprovals.rows = this.state.attendanceApprovals.rows.filter(a => a.id !== id);
     }
@@ -1325,6 +1605,10 @@ export class KredilyDashboard extends Component {
 
     toggleAttSetting(key) {
         this.state.attSettings[key] = !this.state.attSettings[key];
+    }
+
+    toggleLeaveSetting(key) {
+        this.state.leaveSettings[key] = !this.state.leaveSettings[key];
     }
 
     get filteredAuditRecords() {
@@ -3604,11 +3888,29 @@ export class KredilyDashboard extends Component {
         });
     }
 
+    onDashboardSearchInput(ev) {
+        this.state.dashboardSearchTerm = ev.target.value;
+    }
+
+    onDashboardSearchKeydown(ev) {
+        if (ev.key === 'Enter') this.searchEmployees();
+    }
+
+    searchEmployees() {
+        const term = this.state.dashboardSearchTerm.trim();
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { search: term },
+        });
+    }
+
     openSidebarModule(module) {
-        if (module === 'attendance' || module === 'payroll' || module === 'launcher') {
+        if (module === 'attendance' || module === 'payroll' || module === 'launcher' || module === 'leave' || module === 'company') {
             this.state.activeApp = module;
             if (module === 'attendance') {
                 this.loadAttLogs();
+            }
+            if (module === 'company') {
+                this.loadCompanyProfile();
             }
             return;
         }
@@ -3617,7 +3919,6 @@ export class KredilyDashboard extends Component {
             return;
         }
         const routes = {
-            leave:      '/odoo/time-off',
             rewards:    '/odoo/members',
         };
         if (routes[module]) {
@@ -3625,8 +3926,475 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    setCompanyProfileTab(tab) {
+        this.state.companyProfileTab = tab;
+        if (tab === 'address') {
+            this.loadCompanyAddresses();
+        }
+        if (tab === 'department') {
+            this.loadCompanyDepartments();
+        }
+    }
+
+    async loadCompanyDepartments() {
+        try {
+            const res = await this.rpc('/kredily/company/department/list', {});
+            this.state.companyDepartments = res.rows;
+            this.state.companyEmployeesList = res.employees;
+        } catch (e) {
+            console.error('Error loading departments:', e);
+        }
+    }
+
+    startEditDepartment(dept) {
+        this.state.editingDepartmentId = dept.id;
+        this.state.editDepartmentForm = {
+            name: dept.name,
+            head_id: dept.head_id || '',
+            sub_departments_text: dept.sub_departments.map(s => s.name).join(', '),
+        };
+    }
+
+    cancelEditDepartment() {
+        this.state.editingDepartmentId = null;
+        this.state.editDepartmentForm = {};
+    }
+
+    async saveEditDepartment(recordId) {
+        try {
+            const form = this.state.editDepartmentForm;
+            await this.rpc('/kredily/company/department/update', {
+                record_id: recordId,
+                vals: {
+                    name: form.name,
+                    head_id: form.head_id || null,
+                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                },
+            });
+            await this.loadCompanyDepartments();
+            this.cancelEditDepartment();
+        } catch (e) {
+            console.error('Error saving department:', e);
+            alert('Failed to save department.');
+        }
+    }
+
+    async deleteCompanyDepartment(recordId) {
+        if (!confirm('Delete this department?')) {
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/department/delete', { record_id: recordId });
+            if (!res.success) {
+                alert(res.error || 'Failed to delete department.');
+                return;
+            }
+            this.state.companyDepartments = this.state.companyDepartments.filter(d => d.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting department:', e);
+        }
+    }
+
+    startAddCompanyDepartment() {
+        this.state.addingDepartment = true;
+        this.state.newDepartmentForm = { name: '', head_id: '', sub_departments_text: '' };
+    }
+
+    cancelAddCompanyDepartment() {
+        this.state.addingDepartment = false;
+        this.state.newDepartmentForm = {};
+    }
+
+    async saveNewCompanyDepartment() {
+        if (!this.state.newDepartmentForm.name) {
+            alert('Please enter a department name.');
+            return;
+        }
+        try {
+            const form = this.state.newDepartmentForm;
+            await this.rpc('/kredily/company/department/add', {
+                vals: {
+                    name: form.name,
+                    head_id: form.head_id || null,
+                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                },
+            });
+            await this.loadCompanyDepartments();
+            this.cancelAddCompanyDepartment();
+        } catch (e) {
+            console.error('Error adding department:', e);
+            alert('Failed to add department.');
+        }
+    }
+
+    async loadCompanyAddresses() {
+        try {
+            const res = await this.rpc('/kredily/company/address/list', {});
+            this.state.companyAddresses = res.rows;
+        } catch (e) {
+            console.error('Error loading company addresses:', e);
+        }
+    }
+
+    startEditAddress(addr) {
+        this.state.editingAddressId = addr.id;
+        this.state.editAddressForm = {
+            title: addr.title,
+            address_line1: addr.address_line1,
+            address_line2: addr.address_line2,
+            city: addr.city,
+            state: addr.state,
+            country: addr.country,
+            pincode: addr.pincode,
+        };
+    }
+
+    cancelEditAddress() {
+        this.state.editingAddressId = null;
+        this.state.editAddressForm = {};
+    }
+
+    async saveEditAddress(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/address/update', {
+                record_id: recordId,
+                vals: this.state.editAddressForm,
+            });
+            const idx = this.state.companyAddresses.findIndex(a => a.id === recordId);
+            if (idx !== -1) {
+                this.state.companyAddresses[idx] = res.record;
+            }
+            this.cancelEditAddress();
+        } catch (e) {
+            console.error('Error saving address:', e);
+            alert('Failed to save address.');
+        }
+    }
+
+    async deleteCompanyAddress(recordId) {
+        if (!confirm('Delete this address?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/address/delete', { record_id: recordId });
+            this.state.companyAddresses = this.state.companyAddresses.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting address:', e);
+        }
+    }
+
+    startAddCompanyAddress() {
+        this.state.addingAddress = true;
+        this.state.newAddressForm = { title: '', address_line1: '', address_line2: '', city: '', state: '', country: '', pincode: '' };
+    }
+
+    cancelAddCompanyAddress() {
+        this.state.addingAddress = false;
+        this.state.newAddressForm = {};
+    }
+
+    async saveNewCompanyAddress() {
+        if (!this.state.newAddressForm.title) {
+            alert('Please enter an address title.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/address/add', { vals: this.state.newAddressForm });
+            this.state.companyAddresses.push(res.record);
+            this.cancelAddCompanyAddress();
+        } catch (e) {
+            console.error('Error adding address:', e);
+            alert('Failed to add address.');
+        }
+    }
+
+    async loadCompanyProfile() {
+        try {
+            const res = await this.rpc('/kredily/company/profile', {});
+            this.state.companyProfile = res;
+        } catch (e) {
+            console.error('Error loading company profile:', e);
+        }
+    }
+
+    startEditCompanyProfile() {
+        this.state.companyProfileForm = { ...this.state.companyProfile };
+        this.state.companyProfileEditing = true;
+    }
+
+    cancelEditCompanyProfile() {
+        this.state.companyProfileEditing = false;
+        this.state.companyProfileForm = {};
+    }
+
+    async saveCompanyProfile() {
+        try {
+            await this.rpc('/kredily/company/profile/update', { vals: this.state.companyProfileForm });
+            await this.loadCompanyProfile();
+            this.state.companyProfileEditing = false;
+            this.state.companyProfileForm = {};
+        } catch (e) {
+            console.error('Error saving company profile:', e);
+            alert('Failed to save company profile.');
+        }
+    }
+
+    setLeaveSubTab(tab) {
+        this.state.activeLeaveSubTab = tab;
+    }
+
+    setLeaveRulesTab(tab) {
+        this.state.leaveRules.activeTab = tab;
+    }
+
+    setLeaveRuleDetailTab(tab) {
+        this.state.leaveRules.detailTab = tab;
+    }
+
+    toggleLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = !this.state.leaveRules.editingGeneral;
+    }
+
+    cancelLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = false;
+    }
+
+    saveLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = false;
+    }
+
+    toggleLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = !this.state.leaveRules.editingAdvanced;
+    }
+
+    cancelLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = false;
+    }
+
+    saveLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = false;
+    }
+
+    get filteredLeaveAssignRows() {
+        const search = (this.state.leaveRules.assign.search || '').toLowerCase();
+        const rows = this.state.leaveRules.assign.rows;
+        if (!search) return rows;
+        return rows.filter(r => r.name.toLowerCase().includes(search));
+    }
+
+    get leaveAssignTotalPages() {
+        return Math.max(1, Math.ceil(this.filteredLeaveAssignRows.length / this.state.leaveRules.assign.perPage));
+    }
+
+    get leaveAssignPageRows() {
+        const page = this.state.leaveRules.assign.page;
+        const perPage = this.state.leaveRules.assign.perPage;
+        const start = (page - 1) * perPage;
+        return this.filteredLeaveAssignRows.slice(start, start + perPage);
+    }
+
+    get leaveAssignPageNumbers() {
+        const total = this.leaveAssignTotalPages;
+        const nums = [];
+        for (let i = 1; i <= total; i++) nums.push(i);
+        return nums;
+    }
+
+    get leaveAssignSelectAll() {
+        const rows = this.leaveAssignPageRows;
+        return rows.length > 0 && rows.every(r => this.state.leaveRules.assign.selectedIds.includes(r.id));
+    }
+
+    onLeaveAssignSearch(ev) {
+        this.state.leaveRules.assign.search = ev.target.value;
+        this.state.leaveRules.assign.page = 1;
+    }
+
+    toggleSelectLeaveAssign(id) {
+        const ids = this.state.leaveRules.assign.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx >= 0) ids.splice(idx, 1);
+        else ids.push(id);
+    }
+
+    toggleSelectAllLeaveAssign() {
+        const ids = this.state.leaveRules.assign.selectedIds;
+        const pageIds = this.leaveAssignPageRows.map(r => r.id);
+        if (this.leaveAssignSelectAll) {
+            this.state.leaveRules.assign.selectedIds = ids.filter(id => !pageIds.includes(id));
+        } else {
+            pageIds.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+        }
+    }
+
+    setLeaveAssignPage(page) {
+        const total = this.leaveAssignTotalPages;
+        if (page < 1 || page > total) return;
+        this.state.leaveRules.assign.page = page;
+    }
+
+    onLeaveAssignRulesClick() {
+        if (this.state.leaveRules.assign.selectedIds.length === 0) {
+            this.state.showLeaveAssignInfoModal = true;
+            return;
+        }
+        this.state.leaveRules.assign.showAssignRuleModal = true;
+        this.state.leaveRules.assign.assignRuleSelectedIds = [];
+        this.state.leaveRules.assign.assignEffectiveDate = '';
+    }
+
+    closeLeaveAssignInfoModal() {
+        this.state.showLeaveAssignInfoModal = false;
+    }
+
+    get assignableLeaveRuleTypes() {
+        return this.state.leaveRules.types.filter(t => t.id !== 'earned');
+    }
+
+    toggleAssignRuleType(id) {
+        const ids = this.state.leaveRules.assign.assignRuleSelectedIds;
+        const idx = ids.indexOf(id);
+        if (idx >= 0) ids.splice(idx, 1);
+        else ids.push(id);
+    }
+
+    closeAssignRuleModal() {
+        this.state.leaveRules.assign.showAssignRuleModal = false;
+    }
+
+    applyAssignRule() {
+        const assign = this.state.leaveRules.assign;
+        const ruleNames = this.state.leaveRules.types
+            .filter(t => assign.assignRuleSelectedIds.includes(t.id))
+            .map(t => t.name);
+        if (ruleNames.length > 0) {
+            assign.rows.forEach(row => {
+                if (assign.selectedIds.includes(row.id)) {
+                    row.rulesApplied = ruleNames;
+                }
+            });
+        }
+        assign.showAssignRuleModal = false;
+        assign.selectedIds = [];
+        assign.assignRuleSelectedIds = [];
+        assign.assignEffectiveDate = '';
+    }
+
+    get filteredLeaveBalanceRows() {
+        const search = (this.state.leaveBalance.search || '').toLowerCase();
+        const rows = this.state.leaveBalance.rows;
+        if (!search) return rows;
+        return rows.filter(r => r.name.toLowerCase().includes(search));
+    }
+
+    get leaveBalanceTotalPages() {
+        return Math.max(1, Math.ceil(this.filteredLeaveBalanceRows.length / this.state.leaveBalance.perPage));
+    }
+
+    get leaveBalancePageRows() {
+        const page = this.state.leaveBalance.page;
+        const perPage = this.state.leaveBalance.perPage;
+        const start = (page - 1) * perPage;
+        return this.filteredLeaveBalanceRows.slice(start, start + perPage);
+    }
+
+    get leaveBalancePageNumbers() {
+        const total = this.leaveBalanceTotalPages;
+        const nums = [];
+        for (let i = 1; i <= total; i++) nums.push(i);
+        return nums;
+    }
+
+    onLeaveBalanceSearch(ev) {
+        this.state.leaveBalance.search = ev.target.value;
+        this.state.leaveBalance.page = 1;
+    }
+
+    setLeaveBalancePage(page) {
+        const total = this.leaveBalanceTotalPages;
+        if (page < 1 || page > total) return;
+        this.state.leaveBalance.page = page;
+    }
+
+    selectLeaveRule(id) {
+        this.state.leaveRules.selectedId = id;
+        this.state.leaveRules.detailTab = 'general';
+        this.state.leaveRules.editingGeneral = false;
+        this.state.leaveRules.editingAdvanced = false;
+        if (!this.state.leaveRules.details[id]) {
+            const type = this.state.leaveRules.types.find(t => t.id === id);
+            this.state.leaveRules.details[id] = {
+                name: type ? type.name : '',
+                description: 'This is a default description for the Leave Type. You can customise this.',
+                shortName: '',
+                leavesAllowed: '0.0',
+                weekendsCountAsLeave: false,
+                holidaysBetweenLeave: false,
+                accrualBasis: false,
+                presentDayBasis: false,
+                accrualFrequency: 'Monthly',
+                accrualPeriod: 'End',
+                allowedUnderProbation: false,
+                allowedUnderNotice: false,
+                leaveEncashEnabled: false,
+                carryForwardEnabled: false,
+                allRemainingLeaves: false,
+            };
+        }
+    }
+
+    get selectedLeaveRule() {
+        return this.state.leaveRules.details[this.state.leaveRules.selectedId];
+    }
+
+    get leaveRuleDayOptions() {
+        const opts = [];
+        for (let i = 0; i <= 31; i++) {
+            opts.push({ value: String(i), label: i < 10 ? '0' + i : String(i) });
+        }
+        return opts;
+    }
+
+    get leaveRuleIntegerOptions() {
+        const opts = [];
+        for (let i = 0; i <= 31; i++) {
+            opts.push({ value: String(i), label: String(i) });
+        }
+        return opts;
+    }
+
+    get leaveRuleHalfStepOptions() {
+        const opts = [];
+        for (let i = 0; i <= 62; i++) {
+            const val = i / 2;
+            const str = val % 1 === 0 ? String(val) : val.toFixed(1);
+            opts.push({ value: str, label: str });
+        }
+        return opts;
+    }
+
+    get leaveRuleLargeDayOptions() {
+        const opts = [];
+        for (let i = 0; i <= 365; i++) {
+            opts.push({ value: String(i), label: i < 10 ? '0' + i : String(i) });
+        }
+        return opts;
+    }
+
     openAppLauncher() {
         this.state.activeApp = 'launcher';
+    }
+
+    toggleMenuDrawer() {
+        this.state.showMenuDrawer = !this.state.showMenuDrawer;
+    }
+
+    closeMenuDrawer() {
+        this.state.showMenuDrawer = false;
+    }
+
+    toggleMenuGroup(key) {
+        this.state.menuDrawerOpenGroups[key] = !this.state.menuDrawerOpenGroups[key];
     }
 
     formatNumber(val) {

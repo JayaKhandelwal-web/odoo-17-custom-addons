@@ -1,0 +1,115 @@
+from odoo import models, fields, api
+from datetime import date
+import calendar
+
+
+class KredilyPayroll(models.Model):
+    _name = 'kredily.payroll'
+    _description = 'Kredily Payroll Run'
+    _order = 'period_start desc'
+
+    name = fields.Char(compute='_compute_name', store=True)
+    period_start = fields.Date(string='Period Start', required=True)
+    period_end = fields.Date(string='Period End', required=True)
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('pending', 'Pending'),
+        ('done', 'Done'),
+    ], default='draft', string='State')
+
+    total_employees = fields.Integer(string='Total Employees', default=0)
+    new_employees = fields.Integer(string='New Employees', default=0)
+    payroll_completed = fields.Integer(string='Payroll Completed', default=0)
+    new_payroll_completed = fields.Integer(string='New Payroll Completed', default=0)
+
+    gross_pay = fields.Float(string='Gross Pay', default=0.0)
+    net_pay = fields.Float(string='Net Pay', default=0.0)
+    total_payout = fields.Integer(string='Total Payout', default=0)
+
+    income_tax = fields.Float(string='Income Tax', default=0.0)
+    pf = fields.Float(string='PF', default=0.0)
+    esi = fields.Float(string='ESI', default=0.0)
+    pt = fields.Float(string='PT', default=0.0)
+    payslips_generated = fields.Integer(string='Payslips Generated', default=0)
+
+    @api.depends('period_start')
+    def _compute_name(self):
+        for rec in self:
+            if rec.period_start:
+                rec.name = rec.period_start.strftime('%B %Y')
+            else:
+                rec.name = 'New Payroll'
+
+    @api.model
+    def get_dashboard_data(self, period_start=None):
+        if not period_start:
+            today = date.today()
+            period_start = date(today.year, today.month, 1)
+        else:
+            period_start = fields.Date.from_string(period_start)
+
+        last_day = calendar.monthrange(period_start.year, period_start.month)[1]
+        period_end = date(period_start.year, period_start.month, last_day)
+
+        record = self.search([
+            ('period_start', '=', period_start),
+        ], limit=1)
+
+        if not record:
+            emp_count = self.env['hr.employee'].search_count([])
+            record = self.create({
+                'period_start': period_start,
+                'period_end': period_end,
+                'state': 'pending',
+                'total_employees': emp_count,
+                'new_employees': 12,
+                'payroll_completed': 87,
+                'new_payroll_completed': 44,
+                'gross_pay': 643274,
+                'net_pay': 632704,
+                'total_payout': 3,
+                'income_tax': 0,
+                'pf': 14424,
+                'esi': 17804,
+                'pt': 0,
+                'payslips_generated': 2,
+            })
+
+        months = []
+        for i in range(-2, 3):
+            m = period_start.month + i
+            y = period_start.year
+            while m < 1:
+                m += 12
+                y -= 1
+            while m > 12:
+                m -= 12
+                y += 1
+            months.append({
+                'year': y,
+                'month': m,
+                'label': date(y, m, 1).strftime('%b'),
+                'active': (y == period_start.year and m == period_start.month),
+            })
+
+        return {
+            'payroll_id': record.id,
+            'period_start': fields.Date.to_string(period_start),
+            'period_end': fields.Date.to_string(period_end),
+            'period_label': period_start.strftime('%B %Y'),
+            'state': record.state,
+            'total_employees': record.total_employees,
+            'new_employees': record.new_employees,
+            'payroll_completed': record.payroll_completed,
+            'new_payroll_completed': record.new_payroll_completed,
+            'gross_pay': int(record.gross_pay),
+            'net_pay': int(record.net_pay),
+            'total_payout': record.total_payout,
+            'income_tax': int(record.income_tax),
+            'pf': int(record.pf),
+            'esi': int(record.esi),
+            'pt': int(record.pt),
+            'payslips_generated': record.payslips_generated,
+            'months': months,
+            'pending_count': 1 if record.state == 'pending' else 0,
+        }

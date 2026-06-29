@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="payroll_settings_page" name="Payroll Settings">
+        <t t-call="web.layout">
+            <t t-set="head_website">
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; font-size: 13px; color: #333; }
+
+                    /* ── Top Nav ── */
+                    .kp-topnav {
+                        background: #1a1a2e;
+                        display: flex; align-items: center; justify-content: space-between;
+                        padding: 0 20px; height: 46px;
+                    }
+                    .kp-logo { color: white; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+                    .kp-logo span { color: #e74c3c; }
+                    .kp-search { flex: 1; max-width: 360px; margin: 0 30px; }
+                    .kp-search input {
+                        width: 100%; padding: 6px 12px; border-radius: 4px; border: none;
+                        background: #2d2d44; color: #ccc; font-size: 13px;
+                    }
+                    .kp-search input::placeholder { color: #888; }
+                    .kp-nav-right { display: flex; align-items: center; gap: 14px; }
+                    .kp-admin {
+                        background: #e74c3c; color: white;
+                        padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: bold;
+                    }
+                    .kp-avatar {
+                        width: 30px; height: 30px; border-radius: 50%; background: #7a6af7;
+                        display: flex; align-items: center; justify-content: center;
+                        color: white; font-weight: bold; font-size: 13px;
+                    }
+
+                    /* ── Page Header ── */
+                    .kp-page-header {
+                        background: #fff; padding: 10px 24px;
+                        display: flex; align-items: center; justify-content: space-between;
+                        border-bottom: 1px solid #e0e0e0;
+                    }
+                    .kp-page-title { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: bold; color: #222; }
+                    .kp-getting-started {
+                        background: #eef2ff; color: #5b6af5; border: 1px solid #c5caff;
+                        border-radius: 12px; padding: 3px 12px; font-size: 12px; cursor: pointer;
+                    }
+                    .kp-view-btns { display: flex; border: 1px solid #d0d0d0; border-radius: 5px; overflow: hidden; }
+                    .kp-view-btn { padding: 5px 16px; background: #f5f5f5; border: none; cursor: pointer; font-size: 13px; color: #555; }
+                    .kp-view-btn.active { background: #1a1a2e; color: white; }
+
+                    /* ── Main Tabs ── */
+                    .kp-main-tabs {
+                        background: #fff; border-bottom: 1px solid #e0e0e0;
+                        padding: 0 24px; display: flex; align-items: center;
+                    }
+                    .kp-tab {
+                        padding: 10px 16px; cursor: pointer; font-size: 13px; color: #555;
+                        border-bottom: 2px solid transparent; white-space: nowrap;
+                        text-decoration: none; display: flex; align-items: center; gap: 5px;
+                    }
+                    .kp-tab:hover { color: #333; }
+                    .kp-tab.active { color: #1a1a2e; font-weight: bold; border-bottom: 2px solid #1a1a2e; }
+                    .kp-dot-red { width: 7px; height: 7px; background: #e74c3c; border-radius: 50%; display: inline-block; }
+                    .kp-icon-group { display: flex; gap: 4px; margin-left: 4px; }
+                    .kp-icon-circle {
+                        width: 20px; height: 20px; border-radius: 50%;
+                        display: flex; align-items: center; justify-content: center;
+                        font-size: 10px; font-weight: bold; color: white; cursor: pointer;
+                    }
+                    .kp-icon-circle.orange { background: #f39c12; }
+                    .kp-icon-circle.red { background: #e74c3c; }
+
+                    /* ── Sub Tabs ── */
+                    .kp-sub-tabs {
+                        background: #fff; padding: 0 24px;
+                        display: flex; border-bottom: 1px solid #e0e0e0;
+                    }
+                    .kp-sub-tab {
+                        padding: 9px 18px; cursor: pointer; font-size: 13px;
+                        color: #555; border-bottom: 2px solid transparent; white-space: nowrap;
+                    }
+                    .kp-sub-tab:hover { color: #333; }
+                    .kp-sub-tab.active { color: #3a7bd5; border-bottom: 2px solid #3a7bd5; font-weight: 500; }
+
+                    /* ── Payroll Settings Panel ── */
+                    .kp-content { padding: 20px 24px; }
+                    .kp-card { background: white; border-radius: 6px; border: 1px solid #e4e4e4; padding: 24px 28px; max-width: 780px; }
+                    .kp-row {
+                        display: flex; align-items: center; justify-content: space-between;
+                        padding: 12px 0; border-bottom: 1px solid #f0f0f0;
+                    }
+                    .kp-row:last-child { border-bottom: none; }
+                    .kp-label { color: #3a7bd5; font-size: 13px; cursor: pointer; }
+                    .kp-label.plain { color: #333; }
+                    .kp-pay-cycle { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+                    .kp-pay-cycle select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: white; }
+                    .kp-toggle-wrap {
+                        display: flex; align-items: center; gap: 6px;
+                        background: #eaf1ff; border-radius: 14px;
+                        padding: 3px 10px 3px 6px; border: 1px solid #c5daff;
+                    }
+                    .kp-toggle-wrap.off { background: #f5f5f5; border-color: #ddd; }
+                    .kp-toggle { position: relative; display: inline-block; width: 44px; height: 22px; }
+                    .kp-toggle input { opacity: 0; width: 0; height: 0; }
+                    .kp-slider {
+                        position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+                        background: #ccc; border-radius: 22px; transition: 0.3s;
+                    }
+                    .kp-slider:before {
+                        position: absolute; content: ''; height: 16px; width: 16px;
+                        left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s;
+                    }
+                    .kp-toggle input:checked + .kp-slider { background: #3a7bd5; }
+                    .kp-toggle input:checked + .kp-slider:before { transform: translateX(22px); }
+                    .kp-yn { font-size: 12px; font-weight: bold; color: #3a7bd5; min-width: 20px; }
+                    .kp-yn.off { color: #999; }
+                    .kp-select { padding: 5px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: white; min-width: 200px; color: #888; }
+
+                    /* ── Panel show/hide ── */
+                    .kp-panel { display: none; }
+                    .kp-panel.active { display: block; }
+
+                    /* ════════════════════════════════════
+                       WIZARD PANEL
+                    ════════════════════════════════════ */
+                    .wizard-page {
+                        background: #eef2f8;
+                        min-height: calc(100vh - 165px);
+                        display: flex;
+                        flex-direction: column;
+                    }
+
+                    /* Hero banner */
+                    .wz-hero {
+                        background: #eef2f8;
+                        border-bottom: 1px solid #dde4f0;
+                        padding: 22px 40px 18px;
+                        text-align: center;
+                        position: relative;
+                        overflow: visible;
+                    }
+                    .wz-hero-title {
+                        font-size: 22px; font-weight: 700; color: #1a1a2e;
+                        margin-bottom: 5px; letter-spacing: -.2px;
+                    }
+                    .wz-hero-sub {
+                        font-size: 13px; color: #777; font-weight: 400;
+                    }
+
+                    /* Floating SVG money illustrations */
+                    .wz-float {
+                        position: absolute;
+                        pointer-events: none;
+                        animation: wz-bob 2.8s ease-in-out infinite alternate;
+                    }
+                    .wz-f1 { top: 8px;  left: 52px;  animation-delay: 0s;   }
+                    .wz-f2 { top: 18px; left: 210px; animation-delay: .35s; }
+                    .wz-f3 { top: 6px;  right: 160px; animation-delay: .7s; }
+                    .wz-f4 { top: 8px;  right: 44px;  animation-delay: .15s; }
+                    .wz-f5 { top: 46px; right: 28px;  animation-delay: .55s; transform: rotate(18deg); }
+
+                    @keyframes wz-bob {
+                        from { transform: translateY(0)   rotate(0deg); }
+                        to   { transform: translateY(-7px) rotate(6deg); }
+                    }
+                    .wz-f1 svg { transform: rotate(-18deg); }
+                    .wz-f3 svg { transform: rotate(10deg);  }
+
+                    /* Content area */
+                    .wz-body {
+                        flex: 1;
+                        background: #fff;
+                        padding: 28px 36px 36px;
+                        display: flex;
+                        justify-content: center;
+                    }
+                    .wz-card {
+                        width: 100%;
+                        max-width: 800px;
+                    }
+
+                    /* Section heading */
+                    .wz-section-title {
+                        font-size: 14.5px; font-weight: 700; color: #1a1a2e;
+                        margin-bottom: 7px;
+                    }
+                    .wz-desc1 {
+                        font-size: 12.5px; color: #555; margin-bottom: 4px; line-height: 1.65;
+                    }
+                    .wz-desc2 {
+                        font-size: 12px; color: #666; margin-bottom: 20px; line-height: 1.65;
+                    }
+
+                    /* Magic Upload label */
+                    .wz-upload-lbl {
+                        font-size: 13px; font-weight: 600; color: #3a7bd5;
+                        margin-bottom: 10px;
+                    }
+
+                    /* Drop zone */
+                    .wz-dropzone {
+                        border: 2px dashed #8aabdd;
+                        border-radius: 8px;
+                        background: #e8f0fb;
+                        padding: 34px 24px 28px;
+                        text-align: center;
+                        cursor: pointer;
+                        transition: background .18s, border-color .18s;
+                        position: relative;
+                    }
+                    .wz-dropzone:hover { background: #dde8f8; border-color: #5a8fd4; }
+                    .wz-dz-icon { margin-bottom: 12px; }
+                    .wz-dz-main {
+                        font-size: 13.5px; color: #2c2c2c; margin-bottom: 7px; font-weight: 400;
+                    }
+                    .wz-dz-main a {
+                        color: #3a7bd5; text-decoration: none; font-weight: 500;
+                    }
+                    .wz-dz-main a:hover { text-decoration: underline; }
+                    .wz-dz-sub { font-size: 12px; color: #999; }
+                    #wz-file-input { display: none; }
+
+                    /* Footer row */
+                    .wz-footer {
+                        display: flex; align-items: center; justify-content: space-between;
+                        margin-top: 24px;
+                    }
+                    .wz-manual-link {
+                        font-size: 13px; color: #3a7bd5; text-decoration: none; font-weight: 500;
+                    }
+                    .wz-manual-link:hover { text-decoration: underline; }
+                    .wz-btns { display: flex; gap: 10px; align-items: center; }
+                    .wz-btn-cancel {
+                        padding: 9px 26px; border-radius: 24px;
+                        border: 1.5px solid #bbb; background: #fff;
+                        font-size: 13px; color: #444; cursor: pointer; font-weight: 500;
+                        transition: border-color .15s;
+                    }
+                    .wz-btn-cancel:hover { border-color: #888; color: #222; }
+                    .wz-btn-save {
+                        padding: 9px 26px; border-radius: 24px;
+                        border: none; background: #e63950;
+                        font-size: 13px; color: #fff; cursor: pointer;
+                        font-weight: 600; letter-spacing: .2px;
+                        transition: background .15s;
+                    }
+                    .wz-btn-save:hover { background: #c42e40; }
+                </style>
+            </t>
+            <t t-set="body_classname">o_home_menu_background</t>
+
+            <!-- Top Nav -->
+            <div class="kp-topnav">
+                <div class="kp-logo">K<span>r</span>EDILY</div>
+                <div class="kp-search"><input type="text" placeholder="Search Employees"/></div>
+                <div class="kp-nav-right">
+                    <span class="kp-admin">Admin</span>
+                    <div class="kp-avatar">N</div>
+                    <span style="color:#ccc;font-size:12px;">&#9660;</span>
+                </div>
+            </div>
+
+            <!-- Page Header -->
+            <div class="kp-page-header">
+                <div class="kp-page-title">
+                    PAYROLL | JUN 2026
+                    <button class="kp-getting-started">&#9654; Getting Started</button>
+                </div>
+                <div class="kp-view-btns">
+                    <button class="kp-view-btn">Basic</button>
+                    <button class="kp-view-btn active">Expert</button>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <div class="kp-main-tabs">
+                <a class="kp-tab" href="#">Run Payroll</a>
+                <a class="kp-tab active" href="#">
+                    Setup Payroll
+                    <span class="kp-dot-red"></span>
+                    <div class="kp-icon-group">
+                        <div class="kp-icon-circle orange">!</div>
+                        <div class="kp-icon-circle red">&#10005;</div>
+                    </div>
+                </a>
+                <a class="kp-tab" href="#">Declaration</a>
+                <a class="kp-tab" href="#">Advanced Settings</a>
+                <a class="kp-tab" href="#">Audit History</a>
+                <a class="kp-tab" href="#">Statutory</a>
+            </div>
+
+            <!-- Sub Tabs -->
+            <div class="kp-sub-tabs">
+                <div class="kp-sub-tab" onclick="switchSubTab(this)">Payroll Settings</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this)">Assign Structure</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this)">Create Structure</div>
+                <div class="kp-sub-tab active" onclick="switchSubTab(this)">Payroll AI Payroll Setup Wizard</div>
+            </div>
+
+            <!-- Panel: Payroll Settings -->
+            <div id="panel-settings" class="kp-panel">
+                <div class="kp-content">
+                    <div class="kp-card">
+                        <div class="kp-row">
+                            <span class="kp-label plain">Pay Cycle:</span>
+                            <div class="kp-pay-cycle">
+                                From
+                                <select><option value="1">1</option></select>
+                                To &#160;31
+                            </div>
+                        </div>
+                        <div class="kp-row">
+                            <span class="kp-label">Does your company have PF?</span>
+                            <div class="kp-toggle-wrap" id="wrap-pf">
+                                <label class="kp-toggle">
+                                    <input type="checkbox" checked="checked" onchange="toggleYN(this,'yn-pf','wrap-pf')"/>
+                                    <span class="kp-slider"></span>
+                                </label>
+                                <span class="kp-yn" id="yn-pf">Yes</span>
+                            </div>
+                        </div>
+                        <div class="kp-row">
+                            <span class="kp-label plain">Employee Contribution</span>
+                            <select class="kp-select">
+                                <option value="" disabled="disabled" selected="selected">Select Type</option>
+                                <option>12% of Basic</option>
+                                <option>Flat Rs. 1800</option>
+                            </select>
+                        </div>
+                        <div class="kp-row">
+                            <span class="kp-label plain">PF Ceiling at Rs. 15000</span>
+                            <div class="kp-toggle-wrap" id="wrap-pfc">
+                                <label class="kp-toggle">
+                                    <input type="checkbox" checked="checked" onchange="toggleYN(this,'yn-pfc','wrap-pfc')"/>
+                                    <span class="kp-slider"></span>
+                                </label>
+                                <span class="kp-yn" id="yn-pfc">Yes</span>
+                            </div>
+                        </div>
+                        <div class="kp-row">
+                            <span class="kp-label">Does your company have ESI?</span>
+                            <div class="kp-toggle-wrap" id="wrap-esi">
+                                <label class="kp-toggle">
+                                    <input type="checkbox" checked="checked" onchange="toggleYN(this,'yn-esi','wrap-esi')"/>
+                                    <span class="kp-slider"></span>
+                                </label>
+                                <span class="kp-yn" id="yn-esi">Yes</span>
+                            </div>
+                        </div>
+                        <div class="kp-row">
+                            <span class="kp-label">Do you deduct Professional Tax?</span>
+                            <div class="kp-toggle-wrap off" id="wrap-pt">
+                                <label class="kp-toggle">
+                                    <input type="checkbox" onchange="toggleYN(this,'yn-pt','wrap-pt')"/>
+                                    <span class="kp-slider"></span>
+                                </label>
+                                <span class="kp-yn off" id="yn-pt">No</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel: Assign Structure -->
+            <div id="panel-assign" class="kp-panel">
+                <div class="kp-content"><div class="kp-card"><p style="color:#888;padding:20px 0;">Assign Structure content goes here.</p></div></div>
+            </div>
+
+            <!-- Panel: Create Structure -->
+            <div id="panel-create" class="kp-panel">
+                <div class="kp-content"><div class="kp-card"><p style="color:#888;padding:20px 0;">Create Structure content goes here.</p></div></div>
+            </div>
+
+            <!-- Panel: Payroll AI Payroll Setup Wizard (DEFAULT ACTIVE) -->
+            <div id="panel-wizard" class="kp-panel active">
+                <div class="wizard-page">
+
+                    <!-- Hero Banner -->
+                    <div class="wz-hero">
+
+                        <!-- Floating: green dollar bill left -->
+                        <span class="wz-float wz-f1">
+                            <svg width="54" height="32" viewBox="0 0 54 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="54" height="32" rx="4" fill="#4caf50"/>
+                                <rect x="4" y="4" width="46" height="24" rx="2" fill="#388e3c"/>
+                                <circle cx="27" cy="16" r="7" fill="#4caf50" stroke="#81c784" stroke-width="1.5"/>
+                                <text x="27" y="20.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                                <rect x="2" y="2" width="50" height="28" rx="3" fill="none" stroke="#81c784" stroke-width="1"/>
+                            </svg>
+                        </span>
+
+                        <!-- Floating: small gold coin top-center -->
+                        <span class="wz-float wz-f2">
+                            <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <ellipse cx="13" cy="13" rx="12" ry="8" fill="#f9a825"/>
+                                <ellipse cx="13" cy="11" rx="12" ry="8" fill="#fdd835"/>
+                                <ellipse cx="13" cy="11" rx="9" ry="6" fill="#f9a825"/>
+                                <text x="13" y="14.5" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                            </svg>
+                        </span>
+
+                        <!-- Floating: cash bundle right -->
+                        <span class="wz-float wz-f3">
+                            <svg width="52" height="30" viewBox="0 0 52 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect y="4" width="52" height="24" rx="3" fill="#66bb6a"/>
+                                <rect x="3" y="7" width="46" height="18" rx="2" fill="#43a047"/>
+                                <circle cx="26" cy="16" r="6" fill="#66bb6a" stroke="#a5d6a7" stroke-width="1.2"/>
+                                <text x="26" y="19.5" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff" font-family="Arial">$</text>
+                                <rect x="1" y="2" width="50" height="24" rx="2" fill="none" stroke="#a5d6a7" stroke-width=".8"/>
+                                <rect x="0" y="0" width="50" height="24" rx="2" fill="#81c784" opacity=".4"/>
+                            </svg>
+                        </span>
+
+                        <!-- Floating: large rupee coin far right -->
+                        <span class="wz-float wz-f4">
+                            <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="26" cy="26" r="25" fill="#fdd835"/>
+                                <circle cx="26" cy="26" r="21" fill="#f9a825"/>
+                                <circle cx="26" cy="26" r="18" fill="#fdd835"/>
+                                <text x="26" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#e65100" font-family="Arial">&#8377;</text>
+                            </svg>
+                        </span>
+
+                        <!-- Floating: small capsule/pill far right lower -->
+                        <span class="wz-float wz-f5">
+                            <svg width="22" height="38" viewBox="0 0 22 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="2" y="2" width="18" height="34" rx="9" fill="#fdd835"/>
+                                <rect x="2" y="2" width="18" height="16" rx="9" fill="#f9a825"/>
+                                <line x1="2" y1="19" x2="20" y2="19" stroke="#e65100" stroke-width="1"/>
+                            </svg>
+                        </span>
+
+                        <div class="wz-hero-title">Welcome aboard ! Let&#39;s set up payroll</div>
+                        <div class="wz-hero-sub">Set the foundation for a smooth and customized experience.</div>
+                    </div>
+
+                    <!-- White content area -->
+                    <div class="wz-body">
+                        <div class="wz-card">
+
+                            <div class="wz-section-title">1. Add Employee&#39;s Salary Details</div>
+                            <p class="wz-desc1">Get your team&#39;s payroll set up and working in sync from day one!</p>
+                            <p class="wz-desc2">In your Excel payroll data, make sure to include columns for Emp ID (for existing employees) and CTC. For a smoother experience, we also recommend adding some earning components (such as Basic, HRA) and deduction components (like PF, ESI, PT).</p>
+
+                            <div class="wz-upload-lbl">Magic Upload</div>
+
+                            <div class="wz-dropzone" id="wz-dropzone">
+                                <!-- Upload arrow icon -->
+                                <div class="wz-dz-icon">
+                                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none"
+                                         stroke="#3a7bd5" stroke-width="1.7"
+                                         stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="17 8 12 3 7 8"/>
+                                        <line x1="12" y1="3" x2="12" y2="15"/>
+                                    </svg>
+                                </div>
+                                <div class="wz-dz-main">
+                                    Drag &amp; Drop files here (or)&#160;<a href="#" id="wz-browse-link">Browse Files</a>
+                                </div>
+                                <div class="wz-dz-sub">Upload your employee master data/pay register/all employees data sheet.</div>
+                                <input type="file" id="wz-file-input" accept=".xlsx,.xls,.csv"/>
+                            </div>
+
+                            <div class="wz-footer">
+                                <a href="#" class="wz-manual-link">Manual Setup</a>
+                                <div class="wz-btns">
+                                    <button class="wz-btn-cancel" type="button">Cancel</button>
+                                    <button class="wz-btn-save" type="button">Save &amp; Continue</button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div><!-- /panel-wizard -->
+
+            <script>
+                /* Toggle Yes/No */
+                function toggleYN(cb, lblId, wrapId) {
+                    var l = document.getElementById(lblId), w = document.getElementById(wrapId);
+                    if (cb.checked) { l.textContent = 'Yes'; l.className = 'kp-yn'; w.className = 'kp-toggle-wrap'; }
+                    else { l.textContent = 'No'; l.className = 'kp-yn off'; w.className = 'kp-toggle-wrap off'; }
+                }
+
+                /* Sub-tab switching */
+                var subPanels = ['panel-settings', 'panel-assign', 'panel-create', 'panel-wizard'];
+                function switchSubTab(el) {
+                    var tabs = document.querySelectorAll('.kp-sub-tab');
+                    tabs.forEach(function(t, i) {
+                        t.classList.remove('active');
+                        document.getElementById(subPanels[i]).classList.remove('active');
+                    });
+                    el.classList.add('active');
+                    document.getElementById(subPanels[Array.prototype.indexOf.call(tabs, el)]).classList.add('active');
+                }
+
+                /* Main tab click */
+                document.querySelectorAll('.kp-tab').forEach(function(tab) {
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        document.querySelectorAll('.kp-tab').forEach(function(t) { t.classList.remove('active'); });
+                        tab.classList.add('active');
+                    });
+                });
+
+                /* View buttons */
+                document.querySelectorAll('.kp-view-btn').forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.kp-view-btn').forEach(function(b) { b.classList.remove('active'); });
+                        btn.classList.add('active');
+                    });
+                });
+
+                /* Magic Upload */
+                document.getElementById('wz-browse-link').addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.getElementById('wz-file-input').click();
+                });
+                var dz = document.getElementById('wz-dropzone');
+                dz.addEventListener('dragover', function(e) { e.preventDefault(); dz.style.background = '#d2e4f6'; });
+                dz.addEventListener('dragleave', function() { dz.style.background = ''; });
+                dz.addEventListener('drop', function(e) {
+                    e.preventDefault(); dz.style.background = '';
+                    if (e.dataTransfer.files.length) alert('File: ' + e.dataTransfer.files[0].name);
+                });
+                document.getElementById('wz-file-input').addEventListener('change', function() {
+                    if (this.files.length) alert('File: ' + this.files[0].name);
+                });
+            </script>
+        </t>
+    </template>
+</odoo>
