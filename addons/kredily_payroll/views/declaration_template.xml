@@ -1,0 +1,815 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="declaration_page" name="Payroll Declaration">
+        <t t-call="web.layout">
+            <t t-set="head_website">
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; font-size: 13px; color: #333; }
+
+                    /* ── Top Nav ── */
+                    .kp-topnav {
+                        background: #1a1a2e;
+                        display: flex; align-items: center; justify-content: space-between;
+                        padding: 0 20px; height: 46px;
+                    }
+                    .kp-logo { color: white; font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+                    .kp-logo span { color: #e74c3c; }
+                    .kp-search { flex: 1; max-width: 360px; margin: 0 30px; }
+                    .kp-search input {
+                        width: 100%; padding: 6px 12px; border-radius: 4px; border: none;
+                        background: #2d2d44; color: #ccc; font-size: 13px;
+                    }
+                    .kp-search input::placeholder { color: #888; }
+                    .kp-nav-right { display: flex; align-items: center; gap: 14px; }
+                    .kp-admin {
+                        background: #e74c3c; color: white;
+                        padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: bold;
+                    }
+                    .kp-avatar {
+                        width: 30px; height: 30px; border-radius: 50%; background: #7a6af7;
+                        display: flex; align-items: center; justify-content: center;
+                        color: white; font-weight: bold; font-size: 13px;
+                    }
+
+                    /* ── Page Header ── */
+                    .kp-page-header {
+                        background: #fff; padding: 10px 24px;
+                        display: flex; align-items: center; justify-content: space-between;
+                        border-bottom: 1px solid #e0e0e0;
+                    }
+                    .kp-page-title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: bold; color: #222; }
+                    .kp-getting-started {
+                        background: #eef2ff; color: #5b6af5; border: 1px solid #c5caff;
+                        border-radius: 12px; padding: 3px 12px; font-size: 12px; cursor: pointer;
+                    }
+                    .kp-fy-badge {
+                        display: flex; align-items: center; gap: 6px;
+                        font-size: 13px; font-weight: normal; color: #555;
+                    }
+                    .kp-fy-badge .fy-link { color: #3a7bd5; text-decoration: none; font-weight: 600; }
+                    .kp-fy-badge .fy-arrow { color: #555; cursor: pointer; font-size: 11px; }
+                    .kp-dot-red-sm { width: 10px; height: 10px; background: #e74c3c; border-radius: 50%; display: inline-block; cursor: pointer; }
+                    .kp-header-right { display: flex; align-items: center; gap: 12px; }
+                    .kp-btn-export, .kp-btn-download {
+                        display: flex; align-items: center; gap: 6px;
+                        padding: 6px 14px; border-radius: 20px; border: none;
+                        font-size: 13px; font-weight: 500; cursor: pointer;
+                    }
+                    .kp-btn-export { background: #3a7bd5; color: white; }
+                    .kp-btn-download { background: #1a1a2e; color: white; }
+                    .kp-btn-export:hover { background: #2f6ab8; }
+                    .kp-btn-download:hover { background: #12122a; }
+
+                    /* ── Export Popup ── */
+                    .kp-export-wrap { position: relative; display: inline-block; }
+                    .kp-export-popup {
+                        display: none;
+                        position: absolute;
+                        top: calc(100% + 8px);
+                        right: 0;
+                        background: #fff;
+                        border: 1px solid #ddd;
+                        border-radius: 6px;
+                        box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+                        padding: 16px 18px 14px;
+                        min-width: 190px;
+                        z-index: 999;
+                    }
+                    .kp-export-popup.open { display: block; }
+                    .kp-export-popup-title {
+                        font-size: 13px; font-weight: 700; color: #222;
+                        margin-bottom: 12px;
+                    }
+                    .kp-export-popup label {
+                        display: flex; align-items: center; gap: 8px;
+                        font-size: 13px; color: #444; margin-bottom: 9px; cursor: pointer;
+                    }
+                    .kp-export-popup label input[type="checkbox"] {
+                        width: 15px; height: 15px; cursor: pointer; accent-color: #3a7bd5;
+                    }
+                    .kp-export-popup-btn {
+                        width: 100%; margin-top: 6px;
+                        padding: 8px 0; background: #3a7bd5; color: #fff;
+                        border: none; border-radius: 4px; font-size: 13px;
+                        font-weight: 600; letter-spacing: 0.5px; cursor: pointer;
+                    }
+                    .kp-export-popup-btn:hover { background: #2f6ab8; }
+                    .kp-btn-icon {
+                        width: 22px; height: 22px; border-radius: 50%;
+                        display: flex; align-items: center; justify-content: center;
+                        font-size: 12px;
+                    }
+                    .kp-btn-export .kp-btn-icon { background: rgba(255,255,255,0.25); }
+                    .kp-btn-download .kp-btn-icon { background: rgba(255,255,255,0.2); }
+                    .kp-view-btns { display: flex; border: 1px solid #d0d0d0; border-radius: 5px; overflow: hidden; }
+                    .kp-view-btn { padding: 5px 16px; background: #f5f5f5; border: none; cursor: pointer; font-size: 13px; color: #555; }
+                    .kp-view-btn.active { background: #1a1a2e; color: white; }
+
+                    /* ── Main Tabs ── */
+                    .kp-main-tabs {
+                        background: #fff; border-bottom: 1px solid #e0e0e0;
+                        padding: 0 24px; display: flex; align-items: center;
+                    }
+                    .kp-tab {
+                        padding: 10px 16px; cursor: pointer; font-size: 13px; color: #555;
+                        border-bottom: 2px solid transparent; white-space: nowrap;
+                        text-decoration: none; display: flex; align-items: center; gap: 5px;
+                    }
+                    .kp-tab:hover { color: #333; }
+                    .kp-tab.active { color: #1a1a2e; font-weight: bold; border-bottom: 2px solid #1a1a2e; }
+                    .kp-dot-red { width: 7px; height: 7px; background: #e74c3c; border-radius: 50%; display: inline-block; }
+                    .kp-icon-group { display: flex; gap: 4px; margin-left: 4px; }
+                    .kp-icon-circle {
+                        width: 20px; height: 20px; border-radius: 50%;
+                        display: flex; align-items: center; justify-content: center;
+                        font-size: 10px; font-weight: bold; color: white; cursor: pointer;
+                    }
+                    .kp-icon-circle.orange { background: #f39c12; }
+                    .kp-icon-circle.red { background: #e74c3c; }
+                    .kp-icon-circle.yellow { background: #f0c040; }
+
+                    /* ── Declaration Sub Tabs ── */
+                    .kp-sub-tabs {
+                        background: #fff; padding: 0 24px;
+                        display: flex; border-bottom: 1px solid #e0e0e0;
+                        overflow-x: auto;
+                    }
+                    .kp-sub-tab {
+                        padding: 10px 18px; cursor: pointer; font-size: 13px;
+                        color: #555; border-bottom: 2px solid transparent;
+                        white-space: nowrap; display: flex; align-items: center; gap: 5px;
+                    }
+                    .kp-sub-tab:hover { color: #333; }
+                    .kp-sub-tab.active { color: #1a1a2e; border-bottom: 2px solid #1a1a2e; font-weight: 600; }
+
+                    /* ── Content Area ── */
+                    .kp-content { padding: 18px 24px; }
+                    .kp-panel { display: none; }
+                    .kp-panel.active { display: block; }
+
+                    /* ── Deduction Card ── */
+                    .kp-deduction-card {
+                        background: #fff; border-radius: 4px;
+                        border: 1px solid #e4e4e4; padding: 16px 20px;
+                    }
+
+                    /* ── Section Toggle Buttons ── */
+                    .kp-section-btns {
+                        display: flex; align-items: center; gap: 16px;
+                        margin-bottom: 0; padding: 10px 0 0 0;
+                        border-bottom: 2px solid #3a9fd5;
+                        padding-bottom: 10px;
+                    }
+                    .kp-sec-btn {
+                        padding: 5px 14px; border: none; cursor: pointer;
+                        font-size: 13px; font-weight: 500; border-radius: 4px;
+                        background: transparent; color: #333;
+                        line-height: 1.4;
+                    }
+                    .kp-sec-btn.active {
+                        background: #1a9ad6; color: #fff; border-radius: 4px;
+                    }
+                    .kp-sec-btn:hover:not(.active) { color: #1a9ad6; background: transparent; }
+
+                    /* ── Table Toolbar ── */
+                    .kp-table-toolbar {
+                        display: flex; align-items: center; justify-content: space-between;
+                        margin-top: 14px; margin-bottom: 10px;
+                    }
+                    .kp-toolbar-left { display: flex; align-items: center; gap: 8px; }
+                    .kp-count-badge {
+                        background: #f0f0f0; border: 1px solid #ddd;
+                        border-radius: 3px; padding: 3px 7px;
+                        font-size: 12px; color: #666; min-width: 24px; text-align: center;
+                    }
+                    .kp-search-wrap {
+                        display: flex; align-items: center;
+                        border: 1px solid #d0d0d0; border-radius: 4px;
+                        padding: 4px 10px; background: #fff; gap: 6px;
+                    }
+                    .kp-search-wrap input {
+                        border: none; outline: none; font-size: 13px;
+                        color: #333; width: 180px; background: transparent;
+                    }
+                    .kp-search-wrap input::placeholder { color: #aaa; }
+                    .kp-search-icon { color: #888; font-size: 14px; cursor: pointer; }
+                    .kp-toolbar-right { display: flex; align-items: center; gap: 10px; }
+                    .kp-btn-bulk-approve {
+                        background: #3a7bd5; color: white; border: none;
+                        padding: 7px 16px; border-radius: 4px;
+                        font-size: 13px; font-weight: 500; cursor: pointer;
+                    }
+                    .kp-btn-bulk-approve:hover { background: #2f6ab8; }
+                    .kp-show-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+                    .kp-show-wrap select {
+                        padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px;
+                        font-size: 13px; background: white; color: #333;
+                    }
+
+                    /* ── Table ── */
+                    .kp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+                    .kp-table thead tr { border-bottom: 1px solid #e0e0e0; }
+                    .kp-table th {
+                        padding: 9px 12px; text-align: left; font-weight: 600;
+                        color: #444; font-size: 12.5px; white-space: nowrap;
+                    }
+                    .kp-table th .sort-icon { color: #aaa; font-size: 10px; margin-left: 2px; }
+                    .kp-table th .filter-icon { color: #aaa; font-size: 10px; margin-left: 2px; cursor: pointer; }
+                    .kp-table tbody td {
+                        padding: 10px 12px; color: #555; border-bottom: 1px solid #f5f5f5;
+                    }
+                    .kp-table .no-data {
+                        text-align: center; color: #999; padding: 28px 12px;
+                        font-size: 13px;
+                    }
+                    .kp-th-checkbox { width: 32px; }
+
+                    /* ── Pagination ── */
+                    .kp-pagination {
+                        display: flex; justify-content: flex-end; align-items: center;
+                        gap: 16px; padding: 12px 4px 2px;
+                        font-size: 13px; color: #aaa;
+                    }
+                    .kp-page-btn { cursor: pointer; color: #aaa; font-size: 12px; }
+                    .kp-page-btn.active { color: #3a7bd5; font-weight: 600; }
+                    .kp-page-btn:hover { color: #3a7bd5; }
+
+                    /* ── Audit History Modal ── */
+                    .kp-audit-overlay {
+                        display: none; position: fixed; inset: 0;
+                        background: rgba(0,0,0,0.45); z-index: 1050;
+                        justify-content: center; align-items: center;
+                    }
+                    .kp-audit-overlay.open { display: flex; }
+                    .kp-audit-modal {
+                        background: #fff; border-radius: 6px;
+                        width: 860px; max-width: 96vw;
+                        max-height: 82vh; display: flex; flex-direction: column;
+                        box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+                        overflow: hidden;
+                    }
+                    .kp-audit-modal-header {
+                        padding: 14px 18px 10px;
+                        border-bottom: 1px solid #e8e8e8;
+                        display: flex; align-items: center; justify-content: space-between;
+                    }
+                    .kp-audit-modal-title { font-size: 15px; font-weight: 700; color: #222; }
+                    .kp-audit-close {
+                        background: none; border: none; font-size: 20px;
+                        color: #888; cursor: pointer; line-height: 1;
+                    }
+                    .kp-audit-close:hover { color: #333; }
+                    .kp-audit-search-row {
+                        padding: 10px 18px 6px;
+                        border-bottom: 1px solid #f0f0f0;
+                    }
+                    .kp-audit-search-box {
+                        display: flex; align-items: center;
+                        border: 1px solid #ccc; border-radius: 4px;
+                        padding: 5px 10px; width: 220px; background: #fff; gap: 6px;
+                    }
+                    .kp-audit-search-box input {
+                        border: none; outline: none; font-size: 13px;
+                        color: #333; width: 180px; background: transparent;
+                    }
+                    .kp-audit-search-box input::placeholder { color: #aaa; }
+                    .kp-audit-table-wrap {
+                        overflow-y: auto; overflow-x: auto; flex: 1;
+                    }
+                    .kp-audit-table {
+                        width: 100%; border-collapse: collapse; font-size: 13px;
+                        min-width: 700px;
+                    }
+                    .kp-audit-table thead tr {
+                        border-bottom: 2px solid #e0e0e0;
+                        background: #fafafa;
+                    }
+                    .kp-audit-table th {
+                        padding: 10px 14px; text-align: left; font-weight: 600;
+                        color: #333; font-size: 12.5px; white-space: nowrap;
+                    }
+                    .kp-audit-table th .ah-filter {
+                        color: #bbb; font-size: 10px; margin-left: 3px; cursor: pointer;
+                    }
+                    .kp-audit-table tbody td {
+                        padding: 10px 14px; color: #555;
+                        border-bottom: 1px solid #f3f3f3;
+                    }
+                    .kp-audit-table tbody tr:hover { background: #f9f9f9; }
+                    .kp-audit-outcome-pass { color: #333; font-size: 12.5px; }
+                    .kp-audit-outcome-fail { color: #e74c3c; font-size: 12.5px; }
+                    .kp-audit-actioned { color: #3a7bd5; font-weight: 500; }
+                    .kp-audit-action-btn {
+                        background: none; border: 1px solid #c8d8f0;
+                        border-radius: 4px; padding: 4px 8px;
+                        color: #3a7bd5; cursor: pointer; font-size: 14px;
+                    }
+                    .kp-audit-action-btn:hover { background: #eef4fd; }
+                    .kp-audit-no-data {
+                        text-align: center; color: #999; padding: 32px;
+                        font-size: 13px;
+                    }
+                    .kp-audit-spinner {
+                        text-align: center; color: #888; padding: 32px;
+                        font-size: 13px;
+                    }
+                </style>
+            </t>
+            <t t-set="body_classname">o_home_menu_background</t>
+
+            <!-- Top Nav -->
+            <div class="kp-topnav">
+                <div class="kp-logo">K<span>r</span>EDILY</div>
+                <div class="kp-search"><input type="text" placeholder="Search Employees"/></div>
+                <div class="kp-nav-right">
+                    <span class="kp-admin">Admin</span>
+                    <div class="kp-avatar">J</div>
+                    <span style="color:#ccc;font-size:12px;">&#9660;</span>
+                </div>
+            </div>
+
+            <!-- Page Header -->
+            <div class="kp-page-header">
+                <div class="kp-page-title">
+                    PAYROLL
+                    <button class="kp-getting-started">&#9654; Getting Started</button>
+                    <div class="kp-fy-badge">
+                        Financial Year&#160;
+                        <a class="fy-link" href="#">2026 - 2027</a>
+                        <span class="fy-arrow">&#9660;</span>
+                        <span class="kp-dot-red-sm"></span>
+                    </div>
+                </div>
+                <div class="kp-header-right">
+                    <div class="kp-export-wrap">
+                        <button class="kp-btn-export" id="kp-export-btn" onclick="toggleExportPopup(event)">
+                            <span class="kp-btn-icon">&#8679;</span>
+                            Export
+                        </button>
+                        <div class="kp-export-popup" id="kp-export-popup">
+                            <div class="kp-export-popup-title">Export by Status</div>
+                            <label><input type="checkbox" id="exp-approved"/> Approved</label>
+                            <label><input type="checkbox" id="exp-submitted"/> Submitted</label>
+                            <button class="kp-export-popup-btn" onclick="doExport()">EXPORT</button>
+                        </div>
+                    </div>
+                    <button class="kp-btn-download">
+                        <span class="kp-btn-icon">&#9632;</span>
+                        Download Proofs
+                    </button>
+                    <div class="kp-view-btns">
+                        <button class="kp-view-btn" onclick="setView(this)">Basic</button>
+                        <button class="kp-view-btn active" onclick="setView(this)">Expert</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <div class="kp-main-tabs">
+                <a class="kp-tab" href="#">Run Payroll</a>
+                <a class="kp-tab" href="#">
+                    Setup Payroll
+                    <span class="kp-dot-red"></span>
+                    <div class="kp-icon-group">
+                        <div class="kp-icon-circle orange">!</div>
+                        <div class="kp-icon-circle red">&#10005;</div>
+                    </div>
+                </a>
+                <a class="kp-tab active" href="#">Declaration</a>
+                <a class="kp-tab" href="#">Advanced Settings</a>
+                <a class="kp-tab" href="#">Audit History</a>
+                <a class="kp-tab" href="#">
+                    Statutory
+                    <div class="kp-icon-group">
+                        <div class="kp-icon-circle yellow">!</div>
+                        <div class="kp-icon-circle red">&#10005;</div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Declaration Sub Tabs -->
+            <div class="kp-sub-tabs">
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-tax')">Tax Scheme</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-hra')">HRA</div>
+                <div class="kp-sub-tab active" onclick="switchSubTab(this, 'panel-deduction')">Deduction</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-house')">Income/Loss from House Property</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-lta')">LTA</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-prev')">Income from Previous Employer</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-reimb')">Reimbursements</div>
+                <div class="kp-sub-tab" onclick="switchSubTab(this, 'panel-forms')">
+                    Forms
+                    <span class="kp-icon-circle orange" style="width:16px;height:16px;font-size:9px;">!</span>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="kp-content">
+
+                <!-- Tax Scheme Panel -->
+                <div id="panel-tax" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <p style="color:#888;padding:16px 0;">Tax Scheme content goes here.</p>
+                    </div>
+                </div>
+
+                <!-- HRA Panel -->
+                <div id="panel-hra" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <p style="color:#888;padding:16px 0;">HRA content goes here.</p>
+                    </div>
+                </div>
+
+                <!-- Deduction Panel (DEFAULT ACTIVE) -->
+                <div id="panel-deduction" class="kp-panel active">
+                    <div class="kp-deduction-card">
+
+                        <!-- Section 80C / Other Exemptions toggle -->
+                        <div class="kp-section-btns">
+                            <button class="kp-sec-btn active" onclick="switchSection(this, 'sec-80c')">Section 80C</button>
+                            <button class="kp-sec-btn" onclick="switchSection(this, 'sec-other')">Other Exemptions</button>
+                        </div>
+
+                        <!-- Section 80C content -->
+                        <div id="sec-80c" class="kp-sec-panel">
+                            <!-- Toolbar -->
+                            <div class="kp-table-toolbar">
+                                <div class="kp-toolbar-left">
+                                    <span class="kp-count-badge">0</span>
+                                    <div class="kp-search-wrap">
+                                        <input type="text" placeholder="Search"/>
+                                        <span class="kp-search-icon">&#128269;</span>
+                                    </div>
+                                </div>
+                                <div class="kp-toolbar-right">
+                                    <button class="kp-btn-bulk-approve">Bulk Approve</button>
+                                    <div class="kp-show-wrap">
+                                        Show
+                                        <select>
+                                            <option value="10">10</option>
+                                            <option value="25">25</option>
+                                            <option value="50">50</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Table -->
+                            <table class="kp-table">
+                                <thead>
+                                    <tr>
+                                        <th class="kp-th-checkbox"><input type="checkbox"/></th>
+                                        <th>ID <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Employee Name <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Location <span class="filter-icon">&#9651;</span></th>
+                                        <th>Declared Amount <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Documents <span class="filter-icon">&#9651;</span></th>
+                                        <th>Comment</th>
+                                        <th>Status <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="8" class="no-data">No data available in table</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- Pagination -->
+                            <div class="kp-pagination">
+                                <span class="kp-page-btn">&lt; PREVIOUS</span>
+                                <span class="kp-page-btn">NEXT &gt;</span>
+                            </div>
+                        </div>
+
+                        <!-- Other Exemptions content -->
+                        <div id="sec-other" class="kp-sec-panel" style="display:none;">
+                            <!-- Toolbar -->
+                            <div class="kp-table-toolbar">
+                                <div class="kp-toolbar-left">
+                                    <span class="kp-count-badge">0</span>
+                                    <div class="kp-search-wrap">
+                                        <input type="text" placeholder="Search"/>
+                                        <span class="kp-search-icon">&#128269;</span>
+                                    </div>
+                                </div>
+                                <div class="kp-toolbar-right">
+                                    <button class="kp-btn-bulk-approve">Bulk Approve</button>
+                                    <div class="kp-show-wrap">
+                                        Show
+                                        <select>
+                                            <option value="10">10</option>
+                                            <option value="25">25</option>
+                                            <option value="50">50</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <table class="kp-table">
+                                <thead>
+                                    <tr>
+                                        <th class="kp-th-checkbox"><input type="checkbox"/></th>
+                                        <th>ID <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Employee Name <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Location <span class="filter-icon">&#9651;</span></th>
+                                        <th>Declared Amount <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                        <th>Documents <span class="filter-icon">&#9651;</span></th>
+                                        <th>Comment</th>
+                                        <th>Status <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="8" class="no-data">No data available in table</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="kp-pagination">
+                                <span class="kp-page-btn">&lt; PREVIOUS</span>
+                                <span class="kp-page-btn">NEXT &gt;</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- House Property Panel -->
+                <div id="panel-house" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <!-- Toolbar -->
+                        <div class="kp-table-toolbar" style="margin-top:0;">
+                            <div class="kp-toolbar-left">
+                                <span class="kp-count-badge">0</span>
+                                <div class="kp-search-wrap">
+                                    <input type="text" placeholder="Search"/>
+                                    <span class="kp-search-icon">&#128269;</span>
+                                </div>
+                            </div>
+                            <div class="kp-toolbar-right">
+                                <button class="kp-btn-bulk-approve">Bulk Approve</button>
+                                <div class="kp-show-wrap">
+                                    Show
+                                    <select>
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Table -->
+                        <table class="kp-table">
+                            <thead>
+                                <tr>
+                                    <th class="kp-th-checkbox"><input type="checkbox"/></th>
+                                    <th>ID <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                    <th>Employee Name <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                    <th>Location <span class="filter-icon">&#9651;</span></th>
+                                    <th>Type <span class="filter-icon">&#9651;</span></th>
+                                    <th>Income / Loss <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                    <th>Documents <span class="filter-icon">&#9651;</span></th>
+                                    <th>Comment</th>
+                                    <th>Status <span class="sort-icon">&#9660;</span><span class="filter-icon">&#9651;</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="9" class="no-data">No data available in table</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <!-- Pagination -->
+                        <div class="kp-pagination">
+                            <span class="kp-page-btn">&lt; PREVIOUS</span>
+                            <span class="kp-page-btn">NEXT &gt;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LTA Panel -->
+                <div id="panel-lta" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <div class="kp-table-toolbar" style="margin-top:0;">
+                            <div class="kp-toolbar-left">
+                                <span class="kp-count-badge">0</span>
+                                <div class="kp-search-wrap">
+                                    <input type="text" placeholder="Search"/>
+                                    <span class="kp-search-icon">&#128269;</span>
+                                </div>
+                            </div>
+                            <div class="kp-toolbar-right">
+                                <button class="kp-btn-bulk-approve">Bulk Approve</button>
+                                <div class="kp-show-wrap">
+                                    Show
+                                    <select>
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="kp-table">
+                            <thead>
+                                <tr>
+                                    <th class="kp-th-checkbox"><input type="checkbox"/></th>
+                                    <th>ID <span class="filter-icon">&#9651;</span></th>
+                                    <th>Employee Name <span class="filter-icon">&#9651;</span></th>
+                                    <th>Location <span class="filter-icon">&#9651;</span></th>
+                                    <th>Component <span class="filter-icon">&#9651;</span></th>
+                                    <th>Declared Amount <span class="filter-icon">&#9651;</span></th>
+                                    <th>Documents <span class="filter-icon">&#9651;</span></th>
+                                    <th>Comment</th>
+                                    <th>Status <span class="filter-icon">&#9651;</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="9" class="no-data">No data available in table</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-pagination">
+                            <span class="kp-page-btn">&lt; PREVIOUS</span>
+                            <span class="kp-page-btn">NEXT &gt;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Previous Employer Panel -->
+                <div id="panel-prev" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <p style="color:#888;padding:16px 0;">Income from Previous Employer content goes here.</p>
+                    </div>
+                </div>
+
+                <!-- Reimbursements Panel -->
+                <div id="panel-reimb" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <p style="color:#888;padding:16px 0;">Reimbursements content goes here.</p>
+                    </div>
+                </div>
+
+                <!-- Forms Panel -->
+                <div id="panel-forms" class="kp-panel">
+                    <div class="kp-deduction-card">
+                        <p style="color:#888;padding:16px 0;">Forms content goes here.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Audit History Modal -->
+            <div class="kp-audit-overlay" id="kp-audit-overlay">
+                <div class="kp-audit-modal">
+                    <div class="kp-audit-modal-header">
+                        <span class="kp-audit-modal-title">Audit History</span>
+                        <button class="kp-audit-close" onclick="closeAuditModal()">&#10005;</button>
+                    </div>
+                    <div class="kp-audit-search-row">
+                        <div class="kp-audit-search-box">
+                            <input type="text" id="kp-audit-search" placeholder="Search" oninput="filterAuditTable()"/>
+                            <span style="color:#888;font-size:14px;">&#128269;</span>
+                        </div>
+                    </div>
+                    <div class="kp-audit-table-wrap">
+                        <table class="kp-audit-table" id="kp-audit-table">
+                            <thead>
+                                <tr>
+                                    <th>Schedule On <span class="ah-filter">&#9651;</span></th>
+                                    <th>Request type <span class="ah-filter">&#9651;</span></th>
+                                    <th>Status <span class="ah-filter">&#9651;</span></th>
+                                    <th>Outcome</th>
+                                    <th>Actioned By <span class="ah-filter">&#9651;</span></th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kp-audit-tbody">
+                                <tr><td colspan="6" class="kp-audit-spinner">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                /* Export popup */
+                function toggleExportPopup(e) {
+                    e.stopPropagation();
+                    document.getElementById('kp-export-popup').classList.toggle('open');
+                }
+                function doExport() {
+                    var approved = document.getElementById('exp-approved').checked;
+                    var submitted = document.getElementById('exp-submitted').checked;
+                    alert('Exporting: ' + (approved ? 'Approved ' : '') + (submitted ? 'Submitted' : '') || 'Nothing selected');
+                    document.getElementById('kp-export-popup').classList.remove('open');
+                }
+                document.addEventListener('click', function(e) {
+                    var popup = document.getElementById('kp-export-popup');
+                    if (popup &amp;&amp; !document.getElementById('kp-export-btn').contains(e.target) &amp;&amp; !popup.contains(e.target)) {
+                        popup.classList.remove('open');
+                    }
+                });
+
+                /* Sub-tab switching */
+                function switchSubTab(el, panelId) {
+                    document.querySelectorAll('.kp-sub-tab').forEach(function(t) { t.classList.remove('active'); });
+                    document.querySelectorAll('.kp-panel').forEach(function(p) { p.classList.remove('active'); });
+                    el.classList.add('active');
+                    var panel = document.getElementById(panelId);
+                    if (panel) panel.classList.add('active');
+                }
+
+                /* Section 80C / Other Exemptions toggle */
+                function switchSection(btn, secId) {
+                    document.querySelectorAll('.kp-sec-btn').forEach(function(b) { b.classList.remove('active'); });
+                    document.querySelectorAll('.kp-sec-panel').forEach(function(p) { p.style.display = 'none'; });
+                    btn.classList.add('active');
+                    var sec = document.getElementById(secId);
+                    if (sec) sec.style.display = 'block';
+                }
+
+                /* Main tab click */
+                document.querySelectorAll('.kp-tab').forEach(function(tab) {
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        document.querySelectorAll('.kp-tab').forEach(function(t) { t.classList.remove('active'); });
+                        tab.classList.add('active');
+                        if (tab.textContent.trim() === 'Audit History') {
+                            openAuditModal();
+                        }
+                    });
+                });
+
+                /* Audit History Modal */
+                var _auditAllRows = [];
+
+                function openAuditModal() {
+                    document.getElementById('kp-audit-overlay').classList.add('open');
+                    document.getElementById('kp-audit-search').value = '';
+                    loadAuditHistory();
+                }
+
+                function closeAuditModal() {
+                    document.getElementById('kp-audit-overlay').classList.remove('open');
+                }
+
+                document.getElementById('kp-audit-overlay').addEventListener('click', function(e) {
+                    if (e.target === this) closeAuditModal();
+                });
+
+                function loadAuditHistory() {
+                    var tbody = document.getElementById('kp-audit-tbody');
+                    tbody.innerHTML = '<tr><td colspan="6" class="kp-audit-spinner">Loading...</td></tr>';
+                    fetch('/payroll/declaration/audit-history', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} })
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        var records = (data.result &amp;&amp; data.result.records) ? data.result.records : [];
+                        _auditAllRows = records;
+                        renderAuditRows(records);
+                    })
+                    .catch(function() {
+                        tbody.innerHTML = '<tr><td colspan="6" class="kp-audit-no-data">Failed to load data.</td></tr>';
+                    });
+                }
+
+                function renderAuditRows(records) {
+                    var tbody = document.getElementById('kp-audit-tbody');
+                    if (!records.length) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="kp-audit-no-data">No data available.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = records.map(function(r) {
+                        return '<tr>' +
+                            '<td>' + (r.schedule_on || '-') + '</td>' +
+                            '<td style="color:#3a7bd5;">' + (r.request_type || '-') + '</td>' +
+                            '<td>' + (r.status || '-') + '</td>' +
+                            '<td><span class="kp-audit-outcome-pass">Pass: ' + (r.pass || 0) + '</span><br/>' +
+                                '<span class="kp-audit-outcome-fail">Fail: ' + (r.fail || 0) + '</span></td>' +
+                            '<td class="kp-audit-actioned">' + (r.actioned_by || '-') + '</td>' +
+                            '<td><button class="kp-audit-action-btn" title="Download">&#8681;</button></td>' +
+                        '</tr>';
+                    }).join('');
+                }
+
+                function filterAuditTable() {
+                    var q = document.getElementById('kp-audit-search').value.toLowerCase();
+                    var filtered = _auditAllRows.filter(function(r) {
+                        return (r.schedule_on + r.request_type + r.status + r.actioned_by).toLowerCase().indexOf(q) > -1;
+                    });
+                    renderAuditRows(filtered);
+                }
+
+                /* View buttons */
+                function setView(btn) {
+                    document.querySelectorAll('.kp-view-btn').forEach(function(b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                }
+            </script>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Client Action -->
+    <record id="action_kredily_audit_history" model="ir.actions.client">
+        <field name="name">Audit History</field>
+        <field name="tag">kredily_audit_history_action</field>
+    </record>
+
+    <!-- Menu under Payroll -->
+    <menuitem
+        id="menu_kredily_audit_history"
+        name="Audit History"
+        action="action_kredily_audit_history"
+        parent="hr_payroll_community.menu_hr_payroll_community_root"
+        sequence="50"/>
+</odoo>

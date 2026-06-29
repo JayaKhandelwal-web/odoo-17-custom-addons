@@ -61,6 +61,25 @@
                 </div>
             </div>
             </t>
+            <t t-elif="state.view === 'profile'">
+            <div class="subheader kp-profile-subheader">
+                <div class="kp-profile-title-row">
+                    <span class="kp-profile-back" t-on-click="onBackFromProfile"><i class="fa fa-arrow-left"></i></span>
+                    <h1 class="kp-profile-name"><t t-esc="state.profileEmployee and state.profileEmployee.name || ''"/></h1>
+                    <button class="getting-started-btn"><i class="fa fa-play"></i> Getting Started</button>
+                </div>
+                <div class="kp-tabs-row">
+                    <div class="kp-tabs" t-ref="profileTabs">
+                        <div t-foreach="['stationery','personal','work','team','education','family','documents','work_week','attendance','leave']" t-as="tab" t-key="tab"
+                             t-attf-class="kp-tab {{ state.profileTab === tab ? 'active' : '' }}"
+                             t-on-click="() => this.setProfileTab(tab)">
+                            <t t-esc="tab.replace('_', ' ')"/>
+                        </div>
+                    </div>
+                    <span class="kp-tabs-arrow" t-on-click="() => this.scrollProfileTabs(1)"><i class="fa fa-chevron-right"></i></span>
+                </div>
+            </div>
+            </t>
             <t t-else="">
             <div class="subheader onboard-subheader">
                 <h1 class="onboard-title">ONBOARDING NEW EMPLOYEE</h1>
@@ -70,6 +89,1086 @@
                 </div>
             </div>
             </t>
+
+            <!-- Employee Profile -->
+            <main class="main-content kp-profile-main" t-if="state.view === 'profile'">
+                <t t-if="!state.profileEmployee">
+                    <div style="padding: 20px; text-align: center;">Loading...</div>
+                </t>
+                <t t-elif="state.profileTab === 'personal'">
+                    <!-- PERSONAL INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'personal'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">PERSONAL INFO</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditPersonal"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Name</label>
+                                <div class="kp-info-value kp-info-value-accent"><t t-esc="state.profileEmployee.name"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Date of Birth</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.dob || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Gender</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.gender || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Blood Group</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.blood_group || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Marital Status</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.marital_status || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Is Employee Disabled</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.disabled ? 'Yes' : 'No'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'personal'">
+                        <div class="kp-info-card-title">PERSONAL INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>First Name</label>
+                                <input type="text" t-model="state.editForm.first_name"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Middle Name</label>
+                                <input type="text" t-model="state.editForm.middle_name"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Last Name</label>
+                                <input type="text" t-model="state.editForm.last_name"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Date of Birth</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.dob"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field onboard-gender-field">
+                                <label>Gender</label>
+                                <div class="onboard-gender-row">
+                                    <button type="button" t-attf-class="onboard-gender-btn {{ state.editForm.gender === 'male' ? 'active' : '' }}" t-on-click="() => this.setEditGender('male')"><i class="fa fa-male"></i> Male</button>
+                                    <button type="button" t-attf-class="onboard-gender-btn {{ state.editForm.gender === 'female' ? 'active' : '' }}" t-on-click="() => this.setEditGender('female')"><i class="fa fa-female"></i> Female</button>
+                                    <button type="button" t-attf-class="onboard-gender-btn {{ state.editForm.gender === 'other' ? 'active' : '' }}" t-on-click="() => this.setEditGender('other')">Transgender</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Blood Group</label>
+                                <select t-model="state.editForm.blood_group">
+                                    <option value="">Select</option>
+                                    <option value="a+">A+</option>
+                                    <option value="a-">A-</option>
+                                    <option value="b+">B+</option>
+                                    <option value="b-">B-</option>
+                                    <option value="ab+">AB+</option>
+                                    <option value="ab-">AB-</option>
+                                    <option value="o+">O+</option>
+                                    <option value="o-">O-</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Marital Status</label>
+                                <select t-model="state.editForm.marital">
+                                    <option value="">Select</option>
+                                    <option value="single">Single</option>
+                                    <option value="married">Married</option>
+                                    <option value="cohabitant">Legal Cohabitant</option>
+                                    <option value="widower">Widower</option>
+                                    <option value="divorced">Divorced</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Is Employee Disabled</label>
+                                <select t-model="state.editForm.disabled">
+                                    <option value="no">No</option>
+                                    <option value="yes">Yes</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+
+                    <!-- CONTACT INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'contact'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">CONTACT INFO</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditContact"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Official Email ID</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.work_email || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Personal Email ID</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.private_email || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Phone Number</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.work_phone || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Alternate Phone Number</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.mobile_phone || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'contact'">
+                        <div class="kp-info-card-title">CONTACT INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Official Email ID</label>
+                                <input type="text" t-model="state.editForm.work_email"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Personal Email ID</label>
+                                <input type="text" t-model="state.editForm.private_email"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Phone Number</label>
+                                <input type="text" t-model="state.editForm.work_phone"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Alternate Phone Number</label>
+                                <input type="text" t-model="state.editForm.mobile_phone"/>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+
+                    <!-- ADDRESSES -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'address'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">ADDRESSES</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditAddress"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Current Address</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.current_address || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Permanent Address</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.permanent_address || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'address'">
+                        <div class="kp-info-card-title">ADDRESSES</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Current Address<br/>Address Line 1</label>
+                                <input type="text" t-model="state.editForm.curr_address_line1"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Permanent Address<br/>Address Line 1</label>
+                                <input type="text" t-model="state.editForm.perm_address_line1" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Address Line 2</label>
+                                <input type="text" t-model="state.editForm.curr_address_line2"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Address Line 2</label>
+                                <input type="text" t-model="state.editForm.perm_address_line2" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Country</label>
+                                <input type="text" t-model="state.editForm.curr_country"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>State</label>
+                                <input type="text" t-model="state.editForm.curr_state"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Country</label>
+                                <input type="text" t-model="state.editForm.perm_country" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>City</label>
+                                <input type="text" t-model="state.editForm.curr_city"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Pincode</label>
+                                <input type="text" t-model="state.editForm.curr_pincode"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>State</label>
+                                <input type="text" t-model="state.editForm.perm_state" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>House Type</label>
+                                <select t-model="state.editForm.house_type">
+                                    <option value="">Select</option>
+                                    <option value="owned">Owned</option>
+                                    <option value="rented">Rented</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Staying Since</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.staying_since"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>City</label>
+                                <input type="text" t-model="state.editForm.perm_city" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Living in Current City Since</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.living_since"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Pincode</label>
+                                <input type="text" t-model="state.editForm.perm_pincode" t-att-disabled="state.editForm.same_as_current"/>
+                            </div>
+                        </div>
+                        <div class="kp-checkbox-row">
+                            <input type="checkbox" t-att-checked="state.editForm.same_as_current" t-on-change="toggleSameAsCurrent"/>
+                            <span>Permanent address is the same as current address</span>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">SOCIAL PROFILE</div>
+                        <div class="onboard-social">
+                            <a href="#" class="social-circle social-linkedin"><i class="fa fa-linkedin"></i></a>
+                            <a href="#" class="social-circle social-facebook"><i class="fa fa-facebook"></i></a>
+                            <a href="#" class="social-circle social-twitter"><i class="fa fa-twitter"></i></a>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'work'">
+                    <!-- BASIC INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'basic_info'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">BASIC INFO</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditBasicInfo"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Employee ID</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.employee_code"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Date of Joining</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.date_of_joining || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Probation Period</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.probation_period || '0'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Employee Type</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.employee_type || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Work Location</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.work_location || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Probation Status</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.probation_status || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Work Experience</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.work_experience || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Billing Status</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.billing_status || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'basic_info'">
+                        <div class="kp-info-card-title">BASIC INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Employee ID</label>
+                                <input type="text" t-model="state.editForm.employee_code"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Employee Type</label>
+                                <select t-model="state.editForm.employee_type">
+                                    <option value="">Select</option>
+                                    <option value="full_time">Full Time</option>
+                                    <option value="part_time">Part Time</option>
+                                    <option value="contract">Contract</option>
+                                    <option value="intern">Intern</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Date of Joining</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.date_of_joining"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Work Location</label>
+                                <select t-model="state.editForm.work_location">
+                                    <option value="">Select</option>
+                                    <option t-foreach="state.filterOptions.locations" t-as="loc" t-key="loc.id" t-att-value="loc.id"><t t-esc="loc.name"/></option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Work Experience</label>
+                                <div class="kp-duo-input">
+                                    <input type="number" min="0" t-model="state.editForm.work_experience_years" placeholder="Years"/>
+                                    <input type="number" min="0" t-model="state.editForm.work_experience_months" placeholder="Months"/>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Probation Period</label>
+                                <input type="text" t-model="state.editForm.probation_period"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Probation Status</label>
+                                <select t-model="state.editForm.probation_status">
+                                    <option value="">Select</option>
+                                    <option value="confirmed">Confirmed</option>
+                                    <option value="pending">Pending</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Billing Status</label>
+                                <select t-model="state.editForm.billing_status">
+                                    <option value="non_billable">Non-Billable</option>
+                                    <option value="billable">Billable</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+
+                    <!-- WORK INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'work_info'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">WORK INFO</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditWorkInfo"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Designation</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.designation || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Job Title</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.job_title || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Department</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.department || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Sub Department</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.sub_department || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'work_info'">
+                        <div class="kp-info-card-title">WORK INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Designation</label>
+                                <select t-model="state.editForm.designation">
+                                    <option value="">Select</option>
+                                    <option t-foreach="state.filterOptions.designations" t-as="desig" t-key="desig.id" t-att-value="desig.id"><t t-esc="desig.name"/></option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Job Title</label>
+                                <input type="text" t-model="state.editForm.job_title"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Department</label>
+                                <select t-model="state.editForm.department">
+                                    <option value="">Select</option>
+                                    <option t-foreach="state.filterOptions.departments" t-as="dept" t-key="dept.id" t-att-value="dept.id"><t t-esc="dept.name"/></option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Sub Department</label>
+                                <input type="text" t-model="state.editForm.sub_department"/>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+
+                    <!-- WORK HISTORY (read-only) -->
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">WORK HISTORY</div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>From</th>
+                                    <th>To</th>
+                                </tr>
+                            </thead>
+                        </table>
+                        <div class="kp-info-card-empty">No work history found.</div>
+                    </div>
+
+                    <!-- RESIGNATION INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'resignation'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">RESIGNATION INFO</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditResignation"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Employee Status <span class="kp-status-dot"/></label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.employee_status"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Resignation Status</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.resignation_status || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Notice Period</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.notice_period || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Resignation Date</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.resignation_date || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Last Working Day</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.last_working_day || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'resignation'">
+                        <div class="kp-info-card-title">RESIGNATION INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Resignation Date</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.resignation_date"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Resignation Status</label>
+                                <select t-model="state.editForm.resignation_status">
+                                    <option value="none">None</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Notice Period</label>
+                                <input type="text" t-model="state.editForm.notice_period"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Last Working Day</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.last_working_day"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'education'">
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">EDUCATIONAL INFO</div>
+
+                        <div t-foreach="state.profileEmployee.education" t-as="edu" t-key="edu.id" class="kp-edu-row">
+                            <div class="kp-info-row">
+                                <div class="kp-info-field">
+                                    <label>Qualification Type</label>
+                                    <div class="kp-info-value"><t t-esc="edu.qualification_type || '-'"/></div>
+                                </div>
+                                <div class="kp-info-field">
+                                    <label>Course Name</label>
+                                    <div class="kp-info-value"><t t-esc="edu.course_name || '-'"/></div>
+                                </div>
+                                <div class="kp-info-field">
+                                    <label>Course Type</label>
+                                    <div class="kp-info-value"><t t-esc="edu.course_type || '-'"/></div>
+                                </div>
+                                <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteEducation(edu.id)"></i>
+                            </div>
+                            <div class="kp-info-row">
+                                <div class="kp-info-field">
+                                    <label>Stream</label>
+                                    <div class="kp-info-value"><t t-esc="edu.stream || '-'"/></div>
+                                </div>
+                                <div class="kp-info-field">
+                                    <label>Course Start Date</label>
+                                    <div class="kp-info-value"><t t-esc="edu.course_start_date || '-'"/></div>
+                                </div>
+                                <div class="kp-info-field">
+                                    <label>Course End Date</label>
+                                    <div class="kp-info-value"><t t-esc="edu.course_end_date || '-'"/></div>
+                                </div>
+                            </div>
+                            <div class="kp-info-row">
+                                <div class="kp-info-field">
+                                    <label>College Name</label>
+                                    <div class="kp-info-value"><t t-esc="edu.college_name || '-'"/></div>
+                                </div>
+                                <div class="kp-info-field">
+                                    <label>University Name</label>
+                                    <div class="kp-info-value"><t t-esc="edu.university_name || '-'"/></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kp-add-link" t-if="state.editingSection !== 'education_add'" t-on-click="startAddEducation">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'education_add'">
+                        <div class="kp-info-card-title">EDUCATIONAL INFO</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Qualification Type</label>
+                                <select t-model="state.editForm.qualification_type">
+                                    <option value="">Select</option>
+                                    <option value="high_school">High School</option>
+                                    <option value="diploma">Diploma</option>
+                                    <option value="graduate">Graduate</option>
+                                    <option value="post_graduate">Post Graduate</option>
+                                    <option value="doctorate">Doctorate</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Course Name</label>
+                                <input type="text" t-model="state.editForm.course_name"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Course Type</label>
+                                <select t-model="state.editForm.course_type">
+                                    <option value="">Select</option>
+                                    <option value="full_time">Full Time</option>
+                                    <option value="part_time">Part Time</option>
+                                    <option value="distance">Distance Learning</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Stream</label>
+                                <input type="text" t-model="state.editForm.stream"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Course Start Date</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.course_start_date"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Course End Date</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.course_end_date"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>College Name</label>
+                                <input type="text" t-model="state.editForm.college_name"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>University Name</label>
+                                <input type="text" t-model="state.editForm.university_name"/>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEducation"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'family'">
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">FAMILY MEMBERS</div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Relationship</th>
+                                    <th>Date of Birth</th>
+                                    <th>Dependant</th>
+                                    <th class="kp-table-action-col"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.profileEmployee.family_members" t-as="mem" t-key="mem.id">
+                                    <td><t t-esc="mem.name || '-'"/></td>
+                                    <td><t t-esc="mem.relationship || '-'"/></td>
+                                    <td><t t-esc="mem.date_of_birth || '-'"/></td>
+                                    <td><t t-esc="mem.dependant ? 'Yes' : 'No'"/></td>
+                                    <td class="kp-table-action-col"><i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteFamilyMember(mem.id)"></i></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-add-link" t-if="state.editingSection !== 'family_member_add'" t-on-click="startAddFamilyMember">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </div>
+                        <div t-if="state.editingSection === 'family_member_add'" class="kp-inline-add-form">
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Name</label>
+                                    <input type="text" t-model="state.editForm.name"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Relationship</label>
+                                    <select t-model="state.editForm.relationship">
+                                        <option value="">Select</option>
+                                        <option value="spouse">Spouse</option>
+                                        <option value="father">Father</option>
+                                        <option value="mother">Mother</option>
+                                        <option value="son">Son</option>
+                                        <option value="daughter">Daughter</option>
+                                        <option value="brother">Brother</option>
+                                        <option value="sister">Sister</option>
+                                        <option value="friend">Friend</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Date of Birth</label>
+                                    <div class="onboard-date-wrap">
+                                        <input type="date" t-model="state.editForm.date_of_birth"/>
+                                        <i class="fa fa-calendar onboard-date-icon"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kp-checkbox-row">
+                                <input type="checkbox" t-att-checked="state.editForm.dependant" t-on-change="toggleEditFormDependant"/>
+                                <span>Dependant</span>
+                            </div>
+                            <div class="onboard-actions">
+                                <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                                <button class="onboard-next-btn" t-on-click="saveFamilyMember"><i class="fa fa-check"></i> SAVE</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">EMERGENCY CONTACT</div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Relationship</th>
+                                    <th>Phone Number</th>
+                                    <th class="kp-table-action-col"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.profileEmployee.emergency_contacts" t-as="con" t-key="con.id">
+                                    <td><t t-esc="con.name || '-'"/></td>
+                                    <td><t t-esc="con.relationship || '-'"/></td>
+                                    <td><t t-esc="con.phone_number || '-'"/></td>
+                                    <td class="kp-table-action-col"><i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteEmergencyContact(con.id)"></i></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-add-link" t-if="state.editingSection !== 'emergency_contact_add'" t-on-click="startAddEmergencyContact">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </div>
+                        <div t-if="state.editingSection === 'emergency_contact_add'" class="kp-inline-add-form">
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Name</label>
+                                    <input type="text" t-model="state.editForm.name"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Relationship</label>
+                                    <select t-model="state.editForm.relationship">
+                                        <option value="">Select</option>
+                                        <option value="spouse">Spouse</option>
+                                        <option value="father">Father</option>
+                                        <option value="mother">Mother</option>
+                                        <option value="son">Son</option>
+                                        <option value="daughter">Daughter</option>
+                                        <option value="brother">Brother</option>
+                                        <option value="sister">Sister</option>
+                                        <option value="friend">Friend</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Phone Number</label>
+                                    <input type="text" t-model="state.editForm.phone_number"/>
+                                </div>
+                            </div>
+                            <div class="onboard-actions">
+                                <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                                <button class="onboard-next-btn" t-on-click="saveEmergencyContact"><i class="fa fa-check"></i> SAVE</button>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'documents'">
+                    <div class="kp-info-card kp-docs-card">
+                        <div class="kp-docs-subtabs">
+                            <span t-attf-class="kp-docs-subtab {{ state.documentsSubTab === 'ids' ? 'active' : '' }}" t-on-click="() => this.setDocumentsSubTab('ids')">IDs</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.documentsSubTab === 'certifications' ? 'active' : '' }}" t-on-click="() => this.setDocumentsSubTab('certifications')">Certifications</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.documentsSubTab === 'work' ? 'active' : '' }}" t-on-click="() => this.setDocumentsSubTab('work')">Work</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.documentsSubTab === 'policy' ? 'active' : '' }}" t-on-click="() => this.setDocumentsSubTab('policy')">Policy</span>
+                        </div>
+
+                        <t t-if="state.documentsSubTab === 'ids'">
+                            <div class="kp-docs-section-title">Proofs</div>
+                            <div class="kp-docs-proof-row">
+                                <span>Photo ID</span><span/>
+                            </div>
+                            <div class="kp-docs-proof-row">
+                                <span>Date of Birth</span><span/>
+                            </div>
+                            <div class="kp-docs-proof-row">
+                                <span>Current Address</span><span/>
+                            </div>
+                            <div class="kp-docs-proof-row">
+                                <span>Permanent Address</span><span/>
+                            </div>
+
+                            <div class="kp-docs-section-title">Uploaded Documents</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>TYPE</th>
+                                        <th>ID</th>
+                                        <th>UPLOADED BY</th>
+                                        <th>VERIFICATION</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.profileEmployee.documents" t-as="doc" t-key="doc.id">
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_type"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_type || '-'"/></t>
+                                        </td>
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_id_number"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_id_number || '-'"/></t>
+                                        </td>
+                                        <td><t t-esc="doc.uploaded_by || '-'"/></td>
+                                        <td><t t-esc="doc.verification || '-'"/></td>
+                                        <td class="kp-table-action-col">
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <i class="fa fa-check kp-edit-icon" title="Save" t-on-click="() => this.saveEditDocument(doc.id)"></i>
+                                                <i class="fa fa-times kp-edit-icon" title="Cancel" t-on-click="cancelEditDocument"></i>
+                                            </t>
+                                            <t t-else="">
+                                                <i class="fa fa-pencil kp-edit-icon" title="Edit" t-on-click="() => this.startEditDocument(doc)"></i>
+                                                <i class="fa fa-undo kp-edit-icon" title="Reset Verification" t-on-click="() => this.resetDocument(doc.id)"></i>
+                                                <i class="fa fa-trash-o kp-edit-icon" title="Delete" t-on-click="() => this.deleteDocument(doc.id)"></i>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="kp-add-link" t-on-click="startAddDocument">
+                                <i class="fa fa-plus-circle"></i> ADD
+                            </div>
+                        </t>
+
+                        <t t-else="">
+                            <div class="kp-info-card-empty">No data available yet for this section.</div>
+                        </t>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'stationery'">
+                    <div class="kd-stat-shell">
+                        <div class="kd-stat-left">
+                            <div class="kd-stat-section-title">Templates</div>
+                            <div t-foreach="[
+                                ['glass_hero', 'Glass Hero', 'Centered layout with soft gradient'],
+                                ['minimal_pro', 'Minimal Pro', 'Clean white with strong typography'],
+                                ['split_pro', 'Split Pro', 'Left color panel and right content'],
+                                ['modern_edge', 'Modern Edge', 'Top gradient bar with centered photo'],
+                                ['corporate_bold', 'Corporate Bold', 'Full colored header with structure'],
+                            ]" t-as="tpl" t-key="tpl[0]"
+                                 t-attf-class="kd-stat-template-card {{ state.stationeryDesign.template === tpl[0] ? 'active' : '' }}"
+                                 t-on-click="() => this.selectCardTemplate(tpl[0])">
+                                <div class="kd-stat-template-swatch" t-attf-style="background:{{state.stationeryDesign.color}};"/>
+                                <div class="kd-stat-template-info">
+                                    <div class="kd-stat-template-name"><t t-esc="tpl[1]"/></div>
+                                    <div class="kd-stat-template-desc"><t t-esc="tpl[2]"/></div>
+                                </div>
+                                <i t-if="state.stationeryDesign.template === tpl[0]" class="fa fa-check-circle kd-stat-template-check"/>
+                            </div>
+
+                            <div class="kd-stat-section-title">Brand Color</div>
+                            <div class="kd-stat-color-row">
+                                <span t-foreach="['#4f46e5','#0ea5e9','#16a34a','#f59e0b','#dc2626','#374151']" t-as="clr" t-key="clr"
+                                      t-attf-class="kd-stat-color-dot {{ state.stationeryDesign.color === clr ? 'active' : '' }}"
+                                      t-attf-style="background:{{clr}};"
+                                      t-on-click="() => this.selectCardColor(clr)"/>
+                            </div>
+                        </div>
+
+                        <div class="kd-stat-center">
+                            <div class="kd-stat-card-type-toggle">
+                                <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.cardType === 'id' ? 'active' : '' }}" t-on-click="() => this.setCardType('id')">ID Card</button>
+                                <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.cardType === 'visiting' ? 'active' : '' }}" t-on-click="() => this.setCardType('visiting')">Visiting Card</button>
+                            </div>
+
+                            <t t-if="state.stationeryDesign.cardType === 'visiting'">
+                                <div class="kd-vcard-header">
+                                    <div class="kd-vcard-title">Visiting Card</div>
+                                    <button class="kd-vcard-download-btn" t-on-click="exportCardPdfPreview"><i class="fa fa-download"/> Download PDF</button>
+                                </div>
+
+                                <div class="kd-vcard-preview" t-ref="cardPreview">
+                                    <t t-if="state.stationeryDesign.side === 'front'">
+                                        <div class="kd-vcard-name"><t t-esc="state.profileEmployee.name"/></div>
+                                        <div class="kd-vcard-desig-pill"><t t-esc="state.profileEmployee.designation || ''"/></div>
+                                        <div class="kd-vcard-divider"/>
+                                        <div class="kd-vcard-row"><i class="fa fa-phone"/> <t t-esc="state.profileEmployee.work_phone || state.profileEmployee.mobile_phone || '-'"/></div>
+                                        <div class="kd-vcard-row"><i class="fa fa-map-marker"/> <span><t t-esc="state.profileEmployee.current_address || '-'"/></span></div>
+                                        <img src="/kredily/static/src/img/annapurna_logo_hd.png" class="kd-vcard-logo-corner" alt="Logo"/>
+                                    </t>
+                                    <t t-else="">
+                                        <img src="/kredily/static/src/img/annapurna_logo_hd.png" class="kd-vcard-logo-center" alt="Logo"/>
+                                    </t>
+                                </div>
+
+                                <div class="kd-stat-side-toggle">
+                                    <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.side === 'front' ? 'active' : '' }}" t-on-click="() => this.setCardSide('front')">Front</button>
+                                    <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.side === 'back' ? 'active' : '' }}" t-on-click="() => this.setCardSide('back')">Back</button>
+                                </div>
+                            </t>
+
+                            <t t-else="">
+                                <div class="kd-vcard-header">
+                                    <div class="kd-vcard-title">ID Card</div>
+                                    <button class="kd-vcard-download-btn" t-on-click="exportCardPdfPreview"><i class="fa fa-download"/> Download PDF</button>
+                                </div>
+
+                                <div class="kd-stat-card-preview" t-ref="cardPreview" t-attf-style="border-left-color: {{state.stationeryDesign.color}};">
+                                    <t t-if="state.stationeryDesign.side === 'front'">
+                                        <div class="kd-stat-card-avatar" t-attf-style="background:{{employeeAvatarColor(state.profileEmployee.id)}};">
+                                            <t t-esc="employeeAvatarInitials(state.profileEmployee.name)"/>
+                                        </div>
+                                        <div class="kd-stat-card-name"><t t-esc="state.profileEmployee.name"/></div>
+                                        <div class="kd-stat-card-field"><span class="kd-stat-card-label">EMP ID</span><div><t t-esc="state.profileEmployee.employee_code || '-'"/></div></div>
+                                        <div class="kd-stat-card-field"><span class="kd-stat-card-label">BLOOD GROUP</span><div><t t-esc="state.profileEmployee.blood_group || '-'"/></div></div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="kd-stat-card-field kd-stat-card-field-top"><span class="kd-stat-card-label">OFFICE ADDRESS</span><div><t t-esc="state.profileEmployee.current_address || '-'"/></div></div>
+                                        <div class="kd-stat-card-field"><span class="kd-stat-card-label">EMERGENCY CONTACT</span><div class="kd-stat-card-pill"><t t-esc="(state.profileEmployee.emergency_contacts and state.profileEmployee.emergency_contacts.length) ? state.profileEmployee.emergency_contacts[0].phone_number : '-'"/></div></div>
+                                        <i class="fa fa-qrcode kd-stat-card-qr"/>
+                                    </t>
+                                </div>
+                                <div class="kd-stat-preview-hint">Preview rendered at standard CR80 (2.125&quot; x 3.375&quot;) size</div>
+
+                                <div class="kd-stat-side-toggle">
+                                    <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.side === 'front' ? 'active' : '' }}" t-on-click="() => this.setCardSide('front')">Front</button>
+                                    <button t-attf-class="kd-stat-toggle-btn {{ state.stationeryDesign.side === 'back' ? 'active' : '' }}" t-on-click="() => this.setCardSide('back')">Back</button>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div class="kd-stat-right">
+                            <div class="kd-stat-section-title">Print Validation</div>
+                            <div class="kd-stat-validation-cols">
+                                <div class="kd-stat-validation-col">
+                                    <div class="kd-stat-validation-col-title">ID CARD</div>
+                                    <div t-foreach="stationeryValidation().id" t-as="check" t-key="check.label" class="kd-stat-validation-row">
+                                        <i t-attf-class="fa {{ check.ok ? 'fa-check-circle kd-stat-ok' : 'fa-times-circle kd-stat-missing' }}"/>
+                                        <span><t t-esc="check.label"/></span>
+                                    </div>
+                                    <div class="kd-stat-missing-badge" t-if="stationeryValidation().id.some(c => !c.ok)">Missing fields</div>
+                                </div>
+                                <div class="kd-stat-validation-col">
+                                    <div class="kd-stat-validation-col-title">VISITING CARD</div>
+                                    <div t-foreach="stationeryValidation().visiting" t-as="check" t-key="check.label" class="kd-stat-validation-row">
+                                        <i t-attf-class="fa {{ check.ok ? 'fa-check-circle kd-stat-ok' : 'fa-times-circle kd-stat-missing' }}"/>
+                                        <span><t t-esc="check.label"/></span>
+                                    </div>
+                                    <div class="kd-stat-missing-badge" t-if="stationeryValidation().visiting.some(c => !c.ok)">Missing fields</div>
+                                </div>
+                            </div>
+
+                            <div class="kd-stat-section-title">Actions</div>
+                            <button class="kd-stat-action-btn kd-stat-action-secondary" t-on-click="saveCardAsCompanyDefault">
+                                <i class="fa fa-check"/> Save as Company Default
+                            </button>
+                            <button class="kd-stat-action-btn kd-stat-action-primary" t-on-click="rolloutCardToAllEmployees">
+                                <i class="fa fa-users"/> Roll Out to All Employees
+                            </button>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'attendance'">
+                    <div class="kp-info-card kd-att-log-card">
+                        <div class="kd-att-log-header">
+                            <button class="kd-att-date-btn" t-on-click="() => this.shiftAttendanceLogDate(-1)">&lt; Previous</button>
+                            <input type="date" class="kd-att-date-input" t-att-value="state.attendanceLog.date" t-on-change="onAttendanceLogDateChange"/>
+                            <button class="kd-att-date-btn" t-on-click="() => this.shiftAttendanceLogDate(1)">Next &gt;</button>
+                        </div>
+
+                        <div class="kd-att-timeline-row">
+                            <div class="kd-att-timeline-label">Anomalies</div>
+                            <div class="kd-att-timeline-track">
+                                <div t-foreach="state.attendanceLog.sessions" t-as="sess" t-key="sess_index"
+                                     t-attf-class="kd-att-timeline-bar {{ sess.anomaly ? 'kd-att-bar-anomaly' : 'kd-att-bar-normal' }}"
+                                     t-attf-style="left:{{sess.start_pct}}%; width:{{sess.end_pct - sess.start_pct}}%;"/>
+                            </div>
+                            <div class="kd-att-summary-box">
+                                <div class="kd-att-summary-item">
+                                    <div class="kd-att-summary-label">Work Duration</div>
+                                    <div class="kd-att-summary-value"><t t-esc="state.attendanceLog.summary.work_duration"/></div>
+                                </div>
+                                <div class="kd-att-summary-item">
+                                    <div class="kd-att-summary-label">Break Duration</div>
+                                    <div class="kd-att-summary-value"><t t-esc="state.attendanceLog.summary.break_duration"/></div>
+                                </div>
+                                <div class="kd-att-summary-item">
+                                    <div class="kd-att-summary-label">Overtime Duration</div>
+                                    <div class="kd-att-summary-value"><t t-esc="state.attendanceLog.summary.overtime_duration"/></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kd-att-timeline-ruler">
+                            <span t-foreach="[9,10,11,12,1,2,3,4,5,6,7,8,9]" t-as="h" t-key="h_index">
+                                <t t-esc="h"/><t t-esc="h_index &lt; 4 ? ' AM' : ' PM'"/>
+                            </span>
+                        </div>
+
+                        <div class="kd-att-legend">
+                            <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-normal"/> No Anomalies</span>
+                            <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-mismatch"/> Clockin-Clockout IP Mismatch</span>
+                            <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-anomaly"/> Auto Clocked Out</span>
+                        </div>
+
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Sl No</th>
+                                    <th>Time</th>
+                                    <th>Type</th>
+                                    <th>IP Address</th>
+                                    <th>Location</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.attendanceLog.rows" t-as="row" t-key="row.sl_no">
+                                    <td><t t-esc="row.sl_no"/></td>
+                                    <td><t t-esc="row.time"/></td>
+                                    <td><t t-esc="row.type"/></td>
+                                    <td><t t-esc="row.ip_address"/></td>
+                                    <td><t t-esc="row.location"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-info-card-empty" t-if="!state.attendanceLog.loading and state.attendanceLog.rows.length === 0">No attendance data for this date.</div>
+                    </div>
+                </t>
+
+                <t t-else="">
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-empty">No data available yet for this section.</div>
+                    </div>
+                </t>
+            </main>
 
             <!-- Onboarding Main Content -->
             <main class="main-content onboard-main" t-if="state.view === 'onboard'">
@@ -134,11 +1233,142 @@
                             <div class="onboard-form-header">
                                 <span class="onboard-form-title">OPTIONAL INFO</span>
                             </div>
-                            <div class="onboard-optional-placeholder">No optional fields configured.</div>
+
+                            <div class="onboard-section-title">PERSONAL</div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Date of Birth</label>
+                                    <div class="onboard-date-wrap">
+                                        <input type="date" t-model="state.onboardForm.dob"/>
+                                        <i class="fa fa-calendar onboard-date-icon"></i>
+                                    </div>
+                                </div>
+                                <div class="onboard-field onboard-gender-field">
+                                    <label>Select Gender</label>
+                                    <div class="onboard-gender-row">
+                                        <button type="button" t-attf-class="onboard-gender-btn {{ state.onboardForm.gender === 'male' ? 'active' : '' }}" t-on-click="() => this.setOnboardGender('male')"><i class="fa fa-male"></i> Male</button>
+                                        <button type="button" t-attf-class="onboard-gender-btn {{ state.onboardForm.gender === 'female' ? 'active' : '' }}" t-on-click="() => this.setOnboardGender('female')"><i class="fa fa-female"></i> Female</button>
+                                        <button type="button" t-attf-class="onboard-gender-btn {{ state.onboardForm.gender === 'other' ? 'active' : '' }}" t-on-click="() => this.setOnboardGender('other')">Transgender</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="onboard-section-title">WORK</div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Employee ID</label>
+                                    <input type="text" t-model="state.onboardForm.employee_id"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Department</label>
+                                    <select t-model="state.onboardForm.department">
+                                        <option value="">Select</option>
+                                        <option t-foreach="state.filterOptions.departments" t-as="dept" t-key="dept.id" t-att-value="dept.id"><t t-esc="dept.name"/></option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Designation</label>
+                                    <select t-model="state.onboardForm.designation">
+                                        <option value="">Select</option>
+                                        <option t-foreach="state.filterOptions.designations" t-as="desig" t-key="desig.id" t-att-value="desig.id"><t t-esc="desig.name"/></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Reporting Manager</label>
+                                    <input type="text" t-model="state.onboardForm.reporting_manager"/>
+                                </div>
+                            </div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Work Location</label>
+                                    <select t-model="state.onboardForm.work_location">
+                                        <option value="">Select</option>
+                                        <option t-foreach="state.filterOptions.locations" t-as="loc" t-key="loc.id" t-att-value="loc.id"><t t-esc="loc.name"/></option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Employee Type</label>
+                                    <select t-model="state.onboardForm.employee_type">
+                                        <option value="">Select</option>
+                                        <option value="employee">Employee</option>
+                                        <option value="contractor">Contractor</option>
+                                        <option value="trainee">Trainee</option>
+                                        <option value="intern">Intern</option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Probation Period</label>
+                                    <input type="text" t-model="state.onboardForm.probation_period" placeholder="e.g. 3 months"/>
+                                </div>
+                            </div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Date of Joining</label>
+                                    <div class="onboard-date-wrap">
+                                        <input type="date" t-model="state.onboardForm.date_of_joining"/>
+                                        <i class="fa fa-calendar onboard-date-icon"></i>
+                                    </div>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Billing Status</label>
+                                    <select t-model="state.onboardForm.billing_status">
+                                        <option value="">Select</option>
+                                        <option value="billable">Billable</option>
+                                        <option value="non_billable">Non-Billable</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="onboard-section-title">SALARY DETAILS</div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>CTC</label>
+                                    <input type="text" t-model="state.onboardForm.ctc"/>
+                                </div>
+                            </div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Account Holder's Name</label>
+                                    <input type="text" t-model="state.onboardForm.account_holder_name"/>
+                                </div>
+                            </div>
+                            <button type="button" class="find-branch-btn" t-on-click="onFindMyBranch"><i class="fa fa-search"></i> FIND MY BRANCH</button>
+                            <div class="onboard-form-row" style="margin-top:24px;">
+                                <div class="onboard-field">
+                                    <label>Bank Name</label>
+                                    <input type="text" t-model="state.onboardForm.bank_name"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>City</label>
+                                    <input type="text" t-model="state.onboardForm.city"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Branch Name</label>
+                                    <input type="text" t-model="state.onboardForm.branch_name"/>
+                                </div>
+                            </div>
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>IFSC Code</label>
+                                    <input type="text" t-model="state.onboardForm.ifsc_code"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Account Number</label>
+                                    <input type="text" t-model="state.onboardForm.account_number"/>
+                                </div>
+                            </div>
                         </t>
                         <div class="onboard-actions">
-                            <span class="onboard-cancel" t-on-click="onCancelOnboard"><i class="fa fa-times"></i> CANCEL</span>
-                            <button class="onboard-next-btn" t-on-click="onOnboardNext">NEXT <i class="fa fa-arrow-right"></i></button>
+                            <t t-if="state.onboardTab === 'mandatory'">
+                                <span class="onboard-cancel" t-on-click="onCancelOnboard"><i class="fa fa-times"></i> CANCEL</span>
+                                <button class="onboard-next-btn" t-on-click="onOnboardNext">NEXT <i class="fa fa-arrow-right"></i></button>
+                            </t>
+                            <t t-else="">
+                                <span class="onboard-cancel" t-on-click="() => this.setOnboardTab('mandatory')"><i class="fa fa-arrow-left"></i> BACK</span>
+                                <button class="onboard-next-btn" t-on-click="onOnboardNext"><i class="fa fa-check"></i> SAVE</button>
+                            </t>
                         </div>
                     </div>
                 </div>
@@ -162,16 +1392,16 @@
                     <!-- Stats Bar -->
                     <div class="stats-bar">
                         <div class="stat-item text-red">
-                            <i class="fa fa-envelope-o"></i> Invalid Email <strong>1</strong>
+                            <i class="fa fa-envelope-o"></i> Invalid Email <strong t-esc="state.invalidEmailCount"/>
                         </div>
                         <div class="stat-item text-green">
-                            <i class="fa fa-mobile"></i> Mobile Users <strong>2</strong>
+                            <i class="fa fa-mobile"></i> Mobile Users <strong t-esc="state.mobileUsersCount"/>
                         </div>
                         <div class="stat-item text-green">
-                            <i class="fa fa-check-circle-o"></i> Signed In <strong>5</strong>
+                            <i class="fa fa-check-circle-o"></i> Signed In <strong t-esc="state.signedInCount"/>
                         </div>
                         <div class="stat-item text-red">
-                            <i class="fa fa-refresh"></i> Not Signed In <strong>87</strong>
+                            <i class="fa fa-refresh"></i> Not Signed In <strong t-esc="state.notSignedInCount"/>
                         </div>
                     </div>
 
@@ -193,14 +1423,8 @@
                         </div>
                         
                         <div class="action-right">
-                            <button class="icon-text-btn">
+                            <button class="icon-text-btn" t-on-click="onDeleteEmployees">
                                 <span class="icon-circle red-circle"><i class="fa fa-trash-o"></i></span> Delete
-                            </button>
-                            <button class="icon-text-btn">
-                                <span class="icon-circle red-circle"><i class="fa fa-arrow-down"></i></span> Import
-                            </button>
-                            <button class="icon-text-btn" t-on-click="() => this.onBulkAction('download')">
-                                <span class="icon-circle blue-circle"><i class="fa fa-arrow-up"></i></span> Export
                             </button>
                             <div class="show-dropdown">
                                 Show 
@@ -217,20 +1441,37 @@
                     <!-- Filters Bar -->
                     <div class="filters-bar">
                         <div class="filters-left">
-                            <select class="filter-select">
-                                <option value="All">Signed In</option>
+                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('signed_in', ev)">
+                                <option value="">Signed In: All</option>
+                                <option value="Yes">Signed In: Yes</option>
+                                <option value="No">Signed In: No</option>
                             </select>
                             <select class="filter-select" t-on-change="(ev) => this.onFilterChange('manager', ev)">
                                 <option value="">Manager</option>
+                                <option t-foreach="state.filterOptions.managers" t-as="mgr" t-key="mgr.id" t-att-value="mgr.id"><t t-esc="mgr.name"/></option>
                             </select>
-                            <select class="filter-select">
-                                <option value="">Grade</option>
-                            </select>
-                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('department', ev)">
-                                <option value="">Department</option>
-                            </select>
+                            <div class="department-filter-wrap" style="position: relative; display: inline-block;">
+                                <button class="filter-select department-filter-btn" t-on-click="toggleDepartmentFilter">
+                                    Department <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.departmentFilterOpen">
+                                    <div class="department-filter-panel">
+                                        <t t-foreach="state.filterOptions.departments" t-as="dept" t-key="dept.id">
+                                            <label class="department-filter-option">
+                                                <input type="checkbox" t-att-checked="state.pendingDepartments.includes(dept.id)" t-on-change="() => this.toggleDepartmentOption(dept.id)"/>
+                                                <span t-esc="dept.name"/>
+                                            </label>
+                                        </t>
+                                        <div class="department-filter-footer">
+                                            <span class="department-filter-reset" t-on-click="resetDepartmentFilter"><i class="fa fa-undo"></i> Reset Filters</span>
+                                            <button class="department-filter-apply" t-on-click="applyDepartmentFilter">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                             <select class="filter-select" t-on-change="(ev) => this.onFilterChange('location', ev)">
                                 <option value="">Work Location</option>
+                                <option t-foreach="state.filterOptions.locations" t-as="loc" t-key="loc.id" t-att-value="loc.id"><t t-esc="loc.name"/></option>
                             </select>
                         </div>
                         <div class="filters-right" style="position: relative;">
@@ -252,7 +1493,6 @@
                                             ['name', 'Employee Name'],
                                             ['department', 'Department'],
                                             ['designation', 'Designation'],
-                                            ['grade', 'Grade'],
                                             ['manager', 'Employee Manager'],
                                             ['email', 'Email'],
                                             ['signed_in', 'Signed In'],
@@ -287,7 +1527,6 @@
                                 <col style="width:150px;"/>
                                 <col style="width:150px;"/>
                                 <col style="width:150px;"/>
-                                <col style="width:150px;"/>
                                 <col style="width:200px;"/>
                                 <col style="width:150px;"/>
                                 <col style="width:150px;"/>
@@ -303,7 +1542,6 @@
                                     <th class="fixed-col name-col">Employee Name</th>
                                     <th class="scroll-col">Department</th>
                                     <th class="scroll-col">Designation</th>
-                                    <th class="scroll-col">Grade</th>
                                     <th class="scroll-col">Employee Manager</th>
                                     <th class="scroll-col">Email</th>
                                     <th class="scroll-col">Phone</th>
@@ -318,7 +1556,7 @@
                                         <td class="fixed-col checkbox-cell" t-on-click="(ev) => ev.stopPropagation()">
                                             <input type="checkbox" t-att-checked="isSelected(emp.id)" t-on-change="() => this.toggleSelect(emp.id)"/>
                                         </td>
-                                        <td class="fixed-col"><t t-esc="emp.id"/></td>
+                                        <td class="fixed-col"><t t-esc="emp.serial"/></td>
                                         <td class="fixed-col border-right-fixed">
                                             <div class="employee-name">
                                                 <div class="avatar" t-attf-style="background-color: {{emp.avatar_color || '#1890ff'}};">
@@ -329,7 +1567,6 @@
                                         </td>
                                         <td class="scroll-col"><t t-esc="emp.department"/></td>
                                         <td class="scroll-col"><t t-esc="emp.designation"/></td>
-                                        <td class="scroll-col"><t t-esc="emp.grade"/></td>
                                         <td class="scroll-col"><t t-esc="emp.manager"/></td>
                                         <td class="scroll-col">
                                             <t t-esc="emp.email"/>
@@ -368,6 +1605,76 @@
                     </div>
                 </div>
             </main>
+        </div>
+
+        <div class="kd-doc-modal-overlay" t-if="state.documentModalOpen">
+            <div class="kd-doc-modal-box">
+                <div class="kd-doc-modal-header">
+                    <span>Add Document</span>
+                    <i class="fa fa-times kd-doc-modal-close" t-on-click="closeDocumentModal"></i>
+                </div>
+                <div class="kd-doc-modal-body">
+                    <div class="kd-doc-field">
+                        <label>Select ID Type</label>
+                        <select t-model="state.documentForm.doc_type">
+                            <option value="">---</option>
+                            <option value="Aadhaar Card">Aadhaar Card</option>
+                            <option value="PAN Card">PAN Card</option>
+                            <option value="Passport">Passport</option>
+                            <option value="Driving License">Driving License</option>
+                            <option value="Voter ID">Voter ID</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="kd-doc-field">
+                        <label>Enter ID</label>
+                        <input type="text" t-model="state.documentForm.doc_id_number"/>
+                    </div>
+                    <div class="kd-doc-field">
+                        <label class="kd-doc-proof-label">Use it as proof for</label>
+                        <div class="kd-doc-checkbox-row">
+                            <label class="kd-doc-checkbox">
+                                <input type="checkbox" t-att-checked="state.documentForm.use_for_photo_id" t-on-change="() => this.toggleDocumentProof('use_for_photo_id')"/>
+                                <span>Photo ID</span>
+                            </label>
+                            <label class="kd-doc-checkbox">
+                                <input type="checkbox" t-att-checked="state.documentForm.use_for_dob" t-on-change="() => this.toggleDocumentProof('use_for_dob')"/>
+                                <span>Date of Birth</span>
+                            </label>
+                            <label class="kd-doc-checkbox">
+                                <input type="checkbox" t-att-checked="state.documentForm.use_for_current_address" t-on-change="() => this.toggleDocumentProof('use_for_current_address')"/>
+                                <span>Current Address</span>
+                            </label>
+                            <label class="kd-doc-checkbox">
+                                <input type="checkbox" t-att-checked="state.documentForm.use_for_permanent_address" t-on-change="() => this.toggleDocumentProof('use_for_permanent_address')"/>
+                                <span>Permanent Address</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="kd-doc-field">
+                        <label class="kd-doc-file-btn">
+                            SELECT FILE
+                            <input type="file" accept=".jpeg,.jpg,.pdf,.png" class="kd-doc-file-input" t-on-change="onDocumentFileChange"/>
+                        </label>
+                        <div class="kd-doc-file-name" t-if="state.documentForm.attachment_filename"><t t-esc="state.documentForm.attachment_filename"/></div>
+                        <div class="kd-doc-file-hint">Accepted formats: .jpeg, .pdf, .png</div>
+                    </div>
+                </div>
+                <div class="kd-doc-modal-footer">
+                    <span class="kd-doc-modal-cancel" t-on-click="closeDocumentModal"><i class="fa fa-times"></i> Cancel</span>
+                    <button class="kd-doc-modal-save" t-on-click="saveDocument">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="kp-modal-overlay" t-if="state.confirmDialog">
+            <div class="kp-modal-box">
+                <div class="kp-modal-message"><t t-esc="state.confirmDialog.message"/></div>
+                <div class="kp-modal-actions">
+                    <button class="kp-modal-btn-no" t-on-click="confirmDialogNo">No</button>
+                    <button class="kp-modal-btn-yes" t-on-click="confirmDialogYes">Yes</button>
+                </div>
+            </div>
         </div>
         </div>
     </t>

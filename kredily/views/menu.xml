@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_kredily_home" model="ir.actions.client">
+        <field name="name">Home</field>
+        <field name="tag">kredily_home</field>
+    </record>
+
+    <record id="action_kredily_dashboard" model="ir.actions.client">
+        <field name="name">Kredily Payroll</field>
+        <field name="tag">kredily_dashboard</field>
+    </record>
+
+    <menuitem
+        id="menu_kredily_root"
+        name="Kredily"
+        sequence="95"
+        web_icon="kredily,static/description/icon.png"
+        action="action_kredily_home"
+    />
+
+    <menuitem
+        id="menu_kredily_home"
+        name="Home"
+        parent="menu_kredily_root"
+        sequence="0"
+        action="action_kredily_home"
+    />
+
+    <menuitem
+        id="menu_kredily_dashboard"
+        name="Dashboard"
+        parent="menu_kredily_root"
+        sequence="1"
+        action="action_kredily_dashboard"
+    />
+
+    <record id="action_kredily_directory" model="ir.actions.client">
+        <field name="name">Directory</field>
+        <field name="tag">kredily_directory</field>
+    </record>
+
+    <menuitem
+        id="menu_kredily_directory"
+        name="Directory"
+        parent="menu_kredily_root"
+        sequence="2"
+        action="action_kredily_directory"
+    />
+
+</odoo>
