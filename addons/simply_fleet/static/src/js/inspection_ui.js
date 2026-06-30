@@ -1095,6 +1095,10 @@
         var discard = document.getElementById('sf-global-discard-btn');
         if (discard) discard.style.setProperty('display', 'none', 'important');
 
+        /* The OWL component root — we insert BEFORE it, not inside it */
+        var formView = form.classList.contains('o_form_view') ? form : form.closest('.o_form_view');
+        if (!formView || !formView.parentNode) return;
+
         var hdr = document.getElementById(id);
         if (!hdr) {
             hdr = document.createElement('div');
@@ -1103,11 +1107,13 @@
                 display:        'flex',
                 alignItems:     'center',
                 justifyContent: 'space-between',
-                padding:        '12px 24px',
+                padding:        '0 24px',
                 background:     '#ffffff',
                 borderBottom:   '1px solid #dee2e6',
                 boxSizing:      'border-box',
-                width:          '100%',
+                height:         '52px',
+                position:       'fixed',
+                zIndex:         '50',
             });
 
             var titleEl = document.createElement('span');
@@ -1123,15 +1129,9 @@
             saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#122b3e'; });
             saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#1a3a52'; });
             saveBtn.addEventListener('click', function () {
-                /* If record is dirty, click the real Odoo save button */
                 var realSave = document.querySelector('.o_form_button_save') ||
                                document.querySelector('.o_control_panel .btn-primary:not([disabled])');
                 if (realSave) { realSave.click(); return; }
-                /* No unsaved changes — navigate back to list via breadcrumb */
-                var breadBack = document.querySelector('.o_breadcrumb .breadcrumb-item:not(.active) a') ||
-                                document.querySelector('.o_breadcrumb ol li:not(.active) a') ||
-                                document.querySelector('.o_breadcrumb li:first-child a');
-                if (breadBack) { breadBack.click(); return; }
                 window.history.back();
             });
 
@@ -1141,15 +1141,9 @@
             cancelBtn.addEventListener('mouseenter', function () { cancelBtn.style.background = '#f1f3f5'; });
             cancelBtn.addEventListener('mouseleave', function () { cancelBtn.style.background = '#fff'; });
             cancelBtn.addEventListener('click', function () {
-                /* If record is dirty, discard changes */
                 var realDiscard = document.querySelector('.o_form_button_discard') ||
                                   document.querySelector('.o_control_panel .btn-secondary');
                 if (realDiscard) { realDiscard.click(); return; }
-                /* No unsaved changes — navigate back to list via breadcrumb */
-                var breadBack = document.querySelector('.o_breadcrumb .breadcrumb-item:not(.active) a') ||
-                                document.querySelector('.o_breadcrumb ol li:not(.active) a') ||
-                                document.querySelector('.o_breadcrumb li:first-child a');
-                if (breadBack) { breadBack.click(); return; }
                 window.history.back();
             });
 
@@ -1158,8 +1152,22 @@
             hdr.appendChild(titleEl);
             hdr.appendChild(btnsWrap);
 
-            var formView = document.querySelector('.o_form_view');
-            if (formView) formView.insertBefore(hdr, formView.firstChild);
+            /* Append to body — same pattern as all other fixed-position UI elements */
+            document.body.appendChild(hdr);
+        }
+
+        /* Every call: re-align header to current .o_form_sheet position (fixed coords) */
+        var sheet = form.querySelector('.o_form_sheet');
+        if (sheet) {
+            var sr   = sheet.getBoundingClientRect();
+            var hdrH = 52;
+
+            hdr.style.top   = Math.round(sr.top) + 'px';
+            hdr.style.left  = Math.round(sr.left) + 'px';
+            hdr.style.width = Math.round(sr.width) + 'px';
+
+            /* Push sheet content down so it starts below our header overlay */
+            sheet.style.setProperty('padding-top', hdrH + 'px', 'important');
         }
 
         /* Update title dynamically */
@@ -1170,10 +1178,112 @@
     }
 
     /* ── Task Form header ──────────────────────────────────────── */
+    var _taskHdrTimer = null;
+    var _taskHdrWatchdog = null;
     function setupTaskFormHeader() {
-        buildFormHeader('sf-task-form-header', function (crumb) {
-            return (crumb === 'New' || !crumb) ? 'Add Inspection Task' : 'Edit Inspection Task';
-        }, '.o_sf_task_form');
+        var id = 'sf-task-form-header';
+        if (!document.querySelector('.o_sf_task_form')) {
+            var old = document.getElementById(id);
+            if (old) old.remove();
+            if (_taskHdrWatchdog) { clearInterval(_taskHdrWatchdog); _taskHdrWatchdog = null; }
+            return;
+        }
+        /* Hide native control panel */
+        var cp = document.querySelector('.o_control_panel');
+        if (cp) cp.style.setProperty('display', 'none', 'important');
+
+        _buildTaskFormHeader();
+
+        /* Watchdog: re-attach header if OWL wipes it on re-render */
+        if (!_taskHdrWatchdog) {
+            _taskHdrWatchdog = setInterval(function () {
+                if (!document.querySelector('.o_sf_task_form')) {
+                    clearInterval(_taskHdrWatchdog);
+                    _taskHdrWatchdog = null;
+                    var h = document.getElementById('sf-task-form-header');
+                    if (h) h.remove();
+                    return;
+                }
+                var h = document.getElementById('sf-task-form-header');
+                if (!h || !h.isConnected) _buildTaskFormHeader();
+            }, 250);
+        }
+    }
+    function _buildTaskFormHeader() {
+        var id = 'sf-task-form-header';
+
+        /* o_sf_task_form is the OUTER o_form_view div — sheet_bg is a child */
+        var innerForm = document.querySelector('.o_sf_task_form');
+        if (!innerForm) return;
+
+        /* Walk DOWN into the form view to find sheet_bg */
+        var bg = innerForm.querySelector('.o_form_sheet_bg');
+        if (!bg) {
+            /* Fallback: search globally */
+            bg = document.querySelector('.o_form_sheet_bg');
+        }
+        if (!bg) {
+            if (_taskHdrTimer) clearTimeout(_taskHdrTimer);
+            _taskHdrTimer = setTimeout(_buildTaskFormHeader, 80);
+            return;
+        }
+
+        /* Parent for header = o_form_view (grandparent of sheet_bg or bg's parent) */
+        var parent = bg.parentElement;   /* = o_form_view */
+        if (!parent) return;
+        parent.style.setProperty('position', 'relative', 'important');
+
+        /* Remove stale header if parent changed */
+        var existing = document.getElementById(id);
+        if (existing && existing.parentNode !== parent) existing.remove();
+
+        var hdr = document.getElementById(id);
+        if (!hdr) {
+            hdr = document.createElement('div');
+            hdr.id = id;
+            hdr.style.cssText = 'position:absolute;top:0;left:0;right:0;height:50px;z-index:100;' +
+                'display:flex;align-items:center;justify-content:space-between;' +
+                'padding:0 24px;background:#f2f4f7;box-sizing:border-box;';
+
+            var titleEl = document.createElement('span');
+            titleEl.className = 'sf-form-hdr-title';
+            titleEl.style.cssText = 'font-size:18px;font-weight:600;color:#212529;font-family:Inter,sans-serif;';
+
+            var btnsWrap = document.createElement('div');
+            btnsWrap.style.cssText = 'display:flex;gap:8px;';
+
+            var saveBtn = document.createElement('button');
+            saveBtn.textContent = 'Save';
+            saveBtn.style.cssText = 'background:#1a3a52;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
+            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#122b3e'; });
+            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#1a3a52'; });
+            saveBtn.addEventListener('click', function () {
+                var real = document.querySelector('.o_form_button_save');
+                if (real) real.click(); else window.history.back();
+            });
+
+            var cancelBtn = document.createElement('button');
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.style.cssText = 'background:#fff;color:#212529;border:1px solid #ced4da;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
+            cancelBtn.addEventListener('mouseenter', function () { cancelBtn.style.background = '#f1f3f5'; });
+            cancelBtn.addEventListener('mouseleave', function () { cancelBtn.style.background = '#fff'; });
+            cancelBtn.addEventListener('click', function () {
+                var real = document.querySelector('.o_form_button_discard');
+                if (real) real.click(); else window.history.back();
+            });
+
+            btnsWrap.appendChild(saveBtn);
+            btnsWrap.appendChild(cancelBtn);
+            hdr.appendChild(titleEl);
+            hdr.appendChild(btnsWrap);
+            parent.appendChild(hdr);
+        }
+
+        /* Title text */
+        var crumb = document.querySelector('.o_breadcrumb .active, .o_breadcrumb .o_last_breadcrumb_item');
+        var crumbText = crumb ? crumb.textContent.trim() : '';
+        var t = hdr.querySelector('.sf-form-hdr-title');
+        if (t) t.textContent = (crumbText === 'New' || !crumbText) ? 'Add Inspection Task' : 'Edit Inspection Task';
     }
 
     /* ── Inspection Template Form header ───────────────────────── */
@@ -4307,36 +4417,40 @@
     function process() {
         if (_sfObserver) _sfObserver.disconnect();
 
-        restoreControlPanel();
-        ensureSFSidebar();
-        syncProxyButton();
-        ensureFilterBar();
-        removeBorderLine();
-        setColumnWidths();
-        /* Remove border from pagination footer row */
-        document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
-            el.style.setProperty('border', 'none', 'important');
-            el.style.setProperty('border-top', 'none', 'important');
-            el.style.setProperty('box-shadow', 'none', 'important');
-            if (el.parentElement) {
-                el.parentElement.style.setProperty('border', 'none', 'important');
-                el.parentElement.style.setProperty('border-top', 'none', 'important');
-            }
-        });
-        injectTaskAttributesHeader();
-        applyCheckmarkStyle();
-        injectDeleteBtnCSS();
-        styleTaskFormFields();
-        syncBottomPagination();
-        setupTaskFormHeader();
-        setupInspectionFormHeader();
-        setupInspSubFormHeader();
-        setupInspectionTemplateForm();
-        setupInspectionTemplateList();
-        setupInspectionScheduleForm();
-        setupInspectionScheduleList();
-        setupInspectionSubmissionList();
-        setupRowActions();
+        try {
+            restoreControlPanel();
+            ensureSFSidebar();
+            syncProxyButton();
+            ensureFilterBar();
+            removeBorderLine();
+            setColumnWidths();
+            /* Remove border from pagination footer row */
+            document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
+                el.style.setProperty('border', 'none', 'important');
+                el.style.setProperty('border-top', 'none', 'important');
+                el.style.setProperty('box-shadow', 'none', 'important');
+                if (el.parentElement) {
+                    el.parentElement.style.setProperty('border', 'none', 'important');
+                    el.parentElement.style.setProperty('border-top', 'none', 'important');
+                }
+            });
+            injectTaskAttributesHeader();
+            applyCheckmarkStyle();
+            injectDeleteBtnCSS();
+            styleTaskFormFields();
+            syncBottomPagination();
+            setupTaskFormHeader();
+            setupInspectionFormHeader();
+            setupInspSubFormHeader();
+            setupInspectionTemplateForm();
+            setupInspectionTemplateList();
+            setupInspectionScheduleForm();
+            setupInspectionScheduleList();
+            setupInspectionSubmissionList();
+            setupRowActions();
+        } catch (e) {
+            console.warn('[SF UI] process() error:', e);
+        }
 
         if (_sfObserver && document.body) {
             _sfObserver.observe(document.body, {

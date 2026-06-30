@@ -117,7 +117,6 @@
 /* Apply Inter 14px to all text on the inspection tasks page */
 .o_sf_inspection_tasks_tree *,
 .o_action_manager .o_sf_inspection_tasks_tree ~ * ,
-.o_view_controller.o_action .o_content *,
 #sf-insp-filter-bar *,
 #sf-insp-filter-bar {
     font-family: 'Inter', sans-serif !important;
@@ -609,11 +608,11 @@
 .o_sf_task_form .o_sf_select_wrap .o_field_selection select {
     display: block;
     width: 100%;
-    padding: 8px 36px 8px 12px;
-    font-size: 14px;
+    padding: 4px 28px 4px 10px;
+    font-size: 12px;
     font-weight: 400;
     color: #212529;
-    background-color: #ffffff;
+    background-color: #fafafa;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
@@ -1003,9 +1002,10 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
 /* Instructions textarea — bordered box matching Simply Fleet */
 .o_sf_task_form [name="instructions"] textarea,
 .o_sf_task_form .o_field_text textarea {
-    width:         100%              !important;
-    max-width:     640px             !important;
-    min-height:    30px              !important;
+    width:         80%               !important;
+    max-width:     80%               !important;
+    min-height:    34px              !important;
+    height:        34px              !important;
     border:        1px solid #ced4da !important;
     border-radius: 4px               !important;
     padding:       8px 12px          !important;
@@ -1024,9 +1024,38 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     box-shadow:   none    !important;
 }
 
-/* Bottom spacing so form doesn't end flush after the Instructions box */
+/* White card — internal scroll, no outer page scroll */
 .o_sf_task_form .o_form_sheet {
-    padding-bottom: 48px !important;
+    padding: 10px 20px 16px !important;
+    margin-top: 50px !important;
+    border: none !important;
+    box-shadow: none !important;
+    height: calc(100vh - 120px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+/* Scrollbar styling inside the white card */
+.o_sf_task_form .o_form_sheet::-webkit-scrollbar {
+    width: 6px;
+}
+.o_sf_task_form .o_form_sheet::-webkit-scrollbar-track {
+    background: transparent;
+}
+.o_sf_task_form .o_form_sheet::-webkit-scrollbar-thumb {
+    background-color: #d3d3d3;
+    border-radius: 3px;
+}
+
+/* Hide scrollbar on the outer content area */
+body:has(.o_sf_task_form) .o_content {
+    overflow: hidden !important;
+}
+body:has(.o_sf_task_form) .o_form_renderer {
+    overflow: hidden !important;
+}
+body:has(.o_sf_task_form) .o_form_sheet_bg {
+    overflow: hidden !important;
 }
 
 /* Hide the real "New" button — JS proxy replaces it visually */
@@ -1173,15 +1202,15 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 /* Constrain the oe_title container width */
 .o_sf_task_form .oe_title {
     max-width:   520px !important;
-    margin-bottom: 4px !important;
+    margin: 2.5px 0px 3.5px !important;
 }
 
 /* Label above the input */
 .o_sf_task_form .oe_title > label {
-    font-size:   13px  !important;
+    font-size:   12px  !important;
     font-weight: 400   !important;
-    color:       #6c757d !important;
-    margin-bottom: 6px !important;
+    color:       #000000 !important;
+    margin-bottom: 4px !important;
     display:     block !important;
 }
 
@@ -1197,6 +1226,11 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 }
 
 /* The actual input inside h1 — styled as a clean bordered box */
+.o_sf_task_form .oe_title h1 input[type="text"]::placeholder,
+.o_sf_task_form .oe_title h1 .o_field_char input::placeholder {
+    font-size: 12px !important;
+}
+
 .o_sf_task_form .oe_title h1 input[type="text"],
 .o_sf_task_form .oe_title h1 .o_field_char input {
     font-size:    14px          !important;
@@ -1204,7 +1238,7 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     color:        #212529       !important;
     border:       1px solid #ced4da !important;
     border-radius: 4px          !important;
-    padding:      8px 12px      !important;
+    padding:      4px 10px      !important;
     width:        100%          !important;
     box-shadow:   none          !important;
     outline:      none          !important;
@@ -1794,3 +1828,48 @@ body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
     from { opacity: 0; transform: translateY(-4px); }
     to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Pass/Fail, Info, Photo panels — constrain to 80% width like Simply Fleet */
+.o_sf_task_form .o_form_sheet > div[style*="border-right: 1px solid #ebeef3"] {
+    max-width: 80% !important;
+}
+
+/* Instructions label — match "Inspection Task" label styling */
+.o_sf_task_form [for="instructions"].o_form_label,
+.o_sf_task_form label[for="instructions"],
+.o_sf_task_form .o_wrap_field > label,
+.o_sf_task_form div[style*="margin-top: 10px"] label {
+    font-weight: 400     !important;
+    color:       #6c757d !important;
+    font-size:   12px    !important;
+}
+
+/* Description paragraphs inside task form panels */
+.o_sf_task_form p {
+    font-size:  12px !important;
+    margin-top: 0    !important;
+    color:      #787985 !important;
+}
+
+/* Outer background matching Simply Fleet */
+body:has(.o_sf_task_form) .o_form_sheet_bg,
+body:has(.o_sf_task_form) .o_content,
+body:has(.o_sf_task_form) .o_action_manager {
+    background-color: #f2f4f7 !important;
+}
+
+/* Hide native Odoo control panel on task form page */
+body:has(.o_sf_task_form) .o_control_panel { display: none !important; }
+body:has(.o_sf_task_form) #sf-global-discard-btn { display: none !important; }
+
+/* Allow absolute-positioned header to resolve against action manager */
+body:has(.o_sf_task_form) .o_action_manager { position: relative !important; }
+
+/* Hide floating row ⋮ buttons and pagination bar on form page */
+body:has(.o_sf_task_form) .sf-row-dot-wrap { display: none !important; }
+body:has(.o_sf_task_form) #sf-insp-task-pgbar { display: none !important; }
+
+/* Hide "Add Inspection Task" proxy button on form page */
+body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
+
+
