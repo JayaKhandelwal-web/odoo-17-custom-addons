@@ -19,3 +19,8 @@ access_kredily_salary_hold_user,kredily.salary.hold user,model_kredily_salary_ho
 access_kredily_salary_hold_manager,kredily.salary.hold manager,model_kredily_salary_hold,base.group_system,1,1,1,1
 access_kredily_wage_input_user,kredily.wage.input user,model_kredily_wage_input,base.group_user,1,1,1,1
 access_kredily_wage_input_manager,kredily.wage.input manager,model_kredily_wage_input,base.group_system,1,1,1,1
+access_kredily_employee_education_user,kredily.employee.education user,model_kredily_employee_education,base.group_user,1,1,1,1
+access_kredily_employee_family_user,kredily.employee.family user,model_kredily_employee_family,base.group_user,1,1,1,1
+access_kredily_employee_document_user,kredily.employee.document user,model_kredily_employee_document,base.group_user,1,1,1,1
+access_kredily_company_address_user,kredily.company.address user,model_kredily_company_address,base.group_user,1,1,1,1
+access_kredily_sub_department_user,kredily.sub.department user,model_kredily_sub_department,base.group_user,1,1,1,1

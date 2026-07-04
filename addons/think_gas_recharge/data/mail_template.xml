@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="mail_template_fund_load_success" model="mail.template">
+            <field name="name">Think Gas: NEFT Transfer Confirmed</field>
+            <field name="model_id" ref="model_think_gas_fund_load"/>
+            <field name="subject">Think Gas CCMS Top-Up Confirmed — {{ object.name }}</field>
+            <field name="email_to">{{ (object.env['ir.config_parameter'].sudo().get_param('think_gas.alert_email') or '') }}</field>
+            <field name="body_html"><![CDATA[
+<p>The NEFT transfer to Think Gas has been confirmed by Cashfree.</p>
+<table cellpadding="4">
+  <tr><td><b>Reference:</b></td><td>{{ object.name }}</td></tr>
+  <tr><td><b>Amount:</b></td><td>₹{{ '%.2f' % object.amount }}</td></tr>
+  <tr><td><b>UTR:</b></td><td>{{ object.cashfree_utr or 'Awaiting' }}</td></tr>
+</table>
+<p>Please verify the updated balance on the Think Gas portal and mark this record as CCMS Credited.</p>
+            ]]></field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_low_balance" model="mail.template">
+            <field name="name">Think Gas: Low CCMS Balance Alert</field>
+            <field name="model_id" ref="model_think_gas_fund_load"/>
+            <field name="subject">⚠️ Think Gas CCMS Balance Low — Action Required</field>
+            <field name="email_to">{{ (object.env['ir.config_parameter'].sudo().get_param('think_gas.alert_email') or '') }}</field>
+            <field name="body_html"><![CDATA[
+<p><b>Warning:</b> Your Think Gas CCMS Balance is below the configured threshold.</p>
+<p>Current Balance: ₹{{ object.env['ir.config_parameter'].sudo().get_param('think_gas.ccms_balance', '0') }}</p>
+<p>Please initiate a fund load in Odoo to avoid disruption to CNG refuelling for your fleet.</p>
+            ]]></field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

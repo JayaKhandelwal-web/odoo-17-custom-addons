@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily_audit_history.AuditHistoryTemplate">
+        <div class="kah-wrapper">
+            <!-- Top Navbar -->
+            <div class="kah-topnav">
+                <div class="kah-logo">K<span>r</span>EDILY</div>
+                <div class="kah-search-wrap">
+                    <input type="text" placeholder="Search Employees" class="kah-top-search"/>
+                </div>
+                <div class="kah-nav-right">
+                    <span class="kah-admin-badge">Admin</span>
+                    <div class="kah-toggle-sm"></div>
+                    <span class="kah-bell">🔔</span>
+                    <div class="kah-avatar">J</div>
+                    <span class="kah-caret">▼</span>
+                </div>
+            </div>
+
+            <!-- Page Header -->
+            <div class="kah-page-header">
+                <div class="kah-page-title">
+                    PAYROLL
+                    <button class="kah-gs-btn">▶ Getting Started</button>
+                </div>
+                <div class="kah-view-btns">
+                    <button class="kah-view-btn">Basic</button>
+                    <button class="kah-view-btn kah-active-view">Expert</button>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <div class="kah-main-tabs">
+                <span class="kah-tab">Run Payroll</span>
+                <span class="kah-tab">Setup Payroll <span class="kah-dot-red"></span></span>
+                <span class="kah-tab">Declaration</span>
+                <span class="kah-tab">Advanced Settings</span>
+                <span class="kah-tab kah-tab-active">Audit History</span>
+                <span class="kah-tab">Statutory
+                    <span class="kah-icon-circle kah-orange">!</span>
+                    <span class="kah-icon-circle kah-red">✕</span>
+                </span>
+            </div>
+
+            <!-- Content -->
+            <div class="kah-content">
+                <!-- Search bar -->
+                <div class="kah-search-row">
+                    <div class="kah-search-box">
+                        <input type="text"
+                               placeholder="Search"
+                               t-on-input="onSearchInput"
+                               class="kah-search-input"/>
+                        <span class="kah-search-icon">🔍</span>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <table class="kah-table">
+                    <thead>
+                        <tr>
+                            <th>Schedule On <span class="kah-filter-icon">⬆⬇</span></th>
+                            <th>Request type <span class="kah-filter-icon">⬆⬇</span></th>
+                            <th>Status <span class="kah-filter-icon">⬆⬇</span></th>
+                            <th>Outcome</th>
+                            <th>Actioned By <span class="kah-filter-icon">⬆⬇</span></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="filteredRecords" t-as="rec" t-key="rec.id">
+                            <tr>
+                                <td><a class="kah-link"><t t-esc="formatDate(rec.schedule_on)"/></a></td>
+                                <td><a class="kah-link"><t t-esc="rec.request_type"/></a></td>
+                                <td>Completed</td>
+                                <td>
+                                    <div class="kah-pass">Pass: <t t-esc="rec.outcome_pass"/></div>
+                                    <div class="kah-fail">Fail: <t t-esc="rec.outcome_fail"/></div>
+                                </td>
+                                <td>
+                                    <t t-if="isLink(rec.actioned_by)">
+                                        <a class="kah-link"><t t-esc="rec.actioned_by"/></a>
+                                    </t>
+                                    <t t-else="">
+                                        <span><t t-esc="rec.actioned_by"/></span>
+                                    </t>
+                                </td>
+                                <td>
+                                    <div class="kah-dl-btn" title="Download">⬇</div>
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-if="filteredRecords.length === 0">
+                            <tr>
+                                <td colspan="6" class="kah-empty">No records found.</td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

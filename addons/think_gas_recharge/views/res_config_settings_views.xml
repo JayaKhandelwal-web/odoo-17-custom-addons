@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_res_config_settings_think_gas" model="ir.ui.view">
+        <field name="name">res.config.settings.think.gas</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <div class="app_settings_block" data-string="Think Gas Recharge"
+                    string="Think Gas Recharge" data-key="think_gas_recharge">
+
+                    <h2>Think Gas CCMS Account</h2>
+                    <p class="text-muted">
+                        Bank details for Annapurna Travels' Think Gas virtual account.
+                        Cashfree sends NEFT to this account to top up your CCMS balance.
+                    </p>
+
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane"/>
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Virtual Account (NEFT)</span>
+                                <div class="text-muted">
+                                    Annapurna Travels' virtual account at IndusInd Bank.
+                                    Payments here auto-credit your CCMS Balance.
+                                </div>
+                                <div class="content-group mt8">
+                                    <div class="row">
+                                        <label for="think_gas_virtual_account" string="Account Number" class="col-lg-4 o_light_label"/>
+                                        <field name="think_gas_virtual_account" class="col-lg-8"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_ifsc" string="IFSC Code" class="col-lg-4 o_light_label"/>
+                                        <field name="think_gas_ifsc" class="col-lg-8"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_beneficiary_name" string="Beneficiary Name" class="col-lg-4 o_light_label"/>
+                                        <field name="think_gas_beneficiary_name" class="col-lg-8"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane"/>
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Portal Credentials (for auto-sync)</span>
+                                <div class="text-muted">
+                                    Used to automatically fetch live CCMS balance from Think Gas.
+                                    Syncs every 6 hours via scheduled job.
+                                </div>
+                                <div class="content-group mt8">
+                                    <div class="row">
+                                        <label for="think_gas_portal_username" string="Portal Username" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_portal_username" class="col-lg-7"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_portal_password" string="Portal Password" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_portal_password" password="True" class="col-lg-7"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane"/>
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Balance and Alerts</span>
+                                <div class="text-muted">
+                                    CCMS balance is auto-synced every 6 hours.
+                                    Set a threshold for low-balance email alerts.
+                                </div>
+                                <div class="content-group mt8">
+                                    <div class="row">
+                                        <label for="think_gas_ccms_balance" string="Current CCMS Balance (₹)" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_ccms_balance" class="col-lg-7"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_last_synced" string="Last Synced" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_last_synced" readonly="1" class="col-lg-7"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_low_balance_threshold" string="Low Balance Alert (₹)" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_low_balance_threshold" class="col-lg-7"/>
+                                    </div>
+                                    <div class="row">
+                                        <label for="think_gas_alert_email" string="Alert Email" class="col-lg-5 o_light_label"/>
+                                        <field name="think_gas_alert_email" class="col-lg-7"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
