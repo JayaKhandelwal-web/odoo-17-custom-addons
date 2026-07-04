@@ -153,10 +153,11 @@
         </record>
 
         <!-- Unified Menu Structure -->
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_root"
             name="Simply Fleet"
             web_icon="simply_fleet,static/description/icon.png"
+            action="action_simply_fleet_inspection_task"
             sequence="10"/>
 
         <menuitem 
@@ -230,26 +231,7 @@
             parent="menu_simply_fleet_root"
             sequence="35"/>
 
-        <menuitem
-            id="menu_simply_fleet_bus_logbook"
-            name="Bus Logbook"
-            parent="menu_simply_fleet_logbook_root"
-            action="simply_fleet.action_simply_fleet_bus_logbook_wizard"
-            sequence="10"/>
-
-        <menuitem
-            id="menu_simply_fleet_car_logbook"
-            name="Car Logbook"
-            parent="menu_simply_fleet_logbook_root"
-            action="simply_fleet.action_simply_fleet_car_logbook_wizard"
-            sequence="20"/>
-
-        <menuitem
-            id="menu_simply_fleet_logbook_list"
-            name="All Logbooks"
-            parent="menu_simply_fleet_logbook_root"
-            action="simply_fleet.action_simply_fleet_logbook"
-            sequence="30"/>
+        <!-- logbook submenu items removed - model not available -->
 
         <menuitem
             id="menu_simply_fleet_reporting"

@@ -21,6 +21,14 @@
         <field name="arch" type="xml">
             <form string="Inspection Task" class="o_sf_task_form">
                 <sheet>
+                    <!-- Permanent header — title + Save/Cancel wired by JS -->
+                    <div class="o_sf_task_hdr">
+                        <span class="o_sf_task_hdr_title">Add Inspection Task</span>
+                        <div class="o_sf_task_hdr_btns">
+                            <span class="o_sf_hdr_save_btn">Save</span>
+                            <span class="o_sf_hdr_cancel_btn">Cancel</span>
+                        </div>
+                    </div>
                     <div class="oe_title">
                         <label for="name" string="Inspection Task"/>
                         <h1>
@@ -29,19 +37,19 @@
                     </div>
 
                     <!-- Section label -->
-                    <div style="margin-top: 20px; margin-bottom: 12px;">
-                        <span style="font-weight: 600; color: #555; font-size: 13px;">
+                    <div style="margin-top: 8px; margin-bottom: 6px;">
+                        <span style="font-weight: 400; color: #000000; font-size: 12px; font-family: Inter, sans-serif;">
                             Actions that the driver/inspector can perform on this task.
                         </span>
                     </div>
 
                     <!-- Pass/Fail Panel -->
-                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <div style="border: none; border-right: 1px solid #ebeef3; border-bottom: 1px solid #ebeef3; border-radius: 6px; padding: 7px 10px; margin-bottom: 5px; background: #ffffff; box-shadow: 2px 2px 4px 0px #f4f6f9;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
                             <field name="has_pass_fail" nolabel="1"/>
-                            <strong style="font-size: 14px;">Pass/Fail</strong>
+                            <span style="font-size: 14px; font-weight: 400;">Pass/Fail</span>
                         </div>
-                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 12px 24px;">
+                        <p style="color: #787985; font-size: 12px; margin: 0 0 6px 22px; line-height: 1.3;">
                             Lets the driver/inspector mark this task as Pass or Fail. If the task is marked as a Fail, then the driver/inspector will have to enter the reason for failure.
                         </p>
                         <div class="o_sf_select_wrap">
@@ -50,23 +58,23 @@
                     </div>
 
                     <!-- Info Panel -->
-                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <div style="border: none; border-right: 1px solid #ebeef3; border-bottom: 1px solid #ebeef3; border-radius: 6px; padding: 7px 10px; margin-bottom: 5px; background: #ffffff; box-shadow: 2px 2px 4px 0px #f4f6f9;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
                             <field name="has_info" nolabel="1"/>
-                            <strong style="font-size: 14px;">Info</strong>
+                            <span style="font-size: 14px; font-weight: 400;">Info</span>
                         </div>
-                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 0 24px;">
+                        <p style="color: #787985; font-size: 12px; margin: 0 0 0 22px; line-height: 1.3;">
                             Lets the driver/inspector enter a value for this task. Eg, for the task Tire Pressure you may want the PSI value recorded.
                         </p>
                     </div>
 
                     <!-- Photo Panel -->
-                    <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; margin-bottom: 10px; background: #fafafa;">
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <div style="border: none; border-right: 1px solid #ebeef3; border-bottom: 1px solid #ebeef3; border-radius: 6px; padding: 7px 10px; margin-bottom: 5px; background: #ffffff; box-shadow: 2px 2px 4px 0px #f4f6f9;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
                             <field name="has_photo" nolabel="1"/>
-                            <strong style="font-size: 14px;">Photo</strong>
+                            <span style="font-size: 14px; font-weight: 400;">Photo</span>
                         </div>
-                        <p style="color: #6c757d; font-size: 13px; margin: 0 0 12px 24px;">
+                        <p style="color: #787985; font-size: 12px; margin: 0 0 6px 22px; line-height: 1.3;">
                             Lets the driver/inspector click an image while inspecting this task. This option only allows clicking of an image from the phone's camera app. It does not allow uploading older images from the phone.
                         </p>
                         <div class="o_sf_select_wrap">
@@ -75,9 +83,9 @@
                     </div>
 
                     <!-- Instructions -->
-                    <div style="margin-top: 20px;">
+                    <div style="margin-top: 10px;">
                         <label for="instructions" string="Instructions to the Driver/Inspector"
-                               class="o_form_label" style="display: block; margin-bottom: 6px;"/>
+                               class="o_form_label" style="display: block; margin-bottom: 3px; font-size: 12px; font-weight: 400; color: #6c757d;"/>
                         <field name="instructions" nolabel="1"
                                placeholder="Instructions that the driver/inspector needs to carry out while inspecting this task"/>
                     </div>

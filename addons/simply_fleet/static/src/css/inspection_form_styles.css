@@ -283,10 +283,10 @@
     background: transparent;
     border: none;
     border-radius: 4px;
-    font-size: 16px;
+    font-size: 13px;
     color: #adb5bd;
     cursor: pointer;
-    padding: 4px 8px;
+    padding: 2px 6px;
     line-height: 1.2;
     user-select: none;
     transition: all 0.15s ease;
@@ -389,19 +389,25 @@
 
 /* ==================== INSPECTION FORM - MANDATORY SETTINGS ==================== */
 .o_sf_mandatory_settings {
-    margin: 12px 0 20px 0;
-    padding: 12px 0;
-    border-top: 1px solid #dee2e6;
-    border-bottom: 1px solid #dee2e6;
+    margin: 6px 0 10px 0;
+    padding: 8px 0;
+    border-top: none;
+    border-bottom: none;
 }
 
 .o_sf_checkbox_row {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     font-size: 13px;
+    font-weight: 500;
     color: #495057;
+}
+
+.o_sf_insp_template .o_sf_mandatory_settings .o_sf_checkbox_row label,
+.o_sf_insp_template .o_sf_mandatory_settings .o_sf_checkbox_row label.o_form_label {
+    font-weight: 400 !important;
 }
 
 .o_sf_checkbox_row:last-child {
@@ -411,6 +417,24 @@
 .o_sf_checkbox_row .o_field_boolean {
     border-bottom: none !important;
     padding-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+}
+
+.o_sf_checkbox_row .o_field_boolean input[type="checkbox"] {
+    margin: 0 !important;
+    vertical-align: middle;
+}
+
+.o_sf_checkbox_row .o_field_boolean .form-check,
+.o_sf_checkbox_row .o_field_boolean .o-checkbox {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
 }
 
 /* ================================================================
@@ -420,9 +444,11 @@
 /* ── Two-column layout ───────────────────────────────────── */
 .o_sf_insp_template .o_sf_two_col {
     display: flex;
-    gap: 32px;
+    gap: 12px;
     align-items: stretch;
     width: 100%;
+    height: calc(100vh - 160px);
+    max-height: calc(100vh - 160px);
 }
 
 /* Left column: form fields + task selection */
@@ -430,17 +456,18 @@
     flex: 0 0 50%;
     max-width: 50%;
     min-width: 0;
-    border: 1px solid #dee2e6;
+    border: none;
     border-radius: 8px;
-    padding: 20px;
+    padding: 12px;
     background: #ffffff;
+    overflow: hidden;
 }
 
 /* Right column: Inspection Tasks Order — matches Simply Fleet card */
 .o_sf_insp_template .o_sf_col_right {
     flex: 1;
     min-width: 0;
-    border: 1px solid #dee2e6;
+    border: none;
     border-radius: 8px;
     padding: 0;
     background: #ffffff;
@@ -449,10 +476,10 @@
 
 /* Right column heading */
 .o_sf_insp_template .o_sf_section_heading {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     color: #212529;
-    padding: 14px 20px;
+    padding: 8px 16px;
     border-bottom: 1px solid #dee2e6;
     background: #ffffff;
     margin: 0;
@@ -467,18 +494,72 @@
 .o_sf_insp_template .o_sf_col_right .o_list_table {
     border: none !important;
     width: 100% !important;
+    background: #ffffff !important;
+    table-layout: auto !important;
+}
+
+html body .o_sf_insp_template .o_sf_col_right .o_list_table,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table thead,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-child(even),
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-child(odd),
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-of-type(even),
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-of-type(odd),
+html body .o_sf_insp_template .o_sf_col_right .o_data_row,
+html body .o_sf_insp_template .o_sf_col_right .o_data_row:nth-child(even),
+html body .o_sf_insp_template .o_sf_col_right .o_data_row:nth-child(odd),
+html body .o_sf_insp_template .o_sf_col_right .o_data_row:nth-of-type(even),
+html body .o_sf_insp_template .o_sf_col_right .o_data_row:nth-of-type(odd) {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+}
+
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr td,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-child(even) td,
+html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-child(odd) td,
+html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+}
+
+/* Odoo renders its default drag-handle glyph via a ::before pseudo-element,
+   which survives clearing the span's innerHTML in JS — hide it explicitly
+   so only our injected hamburger icon shows. */
+.o_sf_insp_template .o_sf_col_right .o_row_handle::before {
+    content: none !important;
+    display: none !important;
 }
 
 /* Column headers */
 .o_sf_insp_template .o_sf_col_right .o_list_table thead th {
-    font-size: 13px !important;
+    font-size: 12px !important;
     font-weight: 500 !important;
     color: #6c757d !important;
-    background: #f8f9fa !important;
+    background: #ffffff !important;
     border-bottom: 1px solid #dee2e6 !important;
     border-left: none !important;
     border-right: none !important;
-    padding: 8px 12px !important;
+    padding: 5px 10px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* "Inspection Task" column — extra side padding + guaranteed full width
+   so the label never truncates, pushing the other columns to the right */
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th[data-name="task_id"],
+.o_sf_insp_template .o_sf_col_right .o_list_table td[name="task_id"] {
+    padding-left: 20px !important;
+    padding-right: 40px !important;
+    min-width: 160px !important;
+    width: 160px !important;
+}
+
+/* Hide the sort-order caret on this column — it's just eating width */
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th[data-name="task_id"] .o_sort_order,
+.o_sf_insp_template .o_sf_col_right .o_list_table thead th .o_sort_order {
+    display: none !important;
 }
 
 /* Hide sort/resize/dropdown buttons in right panel headers */
@@ -488,14 +569,60 @@
     display: none !important;
 }
 
+/* Pass/Fail · Info · Photo — plain tick icon instead of a checkbox box,
+   matching Simply Fleet */
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) input[type="checkbox"],
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .form-check-input,
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o-checkbox input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance:         none !important;
+    width:              16px !important;
+    height:             16px !important;
+    margin:             0    !important;
+    padding:            0    !important;
+    border:             none !important;
+    border-radius:      0    !important;
+    background-color:   transparent !important;
+    background-image:   none !important;
+    box-shadow:         none !important;
+    outline:            none !important;
+    cursor:             default !important;
+    accent-color:       #8d8d8d !important;
+}
+
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) input[type="checkbox"]:checked,
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .form-check-input:checked,
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o-checkbox input[type="checkbox"]:checked {
+    accent-color:         #8d8d8d !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%238d8d8d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
+    background-repeat:   no-repeat   !important;
+    background-position: center      !important;
+    background-size:     14px 14px   !important;
+    background-color:    transparent !important;
+}
+
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o_checkbox label,
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .form-check-label {
+    display: none !important;
+}
+
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o_checkbox,
+.o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o_field_boolean {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
 /* Table rows */
 .o_sf_insp_template .o_sf_col_right .o_list_table td {
     border-left: none !important;
     border-right: none !important;
     border-bottom: 1px solid #f1f3f5 !important;
-    padding: 8px 12px !important;
-    font-size: 13px !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
     color: #212529 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
 }
 
 /* Hide row selector checkbox in right panel */
@@ -513,13 +640,13 @@
     font-size: 13px;
     font-weight: 500;
     color: #495057;
-    margin: 16px 0 8px 0;
+    margin: 8px 0 6px 0;
 }
 
 /* Field blocks inside the left column fill full column width */
 .o_sf_insp_template .o_sf_field_block {
     width: 100%;
-    margin-bottom: 16px;
+    margin-bottom: 10px;
     display: block;
 }
 
@@ -536,15 +663,15 @@
     font-size: 13px;
     font-weight: 500;
     color: #212529;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 /* Name (char) field — box border, full width */
 .o_sf_insp_template .o_sf_field_block .o_field_char input {
     display: block;
     width: 100% !important;
-    padding: 9px 12px !important;
-    font-size: 14px;
+    padding: 6px 10px !important;
+    font-size: 13px;
     color: #212529;
     background: #ffffff;
     border: 1px solid #ced4da !important;
@@ -563,14 +690,14 @@
 .o_sf_insp_template .o_sf_field_block .o_field_text textarea {
     display: block;
     width: 100%;
-    padding: 9px 12px !important;
+    padding: 6px 10px !important;
     font-size: 13px;
     color: #212529;
     background: #ffffff;
     border: 1px solid #ced4da !important;
     border-radius: 6px !important;
     outline: none;
-    min-height: 72px;
+    min-height: 40px;
     resize: vertical;
     transition: border-color 0.15s ease;
     box-sizing: border-box;
@@ -1024,10 +1151,56 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     box-shadow:   none    !important;
 }
 
+/* XML-injected header strip — grey bar at top of white card */
+.o_sf_task_form .o_form_sheet .o_sf_task_hdr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background: #f2f4f7 !important;
+    height: 50px !important;
+    padding: 0 14px !important;
+    margin: -10px -20px 14px -20px !important;
+    flex-shrink: 0 !important;
+}
+.o_sf_task_form .o_sf_task_hdr_title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    font-family: Inter, sans-serif !important;
+}
+.o_sf_task_form .o_sf_task_hdr_btns {
+    display: flex !important;
+    gap: 8px !important;
+}
+.o_sf_task_form .o_sf_hdr_save_btn {
+    background: #1a3a52 !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 4px !important;
+    padding: 7px 22px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    font-family: Inter, sans-serif !important;
+}
+.o_sf_task_form .o_sf_hdr_save_btn:hover { background: #122b3e !important; }
+.o_sf_task_form .o_sf_hdr_cancel_btn {
+    background: #fff !important;
+    color: #212529 !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 4px !important;
+    padding: 7px 22px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    font-family: Inter, sans-serif !important;
+}
+.o_sf_task_form .o_sf_hdr_cancel_btn:hover { background: #f1f3f5 !important; }
+
 /* White card — internal scroll, no outer page scroll */
 .o_sf_task_form .o_form_sheet {
     padding: 10px 20px 16px !important;
-    margin-top: 50px !important;
+    margin-top: 0px !important;
     border: none !important;
     box-shadow: none !important;
     height: calc(100vh - 120px) !important;
@@ -1277,11 +1450,11 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
    Inspection Template Form — Task checkbox list scrollable
    ================================================================ */
 .o_sf_insp_template [name="task_ids"] {
-    max-height: 260px;
+    max-height: 220px;
     overflow-y: auto;
     border: 1px solid #ced4da;
-    border-radius: 4px;
-    padding: 8px 12px;
+    border-radius: 0 0 4px 4px;
+    padding: 4px 10px;
     box-sizing: border-box;
     background: #fff;
     width: 100% !important;
@@ -1298,7 +1471,7 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 /* Give the checkbox items a bit of breathing room */
 .o_sf_insp_template [name="task_ids"] .o_checkbox,
 .o_sf_insp_template [name="task_ids"] .form-check {
-    padding: 4px 0 4px 17px;
+    padding: 2px 0 2px 17px;
 }
 
 /* Label text next to each checkbox */
@@ -1378,8 +1551,56 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 }
 
 /* ================================================================
-   Inspection Template List — spacing between checkbox and first column
+   Inspection Forms List — grey background + white card (matches Inspection Tasks)
    ================================================================ */
+.o_action_manager:has(.o_sf_insp_template_tree) { background: #f2f4f7 !important; }
+
+.o_sf_insp_template_tree {
+    background: #f2f4f7 !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.o_sf_insp_template_tree > .o_content {
+    background: #ffffff !important;
+    border-radius: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important;
+    flex: 1 !important;
+    overflow-y: auto !important;
+}
+
+.o_sf_insp_template_tree .o_list_renderer { background: #ffffff !important; }
+
+html body .o_sf_insp_template_tree .o_list_table,
+html body .o_sf_insp_template_tree .o_list_table tbody tr,
+html body .o_sf_insp_template_tree .o_list_table tbody tr td {
+    background: #ffffff !important;
+}
+
+html body .o_sf_insp_template_tree .o_list_table thead th {
+    background: #ffffff !important;
+    color: #1a1a1a !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+}
+
+html body .o_sf_insp_template_tree .o_list_table tbody td {
+    color: #1a1a1a !important;
+    font-size: 13px !important;
+}
+
+html body .o_sf_insp_template_tree .o_cp_pager,
+html body .o_sf_insp_template_tree .o_cp_bottom,
+html body .o_sf_insp_template_tree .o_pager {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Spacing between checkbox and first column */
 .o_sf_insp_template_tree thead th[data-name="name"],
 .o_sf_insp_template_tree tbody td[name="name"] {
     padding-left: 39px !important;
@@ -1418,6 +1639,11 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
 
 /* Hide chatter on schedule form */
 body:has(.o_sf_insp_schedule) .oe_chatter {
+    display: none !important;
+}
+
+/* Hide chatter on inspection template (Inspection Forms) form */
+body:has(.o_sf_insp_template) .oe_chatter {
     display: none !important;
 }
 
@@ -1471,6 +1697,13 @@ body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
 .o_sf_insp_schedule_tree thead th .o_optional_columns_dropdown_toggle {
     display:    none !important;
     visibility: hidden !important;
+}
+
+/* Column header labels — darker text to match Simply Fleet */
+html body .o_sf_insp_schedule_tree.o_list_view thead th,
+html body .o_sf_insp_schedule_tree thead th.o_column_sortable,
+html body .o_sf_insp_schedule_tree thead th {
+    color: #000000 !important;
 }
 
 /* Hide Scheduled Date box in One Time view */

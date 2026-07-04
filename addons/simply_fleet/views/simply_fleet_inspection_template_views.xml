@@ -42,7 +42,7 @@
                             <div class="o_sf_field_block">
                                 <div class="o_sf_field_label">Short Description</div>
                                 <field name="description" nolabel="1"
-                                       placeholder="Enter description for this inspection form..."/>
+                                       placeholder="Enter description for this form"/>
                             </div>
 
                             <div class="o_sf_mandatory_settings">

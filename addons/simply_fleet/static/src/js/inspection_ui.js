@@ -10,6 +10,23 @@
     var PROXY_ID = 'sf-insp-add-btn';
     var _sfObserver = null;
 
+    /* ── Inject global navbar/systray CSS (always fresh) ── */
+    (function injectNavbarCSS() {
+        var old = document.getElementById('sf-navbar-global-style');
+        if (old) old.parentNode.removeChild(old);
+        var s = document.createElement('style');
+        s.id = 'sf-navbar-global-style';
+        s.textContent = [
+            /* hide all systray items except user menu */
+            'html body .o_main_navbar .o_menu_systray > *:not(.o_user_menu){display:none !important;}',
+            /* style the user avatar */
+            'html body .o_main_navbar .o_menu_systray{display:flex !important;align-items:center !important;}',
+            'html body .o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle{background:none !important;border:none !important;box-shadow:none !important;padding:2px 4px !important;display:flex !important;align-items:center !important;cursor:pointer !important;}',
+            'html body .o_main_navbar .o_menu_systray img.o_avatar,html body .o_main_navbar .o_menu_systray .o_user_menu img{width:34px !important;height:34px !important;border-radius:50% !important;object-fit:cover !important;}',
+        ].join('\n');
+        document.head.appendChild(s);
+    })();
+
     /* ── Inject 3-zone background CSS once ── */
     (function injectZoneCSS() {
         var existing = document.getElementById('sf-zone-bg-style');
@@ -76,6 +93,90 @@
             /* checkmark tick color — Odoo 17 renders booleans as o-checkbox input elements */
             'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox input[type="checkbox"] { accent-color: #4a4a4a !important; opacity: 1 !important; }',
             'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox { color: #4a4a4a !important; }',
+
+            /* ══ Inspection Forms list (o_sf_insp_template_tree) — mirrors Inspection Tasks ══ */
+            '.o_action_manager:has(.o_sf_insp_template_tree) { background: #f2f4f7 !important; }',
+            /* ── Inspection Template FORM — hide control panel top bar ── */
+            '.o_action_manager:has(.o_sf_insp_template) { background: #f2f4f7 !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_control_panel { display: none !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_form_view .o_form_status_bar { display: none !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_form_view { background: #f2f4f7 !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_content { padding-top: 0 !important; margin-top: 0 !important; overflow: hidden !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_form_view { padding-top: 0 !important; margin-top: 0 !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_form_sheet_bg { background: #f2f4f7 !important; padding-top: 0 !important; padding-left: 8px !important; padding-right: 8px !important; margin-top: 0 !important; }',
+            '.o_action_manager:has(.o_sf_insp_template) .o_form_sheet { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin-top: 0 !important; padding-left: 12px !important; padding-right: 12px !important; }',
+            '.o_sf_insp_template_tree { background: #f2f4f7 !important; padding: 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; }',
+            '.o_sf_insp_template_tree > .o_control_panel { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 8px 4px 0 4px !important; min-height: unset !important; }',
+            '#sf-tmpl-list-filter { background: #f9f9f9 !important; border-radius: 8px 8px 0 0 !important; margin: 0 !important; }',
+            '.o_sf_km_btn { font-size: 13px !important; padding: 4px 8px !important; background: #ffffff !important; border-radius: 4px !important; }',
+            '.o_sf_insp_template_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
+            '.o_sf_insp_template_tree .o_list_renderer { background: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table, html body .o_sf_insp_template_tree .o_list_table tbody, html body .o_sf_insp_template_tree .o_list_table tbody tr, html body .o_sf_insp_template_tree .o_list_table tbody tr td { background: #ffffff !important; background-color: #ffffff !important; }',
+            '.o_sf_insp_template_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table .o_list_record_selector + th { padding-left: 32px !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table .o_list_record_selector + td { padding-left: 32px !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead th .o_resize { display: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead th .o_sort_order { display: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 400 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
+            'html body .o_sf_insp_template_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr, html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(even), html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(odd), html body .o_sf_insp_template_tree .o_data_row, html body .o_sf_insp_template_tree .o_data_row:nth-child(even), html body .o_sf_insp_template_tree .o_data_row:nth-child(odd) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr td, html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(even) td, html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(odd) td, html body .o_sf_insp_template_tree .o_data_row td { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_cp_pager, html body .o_sf_insp_template_tree .o_cp_bottom, html body .o_sf_insp_template_tree .o_pager { border: none !important; box-shadow: none !important; }',
+
+            /* ══ Inspection Schedules list — same background/layout as Inspection Forms ══ */
+            '.o_action_manager:has(.o_sf_insp_schedule_tree) { background: #f2f4f7 !important; }',
+            '.o_sf_insp_schedule_tree { background: #f2f4f7 !important; padding: 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; }',
+            '.o_sf_insp_schedule_tree > .o_control_panel { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 8px 4px 0 4px !important; min-height: unset !important; }',
+            '.o_sf_insp_schedule_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
+            '.o_sf_insp_schedule_tree .o_list_renderer { background: #ffffff !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table, html body .o_sf_insp_schedule_tree .o_list_table tbody, html body .o_sf_insp_schedule_tree .o_list_table tbody tr, html body .o_sf_insp_schedule_tree .o_list_table tbody tr td { background: #ffffff !important; background-color: #ffffff !important; }',
+            '.o_sf_insp_schedule_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table .o_list_record_selector + th { padding-left: 32px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table .o_list_record_selector + td { padding-left: 32px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead th .o_resize { display: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead th .o_sort_order { display: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 547 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 547 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table tbody tr, html body .o_sf_insp_schedule_tree .o_list_table tbody tr:nth-child(even), html body .o_sf_insp_schedule_tree .o_list_table tbody tr:nth-child(odd), html body .o_sf_insp_schedule_tree .o_data_row, html body .o_sf_insp_schedule_tree .o_data_row:nth-child(even), html body .o_sf_insp_schedule_tree .o_data_row:nth-child(odd) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table tbody tr td, html body .o_sf_insp_schedule_tree .o_list_table tbody tr:nth-child(even) td, html body .o_sf_insp_schedule_tree .o_list_table tbody tr:nth-child(odd) td, html body .o_sf_insp_schedule_tree .o_data_row td { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_schedule_tree .o_cp_pager, html body .o_sf_insp_schedule_tree .o_cp_bottom, html body .o_sf_insp_schedule_tree .o_pager { border: none !important; box-shadow: none !important; }',
+
+            /* ══ Inspection Submissions list — same background/layout as Inspection Forms ══ */
+            '.o_action_manager:has(.o_sf_insp_sub_tree) { background: #f2f4f7 !important; }',
+            '.o_sf_insp_sub_tree { background: #f2f4f7 !important; padding: 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; }',
+            '.o_sf_insp_sub_tree > .o_control_panel { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 8px 4px 0 4px !important; min-height: unset !important; }',
+            '.o_sf_insp_sub_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
+            '.o_sf_insp_sub_tree .o_list_renderer { background: #ffffff !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table, html body .o_sf_insp_sub_tree .o_list_table tbody, html body .o_sf_insp_sub_tree .o_list_table tbody tr, html body .o_sf_insp_sub_tree .o_list_table tbody tr td { background: #ffffff !important; background-color: #ffffff !important; }',
+            '.o_sf_insp_sub_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table .o_list_record_selector + th { padding-left: 32px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table .o_list_record_selector + td { padding-left: 32px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead th .o_resize { display: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead th .o_sort_order { display: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 400 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table tbody tr, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(even), html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(odd), html body .o_sf_insp_sub_tree .o_data_row, html body .o_sf_insp_sub_tree .o_data_row:nth-child(even), html body .o_sf_insp_sub_tree .o_data_row:nth-child(odd) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table tbody tr td, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(even) td, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(odd) td, html body .o_sf_insp_sub_tree .o_data_row td { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_sub_tree .o_cp_pager, html body .o_sf_insp_sub_tree .o_cp_bottom, html body .o_sf_insp_sub_tree .o_pager { border: none !important; box-shadow: none !important; }',
+
             'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox input[type="checkbox"]:checked { accent-color: #4a4a4a !important; }',
         ].join('\n');
         document.head.appendChild(s);
@@ -722,6 +823,32 @@
 
     /* ── Row action menu — fixed-position ⋮ per row ─────────── */
     var SF_DOT_CLASS = 'sf-row-dot-wrap';
+    var SF_TASK_ID_MAP = {};
+
+    function loadTaskIdMap() {
+        fetch('/web/dataset/call_kw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'call',
+                params: {
+                    model:  'simply.fleet.inspection.task',
+                    method: 'search_read',
+                    args:   [[]],
+                    kwargs: { fields: ['id', 'name'], limit: 2000 },
+                },
+            }),
+        }).then(function(r) { return r.json(); })
+          .then(function(res) {
+              if (res.result) {
+                  SF_TASK_ID_MAP = {};
+                  res.result.forEach(function(rec) {
+                      SF_TASK_ID_MAP[String(rec.name).trim()] = rec.id;
+                  });
+              }
+          }).catch(function() {});
+    }
 
     function makeRowDotBtn(row, recordId) {
         var wrap = document.createElement('div');
@@ -802,20 +929,72 @@
                     var nameCell = row.querySelector('td.o_data_cell');
                     if (nameCell) nameCell.click();
                 } else {
-                    if (!confirm('Delete this inspection task?')) return;
-                    fetch('/web/dataset/call_kw', {
-                        method:  'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body:    JSON.stringify({
-                            jsonrpc: '2.0', id: 1, method: 'call',
-                            params: {
-                                model:  'simply.fleet.inspection.task',
-                                method: 'unlink',
-                                args:   [[parseInt(recordId, 10)]],
-                                kwargs: { context: {} },
-                            },
-                        }),
-                    }).then(function () { window.location.reload(); });
+                    /* Custom confirmation popup */
+                    var overlay = document.createElement('div');
+                    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:99999;display:flex;align-items:center;justify-content:center;';
+                    var modal = document.createElement('div');
+                    modal.style.cssText = 'background:#fff;border-radius:8px;padding:28px 24px 20px;max-width:340px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.18);position:relative;font-family:Inter,sans-serif;';
+                    var closeBtn2 = document.createElement('button');
+                    closeBtn2.innerHTML = '&times;';
+                    closeBtn2.style.cssText = 'position:absolute;top:10px;right:14px;background:none;border:none;font-size:18px;cursor:pointer;color:#666;line-height:1;';
+                    var icon2 = document.createElement('div');
+                    icon2.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4a90e2" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+                    icon2.style.cssText = 'margin-bottom:12px;';
+                    var msg2 = document.createElement('p');
+                    msg2.textContent = 'Are you sure you want to delete this record?';
+                    msg2.style.cssText = 'font-size:14px;color:#333;line-height:1.5;margin:0 0 20px;';
+                    var btnRow2 = document.createElement('div');
+                    btnRow2.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;';
+                    var noBtn2 = document.createElement('button');
+                    noBtn2.textContent = 'No';
+                    noBtn2.style.cssText = 'padding:8px 22px;border:1px solid #dee2e6;border-radius:4px;background:#fff;font-size:14px;cursor:pointer;font-family:Inter,sans-serif;color:#333;';
+                    var yesBtn2 = document.createElement('button');
+                    yesBtn2.textContent = 'Yes';
+                    yesBtn2.style.cssText = 'padding:8px 22px;border:none;border-radius:4px;background:#205375;color:#fff;font-size:14px;cursor:pointer;font-family:Inter,sans-serif;';
+                    function closeModal2() { document.body.removeChild(overlay); }
+                    closeBtn2.addEventListener('click', closeModal2);
+                    noBtn2.addEventListener('click', closeModal2);
+                    yesBtn2.addEventListener('click', function () {
+                        closeModal2();
+                        /* Direct RPC delete — no Odoo UI interaction */
+                        var nameCell = row.querySelector('td.o_data_cell');
+                        var rowName = nameCell ? nameCell.textContent.trim() : '';
+                        var numId = SF_TASK_ID_MAP[rowName];
+                        if (!numId) {
+                            alert('Record not found in cache. Please refresh and try again.');
+                            return;
+                        }
+                        fetch('/web/dataset/call_kw', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({
+                                jsonrpc: '2.0', id: Date.now(), method: 'call',
+                                params: {
+                                    model:  'simply.fleet.inspection.task',
+                                    method: 'unlink',
+                                    args:   [[numId]],
+                                    kwargs: {},
+                                },
+                            }),
+                        }).then(function(r) { return r.json(); })
+                          .then(function(res) {
+                              if (res.error) {
+                                  alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+                              } else {
+                                  window.location.reload();
+                              }
+                          })
+                          .catch(function(err) { alert('Delete error: ' + err.message); });
+                    });
+                    btnRow2.appendChild(noBtn2);
+                    btnRow2.appendChild(yesBtn2);
+                    modal.appendChild(closeBtn2);
+                    modal.appendChild(icon2);
+                    modal.appendChild(msg2);
+                    modal.appendChild(btnRow2);
+                    overlay.appendChild(modal);
+                    document.body.appendChild(overlay);
                 }
             });
             menu.appendChild(item);
@@ -856,7 +1035,17 @@
             if (!row) w.remove();
         });
 
-        /* Create / position button for each row */
+        /* Clip boundary — top: bottom of thead (header row), bottom: bottom of list renderer */
+        var thead = document.querySelector('.o_sf_inspection_tasks_tree .o_list_table thead');
+        var clipBottom = document.querySelector('.o_sf_inspection_tasks_tree .o_list_renderer') ||
+                         document.querySelector('.o_sf_inspection_tasks_tree .o_content');
+        var clip = null;
+        if (thead && clipBottom) {
+            var theadRect = thead.getBoundingClientRect();
+            var bottomRect = clipBottom.getBoundingClientRect();
+            clip = { top: theadRect.bottom, bottom: bottomRect.bottom };
+        }
+
         rows.forEach(function (row) {
             var recordId = row.getAttribute('data-id');
             if (!recordId) return;
@@ -864,16 +1053,35 @@
             var rect = row.getBoundingClientRect();
             if (!rect.height) return;
 
-            var wrap = document.querySelector(
-                '.' + SF_DOT_CLASS + '[data-rid="' + recordId + '"]'
-            );
+            var wrap = document.querySelector('.' + SF_DOT_CLASS + '[data-rid="' + recordId + '"]');
             if (!wrap) wrap = makeRowDotBtn(row, recordId);
+
+            var rowMid = rect.top + rect.height / 2;
+            if (clip && (rowMid < clip.top || rowMid > clip.bottom)) {
+                wrap.style.display = 'none';
+                return;
+            }
 
             var btnH = 24;
             wrap.style.top     = Math.round(rect.top + (rect.height - btnH) / 2) + 'px';
             wrap.style.display = 'flex';
             wrap.style.alignItems = 'center';
         });
+    }
+
+    /* rAF loop — repositions dots every frame while on the inspection tasks page */
+    var _sfDotRafActive = false;
+    function _sfStartDotRaf() {
+        if (_sfDotRafActive) return;
+        _sfDotRafActive = true;
+        (function loop() {
+            if (!document.querySelector('.o_sf_inspection_tasks_tree')) {
+                _sfDotRafActive = false;
+                return;
+            }
+            syncRowDotPositions();
+            requestAnimationFrame(loop);
+        })();
     }
 
     function setupRowActions() {
@@ -886,29 +1094,33 @@
                 });
             });
         }
+        loadTaskIdMap();
         syncRowDotPositions();
+        _sfStartDotRaf();
     }
 
     /* ── Simply Fleet-style bottom pagination bar ───────────── */
     var SF_PGBAR_ID = 'sf-insp-task-pgbar';
 
-    function syncBottomPagination() {
-        var tree = document.querySelector('.o_sf_inspection_tasks_tree');
+    function _buildPaginationBar(barId, treeSelector) {
+        var tree = document.querySelector(treeSelector);
 
         if (!tree) {
-            var old = document.getElementById(SF_PGBAR_ID);
+            var old = document.getElementById(barId);
             if (old) old.parentNode.removeChild(old);
             return;
         }
 
-        /* Read native pager state from control panel */
+        /* Force remove stale bar from old code versions */
+        var stale = document.getElementById(barId);
+        if (stale && stale._sfBuilt !== 2) { stale.parentNode.removeChild(stale); }
+
         var pager      = document.querySelector('.o_control_panel .o_pager');
         var prevBtn    = pager ? pager.querySelector('.o_pager_previous') : null;
         var nextBtn    = pager ? pager.querySelector('.o_pager_next')     : null;
         var counterEl  = pager ? pager.querySelector('.o_pager_counter, .o_pager_value') : null;
         var counterText = counterEl ? counterEl.textContent.trim() : '';
 
-        /* Parse "1-10 / 69" or "1 / 69" or "1-10 of 69" */
         var total = 0, from = 1, to = 10;
         var m = counterText.match(/(\d+)[-–]?(\d*)\s*[\/of]+\s*(\d+)/i);
         if (m) {
@@ -916,165 +1128,102 @@
             to    = parseInt(m[2], 10) || parseInt(m[1], 10) || 10;
             total = parseInt(m[3], 10) || 0;
         }
-        var pageSize = to - from + 1 || 10;
+        var pageSize    = to - from + 1 || 10;
         var currentPage = total ? Math.ceil(from / pageSize) : 1;
         var totalPages  = total ? Math.ceil(total / pageSize) : 1;
 
-        /* Find or create the bar */
-        var bar = document.getElementById(SF_PGBAR_ID);
+        var bar = document.getElementById(barId);
         if (!bar) {
             bar = document.createElement('div');
-            bar.id = SF_PGBAR_ID;
-            bar.style.cssText = [
-                'display:flex;',
-                'align-items:center;',
-                'justify-content:space-between;',
-                'padding:6px 16px;',
-                'background:#ffffff;',
-                'border-top:none;',
-                'border:none;',
-                'font-size:12px;',
-                'font-family:Inter,sans-serif;',
-                'color:#495057;',
-                'flex-wrap:wrap;',
-                'gap:6px;',
-                'position:sticky;',
-                'bottom:0;',
-                'z-index:10;',
-                'box-shadow:none;',
-            ].join('');
+            bar.id = barId; bar._sfBuilt = 2;
+            bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:4px 12px;background:#ffffff;border:none;font-size:11px;font-family:Inter,sans-serif;color:#495057;position:sticky;bottom:0;z-index:10;';
 
-            /* Single left-aligned group: page buttons + "Showing X to Y" + Show N dropdown */
-            var pgLeftGroup = document.createElement('div');
-            pgLeftGroup.style.cssText = 'display:flex;align-items:center;gap:12px;';
-            bar.appendChild(pgLeftGroup);
+            var btnGrp = document.createElement('div');
+            btnGrp.style.cssText = 'display:flex;align-items:center;gap:4px;';
+            bar.appendChild(btnGrp);
 
-            var pgLeft = document.createElement('div');
-            pgLeft.style.cssText = 'display:flex;align-items:center;gap:4px;';
-            pgLeftGroup.appendChild(pgLeft);
+            var btnStyle = 'min-width:22px;height:22px;padding:0 4px;border:1px solid #dee2e6;border-radius:4px;background:#fff;cursor:pointer;font-size:11px;color:#495057;font-family:Inter,sans-serif;';
 
-            /* "Showing X to Y of Z" */
-            var pgCenter = document.createElement('div');
-            pgCenter.id = SF_PGBAR_ID + '-info';
-            pgCenter.style.cssText = 'font-size:12px;color:#333333;white-space:nowrap;';
-            pgLeftGroup.appendChild(pgCenter);
+            var bFirst = document.createElement('button'); bFirst.type='button'; bFirst.innerHTML='&#171;'; bFirst.style.cssText=btnStyle;
+            var bPrev  = document.createElement('button'); bPrev.type='button';  bPrev.innerHTML='&#8249;'; bPrev.style.cssText=btnStyle;
+            var bPage  = document.createElement('button'); bPage.type='button';  bPage.textContent='1';    bPage.style.cssText=btnStyle+'background:#343a40;color:#fff;border-color:#343a40;cursor:default;';
+            var bNext  = document.createElement('button'); bNext.type='button';  bNext.innerHTML='&#8250;'; bNext.style.cssText=btnStyle;
+            var bLast  = document.createElement('button'); bLast.type='button';  bLast.innerHTML='&#187;'; bLast.style.cssText=btnStyle;
 
-            /* "Show N" dropdown — inline with the rest */
-            var pgRight = document.createElement('div');
-            pgLeftGroup.appendChild(pgRight);
+            bFirst.addEventListener('click', function(){ for(var i=0;i<100;i++){ if(prevBtn) prevBtn.click(); else break; } });
+            bPrev.addEventListener('click',  function(){ if(prevBtn) prevBtn.click(); });
+            bNext.addEventListener('click',  function(){ if(nextBtn) nextBtn.click(); });
+            bLast.addEventListener('click',  function(){ for(var i=0;i<100;i++){ if(nextBtn) nextBtn.click(); else break; } });
 
-            /* Invisible spacer so bar.appendChild(pgRight) below is a no-op */
-            var _pgRightDummy = document.createElement('div');
+            [bFirst,bPrev,bPage,bNext,bLast].forEach(function(b){ btnGrp.appendChild(b); });
+            bar._bPage = bPage; bar._bPrev = bPrev; bar._bNext = bNext; bar._bFirst = bFirst; bar._bLast = bLast;
+
+            var info = document.createElement('div');
+            info.id = barId + '-info';
+            info.style.cssText = 'font-size:12px;color:#333;white-space:nowrap;';
+            bar.appendChild(info);
+
             var sel = document.createElement('select');
-            sel.style.cssText = [
-                'padding:3px 24px 3px 8px;',
-                'border:1px solid #ced4da;',
-                'border-radius:4px;',
-                'font-size:12px;',
-                'color:#495057;',
-                'background:#fff;',
-                'cursor:pointer;',
-                '-webkit-appearance:none;',
-                'appearance:none;',
-                'background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236c757d\' stroke-width=\'2.5\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E");',
-                'background-repeat:no-repeat;',
-                'background-position:right 8px center;',
-                'background-size:12px;',
-                'outline:none;',
-            ].join('');
-            [10, 25, 50, 100].forEach(function (n) {
-                var opt = document.createElement('option');
-                opt.value = String(n);
-                opt.textContent = 'Show ' + n;
-                if (n === pageSize) opt.selected = true;
-                sel.appendChild(opt);
+            sel.style.cssText = 'width:88px;padding:3px 20px 3px 6px;border:1px solid #ced4da;border-radius:4px;font-size:12px;color:#495057;background:#fff;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236c757d\' stroke-width=\'2.5\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:10px;outline:none;';
+            [10,25,50,100].forEach(function(n){
+                var o = document.createElement('option');
+                o.value=String(n); o.textContent='Show '+n;
+                if(n===pageSize) o.selected=true;
+                sel.appendChild(o);
             });
-            sel.addEventListener('change', function () {
-                /* Use Odoo's native pager limit controls if available */
-                var limitInput = pager ? pager.querySelector('input') : null;
-                if (limitInput) {
-                    limitInput.value = sel.value;
-                    limitInput.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+            sel.addEventListener('change', function(){
+                var li = pager ? pager.querySelector('input') : null;
+                if(li){ li.value=sel.value; li.dispatchEvent(new Event('change',{bubbles:true})); }
             });
-            pgRight.appendChild(sel);
-            /* pgRight already appended to pgLeftGroup above */
+            bar.appendChild(sel);
 
-            /* Append bar after the list renderer */
-            var listRenderer = tree.closest('.o_list_renderer') || tree.closest('.o_view_controller') || tree.parentNode;
-            if (listRenderer && listRenderer.parentNode) {
-                listRenderer.parentNode.insertBefore(bar, listRenderer.nextSibling);
-            }
+            var content = tree.querySelector('.o_content') || tree.closest('.o_view_controller') || tree.parentNode;
+            if(content && content.parentNode) content.parentNode.insertBefore(bar, content.nextSibling);
         }
 
-        /* Re-render page buttons every tick */
-        var pgLeft = bar.querySelector('div:first-child > div:first-child');
-        if (!pgLeft) pgLeft = bar.querySelector('div:first-child');
-        pgLeft.innerHTML = '';
+        if(bar._bPage) bar._bPage.textContent = currentPage;
+        if(bar._bPrev)  bar._bPrev.style.opacity  = currentPage <= 1 ? '0.4' : '1';
+        if(bar._bFirst) bar._bFirst.style.opacity = currentPage <= 1 ? '0.4' : '1';
+        if(bar._bNext)  bar._bNext.style.opacity  = currentPage >= totalPages ? '0.4' : '1';
+        if(bar._bLast)  bar._bLast.style.opacity  = currentPage >= totalPages ? '0.4' : '1';
 
-        function makePgBtn(html, disabled, active, clickFn) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.innerHTML = html;
-            var base = [
-                'min-width:32px;', 'height:30px;', 'padding:0 6px;',
-                'border:1px solid #dee2e6;', 'border-radius:4px;',
-                'background:', (active ? '#343a40' : '#fff'), ';',
-                'color:', (active ? '#fff' : (disabled ? '#adb5bd' : '#495057')), ';',
-                'cursor:', (disabled ? 'default' : 'pointer'), ';',
-                'font-size:13px;', 'font-family:Inter,sans-serif;',
-                'transition:background 0.12s;',
-            ].join('');
-            btn.style.cssText = base;
-            if (!disabled && !active) {
-                btn.addEventListener('mouseenter', function () { btn.style.background = '#f1f3f5'; });
-                btn.addEventListener('mouseleave', function () { btn.style.background = '#fff'; });
-            }
-            if (!disabled && clickFn) btn.addEventListener('click', clickFn);
-            return btn;
-        }
+        var infoEl = document.getElementById(barId + '-info');
+        if(infoEl) infoEl.textContent = total > 0 ? 'Showing ' + from + ' to ' + Math.min(to,total) + ' of ' + total : '';
 
-        var isPrevDisabled = currentPage <= 1;
-        var isNextDisabled = currentPage >= totalPages;
+        /* Always enforce select width and button sizes */
+        var selEl = bar.querySelector('select');
+        if(selEl){ selEl.style.width='88px'; selEl.style.fontSize='11px'; selEl.style.padding='2px 18px 2px 6px'; }
+        bar.querySelectorAll('button').forEach(function(b){ b.style.minWidth='22px'; b.style.height='22px'; b.style.fontSize='11px'; });
+    }
 
-        /* « First */
-        pgLeft.appendChild(makePgBtn('&#171;', isPrevDisabled, false, function () {
-            for (var i = 0; i < currentPage - 1; i++) { if (prevBtn) prevBtn.click(); }
-        }));
-        /* ‹ Prev */
-        pgLeft.appendChild(makePgBtn('&#8249;', isPrevDisabled, false, function () {
-            if (prevBtn) prevBtn.click();
-        }));
+    function syncBottomPagination() {
+        _buildPaginationBar(SF_PGBAR_ID, '.o_sf_inspection_tasks_tree');
+    }
 
-        /* Page number buttons — show up to 5 around current */
-        var startP = Math.max(1, currentPage - 2);
-        var endP   = Math.min(totalPages, startP + 4);
-        if (endP - startP < 4) startP = Math.max(1, endP - 4);
-        for (var p = startP; p <= endP; p++) {
-            (function (page) {
-                pgLeft.appendChild(makePgBtn(String(page), false, page === currentPage, function () {
-                    var diff = page - currentPage;
-                    if (diff > 0) { for (var i = 0; i < diff; i++) { if (nextBtn) nextBtn.click(); } }
-                    else          { for (var i = 0; i < -diff; i++) { if (prevBtn) prevBtn.click(); } }
-                }));
-            }(p));
-        }
+    function syncTemplatePagination() {
+        _buildPaginationBar('sf-tmpl-pgbar', '.o_sf_insp_template_tree');
+    }
 
-        /* › Next */
-        pgLeft.appendChild(makePgBtn('&#8250;', isNextDisabled, false, function () {
-            if (nextBtn) nextBtn.click();
-        }));
-        /* » Last */
-        pgLeft.appendChild(makePgBtn('&#187;', isNextDisabled, false, function () {
-            var remaining = totalPages - currentPage;
-            for (var i = 0; i < remaining; i++) { if (nextBtn) nextBtn.click(); }
-        }));
-
-        /* "Showing X to Y of Z" */
-        var infoEl = document.getElementById(SF_PGBAR_ID + '-info');
-        if (infoEl && total > 0) {
-            infoEl.textContent = 'Showing ' + from + ' to ' + to + ' of ' + total;
-        }
+    /* Navigate back to the list from a form-header Save/Cancel button.
+       Neither window.history.back() nor clicking a breadcrumb link proved
+       reliable here, so rebuild the list URL directly from the current
+       hash params (same technique already used by the "Create a new
+       Inspection Task" link elsewhere in this file) and assign it — Odoo's
+       web client reacts to hash changes regardless of DOM/history state. */
+    function _sfFormHeaderGoBack() {
+        var hashStr = window.location.hash.replace(/^#/, '');
+        var params  = {};
+        hashStr.split('&').forEach(function (p) {
+            var idx = p.indexOf('=');
+            if (idx > -1) params[p.substring(0, idx)] = p.substring(idx + 1);
+        });
+        delete params.id;
+        params.view_type = 'list';
+        var newHash = Object.keys(params).map(function (k) {
+            return k + '=' + params[k];
+        }).join('&');
+        window.location.href = window.location.pathname + '#' + newHash;
+        window.location.reload();
     }
 
     /* ── Shared: build a custom Save/Cancel header ───────────── */
@@ -1087,9 +1236,14 @@
             return;
         }
 
-        /* Hide Odoo control panel */
+        /* Move Odoo control panel off-screen (not display:none — hidden CP breaks click() in OWL) */
         var cp = document.querySelector('.o_control_panel');
-        if (cp) cp.style.setProperty('display', 'none', 'important');
+        if (cp) {
+            cp.style.setProperty('position', 'fixed', 'important');
+            cp.style.setProperty('top', '-9999px', 'important');
+            cp.style.setProperty('left', '-9999px', 'important');
+            cp.style.setProperty('visibility', 'hidden', 'important');
+        }
 
         /* Hide global Discard proxy button */
         var discard = document.getElementById('sf-global-discard-btn');
@@ -1108,8 +1262,7 @@
                 alignItems:     'center',
                 justifyContent: 'space-between',
                 padding:        '0 24px',
-                background:     '#ffffff',
-                borderBottom:   '1px solid #dee2e6',
+                background:     'transparent',
                 boxSizing:      'border-box',
                 height:         '52px',
                 position:       'fixed',
@@ -1118,21 +1271,42 @@
 
             var titleEl = document.createElement('span');
             titleEl.className = 'sf-form-hdr-title';
-            titleEl.style.cssText = 'font-size:18px;font-weight:600;color:#212529;font-family:Inter,sans-serif;';
+            titleEl.style.cssText = 'font-size:18px;font-weight:500;color:#000000;font-family:Inter,sans-serif;';
 
             var btnsWrap = document.createElement('div');
             btnsWrap.style.cssText = 'display:flex;gap:8px;';
 
             var saveBtn = document.createElement('button');
             saveBtn.textContent = 'Save';
-            saveBtn.style.cssText = 'background:#1a3a52;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
-            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#122b3e'; });
-            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#1a3a52'; });
+            saveBtn.style.cssText = 'background:#205375;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
+            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#184460'; });
+            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#205375'; });
             saveBtn.addEventListener('click', function () {
                 var realSave = document.querySelector('.o_form_button_save') ||
-                               document.querySelector('.o_control_panel .btn-primary:not([disabled])');
-                if (realSave) { realSave.click(); return; }
-                window.history.back();
+                               document.querySelector('button[name="save_manually"]');
+                if (realSave) {
+                    realSave.click();
+                } else {
+                    /* No save button rendered (record not dirty) — still try
+                       the keyboard shortcut in case Odoo's own dirty-check
+                       missed something, then fall through to navigate. */
+                    document.dispatchEvent(new KeyboardEvent('keydown', {
+                        key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true
+                    }));
+                }
+                /* Odoo's save is an async RPC. Rather than guessing at its
+                   internal dirty-state DOM churn (unreliable — this form's
+                   save button apparently doesn't disappear the way other
+                   Odoo forms do), just check the one validation rule we
+                   actually know about on this form: the name field is
+                   required. If it's filled in, the save will succeed, so
+                   go back to the list after giving the RPC time to land. */
+                setTimeout(function () {
+                    var nameInput = document.querySelector('.o_sf_insp_template .o_sf_field_block [name="name"] input') ||
+                                    document.querySelector('.o_sf_insp_template [name="name"] input');
+                    var nameEmpty = nameInput && !nameInput.value.trim();
+                    if (!nameEmpty) _sfFormHeaderGoBack();
+                }, 800);
             });
 
             var cancelBtn = document.createElement('button');
@@ -1141,10 +1315,9 @@
             cancelBtn.addEventListener('mouseenter', function () { cancelBtn.style.background = '#f1f3f5'; });
             cancelBtn.addEventListener('mouseleave', function () { cancelBtn.style.background = '#fff'; });
             cancelBtn.addEventListener('click', function () {
-                var realDiscard = document.querySelector('.o_form_button_discard') ||
-                                  document.querySelector('.o_control_panel .btn-secondary');
-                if (realDiscard) { realDiscard.click(); return; }
-                window.history.back();
+                var realDiscard = document.querySelector('.o_form_button_discard');
+                if (realDiscard) { realDiscard.click(); }
+                _sfFormHeaderGoBack();
             });
 
             btnsWrap.appendChild(saveBtn);
@@ -1177,113 +1350,53 @@
         if (t) t.textContent = title(crumbText);
     }
 
-    /* ── Task Form header ──────────────────────────────────────── */
-    var _taskHdrTimer = null;
-    var _taskHdrWatchdog = null;
-    function setupTaskFormHeader() {
-        var id = 'sf-task-form-header';
-        if (!document.querySelector('.o_sf_task_form')) {
-            var old = document.getElementById(id);
-            if (old) old.remove();
-            if (_taskHdrWatchdog) { clearInterval(_taskHdrWatchdog); _taskHdrWatchdog = null; }
-            return;
+    /* ── Task Form — delegate clicks once on document ── */
+    (function _wireTaskFormDelegation() {
+        function _goBackToList() {
+            /* Try breadcrumb back link first (Odoo SPA navigation) */
+            var back = document.querySelector('.o_breadcrumb .o_back_button') ||
+                       document.querySelector('.o_breadcrumb li:not(.active) a') ||
+                       document.querySelector('.o_breadcrumb .o_breadcrumb_item:not(.active) a');
+            if (back) { back.click(); return; }
+            window.history.back();
         }
-        /* Hide native control panel */
-        var cp = document.querySelector('.o_control_panel');
-        if (cp) cp.style.setProperty('display', 'none', 'important');
 
-        _buildTaskFormHeader();
-
-        /* Watchdog: re-attach header if OWL wipes it on re-render */
-        if (!_taskHdrWatchdog) {
-            _taskHdrWatchdog = setInterval(function () {
-                if (!document.querySelector('.o_sf_task_form')) {
-                    clearInterval(_taskHdrWatchdog);
-                    _taskHdrWatchdog = null;
-                    var h = document.getElementById('sf-task-form-header');
-                    if (h) h.remove();
-                    return;
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('.o_sf_hdr_save_btn')) {
+                var btn = document.querySelector('.o_form_button_save');
+                if (btn) {
+                    btn.click();
+                    /* Wait for OWL to finish saving, then go back */
+                    setTimeout(_goBackToList, 400);
+                } else {
+                    _goBackToList();
                 }
-                var h = document.getElementById('sf-task-form-header');
-                if (!h || !h.isConnected) _buildTaskFormHeader();
-            }, 250);
-        }
-    }
-    function _buildTaskFormHeader() {
-        var id = 'sf-task-form-header';
+            } else if (e.target.closest('.o_sf_hdr_cancel_btn')) {
+                var btn2 = document.querySelector('.o_form_button_discard');
+                if (btn2) btn2.click();
+                _goBackToList();
+            }
+        }, true);
+    })();
 
-        /* o_sf_task_form is the OUTER o_form_view div — sheet_bg is a child */
-        var innerForm = document.querySelector('.o_sf_task_form');
-        if (!innerForm) return;
+    /* ── Task Form header — header is in XML, JS only updates title ── */
+    function setupTaskFormHeader() {
+        var titleEl  = document.querySelector('.o_sf_task_hdr_title');
+        if (!titleEl) return;
 
-        /* Walk DOWN into the form view to find sheet_bg */
-        var bg = innerForm.querySelector('.o_form_sheet_bg');
-        if (!bg) {
-            /* Fallback: search globally */
-            bg = document.querySelector('.o_form_sheet_bg');
-        }
-        if (!bg) {
-            if (_taskHdrTimer) clearTimeout(_taskHdrTimer);
-            _taskHdrTimer = setTimeout(_buildTaskFormHeader, 80);
-            return;
+        /* Move native control panel off-screen (not display:none — hidden CP breaks click() in OWL) */
+        var cp = document.querySelector('.o_control_panel');
+        if (cp) {
+            cp.style.setProperty('position', 'fixed', 'important');
+            cp.style.setProperty('top', '-9999px', 'important');
+            cp.style.setProperty('left', '-9999px', 'important');
+            cp.style.setProperty('visibility', 'hidden', 'important');
         }
 
-        /* Parent for header = o_form_view (grandparent of sheet_bg or bg's parent) */
-        var parent = bg.parentElement;   /* = o_form_view */
-        if (!parent) return;
-        parent.style.setProperty('position', 'relative', 'important');
-
-        /* Remove stale header if parent changed */
-        var existing = document.getElementById(id);
-        if (existing && existing.parentNode !== parent) existing.remove();
-
-        var hdr = document.getElementById(id);
-        if (!hdr) {
-            hdr = document.createElement('div');
-            hdr.id = id;
-            hdr.style.cssText = 'position:absolute;top:0;left:0;right:0;height:50px;z-index:100;' +
-                'display:flex;align-items:center;justify-content:space-between;' +
-                'padding:0 24px;background:#f2f4f7;box-sizing:border-box;';
-
-            var titleEl = document.createElement('span');
-            titleEl.className = 'sf-form-hdr-title';
-            titleEl.style.cssText = 'font-size:18px;font-weight:600;color:#212529;font-family:Inter,sans-serif;';
-
-            var btnsWrap = document.createElement('div');
-            btnsWrap.style.cssText = 'display:flex;gap:8px;';
-
-            var saveBtn = document.createElement('button');
-            saveBtn.textContent = 'Save';
-            saveBtn.style.cssText = 'background:#1a3a52;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
-            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#122b3e'; });
-            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#1a3a52'; });
-            saveBtn.addEventListener('click', function () {
-                var real = document.querySelector('.o_form_button_save');
-                if (real) real.click(); else window.history.back();
-            });
-
-            var cancelBtn = document.createElement('button');
-            cancelBtn.textContent = 'Cancel';
-            cancelBtn.style.cssText = 'background:#fff;color:#212529;border:1px solid #ced4da;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
-            cancelBtn.addEventListener('mouseenter', function () { cancelBtn.style.background = '#f1f3f5'; });
-            cancelBtn.addEventListener('mouseleave', function () { cancelBtn.style.background = '#fff'; });
-            cancelBtn.addEventListener('click', function () {
-                var real = document.querySelector('.o_form_button_discard');
-                if (real) real.click(); else window.history.back();
-            });
-
-            btnsWrap.appendChild(saveBtn);
-            btnsWrap.appendChild(cancelBtn);
-            hdr.appendChild(titleEl);
-            hdr.appendChild(btnsWrap);
-            parent.appendChild(hdr);
-        }
-
-        /* Title text */
+        /* Update title for new vs existing record */
         var crumb = document.querySelector('.o_breadcrumb .active, .o_breadcrumb .o_last_breadcrumb_item');
         var crumbText = crumb ? crumb.textContent.trim() : '';
-        var t = hdr.querySelector('.sf-form-hdr-title');
-        if (t) t.textContent = (crumbText === 'New' || !crumbText) ? 'Add Inspection Task' : 'Edit Inspection Task';
+        titleEl.textContent = (crumbText === 'New' || !crumbText) ? 'Add Inspection Task' : 'Edit Inspection Task';
     }
 
     /* ── Inspection Template Form header ───────────────────────── */
@@ -1589,12 +1702,143 @@
         });
     }
 
+    /* ── "Action Tasks" spanning header above Info | Photo ──────── */
+    function injectTemplateActionTasksHeader() {
+        var tables = document.querySelectorAll('.o_sf_insp_template .o_sf_col_right .o_list_table');
+        tables.forEach(function (table) {
+            var thead = table.querySelector('thead');
+            if (!thead || thead.querySelector('.o_sf_ta_header_row')) return;
+
+            var baseRow = thead.querySelector('tr');
+            if (!baseRow) return;
+
+            var ths = Array.from(baseRow.querySelectorAll('th'));
+            var infoIdx = -1, photoIdx = -1;
+
+            ths.forEach(function (th, i) {
+                var t = th.textContent.trim();
+                if (t === 'Info')  infoIdx  = i;
+                if (t === 'Photo') photoIdx = i;
+            });
+
+            if (infoIdx < 0 || photoIdx < 0) return;
+
+            var row = document.createElement('tr');
+            row.className = 'o_sf_ta_header_row';
+
+            if (infoIdx > 0) {
+                var before = document.createElement('th');
+                before.colSpan = infoIdx;
+                before.className = 'o_sf_ta_empty';
+                before.style.setProperty('background', '#ffffff', 'important');
+                before.style.setProperty('border', 'none', 'important');
+                row.appendChild(before);
+            }
+
+            var label = document.createElement('th');
+            label.colSpan = photoIdx - infoIdx + 1;
+            label.className = 'o_sf_ta_label';
+            label.textContent = 'Action Tasks';
+            label.style.setProperty('background', '#ffffff', 'important');
+            label.style.setProperty('text-align', 'left', 'important');
+            label.style.setProperty('border', 'none', 'important');
+            label.style.setProperty('padding', '6px 16px 6px 16px', 'important');
+            label.style.setProperty('font-weight', '500', 'important');
+            row.appendChild(label);
+
+            var remaining = ths.length - photoIdx - 1;
+            if (remaining > 0) {
+                var after = document.createElement('th');
+                after.colSpan = remaining;
+                after.className = 'o_sf_ta_empty';
+                after.style.setProperty('background', '#ffffff', 'important');
+                after.style.setProperty('border', 'none', 'important');
+                row.appendChild(after);
+            }
+
+            Array.from(baseRow.querySelectorAll('th')).forEach(function (th) {
+                th.style.setProperty('background', '#ffffff', 'important');
+                th.style.setProperty('border-top', 'none', 'important');
+            });
+
+            thead.insertBefore(row, baseRow);
+        });
+    }
+
+    /* ── Row-handle icon → 3-line hamburger, matching Simply Fleet ──── */
+    function styleTemplateRowHandles(form) {
+        var handles = form.querySelectorAll('.o_sf_col_right .o_row_handle');
+        handles.forEach(function (h) {
+            if (h.querySelector('.sf-handle-icon')) return;
+            h.innerHTML = '';
+            var icon = document.createElement('i');
+            icon.className = 'fi fi-rr-menu-burger sf-handle-icon';
+            icon.style.cssText = 'font-size:12px;color:#adb5bd;display:flex;align-items:center;justify-content:center;';
+            h.appendChild(icon);
+        });
+    }
+
+    /* ── "This is required" message under the Inspection Form name field ── */
+    function syncTemplateRequiredNameError(form) {
+        var nameField = form.querySelector('.o_sf_field_block [name="name"]');
+        var block     = nameField ? nameField.closest('.o_sf_field_block') : null;
+        if (!block) return;
+
+        var isInvalid = !!nameField.querySelector('.o_field_invalid') ||
+                         nameField.classList.contains('o_field_invalid');
+        var msg = block.querySelector('.sf-required-msg');
+
+        if (isInvalid) {
+            if (!msg) {
+                msg = document.createElement('div');
+                msg.className = 'sf-required-msg';
+                msg.textContent = 'This is required';
+                msg.style.cssText = 'color:#dc3545;font-size:12px;margin-top:4px;font-family:Inter,sans-serif;';
+                block.appendChild(msg);
+            }
+        } else if (msg) {
+            msg.remove();
+        }
+    }
+
+    /* ── Suppress Odoo's field-help tooltip on the right-panel column
+       headers only — a capture-phase listener on the table (an ancestor of
+       the th) runs before OWL's own mouseenter handler on the th itself, so
+       stopping it here blocks the tooltip without touching hover effects
+       anywhere else in the form. ── */
+    var _sfTaTooltipBlockedTables = new WeakSet();
+    function blockTemplateColumnTooltips(form) {
+        var tables = form.querySelectorAll('.o_sf_col_right .o_list_table thead');
+        tables.forEach(function (thead) {
+            if (_sfTaTooltipBlockedTables.has(thead)) return;
+            var stop = function (e) { e.stopPropagation(); };
+            thead.addEventListener('mouseenter', stop, true);
+            thead.addEventListener('mouseover',  stop, true);
+            _sfTaTooltipBlockedTables.add(thead);
+        });
+    }
+
     function setupInspectionTemplateForm() {
         var form = document.querySelector('.o_sf_insp_template');
         if (!form) {
             var old = document.getElementById(SF_TMPL_SEARCH_ID);
             if (old && old.parentNode) old.parentNode.removeChild(old);
             return;
+        }
+
+        injectTemplateActionTasksHeader();
+        syncTemplateRequiredNameError(form);
+        styleTemplateRowHandles(form);
+        blockTemplateColumnTooltips(form);
+
+        /* De-bold the "Signature/Odometer is mandatory" checkbox labels —
+           Odoo's own field-label CSS wins the specificity fight in the
+           stylesheet, so force it inline instead. */
+        var mandatorySettings = form.querySelector('.o_sf_mandatory_settings');
+        if (mandatorySettings) {
+            mandatorySettings.querySelectorAll('label').forEach(function (lbl) {
+                lbl.style.setProperty('font-weight', '400', 'important');
+            });
         }
 
         /* 0 ── Sync: uncheck task_ids if task was removed from right panel */
@@ -1670,6 +1914,7 @@
                 'font-size:13px;',
                 'cursor:pointer;',
                 'font-family:Inter,sans-serif;',
+                'background:#eff6ff;',
                 'border-bottom:1px solid #f0f0f0;',
                 'margin-bottom:4px;',
             ].join('');
@@ -1721,16 +1966,17 @@
         if (!existing) {
             var wrap = document.createElement('div');
             wrap.id = SF_TMPL_SEARCH_ID;
-            wrap.style.cssText = 'margin-bottom:6px;width:100%;';
+            wrap.style.cssText = 'margin-bottom:0;width:100%;';
 
             var inp = document.createElement('input');
             inp.type = 'text';
-            inp.placeholder = 'Search Inspection Tasks';
+            inp.placeholder = 'Select or Create an Inspection Task';
             inp.style.cssText = [
                 'width:100%;',
                 'padding:8px 12px;',
                 'border:1px solid #ced4da;',
-                'border-radius:4px;',
+                'border-bottom:none;',
+                'border-radius:4px 4px 0 0;',
                 'font-size:13px;',
                 'color:#212529;',
                 'background:#fff;',
@@ -1767,6 +2013,11 @@
     var TMPL_PROXY_ID  = 'sf-tmpl-list-add-btn';
     var TMPL_FILTER_ID = 'sf-tmpl-list-filter';
     var TMPL_TITLE_ID  = 'sf-tmpl-list-title';
+    /* Set right when "Add Inspection Form" is clicked and held for a grace
+       period — the old list DOM can still be mounted (and visible) for a
+       moment after the click, before Odoo swaps in the form view, so a
+       tick landing in that gap would otherwise re-show the list header. */
+    var _sfTmplCreating = false;
 
     /* ── Inject CSS to hide native CP elements on template list ── */
     function injectTemplateCPCSS() {
@@ -1787,8 +2038,9 @@
             'body.sf-tmpl-list .o_control_panel .o_search_panel           { display: none !important; }',
             /* Breadcrumb text */
             'body.sf-tmpl-list .o_control_panel .o_breadcrumb             { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_breadcrumb .o_breadcrumb_item, body.sf-tmpl-list .o_control_panel .o_breadcrumb span, body.sf-tmpl-list .o_control_panel .o_breadcrumb a { color: #000000 !important; font-size: 18px !important; font-weight: 500 !important; font-family: Inter, sans-serif !important; }',
             /* Pager + action menus */
-            'body.sf-tmpl-list .o_control_panel .o_pager                  { display: none !important; }',
+            'body.sf-tmpl-list .o_control_panel .o_pager                  { visibility: hidden !important; }',
             'body.sf-tmpl-list .o_control_panel .o_cp_action_menus        { display: none !important; }',
             /* Make the header bar taller */
             'body.sf-tmpl-list .o_control_panel { min-height: 45px !important; }',
@@ -1807,9 +2059,9 @@
             Object.assign(titleEl.style, {
                 position:      'fixed',
                 zIndex:        '9998',
-                fontSize:      '20px',
-                fontWeight:    '600',
-                color:         '#212529',
+                fontSize:      '18px',
+                fontWeight:    '500',
+                color:         '#000000',
                 fontFamily:    'Inter, sans-serif',
                 display:       'flex',
                 alignItems:    'center',
@@ -1817,9 +2069,15 @@
             });
             document.body.appendChild(titleEl);
         }
+        /* Always enforce styles in case element was created by old code */
+        titleEl.style.fontSize   = '18px';
+        titleEl.style.fontWeight = '500';
+        titleEl.style.color      = '#000000';
+        titleEl.style.fontFamily = 'Inter, sans-serif';
+
         var rect = cp.getBoundingClientRect();
         var btnH = 28;
-        titleEl.style.top  = Math.round(rect.top + (rect.height - btnH) / 2) + 'px';
+        titleEl.style.top  = Math.round(rect.top + (rect.height - 18) / 2) + 'px';
         titleEl.style.left = Math.round(rect.left + 16) + 'px';
     }
 
@@ -1858,6 +2116,14 @@
         btn.addEventListener('click', function () {
             var real = document.querySelector('.o_control_panel .btn-primary');
             if (real) real.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            /* Hide immediately — don't wait for the next refresh tick,
+               which can be delayed or skipped across this SPA transition. */
+            btn.style.display = 'none';
+            var titleEl = document.getElementById(TMPL_TITLE_ID);
+            if (titleEl) titleEl.remove();
+            document.body.classList.remove('sf-tmpl-list');
+            _sfTmplCreating = true;
+            setTimeout(function () { _sfTmplCreating = false; }, 2000);
         });
 
         document.body.appendChild(btn);
@@ -1867,9 +2133,13 @@
     function syncTemplateProxyButton() {
         injectTemplateCPCSS();
 
-        var proxy  = getTemplateProxy();
-        var inView = document.querySelector('.o_sf_insp_template_tree');
-        var cp     = document.querySelector('.o_control_panel');
+        var proxy   = getTemplateProxy();
+        var treeEl  = document.querySelector('.o_sf_insp_template_tree');
+        /* Odoo keeps the previous list controller mounted off-screen for the
+           breadcrumb cache, so a mere querySelector match isn't enough — make
+           sure the tree is actually the visible/rendered view. */
+        var inView  = !_sfTmplCreating && treeEl && treeEl.offsetParent !== null && !document.querySelector('.o_sf_insp_template');
+        var cp      = document.querySelector('.o_control_panel');
 
         if (!inView || !cp) {
             proxy.style.display = 'none';
@@ -1887,14 +2157,15 @@
         syncTemplateTitle(cp);
 
         var btnH = 32;
-        proxy.style.top     = Math.round(rect.top + (rect.height - btnH) / 2) + 'px';
+        proxy.style.top     = Math.round(rect.top + (rect.height - btnH) / 2 + 2) + 'px';
         proxy.style.right   = '16px';
         proxy.style.display = 'flex';
     }
 
     /* ── "Filter By Keyword" bar ─────────────────────────────── */
     function ensureTemplateListFilter() {
-        var inView = document.querySelector('.o_sf_insp_template_tree');
+        var treeEl = document.querySelector('.o_sf_insp_template_tree');
+        var inView = !_sfTmplCreating && treeEl && treeEl.offsetParent !== null && !document.querySelector('.o_sf_insp_template');
 
         if (!inView) {
             var old = document.getElementById(TMPL_FILTER_ID);
@@ -1906,6 +2177,10 @@
             /* Re-apply active filter after re-render */
             var inp = document.querySelector('#' + TMPL_FILTER_ID + ' input');
             if (inp && inp.value) filterTemplateListRows(inp.value.toLowerCase());
+            var existingBar = document.getElementById(TMPL_FILTER_ID);
+            existingBar.style.padding = '8px 16px 8px 4px';
+            var existingInp = existingBar.querySelector('input');
+            if (existingInp) { existingInp.style.width='150px'; existingInp.style.padding='4px 8px'; existingInp.style.fontSize='12px'; existingInp.style.marginLeft='10px'; }
             return;
         }
 
@@ -1914,17 +2189,18 @@
 
         var bar = document.createElement('div');
         bar.id = TMPL_FILTER_ID;
-        bar.style.cssText = 'padding:8px 16px;background:#ffffff;display:flex;align-items:center;justify-content:space-between;';
+        bar.style.cssText = 'padding:8px 16px 8px 4px;margin-top:-2px;background:#ffffff;display:flex;align-items:center;justify-content:space-between;';
 
         var input = document.createElement('input');
         input.type        = 'text';
         input.placeholder = 'Filter By Keyword';
         input.style.cssText = [
-            'width:220px;',
-            'padding:6px 12px;',
+            'width:150px;',
+            'margin-left:10px;',
+            'padding:4px 8px;',
             'border:1px solid #dee2e6;',
             'border-radius:4px;',
-            'font-size:14px;',
+            'font-size:12px;',
             'font-family:Inter,sans-serif;',
             'color:#333;',
             'outline:none;',
@@ -1955,8 +2231,8 @@
         selectAllBtn.addEventListener('click', function (e) {
             e.stopPropagation();
             topKebabDrop.classList.remove('o_sf_km_open');
-            var headerCb = document.querySelector('.o_sf_insp_template_tree thead .o_checkbox input');
-            if (headerCb) headerCb.click();
+            var headerCb = document.querySelector('.o_sf_insp_template_tree thead input[type="checkbox"]');
+            if (headerCb) { headerCb.click(); }
         });
 
         topKebabDrop.appendChild(selectAllBtn);
@@ -1987,6 +2263,32 @@
 
     /* ── ⋮ Fixed-position row dots for template list ────────── */
     var SF_TMPL_DOT = 'sf-tmpl-dot';
+    var SF_TMPL_ID_MAP = {};  /* name → numeric id cache */
+
+    function loadTemplateIdMap() {
+        fetch('/web/dataset/call_kw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'call',
+                params: {
+                    model:  'simply.fleet.inspection.template',
+                    method: 'search_read',
+                    args:   [[]],
+                    kwargs: { fields: ['id', 'name'], limit: 1000 },
+                },
+            }),
+        }).then(function(r) { return r.json(); })
+          .then(function(res) {
+              if (res.result) {
+                  SF_TMPL_ID_MAP = {};
+                  res.result.forEach(function(rec) {
+                      SF_TMPL_ID_MAP[rec.name.trim()] = rec.id;
+                  });
+              }
+          }).catch(function() {});
+    }
 
     function makeTemplateDotBtn(row, recordId) {
         var wrap = document.createElement('div');
@@ -1994,7 +2296,7 @@
         wrap.setAttribute('data-rid', recordId);
         Object.assign(wrap.style, {
             position: 'fixed',
-            right:    '16px',
+            right:    '60px',
             zIndex:   '9998',
             display:  'none',
         });
@@ -2003,18 +2305,18 @@
         btn.innerHTML = '&#8942;';
         btn.title = 'Actions';
         Object.assign(btn.style, {
-            background:   'none',
-            border:       'none',
+            background:   '#ffffff',
+            border:       '1px solid #b2b2b2',
             cursor:       'pointer',
-            fontSize:     '20px',
+            fontSize:     '16px',
             color:        '#333333',
-            padding:      '0 6px',
-            borderRadius: '3px',
+            padding:      '2px 8px',
+            borderRadius: '4px',
             lineHeight:   '1',
             display:      'block',
         });
-        btn.addEventListener('mouseenter', function () { btn.style.color = '#333'; });
-        btn.addEventListener('mouseleave', function () { btn.style.color = '#333333'; });
+        btn.addEventListener('mouseenter', function () { btn.style.background = '#f1f3f5'; });
+        btn.addEventListener('mouseleave', function () { btn.style.background = '#ffffff'; });
 
         var menu = document.createElement('div');
         menu.className = 'sf-tmpl-menu';
@@ -2051,26 +2353,119 @@
             item.addEventListener('click', function (e) {
                 e.stopPropagation();
                 menu.style.display = 'none';
+                var rid = row.getAttribute('data-id') || recordId;
                 if (it.label === 'Edit') {
-                    var cell = row.querySelector('td.o_data_cell');
-                    if (cell) cell.click(); else row.click();
+                    /* Click the first data cell — Odoo navigates to form view */
+                    var firstCell = row.querySelector('td.o_data_cell');
+                    if (firstCell) firstCell.click();
+                    else row.click();
                 } else {
-                    if (!confirm('Delete this inspection form?')) return;
-                    var rid = row.getAttribute('data-id') || recordId;
-                    fetch('/web/dataset/call_kw', {
-                        method:  'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        body: JSON.stringify({
-                            jsonrpc: '2.0', id: 1, method: 'call',
-                            params: {
-                                model:  'simply.fleet.inspection.template',
-                                method: 'unlink',
-                                args:   [[parseInt(rid, 10)]],
-                                kwargs: { context: {} },
-                            },
-                        }),
-                    }).then(function () { window.location.reload(); });
+                    /* Custom confirmation popup */
+                    var overlay = document.createElement('div');
+                    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:99999;display:flex;align-items:center;justify-content:center;';
+                    var modal = document.createElement('div');
+                    modal.style.cssText = 'background:#fff;border-radius:8px;padding:28px 24px 20px;max-width:340px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.18);position:relative;font-family:Inter,sans-serif;';
+                    var closeBtn = document.createElement('button');
+                    closeBtn.innerHTML = '&times;';
+                    closeBtn.style.cssText = 'position:absolute;top:10px;right:14px;background:none;border:none;font-size:18px;cursor:pointer;color:#666;line-height:1;';
+                    var icon = document.createElement('div');
+                    icon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4a90e2" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+                    icon.style.cssText = 'margin-bottom:12px;';
+                    var msg = document.createElement('p');
+                    msg.textContent = 'Deleting this inspection form will also delete any inspection schedules and submissions associated with it. Are you sure you want to delete this form?';
+                    msg.style.cssText = 'font-size:14px;color:#333;line-height:1.5;margin:0 0 20px;';
+                    var btnRow = document.createElement('div');
+                    btnRow.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;';
+                    var noBtn = document.createElement('button');
+                    noBtn.textContent = 'No';
+                    noBtn.style.cssText = 'padding:8px 22px;border:1px solid #dee2e6;border-radius:4px;background:#fff;font-size:14px;cursor:pointer;font-family:Inter,sans-serif;color:#333;';
+                    var yesBtn = document.createElement('button');
+                    yesBtn.textContent = 'Yes';
+                    yesBtn.style.cssText = 'padding:8px 22px;border:none;border-radius:4px;background:#205375;color:#fff;font-size:14px;cursor:pointer;font-family:Inter,sans-serif;';
+                    function closeModal() { document.body.removeChild(overlay); }
+                    closeBtn.addEventListener('click', closeModal);
+                    noBtn.addEventListener('click', closeModal);
+                    yesBtn.addEventListener('click', function () {
+                        closeModal();
+                        var nameCell = row.querySelector('td[name="name"]') || row.querySelector('td.o_data_cell');
+                        var rowName = nameCell ? nameCell.textContent.trim() : '';
+
+                        function rpc(model, method, args, kwargs) {
+                            return fetch('/web/dataset/call_kw', {
+                                method:  'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'same-origin',
+                                body: JSON.stringify({
+                                    jsonrpc: '2.0', id: Date.now(), method: 'call',
+                                    params: { model: model, method: method, args: args, kwargs: kwargs || {} },
+                                }),
+                            }).then(function (r) { return r.json(); });
+                        }
+
+                        function doUnlink(numId) {
+                            /* Any Vehicle Inspection Schedule pointing at this
+                               form must be removed first, or Postgres' FK
+                               constraint blocks the delete. Clear those out,
+                               then delete the form itself. */
+                            rpc('simply.fleet.inspection.schedule', 'search', [[['template_id', '=', numId]]])
+                              .then(function (res) {
+                                  var schedIds = (res.result || []);
+                                  if (!schedIds.length) return { result: true };
+                                  return rpc('simply.fleet.inspection.schedule', 'unlink', [schedIds]);
+                              })
+                              .then(function (res) {
+                                  if (res.error) throw res;
+                                  return rpc('simply.fleet.inspection.template', 'unlink', [[numId]]);
+                              })
+                              .then(function (res) {
+                                  if (res.error) {
+                                      alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+                                  } else {
+                                      window.location.reload();
+                                  }
+                              })
+                              .catch(function (err) {
+                                  var msg = (err && err.error && (err.error.data && err.error.data.message || err.error.message)) || (err && err.message) || 'Unknown';
+                                  alert('Delete failed: ' + msg);
+                              });
+                        }
+
+                        var cachedId = SF_TMPL_ID_MAP[rowName];
+                        if (cachedId) { doUnlink(cachedId); return; }
+
+                        /* Cache miss (map not loaded yet / stale) — resolve
+                           the id fresh by name instead of just failing. */
+                        fetch('/web/dataset/call_kw', {
+                            method:  'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({
+                                jsonrpc: '2.0', id: Date.now(), method: 'call',
+                                params: {
+                                    model:  'simply.fleet.inspection.template',
+                                    method: 'search_read',
+                                    args:   [[['name', '=', rowName]]],
+                                    kwargs: { fields: ['id'], limit: 1 },
+                                },
+                            }),
+                        }).then(function (r) { return r.json(); })
+                          .then(function (res) {
+                              if (res.result && res.result.length) {
+                                  doUnlink(res.result[0].id);
+                              } else {
+                                  alert('Record not found. Please refresh the page and try again.');
+                              }
+                          })
+                          .catch(function (err) { alert('Delete error: ' + err.message); });
+                    });
+                    btnRow.appendChild(noBtn);
+                    btnRow.appendChild(yesBtn);
+                    modal.appendChild(closeBtn);
+                    modal.appendChild(icon);
+                    modal.appendChild(msg);
+                    modal.appendChild(btnRow);
+                    overlay.appendChild(modal);
+                    document.body.appendChild(overlay);
                 }
             });
             menu.appendChild(item);
@@ -2137,7 +2532,6 @@
             var rect = row.getBoundingClientRect();
             if (!rect.height) return;
 
-            /* Use data-id if available, else fall back to index */
             var rid = row.getAttribute('data-id') || ('idx-' + idx);
             var wrap = makeTemplateDotBtn(row, rid);
             wrap.style.top        = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
@@ -2146,10 +2540,43 @@
         });
     }
 
+    function forceTemplateRowsWhite() {
+        var styleId = 'sf-tmpl-rows-white';
+        var existing = document.getElementById(styleId);
+        if (existing) existing.remove();
+        var s = document.createElement('style');
+        s.id = styleId;
+        s.textContent = [
+            'html body .o_sf_insp_template_tree .o_list_table { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(even) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table tbody tr:nth-child(odd) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table .o_data_row { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table .o_data_row:nth-child(even) { background: #ffffff !important; background-color: #ffffff !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table td, html body .o_sf_insp_template_tree .o_list_table tbody td { background: #ffffff !important; background-color: #ffffff !important; }',
+        ].join('\n');
+        document.body.appendChild(s);
+        /* Also force inline on existing rows in case CSS is overridden */
+        var tree = document.querySelector('.o_sf_insp_template_tree');
+        if (!tree) return;
+        tree.querySelectorAll('.o_list_table, .o_list_table tbody, .o_list_table tbody tr, .o_data_row').forEach(function(el) {
+            el.style.setProperty('background', '#ffffff', 'important');
+            el.style.setProperty('background-color', '#ffffff', 'important');
+        });
+        tree.querySelectorAll('.o_list_table td').forEach(function(td) {
+            td.style.setProperty('background', '#ffffff', 'important');
+            td.style.setProperty('background-color', '#ffffff', 'important');
+        });
+    }
+
     function setupInspectionTemplateList() {
         syncTemplateProxyButton();
         ensureTemplateListFilter();
         syncTemplateDotPositions();
+        syncTemplatePagination();
+        forceTemplateRowsWhite();
+        loadTemplateIdMap();
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -2330,9 +2757,9 @@
             Object.assign(titleEl.style, {
                 position:      'fixed',
                 zIndex:        '9998',
-                fontSize:      '20px',
-                fontWeight:    '600',
-                color:         '#212529',
+                fontSize:      '18px',
+                fontWeight:    '500',
+                color:         '#000000',
                 fontFamily:    'Inter, sans-serif',
                 display:       'flex',
                 alignItems:    'center',
@@ -3083,7 +3510,7 @@
     function buildScheduleFilterBar(cp) {
         var bar = document.createElement('div');
         bar.id = SCHED_FILTER_ID;
-        bar.style.cssText = 'padding:8px 16px;background:#fff;border-bottom:1px solid #e9ecef;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;';
+        bar.style.cssText = 'padding:8px 16px;background:#f9f9f9;border-bottom:1px solid #e9ecef;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;';
 
         /* 1. Filter By Keyword */
         var kwInp = document.createElement('input');
@@ -3462,10 +3889,20 @@
         });
     }
 
+    /* Force header label color inline — a stylesheet rule alone kept
+       losing to Odoo's own (equally-!important, later-loaded) list header
+       CSS, so set it directly on each th to guarantee it sticks. */
+    function darkenScheduleHeaderText() {
+        document.querySelectorAll('.o_sf_insp_schedule_tree thead th').forEach(function (th) {
+            th.style.setProperty('color', '#000000', 'important');
+        });
+    }
+
     function setupInspectionScheduleList() {
         syncScheduleProxyButton();
         ensureScheduleListFilter();
         syncScheduleDotPositions();
+        darkenScheduleHeaderText();
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -3764,9 +4201,9 @@
             Object.assign(titleEl.style, {
                 position:      'fixed',
                 zIndex:        '9998',
-                fontSize:      '20px',
-                fontWeight:    '600',
-                color:         '#212529',
+                fontSize:      '18px',
+                fontWeight:    '500',
+                color:         '#000000',
                 fontFamily:    'Inter, sans-serif',
                 display:       'flex',
                 alignItems:    'center',
@@ -3809,7 +4246,7 @@
     function buildInspSubFilterBar(cp) {
         var bar = document.createElement('div');
         bar.id = INSP_SUB_FILTER_ID;
-        bar.style.cssText = 'padding:8px 16px;background:#fff;border-bottom:1px solid #e9ecef;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;';
+        bar.style.cssText = 'padding:8px 16px;background:#f9f9f9;border-bottom:1px solid #e9ecef;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;';
 
         /* 1. Keyword */
         var kwInp = document.createElement('input');
@@ -4127,6 +4564,8 @@
     var SF_SB_ID      = 'sf-nav-sidebar';
     var SF_SB_CSS_ID  = 'sf-nav-sidebar-css';
     var SF_SB_W       = 220;
+    var SF_SB_W_MINI  = 52;
+    var _sfSbCollapsed = false;
     var SF_SB_COLORS  = {
         bg:     '#112B3C',
         header: '#0d2030',
@@ -4135,52 +4574,52 @@
         border: '#1a3d52',
         text:   '#DEE2E4',
         textOn: '#ffffff',
-        accent: '#4a9fd5',
+        accent: '#FFCB53',
     };
 
     var SF_SB_ITEMS = [
-        { id:'dashboard',   label:'Dashboard',            icon:'fi fi-rr-home',            xmlid:'simply_fleet.menu_simply_fleet_dashboard' },
-        { id:'reporting',   label:'Reporting',            icon:'fi fi-rr-chart-histogram',    xmlid:'simply_fleet.menu_simply_fleet_reporting' },
-        { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer-average', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage' },
-        { id:'fillups',     label:'Fill-ups',             icon:'fi fi-rr-gas-pump-alt',       xmlid:'simply_fleet.menu_simply_fleet_fuel_logs' },
-        { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips' },
-        { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',      xmlid:'simply_fleet.menu_simply_fleet_timesheet' },
+        { id:'dashboard',   label:'Dashboard',            icon:'fi fi-rr-home',            xmlid:'simply_fleet.menu_simply_fleet_dashboard',     model:'simply.fleet.vehicle',                view:'list' },
+        { id:'reporting',   label:'Reporting',            icon:'fi fi-rr-chart-histogram',    xmlid:'simply_fleet.menu_simply_fleet_reporting',     model:'simply.fleet.vehicle',                view:'list' },
+        { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer-average', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage', model:'simply.fleet.vehicle',                view:'list' },
+        { id:'fillups',     label:'Fill-ups',             icon:'fi fi-rr-gas-pump-alt',       xmlid:'simply_fleet.menu_simply_fleet_fuel_logs',     model:'simply.fleet.fuel.log',               view:'list' },
+        { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.vehicle',                view:'list' },
+        { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',      xmlid:'simply_fleet.menu_simply_fleet_timesheet',     model:'simply.fleet.vehicle',                view:'list' },
         { id:'services',    label:'Services',             icon:'fi fi-rr-car-mechanic',         expandable:true, children:[
-            { id:'svc_log',   label:'Service Log',   xmlid:'simply_fleet.menu_simply_fleet_service_log' },
-            { id:'svc_tasks', label:'Service Tasks', xmlid:'simply_fleet.menu_simply_fleet_service_tasks' },
+            { id:'svc_log',   label:'Service Log',   xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
+            { id:'svc_tasks', label:'Service Tasks', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
         ]},
         { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-dollar',               expandable:true, children:[
-            { id:'exp_log',   label:'Expense Log',   xmlid:'simply_fleet.menu_simply_fleet_expense_log' },
-            { id:'exp_tasks', label:'Expense Tasks', xmlid:'simply_fleet.menu_simply_fleet_expense_tasks' },
+            { id:'exp_log',   label:'Expense Log',   xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
+            { id:'exp_tasks', label:'Expense Tasks', xmlid:'simply_fleet.menu_simply_fleet_expense_tasks', model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'reminders',   label:'Reminders',            icon:'fi fi-rr-alarm-clock',          expandable:true, children:[
-            { id:'maint_rem',  label:'Maintenance Reminders', xmlid:'simply_fleet.menu_simply_fleet_maintenance_reminder' },
-            { id:'veh_renew',  label:'Vehicle Renewals',      xmlid:'simply_fleet.menu_simply_fleet_vehicle_renewal' },
-            { id:'usr_renew',  label:'User Renewals',         xmlid:'simply_fleet.menu_simply_fleet_user_renewal' },
+            { id:'maint_rem',  label:'Maintenance Reminders', xmlid:'simply_fleet.menu_simply_fleet_maintenance_reminder', model:'simply.fleet.vehicle', view:'list' },
+            { id:'veh_renew',  label:'Vehicle Renewals',      xmlid:'simply_fleet.menu_simply_fleet_vehicle_renewal',      model:'simply.fleet.vehicle', view:'list' },
+            { id:'usr_renew',  label:'User Renewals',         xmlid:'simply_fleet.menu_simply_fleet_user_renewal',         model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'inspections', label:'Vehicle Inspections',  icon:'fi fi-rr-clipboard-list-check', expandable:true, children:[
-            { id:'insp_tasks', label:'Inspection Tasks',       icon:'fi fi-rr-list-check',      xmlid:'simply_fleet.menu_simply_fleet_inspection_task' },
-            { id:'insp_forms', label:'Inspection Forms',       icon:'fi fi-rr-form',            xmlid:'simply_fleet.menu_simply_fleet_inspection_template' },
-            { id:'insp_sched', label:'Inspection Schedules',   icon:'fi fi-rr-circle-calendar', xmlid:'simply_fleet.menu_simply_fleet_inspection_schedule' },
-            { id:'insp_sub',   label:'Inspection Submissions', icon:'fi fi-rr-calendar-check', xmlid:'simply_fleet.menu_simply_fleet_vehicle_inspection' },
+            { id:'insp_tasks', label:'Inspection Tasks',       icon:'fi fi-rr-list-check',      xmlid:'simply_fleet.menu_simply_fleet_inspection_task',     model:'simply.fleet.inspection.task',     view:'list' },
+            { id:'insp_forms', label:'Inspection Forms',       icon:'fi fi-rr-form',            xmlid:'simply_fleet.menu_simply_fleet_inspection_template',  model:'simply.fleet.inspection.template', view:'list' },
+            { id:'insp_sched', label:'Inspection Schedules',   icon:'fi fi-rr-circle-calendar', xmlid:'simply_fleet.menu_simply_fleet_inspection_schedule',  model:'simply.fleet.inspection.schedule', view:'list' },
+            { id:'insp_sub',   label:'Inspection Submissions', icon:'fi fi-rr-calendar-check',  xmlid:'simply_fleet.menu_simply_fleet_vehicle_inspection',   model:'simply.fleet.vehicle.inspection',  view:'list' },
         ]},
-        { id:'issues',      label:'Issues',               icon:'fi fi-rr-engine-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues' },
-        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'menu_simply_fleet_work_orders' },
+        { id:'issues',      label:'Issues',               icon:'fi fi-rr-engine-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues',    model:'simply.fleet.vehicle', view:'list' },
+        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'menu_simply_fleet_work_orders',             model:'simply.fleet.vehicle', view:'list' },
         { id:'inventory',   label:'Inventory',            icon:'fi fi-rr-warehouse-alt',   expandable:true, children:[
-            { id:'parts',  label:'Parts', xmlid:'simply_fleet.menu_simply_fleet_parts' },
-            { id:'usage',  label:'Usage', xmlid:'simply_fleet.menu_simply_fleet_usage' },
+            { id:'parts',  label:'Parts', xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
+            { id:'usage',  label:'Usage', xmlid:'simply_fleet.menu_simply_fleet_usage', model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'assets',      label:'Assets',               icon:'fi fi-rr-car-bus',         expandable:true, children:[
-            { id:'vehicles',   label:'Vehicles',       xmlid:'simply_fleet.menu_simply_fleet_vehicles' },
-            { id:'equipment',  label:'Small Equipment', xmlid:'simply_fleet.menu_simply_fleet_equipment' },
+            { id:'vehicles',   label:'Vehicles',        xmlid:'simply_fleet.menu_simply_fleet_vehicles',  model:'simply.fleet.vehicle', view:'list' },
+            { id:'equipment',  label:'Small Equipment', xmlid:'simply_fleet.menu_simply_fleet_equipment', model:'simply.fleet.vehicle', view:'list' },
         ]},
-        { id:'users',       label:'Users',                icon:'fi fi-rr-user',            xmlid:'simply_fleet.menu_simply_fleet_users' },
-        { id:'billing',     label:'Billing',              icon:'fi fi-rr-credit-card',     xmlid:'simply_fleet.menu_simply_fleet_billing' },
+        { id:'users',       label:'Users',                icon:'fi fi-rr-user',            xmlid:'simply_fleet.menu_simply_fleet_users',   model:'res.users',            view:'list' },
+        { id:'billing',     label:'Billing',              icon:'fi fi-rr-credit-card',     xmlid:'simply_fleet.menu_simply_fleet_billing', model:'simply.fleet.vehicle', view:'list' },
         { id:'config',      label:'Setup',                icon:'fi fi-rr-settings-sliders', expandable:true, children:[
-            { id:'veh_types',  label:'Vehicle Types',             xmlid:'simply_fleet.menu_simply_fleet_vehicle_type' },
-            { id:'veh_groups', label:'Vehicle Groups',            xmlid:'simply_fleet.menu_simply_fleet_vehicle_group' },
-            { id:'svc_stn',    label:'Service Stations',          xmlid:'simply_fleet.menu_simply_fleet_service_station' },
-            { id:'fleet_mgr',  label:'Fleet Manager Assignments', xmlid:'simply_fleet.menu_fleet_manager_assignment' },
+            { id:'veh_types',  label:'Vehicle Types',             xmlid:'simply_fleet.menu_simply_fleet_vehicle_type',         model:'simply.fleet.vehicle.type',             view:'list' },
+            { id:'veh_groups', label:'Vehicle Groups',            xmlid:'simply_fleet.menu_simply_fleet_vehicle_group',        model:'simply.fleet.vehicle.group',            view:'list' },
+            { id:'svc_stn',    label:'Service Stations',          xmlid:'simply_fleet.menu_simply_fleet_service_station',      model:'simply.fleet.service.station',          view:'list' },
+            { id:'fleet_mgr',  label:'Fleet Manager Assignments', xmlid:'simply_fleet.menu_fleet_manager_assignment',          model:'simply.fleet.fleet.manager.assignment', view:'list' },
         ]},
     ];
 
@@ -4188,25 +4627,30 @@
     var _sfSbExp = { services:false, inspections:true, config:false };
 
     function injectSFSidebarCSS() {
-        if (document.getElementById(SF_SB_CSS_ID)) return;
+        var existing = document.getElementById(SF_SB_CSS_ID);
+        if (existing) existing.parentNode.removeChild(existing);
         var C = SF_SB_COLORS, W = SF_SB_W;
         var s = document.createElement('style');
         s.id = SF_SB_CSS_ID;
         s.textContent = [
-            '#' + SF_SB_ID + '{position:fixed;left:0;top:0;bottom:0;width:' + W + 'px;background:' + C.bg + ';z-index:1050;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,sans-serif;box-shadow:2px 0 6px rgba(0,0,0,.08);border-right:1px solid ' + C.border + ';}',
+            '#' + SF_SB_ID + '{position:fixed;left:0;top:58px;bottom:0;width:' + W + 'px;background:' + C.bg + ';z-index:1050;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,sans-serif;}',
             /* muk_web_appsbar uses CSS grid: sidebar col (auto) | content col (1fr).
                We set --mk-sidebar-width to our sidebar width via JS inline style
                so the grid auto-column = 220px and action manager lands at x=220.
                No extra margin-left needed on the action manager. */
-            '.o_main_navbar{padding-left:' + W + 'px !important;}',
+            'html body .o_main_navbar{padding-left:' + W + 'px !important;background:#294050 !important;border:none !important;box-shadow:0 2px 6px #a1a4a8 !important;min-height:58px !important;}',
             /* hide the Odoo app-switcher (grid ⊞) button */
             '.o_navbar_apps_menu{display:none !important;}',
             /* hide the "Simply Fleet" brand text in the navbar */
             '.o_menu_brand{display:none !important;}',
+            /* hide horizontal module submenu visually — keep interactable for programmatic clicks */
+            '.o_menu_sections{visibility:hidden !important;position:absolute !important;height:0 !important;overflow:hidden !important;pointer-events:none !important;}',
+            /* company name in navbar — fixed, above sidebar (z-index:1050), left-aligned */
+            '#sf-navbar-company{position:fixed;left:100px;top:0;height:58px;display:flex;align-items:center;font-size:13px;font-weight:500;color:#DEE2E4;font-family:Inter,sans-serif;letter-spacing:0.01em;white-space:nowrap;z-index:1200;}',
             /* hide Odoo search panel */
             '.o_search_panel{display:none !important;width:0 !important;min-width:0 !important;}',
-            /* header */
-            '#' + SF_SB_ID + ' .sf-sb-hdr{background:' + C.header + ';padding:12px 14px;display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid ' + C.border + ';flex-shrink:0;}',
+            /* header — hidden since company name is in navbar */
+            '#' + SF_SB_ID + ' .sf-sb-hdr{display:none !important;}',
             '#' + SF_SB_ID + ' .sf-sb-logo{width:34px;height:34px;background:' + C.accent + ';border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}',
             '#' + SF_SB_ID + ' .sf-sb-co{font-size:11.5px;font-weight:600;color:' + C.textOn + ';line-height:1.35;overflow:hidden;}',
             /* nav scroll */
@@ -4216,7 +4660,7 @@
             /* top-level item */
             '#' + SF_SB_ID + ' .sf-sb-item{display:flex;align-items:center;gap:2px;padding:11px 20px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;position:relative;user-select:none;overflow:hidden;}',
             '#' + SF_SB_ID + ' .sf-sb-item:hover{background:' + C.hover + ';color:' + C.textOn + ';}',
-            '#' + SF_SB_ID + ' .sf-sb-item.sf-active{background:' + C.active + ';color:' + C.textOn + ';}',
+            '#' + SF_SB_ID + ' .sf-sb-item.sf-active{background:' + C.active + ';color:' + C.accent + ';}',
             '#' + SF_SB_ID + ' .sf-sb-item.sf-active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
             '#' + SF_SB_ID + ' .sf-sb-item .fi{font-size:14px;width:20px;text-align:center;flex-shrink:0;margin-right:8px;}',
             '#' + SF_SB_ID + ' .sf-sb-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 0 4px;}',
@@ -4230,26 +4674,139 @@
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon{padding-left:20px;gap:2px;}',
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon .fi{font-size:13px;width:20px;text-align:center;flex-shrink:0;margin-right:8px;}',
             '#' + SF_SB_ID + ' .sf-sb-ci:hover{background:' + C.hover + ';color:' + C.textOn + ';}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active{color:' + C.textOn + ';font-weight:500;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active::before{content:"•";margin-right:8px;color:' + C.accent + ';}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active{color:' + C.accent + ';font-weight:500;position:relative;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
+            /* ── Collapsed (icon-only) mode ── */
+            '#' + SF_SB_ID + '.sf-collapsed{width:' + SF_SB_W_MINI + 'px !important;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-lbl{display:none !important;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-arr{display:none !important;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-item{justify-content:center;padding:11px 0 !important;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-item .fi{margin-right:0 !important;width:20px;text-align:center;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-sub{display:none !important;}',
+            '#' + SF_SB_ID + '.sf-collapsed .sf-sb-ci{display:none !important;}',
+            /* hamburger button */
+            '#sf-sb-hamburger{position:fixed;left:20px;top:0;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;z-index:1300;background:none;border:none;padding:0;}',
+            '#sf-sb-hamburger span{display:block;width:14px;height:1.5px;background:#9db0b7;border-radius:1px;}',
         ].join('\n');
         document.head.appendChild(s);
     }
 
-    function _sfSbClickMenu(xmlid) {
-        /* 1. Direct match in DOM */
-        var el = document.querySelector('[data-menu-xmlid="' + xmlid + '"]');
-        if (el) { el.click(); return; }
-        /* 2. Item might be inside a collapsed dropdown — open parent first */
-        var all = document.querySelectorAll('[data-menu-xmlid]');
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].getAttribute('data-menu-xmlid') === xmlid) {
-                var drop = all[i].closest('.o_dropdown, .o_nav_entry');
-                if (drop) { var tog = drop.querySelector('.o_dropdown_title'); if (tog) tog.click(); }
-                setTimeout(function () { el = document.querySelector('[data-menu-xmlid="' + xmlid + '"]'); if (el) el.click(); }, 80);
-                return;
+    function _sfEnsureHamburger() {
+        if (document.getElementById('sf-sb-hamburger')) return;
+        var btn = document.createElement('button');
+        btn.id = 'sf-sb-hamburger';
+        btn.setAttribute('aria-label', 'Toggle sidebar');
+        btn.innerHTML = '<span></span><span></span><span></span>';
+        btn.addEventListener('click', function () {
+            _sfSbCollapsed = !_sfSbCollapsed;
+            var sb = document.getElementById(SF_SB_ID);
+            if (sb) sb.classList.toggle('sf-collapsed', _sfSbCollapsed);
+            var W = _sfSbCollapsed ? SF_SB_W_MINI : SF_SB_W;
+            document.body.style.setProperty('--mk-sidebar-width', W + 'px');
+        });
+        document.body.appendChild(btn);
+
+        /* Company logo — sits right after hamburger */
+        if (!document.getElementById('sf-navbar-logo')) {
+            var logo = document.createElement('img');
+            logo.id  = 'sf-navbar-logo';
+            logo.alt = '';
+            logo.style.cssText = 'position:fixed;left:55px;top:11px;height:36px;width:36px;object-fit:contain;z-index:1300;border-radius:4px;display:block;';
+            /* try multiple Odoo logo endpoints */
+            var _logoUrls = [
+                '/web/binary/company_logo',
+                '/web/image/res.company/1/logo',
+                '/logo.png',
+            ];
+            var _logoIdx = 0;
+            function _tryNextLogo() {
+                if (_logoIdx >= _logoUrls.length) { logo.style.display = 'none'; return; }
+                logo.src = _logoUrls[_logoIdx++];
             }
+            logo.addEventListener('error', _tryNextLogo);
+            _tryNextLogo();
+            document.body.appendChild(logo);
         }
+    }
+
+    /* Cache: xmlid → numeric menu id */
+    /* menu xmlid → action xmlid map (covers all sidebar items) */
+    var _sfMenuActionMap = {
+        'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
+        'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
+        'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_simply_fleet_fuel_log',
+        'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_simply_fleet_vehicle_service',
+        'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_simply_fleet_service_task',
+        'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
+        'simply_fleet.menu_simply_fleet_inspection_template': 'simply_fleet.action_simply_fleet_inspection_template',
+        'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
+        'simply_fleet.menu_simply_fleet_vehicle_inspection':  'simply_fleet.action_simply_fleet_vehicle_inspection',
+        'simply_fleet.menu_simply_fleet_vehicle_type':        'simply_fleet.action_simply_fleet_vehicle_type',
+        'simply_fleet.menu_simply_fleet_vehicle_group':       'simply_fleet.action_simply_fleet_vehicle_group',
+        'simply_fleet.menu_simply_fleet_service_station':     'simply_fleet.action_fleet_service_station',
+        'simply_fleet.menu_simply_fleet_service_template':    'simply_fleet.action_fleet_service_template',
+        'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
+    };
+
+    function _sfGetActionService() {
+        try {
+            /* Path 1: OWL App.apps (Array or Set) */
+            if (window.owl) {
+                var apps = owl.App && (Array.isArray(owl.App.apps)
+                    ? owl.App.apps
+                    : Array.from(owl.App.apps || []));
+                for (var i = 0; apps && i < apps.length; i++) {
+                    var s = apps[i].env && apps[i].env.services && apps[i].env.services.action;
+                    if (s && s.doAction) return s;
+                }
+            }
+            /* Path 2: find OWL component on .o_action_manager DOM node */
+            var am = document.querySelector('.o_action_manager');
+            if (am) {
+                var node = am.__owl__;
+                while (node) {
+                    var env = node.component && node.component.env;
+                    var s2 = env && env.services && env.services.action;
+                    if (s2 && s2.doAction) return s2;
+                    node = node.parent;
+                }
+            }
+            /* Path 3: walk __owl__ from document.body */
+            var root = document.body.__owl__;
+            if (root) {
+                var env2 = root.component && root.component.env;
+                var s3 = env2 && env2.services && env2.services.action;
+                if (s3 && s3.doAction) return s3;
+            }
+        } catch(e) {}
+        return null;
+    }
+
+    function _sfSbClickMenu(xmlid) {
+        if (!xmlid) return;
+
+        var actionXmlid = _sfMenuActionMap[xmlid];
+        if (!actionXmlid) return;
+
+        /* Try OWL action service first — swaps only content, sidebar stays */
+        var svc = _sfGetActionService();
+        if (svc) {
+            svc.doAction(actionXmlid, { clearBreadcrumbs: true });
+            return;
+        }
+
+        /* Fallback: load action id then change only the hash (no full reload) */
+        fetch('/web/action/load', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc:'2.0', id:1, method:'call',
+                params: { action_id: actionXmlid } })
+        }).then(function(r){ return r.json(); }).then(function(d){
+            if (d.result && d.result.id) {
+                var cids = (window.location.href.match(/cids=(\d+)/) || [])[1] || '1';
+                window.location.hash = 'action=' + d.result.id + '&cids=' + cids;
+            }
+        }).catch(function(){});
     }
 
     function _sfSbSetActive(xmlid) {
@@ -4264,7 +4821,7 @@
         if (sub) {
             sub.classList.add('sf-open');
             var par = sub.previousElementSibling;
-            if (par) par.classList.add('sf-open', 'sf-active');
+            if (par) par.classList.add('sf-open');
         }
     }
 
@@ -4297,7 +4854,7 @@
         /* ── Nav ── */
         var nav = document.createElement('div');
         nav.className = 'sf-sb-nav';
-        nav.style.paddingTop = '56px';
+        nav.style.paddingTop = '8px';
 
         SF_SB_ITEMS.forEach(function (item) {
             var row = document.createElement('div');
@@ -4352,31 +4909,51 @@
         setTimeout(function () { var a = _sfSbDetectActive(); if (a) _sfSbSetActive(a); }, 400);
     }
 
-    function ensureSFSidebar() {
-        /* Show sidebar only on Simply Fleet inspection-related pages */
-        var onInspPage = document.querySelector(
-            '.o_sf_inspection_tasks_tree, .o_sf_insp_template, ' +
-            '.o_sf_insp_form, .o_sf_insp_schedule, .o_sf_insp_sub_list, ' +
-            '.o_sf_task_form, .o_sf_insp_sched_form, .o_sf_insp_sub_form'
-        );
+    function _sfIsOnSimplyFleetPage() {
+        /* 1. URL contains simply.fleet model (most reliable) */
+        var href = window.location.href;
+        if (href.indexOf('simply.fleet') !== -1) return true;
+        /* 2. Simply Fleet submenu is the active module nav (items only appear when SF is active) */
+        if (document.querySelector('.o_menu_sections [data-menu-xmlid^="simply_fleet."]')) return true;
+        return false;
+    }
 
-        if (!onInspPage) {
-            /* Remove sidebar when leaving inspection pages */
+    function ensureSFSidebar() {
+        /* Show sidebar on any Simply Fleet page */
+        if (!_sfIsOnSimplyFleetPage()) {
+            /* Remove sidebar when leaving Simply Fleet entirely */
             var old = document.getElementById(SF_SB_ID);
             if (old) old.remove();
             var oldCss = document.getElementById(SF_SB_CSS_ID);
             if (oldCss) oldCss.remove();
-            /* Restore muk sidebar width to default */
             document.body.style.removeProperty('--mk-sidebar-width');
             return;
         }
 
         injectSFSidebarCSS();
         buildSFSidebar();
+        _sfEnsureHamburger();
 
         /* Hide the Odoo app-switcher (⊞ grid) — class confirmed from Odoo 17 source */
         var appsMenu = document.querySelector('.o_navbar_apps_menu');
         if (appsMenu) appsMenu.style.setProperty('display', 'none', 'important');
+
+        /* Inject company name into navbar (replaces module submenu) */
+        if (!document.getElementById('sf-navbar-company')) {
+            var navbar = document.querySelector('.o_main_navbar');
+            if (navbar) {
+                var co = document.createElement('div');
+                co.id = 'sf-navbar-company';
+                co.textContent = 'ANNAPURNA TOUR AND TRAVELS LLP';
+                /* Insert after padding (right after navbar start) */
+                var brand = navbar.querySelector('.o_menu_brand');
+                if (brand && brand.nextSibling) {
+                    navbar.insertBefore(co, brand.nextSibling);
+                } else {
+                    navbar.insertBefore(co, navbar.firstChild);
+                }
+            }
+        }
 
         /* Runtime gap detection: find and hide any element sitting between
            the sidebar's right edge and the actual page content. */
@@ -4408,7 +4985,11 @@
                            document.querySelector('.o_sf_insp_schedule');
         if (!onCustomForm) {
             var cp = document.querySelector('.o_control_panel');
-            if (cp && cp.style.display === 'none') {
+            if (cp) {
+                cp.style.removeProperty('position');
+                cp.style.removeProperty('top');
+                cp.style.removeProperty('left');
+                cp.style.removeProperty('visibility');
                 cp.style.removeProperty('display');
             }
         }
@@ -4466,11 +5047,28 @@
     }
 
     /* Instant reposition on scroll — no debounce */
-    window.addEventListener('scroll', function () {
-        syncTemplateDotPositions();
-        syncScheduleDotPositions();
-        syncRowDotPositions();
-    }, true);
+    function _onScroll() {
+        requestAnimationFrame(function () {
+            syncTemplateDotPositions();
+            syncScheduleDotPositions();
+            syncRowDotPositions();
+        });
+    }
+    window.addEventListener('scroll', _onScroll, true);
+
+    /* Attach to the inner scrollable list container whenever it exists */
+    var _sfLastScrollEl = null;
+    function _attachInnerScroll() {
+        var el = document.querySelector('.o_sf_inspection_tasks_tree .o_content') ||
+                 document.querySelector('.o_sf_inspection_tasks_tree > .o_content');
+        if (el && el !== _sfLastScrollEl) {
+            if (_sfLastScrollEl) _sfLastScrollEl.removeEventListener('scroll', _onScroll);
+            el.addEventListener('scroll', _onScroll);
+            _sfLastScrollEl = el;
+        }
+    }
+    /* Check every time process() runs */
+
     window.addEventListener('resize', schedule);
 
     /* ── Safe init ────────────────────────────────────────────── */
@@ -4491,6 +5089,14 @@
                 setTimeout(process, 500);
             });
         }
+
+        /* Safety net: Odoo's SPA route changes can occasionally swap views
+           without the body subtree mutations settling in a way the observer
+           catches cleanly (e.g. list → "New" record), which would otherwise
+           leave stale proxy buttons/headers on screen until the next real
+           DOM change. A cheap periodic re-run guarantees we self-correct
+           within half a second regardless. */
+        setInterval(process, 400);
     }
 
     init();
