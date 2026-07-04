@@ -1,0 +1,11 @@
+/* Think Gas CCMS Recharge — backend styles */
+
+.o_think_gas_balance_widget {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #17a589;
+}
+
+.o_think_gas_balance_low {
+    color: #e74c3c;
+}

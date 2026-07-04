@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_think_gas_card_user,think.gas.card user,model_think_gas_card,group_think_gas_user,1,0,0,0
+access_think_gas_card_manager,think.gas.card manager,model_think_gas_card,group_think_gas_manager,1,1,1,1
+access_think_gas_fund_load_user,think.gas.fund.load user,model_think_gas_fund_load,group_think_gas_user,1,0,0,0
+access_think_gas_fund_load_manager,think.gas.fund.load manager,model_think_gas_fund_load,group_think_gas_manager,1,1,1,1
+access_think_gas_transaction_user,think.gas.transaction user,model_think_gas_transaction,group_think_gas_user,1,0,0,0
+access_think_gas_transaction_manager,think.gas.transaction manager,model_think_gas_transaction,group_think_gas_manager,1,1,1,1

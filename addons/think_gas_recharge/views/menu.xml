@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_think_gas_root"
+        name="Think Gas"
+        sequence="85"
+        web_icon="think_gas_recharge,static/description/icon.png"
+        groups="think_gas_recharge.group_think_gas_user"/>
+
+    <menuitem id="menu_think_gas_dashboard"
+        name="Dashboard"
+        parent="menu_think_gas_root"
+        action="action_think_gas_dashboard"
+        sequence="5"
+        groups="think_gas_recharge.group_think_gas_user"/>
+
+    <menuitem id="menu_think_gas_fund_load"
+        name="CCMS Fund Loads"
+        parent="menu_think_gas_root"
+        action="action_think_gas_fund_load"
+        sequence="10"
+        groups="think_gas_recharge.group_think_gas_manager"/>
+
+    <menuitem id="menu_think_gas_cards"
+        name="CNG Cards"
+        parent="menu_think_gas_root"
+        action="action_think_gas_card"
+        sequence="20"
+        groups="think_gas_recharge.group_think_gas_user"/>
+
+    <menuitem id="menu_think_gas_transactions"
+        name="Transactions"
+        parent="menu_think_gas_root"
+        action="action_think_gas_transaction"
+        sequence="30"
+        groups="think_gas_recharge.group_think_gas_user"/>
+
+</odoo>
