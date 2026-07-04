@@ -23,20 +23,11 @@
 
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
 
-        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('attendance')">
-          <i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span>
-          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.attendance ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
-        </div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('attendance'); this.closeMenuDrawer(); }"><i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span></div>
 
-        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('leave')">
-          <i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span>
-          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.leave ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
-        </div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('leave'); this.closeMenuDrawer(); }"><i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span></div>
 
-        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('payroll')">
-          <i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span>
-          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.payroll ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
-        </div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('payroll'); this.closeMenuDrawer(); }"><i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span></div>
 
         <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-envelope-o kd-menu-drawer-icon"/><span>Letters</span></div>
@@ -236,12 +227,11 @@
           <button class="kd-btn-started-small"><i class="fa fa-play-circle"/> Getting Started</button>
         </div>
         <div class="kd-cp-tabs">
-          <span t-foreach="['overview','address','custom_fields','department','designation','announcements','policies','admin','statutory','my_plan']" t-as="tab" t-key="tab"
+          <span t-foreach="['overview','address','department','designation','announcements','policies','admin','statutory','my_plan']" t-as="tab" t-key="tab"
                 t-attf-class="kd-cp-tab {{ state.companyProfileTab === tab ? 'active' : '' }}"
                 t-on-click="() => this.setCompanyProfileTab(tab)">
             <t t-if="tab === 'overview'">Overview</t>
             <t t-elif="tab === 'address'">Address</t>
-            <t t-elif="tab === 'custom_fields'">Employee Custom Fields</t>
             <t t-elif="tab === 'department'">Department</t>
             <t t-elif="tab === 'designation'">Designation</t>
             <t t-elif="tab === 'announcements'">Announcements</t>
@@ -497,11 +487,540 @@
             </div>
           </t>
 
+          <t t-elif="state.companyProfileTab === 'designation'">
+            <div class="kd-cp-card">
+              <div class="kd-desig-tabs">
+                <button class="kd-desig-tab" t-att-class="state.designationSubTab === 'designations' ? 'active' : ''" t-on-click="() => this.setDesignationSubTab('designations')">Designations</button>
+                <button class="kd-desig-tab" t-att-class="state.designationSubTab === 'grades' ? 'active' : ''" t-on-click="() => this.setDesignationSubTab('grades')">Grades</button>
+              </div>
+
+              <t t-if="state.designationSubTab === 'designations'">
+                <div class="kd-cp-card-title">DESIGNATIONS</div>
+                <table class="kd-dept-table">
+                  <thead>
+                    <tr>
+                      <th>Designation</th>
+                      <th>Employees<br/><span class="kd-dept-th-sub">(Auto calculated)</span></th>
+                      <th class="kd-dept-th-actions"/>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.companyDesignations" t-as="desig" t-key="desig.id" class="kd-dept-row">
+                      <td colspan="3" t-if="state.editingDesignationId === desig.id">
+                        <div class="kd-dept-edit-form">
+                          <div class="kd-cp-field-row">
+                            <div class="kd-cp-field"><label>Designation Name</label><input type="text" t-model="state.editDesignationForm.name"/></div>
+                          </div>
+                          <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="() => this.cancelEditCompanyListItem('designation')"><i class="fa fa-times"/> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="() => this.saveEditCompanyListItem('designation', desig.id)"><i class="fa fa-check"/> SAVE</button>
+                          </div>
+                        </div>
+                      </td>
+                      <t t-else="">
+                        <td class="kd-dept-name-col"><t t-esc="desig.name"/></td>
+                        <td class="kd-dept-count-col"><t t-esc="desig.employee_count"/></td>
+                        <td class="kd-dept-actions-col">
+                          <i class="fa fa-pencil kp-edit-icon" t-on-click="() => this.startEditCompanyListItem('designation', desig)"/>
+                          <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteCompanyListItem('designation', desig.id)"/>
+                        </td>
+                      </t>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="kd-dept-edit-form" t-if="state.addingDesignation">
+                  <div class="kd-cp-field-row">
+                    <div class="kd-cp-field"><label>Designation Name</label><input type="text" t-model="state.newDesignationForm.name"/></div>
+                  </div>
+                  <div class="onboard-actions">
+                    <span class="onboard-cancel" t-on-click="() => this.cancelAddCompanyListItem('designation')"><i class="fa fa-times"/> CANCEL</span>
+                    <button class="onboard-next-btn" t-on-click="() => this.saveNewCompanyListItem('designation')"><i class="fa fa-check"/> SAVE</button>
+                  </div>
+                </div>
+
+                <div class="kp-add-link" t-if="!state.addingDesignation" t-on-click="() => this.startAddCompanyListItem('designation')"><i class="fa fa-plus-circle"/> Add</div>
+              </t>
+
+              <t t-else="">
+                <div class="kd-cp-card-title">GRADES</div>
+                <table class="kd-dept-table">
+                  <thead>
+                    <tr>
+                      <th>Grade</th>
+                      <th>Employees<br/><span class="kd-dept-th-sub">(Auto calculated)</span></th>
+                      <th class="kd-dept-th-actions"/>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.companyGrades" t-as="grade" t-key="grade.id" class="kd-dept-row">
+                      <td colspan="3" t-if="state.editingGradeId === grade.id">
+                        <div class="kd-dept-edit-form">
+                          <div class="kd-cp-field-row">
+                            <div class="kd-cp-field"><label>Grade Name</label><input type="text" t-model="state.editGradeForm.name"/></div>
+                          </div>
+                          <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="() => this.cancelEditCompanyListItem('grade')"><i class="fa fa-times"/> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="() => this.saveEditCompanyListItem('grade', grade.id)"><i class="fa fa-check"/> SAVE</button>
+                          </div>
+                        </div>
+                      </td>
+                      <t t-else="">
+                        <td class="kd-dept-name-col"><t t-esc="grade.name"/></td>
+                        <td class="kd-dept-count-col"><t t-esc="grade.employee_count"/></td>
+                        <td class="kd-dept-actions-col">
+                          <i class="fa fa-pencil kp-edit-icon" t-on-click="() => this.startEditCompanyListItem('grade', grade)"/>
+                          <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteCompanyListItem('grade', grade.id)"/>
+                        </td>
+                      </t>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="kd-dept-edit-form" t-if="state.addingGrade">
+                  <div class="kd-cp-field-row">
+                    <div class="kd-cp-field"><label>Grade Name</label><input type="text" t-model="state.newGradeForm.name"/></div>
+                  </div>
+                  <div class="onboard-actions">
+                    <span class="onboard-cancel" t-on-click="() => this.cancelAddCompanyListItem('grade')"><i class="fa fa-times"/> CANCEL</span>
+                    <button class="onboard-next-btn" t-on-click="() => this.saveNewCompanyListItem('grade')"><i class="fa fa-check"/> SAVE</button>
+                  </div>
+                </div>
+
+                <div class="kp-add-link" t-if="!state.addingGrade" t-on-click="() => this.startAddCompanyListItem('grade')"><i class="fa fa-plus-circle"/> Add</div>
+              </t>
+            </div>
+          </t>
+
+          <t t-elif="state.companyProfileTab === 'announcements'">
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title">ANNOUNCEMENTS</div>
+            </div>
+
+            <div class="kd-cp-card kd-announce-post-card">
+              <div class="kd-announce-post-trigger" t-if="!state.showAnnouncementComposer" t-on-click="toggleAnnouncementComposer">
+                <i class="fa fa-exclamation-circle"/> Post an Announcement
+              </div>
+              <t t-else="">
+                <textarea class="kd-announce-textarea" placeholder="Write your announcement..." t-model="state.newAnnouncementMessage"/>
+                <div class="onboard-actions">
+                  <span class="onboard-cancel" t-on-click="toggleAnnouncementComposer"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="onboard-next-btn" t-on-click="postAnnouncement" t-att-disabled="state.postingAnnouncement">
+                    <t t-esc="state.postingAnnouncement ? 'Posting...' : 'Post'"/>
+                  </button>
+                </div>
+              </t>
+            </div>
+
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title">LIVE ANNOUNCEMENTS</div>
+              <div t-if="state.announcementsLoading" class="kd-cp-card-empty">Loading...</div>
+              <t t-elif="state.announcements.length === 0">
+                <div class="kd-cp-card-empty">No Announcements are active.</div>
+              </t>
+              <t t-else="">
+                <div t-foreach="state.announcements" t-as="ann" t-key="ann.id" class="kd-announce-item">
+                  <div class="kd-announce-message"><t t-esc="ann.message"/></div>
+                  <div class="kd-announce-meta">
+                    <span><t t-esc="ann.posted_by"/> · <t t-esc="ann.create_date"/></span>
+                    <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteAnnouncement(ann.id)"/>
+                  </div>
+                </div>
+              </t>
+            </div>
+          </t>
+
+          <t t-elif="state.companyProfileTab === 'policies'">
+            <div class="kd-cp-card">
+              <div class="kd-desig-tabs">
+                <button class="kd-desig-tab" t-att-class="state.policiesSubTab === 'company_policies' ? 'active' : ''" t-on-click="() => this.setPoliciesSubTab('company_policies')">Company Policies</button>
+                <button class="kd-desig-tab" t-att-class="state.policiesSubTab === 'esign' ? 'active' : ''" t-on-click="() => this.setPoliciesSubTab('esign')">eSign <i class="fa fa-certificate"/></button>
+              </div>
+
+              <t t-if="state.policiesSubTab === 'company_policies'">
+                <div t-foreach="state.companyPolicies" t-as="pol" t-key="pol.id">
+                  <div class="kd-policy-row">
+                    <span class="kd-policy-title"><t t-esc="pol.name"/></span>
+                    <div class="kd-policy-actions">
+                      <a t-if="pol.has_attachment" t-att-href="'/web/content/kredily.company.policy/' + pol.id + '/attachment/' + (pol.attachment_filename || 'file')" target="_blank" class="kp-edit-icon" title="View"><i class="fa fa-file-text-o"/></a>
+                      <a t-if="pol.has_attachment" t-att-href="'/web/content/kredily.company.policy/' + pol.id + '/attachment/' + (pol.attachment_filename || 'file') + '?download=true'" class="kp-edit-icon" title="Download"><i class="fa fa-cloud-download"/></a>
+                      <i class="fa fa-pencil kp-edit-icon" t-on-click="() => this.openEditPolicyModal(pol)"/>
+                      <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteCompanyPolicy(pol.id)"/>
+                      <i class="fa kd-policy-chevron" t-att-class="state.expandedPolicyId === pol.id ? 'fa-angle-up' : 'fa-angle-down'" t-on-click="() => this.togglePolicyExpand(pol.id)"/>
+                    </div>
+                  </div>
+                  <div class="kd-policy-desc" t-if="state.expandedPolicyId === pol.id"><t t-esc="pol.description || 'No description added.'"/></div>
+                </div>
+
+                <div class="kp-add-link" t-on-click="openAddPolicyModal"><i class="fa fa-plus-circle"/> Add</div>
+              </t>
+
+              <t t-else="">
+                <div class="kd-cp-card-empty">eSign configuration coming soon.</div>
+              </t>
+            </div>
+          </t>
+
+          <t t-elif="state.companyProfileTab === 'statutory'">
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title-row">
+                <div class="kd-cp-card-title">COMPANY ID</div>
+                <i class="fa fa-pencil kp-edit-icon" t-if="!state.statutoryEditing" t-on-click="startEditStatutoryCompanyId"/>
+              </div>
+
+              <t t-if="!state.statutoryEditing">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Entity Type</label><div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.entity_type || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>CIN</label><div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.cin || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>Date of Incorporation</label><div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.date_of_incorporation || '-'"/></div></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field">
+                    <label>Company PAN <i class="fa fa-times-circle kd-cid-badge" t-if="state.statutoryCompanyId.company_pan and !state.statutoryCompanyId.pan_verified"/></label>
+                    <div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.company_pan || '-'"/></div>
+                  </div>
+                  <div class="kd-cp-field">
+                    <label>Company TAN <i class="fa fa-times-circle kd-cid-badge" t-if="state.statutoryCompanyId.company_tan and !state.statutoryCompanyId.tan_verified"/></label>
+                    <div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.company_tan || '-'"/></div>
+                  </div>
+                  <div class="kd-cp-field">
+                    <label>GST <i class="fa fa-times-circle kd-cid-badge" t-if="state.statutoryCompanyId.gst and !state.statutoryCompanyId.gst_verified"/></label>
+                    <div class="kd-cp-value"><t t-esc="state.statutoryCompanyId.gst || '-'"/></div>
+                  </div>
+                </div>
+              </t>
+
+              <t t-else="">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Entity Type</label><input type="text" t-model="state.statutoryForm.entity_type"/></div>
+                  <div class="kd-cp-field"><label>CIN</label><input type="text" t-model="state.statutoryForm.cin"/></div>
+                  <div class="kd-cp-field"><label>Date of Incorporation</label><input type="date" t-model="state.statutoryForm.date_of_incorporation"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Company PAN</label><input type="text" t-model="state.statutoryForm.company_pan"/></div>
+                  <div class="kd-cp-field"><label>Company TAN</label><input type="text" t-model="state.statutoryForm.company_tan"/></div>
+                  <div class="kd-cp-field"><label>GST</label><input type="text" t-model="state.statutoryForm.gst"/></div>
+                </div>
+                <div class="onboard-actions">
+                  <span class="onboard-cancel" t-on-click="cancelEditStatutoryCompanyId"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="onboard-next-btn" t-on-click="saveStatutoryCompanyId"><i class="fa fa-check"/> SAVE</button>
+                </div>
+              </t>
+            </div>
+
+            <div class="kd-cp-card">
+              <div class="kd-desig-tabs">
+                <button class="kd-desig-tab" t-att-class="state.personsSubTab === 'director' ? 'active' : ''" t-on-click="() => this.setPersonsSubTab('director')">Directors</button>
+                <button class="kd-desig-tab" t-att-class="state.personsSubTab === 'auditor' ? 'active' : ''" t-on-click="() => this.setPersonsSubTab('auditor')">Auditors</button>
+                <button class="kd-desig-tab" t-att-class="state.personsSubTab === 'company_secretary' ? 'active' : ''" t-on-click="() => this.setPersonsSubTab('company_secretary')">Company Secretary</button>
+              </div>
+
+              <div class="kd-cp-card-title">
+                <t t-if="state.personsSubTab === 'director'">DIRECTORS</t>
+                <t t-elif="state.personsSubTab === 'auditor'">AUDITORS</t>
+                <t t-else="">COMPANY SECRETARY</t>
+              </div>
+
+              <table class="kd-dept-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email ID</th>
+                    <th><t t-esc="state.personsSubTab === 'director' ? 'DIN' : 'Membership No.'"/></th>
+                    <th>Phone Number</th>
+                    <th class="kd-dept-th-actions"/>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.companyPersons" t-as="person" t-key="person.id" class="kd-dept-row">
+                    <td colspan="5" t-if="state.editingPersonId === person.id">
+                      <div class="kd-dept-edit-form">
+                        <div class="kd-cp-field-row">
+                          <div class="kd-cp-field"><label>Name</label><input type="text" t-model="state.editPersonForm.name"/></div>
+                          <div class="kd-cp-field"><label>Email ID</label><input type="text" t-model="state.editPersonForm.email"/></div>
+                        </div>
+                        <div class="kd-cp-field-row">
+                          <div class="kd-cp-field"><label><t t-esc="state.personsSubTab === 'director' ? 'DIN' : 'Membership No.'"/></label><input type="text" t-model="state.editPersonForm.id_number"/></div>
+                          <div class="kd-cp-field"><label>Phone Number</label><input type="text" t-model="state.editPersonForm.phone"/></div>
+                        </div>
+                        <div class="onboard-actions">
+                          <span class="onboard-cancel" t-on-click="cancelEditPerson"><i class="fa fa-times"/> CANCEL</span>
+                          <button class="onboard-next-btn" t-on-click="() => this.saveEditPerson(person.id)"><i class="fa fa-check"/> SAVE</button>
+                        </div>
+                      </div>
+                    </td>
+                    <t t-else="">
+                      <td class="kd-dept-name-col"><t t-esc="person.name"/></td>
+                      <td><t t-esc="person.email || '-'"/></td>
+                      <td><t t-esc="person.id_number || '-'"/></td>
+                      <td><t t-esc="person.phone || '-'"/></td>
+                      <td class="kd-dept-actions-col">
+                        <i class="fa fa-pencil kp-edit-icon" t-on-click="() => this.startEditPerson(person)"/>
+                        <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteCompanyPerson(person.id)"/>
+                      </td>
+                    </t>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="kd-dept-edit-form" t-if="state.addingPerson">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Name</label><input type="text" t-model="state.newPersonForm.name"/></div>
+                  <div class="kd-cp-field"><label>Email ID</label><input type="text" t-model="state.newPersonForm.email"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label><t t-esc="state.personsSubTab === 'director' ? 'DIN' : 'Membership No.'"/></label><input type="text" t-model="state.newPersonForm.id_number"/></div>
+                  <div class="kd-cp-field"><label>Phone Number</label><input type="text" t-model="state.newPersonForm.phone"/></div>
+                </div>
+                <div class="onboard-actions">
+                  <span class="onboard-cancel" t-on-click="cancelAddPerson"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="onboard-next-btn" t-on-click="saveNewPerson"><i class="fa fa-check"/> SAVE</button>
+                </div>
+              </div>
+
+              <div class="kp-add-link" t-if="!state.addingPerson" t-on-click="startAddPerson"><i class="fa fa-plus-circle"/> Add</div>
+            </div>
+
+            <div t-foreach="state.companyBankAccounts" t-as="bank" t-key="bank.id" class="kd-cp-card">
+              <div class="kd-cp-card-title-row">
+                <div class="kd-cp-card-title">BANK ACCOUNT INFO</div>
+                <div class="kd-bank-actions" t-if="state.editingBankId !== bank.id">
+                  <i class="fa fa-pencil kp-edit-icon" t-on-click="() => this.startEditBankAccount(bank)"/>
+                  <i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.deleteCompanyBankAccount(bank.id)"/>
+                </div>
+              </div>
+
+              <t t-if="state.editingBankId !== bank.id">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field">
+                    <label>Account Title</label>
+                    <div class="kd-cp-value kd-cp-value-accent"><t t-esc="bank.account_title || '-'"/></div>
+                  </div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Bank Name</label><div class="kd-cp-value"><t t-esc="bank.bank_name || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>Account Number</label><div class="kd-cp-value"><t t-esc="bank.masked_account_number || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>Branch Name</label><div class="kd-cp-value"><t t-esc="bank.branch_name || '-'"/></div></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>City</label><div class="kd-cp-value"><t t-esc="bank.city || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>IFSC Code</label><div class="kd-cp-value"><t t-esc="bank.ifsc_code || '-'"/></div></div>
+                  <div class="kd-cp-field"><label>Account Type</label><div class="kd-cp-value"><t t-esc="bank.account_type_label || '-'"/></div></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Corporate ID</label><div class="kd-cp-value"><t t-esc="bank.corporate_id || '-'"/></div></div>
+                </div>
+              </t>
+
+              <t t-else="">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Account Title</label><input type="text" t-model="state.editBankForm.account_title"/></div>
+                  <div class="kd-cp-field"><label>Bank Name</label><input type="text" t-model="state.editBankForm.bank_name"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Account Number</label><input type="text" t-model="state.editBankForm.account_number"/></div>
+                  <div class="kd-cp-field"><label>Branch Name</label><input type="text" t-model="state.editBankForm.branch_name"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>City</label><input type="text" t-model="state.editBankForm.city"/></div>
+                  <div class="kd-cp-field"><label>IFSC Code</label><input type="text" t-model="state.editBankForm.ifsc_code"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field">
+                    <label>Account Type</label>
+                    <select t-model="state.editBankForm.account_type">
+                      <option value="current">Current Account</option>
+                      <option value="savings">Savings Account</option>
+                    </select>
+                  </div>
+                  <div class="kd-cp-field"><label>Corporate ID</label><input type="text" t-model="state.editBankForm.corporate_id"/></div>
+                </div>
+                <div class="onboard-actions">
+                  <span class="onboard-cancel" t-on-click="cancelEditBankAccount"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="onboard-next-btn" t-on-click="() => this.saveEditBankAccount(bank.id)"><i class="fa fa-check"/> SAVE</button>
+                </div>
+              </t>
+            </div>
+
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title" t-if="!state.addingBank">BANK ACCOUNT INFO</div>
+              <div class="kd-dept-edit-form" t-if="state.addingBank">
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Account Title</label><input type="text" t-model="state.newBankForm.account_title"/></div>
+                  <div class="kd-cp-field"><label>Bank Name</label><input type="text" t-model="state.newBankForm.bank_name"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>Account Number</label><input type="text" t-model="state.newBankForm.account_number"/></div>
+                  <div class="kd-cp-field"><label>Branch Name</label><input type="text" t-model="state.newBankForm.branch_name"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field"><label>City</label><input type="text" t-model="state.newBankForm.city"/></div>
+                  <div class="kd-cp-field"><label>IFSC Code</label><input type="text" t-model="state.newBankForm.ifsc_code"/></div>
+                </div>
+                <div class="kd-cp-field-row">
+                  <div class="kd-cp-field">
+                    <label>Account Type</label>
+                    <select t-model="state.newBankForm.account_type">
+                      <option value="current">Current Account</option>
+                      <option value="savings">Savings Account</option>
+                    </select>
+                  </div>
+                  <div class="kd-cp-field"><label>Corporate ID</label><input type="text" t-model="state.newBankForm.corporate_id"/></div>
+                </div>
+                <div class="onboard-actions">
+                  <span class="onboard-cancel" t-on-click="cancelAddBankAccount"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="onboard-next-btn" t-on-click="saveNewBankAccount"><i class="fa fa-check"/> SAVE</button>
+                </div>
+              </div>
+              <div class="kp-add-link" t-if="!state.addingBank" t-on-click="startAddBankAccount"><i class="fa fa-plus-circle"/> Add</div>
+            </div>
+          </t>
+
+          <t t-elif="state.companyProfileTab === 'admin'">
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title">CEO</div>
+              <div class="kd-admin-desc">
+                <p>CEO is the head of the organization.<br/>For Organisation Chart, addition of CEO is required.</p>
+                <p>CEO is also the HR Admin.<br/>CEO's permissions apply to all employees.</p>
+                <p>CEO can:</p>
+                <ul class="kd-admin-list">
+                  <li>View all employee profile information</li>
+                  <li>View sensitive employee information (such as PAN Card, IDs and salary)</li>
+                  <li>Edit employee profiles</li>
+                  <li>Edit, Upload and Approve Attendance and Leaves</li>
+                  <li>Create and remove admins, and edit admin permissions</li>
+                </ul>
+              </div>
+
+              <div class="kd-admin-pills">
+                <div t-foreach="state.admins" t-as="adm" t-key="adm.id" class="kd-admin-pill">
+                  <div class="kd-admin-pill-avatar"><t t-esc="adm.name.charAt(0)"/></div>
+                  <span class="kd-admin-pill-name"><t t-esc="adm.name"/></span>
+                  <i class="fa fa-times kd-admin-pill-remove" t-on-click="() => this.removeAdminByRole('ceo', adm.id)"/>
+                </div>
+                <div class="kd-admin-pill kd-admin-pill-add" t-on-click="() => this.openAdminPicker('ceo')">
+                  <i class="fa fa-plus"/> Add Admin
+                </div>
+              </div>
+
+              <div class="kp-info-card-empty" t-if="!state.adminsLoading and state.admins.length === 0 and !state.showAdminPicker">No admins assigned yet.</div>
+            </div>
+
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title">FINANCE ADMIN</div>
+              <div class="kd-admin-desc">
+                <p>Finance admin's permissions apply to all employees.</p>
+                <p>This admin can:</p>
+                <ul class="kd-admin-list kd-admin-list-plain">
+                  <li>View salary and bank details of employee profiles</li>
+                  <li>View sensitive employee information (such as PAN Card and IDs)</li>
+                </ul>
+              </div>
+
+              <div class="kd-admin-pills" t-if="state.financeAdmins.length > 0">
+                <div t-foreach="state.financeAdmins" t-as="adm" t-key="adm.id" class="kd-admin-pill">
+                  <div class="kd-admin-pill-avatar"><t t-esc="adm.name.charAt(0)"/></div>
+                  <span class="kd-admin-pill-name"><t t-esc="adm.name"/></span>
+                  <i class="fa fa-times kd-admin-pill-remove" t-on-click="() => this.removeAdminByRole('finance_admin', adm.id)"/>
+                </div>
+              </div>
+
+              <div class="kp-add-link" t-on-click="() => this.openAdminPicker('finance_admin')"><i class="fa fa-plus-circle"/> Add</div>
+            </div>
+
+            <div class="kd-cp-card">
+              <div class="kd-cp-card-title">HR EXECUTIVE</div>
+              <div class="kd-admin-desc">
+                <p>HR Executive's permissions apply to all employees.</p>
+                <p>This admin can:</p>
+                <ul class="kd-admin-list kd-admin-list-plain">
+                  <li>View all employee profile information (Non-payroll)</li>
+                  <li>View sensitive employee information (such as PAN Card, IDs, DOB etc)</li>
+                  <li>Add and edit employee profiles</li>
+                  <li>Edit, Upload and Approve Attendance and Leaves</li>
+                  <li>This Admin will <strong>not</strong> have any payroll access.</li>
+                </ul>
+              </div>
+
+              <div class="kd-admin-pills" t-if="state.hrExecutives.length > 0">
+                <div t-foreach="state.hrExecutives" t-as="adm" t-key="adm.id" class="kd-admin-pill">
+                  <div class="kd-admin-pill-avatar"><t t-esc="adm.name.charAt(0)"/></div>
+                  <span class="kd-admin-pill-name"><t t-esc="adm.name"/></span>
+                  <i class="fa fa-times kd-admin-pill-remove" t-on-click="() => this.removeAdminByRole('hr_executive', adm.id)"/>
+                </div>
+              </div>
+
+              <div class="kp-add-link" t-on-click="() => this.openAdminPicker('hr_executive')"><i class="fa fa-plus-circle"/> Add</div>
+            </div>
+          </t>
+
           <t t-else="">
             <div class="kd-cp-card">
               <div class="kd-cp-card-empty">No data available yet for this section.</div>
             </div>
           </t>
+        </div>
+      </div>
+
+      <t t-if="state.showAdminPicker">
+        <div class="kd-modal-overlay" t-on-click="closeAdminPicker"/>
+        <div class="kd-find-employee-dialog">
+          <div class="kd-find-employee-title">Find Employee</div>
+          <input type="text"
+                 class="kd-find-employee-search"
+                 placeholder="Search employee..."
+                 autocomplete="off"
+                 t-att-value="state.adminPickerSearch"
+                 t-on-input="onAdminPickerSearchInput"/>
+          <div class="kd-find-employee-list" t-if="state.adminPickerSearch.trim()">
+            <t t-if="filteredAdminEmployees.length === 0">
+              <div class="kd-find-employee-empty">No matching employees found.</div>
+            </t>
+            <t t-else="">
+              <div t-foreach="filteredAdminEmployees" t-as="emp" t-key="emp.id"
+                   class="kd-find-employee-row"
+                   t-att-class="state.selectedAdminEmployeeId === emp.id ? 'selected' : ''"
+                   t-on-click="() => this.selectAdminEmployee(emp.id)">
+                <t t-esc="emp.name"/>
+              </div>
+            </t>
+          </div>
+          <div class="onboard-actions">
+            <span class="onboard-cancel" t-on-click="closeAdminPicker"><i class="fa fa-times"></i> CANCEL</span>
+            <button class="onboard-next-btn" t-on-click="confirmAddAdmin" t-att-disabled="!state.selectedAdminEmployeeId"><i class="fa fa-check"></i> SAVE</button>
+          </div>
+        </div>
+      </t>
+
+      <div class="kd-doc-modal-overlay" t-if="state.policyModalOpen">
+        <div class="kd-doc-modal-box">
+          <div class="kd-doc-modal-header">
+            <span><t t-esc="state.policyModalMode === 'edit' ? 'Edit Policy' : 'Add Policy'"/></span>
+            <i class="fa fa-times kd-doc-modal-close" t-on-click="closePolicyModal"></i>
+          </div>
+          <div class="kd-doc-modal-body">
+            <div class="kd-doc-field">
+              <label>Title</label>
+              <input type="text" t-model="state.policyForm.name"/>
+            </div>
+            <div class="kd-doc-field">
+              <label>Description</label>
+              <textarea t-model="state.policyForm.description"></textarea>
+            </div>
+            <div class="kd-doc-field">
+              <label class="kd-doc-file-btn">
+                SELECT FILE
+                <input type="file" accept=".jpeg,.jpg,.pdf,.png" class="kd-doc-file-input" t-on-change="onPolicyFileChange"/>
+              </label>
+              <div class="kd-doc-file-name" t-if="state.policyForm.attachment_filename"><t t-esc="state.policyForm.attachment_filename"/></div>
+            </div>
+            <div class="kd-policy-warning">*Password protected .pdf should not be uploaded.</div>
+            <div class="kd-policy-warning">*Please leave atleast 5cm space from the bottom for eSign.</div>
+          </div>
+          <div class="kd-doc-modal-footer">
+            <span class="kd-doc-modal-cancel" t-on-click="closePolicyModal"><i class="fa fa-times"></i> Cancel</span>
+            <button class="kd-doc-modal-save" t-on-click="savePolicy">Save</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2407,10 +2926,12 @@
       <div class="kd-tabs">
         <button class="kd-tab" t-att-class="state.activeMainTab==='run' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('run')">Run Payroll <span class="kd-tab-dot kd-dot-red"/></button>
         <button class="kd-tab" t-att-class="state.activeMainTab==='setup' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('setup')">Setup Payroll <span class="kd-tab-dot kd-dot-red"/></button>
-        <button class="kd-tab" t-att-class="state.activeMainTab==='declaration' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('declaration')">Declaration</button>
-        <button class="kd-tab" t-att-class="state.activeMainTab==='advanced' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('advanced')">Advanced Settings</button>
-        <button class="kd-tab" t-att-class="state.activeMainTab==='audit' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('audit')">Audit History</button>
-        <button class="kd-tab" t-att-class="state.activeMainTab==='statutory' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('statutory')">Statutory <span class="kd-tab-dot kd-dot-yellow"/><span class="kd-tab-dot kd-dot-green"/></button>
+        <t t-if="state.activeMode !== 'basic'">
+          <button class="kd-tab" t-att-class="state.activeMainTab==='declaration' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('declaration')">Declaration</button>
+          <button class="kd-tab" t-att-class="state.activeMainTab==='advanced' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('advanced')">Advanced Settings</button>
+          <button class="kd-tab" t-att-class="state.activeMainTab==='audit' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('audit')">Audit History</button>
+          <button class="kd-tab" t-att-class="state.activeMainTab==='statutory' ? 'kd-tab-active' : ''" t-on-click="() => this.setMainTab('statutory')">Statutory <span class="kd-tab-dot kd-dot-yellow"/><span class="kd-tab-dot kd-dot-green"/></button>
+        </t>
       </div>
 
       <div class="kd-tab-content">

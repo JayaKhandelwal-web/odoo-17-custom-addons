@@ -17,6 +17,10 @@ html, body {
     overflow: hidden;
 }
 
+.kd-dir-shell .kd-sidebar {
+    zoom: 0.8;
+}
+
 .kredily-directory-container {
     display: flex;
     flex-direction: column;
@@ -25,6 +29,7 @@ html, body {
     background-color: #f4f6f8;
     font-family: 'Open Sans', 'Inter', sans-serif;
     color: #333;
+    zoom: 0.8;
 }
 
 /* Topbar styling */
@@ -33,7 +38,7 @@ html, body {
     justify-content: space-between;
     align-items: center;
     padding: 0 20px;
-    height: 56px;
+    height: 2cm;
     flex-shrink: 0;
     background-color: #ffffff !important;
     border-bottom: 1px solid #e0e0e0;
@@ -48,6 +53,7 @@ html, body {
     cursor: pointer;
     gap: 2px;
     flex-shrink: 0;
+    height: 2cm;
 }
 
 .kd-topbar-home i { font-size: 18px; }
@@ -373,7 +379,10 @@ html, body {
     padding: 0;
     width: 100%;
     flex: 1;
-    overflow-y: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .card {
@@ -381,6 +390,11 @@ html, body {
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     padding: 6px 10px;
     width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
 
 /* Controls Top */
@@ -738,8 +752,11 @@ html, body {
 .table-container {
     width: 100%;
     overflow-x: auto;
+    overflow-y: auto;
     border: 1px solid #e8e8e8;
     position: relative;
+    flex: 1;
+    min-height: 0;
 }
 
 .data-table thead th {
@@ -1081,6 +1098,7 @@ body.kredily-force-fullscreen .o_content {
 
 .onboard-main {
     padding: 30px;
+    overflow-y: auto;
 }
 
 .onboard-card {
@@ -1536,6 +1554,18 @@ body.kredily-force-fullscreen .o_content {
     width: 30px;
 }
 
+.kp-verif-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.kp-verif-status.kp-verif-verified { color: #16a34a; }
+.kp-verif-status.kp-verif-pending { color: #94a3b8; }
+.kp-verif-status.kp-verif-rejected { color: #dc2626; }
+
 .kp-inline-add-form {
     margin-top: 16px;
     padding-top: 16px;
@@ -1739,10 +1769,11 @@ body.kredily-force-fullscreen .o_content {
 }
 
 .kp-profile-main {
-    padding: 24px;
+    padding: 32px;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    overflow-y: auto;
 }
 
 .kp-info-card {
@@ -1846,13 +1877,16 @@ body.kredily-force-fullscreen .o_content {
 }
 
 .kd-doc-field select,
-.kd-doc-field input[type="text"] {
+.kd-doc-field input[type="text"],
+.kd-doc-field textarea {
     width: 100%;
     border: none;
     border-bottom: 1px solid #ddd;
     padding: 6px 0;
     font-size: 14px;
     outline: none;
+    font-family: inherit;
+    resize: vertical;
 }
 
 .kd-doc-proof-label {
@@ -2087,6 +2121,8 @@ body.kredily-force-fullscreen .o_content {
     display: flex;
     gap: 24px;
     align-items: flex-start;
+    margin-left: 1cm;
+    margin-right: 1cm;
 }
 
 .kd-stat-left {
@@ -2104,6 +2140,7 @@ body.kredily-force-fullscreen .o_content {
 .kd-stat-right {
     width: 220px;
     flex-shrink: 0;
+    margin-left: 1cm;
 }
 
 .kd-stat-section-title {
@@ -2283,6 +2320,88 @@ body.kredily-force-fullscreen .o_content {
     font-size: 9px;
     color: #aaa;
     text-transform: uppercase;
+}
+
+.kd-stat-card-preview.kd-tpl-split_pro {
+    border-left: 90px solid var(--kd-card-color, #4f46e5);
+}
+
+.kd-stat-card-preview.kd-tpl-glass_hero {
+    border-left: none;
+    border-top: 3px solid var(--kd-card-color, #4f46e5);
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(160deg, #f5f3ff 0%, #ffffff 65%);
+}
+
+.kd-stat-card-preview.kd-tpl-glass_hero .kd-stat-card-avatar,
+.kd-stat-card-preview.kd-tpl-glass_hero .kd-stat-card-photo {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.kd-stat-card-preview.kd-tpl-glass_hero .kd-stat-card-field,
+.kd-stat-card-preview.kd-tpl-glass_hero .kd-stat-card-field-top {
+    width: 100%;
+}
+
+.kd-stat-card-preview.kd-tpl-minimal_pro {
+    border-left: none;
+    border-top: 4px solid var(--kd-card-color, #4f46e5);
+}
+
+.kd-stat-card-preview.kd-tpl-minimal_pro .kd-stat-card-name {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+}
+
+.kd-stat-card-preview.kd-tpl-modern_edge {
+    border-left: none;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+}
+
+.kd-stat-card-preview.kd-tpl-modern_edge::before {
+    content: '';
+    display: block;
+    width: calc(100% + 28px);
+    margin: -20px -14px 16px;
+    height: 44px;
+    background: var(--kd-card-color, #4f46e5);
+}
+
+.kd-stat-card-preview.kd-tpl-modern_edge .kd-stat-card-avatar,
+.kd-stat-card-preview.kd-tpl-modern_edge .kd-stat-card-photo {
+    margin-left: auto;
+    margin-right: auto;
+    margin-top: -36px;
+    border: 3px solid #fff;
+}
+
+.kd-stat-card-preview.kd-tpl-modern_edge .kd-stat-card-field,
+.kd-stat-card-preview.kd-tpl-modern_edge .kd-stat-card-field-top {
+    width: 100%;
+}
+
+.kd-stat-card-preview.kd-tpl-corporate_bold {
+    border-left: none;
+    overflow: hidden;
+}
+
+.kd-stat-card-preview.kd-tpl-corporate_bold::before {
+    content: '';
+    display: block;
+    width: calc(100% + 28px);
+    margin: -20px -14px 16px;
+    height: 60px;
+    background: var(--kd-card-color, #4f46e5);
+}
+
+.kd-stat-card-preview.kd-tpl-corporate_bold .kd-stat-card-avatar {
+    margin-top: -48px;
+    border: 3px solid #fff;
 }
 
 .kd-stat-preview-hint {

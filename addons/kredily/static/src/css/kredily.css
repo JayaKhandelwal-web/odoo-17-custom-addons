@@ -175,7 +175,7 @@ body:has(.kd-root) .o_action_manager {
    PAYROLL HEADER BAND
    ===================== */
 .kd-payroll-header {
-    background: #1e293b;
+    background: #2c3e6b;
     padding: 7px 18px 0 18px;
     display: flex;
     align-items: flex-end;
@@ -281,7 +281,7 @@ body:has(.kd-root) .o_action_manager {
    ===================== */
 .kd-tabs {
     display: flex;
-    background: #1e293b;
+    background: #2c3e6b;
     padding: 0 18px;
     flex-shrink: 0;
 }
@@ -316,7 +316,7 @@ body:has(.kd-root) .o_action_manager {
 /* =====================
    TAB CONTENT WRAPPER
    ===================== */
-.kd-tab-content { display: flex; flex-direction: column; }
+.kd-tab-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
 /* =====================
    RUN SUB-NAV  (Run Payroll | Pay Register | Payout…)
@@ -639,7 +639,7 @@ body:has(.kd-root) .o_action_manager {
 .kd-table th {
     padding: 9px 14px;
     text-align: left;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 600;
     color: #444;
     border-bottom: 1.5px solid #dde2ea;
@@ -648,7 +648,7 @@ body:has(.kd-root) .o_action_manager {
 .kd-th-filter { color: #aaa; font-size: 8px; margin-left: 4px; }
 .kd-table td {
     padding: 9px 14px;
-    font-size: 9px;
+    font-size: 12px;
     color: #333;
     border-bottom: 1px solid #f0f2f5;
     vertical-align: middle;
@@ -3895,7 +3895,7 @@ body:has(.kd-root) .o_action_manager {
 .kd-pf-save-btn:hover { background: #1d4ed8; }
 
 /* Example table (right column) */
-.kd-adv-example { flex: 0 0 290px; min-width: 240px; margin-left: 14.5cm; }
+.kd-adv-example { flex: 0 0 290px; min-width: 240px; margin-left: 17.5cm; }
 .kd-adv-example-title {
     font-size: 12px;
     color: #64748b;
@@ -6527,7 +6527,7 @@ body:has(.kd-root) .o_action_manager {
     display: inline-block;
     padding: 2px 10px;
     border-radius: 12px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 .kd-decl-status-pending { background: #fef3c7; color: #92400e; }
@@ -7237,7 +7237,7 @@ body:has(.kd-root) .o_action_manager {
 .kd-lan-axis-text { font-size: 10px; fill: #8a94a6; }
 
 .kd-att-header {
-    background: #2A3A56;
+    background: #2c3e6b;
     color: #fff;
     padding: 16px 24px 0;
 }
@@ -9032,7 +9032,7 @@ th.kd-cal-fixed-col {
 }
 
 .kredily-directory-container .subheader {
-    background-color: #2b354f;
+    background-color: #2c3e6b;
     color: #fff;
     padding: 6px 30px 0 30px;
 }
@@ -9041,8 +9041,6 @@ th.kd-cal-fixed-col {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    max-width: 1200px;
-    margin: 0 auto;
 }
 
 .kredily-directory-container .subheader-left {
@@ -9551,6 +9549,13 @@ th.kd-cal-fixed-col {
     overflow: auto;
 }
 
+.kd-cp-header {
+    background-color: #2c3e6b;
+    padding: 16px 24px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
 .kd-cp-title-row {
     display: flex;
     align-items: center;
@@ -9561,28 +9566,28 @@ th.kd-cal-fixed-col {
 .kd-cp-title-row h1 {
     font-size: 18px;
     font-weight: 700;
-    color: #1c2a3a;
+    color: #ffffff;
     margin: 0;
 }
 
 .kd-cp-tabs {
     display: flex;
     gap: 24px;
-    border-bottom: 1px solid #e0e0e0;
-    margin-bottom: 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    margin-bottom: 0;
 }
 
 .kd-cp-tab {
     font-size: 13px;
-    color: #666;
+    color: rgba(255,255,255,0.7);
     padding-bottom: 10px;
     cursor: pointer;
 }
 
 .kd-cp-tab.active {
-    color: #1c2a3a;
+    color: #ffffff;
     font-weight: 600;
-    border-bottom: 2px solid #1c2a3a;
+    border-bottom: 2px solid #ffffff;
 }
 
 .kd-cp-body {
@@ -9687,6 +9692,222 @@ th.kd-cal-fixed-col {
     padding: 20px;
 }
 
+.kd-announce-post-card {
+    padding: 0;
+}
+
+.kd-announce-post-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 24px;
+    font-size: 13px;
+    color: #555;
+    cursor: pointer;
+}
+
+.kd-announce-post-trigger:hover {
+    background: #fafafa;
+}
+
+.kd-announce-post-trigger i {
+    color: #f59e0b;
+}
+
+.kd-announce-textarea {
+    width: 100%;
+    min-height: 80px;
+    border: none;
+    padding: 20px 24px 0;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.kd-announce-post-card .onboard-actions {
+    padding: 12px 24px 16px;
+}
+
+.kd-announce-item {
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.kd-announce-item:last-child {
+    border-bottom: none;
+}
+
+.kd-announce-message {
+    font-size: 13px;
+    color: #333;
+    margin-bottom: 6px;
+    white-space: pre-wrap;
+}
+
+.kd-announce-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #999;
+}
+
+.kd-admin-desc {
+    font-size: 13px;
+    color: #444;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.kd-admin-desc p {
+    margin: 0 0 12px;
+}
+
+.kd-admin-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.kd-admin-list li {
+    margin-bottom: 6px;
+}
+
+.kd-admin-list-plain {
+    list-style: none;
+    padding-left: 24px;
+}
+
+.kd-admin-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.kd-admin-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 24px;
+    padding: 6px 14px 6px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+}
+
+.kd-admin-pill-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.kd-admin-pill-name {
+    text-transform: uppercase;
+}
+
+.kd-admin-pill-remove {
+    color: #aaa;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.kd-admin-pill-remove:hover {
+    color: #dc2626;
+}
+
+.kd-admin-pill-add {
+    cursor: pointer;
+    color: #2962ff;
+    border-style: dashed;
+}
+
+.kd-find-employee-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 8px;
+    width: 640px;
+    max-width: 92vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    z-index: 1001;
+    padding: 22px 26px 18px;
+}
+
+.kd-find-employee-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 18px;
+}
+
+.kd-find-employee-search {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    outline: none;
+    padding: 6px 2px 14px;
+    font-size: 13px;
+    color: #333;
+    background: transparent;
+}
+
+.kd-find-employee-search:focus {
+    border-bottom-color: #1890ff;
+}
+
+.kd-find-employee-list {
+    max-height: 220px;
+    overflow-y: auto;
+    margin-top: 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.kd-find-employee-row {
+    padding: 10px 16px;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.kd-find-employee-row:last-child {
+    border-bottom: none;
+}
+
+.kd-find-employee-row:hover {
+    background: #f5f7ff;
+}
+
+.kd-find-employee-row.selected {
+    background: #e6f0ff;
+    font-weight: 600;
+    color: #1890ff;
+}
+
+.kd-find-employee-empty {
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.onboard-next-btn:disabled {
+    background-color: #a9d0f5;
+    cursor: not-allowed;
+}
+
 .kd-cp-addr-badge {
     color: #f97316;
     margin-left: 6px;
@@ -9717,7 +9938,7 @@ th.kd-cal-fixed-col {
 
 .kd-dept-table th {
     text-align: left;
-    font-size: 11px;
+    font-size: 14px;
     color: #888;
     font-weight: 600;
     padding: 10px 8px;
@@ -9771,5 +9992,87 @@ th.kd-cal-fixed-col {
     background: #fafbfc;
     padding: 16px;
     border-radius: 4px;
+}
+
+.kd-desig-tabs {
+    display: flex;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.kd-desig-tab {
+    background: transparent;
+    border: none;
+    color: #1c2a3a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.kd-desig-tab.active {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.kd-policy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 8px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.kd-policy-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1c2a3a;
+}
+
+.kd-policy-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.kd-policy-chevron {
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.kd-policy-desc {
+    padding: 0 8px 14px;
+    color: #555;
+    font-size: 13px;
+}
+
+.kd-policy-warning {
+    color: #f59e0b;
+    font-size: 11px;
+    margin-top: 6px;
+}
+
+.kd-cid-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #f97316;
+    color: #ffffff;
+    font-size: 9px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.kd-bank-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 

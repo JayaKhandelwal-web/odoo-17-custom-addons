@@ -9,6 +9,41 @@ const MONTHS = [
     "July","August","September","October","November","December"
 ];
 
+const COMPANY_LIST_CONFIG = {
+    designation: {
+        stateKey: 'companyDesignations',
+        editingKey: 'editingDesignationId',
+        editFormKey: 'editDesignationForm',
+        addingKey: 'addingDesignation',
+        newFormKey: 'newDesignationForm',
+        listUrl: '/kredily/company/designation/list',
+        addUrl: '/kredily/company/designation/add',
+        updateUrl: '/kredily/company/designation/update',
+        deleteUrl: '/kredily/company/designation/delete',
+        deleteConfirm: 'Delete this designation?',
+        deleteFailMsg: 'Failed to delete designation.',
+    },
+    grade: {
+        stateKey: 'companyGrades',
+        editingKey: 'editingGradeId',
+        editFormKey: 'editGradeForm',
+        addingKey: 'addingGrade',
+        newFormKey: 'newGradeForm',
+        listUrl: '/kredily/company/grade/list',
+        addUrl: '/kredily/company/grade/add',
+        updateUrl: '/kredily/company/grade/update',
+        deleteUrl: '/kredily/company/grade/delete',
+        deleteConfirm: 'Delete this grade?',
+        deleteFailMsg: 'Failed to delete grade.',
+    },
+};
+
+const ADMIN_ROLE_CONFIG = {
+    ceo: { listKey: 'admins', addUrl: '/kredily/company/admin/add', removeUrl: '/kredily/company/admin/remove' },
+    finance_admin: { listKey: 'financeAdmins', addUrl: '/kredily/company/finance_admin/add', removeUrl: '/kredily/company/finance_admin/remove' },
+    hr_executive: { listKey: 'hrExecutives', addUrl: '/kredily/company/hr_executive/add', removeUrl: '/kredily/company/hr_executive/remove' },
+};
+
 const COMPONENT_NAMES = [
     { value: 'incentive', label: 'Incentive' },
     { value: 'salary_advance', label: 'Salary Advance' },
@@ -124,12 +159,58 @@ export class KredilyDashboard extends Component {
             editAddressForm: {},
             addingAddress: false,
             newAddressForm: {},
+            announcements: [],
+            announcementsLoading: false,
+            newAnnouncementMessage: '',
+            postingAnnouncement: false,
+            showAnnouncementComposer: false,
+            admins: [],
+            adminsLoading: false,
+            financeAdmins: [],
+            financeAdminsLoading: false,
+            hrExecutives: [],
+            hrExecutivesLoading: false,
+            showAdminPicker: false,
+            adminPickerRole: null,
+            adminPickerSearch: '',
+            selectedAdminEmployeeId: null,
             companyDepartments: [],
             companyEmployeesList: [],
             editingDepartmentId: null,
             editDepartmentForm: {},
             addingDepartment: false,
             newDepartmentForm: {},
+            designationSubTab: 'designations',
+            companyDesignations: [],
+            editingDesignationId: null,
+            editDesignationForm: {},
+            addingDesignation: false,
+            newDesignationForm: {},
+            companyGrades: [],
+            editingGradeId: null,
+            editGradeForm: {},
+            addingGrade: false,
+            newGradeForm: {},
+            policiesSubTab: 'company_policies',
+            companyPolicies: [],
+            expandedPolicyId: null,
+            policyModalOpen: false,
+            policyModalMode: 'add',
+            policyForm: {},
+            statutoryCompanyId: {},
+            statutoryEditing: false,
+            statutoryForm: {},
+            personsSubTab: 'director',
+            companyPersons: [],
+            editingPersonId: null,
+            editPersonForm: {},
+            addingPerson: false,
+            newPersonForm: {},
+            companyBankAccounts: [],
+            editingBankId: null,
+            editBankForm: {},
+            addingBank: false,
+            newBankForm: {},
             showMenuDrawer: false,
             menuDrawerOpenGroups: {},
             activeAttSubTab: 'logs',
@@ -916,6 +997,11 @@ export class KredilyDashboard extends Component {
 
         onWillStart(async () => {
             await this.loadData();
+            const ctx = this.props.action && this.props.action.context;
+            const initialModule = ctx && ctx.open_module;
+            if (initialModule && initialModule !== 'launcher') {
+                this.openSidebarModule(initialModule);
+            }
         });
 
         onMounted(() => {
@@ -2101,7 +2187,12 @@ export class KredilyDashboard extends Component {
         if (sub === 'register') await this._loadPayRegister();
         if (sub === 'payout') await this._loadPayout();
     }
-    setMode(mode) { this.state.activeMode = mode; }
+    setMode(mode) {
+        this.state.activeMode = mode;
+        if (mode === 'basic' && !['run', 'setup'].includes(this.state.activeMainTab)) {
+            this.state.activeMainTab = 'run';
+        }
+    }
 
     async setStep(step) {
         this.state.activeStep = step;
@@ -3918,6 +4009,12 @@ export class KredilyDashboard extends Component {
             this.action.doAction('kredily.action_kredily_directory');
             return;
         }
+        if (module === 'profile') {
+            this.action.doAction('kredily.action_kredily_directory', {
+                additionalContext: { open_profile: true },
+            });
+            return;
+        }
         const routes = {
             rewards:    '/odoo/members',
         };
@@ -3933,6 +4030,175 @@ export class KredilyDashboard extends Component {
         }
         if (tab === 'department') {
             this.loadCompanyDepartments();
+        }
+        if (tab === 'announcements') {
+            this.loadAnnouncements();
+        }
+        if (tab === 'admin') {
+            this.loadAdmins();
+            this.loadFinanceAdmins();
+            this.loadHrExecutives();
+            this.loadCompanyDepartments();
+        }
+        if (tab === 'designation') {
+            this.loadCompanyList('designation');
+            this.loadCompanyList('grade');
+        }
+        if (tab === 'policies') {
+            this.loadCompanyPolicies();
+        }
+        if (tab === 'statutory') {
+            this.loadStatutoryCompanyId();
+            this.loadCompanyPersons();
+            this.loadCompanyBankAccounts();
+        }
+    }
+
+    async loadAdmins() {
+        this.state.adminsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/admin/list', {});
+            this.state.admins = res.rows;
+        } catch (e) {
+            console.error('Error loading admins:', e);
+        } finally {
+            this.state.adminsLoading = false;
+        }
+    }
+
+    async loadFinanceAdmins() {
+        this.state.financeAdminsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/finance_admin/list', {});
+            this.state.financeAdmins = res.rows;
+        } catch (e) {
+            console.error('Error loading finance admins:', e);
+        } finally {
+            this.state.financeAdminsLoading = false;
+        }
+    }
+
+    async loadHrExecutives() {
+        this.state.hrExecutivesLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/hr_executive/list', {});
+            this.state.hrExecutives = res.rows;
+        } catch (e) {
+            console.error('Error loading HR executives:', e);
+        } finally {
+            this.state.hrExecutivesLoading = false;
+        }
+    }
+
+    openAdminPicker(role) {
+        this.state.showAdminPicker = true;
+        this.state.adminPickerRole = role;
+        this.state.adminPickerSearch = '';
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    closeAdminPicker() {
+        this.state.showAdminPicker = false;
+        this.state.adminPickerRole = null;
+        this.state.adminPickerSearch = '';
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    onAdminPickerSearchInput(ev) {
+        this.state.adminPickerSearch = ev.target.value;
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    selectAdminEmployee(employeeId) {
+        this.state.selectedAdminEmployeeId = employeeId;
+    }
+
+    get filteredAdminEmployees() {
+        const config = ADMIN_ROLE_CONFIG[this.state.adminPickerRole];
+        if (!config) {
+            return [];
+        }
+        const query = this.state.adminPickerSearch.trim().toLowerCase();
+        const existingIds = new Set(this.state[config.listKey].map(a => a.id));
+        const candidates = this.state.companyEmployeesList.filter(e => !existingIds.has(e.id));
+        if (!query) {
+            return candidates;
+        }
+        return candidates.filter(e => e.name.toLowerCase().includes(query));
+    }
+
+    async confirmAddAdmin() {
+        const config = ADMIN_ROLE_CONFIG[this.state.adminPickerRole];
+        if (!this.state.selectedAdminEmployeeId || !config) {
+            return;
+        }
+        try {
+            const res = await this.rpc(config.addUrl, { employee_id: this.state.selectedAdminEmployeeId });
+            if (!this.state[config.listKey].some(a => a.id === res.record.id)) {
+                this.state[config.listKey].push(res.record);
+            }
+            this.closeAdminPicker();
+        } catch (e) {
+            console.error('Error adding admin:', e);
+        }
+    }
+
+    async removeAdminByRole(role, employeeId) {
+        const config = ADMIN_ROLE_CONFIG[role];
+        try {
+            await this.rpc(config.removeUrl, { employee_id: employeeId });
+            this.state[config.listKey] = this.state[config.listKey].filter(a => a.id !== employeeId);
+        } catch (e) {
+            console.error('Error removing admin:', e);
+        }
+    }
+
+    async loadAnnouncements() {
+        this.state.announcementsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/announcement/list', {});
+            this.state.announcements = res.rows;
+        } catch (e) {
+            console.error('Error loading announcements:', e);
+        } finally {
+            this.state.announcementsLoading = false;
+        }
+    }
+
+    onNewAnnouncementInput(ev) {
+        this.state.newAnnouncementMessage = ev.target.value;
+    }
+
+    toggleAnnouncementComposer() {
+        this.state.showAnnouncementComposer = !this.state.showAnnouncementComposer;
+        this.state.newAnnouncementMessage = '';
+    }
+
+    async postAnnouncement() {
+        const message = this.state.newAnnouncementMessage.trim();
+        if (!message) {
+            return;
+        }
+        this.state.postingAnnouncement = true;
+        try {
+            const res = await this.rpc('/kredily/company/announcement/add', { message });
+            this.state.announcements.unshift(res.record);
+            this.state.newAnnouncementMessage = '';
+            this.state.showAnnouncementComposer = false;
+        } catch (e) {
+            console.error('Error posting announcement:', e);
+            alert('Failed to post announcement.');
+        } finally {
+            this.state.postingAnnouncement = false;
+        }
+    }
+
+    async deleteAnnouncement(recordId) {
+        try {
+            await this.rpc('/kredily/company/announcement/delete', { record_id: recordId });
+            this.state.announcements = this.state.announcements.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting announcement:', e);
         }
     }
 
@@ -4024,6 +4290,366 @@ export class KredilyDashboard extends Component {
         } catch (e) {
             console.error('Error adding department:', e);
             alert('Failed to add department.');
+        }
+    }
+
+    setDesignationSubTab(tab) {
+        this.state.designationSubTab = tab;
+    }
+
+    async loadCompanyList(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        try {
+            const res = await this.rpc(cfg.listUrl, {});
+            this.state[cfg.stateKey] = res.rows;
+        } catch (e) {
+            console.error(`Error loading ${kind}s:`, e);
+        }
+    }
+
+    startEditCompanyListItem(kind, row) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.editingKey] = row.id;
+        this.state[cfg.editFormKey] = { name: row.name };
+    }
+
+    cancelEditCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.editingKey] = null;
+        this.state[cfg.editFormKey] = {};
+    }
+
+    async saveEditCompanyListItem(kind, recordId) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        try {
+            const form = this.state[cfg.editFormKey];
+            await this.rpc(cfg.updateUrl, { record_id: recordId, vals: { name: form.name } });
+            await this.loadCompanyList(kind);
+            this.cancelEditCompanyListItem(kind);
+        } catch (e) {
+            console.error(`Error saving ${kind}:`, e);
+            alert(`Failed to save ${kind}.`);
+        }
+    }
+
+    async deleteCompanyListItem(kind, recordId) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        if (!confirm(cfg.deleteConfirm)) {
+            return;
+        }
+        try {
+            const res = await this.rpc(cfg.deleteUrl, { record_id: recordId });
+            if (!res.success) {
+                alert(res.error || cfg.deleteFailMsg);
+                return;
+            }
+            this.state[cfg.stateKey] = this.state[cfg.stateKey].filter(r => r.id !== recordId);
+        } catch (e) {
+            console.error(`Error deleting ${kind}:`, e);
+        }
+    }
+
+    startAddCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.addingKey] = true;
+        this.state[cfg.newFormKey] = { name: '' };
+    }
+
+    cancelAddCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.addingKey] = false;
+        this.state[cfg.newFormKey] = {};
+    }
+
+    async saveNewCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        const form = this.state[cfg.newFormKey];
+        if (!form.name) {
+            alert(`Please enter a ${kind} name.`);
+            return;
+        }
+        try {
+            await this.rpc(cfg.addUrl, { vals: { name: form.name } });
+            await this.loadCompanyList(kind);
+            this.cancelAddCompanyListItem(kind);
+        } catch (e) {
+            console.error(`Error adding ${kind}:`, e);
+            alert(`Failed to add ${kind}.`);
+        }
+    }
+
+    setPoliciesSubTab(tab) {
+        this.state.policiesSubTab = tab;
+    }
+
+    async loadCompanyPolicies() {
+        try {
+            const res = await this.rpc('/kredily/company/policy/list', {});
+            this.state.companyPolicies = res.rows;
+        } catch (e) {
+            console.error('Error loading policies:', e);
+        }
+    }
+
+    togglePolicyExpand(policyId) {
+        this.state.expandedPolicyId = this.state.expandedPolicyId === policyId ? null : policyId;
+    }
+
+    openAddPolicyModal() {
+        this.state.policyModalMode = 'add';
+        this.state.policyForm = { id: null, name: '', description: '', attachment: '', attachment_filename: '' };
+        this.state.policyModalOpen = true;
+    }
+
+    openEditPolicyModal(policy) {
+        this.state.policyModalMode = 'edit';
+        this.state.policyForm = {
+            id: policy.id,
+            name: policy.name,
+            description: policy.description,
+            attachment: '',
+            attachment_filename: policy.attachment_filename || '',
+        };
+        this.state.policyModalOpen = true;
+    }
+
+    closePolicyModal() {
+        this.state.policyModalOpen = false;
+        this.state.policyForm = {};
+    }
+
+    onPolicyFileChange(ev) {
+        const file = ev.target.files[0];
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            this.state.policyForm.attachment = reader.result.split(',')[1];
+            this.state.policyForm.attachment_filename = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async savePolicy() {
+        if (!this.state.policyForm.name) {
+            alert('Please enter a title.');
+            return;
+        }
+        try {
+            if (this.state.policyModalMode === 'edit') {
+                const res = await this.rpc('/kredily/company/policy/update', {
+                    record_id: this.state.policyForm.id,
+                    vals: this.state.policyForm,
+                });
+                const idx = this.state.companyPolicies.findIndex(p => p.id === res.record.id);
+                if (idx !== -1) {
+                    this.state.companyPolicies[idx] = res.record;
+                }
+            } else {
+                const res = await this.rpc('/kredily/company/policy/add', { vals: this.state.policyForm });
+                this.state.companyPolicies.unshift(res.record);
+            }
+            this.closePolicyModal();
+        } catch (e) {
+            console.error('Error saving policy:', e);
+            alert('Failed to save policy.');
+        }
+    }
+
+    async deleteCompanyPolicy(recordId) {
+        if (!confirm('Delete this policy?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/policy/delete', { record_id: recordId });
+            this.state.companyPolicies = this.state.companyPolicies.filter(p => p.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting policy:', e);
+        }
+    }
+
+    async loadStatutoryCompanyId() {
+        try {
+            this.state.statutoryCompanyId = await this.rpc('/kredily/company/statutory', {});
+        } catch (e) {
+            console.error('Error loading statutory company ID:', e);
+        }
+    }
+
+    startEditStatutoryCompanyId() {
+        this.state.statutoryForm = { ...this.state.statutoryCompanyId };
+        this.state.statutoryEditing = true;
+    }
+
+    cancelEditStatutoryCompanyId() {
+        this.state.statutoryEditing = false;
+        this.state.statutoryForm = {};
+    }
+
+    async saveStatutoryCompanyId() {
+        try {
+            await this.rpc('/kredily/company/statutory/update', { vals: this.state.statutoryForm });
+            await this.loadStatutoryCompanyId();
+            this.state.statutoryEditing = false;
+            this.state.statutoryForm = {};
+        } catch (e) {
+            console.error('Error saving statutory company ID:', e);
+            alert('Failed to save.');
+        }
+    }
+
+    setPersonsSubTab(role) {
+        this.state.personsSubTab = role;
+        this.loadCompanyPersons();
+    }
+
+    async loadCompanyPersons() {
+        try {
+            const res = await this.rpc('/kredily/company/person/list', { role: this.state.personsSubTab });
+            this.state.companyPersons = res.rows;
+        } catch (e) {
+            console.error('Error loading persons:', e);
+        }
+    }
+
+    startAddPerson() {
+        this.state.addingPerson = true;
+        this.state.newPersonForm = { name: '', email: '', id_number: '', phone: '' };
+    }
+
+    cancelAddPerson() {
+        this.state.addingPerson = false;
+        this.state.newPersonForm = {};
+    }
+
+    async saveNewPerson() {
+        if (!this.state.newPersonForm.name) {
+            alert('Please enter a name.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/person/add', {
+                role: this.state.personsSubTab,
+                vals: this.state.newPersonForm,
+            });
+            this.state.companyPersons.unshift(res.record);
+            this.cancelAddPerson();
+        } catch (e) {
+            console.error('Error adding person:', e);
+            alert('Failed to add entry.');
+        }
+    }
+
+    startEditPerson(person) {
+        this.state.editingPersonId = person.id;
+        this.state.editPersonForm = { ...person };
+    }
+
+    cancelEditPerson() {
+        this.state.editingPersonId = null;
+        this.state.editPersonForm = {};
+    }
+
+    async saveEditPerson(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/person/update', {
+                record_id: recordId,
+                vals: this.state.editPersonForm,
+            });
+            const idx = this.state.companyPersons.findIndex(p => p.id === recordId);
+            if (idx !== -1) {
+                this.state.companyPersons[idx] = res.record;
+            }
+            this.cancelEditPerson();
+        } catch (e) {
+            console.error('Error saving person:', e);
+            alert('Failed to save entry.');
+        }
+    }
+
+    async deleteCompanyPerson(recordId) {
+        if (!confirm('Delete this entry?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/person/delete', { record_id: recordId });
+            this.state.companyPersons = this.state.companyPersons.filter(p => p.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting person:', e);
+        }
+    }
+
+    async loadCompanyBankAccounts() {
+        try {
+            const res = await this.rpc('/kredily/company/bank/list', {});
+            this.state.companyBankAccounts = res.rows;
+        } catch (e) {
+            console.error('Error loading bank accounts:', e);
+        }
+    }
+
+    startAddBankAccount() {
+        this.state.addingBank = true;
+        this.state.newBankForm = { account_title: '', bank_name: '', account_number: '', branch_name: '', city: '', ifsc_code: '', account_type: 'current', corporate_id: '' };
+    }
+
+    cancelAddBankAccount() {
+        this.state.addingBank = false;
+        this.state.newBankForm = {};
+    }
+
+    async saveNewBankAccount() {
+        if (!this.state.newBankForm.account_title) {
+            alert('Please enter an account title.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/bank/add', { vals: this.state.newBankForm });
+            this.state.companyBankAccounts.unshift(res.record);
+            this.cancelAddBankAccount();
+        } catch (e) {
+            console.error('Error adding bank account:', e);
+            alert('Failed to add bank account.');
+        }
+    }
+
+    startEditBankAccount(account) {
+        this.state.editingBankId = account.id;
+        this.state.editBankForm = { ...account };
+    }
+
+    cancelEditBankAccount() {
+        this.state.editingBankId = null;
+        this.state.editBankForm = {};
+    }
+
+    async saveEditBankAccount(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/bank/update', {
+                record_id: recordId,
+                vals: this.state.editBankForm,
+            });
+            const idx = this.state.companyBankAccounts.findIndex(a => a.id === recordId);
+            if (idx !== -1) {
+                this.state.companyBankAccounts[idx] = res.record;
+            }
+            this.cancelEditBankAccount();
+        } catch (e) {
+            console.error('Error saving bank account:', e);
+            alert('Failed to save bank account.');
+        }
+    }
+
+    async deleteCompanyBankAccount(recordId) {
+        if (!confirm('Delete this bank account?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/bank/delete', { record_id: recordId });
+            this.state.companyBankAccounts = this.state.companyBankAccounts.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting bank account:', e);
         }
     }
 
