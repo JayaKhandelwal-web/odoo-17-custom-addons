@@ -17,25 +17,27 @@
           </nav>
         <div class="kredily-directory-container" style="flex:1; height:100%; min-width:0;">
             <!-- Topbar -->
-            <header class="kd-topbar">
-              <div class="kd-topbar-center">
-                <div class="kd-logo">
-                  <img src="/kredily/static/src/img/kredily_logo.svg" alt="Kredily" style="height: 28px; margin-top: 4px;"/>
-                </div>
-                <div class="kd-search">
-                  <i class="fa fa-search kd-search-icon"/>
-                  <input type="text" class="kd-search-input" placeholder="Search Employees" t-on-keyup="onSearch"/>
-                </div>
+            <header class="atb-topbar">
+              <div class="atb-logo">
+                <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
               </div>
-              <div class="kd-topbar-right">
-                <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/></div>
-                <div class="kd-avatar">
-                  <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img" alt="User"/>
-                  <i class="fa fa-chevron-down kd-avatar-arrow"/>
+              <div class="atb-search">
+                <i class="fa fa-search atb-search-icon"/>
+                <input type="text" class="atb-search-input" placeholder="Search Employees" t-on-keyup="onSearch"/>
+              </div>
+              <div class="atb-topbar-right">
+                <button class="atb-admin-toggle">
+                  <span class="atb-admin-label">Admin</span>
+                  <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
+                </button>
+                <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
+                <div class="atb-avatar">
+                  <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
+                  <i class="fa fa-chevron-down atb-avatar-arrow"/>
                 </div>
               </div>
             </header>
-            
+
             <!-- Subheader -->
             <t t-if="state.view === 'list'">
             <div class="subheader">
@@ -69,14 +71,16 @@
                     <button class="getting-started-btn"><i class="fa fa-play"></i> Getting Started</button>
                 </div>
                 <div class="kp-tabs-row">
-                    <div class="kp-tabs" t-ref="profileTabs">
-                        <div t-foreach="['stationery','personal','work','team','education','family','documents','work_week','attendance','leave']" t-as="tab" t-key="tab"
+                    <div class="kp-tabs" t-ref="profileTabs" t-on-scroll="onProfileTabsScroll">
+                        <div t-foreach="['stationery','personal','work','team','education','family','documents','work_week','attendance','leave','payroll','e_exit','file_manager']" t-as="tab" t-key="tab"
                              t-attf-class="kp-tab {{ state.profileTab === tab ? 'active' : '' }}"
                              t-on-click="() => this.setProfileTab(tab)">
-                            <t t-esc="tab.replace('_', ' ')"/>
+                            <t t-esc="this.profileTabLabel(tab)"/>
                         </div>
                     </div>
-                    <span class="kp-tabs-arrow" t-on-click="() => this.scrollProfileTabs(1)"><i class="fa fa-chevron-right"></i></span>
+                    <span class="kp-tabs-arrow" t-on-click="() => this.scrollProfileTabs(state.tabsScrolledRight ? -1 : 1)">
+                        <i t-attf-class="fa {{ state.tabsScrolledRight ? 'fa-chevron-left' : 'fa-chevron-right' }}"></i>
+                    </span>
                 </div>
             </div>
             </t>
@@ -654,6 +658,88 @@
                     </div>
                 </t>
 
+                <t t-elif="state.profileTab === 'team'">
+                    <!-- REPORTING MANAGER -->
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">REPORTING MANAGER</div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th class="kp-table-action-col"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.profileEmployee.reporting_managers || []" t-as="mgr" t-key="mgr.type">
+                                    <td><t t-esc="mgr.name"/></td>
+                                    <td><t t-esc="mgr.type"/></td>
+                                    <td><t t-esc="mgr.department || '-'"/></td>
+                                    <td><t t-esc="mgr.designation || '-'"/></td>
+                                    <td class="kp-table-action-col"><i class="fa fa-trash-o kp-edit-icon" t-on-click="() => this.removeReportingManager(mgr.type.toLowerCase())"></i></td>
+                                </tr>
+                                <tr t-if="!(state.profileEmployee.reporting_managers || []).some((m) => m.type === 'Primary')">
+                                    <td colspan="5" style="text-align:left; color:#94a3b8;">No Primary managers assigned.</td>
+                                </tr>
+                                <tr t-if="!(state.profileEmployee.reporting_managers || []).some((m) => m.type === 'Secondary')">
+                                    <td colspan="5" style="text-align:left; color:#94a3b8;">No Secondary managers assigned.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-add-link" t-if="state.editingSection !== 'reporting_manager_add'" t-on-click="startAddReportingManager">
+                            <i class="fa fa-plus-circle"></i> Add
+                        </div>
+                        <div t-if="state.editingSection === 'reporting_manager_add'" class="kp-inline-add-form">
+                            <div class="onboard-form-row">
+                                <div class="onboard-field">
+                                    <label>Manager Type</label>
+                                    <select t-model="state.editForm.manager_type">
+                                        <option value="primary">Primary</option>
+                                        <option value="secondary">Secondary</option>
+                                    </select>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Employee</label>
+                                    <select t-model="state.editForm.manager_employee_id">
+                                        <option value="">Select</option>
+                                        <option t-foreach="state.filterOptions.managers" t-as="mgropt" t-key="mgropt.id" t-att-value="mgropt.id"><t t-esc="mgropt.name"/></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="onboard-actions">
+                                <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                                <button class="onboard-next-btn" t-on-click="saveReportingManager"><i class="fa fa-check"></i> SAVE</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DIRECT REPORTS (read-only) -->
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title">DIRECT REPORTS</div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.profileEmployee.direct_reports || []" t-as="rep" t-key="rep.id">
+                                    <td><t t-esc="rep.name"/></td>
+                                    <td><t t-esc="rep.department || '-'"/></td>
+                                    <td><t t-esc="rep.designation || '-'"/></td>
+                                </tr>
+                                <tr t-if="!(state.profileEmployee.direct_reports || []).length">
+                                    <td colspan="3" class="kp-info-card-empty">No reportees assigned.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+
                 <t t-elif="state.profileTab === 'education'">
                     <div class="kp-info-card">
                         <div class="kp-info-card-title">EDUCATIONAL INFO</div>
@@ -931,7 +1017,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.profileEmployee.documents" t-as="doc" t-key="doc.id">
+                                    <tr t-foreach="(state.profileEmployee.documents || []).filter((d) => (d.category || 'id_proof') === 'id_proof')" t-as="doc" t-key="doc.id">
                                         <td>
                                             <t t-if="state.editingDocumentId === doc.id">
                                                 <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_type"/>
@@ -961,7 +1047,169 @@
                                 </tbody>
                             </table>
 
-                            <div class="kp-add-link" t-on-click="startAddDocument">
+                            <div class="kp-add-link" t-on-click="() => this.startAddDocument('id_proof')">
+                                <i class="fa fa-plus-circle"></i> ADD
+                            </div>
+                        </t>
+
+                        <t t-elif="state.documentsSubTab === 'certifications'">
+                            <div class="kp-docs-section-title">Uploaded Certifications</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>COURSE TITLE</th>
+                                        <th>UPLOADED BY</th>
+                                        <th>TYPE</th>
+                                        <th>VERIFICATION</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="(state.profileEmployee.documents || []).filter((d) => d.category === 'certification')" t-as="doc" t-key="doc.id">
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_id_number"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_id_number || '-'"/></t>
+                                        </td>
+                                        <td><t t-esc="doc.uploaded_by || '-'"/></td>
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_type"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_type || '-'"/></t>
+                                        </td>
+                                        <td>
+                                            <span t-attf-class="kp-verif-status kp-verif-{{ (doc.verification || 'pending').toLowerCase() }}">
+                                                <i t-attf-class="fa {{ doc.verification === 'Verified' ? 'fa-check' : (doc.verification === 'Rejected' ? 'fa-times' : 'fa-clock-o') }}"/>
+                                                <t t-esc="doc.verification || 'Pending'"/>
+                                            </span>
+                                        </td>
+                                        <td class="kp-table-action-col">
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <i class="fa fa-check kp-edit-icon" title="Save" t-on-click="() => this.saveEditDocument(doc.id)"></i>
+                                                <i class="fa fa-times kp-edit-icon" title="Cancel" t-on-click="cancelEditDocument"></i>
+                                            </t>
+                                            <t t-else="">
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file')" target="_blank" class="kp-edit-icon" title="View"><i class="fa fa-file-text-o"/></a>
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file') + '?download=true'" class="kp-edit-icon" title="Download"><i class="fa fa-cloud-download"/></a>
+                                                <i class="fa fa-pencil kp-edit-icon" title="Edit" t-on-click="() => this.startEditDocument(doc)"></i>
+                                                <i class="fa fa-trash-o kp-edit-icon" title="Delete" t-on-click="() => this.deleteDocument(doc.id)"></i>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="kp-add-link" t-on-click="() => this.startAddDocument('certification')">
+                                <i class="fa fa-plus-circle"></i> ADD
+                            </div>
+                        </t>
+
+                        <t t-elif="state.documentsSubTab === 'work'">
+                            <div class="kp-docs-section-title">Uploaded Work Documents</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>TITLE</th>
+                                        <th>DESCRIPTION</th>
+                                        <th>UPLOADED BY</th>
+                                        <th>VERIFICATION</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="(state.profileEmployee.documents || []).filter((d) => d.category === 'work')" t-as="doc" t-key="doc.id">
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_type"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_type || '-'"/></t>
+                                        </td>
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.description"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.description || '-'"/></t>
+                                        </td>
+                                        <td><t t-esc="doc.uploaded_by || '-'"/></td>
+                                        <td>
+                                            <span t-attf-class="kp-verif-status kp-verif-{{ (doc.verification || 'pending').toLowerCase() }}">
+                                                <i t-attf-class="fa {{ doc.verification === 'Verified' ? 'fa-check' : (doc.verification === 'Rejected' ? 'fa-times' : 'fa-clock-o') }}"/>
+                                                <t t-esc="doc.verification || 'Pending'"/>
+                                            </span>
+                                        </td>
+                                        <td class="kp-table-action-col">
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <i class="fa fa-check kp-edit-icon" title="Save" t-on-click="() => this.saveEditDocument(doc.id)"></i>
+                                                <i class="fa fa-times kp-edit-icon" title="Cancel" t-on-click="cancelEditDocument"></i>
+                                            </t>
+                                            <t t-else="">
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file')" target="_blank" class="kp-edit-icon" title="View"><i class="fa fa-file-text-o"/></a>
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file') + '?download=true'" class="kp-edit-icon" title="Download"><i class="fa fa-cloud-download"/></a>
+                                                <i class="fa fa-pencil kp-edit-icon" title="Edit" t-on-click="() => this.startEditDocument(doc)"></i>
+                                                <i class="fa fa-trash-o kp-edit-icon" title="Delete" t-on-click="() => this.deleteDocument(doc.id)"></i>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="kp-add-link" t-on-click="() => this.startAddDocument('work')">
+                                <i class="fa fa-plus-circle"></i> ADD
+                            </div>
+                        </t>
+
+                        <t t-elif="state.documentsSubTab === 'policy'">
+                            <div class="kp-docs-section-title">Uploaded Policy Documents</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>TITLE</th>
+                                        <th>DESCRIPTION</th>
+                                        <th>UPLOADED BY</th>
+                                        <th>VERIFICATION</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="(state.profileEmployee.documents || []).filter((d) => d.category === 'policy')" t-as="doc" t-key="doc.id">
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.doc_type"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.doc_type || '-'"/></t>
+                                        </td>
+                                        <td>
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <input type="text" class="kd-doc-row-input" t-model="state.editDocumentForm.description"/>
+                                            </t>
+                                            <t t-else=""><t t-esc="doc.description || '-'"/></t>
+                                        </td>
+                                        <td><t t-esc="doc.uploaded_by || '-'"/></td>
+                                        <td>
+                                            <span t-attf-class="kp-verif-status kp-verif-{{ (doc.verification || 'pending').toLowerCase() }}">
+                                                <i t-attf-class="fa {{ doc.verification === 'Verified' ? 'fa-check' : (doc.verification === 'Rejected' ? 'fa-times' : 'fa-clock-o') }}"/>
+                                                <t t-esc="doc.verification || 'Pending'"/>
+                                            </span>
+                                        </td>
+                                        <td class="kp-table-action-col">
+                                            <t t-if="state.editingDocumentId === doc.id">
+                                                <i class="fa fa-check kp-edit-icon" title="Save" t-on-click="() => this.saveEditDocument(doc.id)"></i>
+                                                <i class="fa fa-times kp-edit-icon" title="Cancel" t-on-click="cancelEditDocument"></i>
+                                            </t>
+                                            <t t-else="">
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file')" target="_blank" class="kp-edit-icon" title="View"><i class="fa fa-file-text-o"/></a>
+                                                <a t-if="doc.has_attachment" t-att-href="'/web/content/kredily.employee.document/' + doc.id + '/attachment/' + (doc.attachment_filename || 'file') + '?download=true'" class="kp-edit-icon" title="Download"><i class="fa fa-cloud-download"/></a>
+                                                <i class="fa fa-pencil kp-edit-icon" title="Edit" t-on-click="() => this.startEditDocument(doc)"></i>
+                                                <i class="fa fa-trash-o kp-edit-icon" title="Delete" t-on-click="() => this.deleteDocument(doc.id)"></i>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="kp-add-link" t-on-click="() => this.startAddDocument('policy')">
                                 <i class="fa fa-plus-circle"></i> ADD
                             </div>
                         </t>
@@ -1040,7 +1288,7 @@
                                     <button class="kd-vcard-download-btn" t-on-click="exportCardPdfPreview"><i class="fa fa-download"/> Download PDF</button>
                                 </div>
 
-                                <div class="kd-stat-card-preview" t-ref="cardPreview" t-attf-style="border-left-color: {{state.stationeryDesign.color}};">
+                                <div t-attf-class="kd-stat-card-preview kd-tpl-{{state.stationeryDesign.template}}" t-ref="cardPreview" t-attf-style="border-left-color: {{state.stationeryDesign.color}}; --kd-card-color: {{state.stationeryDesign.color}};">
                                     <t t-if="state.stationeryDesign.side === 'front'">
                                         <div class="kd-stat-card-avatar" t-attf-style="background:{{employeeAvatarColor(state.profileEmployee.id)}};">
                                             <t t-esc="employeeAvatarInitials(state.profileEmployee.name)"/>
@@ -1160,6 +1408,335 @@
                             </tbody>
                         </table>
                         <div class="kp-info-card-empty" t-if="!state.attendanceLog.loading and state.attendanceLog.rows.length === 0">No attendance data for this date.</div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'leave'">
+                    <div class="kp-info-card kp-docs-card">
+                        <div class="kp-docs-subtabs">
+                            <span t-attf-class="kp-docs-subtab {{ state.leaveSubTab === 'apply' ? 'active' : '' }}" t-on-click="() => this.setLeaveSubTab('apply')">Apply Leave</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.leaveSubTab === 'logs' ? 'active' : '' }}" t-on-click="() => this.setLeaveSubTab('logs')">Logs</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.leaveSubTab === 'rules' ? 'active' : '' }}" t-on-click="() => this.setLeaveSubTab('rules')">Rules</span>
+                        </div>
+
+                        <t t-if="state.leaveSubTab === 'apply'">
+                            <div class="kp-docs-section-title">Apply Leave</div>
+                            <div class="kp-info-card-empty">No leave rules have been assigned to this user.</div>
+                        </t>
+
+                        <t t-elif="state.leaveSubTab === 'logs'">
+                            <div class="kp-docs-section-title">Leave Logs</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>DATE</th>
+                                        <th>LEAVE TYPE</th>
+                                        <th>TOTAL DAYS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.leaveLogs.rows" t-as="row" t-key="row.id">
+                                        <td><t t-esc="row.date || '-'"/></td>
+                                        <td><t t-esc="row.leave_type || '-'"/></td>
+                                        <td><t t-esc="row.total_days"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="kp-info-card-empty" t-if="!state.leaveLogs.loading and state.leaveLogs.rows.length === 0">No leave logs found for this employee.</div>
+                        </t>
+
+                        <t t-elif="state.leaveSubTab === 'rules'">
+                            <div class="kp-docs-section-title">Leave Types</div>
+                            <table class="kp-history-table">
+                                <thead>
+                                    <tr><th>LEAVE TYPE</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.leaveRuleTypes" t-as="leaveType" t-key="leaveType">
+                                        <td><t t-esc="leaveType"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="kp-info-card-empty">No leave rules have been assigned to this user yet.</div>
+                        </t>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'payroll'">
+                    <div class="kp-info-card kp-docs-card">
+                        <div class="kp-docs-subtabs">
+                            <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('payslip')">Pay Slip</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('salary_structure')">Salary Structure</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('income_tax')">Income Tax</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'declaration' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('declaration')">Declaration</span>
+                            <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'bank_account' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('bank_account')">Bank Account</span>
+                        </div>
+
+                        <t t-if="state.payrollSubTab === 'payslip'">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                                <div style="display:flex; align-items:flex-end; gap:24px;">
+                                    <div class="kd-doc-field" style="margin-bottom:0;">
+                                        <label>Year</label>
+                                        <select t-on-change="onPaySlipYearChange">
+                                            <option t-foreach="[2024,2025,2026,2027,2028]" t-as="yr" t-key="yr" t-att-value="yr" t-att-selected="state.paySlip.year === yr"><t t-esc="yr"/></option>
+                                        </select>
+                                    </div>
+                                    <div class="kd-doc-field" style="margin-bottom:0;">
+                                        <label>Month</label>
+                                        <select t-on-change="onPaySlipMonthChange">
+                                            <option t-foreach="[[1,'January'],[2,'February'],[3,'March'],[4,'April'],[5,'May'],[6,'June'],[7,'July'],[8,'August'],[9,'September'],[10,'October'],[11,'November'],[12,'December']]" t-as="m" t-key="m[0]" t-att-value="m[0]" t-att-selected="state.paySlip.month === m[0]"><t t-esc="m[1]"/></option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <i class="fa fa-chevron-left kp-edit-icon" title="Previous Month" t-on-click="() => this.shiftPaySlipMonth(-1)"></i>
+                                    <i class="fa fa-chevron-right kp-edit-icon" title="Next Month" t-on-click="() => this.shiftPaySlipMonth(1)"></i>
+                                </div>
+                            </div>
+
+                            <t t-if="state.paySlip.loading">
+                                <div class="kp-info-card-empty">Loading...</div>
+                            </t>
+                            <t t-elif="!state.paySlip.found">
+                                <div class="kp-info-card-empty">No pay slip found for this period.</div>
+                            </t>
+                            <t t-else="">
+                                <table class="kp-history-table">
+                                    <tbody>
+                                        <tr><td>Payroll Period</td><td><t t-esc="state.paySlip.data.payroll_name"/></td></tr>
+                                        <tr><td>Gross Pay</td><td><t t-esc="state.paySlip.data.gross"/></td></tr>
+                                        <tr><td>Net Pay</td><td><t t-esc="state.paySlip.data.net_pay"/></td></tr>
+                                        <tr><td>Working Days</td><td><t t-esc="state.paySlip.data.working_days"/></td></tr>
+                                        <tr><td>LOP</td><td><t t-esc="state.paySlip.data.lop"/></td></tr>
+                                        <tr><td>Payment Mode</td><td><t t-esc="state.paySlip.data.payment_mode || '-'"/></td></tr>
+                                        <tr><td>Payout Status</td><td><t t-esc="state.paySlip.data.payout_pay_status || '-'"/></td></tr>
+                                    </tbody>
+                                </table>
+                            </t>
+
+                            <div style="text-align:center; margin-top:24px;">
+                                <button class="kd-stat-action-btn kd-stat-action-primary" style="opacity:0.5; cursor:not-allowed;" disabled="disabled" title="PDF download is not available yet">DOWNLOAD</button>
+                            </div>
+                        </t>
+
+                        <t t-elif="state.payrollSubTab === 'salary_structure'">
+                            <t t-if="state.salaryStructure.loading">
+                                <div class="kp-info-card-empty">Loading...</div>
+                            </t>
+                            <t t-elif="!state.salaryStructure.data">
+                                <div class="kp-info-card-empty">No salary structure found for this employee.</div>
+                            </t>
+                            <t t-else="">
+                                <div class="kp-docs-section-title"><t t-esc="state.salaryStructure.data.structure_name"/></div>
+                                <table class="kp-history-table">
+                                    <thead>
+                                        <tr><th>COMPONENT</th><th>ANNUAL AMOUNT</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>Basic</td><td><t t-esc="state.salaryStructure.data.basic"/></td></tr>
+                                        <tr><td>HRA</td><td><t t-esc="state.salaryStructure.data.hra"/></td></tr>
+                                        <tr><td>Special Allowance</td><td><t t-esc="state.salaryStructure.data.special"/></td></tr>
+                                        <tr><td>Employee PF</td><td><t t-esc="state.salaryStructure.data.employee_pf"/></td></tr>
+                                        <tr><td>Employer PF</td><td><t t-esc="state.salaryStructure.data.pf_employer"/></td></tr>
+                                        <tr t-if="state.salaryStructure.data.employee_esi !== null"><td>Employee ESI</td><td><t t-esc="state.salaryStructure.data.employee_esi"/></td></tr>
+                                        <tr t-if="state.salaryStructure.data.esi_employer !== null"><td>Employer ESI</td><td><t t-esc="state.salaryStructure.data.esi_employer"/></td></tr>
+                                        <tr><td>Overtime (Monthly)</td><td><t t-esc="state.salaryStructure.data.overtime"/></td></tr>
+                                        <tr><td><strong>Total CTC</strong></td><td><strong><t t-esc="state.salaryStructure.data.ctc"/></strong></td></tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </t>
+
+                        <t t-elif="state.payrollSubTab === 'income_tax'">
+                            <t t-if="state.incomeTax.loading">
+                                <div class="kp-info-card-empty">Loading...</div>
+                            </t>
+                            <t t-elif="!state.incomeTax.found">
+                                <div class="kp-info-card-empty">No tax projection data available for this employee.</div>
+                            </t>
+                            <t t-else="">
+                                <div class="kp-docs-section-title">Tax Projection Sheet for <t t-esc="state.incomeTax.data.fy_label"/></div>
+                                <div style="overflow-x:auto;">
+                                    <table class="kp-history-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Components</th>
+                                                <th t-foreach="state.incomeTax.data.month_labels" t-as="ml" t-key="ml"><t t-esc="ml"/></th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="state.incomeTax.data.rows" t-as="row" t-key="row.label">
+                                                <td><t t-esc="row.label"/></td>
+                                                <td t-foreach="row.values" t-as="val" t-key="val_index"><t t-esc="val"/></td>
+                                                <td><strong><t t-esc="row.total"/></strong></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </t>
+                        </t>
+
+                        <t t-elif="state.payrollSubTab === 'declaration'">
+                            <div class="kp-docs-section-title">Declaration</div>
+                            <div class="kp-info-card-empty">No declaration data available for this employee.</div>
+                        </t>
+
+                        <t t-elif="state.payrollSubTab === 'bank_account'">
+                            <div class="kp-docs-section-title">Bank Account</div>
+                            <div class="kd-doc-field">
+                                <label>Payment Mode</label>
+                                <input type="text" t-model="state.bankAccountForm.payment_mode"/>
+                            </div>
+                            <div class="kd-doc-field">
+                                <label>Bank Name</label>
+                                <input type="text" t-model="state.bankAccountForm.bank_name"/>
+                            </div>
+                            <div class="kd-doc-field">
+                                <label>City</label>
+                                <input type="text" t-model="state.bankAccountForm.city"/>
+                            </div>
+                            <div class="kd-doc-field">
+                                <label>Branch Name</label>
+                                <input type="text" t-model="state.bankAccountForm.branch_name"/>
+                            </div>
+                            <div class="kd-doc-field">
+                                <label>IFSC Code</label>
+                                <input type="text" t-model="state.bankAccountForm.ifsc_code"/>
+                            </div>
+                            <div class="kd-doc-field">
+                                <label>Account Number</label>
+                                <input type="text" t-model="state.bankAccountForm.account_number"/>
+                            </div>
+                            <button class="kd-stat-action-btn kd-stat-action-primary" t-on-click="saveBankAccount" t-att-disabled="state.bankAccountSaving">
+                                <t t-esc="state.bankAccountSaving ? 'Saving...' : 'Save'"/>
+                            </button>
+                        </t>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'e_exit'">
+                    <!-- E-EXIT INFO -->
+                    <div class="kp-info-card" t-if="state.editingSection !== 'resignation'">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">E-EXIT</div>
+                            <i class="fa fa-pencil kp-edit-icon" t-on-click="startEditResignation"></i>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Employee Status <span class="kp-status-dot"/></label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.employee_status"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Resignation Status</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.resignation_status || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Notice Period</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.notice_period || '-'"/></div>
+                            </div>
+                        </div>
+                        <div class="kp-info-row">
+                            <div class="kp-info-field">
+                                <label>Resignation Date</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.resignation_date || '-'"/></div>
+                            </div>
+                            <div class="kp-info-field">
+                                <label>Last Working Day</label>
+                                <div class="kp-info-value"><t t-esc="state.profileEmployee.last_working_day || '-'"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kp-info-card" t-if="state.editingSection === 'resignation'">
+                        <div class="kp-info-card-title">E-EXIT</div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Resignation Date</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.resignation_date"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Resignation Status</label>
+                                <select t-model="state.editForm.resignation_status">
+                                    <option value="none">None</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Notice Period</label>
+                                <input type="text" t-model="state.editForm.notice_period"/>
+                            </div>
+                        </div>
+                        <div class="onboard-form-row">
+                            <div class="onboard-field">
+                                <label>Last Working Day</label>
+                                <div class="onboard-date-wrap">
+                                    <input type="date" t-model="state.editForm.last_working_day"/>
+                                    <i class="fa fa-calendar onboard-date-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="onboard-actions">
+                            <span class="onboard-cancel" t-on-click="cancelEdit"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveEdit"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-elif="state.profileTab === 'file_manager'">
+                    <!-- FILE MANAGER -->
+                    <div class="kp-info-card">
+                        <div class="kp-info-card-title-row">
+                            <div class="kp-info-card-title">FILE MANAGER</div>
+                        </div>
+                        <table class="kp-history-table">
+                            <thead>
+                                <tr>
+                                    <th>NAME</th>
+                                    <th>UPLOADED BY</th>
+                                    <th>UPLOAD DATE</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.profileEmployee.files || []" t-as="file" t-key="file.id">
+                                    <td><t t-esc="file.name || '-'"/></td>
+                                    <td><t t-esc="file.uploaded_by || '-'"/></td>
+                                    <td><t t-esc="file.upload_date || '-'"/></td>
+                                    <td class="kp-table-action-col">
+                                        <a t-if="file.has_attachment" t-att-href="'/web/content/kredily.employee.file/' + file.id + '/attachment/' + (file.attachment_filename || 'file')" target="_blank" class="kp-edit-icon" title="View"><i class="fa fa-file-text-o"/></a>
+                                        <a t-if="file.has_attachment" t-att-href="'/web/content/kredily.employee.file/' + file.id + '/attachment/' + (file.attachment_filename || 'file') + '?download=true'" class="kp-edit-icon" title="Download"><i class="fa fa-cloud-download"/></a>
+                                        <i class="fa fa-trash-o kp-edit-icon" title="Delete" t-on-click="() => this.deleteFile(file.id)"></i>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="kp-info-card-empty" t-if="!(state.profileEmployee.files || []).length">No files uploaded yet.</div>
+
+                        <t t-if="!state.addingFile">
+                            <div class="kp-add-link" t-on-click="startAddFile">
+                                <i class="fa fa-plus-circle"></i> ADD FILE
+                            </div>
+                        </t>
+                        <div class="onboard-form-row" t-if="state.addingFile" style="margin-top: 16px;">
+                            <div class="onboard-field">
+                                <label>File Name</label>
+                                <input type="text" t-model="state.fileForm.name"/>
+                            </div>
+                            <div class="onboard-field">
+                                <label>Choose File</label>
+                                <input type="file" t-on-change="onFileChange"/>
+                            </div>
+                        </div>
+                        <div class="onboard-actions" t-if="state.addingFile">
+                            <span class="onboard-cancel" t-on-click="cancelAddFile"><i class="fa fa-times"></i> CANCEL</span>
+                            <button class="onboard-next-btn" t-on-click="saveFile"><i class="fa fa-check"></i> SAVE</button>
+                        </div>
                     </div>
                 </t>
 
@@ -1385,7 +1962,6 @@
                         </div>
                         <div class="action-buttons-right">
                             <button class="btn btn-blue">CONFIRM PROBATION</button>
-                            <button class="btn btn-blue" t-on-click="() => this.onBulkAction('resend')">RESEND ACTIVATION</button>
                         </div>
                     </div>
 
@@ -1614,43 +2190,70 @@
                     <i class="fa fa-times kd-doc-modal-close" t-on-click="closeDocumentModal"></i>
                 </div>
                 <div class="kd-doc-modal-body">
-                    <div class="kd-doc-field">
-                        <label>Select ID Type</label>
-                        <select t-model="state.documentForm.doc_type">
-                            <option value="">---</option>
-                            <option value="Aadhaar Card">Aadhaar Card</option>
-                            <option value="PAN Card">PAN Card</option>
-                            <option value="Passport">Passport</option>
-                            <option value="Driving License">Driving License</option>
-                            <option value="Voter ID">Voter ID</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
-                    <div class="kd-doc-field">
-                        <label>Enter ID</label>
-                        <input type="text" t-model="state.documentForm.doc_id_number"/>
-                    </div>
-                    <div class="kd-doc-field">
-                        <label class="kd-doc-proof-label">Use it as proof for</label>
-                        <div class="kd-doc-checkbox-row">
-                            <label class="kd-doc-checkbox">
-                                <input type="checkbox" t-att-checked="state.documentForm.use_for_photo_id" t-on-change="() => this.toggleDocumentProof('use_for_photo_id')"/>
-                                <span>Photo ID</span>
-                            </label>
-                            <label class="kd-doc-checkbox">
-                                <input type="checkbox" t-att-checked="state.documentForm.use_for_dob" t-on-change="() => this.toggleDocumentProof('use_for_dob')"/>
-                                <span>Date of Birth</span>
-                            </label>
-                            <label class="kd-doc-checkbox">
-                                <input type="checkbox" t-att-checked="state.documentForm.use_for_current_address" t-on-change="() => this.toggleDocumentProof('use_for_current_address')"/>
-                                <span>Current Address</span>
-                            </label>
-                            <label class="kd-doc-checkbox">
-                                <input type="checkbox" t-att-checked="state.documentForm.use_for_permanent_address" t-on-change="() => this.toggleDocumentProof('use_for_permanent_address')"/>
-                                <span>Permanent Address</span>
-                            </label>
+                    <t t-if="state.documentForm.category === 'certification'">
+                        <div class="kd-doc-field">
+                            <label>Select Course Type</label>
+                            <select t-model="state.documentForm.doc_type">
+                                <option value="">---</option>
+                                <option value="Professional Certification">Professional Certification</option>
+                                <option value="Course Completion">Course Completion</option>
+                                <option value="Training Certificate">Training Certificate</option>
+                                <option value="Workshop Certificate">Workshop Certificate</option>
+                                <option value="Other">Other</option>
+                            </select>
                         </div>
-                    </div>
+                        <div class="kd-doc-field">
+                            <label>Enter Certifications Title</label>
+                            <input type="text" t-model="state.documentForm.doc_id_number"/>
+                        </div>
+                    </t>
+                    <t t-elif="state.documentForm.category === 'work' or state.documentForm.category === 'policy'">
+                        <div class="kd-doc-field">
+                            <input type="text" placeholder="Enter Document Title" t-model="state.documentForm.doc_type"/>
+                        </div>
+                        <div class="kd-doc-field">
+                            <textarea placeholder="Enter Document Description" t-model="state.documentForm.description"></textarea>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="kd-doc-field">
+                            <label>Select ID Type</label>
+                            <select t-model="state.documentForm.doc_type">
+                                <option value="">---</option>
+                                <option value="Aadhaar Card">Aadhaar Card</option>
+                                <option value="PAN Card">PAN Card</option>
+                                <option value="Passport">Passport</option>
+                                <option value="Driving License">Driving License</option>
+                                <option value="Voter ID">Voter ID</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="kd-doc-field">
+                            <label>Enter ID</label>
+                            <input type="text" t-model="state.documentForm.doc_id_number"/>
+                        </div>
+                        <div class="kd-doc-field">
+                            <label class="kd-doc-proof-label">Use it as proof for</label>
+                            <div class="kd-doc-checkbox-row">
+                                <label class="kd-doc-checkbox">
+                                    <input type="checkbox" t-att-checked="state.documentForm.use_for_photo_id" t-on-change="() => this.toggleDocumentProof('use_for_photo_id')"/>
+                                    <span>Photo ID</span>
+                                </label>
+                                <label class="kd-doc-checkbox">
+                                    <input type="checkbox" t-att-checked="state.documentForm.use_for_dob" t-on-change="() => this.toggleDocumentProof('use_for_dob')"/>
+                                    <span>Date of Birth</span>
+                                </label>
+                                <label class="kd-doc-checkbox">
+                                    <input type="checkbox" t-att-checked="state.documentForm.use_for_current_address" t-on-change="() => this.toggleDocumentProof('use_for_current_address')"/>
+                                    <span>Current Address</span>
+                                </label>
+                                <label class="kd-doc-checkbox">
+                                    <input type="checkbox" t-att-checked="state.documentForm.use_for_permanent_address" t-on-change="() => this.toggleDocumentProof('use_for_permanent_address')"/>
+                                    <span>Permanent Address</span>
+                                </label>
+                            </div>
+                        </div>
+                    </t>
                     <div class="kd-doc-field">
                         <label class="kd-doc-file-btn">
                             SELECT FILE

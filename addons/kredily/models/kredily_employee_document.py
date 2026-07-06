@@ -7,8 +7,15 @@ class KredilyEmployeeDocument(models.Model):
     _order = 'id desc'
 
     employee_id = fields.Many2one('hr.employee', required=True, ondelete='cascade')
+    category = fields.Selection([
+        ('id_proof', 'ID Proof'),
+        ('certification', 'Certification'),
+        ('work', 'Work'),
+        ('policy', 'Policy'),
+    ], string='Category', default='id_proof')
     doc_type = fields.Char(string='Type')
     doc_id_number = fields.Char(string='ID')
+    description = fields.Text(string='Description')
     uploaded_by = fields.Char(string='Uploaded By')
     verification = fields.Selection([
         ('pending', 'Pending'),

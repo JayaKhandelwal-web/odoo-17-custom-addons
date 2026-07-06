@@ -948,9 +948,185 @@ class KredilyController(http.Controller):
             'family_members': self._get_family_list(emp, 'member'),
             'emergency_contacts': self._get_family_list(emp, 'emergency'),
             'documents': self._get_documents_list(emp),
+            'files': self._get_files_list(emp),
+            'reporting_managers': self._get_reporting_managers(emp),
+            'direct_reports': self._get_direct_reports(emp),
             'has_photo': bool(emp.image_1920),
             'card_template': emp.kredily_card_template or self._get_company_card_default('template'),
             'card_color': emp.kredily_card_color or self._get_company_card_default('color'),
+            'kredily_payment_mode': emp.kredily_payment_mode or '',
+            'kredily_bank_name': emp.kredily_bank_name or '',
+            'kredily_city': emp.kredily_city or '',
+            'kredily_branch_name': emp.kredily_branch_name or '',
+            'kredily_ifsc_code': emp.kredily_ifsc_code or '',
+            'kredily_account_number': emp.kredily_account_number or '',
+        }
+
+    @http.route('/kredily/directory/employee_leave_logs', type='json', auth='user')
+    def directory_employee_leave_logs(self, employee_id):
+        records = request.env['kredily.leave.entry'].search(
+            [('employee_id', '=', int(employee_id))], order='id desc')
+        return {'rows': [{
+            'id': r.id,
+            'date': r.date or '',
+            'leave_type': r.leave_type or '',
+            'total_days': r.total_days,
+        } for r in records]}
+
+    @http.route('/kredily/directory/employee_payslip', type='json', auth='user')
+    def directory_employee_payslip(self, employee_id, year, month):
+        import calendar
+        env = request.env
+        year, month = int(year), int(month)
+        last_day = calendar.monthrange(year, month)[1]
+        start = '%04d-%02d-01' % (year, month)
+        end = '%04d-%02d-%02d' % (year, month, last_day)
+        payroll = env['kredily.payroll'].search(
+            [('period_start', '>=', start), ('period_start', '<=', end)], limit=1)
+        if not payroll:
+            return {'found': False, 'payroll_name': ''}
+        reg = env['kredily.pay.register'].search(
+            [('payroll_id', '=', payroll.id), ('employee_id', '=', int(employee_id))], limit=1)
+        if not reg:
+            return {'found': False, 'payroll_name': payroll.name}
+        return {
+            'found': True,
+            'payroll_name': payroll.name,
+            'gross': reg.gross,
+            'net_pay': reg.net_pay,
+            'lop': reg.lop,
+            'working_days': reg.working_days,
+            'payment_mode': reg.payment_mode or '',
+            'payout_pay_status': reg.payout_pay_status or '',
+            'payroll_status': reg.payroll_status or '',
+        }
+
+    @http.route('/kredily/directory/employee_salary_structure', type='json', auth='user')
+    def directory_employee_salary_structure(self, employee_id):
+        env = request.env
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'found': False}
+
+        DUMMY_WAGES = [
+            30000, 45000, 25000, 60000, 35000,
+            50000, 40000, 20000, 55000, 38000,
+            28000, 42000, 32000, 48000, 22000,
+            65000, 36000, 52000, 44000, 26000,
+        ]
+        DUMMY_OVERTIME = [500, 0, 800, 0, 1200, 0, 600, 0, 300, 0,
+                          400, 0, 700, 0, 0, 1000, 0, 450, 0, 550]
+
+        contract = env['hr.contract'].search(
+            [('employee_id', '=', emp.id), ('state', 'not in', ['cancel'])],
+            order='date_start desc', limit=1)
+
+        if contract and contract.wage:
+            monthly = float(contract.wage)
+            overtime = 0
+        else:
+            monthly = float(DUMMY_WAGES[emp.id % len(DUMMY_WAGES)])
+            overtime = DUMMY_OVERTIME[emp.id % len(DUMMY_OVERTIME)]
+
+        ctc = round(monthly * 12)
+
+        struct = None
+        if contract:
+            for fname in ('struct_id', 'structure_type_id'):
+                try:
+                    s = getattr(contract, fname, None)
+                    if s and s.id:
+                        struct = s
+                        break
+                except Exception:
+                    pass
+        struct_name = struct.name if struct else 'Sample Salary Structure'
+
+        basic = ctc
+        hra = 0
+        pf_monthly = round(min(monthly, 15000) * 0.12) if monthly else 0
+        employee_pf = round(pf_monthly * 12)
+        pf_employer = employee_pf
+        if monthly and monthly <= 21000:
+            employee_esi = round(monthly * 0.0075 * 12)
+            esi_employer = round(monthly * 0.0325 * 12)
+        else:
+            employee_esi = None
+            esi_employer = None
+
+        return {
+            'found': True,
+            'structure_name': struct_name,
+            'ctc': ctc,
+            'overtime': overtime,
+            'basic': basic,
+            'hra': hra,
+            'special': 0,
+            'employee_pf': employee_pf,
+            'pf_employer': pf_employer,
+            'employee_esi': employee_esi,
+            'esi_employer': esi_employer,
+        }
+
+    @http.route('/kredily/directory/employee_income_tax', type='json', auth='user')
+    def directory_employee_income_tax(self, employee_id):
+        import datetime
+        env = request.env
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'found': False}
+
+        DUMMY_WAGES = [
+            30000, 45000, 25000, 60000, 35000,
+            50000, 40000, 20000, 55000, 38000,
+            28000, 42000, 32000, 48000, 22000,
+            65000, 36000, 52000, 44000, 26000,
+        ]
+        contract = env['hr.contract'].search(
+            [('employee_id', '=', emp.id), ('state', 'not in', ['cancel'])],
+            order='date_start desc', limit=1)
+        if contract and contract.wage:
+            monthly = float(contract.wage)
+        else:
+            monthly = float(DUMMY_WAGES[emp.id % len(DUMMY_WAGES)])
+
+        basic = monthly
+        hra = 0.0
+        pf_employee = round(min(monthly, 15000) * 0.12) if monthly else 0
+        esi_employee = round(monthly * 0.0075) if monthly and monthly <= 21000 else 0
+        net_pay = round(monthly - pf_employee - esi_employee)
+
+        today = datetime.date.today()
+        fy_start_year = today.year if today.month >= 4 else today.year - 1
+        fy_label = '%d - %d' % (fy_start_year, fy_start_year + 1)
+
+        MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+                       'July', 'August', 'September', 'October', 'November', 'December']
+        month_labels = []
+        for i in range(12):
+            m = 4 + i
+            if m > 12:
+                m -= 12
+            month_labels.append(MONTH_NAMES[m - 1])
+
+        row_defs = [
+            ('Gross', monthly),
+            ('Basic', basic),
+            ('HRA', hra),
+            ('PF Employee', pf_employee),
+            ('ESI Employee', esi_employee),
+            ('Net Pay', net_pay),
+        ]
+        rows = []
+        for label, value in row_defs:
+            values = [round(value)] * 12
+            rows.append({'label': label, 'values': values, 'total': round(value * 12)})
+
+        return {
+            'found': True,
+            'fy_label': fy_label,
+            'month_labels': month_labels,
+            'rows': rows,
         }
 
     def _get_company_card_default(self, key):
@@ -985,20 +1161,96 @@ class KredilyController(http.Controller):
             emp.write({'kredily_card_template': template, 'kredily_card_color': color})
         return {'success': True}
 
+    def _get_reporting_managers(self, emp):
+        managers = []
+        if emp.parent_id:
+            managers.append({
+                'id': emp.parent_id.id,
+                'name': emp.parent_id.name,
+                'type': 'Primary',
+                'department': emp.parent_id.department_id.name if emp.parent_id.department_id else '',
+                'designation': emp.parent_id.job_id.name if emp.parent_id.job_id else '',
+            })
+        if emp.coach_id:
+            managers.append({
+                'id': emp.coach_id.id,
+                'name': emp.coach_id.name,
+                'type': 'Secondary',
+                'department': emp.coach_id.department_id.name if emp.coach_id.department_id else '',
+                'designation': emp.coach_id.job_id.name if emp.coach_id.job_id else '',
+            })
+        return managers
+
+    def _get_direct_reports(self, emp):
+        return [{
+            'id': r.id,
+            'name': r.name,
+            'department': r.department_id.name if r.department_id else '',
+            'designation': r.job_id.name if r.job_id else '',
+        } for r in emp.child_ids]
+
+    @http.route('/kredily/directory/manager/set', type='json', auth='user')
+    def directory_manager_set(self, employee_id, manager_type, manager_employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        manager = request.env['hr.employee'].browse(int(manager_employee_id))
+        if not emp.exists() or not manager.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        if manager_type == 'secondary':
+            emp.write({'coach_id': manager.id})
+            record_type = 'Secondary'
+        else:
+            emp.write({'parent_id': manager.id})
+            record_type = 'Primary'
+        return {
+            'success': True,
+            'record': {
+                'id': manager.id,
+                'name': manager.name,
+                'type': record_type,
+                'department': manager.department_id.name if manager.department_id else '',
+                'designation': manager.job_id.name if manager.job_id else '',
+            },
+        }
+
+    @http.route('/kredily/directory/manager/remove', type='json', auth='user')
+    def directory_manager_remove(self, employee_id, manager_type):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        if manager_type == 'secondary':
+            emp.write({'coach_id': False})
+        else:
+            emp.write({'parent_id': False})
+        return {'success': True}
+
     def _get_documents_list(self, emp):
         env = request.env
         verif_map = dict(env['kredily.employee.document']._fields['verification'].selection)
         records = env['kredily.employee.document'].search([('employee_id', '=', emp.id)])
         return [{
             'id': r.id,
+            'category': r.category or 'id_proof',
             'doc_type': r.doc_type or '',
             'doc_id_number': r.doc_id_number or '',
+            'description': r.description or '',
             'uploaded_by': r.uploaded_by or '',
             'verification': verif_map.get(r.verification, ''),
             'use_for_photo_id': r.use_for_photo_id,
             'use_for_dob': r.use_for_dob,
             'use_for_current_address': r.use_for_current_address,
             'use_for_permanent_address': r.use_for_permanent_address,
+            'attachment_filename': r.attachment_filename or '',
+            'has_attachment': bool(r.attachment),
+        } for r in records]
+
+    def _get_files_list(self, emp):
+        env = request.env
+        records = env['kredily.employee.file'].search([('employee_id', '=', emp.id)])
+        return [{
+            'id': r.id,
+            'name': r.name or '',
+            'uploaded_by': r.uploaded_by or '',
+            'upload_date': r.create_date.strftime('%d %b %Y') if r.create_date else '',
             'attachment_filename': r.attachment_filename or '',
             'has_attachment': bool(r.attachment),
         } for r in records]
@@ -1215,8 +1467,10 @@ class KredilyController(http.Controller):
         emp = env['hr.employee'].browse(int(employee_id))
         create_vals = {
             'employee_id': int(employee_id),
+            'category': vals.get('category') or 'id_proof',
             'doc_type': vals.get('doc_type') or False,
             'doc_id_number': vals.get('doc_id_number') or False,
+            'description': vals.get('description') or False,
             'uploaded_by': emp.name if emp.exists() else env.user.name,
             'verification': 'pending',
             'use_for_photo_id': bool(vals.get('use_for_photo_id')),
@@ -1232,8 +1486,10 @@ class KredilyController(http.Controller):
             'success': True,
             'record': {
                 'id': rec.id,
+                'category': rec.category or 'id_proof',
                 'doc_type': rec.doc_type or '',
                 'doc_id_number': rec.doc_id_number or '',
+                'description': rec.description or '',
                 'uploaded_by': rec.uploaded_by or '',
                 'verification': 'Pending',
                 'use_for_photo_id': rec.use_for_photo_id,
@@ -1253,6 +1509,7 @@ class KredilyController(http.Controller):
         write_vals = {
             'doc_type': vals.get('doc_type') or False,
             'doc_id_number': vals.get('doc_id_number') or False,
+            'description': vals.get('description') or False,
             'use_for_photo_id': bool(vals.get('use_for_photo_id')),
             'use_for_dob': bool(vals.get('use_for_dob')),
             'use_for_current_address': bool(vals.get('use_for_current_address')),
@@ -1266,8 +1523,10 @@ class KredilyController(http.Controller):
             'success': True,
             'record': {
                 'id': rec.id,
+                'category': rec.category or 'id_proof',
                 'doc_type': rec.doc_type or '',
                 'doc_id_number': rec.doc_id_number or '',
+                'description': rec.description or '',
                 'uploaded_by': rec.uploaded_by or '',
                 'verification': dict(rec._fields['verification'].selection).get(rec.verification, ''),
                 'use_for_photo_id': rec.use_for_photo_id,
@@ -1293,6 +1552,43 @@ class KredilyController(http.Controller):
         if rec.exists():
             rec.unlink()
         return {'success': True}
+
+    @http.route('/kredily/directory/file/add', type='json', auth='user')
+    def directory_file_add(self, employee_id, vals):
+        env = request.env
+        emp = env['hr.employee'].browse(int(employee_id))
+        create_vals = {
+            'employee_id': int(employee_id),
+            'name': vals.get('name') or (vals.get('attachment_filename') or 'Untitled'),
+            'uploaded_by': emp.name if emp.exists() else env.user.name,
+        }
+        if vals.get('attachment'):
+            create_vals['attachment'] = vals['attachment']
+            create_vals['attachment_filename'] = vals.get('attachment_filename') or False
+        rec = env['kredily.employee.file'].create(create_vals)
+        return {
+            'success': True,
+            'record': {
+                'id': rec.id,
+                'name': rec.name or '',
+                'uploaded_by': rec.uploaded_by or '',
+                'upload_date': rec.create_date.strftime('%d %b %Y') if rec.create_date else '',
+                'attachment_filename': rec.attachment_filename or '',
+                'has_attachment': bool(rec.attachment),
+            },
+        }
+
+    @http.route('/kredily/directory/file/delete', type='json', auth='user')
+    def directory_file_delete(self, record_id):
+        rec = request.env['kredily.employee.file'].browse(int(record_id))
+        if rec.exists():
+            rec.unlink()
+        return {'success': True}
+
+    @http.route('/kredily/my_employee_id', type='json', auth='user')
+    def kredily_my_employee_id(self):
+        emp = request.env.user.employee_id
+        return {'employee_id': emp.id if emp else False}
 
     @http.route('/kredily/directory/delete_employees', type='json', auth='user')
     def directory_delete_employees(self, employee_ids):
@@ -1630,6 +1926,105 @@ class KredilyController(http.Controller):
             rec.unlink()
         return {'success': True}
 
+    @http.route('/kredily/company/announcement/list', type='json', auth='user')
+    def kredily_company_announcement_list(self):
+        env = request.env
+        records = env['kredily.announcement'].search(
+            [('company_id', '=', env.company.id), ('active', '=', True)])
+        return {'rows': [r._to_dict() for r in records]}
+
+    @http.route('/kredily/company/announcement/add', type='json', auth='user')
+    def kredily_company_announcement_add(self, message):
+        env = request.env
+        rec = env['kredily.announcement'].create({
+            'company_id': env.company.id,
+            'message': message,
+            'posted_by': env.user.name,
+        })
+        return {'success': True, 'record': rec._to_dict()}
+
+    @http.route('/kredily/company/announcement/delete', type='json', auth='user')
+    def kredily_company_announcement_delete(self, record_id):
+        rec = request.env['kredily.announcement'].browse(int(record_id))
+        if rec.exists():
+            rec.active = False
+        return {'success': True}
+
+    @http.route('/kredily/company/admin/list', type='json', auth='user')
+    def kredily_company_admin_list(self):
+        env = request.env
+        admins = env['hr.employee'].search([('kredily_is_admin', '=', True)], order='name asc')
+        return {'rows': [{
+            'id': e.id,
+            'name': e.name,
+            'has_photo': bool(e.image_1920),
+        } for e in admins]}
+
+    @http.route('/kredily/company/admin/add', type='json', auth='user')
+    def kredily_company_admin_add(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        emp.kredily_is_admin = True
+        return {'success': True, 'record': {'id': emp.id, 'name': emp.name, 'has_photo': bool(emp.image_1920)}}
+
+    @http.route('/kredily/company/admin/remove', type='json', auth='user')
+    def kredily_company_admin_remove(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if emp.exists():
+            emp.kredily_is_admin = False
+        return {'success': True}
+
+    @http.route('/kredily/company/finance_admin/list', type='json', auth='user')
+    def kredily_company_finance_admin_list(self):
+        env = request.env
+        admins = env['hr.employee'].search([('kredily_is_finance_admin', '=', True)], order='name asc')
+        return {'rows': [{
+            'id': e.id,
+            'name': e.name,
+            'has_photo': bool(e.image_1920),
+        } for e in admins]}
+
+    @http.route('/kredily/company/finance_admin/add', type='json', auth='user')
+    def kredily_company_finance_admin_add(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        emp.kredily_is_finance_admin = True
+        return {'success': True, 'record': {'id': emp.id, 'name': emp.name, 'has_photo': bool(emp.image_1920)}}
+
+    @http.route('/kredily/company/finance_admin/remove', type='json', auth='user')
+    def kredily_company_finance_admin_remove(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if emp.exists():
+            emp.kredily_is_finance_admin = False
+        return {'success': True}
+
+    @http.route('/kredily/company/hr_executive/list', type='json', auth='user')
+    def kredily_company_hr_executive_list(self):
+        env = request.env
+        admins = env['hr.employee'].search([('kredily_is_hr_executive', '=', True)], order='name asc')
+        return {'rows': [{
+            'id': e.id,
+            'name': e.name,
+            'has_photo': bool(e.image_1920),
+        } for e in admins]}
+
+    @http.route('/kredily/company/hr_executive/add', type='json', auth='user')
+    def kredily_company_hr_executive_add(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        emp.kredily_is_hr_executive = True
+        return {'success': True, 'record': {'id': emp.id, 'name': emp.name, 'has_photo': bool(emp.image_1920)}}
+
+    @http.route('/kredily/company/hr_executive/remove', type='json', auth='user')
+    def kredily_company_hr_executive_remove(self, employee_id):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if emp.exists():
+            emp.kredily_is_hr_executive = False
+        return {'success': True}
+
     @http.route('/kredily/company/department/list', type='json', auth='user')
     def kredily_company_department_list(self):
         env = request.env
@@ -1684,6 +2079,310 @@ class KredilyController(http.Controller):
                 dept.unlink()
             except Exception:
                 return {'success': False, 'error': 'Cannot delete a department that has employees assigned.'}
+        return {'success': True}
+
+    @http.route('/kredily/company/designation/list', type='json', auth='user')
+    def kredily_company_designation_list(self):
+        env = request.env
+        jobs = env['hr.job'].search([], order='name asc')
+        rows = [{
+            'id': job.id,
+            'name': job.name or '',
+            'employee_count': env['hr.employee'].search_count([('job_id', '=', job.id)]),
+        } for job in jobs]
+        return {'rows': rows}
+
+    @http.route('/kredily/company/designation/add', type='json', auth='user')
+    def kredily_company_designation_add(self, vals):
+        env = request.env
+        job = env['hr.job'].create({'name': vals.get('name') or 'New Designation'})
+        return {'success': True, 'id': job.id}
+
+    @http.route('/kredily/company/designation/update', type='json', auth='user')
+    def kredily_company_designation_update(self, record_id, vals):
+        job = request.env['hr.job'].browse(int(record_id))
+        if not job.exists():
+            return {'success': False, 'error': 'Designation not found'}
+        job.write({'name': vals.get('name') or job.name})
+        return {'success': True}
+
+    @http.route('/kredily/company/designation/delete', type='json', auth='user')
+    def kredily_company_designation_delete(self, record_id):
+        job = request.env['hr.job'].browse(int(record_id))
+        if job.exists():
+            try:
+                job.unlink()
+            except Exception:
+                return {'success': False, 'error': 'Cannot delete a designation that has employees assigned.'}
+        return {'success': True}
+
+    @http.route('/kredily/company/grade/list', type='json', auth='user')
+    def kredily_company_grade_list(self):
+        env = request.env
+        grades = env['kredily.employee.grade'].search([], order='name asc')
+        rows = [{
+            'id': grade.id,
+            'name': grade.name or '',
+            'employee_count': env['hr.employee'].search_count([('kredily_grade_id', '=', grade.id)]),
+        } for grade in grades]
+        return {'rows': rows}
+
+    @http.route('/kredily/company/grade/add', type='json', auth='user')
+    def kredily_company_grade_add(self, vals):
+        env = request.env
+        grade = env['kredily.employee.grade'].create({'name': vals.get('name') or 'New Grade'})
+        return {'success': True, 'id': grade.id}
+
+    @http.route('/kredily/company/grade/update', type='json', auth='user')
+    def kredily_company_grade_update(self, record_id, vals):
+        grade = request.env['kredily.employee.grade'].browse(int(record_id))
+        if not grade.exists():
+            return {'success': False, 'error': 'Grade not found'}
+        grade.write({'name': vals.get('name') or grade.name})
+        return {'success': True}
+
+    @http.route('/kredily/company/grade/delete', type='json', auth='user')
+    def kredily_company_grade_delete(self, record_id):
+        grade = request.env['kredily.employee.grade'].browse(int(record_id))
+        if grade.exists():
+            try:
+                grade.unlink()
+            except Exception:
+                return {'success': False, 'error': 'Cannot delete a grade that has employees assigned.'}
+        return {'success': True}
+
+    @http.route('/kredily/company/policy/list', type='json', auth='user')
+    def kredily_company_policy_list(self):
+        env = request.env
+        policies = env['kredily.company.policy'].search([], order='id desc')
+        return {'rows': [{
+            'id': p.id,
+            'name': p.name or '',
+            'description': p.description or '',
+            'attachment_filename': p.attachment_filename or '',
+            'has_attachment': bool(p.attachment),
+        } for p in policies]}
+
+    @http.route('/kredily/company/policy/add', type='json', auth='user')
+    def kredily_company_policy_add(self, vals):
+        env = request.env
+        create_vals = {
+            'name': vals.get('name') or 'New Policy',
+            'description': vals.get('description') or False,
+        }
+        if vals.get('attachment'):
+            create_vals['attachment'] = vals['attachment']
+            create_vals['attachment_filename'] = vals.get('attachment_filename') or False
+        policy = env['kredily.company.policy'].create(create_vals)
+        return {'success': True, 'record': {
+            'id': policy.id,
+            'name': policy.name or '',
+            'description': policy.description or '',
+            'attachment_filename': policy.attachment_filename or '',
+            'has_attachment': bool(policy.attachment),
+        }}
+
+    @http.route('/kredily/company/policy/update', type='json', auth='user')
+    def kredily_company_policy_update(self, record_id, vals):
+        policy = request.env['kredily.company.policy'].browse(int(record_id))
+        if not policy.exists():
+            return {'success': False, 'error': 'Policy not found'}
+        write_vals = {
+            'name': vals.get('name') or policy.name,
+            'description': vals.get('description') or False,
+        }
+        if vals.get('attachment'):
+            write_vals['attachment'] = vals['attachment']
+            write_vals['attachment_filename'] = vals.get('attachment_filename') or False
+        policy.write(write_vals)
+        return {'success': True, 'record': {
+            'id': policy.id,
+            'name': policy.name or '',
+            'description': policy.description or '',
+            'attachment_filename': policy.attachment_filename or '',
+            'has_attachment': bool(policy.attachment),
+        }}
+
+    @http.route('/kredily/company/policy/delete', type='json', auth='user')
+    def kredily_company_policy_delete(self, record_id):
+        policy = request.env['kredily.company.policy'].browse(int(record_id))
+        if policy.exists():
+            policy.unlink()
+        return {'success': True}
+
+    @http.route('/kredily/company/statutory', type='json', auth='user')
+    def kredily_company_statutory(self):
+        company = request.env.company
+        return {
+            'entity_type': company.kredily_entity_type or '',
+            'cin': company.kredily_cin or '',
+            'date_of_incorporation': company.kredily_date_of_incorporation and company.kredily_date_of_incorporation.strftime('%Y-%m-%d') or '',
+            'company_pan': company.kredily_company_pan or '',
+            'pan_verified': company.kredily_pan_verified,
+            'company_tan': company.kredily_company_tan or '',
+            'tan_verified': company.kredily_tan_verified,
+            'gst': company.kredily_gst or '',
+            'gst_verified': company.kredily_gst_verified,
+        }
+
+    @http.route('/kredily/company/statutory/update', type='json', auth='user')
+    def kredily_company_statutory_update(self, vals):
+        company = request.env.company
+        company.write({
+            'kredily_entity_type': vals.get('entity_type') or False,
+            'kredily_cin': vals.get('cin') or False,
+            'kredily_date_of_incorporation': vals.get('date_of_incorporation') or False,
+            'kredily_company_pan': vals.get('company_pan') or False,
+            'kredily_company_tan': vals.get('company_tan') or False,
+            'kredily_gst': vals.get('gst') or False,
+        })
+        return {'success': True}
+
+    @http.route('/kredily/company/person/list', type='json', auth='user')
+    def kredily_company_person_list(self, role):
+        env = request.env
+        persons = env['kredily.company.person'].search([('company_id', '=', env.company.id), ('role', '=', role)], order='id desc')
+        return {'rows': [{
+            'id': p.id,
+            'name': p.name or '',
+            'email': p.email or '',
+            'id_number': p.id_number or '',
+            'phone': p.phone or '',
+        } for p in persons]}
+
+    @http.route('/kredily/company/person/add', type='json', auth='user')
+    def kredily_company_person_add(self, role, vals):
+        env = request.env
+        person = env['kredily.company.person'].create({
+            'company_id': env.company.id,
+            'role': role,
+            'name': vals.get('name') or 'New Entry',
+            'email': vals.get('email') or False,
+            'id_number': vals.get('id_number') or False,
+            'phone': vals.get('phone') or False,
+        })
+        return {'success': True, 'record': {
+            'id': person.id,
+            'name': person.name or '',
+            'email': person.email or '',
+            'id_number': person.id_number or '',
+            'phone': person.phone or '',
+        }}
+
+    @http.route('/kredily/company/person/update', type='json', auth='user')
+    def kredily_company_person_update(self, record_id, vals):
+        person = request.env['kredily.company.person'].browse(int(record_id))
+        if not person.exists():
+            return {'success': False, 'error': 'Entry not found'}
+        person.write({
+            'name': vals.get('name') or person.name,
+            'email': vals.get('email') or False,
+            'id_number': vals.get('id_number') or False,
+            'phone': vals.get('phone') or False,
+        })
+        return {'success': True, 'record': {
+            'id': person.id,
+            'name': person.name or '',
+            'email': person.email or '',
+            'id_number': person.id_number or '',
+            'phone': person.phone or '',
+        }}
+
+    @http.route('/kredily/company/person/delete', type='json', auth='user')
+    def kredily_company_person_delete(self, record_id):
+        person = request.env['kredily.company.person'].browse(int(record_id))
+        if person.exists():
+            person.unlink()
+        return {'success': True}
+
+    def _mask_account_number(self, number):
+        if not number or len(number) <= 5:
+            return number or ''
+        return number[:2] + '*' * (len(number) - 5) + number[-3:]
+
+    @http.route('/kredily/company/bank/list', type='json', auth='user')
+    def kredily_company_bank_list(self):
+        env = request.env
+        accounts = env['kredily.company.bank.account'].search([('company_id', '=', env.company.id)], order='id desc')
+        type_map = dict(env['kredily.company.bank.account']._fields['account_type'].selection)
+        return {'rows': [{
+            'id': a.id,
+            'account_title': a.account_title or '',
+            'bank_name': a.bank_name or '',
+            'account_number': a.account_number or '',
+            'masked_account_number': self._mask_account_number(a.account_number),
+            'branch_name': a.branch_name or '',
+            'city': a.city or '',
+            'ifsc_code': a.ifsc_code or '',
+            'account_type': a.account_type or 'current',
+            'account_type_label': type_map.get(a.account_type, ''),
+            'corporate_id': a.corporate_id or '',
+        } for a in accounts]}
+
+    @http.route('/kredily/company/bank/add', type='json', auth='user')
+    def kredily_company_bank_add(self, vals):
+        env = request.env
+        account = env['kredily.company.bank.account'].create({
+            'company_id': env.company.id,
+            'account_title': vals.get('account_title') or False,
+            'bank_name': vals.get('bank_name') or False,
+            'account_number': vals.get('account_number') or False,
+            'branch_name': vals.get('branch_name') or False,
+            'city': vals.get('city') or False,
+            'ifsc_code': vals.get('ifsc_code') or False,
+            'account_type': vals.get('account_type') or 'current',
+            'corporate_id': vals.get('corporate_id') or False,
+        })
+        type_map = dict(env['kredily.company.bank.account']._fields['account_type'].selection)
+        return {'success': True, 'record': {
+            'id': account.id,
+            'account_title': account.account_title or '',
+            'bank_name': account.bank_name or '',
+            'account_number': account.account_number or '',
+            'masked_account_number': self._mask_account_number(account.account_number),
+            'branch_name': account.branch_name or '',
+            'city': account.city or '',
+            'ifsc_code': account.ifsc_code or '',
+            'account_type': account.account_type or 'current',
+            'account_type_label': type_map.get(account.account_type, ''),
+            'corporate_id': account.corporate_id or '',
+        }}
+
+    @http.route('/kredily/company/bank/update', type='json', auth='user')
+    def kredily_company_bank_update(self, record_id, vals):
+        account = request.env['kredily.company.bank.account'].browse(int(record_id))
+        if not account.exists():
+            return {'success': False, 'error': 'Bank account not found'}
+        account.write({
+            'account_title': vals.get('account_title') or False,
+            'bank_name': vals.get('bank_name') or False,
+            'account_number': vals.get('account_number') or False,
+            'branch_name': vals.get('branch_name') or False,
+            'city': vals.get('city') or False,
+            'ifsc_code': vals.get('ifsc_code') or False,
+            'account_type': vals.get('account_type') or 'current',
+            'corporate_id': vals.get('corporate_id') or False,
+        })
+        type_map = dict(account._fields['account_type'].selection)
+        return {'success': True, 'record': {
+            'id': account.id,
+            'account_title': account.account_title or '',
+            'bank_name': account.bank_name or '',
+            'account_number': account.account_number or '',
+            'masked_account_number': self._mask_account_number(account.account_number),
+            'branch_name': account.branch_name or '',
+            'city': account.city or '',
+            'ifsc_code': account.ifsc_code or '',
+            'account_type': account.account_type or 'current',
+            'account_type_label': type_map.get(account.account_type, ''),
+            'corporate_id': account.corporate_id or '',
+        }}
+
+    @http.route('/kredily/company/bank/delete', type='json', auth='user')
+    def kredily_company_bank_delete(self, record_id):
+        account = request.env['kredily.company.bank.account'].browse(int(record_id))
+        if account.exists():
+            account.unlink()
         return {'success': True}
 
     @http.route('/kredily/directory/filters', type='json', auth='user')
