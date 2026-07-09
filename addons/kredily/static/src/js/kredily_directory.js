@@ -102,9 +102,9 @@ export class KredilyDirectory extends Component {
             excludeInactive: false,
             loading: false,
             sortDropdownOpen: false,
-            sortBy: 'name',
+            sortBy: 'id',
             sortDir: 'asc',
-            pendingSortBy: 'name',
+            pendingSortBy: 'id',
             pendingSortDir: 'asc'
         });
 

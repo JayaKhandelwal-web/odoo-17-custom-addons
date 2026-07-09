@@ -2132,7 +2132,7 @@
                                         <td class="fixed-col checkbox-cell" t-on-click="(ev) => ev.stopPropagation()">
                                             <input type="checkbox" t-att-checked="isSelected(emp.id)" t-on-change="() => this.toggleSelect(emp.id)"/>
                                         </td>
-                                        <td class="fixed-col"><t t-esc="emp.serial"/></td>
+                                        <td class="fixed-col"><t t-esc="emp.emp_code"/></td>
                                         <td class="fixed-col border-right-fixed">
                                             <div class="employee-name">
                                                 <div class="avatar" t-attf-style="background-color: {{emp.avatar_color || '#1890ff'}};">

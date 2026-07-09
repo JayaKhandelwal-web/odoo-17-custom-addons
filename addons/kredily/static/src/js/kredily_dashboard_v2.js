@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 const MONTHS = [
@@ -560,6 +560,12 @@ export class KredilyDashboard extends Component {
             attEditId: null, attEditVal: '',
             otEditId: null, otEditVal: '',
 
+            // Attendance - Add Employee dialog
+            attAddShowDialog: false,
+            attAddEmpName: '', attAddEmpId: null,
+            attAddLop: '', attAddError: '',
+            attAddSuggestions: [], attAddShowSuggestions: false, attAddHighlightIdx: -1,
+
             // Salary Revision
             srList: [], srTotal: 0, srPage: 1, srPages: 1,
             srSearch: '', srPerPage: 20, srSelectedIds: [],
@@ -655,6 +661,7 @@ export class KredilyDashboard extends Component {
             asAssignEffectiveDate: '',
             asAssignError: '',
             asStructureList: [],
+            asPopup: null,
 
             // Create Structure
             csSelectedId: 1,
@@ -771,6 +778,7 @@ export class KredilyDashboard extends Component {
             pfEffDate: '2026-04-01',
             pfEffDateDisplay: 'April 1, 2026',
             pfEmployeeContrib: 'Basic * 12%',
+            pfFixedAmount: '',
             enableStatMinCeiling: true,
             lopDependant: false,
             pfInCTC: true,
@@ -790,33 +798,7 @@ export class KredilyDashboard extends Component {
             overviewPageSize: 20,
             overviewSelected: [],
             overviewSelectAll: false,
-            overviewEmployees: [
-                {id:1,  name:'AMAN VOHRA',         initials:'AV', color:'#3b82f6', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1536,  esiEmployer:6612},
-                {id:2,  name:'VISHNU SHRIVASTAVA',  initials:'VS', color:'#8b5cf6', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:0,     esiEmployer:0},
-                {id:3,  name:'SANJAY BUERIA',       initials:'SB', color:'#10b981', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:false, esiNumber:'', esiOverride:false, esiEmployee:0,     esiEmployer:0},
-                {id:4,  name:'RITU JAIN',           initials:'RJ', color:'#f59e0b', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1572,  esiEmployer:6804},
-                {id:5,  name:'ATUL JAIN',           initials:'AJ', color:'#3b82f6', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1488,  esiEmployer:6432},
-                {id:6,  name:'AYUSHI RAJPUT',       initials:'AR', color:'#ef4444', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10440,  pfEmployee:10440,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1200,  esiEmployer:5160},
-                {id:7,  name:'VINAY VISHNAKAR',     initials:'VV', color:'#6366f1', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9904,   pfEmployee:9904,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1128,  esiEmployer:4884},
-                {id:8,  name:'NARAYANSINGH',        initials:'N.', color:'#0ea5e9', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10728,  pfEmployee:10728,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1224,  esiEmployer:5292},
-                {id:9,  name:'MAZHAR ALI',          initials:'MA', color:'#14b8a6', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9600,   pfEmployee:9600,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1344,  esiEmployer:5824},
-                {id:10, name:'SHAHRUKH SHEIKH',     initials:'SS', color:'#06b6d4', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10200,  pfEmployee:10200,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1416,  esiEmployer:6136},
-                {id:11, name:'SANTOSH YADAV',       initials:'SY', color:'#84cc16', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9360,   pfEmployee:9360,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1296,  esiEmployer:5616},
-                {id:12, name:'RAMHARISH KOTHARI',   initials:'RK', color:'#f97316', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9840,   pfEmployee:9840,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1368,  esiEmployer:5928},
-                {id:13, name:'SHYAM BILOCHI',       initials:'SB', color:'#ec4899', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:8880,   pfEmployee:8880,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1152,  esiEmployer:4992},
-                {id:14, name:'OM VERMA',            initials:'OV', color:'#a855f7', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10560,  pfEmployee:10560,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1440,  esiEmployer:6240},
-                {id:15, name:'PRIYA SHARMA',        initials:'PS', color:'#3b82f6', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:11040,  pfEmployee:11040,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1512,  esiEmployer:6552},
-                {id:16, name:'RAHUL GUPTA',         initials:'RG', color:'#10b981', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10320,  pfEmployee:10320,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1464,  esiEmployer:6344},
-                {id:17, name:'SUNIL MEHTA',         initials:'SM', color:'#f59e0b', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:false, esiNumber:'', esiOverride:false, esiEmployee:0,     esiEmployer:0},
-                {id:18, name:'KAVITA PATEL',        initials:'KP', color:'#ef4444', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9480,   pfEmployee:9480,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1320,  esiEmployer:5720},
-                {id:19, name:'DEEPAK SINGH',        initials:'DS', color:'#8b5cf6', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9120,   pfEmployee:9120,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1248,  esiEmployer:5408},
-                {id:20, name:'ANITA MISHRA',        initials:'AM', color:'#06b6d4', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9960,   pfEmployee:9960,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1392,  esiEmployer:6032},
-                {id:21, name:'ROHIT KUMAR',         initials:'RK', color:'#14b8a6', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:10680,  pfEmployee:10680,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1476,  esiEmployer:6396},
-                {id:22, name:'NEHA VERMA',          initials:'NV', color:'#f97316', pfApplicable:false, pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:true,  pfEmployer:0,      pfEmployee:0,      vpf:0, includeEdliInCtc:false, esiApplicable:false, esiNumber:'', esiOverride:false, esiEmployee:0,     esiEmployer:0},
-                {id:23, name:'ARUN TIWARI',         initials:'AT', color:'#6366f1', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:11280,  pfEmployee:11280,  vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1560,  esiEmployer:6760},
-                {id:24, name:'SUNITA JOSHI',        initials:'SJ', color:'#84cc16', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:9720,   pfEmployee:9720,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1308,  esiEmployer:5668},
-                {id:25, name:'MANOJ YADAV',         initials:'MY', color:'#ec4899', pfApplicable:true,  pfNumber:'', pfDateJoined:'Jan 04, 2026', uan:'', epsNum:'', pfOverride:false, pfEmployer:8640,   pfEmployee:8640,   vpf:0, includeEdliInCtc:false, esiApplicable:true,  esiNumber:'', esiOverride:false, esiEmployee:1176,  esiEmployer:5096},
-            ],
+            overviewEmployees: [],
             // Individual PF & ESI Modal
             indivModalOpen: false,
             indivModalEmpId: null,
@@ -854,33 +836,7 @@ export class KredilyDashboard extends Component {
             ptOverviewPageSize: 20,
             ptOverviewSelected: [],
             ptOverviewSelectAll: false,
-            ptOverviewEmployees: [
-                {id:1,  name:'AMAN VOHRA',        initials:'AV', color:'#3b82f6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:2,  name:'VISHNU SHRIVASTA...', initials:'VS', color:'#8b5cf6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:3,  name:'SANJAY BUERIA',     initials:'SB', color:'#10b981', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:4,  name:'RITU JAIN',          initials:'RJ', color:'#f59e0b', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:5,  name:'ATUL JAIN',          initials:'AJ', color:'#3b82f6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:6,  name:'AYUSHI RAJPUT',      initials:'AR', color:'#ef4444', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:7,  name:'VINAY VISHNAKAR...', initials:'VV', color:'#6366f1', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:8,  name:'NARAYANSINGH .',    initials:'N.', color:'#0ea5e9', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:9,  name:'MAZHAR ALI',         initials:'MA', color:'#14b8a6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:10, name:'SHAHRUKH SHEIKH',   initials:'SS', color:'#06b6d4', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:11, name:'SANTOSH YADAV',      initials:'SY', color:'#84cc16', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:12, name:'RAMHARISH KOTHARI', initials:'RK', color:'#f97316', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:13, name:'SHYAM BILOCHI',      initials:'SB', color:'#ec4899', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:14, name:'OM VERMA',           initials:'OV', color:'#a855f7', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:15, name:'PRIYA SHARMA',       initials:'PS', color:'#3b82f6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:16, name:'RAHUL GUPTA',        initials:'RG', color:'#10b981', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:17, name:'SUNIL MEHTA',        initials:'SM', color:'#f59e0b', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:18, name:'KAVITA PATEL',       initials:'KP', color:'#ef4444', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:19, name:'DEEPAK SINGH',       initials:'DS', color:'#8b5cf6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:20, name:'ANITA MISHRA',       initials:'AM', color:'#06b6d4', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:21, name:'ROHIT KUMAR',         initials:'RK', color:'#14b8a6', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:22, name:'NEHA VERMA',          initials:'NV', color:'#f97316', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:23, name:'ARUN TIWARI',         initials:'AT', color:'#6366f1', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:24, name:'SUNITA JOSHI',        initials:'SJ', color:'#84cc16', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-                {id:25, name:'MANOJ YADAV',         initials:'MY', color:'#ec4899', workLocation:'', ptApplicable:false, ptState:'', ptAmount:0},
-            ],
+            ptOverviewEmployees: [],
             // Component Settings
             activeCompTab: 'recurring',
             baseComponents: [
@@ -1031,6 +987,21 @@ export class KredilyDashboard extends Component {
             document.removeEventListener('click', this._closeDropdowns);
             document.body.classList.remove('kredily-active');
         });
+
+        // Publishes the rendered height of the sticky payroll header+tabs so
+        // inner sub-nav bars (e.g. Advanced Settings tab strip) can offset
+        // their own `position: sticky; top` and stack below it without overlap.
+        this.payrollNavRef = useRef("payrollNavRef");
+        const syncPayrollNavHeight = () => {
+            const el = this.payrollNavRef.el;
+            // Set on the parent (.kd-body) so the CSS var inherits down to
+            // sibling content, e.g. .kd-adv-tabbar inside .kd-tab-content.
+            if (el && el.parentElement) {
+                el.parentElement.style.setProperty('--kd-payroll-nav-h', el.offsetHeight + 'px');
+            }
+        };
+        onMounted(syncPayrollNavHeight);
+        onPatched(syncPayrollNavHeight);
     }
 
     // ── Data loading ──────────────────────────────────────────
@@ -1518,7 +1489,7 @@ export class KredilyDashboard extends Component {
                 sort_dir: 'asc',
             });
             this.state.attRules.assign.rows = res.rows.map(r => ({
-                id: r.id, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
+                id: r.id, emp_code: r.emp_code, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
                 department: r.department, manager: r.manager === 'No Manager' ? '' : r.manager,
                 rulesApplied: '',
             }));
@@ -1880,8 +1851,26 @@ export class KredilyDashboard extends Component {
         this.state.paySettingsDirty = true;
     }
     togglePayroll() { this.state.payrollEnabled = !this.state.payrollEnabled; }
-    setPFESITab(tab) { this.state.activePFESITab = tab; }
-    setPTTab(tab) { this.state.activePTTab = tab; }
+    async setPFESITab(tab) {
+        this.state.activePFESITab = tab;
+        if (tab === 'overview') await this.loadPFESIOverview();
+    }
+    async loadPFESIOverview() {
+        try {
+            const res = await this.rpc('/kredily/pf_esi_overview/list', {});
+            this.state.overviewEmployees = res.rows || [];
+        } catch (e) { console.error('PF & ESI overview load error', e); }
+    }
+    async setPTTab(tab) {
+        this.state.activePTTab = tab;
+        if (tab === 'overview') await this.loadPTOverview();
+    }
+    async loadPTOverview() {
+        try {
+            const res = await this.rpc('/kredily/pt_overview/list', {});
+            this.state.ptOverviewEmployees = res.rows || [];
+        } catch (e) { console.error('PT overview load error', e); }
+    }
     setCompTab(tab) {
         this.state.activeCompTab = tab;
         if (tab === 'recurring') this.loadRecurringComponents();
@@ -1932,6 +1921,7 @@ export class KredilyDashboard extends Component {
         this.state.pfEffDate = '2026-04-01';
         this.state.pfEffDateDisplay = 'April 1, 2026';
         this.state.pfEmployeeContrib = 'Basic * 12%';
+        this.state.pfFixedAmount = '';
         this.state.enableStatMinCeiling = true;
         this.state.lopDependant = false;
         this.state.pfInCTC = true;
@@ -2043,29 +2033,34 @@ export class KredilyDashboard extends Component {
         });
     }
     closeIndivModal() { this.state.indivModalOpen = false; }
-    saveIndivModal() {
-        const emp = this.state.overviewEmployees.find(e => e.id === this.state.indivModalEmpId);
-        if (emp) {
-            emp.pfApplicable = this.state.indivPfApplicable;
-            emp.pfNumber = this.state.indivPfNumber;
-            emp.pfDateJoined = this.state.indivPfDateJoined;
-            emp.uan = this.state.indivUan;
-            emp.epsNum = this.state.indivEpsNumber;
-            emp.vpf = this.state.indivVpf;
-            emp.indivPfEffDate = this.state.indivPfEffDate;
-            emp.indivPfOverride = this.state.indivPfOverride;
-            emp.indivPfEmployee = this.state.indivPfEmployee;
-            emp.indivPfEmployer = this.state.indivPfEmployer;
-            emp.indivExcludePfFromCTC = this.state.indivExcludePfFromCTC;
-            emp.indivStatutoryMinimum = this.state.indivStatutoryMinimum;
-            emp.indivEdliAdminCharges = this.state.indivEdliAdminCharges;
-            emp.esiApplicable = this.state.indivEsiApplicable;
-            emp.indivEsiEffDate = this.state.indivEsiEffDate;
-            emp.esiNumber = this.state.indivEsiNumber;
-            emp.indivEsiOverride = this.state.indivEsiOverride;
-            emp.indivEsiEmployee = this.state.indivEsiEmployee;
-            emp.indivEsiEmployer = this.state.indivEsiEmployer;
-        }
+    async saveIndivModal() {
+        const empId = this.state.indivModalEmpId;
+        const vals = {
+            pfApplicable: this.state.indivPfApplicable,
+            pfNumber: this.state.indivPfNumber,
+            pfDateJoined: this.state.indivPfDateJoined,
+            uan: this.state.indivUan,
+            epsNum: this.state.indivEpsNumber,
+            vpf: this.state.indivVpf,
+            pfEffDate: this.state.indivPfEffDate,
+            pfOverride: this.state.indivPfOverride,
+            pfEmployeeNote: this.state.indivPfEmployee,
+            pfEmployerNote: this.state.indivPfEmployer,
+            excludePfFromCTC: this.state.indivExcludePfFromCTC,
+            statutoryMinimum: this.state.indivStatutoryMinimum,
+            edliAdminCharges: this.state.indivEdliAdminCharges,
+            esiApplicable: this.state.indivEsiApplicable,
+            esiNumber: this.state.indivEsiNumber,
+            esiEffDate: this.state.indivEsiEffDate,
+            esiOverride: this.state.indivEsiOverride,
+            esiEmployeeNote: this.state.indivEsiEmployee,
+            esiEmployerNote: this.state.indivEsiEmployer,
+        };
+        try {
+            const updatedRow = await this.rpc('/kredily/pf_esi_overview/update_individual', { employee_id: empId, vals });
+            const idx = this.state.overviewEmployees.findIndex(e => e.id === empId);
+            if (idx !== -1 && updatedRow) this.state.overviewEmployees[idx] = updatedRow;
+        } catch (e) { console.error('Individual PF & ESI save error', e); }
         this.state.indivModalOpen = false;
     }
 
@@ -2355,7 +2350,92 @@ export class KredilyDashboard extends Component {
         this.state.otEditId = null;
     }
 
-    openAddAttDialog() { /* TODO: implement add attendance dialog */ }
+    // Attendance - Add Employee dialog
+    openAddAttDialog() {
+        this.state.attAddShowDialog = true;
+        this.state.attAddEmpName = '';
+        this.state.attAddEmpId = null;
+        this.state.attAddLop = '';
+        this.state.attAddError = '';
+        this.state.attAddSuggestions = [];
+        this.state.attAddShowSuggestions = false;
+        this.state.attAddHighlightIdx = -1;
+    }
+
+    closeAddAttDialog() {
+        this.state.attAddShowDialog = false;
+        this.state.attAddShowSuggestions = false;
+    }
+
+    onAttAddEmpInput(ev) {
+        const q = ev.target.value;
+        this.state.attAddEmpName = q;
+        this.state.attAddEmpId = null;
+        if (!q.trim()) {
+            this.state.attAddSuggestions = [];
+            this.state.attAddShowSuggestions = false;
+            return;
+        }
+        const needle = q.trim().toLowerCase();
+        this.state.attAddSuggestions = this.state.attList.filter(
+            row => row.employee_name && row.employee_name.toLowerCase().includes(needle)
+        ).slice(0, 15);
+        this.state.attAddHighlightIdx = -1;
+        this.state.attAddShowSuggestions = this.state.attAddSuggestions.length > 0;
+    }
+
+    onAttAddEmpFocus() {
+        if (this.state.attAddSuggestions.length > 0) this.state.attAddShowSuggestions = true;
+    }
+
+    onAttAddEmpKeydown(ev) {
+        const list = this.state.attAddSuggestions;
+        if (!this.state.attAddShowSuggestions || !list.length) return;
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this.state.attAddHighlightIdx = Math.min(this.state.attAddHighlightIdx + 1, list.length - 1);
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this.state.attAddHighlightIdx = Math.max(this.state.attAddHighlightIdx - 1, 0);
+        } else if (ev.key === 'Enter' && this.state.attAddHighlightIdx >= 0) {
+            ev.preventDefault();
+            this.selectAttAddEmp(list[this.state.attAddHighlightIdx]);
+        } else if (ev.key === 'Escape') {
+            this.state.attAddShowSuggestions = false;
+        }
+    }
+
+    selectAttAddEmp(row) {
+        this.state.attAddEmpName = row.employee_name;
+        this.state.attAddEmpId = row.id;
+        this.state.attAddLop = String(row.total_lop || 0);
+        this.state.attAddShowSuggestions = false;
+        this.state.attAddSuggestions = [];
+        this.state.attAddHighlightIdx = -1;
+    }
+
+    onAttAddLopInput(ev) { this.state.attAddLop = ev.target.value; }
+
+    async saveAttAddDialog() {
+        if (!this.state.attAddEmpId) {
+            this.state.attAddError = 'Please select an employee.';
+            return;
+        }
+        try {
+            const updated = await this.rpc('/kredily/attendance/update', {
+                record_id: this.state.attAddEmpId,
+                total_lop: parseInt(this.state.attAddLop) || 0,
+            });
+            if (updated) {
+                const idx = this.state.attList.findIndex(r => r.id === this.state.attAddEmpId);
+                if (idx !== -1) this.state.attList[idx] = updated;
+            }
+            this.state.attAddShowDialog = false;
+        } catch (e) {
+            this.state.attAddError = 'Failed to save. Please try again.';
+            console.error('Att add dialog save error', e);
+        }
+    }
 
     // ── Salary Revision ───────────────────────────────────────
 
@@ -3524,7 +3604,10 @@ export class KredilyDashboard extends Component {
     // ── Assign Structure – Assign dialog ──────────────────────
 
     async openAssignStructureDialog() {
-        if (!this.state.asSelectedIds.length) return;
+        if (!this.state.asSelectedIds.length) {
+            this.state.asPopup = { type: 'info', title: 'Info', message: 'Select at least One Employee' };
+            return;
+        }
         this.state.asAssignStructureId   = null;
         this.state.asAssignEffectiveDate = '';
         this.state.asAssignError         = '';
@@ -3539,11 +3622,23 @@ export class KredilyDashboard extends Component {
 
     closeAssignStructureDialog() { this.state.asShowAssignDialog = false; }
 
+    closeAsPopup() { this.state.asPopup = null; }
+
+    onChangeAssignStructureSelect(ev) {
+        this.state.asAssignStructureId = parseInt(ev.target.value) || null;
+        this.state.asAssignError = '';
+    }
+
     async saveAssignStructure() {
         if (!this.state.asAssignStructureId) {
             this.state.asAssignError = 'Please select a salary structure.';
             return;
         }
+        if (!this.state.asAssignEffectiveDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
+        if (!confirm('Are you sure you want to assign this structure?')) return;
         try {
             await this.rpc('/kredily/assign_structure/assign', {
                 employee_ids:   this.state.asSelectedIds,

@@ -22,13 +22,15 @@ class KredilySalaryHold(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f'AT{rec.id}'
+                rec.entry_id = f'AT{rec.employee_id.id}' if rec.employee_id else f'AT{rec.id}'
         return records
 
     def _to_dict(self):
         return {
             'id':            self.id,
             'entry_id':      self.entry_id,
+            'emp_id':        self.employee_id.id if self.employee_id else None,
+            'emp_code':      self.employee_id.kredily_employee_code if self.employee_id else '',
             'employee_name': self.employee_name,
             'pay_action':    self.pay_action,
             'pay_action_label': 'Pay' if self.pay_action == 'pay' else 'On Hold',

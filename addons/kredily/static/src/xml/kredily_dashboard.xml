@@ -2899,59 +2899,61 @@
                         </div>
                       </div>
                     </div>
-                    <div class="kd-adv-fields kd-pf-fields">
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Statutory Minimum Monthly Amount for PF Calculation</span>
-                        <span class="kd-adv-field-val">15,000</span>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl kd-lbl-link">Employee PF Contribution Based On</span>
-                        <select class="kd-pf-select"
-                                t-att-value="state.pfEmployeeContrib"
-                                t-on-change="(ev) => { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }">
-                          <option value="Basic * 12%">Basic * 12%</option>
-                          <option value="(Basic + Special Allowances) * 12%">(Basic + Special Allowances) * 12%</option>
-                          <option value="Fixed Amount">Fixed Amount</option>
-                          <option value="Custom Formula">Custom Formula</option>
-                        </select>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl kd-lbl-link">Employer PF Contribution Based on</span>
-                        <span class="kd-adv-field-val">Basic * 12%</span>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Enable statutory minimum ceiling</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.enableStatMinCeiling ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.enableStatMinCeiling = !this.state.enableStatMinCeiling; this.state.pfSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.enableStatMinCeiling ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                    <t t-if="state.pfEnabled">
+                      <div class="kd-adv-fields kd-pf-fields">
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Statutory Minimum Monthly Amount for PF Calculation</span>
+                          <span class="kd-adv-field-val">15,000</span>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl kd-lbl-link">Employee PF Contribution Based On</span>
+                          <select class="kd-pf-select"
+                                  t-att-value="state.pfEmployeeContrib"
+                                  t-on-change="(ev) => { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }">
+                            <option value="Basic * 12%">Basic * 12%</option>
+                            <option value="(Basic + Special Allowances) * 12%">(Basic + Special Allowances) * 12%</option>
+                            <option value="Fixed Amount">Fixed Amount</option>
+                            <option value="Custom Formula">Custom Formula</option>
+                          </select>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl kd-lbl-link">Employer PF Contribution Based on</span>
+                          <span class="kd-adv-field-val">Basic * 12%</span>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Enable statutory minimum ceiling</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.enableStatMinCeiling ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.enableStatMinCeiling = !this.state.enableStatMinCeiling; this.state.pfSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.enableStatMinCeiling ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl kd-adv-field-lbl-indent">LOP dependant</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.lopDependant ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.lopDependant = !this.state.lopDependant; this.state.pfSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.lopDependant ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl kd-lbl-link">Employer PF Contribution Included in CTC</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.pfInCTC ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.pfInCTC = !this.state.pfInCTC; this.state.pfSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.pfInCTC ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl kd-lbl-link">Include EDLI and PF Admin Charges in CTC</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.edliInCTC ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.edliInCTC = !this.state.edliInCTC; this.state.pfSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.edliInCTC ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl kd-adv-field-lbl-indent">LOP dependant</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.lopDependant ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.lopDependant = !this.state.lopDependant; this.state.pfSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.lopDependant ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
-                        </div>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl kd-lbl-link">Employer PF Contribution Included in CTC</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.pfInCTC ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.pfInCTC = !this.state.pfInCTC; this.state.pfSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.pfInCTC ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
-                        </div>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl kd-lbl-link">Include EDLI and PF Admin Charges in CTC</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.edliInCTC ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.edliInCTC = !this.state.edliInCTC; this.state.pfSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.edliInCTC ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
-                        </div>
-                      </div>
-                    </div>
+                    </t>
                     <t t-if="state.pfSettingsDirty">
                       <div class="kd-pf-action-row">
                         <button class="kd-pf-cancel-btn" t-on-click="cancelPFSettings"><i class="fa fa-times"/> CANCEL</button>
@@ -2978,51 +2980,53 @@
                         </div>
                       </div>
                     </div>
-                    <!-- ESI Fields -->
-                    <div class="kd-adv-fields kd-pf-fields">
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Statutory Maximum Monthly Gross for ESI Calculation</span>
-                        <span class="kd-adv-field-val">21,000</span>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Employee Contribution</span>
-                        <span class="kd-adv-field-val">0.75% of Gross Salary</span>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Employer Contribution</span>
-                        <span class="kd-adv-field-val">3.25% of Gross Salary</span>
-                      </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Include Employer ESI Contribution in CTC</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.includeEsiInCTC ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.includeEsiInCTC = !this.state.includeEsiInCTC; this.state.esiSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.includeEsiInCTC ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                    <t t-if="state.esiEnabled">
+                      <!-- ESI Fields -->
+                      <div class="kd-adv-fields kd-pf-fields">
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Statutory Maximum Monthly Gross for ESI Calculation</span>
+                          <span class="kd-adv-field-val">21,000</span>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Employee Contribution</span>
+                          <span class="kd-adv-field-val">0.75% of Gross Salary</span>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Employer Contribution</span>
+                          <span class="kd-adv-field-val">3.25% of Gross Salary</span>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Include Employer ESI Contribution in CTC</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.includeEsiInCTC ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.includeEsiInCTC = !this.state.includeEsiInCTC; this.state.esiSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.includeEsiInCTC ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Allow Individual Override</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.allowIndividualOverride ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.allowIndividualOverride = !this.state.allowIndividualOverride; this.state.esiSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.allowIndividualOverride ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
+                        </div>
+                        <div class="kd-adv-field-row">
+                          <span class="kd-adv-field-lbl">Enable wage-based ESI calculation</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.enableWageBasedESI ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.enableWageBasedESI = !this.state.enableWageBasedESI; this.state.esiSettingsDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.enableWageBasedESI ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Allow Individual Override</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.allowIndividualOverride ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.allowIndividualOverride = !this.state.allowIndividualOverride; this.state.esiSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.allowIndividualOverride ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
-                        </div>
+                      <!-- ESI Info note -->
+                      <div class="kd-esi-info-note">
+                        <p>ESIC calculation will be based on below contribution rates:</p>
+                        <p>ESI rates effective July 1, 2019 - Employer Contribution: 3.25%, Employee contribution: 0.75%</p>
+                        <p>ESI rates until June 30, 2019 - Employer Contribution: 4.75%, Employee contribution: 1.25%</p>
                       </div>
-                      <div class="kd-adv-field-row">
-                        <span class="kd-adv-field-lbl">Enable wage-based ESI calculation</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.enableWageBasedESI ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.enableWageBasedESI = !this.state.enableWageBasedESI; this.state.esiSettingsDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.enableWageBasedESI ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
-                        </div>
-                      </div>
-                    </div>
-                    <!-- ESI Info note -->
-                    <div class="kd-esi-info-note">
-                      <p>ESIC calculation will be based on below contribution rates:</p>
-                      <p>ESI rates effective July 1, 2019 - Employer Contribution: 3.25%, Employee contribution: 0.75%</p>
-                      <p>ESI rates until June 30, 2019 - Employer Contribution: 4.75%, Employee contribution: 1.25%</p>
-                    </div>
+                    </t>
                     <t t-if="state.esiSettingsDirty">
                       <div class="kd-pf-action-row">
                         <button class="kd-pf-cancel-btn" t-on-click="cancelESISettings"><i class="fa fa-times"/> CANCEL</button>
@@ -3585,7 +3589,7 @@
                               <tr>
                                 <td>
                                   <span t-att-class="comp.is_user_created ? 'kd-comp-name-link' : 'kd-comp-name-plain'"
-                                        t-on-click="() => openEditCompModal(comp)"
+                                        t-on-click="() => this.openEditCompModal(comp)"
                                         t-esc="comp.name"/>
                                 </td>
                                 <td>
@@ -3610,12 +3614,12 @@
                                 </td>
                                 <td class="kd-comp-action-cell">
                                   <div t-att-class="'kd-comp-toggle' + (comp.active ? ' kd-comp-toggle-on' : ' kd-comp-toggle-off')"
-                                       t-on-click="() => toggleComponentActive(comp)">
+                                       t-on-click="() => this.toggleComponentActive(comp)">
                                     <span class="kd-comp-toggle-label" t-esc="comp.active ? 'On' : 'Off'"/>
                                     <span class="kd-comp-toggle-knob"/>
                                   </div>
                                   <t t-if="comp.is_user_created">
-                                    <button class="kd-comp-del-btn" t-on-click="() => deleteComponent(comp.id)" title="Delete">
+                                    <button class="kd-comp-del-btn" t-on-click="() => this.deleteComponent(comp.id)" title="Delete">
                                       <i class="fa fa-trash"/>
                                     </button>
                                   </t>
@@ -3668,7 +3672,7 @@
                               <tr>
                                 <td>
                                   <span class="kd-comp-name-link"
-                                        t-on-click="() => openEditVarCompModal(comp)"
+                                        t-on-click="() => this.openEditVarCompModal(comp)"
                                         t-esc="comp.name"/>
                                 </td>
                                 <td t-esc="comp.frequency_label"/>
@@ -3686,11 +3690,11 @@
                                 </td>
                                 <td class="kd-comp-action-cell">
                                   <div t-att-class="'kd-comp-toggle' + (comp.active ? ' kd-comp-toggle-on' : ' kd-comp-toggle-off')"
-                                       t-on-click="() => toggleVariableComp(comp)">
+                                       t-on-click="() => this.toggleVariableComp(comp)">
                                     <span class="kd-comp-toggle-label" t-esc="comp.active ? 'On' : 'Off'"/>
                                     <span class="kd-comp-toggle-knob"/>
                                   </div>
-                                  <button class="kd-comp-del-btn" t-on-click="() => deleteVariableComp(comp.id)" title="Delete">
+                                  <button class="kd-comp-del-btn" t-on-click="() => this.deleteVariableComp(comp.id)" title="Delete">
                                     <i class="fa fa-trash"/>
                                   </button>
                                 </td>
@@ -3725,10 +3729,10 @@
                                 <t t-if="item.taxable">
                                   <span class="kd-adhoc-taxable">Taxable</span>
                                 </t>
-                                <button class="kd-adhoc-icon-btn" t-on-click="() => openEditAdhocModal(item)" title="Edit">
+                                <button class="kd-adhoc-icon-btn" t-on-click="() => this.openEditAdhocModal(item)" title="Edit">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => deleteAdhocComp(item.id)" title="Delete">
+                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => this.deleteAdhocComp(item.id)" title="Delete">
                                   <i class="fa fa-trash"/>
                                 </button>
                               </div>
@@ -3739,7 +3743,7 @@
                           </t>
                         </t>
                         <div class="kd-adhoc-create-row">
-                          <button class="kd-comp-create-btn" t-on-click="() => openCreateAdhocModal('earning')">
+                          <button class="kd-comp-create-btn" t-on-click="() => this.openCreateAdhocModal('earning')">
                             <i class="fa fa-plus-circle"/> Create Component
                           </button>
                         </div>
@@ -3759,10 +3763,10 @@
                                 <t t-if="!item.taxable">
                                   <span class="kd-adhoc-nontaxable">Non-Taxable</span>
                                 </t>
-                                <button class="kd-adhoc-icon-btn" t-on-click="() => openEditAdhocModal(item)" title="Edit">
+                                <button class="kd-adhoc-icon-btn" t-on-click="() => this.openEditAdhocModal(item)" title="Edit">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => deleteAdhocComp(item.id)" title="Delete">
+                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => this.deleteAdhocComp(item.id)" title="Delete">
                                   <i class="fa fa-trash"/>
                                 </button>
                               </div>

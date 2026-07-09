@@ -17,6 +17,12 @@ class HrSalaryRuleKredily(models.Model):
     proof_required = fields.Boolean(string='Proof Required', default=False)
     esi_applicable = fields.Boolean(string='ESI Applicable', default=False)
     included_in_ctc = fields.Boolean(string='Included in CTC', default=True)
+    lop_dependant = fields.Boolean(string='LOP Dependant', default=False)
+    calc_type = fields.Selection([
+        ('flat', 'Flat'),
+        ('percentage', 'Percentage'),
+        ('formula', 'Formula'),
+    ], string='Calculation Type', default='flat')
     is_user_created = fields.Boolean(string='User Created', default=False)
     is_recurring_comp = fields.Boolean(string='Is Recurring Component', default=False)
     is_variable_comp = fields.Boolean(string='Is Variable Component', default=False)

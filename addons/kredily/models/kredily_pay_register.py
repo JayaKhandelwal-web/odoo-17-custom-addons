@@ -63,7 +63,7 @@ class KredilyPayRegister(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f"AT{rec.id}"
+                rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
     def _to_dict(self):
@@ -72,6 +72,8 @@ class KredilyPayRegister(models.Model):
         return {
             'id': self.id,
             'entry_id': self.entry_id,
+            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'avatar_initials': self.avatar_initials or _initials(self.employee_name),
             'avatar_color': self.avatar_color or '#4f46e5',
@@ -135,6 +137,8 @@ class KredilyPayRegister(models.Model):
         return {
             'id': self.id,
             'entry_id': self.entry_id,
+            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'avatar_initials': self.avatar_initials or _initials(self.employee_name),
             'avatar_color': self.avatar_color or '#4f46e5',
