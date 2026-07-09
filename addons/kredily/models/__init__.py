@@ -2,9 +2,14 @@ from . import kredily_employee
 from . import kredily_company
 from . import kredily_company_address
 from . import kredily_sub_department
+from . import kredily_employee_grade
+from . import kredily_company_policy
+from . import kredily_company_person
+from . import kredily_company_bank_account
 from . import kredily_employee_education
 from . import kredily_employee_family
 from . import kredily_employee_document
+from . import kredily_employee_file
 from . import kredily_payroll
 from . import kredily_component
 from . import kredily_adhoc
@@ -14,3 +19,4 @@ from . import kredily_salary_revision
 from . import kredily_salary_hold
 from . import kredily_tax_override
 from . import kredily_payout_settings
+from . import kredily_announcement
