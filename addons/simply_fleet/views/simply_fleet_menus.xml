@@ -206,7 +206,7 @@
             id="menu_simply_fleet_inspection_task"
             name="Inspection Tasks"
             parent="menu_simply_fleet_inspections"
-            action="simply_fleet.action_simply_fleet_inspection_task"
+            action="action_sf_inspection_tasks_client"
             sequence="10"/>
 
         <!-- Inspection Submissions Menu Item (formerly Vehicle Inspections) -->
@@ -214,7 +214,7 @@
             id="menu_simply_fleet_vehicle_inspection"
             name="Inspection Submissions"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_vehicle_inspection"
+            action="action_sf_inspection_submissions_client"
             sequence="40"/>
 
         <menuitem 
@@ -279,14 +279,14 @@
             id="menu_simply_fleet_inspection_template"
             name="Inspection Forms"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_inspection_template"
+            action="action_sf_inspection_forms_client"
             sequence="20"/>
 
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_inspection_schedule"
             name="Inspection Schedules"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_inspection_schedule"
+            action="action_sf_inspection_schedules_client"
             sequence="30"/>
 
         <menuitem 

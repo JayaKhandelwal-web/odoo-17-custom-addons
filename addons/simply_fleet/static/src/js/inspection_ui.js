@@ -825,7 +825,12 @@
     var SF_DOT_CLASS = 'sf-row-dot-wrap';
     var SF_TASK_ID_MAP = {};
 
+    var _sfTaskIdMapLoading = false;
+    var _sfTaskIdMapLoadedAt = 0;
     function loadTaskIdMap() {
+        if (_sfTaskIdMapLoading) return;
+        if (Date.now() - _sfTaskIdMapLoadedAt < 15000) return;
+        _sfTaskIdMapLoading = true;
         fetch('/web/dataset/call_kw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -847,7 +852,11 @@
                       SF_TASK_ID_MAP[String(rec.name).trim()] = rec.id;
                   });
               }
-          }).catch(function() {});
+          }).catch(function() {})
+          .finally(function() {
+              _sfTaskIdMapLoading = false;
+              _sfTaskIdMapLoadedAt = Date.now();
+          });
     }
 
     function makeRowDotBtn(row, recordId) {
@@ -2265,7 +2274,12 @@
     var SF_TMPL_DOT = 'sf-tmpl-dot';
     var SF_TMPL_ID_MAP = {};  /* name → numeric id cache */
 
+    var _sfTmplIdMapLoading = false;
+    var _sfTmplIdMapLoadedAt = 0;
     function loadTemplateIdMap() {
+        if (_sfTmplIdMapLoading) return;
+        if (Date.now() - _sfTmplIdMapLoadedAt < 15000) return;
+        _sfTmplIdMapLoading = true;
         fetch('/web/dataset/call_kw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2287,7 +2301,11 @@
                       SF_TMPL_ID_MAP[rec.name.trim()] = rec.id;
                   });
               }
-          }).catch(function() {});
+          }).catch(function() {})
+          .finally(function() {
+              _sfTmplIdMapLoading = false;
+              _sfTmplIdMapLoadedAt = Date.now();
+          });
     }
 
     function makeTemplateDotBtn(row, recordId) {
@@ -4077,30 +4095,104 @@
         }
     }
 
+    /* ── Modal: list of vehicles not inspected in last 7 days ── */
+    function _sfOpenUninspectedVehiclesModal(vehicles) {
+        var existing = document.getElementById('sf-uninspected-veh-modal');
+        if (existing) { existing.remove(); return; }
+
+        var overlay = document.createElement('div');
+        overlay.id = 'sf-uninspected-veh-modal';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20000;display:flex;align-items:center;justify-content:center;';
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+
+        var modal = document.createElement('div');
+        modal.style.cssText = 'background:#fff;border-radius:8px;width:460px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.2);font-family:Inter,sans-serif;overflow:hidden;display:flex;flex-direction:column;max-height:80vh;';
+
+        var mhdr = document.createElement('div');
+        mhdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e9ecef;flex-shrink:0;';
+        var mtitle = document.createElement('span');
+        mtitle.textContent = 'Non Inspected Vehicles';
+        mtitle.style.cssText = 'font-size:15px;font-weight:600;color:#212529;';
+        var mclose = document.createElement('button');
+        mclose.innerHTML = '&#x2715;';
+        mclose.type = 'button';
+        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#333333;padding:0;line-height:1;';
+        mclose.addEventListener('click', function () { overlay.remove(); });
+        mhdr.appendChild(mtitle); mhdr.appendChild(mclose);
+        modal.appendChild(mhdr);
+
+        var mbody = document.createElement('div');
+        mbody.style.cssText = 'padding:0;overflow-y:auto;';
+
+        if (!vehicles.length) {
+            var empty = document.createElement('div');
+            empty.style.cssText = 'padding:24px 20px;text-align:center;color:#6c757d;font-size:13px;';
+            empty.textContent = 'No vehicles to show.';
+            mbody.appendChild(empty);
+        } else {
+            var table = document.createElement('table');
+            table.style.cssText = 'width:100%;border-collapse:collapse;font-size:13.5px;color:#212529;';
+
+            var thead = document.createElement('thead');
+            var htr = document.createElement('tr');
+            ['Vehicle Name', 'Driver/Operator'].forEach(function (h) {
+                var th = document.createElement('th');
+                th.textContent = h;
+                th.style.cssText = 'text-align:left;padding:10px 20px;font-size:12.5px;font-weight:600;color:#495057;border-bottom:1px solid #e9ecef;';
+                htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+            table.appendChild(thead);
+
+            var tbody = document.createElement('tbody');
+            vehicles.forEach(function (v) {
+                var row = document.createElement('tr');
+                var tdName = document.createElement('td');
+                tdName.textContent = v.name || '-';
+                tdName.style.cssText = 'padding:10px 20px;border-bottom:1px solid #f1f3f5;';
+                var tdDriver = document.createElement('td');
+                tdDriver.textContent = (v.driver_id && v.driver_id[1]) ? v.driver_id[1] : 'Not Assigned';
+                tdDriver.style.cssText = 'padding:10px 20px;border-bottom:1px solid #f1f3f5;color:' + ((v.driver_id && v.driver_id[1]) ? '#212529' : '#6c757d') + ';';
+                row.appendChild(tdName); row.appendChild(tdDriver);
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            mbody.appendChild(table);
+        }
+
+        modal.appendChild(mbody);
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+    }
+
     /* ── Warning banner: X/Y vehicles not inspected in last 7 days ── */
+    var _sfInspBannerLoading = false;
     function _sfShowInspBanner(cp) {
-        if (document.getElementById(INSP_SUB_BANNER_ID)) return;
+        if (document.getElementById(INSP_SUB_BANNER_ID) || _sfInspBannerLoading) return;
+        _sfInspBannerLoading = true;
 
         var sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         var sevenDaysAgoStr = sevenDaysAgo.toISOString().split('T')[0];
 
-        _sfFetch('simply.fleet.vehicle', [['active', '=', true]], ['id', 'name'], function (allVehicles) {
+        _sfFetch('simply.fleet.vehicle', [['active', '=', true]], ['id', 'name', 'driver_id'], function (allVehicles) {
             var total = allVehicles.length;
-            if (!total) return;
+            if (!total) { _sfInspBannerLoading = false; return; }
 
             _sfFetch('simply.fleet.vehicle.inspection',
                 [['inspection_date', '>=', sevenDaysAgoStr]],
                 ['vehicle_id'],
                 function (inspections) {
+                    _sfInspBannerLoading = false;
                     var inspectedIds = {};
                     inspections.forEach(function (r) { if (r.vehicle_id) inspectedIds[r.vehicle_id[0]] = true; });
-                    var uninspected = total - Object.keys(inspectedIds).length;
+                    var uninspectedVehicles = allVehicles.filter(function (v) { return !inspectedIds[v.id]; });
+                    var uninspected = uninspectedVehicles.length;
                     if (uninspected <= 0) return;
 
                     var banner = document.createElement('div');
                     banner.id = INSP_SUB_BANNER_ID;
-                    banner.style.cssText = 'margin:8px 16px 0;padding:10px 14px;background:#fff3cd;border:1px solid #ffc107;border-radius:4px;display:flex;align-items:center;gap:10px;font-size:13px;font-family:Inter,sans-serif;color:#856404;';
+                    banner.style.cssText = 'padding:10px 16px;background:#ffd54f;display:flex;align-items:center;gap:8px;font-size:13px;font-family:Inter,sans-serif;color:#000000;';
 
                     var icon = document.createElement('span');
                     icon.innerHTML = '&#9888;&#xFE0E;';
@@ -4108,13 +4200,11 @@
 
                     var txt = document.createElement('span');
                     txt.innerHTML = '<strong>' + uninspected + '/' + total + ' vehicles</strong> have not been inspected in the last 7 days.&nbsp;' +
-                        '<a href="#" style="color:#856404;font-weight:600;text-decoration:underline;cursor:pointer;">Click here to view details</a>';
+                        '<a href="#" style="color:#0d6efd;font-weight:500;text-decoration:underline;cursor:pointer;">Click here to view details</a>';
 
                     txt.querySelector('a').addEventListener('click', function (e) {
                         e.preventDefault();
-                        /* Switch to All Time so all records show, then highlight uninspected */
-                        _sfInspFilter.dateRange = 'all';
-                        applyInspFilters();
+                        _sfOpenUninspectedVehiclesModal(uninspectedVehicles);
                     });
 
                     banner.appendChild(icon);
@@ -4547,7 +4637,6 @@
         if (!cp || !cp.parentNode) return;
 
         buildInspSubFilterBar(cp);
-        _sfShowInspBanner(cp);
         /* defer so DOM data rows are painted before we check */
         setTimeout(_sfSyncInspNoRecords, 300);
     }
@@ -4919,8 +5008,14 @@
     }
 
     function ensureSFSidebar() {
+        /* The new OWL inspection pages (sf_inspection_forms/schedules/
+           submissions/tasks.js) render their own complete sidebar+topbar
+           inside .sf-inspection-container — never inject the legacy
+           DOM-built sidebar on top of it, or the two collide/overlap. */
+        var owlPageActive = !!document.querySelector('.sf-inspection-container');
+
         /* Show sidebar on any Simply Fleet page */
-        if (!_sfIsOnSimplyFleetPage()) {
+        if (owlPageActive || !_sfIsOnSimplyFleetPage()) {
             /* Remove sidebar when leaving Simply Fleet entirely */
             var old = document.getElementById(SF_SB_ID);
             if (old) old.remove();
@@ -4999,36 +5094,44 @@
         if (_sfObserver) _sfObserver.disconnect();
 
         try {
+            /* The new OWL inspection pages own the whole screen and render
+               their own sidebar/topbar/list — none of this legacy classic-
+               view DOM injection (sidebar, proxy buttons, filter bar, row
+               kebabs, ID-map fetches, etc.) should run while one is mounted. */
+            var owlPageActive = !!document.querySelector('.sf-inspection-container');
+
             restoreControlPanel();
             ensureSFSidebar();
-            syncProxyButton();
-            ensureFilterBar();
-            removeBorderLine();
-            setColumnWidths();
-            /* Remove border from pagination footer row */
-            document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
-                el.style.setProperty('border', 'none', 'important');
-                el.style.setProperty('border-top', 'none', 'important');
-                el.style.setProperty('box-shadow', 'none', 'important');
-                if (el.parentElement) {
-                    el.parentElement.style.setProperty('border', 'none', 'important');
-                    el.parentElement.style.setProperty('border-top', 'none', 'important');
-                }
-            });
-            injectTaskAttributesHeader();
-            applyCheckmarkStyle();
-            injectDeleteBtnCSS();
-            styleTaskFormFields();
-            syncBottomPagination();
-            setupTaskFormHeader();
-            setupInspectionFormHeader();
-            setupInspSubFormHeader();
-            setupInspectionTemplateForm();
-            setupInspectionTemplateList();
-            setupInspectionScheduleForm();
-            setupInspectionScheduleList();
-            setupInspectionSubmissionList();
-            setupRowActions();
+            if (!owlPageActive) {
+                syncProxyButton();
+                ensureFilterBar();
+                removeBorderLine();
+                setColumnWidths();
+                /* Remove border from pagination footer row */
+                document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
+                    el.style.setProperty('border', 'none', 'important');
+                    el.style.setProperty('border-top', 'none', 'important');
+                    el.style.setProperty('box-shadow', 'none', 'important');
+                    if (el.parentElement) {
+                        el.parentElement.style.setProperty('border', 'none', 'important');
+                        el.parentElement.style.setProperty('border-top', 'none', 'important');
+                    }
+                });
+                injectTaskAttributesHeader();
+                applyCheckmarkStyle();
+                injectDeleteBtnCSS();
+                styleTaskFormFields();
+                syncBottomPagination();
+                setupTaskFormHeader();
+                setupInspectionFormHeader();
+                setupInspSubFormHeader();
+                setupInspectionTemplateForm();
+                setupInspectionTemplateList();
+                setupInspectionScheduleForm();
+                setupInspectionScheduleList();
+                setupInspectionSubmissionList();
+                setupRowActions();
+            }
         } catch (e) {
             console.warn('[SF UI] process() error:', e);
         }

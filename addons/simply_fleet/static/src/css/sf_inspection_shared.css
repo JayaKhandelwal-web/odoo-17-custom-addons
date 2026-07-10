@@ -1,0 +1,1283 @@
+/* ================================================================
+   Simply Fleet — Inspection Pages Shared Styles
+   Scope: .sf-inspection-page (root class on all 4 OWL components)
+   ================================================================ */
+
+.sf-inspection-page {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    color: #112b3c;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 20px 36px 36px 36px !important;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    height: calc(100% - 56px) !important;
+    max-height: calc(100% - 56px) !important;
+    overflow: hidden;
+}
+
+.sf-card {
+    background: #ffffff !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    border: 1px solid #e2e8f0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-grow: 1 !important;
+    overflow: hidden !important;
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+.sf-inspection-page .sf-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 8px 0 !important;
+    background: transparent !important;
+    border-bottom: none !important;
+}
+
+.sf-inspection-page .sf-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: #112b3c;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.sf-inspection-page .sf-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sf-inspection-page .sf-hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ── Navigation Tabs ─────────────────────────────────────────── */
+.sf-inspection-page .sf-nav-tabs {
+    display: none !important;
+}
+
+.sf-inspection-page .sf-tab {
+    padding: 10px 18px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    background: transparent;
+    color: #6c757d;
+    font-size: 13px;
+    font-weight: 400;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+
+.sf-inspection-page .sf-tab:hover {
+    color: #1a3a6c;
+    background: #f8f9fa;
+}
+
+.sf-inspection-page .sf-tab.sf-tab-active {
+    color: #1a3a6c;
+    border-bottom-color: #1a3a6c;
+    font-weight: 600;
+}
+
+.sf-inspection-page .sf-add-btn {
+    background: #112b3c;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 18px;
+    height: 36px;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s ease;
+    outline: none;
+    box-shadow: none;
+}
+.sf-inspection-page .sf-add-btn:hover {
+    background: #183d54;
+}
+.sf-inspection-page .sf-add-btn:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* ── Filter bar ─────────────────────────────────────────────── */
+.sf-inspection-page .sf-fbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px 20px 20px;
+    background: #ffffff;
+    border-bottom: none;
+    flex-wrap: wrap;
+}
+
+.sf-inspection-page .sf-finput {
+    width: 250px;
+    padding: 7px 12px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: #112b3c;
+    outline: none;
+    background: #ffffff;
+    transition: border-color 0.15s;
+    box-shadow: none;
+}
+.sf-inspection-page .sf-finput:focus {
+    border-color: #86b7fe;
+    outline: none;
+}
+.sf-inspection-page .sf-finput::placeholder {
+    color: #9ca3af;
+}
+
+.sf-inspection-page .sf-fselect {
+    padding: 5px 26px 5px 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #333333;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 8px center / 10px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    outline: none;
+}
+.sf-inspection-page .sf-fselect:focus {
+    border-color: #86b7fe;
+    outline: none;
+}
+
+.sf-inspection-page .sf-morefilter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background: #ffffff;
+    font-size: 13px;
+    font-family: inherit;
+    color: #495057;
+    cursor: pointer;
+    outline: none;
+    white-space: nowrap;
+}
+.sf-inspection-page .sf-morefilter-btn:hover {
+    background: #f1f3f5;
+}
+
+/* ⋮ kebab in filter bar */
+.sf-inspection-page .sf-morebtn {
+    margin-left: auto;
+    background: #f1f3f5;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    color: #495057;
+    font-size: 18px;
+    padding: 2px 10px;
+    line-height: 1.3;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.15s, border-color 0.15s;
+}
+.sf-inspection-page .sf-morebtn:hover {
+    background: #e2e6ea;
+    border-color: #adb5bd;
+    color: #212529;
+}
+
+/* ── Warning banner ─────────────────────────────────────────── */
+.sf-inspection-page .sf-warning {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #fff3cd;
+    border-bottom: 1px solid #ffc10733;
+    font-size: 13px;
+    color: #664d03;
+}
+.sf-inspection-page .sf-warning a {
+    color: #0d6efd;
+    cursor: pointer;
+    text-decoration: underline;
+    font-weight: 500;
+}
+
+/* ── Table wrapper ──────────────────────────────────────────── */
+.sf-inspection-page .sf-table-wrapper {
+    width: 100%;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+/* ── Table ──────────────────────────────────────────────────── */
+.sf-inspection-page .sf-tbl {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important; /* Force fixed table layout */
+    font-size: 14px !important;
+    background: #ffffff !important;
+    border: none !important;
+    margin: 0 !important;
+}
+
+.sf-inspection-page .sf-tbl thead {
+    display: table-header-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl thead tr {
+    display: table-row !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl tbody {
+    display: table-row-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+.sf-inspection-page .sf-tbl tr {
+    display: table-row !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+}
+.sf-inspection-page .sf-tbl th {
+    display: table-cell !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #112b3c !important;
+    background-color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    line-height: normal !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl td {
+    display: table-cell !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Row 1: "Task Attributes" span */
+.sf-inspection-page .sf-attr-row th {
+    background: #ffffff !important;
+    padding: 0 !important;
+    border: none !important;
+}
+.sf-inspection-page .sf-ta-hdr {
+    text-align: center !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #6c757d !important;
+    background: #ffffff !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 6px 5px !important;
+    font-family: inherit !important;
+}
+
+/* Column header row */
+.sf-inspection-page .sf-col-row th {
+    background: #ffffff !important;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 12px 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #112b3c !important;
+    font-family: inherit !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+}
+.sf-inspection-page .sf-th-chk {
+    text-align: center !important;
+    padding: 12px 0 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-name {
+    cursor: pointer;
+    user-select: none;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-name:hover {
+    background: #f8f9fa !important;
+}
+.sf-inspection-page .sf-sort-icon {
+    margin-left: 4px;
+    font-size: 11px;
+    color: #6c757d;
+    font-style: normal;
+}
+.sf-inspection-page .sf-th-attr {
+    text-align: center !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-pf {
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-photo {
+    /* no right border, the action header gets a left border */
+}
+.sf-inspection-page .sf-th-act {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+
+/* Other headers classes */
+.sf-inspection-page .sf-th-desc {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+    text-align: left !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-count {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-form {
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+    text-align: left !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-status {
+    width: 160px !important;
+    min-width: 160px !important;
+    max-width: 160px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-type {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-due {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-last {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-veh {
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-date {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-by {
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-issues {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+
+/* Data rows */
+.sf-inspection-page .sf-row {
+    background: #ffffff;
+    transition: background 0.1s ease;
+    cursor: pointer;
+}
+.sf-inspection-page .sf-row:hover {
+    background: #f8f9fa;
+}
+.sf-inspection-page .sf-row td {
+    border: none;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 12px 14px !important;
+    font-size: 14px;
+    color: #000000 !important;
+    vertical-align: middle;
+    background: transparent;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400 !important;
+}
+.sf-inspection-page .sf-td-chk {
+    text-align: center !important;
+    padding: 12px 0 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+}
+.sf-inspection-page .sf-td-name {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-attr {
+    text-align: center !important;
+    padding: 8px 4px !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+}
+.sf-inspection-page .sf-td-pf {
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-photo {
+    /* no right border, the action td gets a left border */
+}
+.sf-inspection-page .sf-td-act {
+    text-align: center !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    padding: 8px 0 !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+
+/* Other td classes */
+.sf-inspection-page .sf-td-desc {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+    text-align: left !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-count {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-form {
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+    text-align: left !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-status {
+    width: 160px !important;
+    min-width: 160px !important;
+    max-width: 160px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-type {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-due {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-last {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-veh {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-date {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-by {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-issues {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+    text-align: left !important;
+}
+
+/* Checkmark SVG — matching SimplyFleet gray checkmark font icons */
+.sf-inspection-page .sf-chk-svg {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    stroke: #888888 !important;
+    vertical-align: middle;
+}
+
+/* ── Empty State ─────────────────────────────────────────────── */
+.sf-inspection-page .sf-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 56px 20px;
+}
+
+.sf-inspection-page .sf-empty-svg {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 4px;
+}
+
+.sf-inspection-page .sf-empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #343a40;
+    margin: 0;
+}
+
+.sf-inspection-page .sf-empty-desc {
+    font-size: 13px;
+    color: #6c757d;
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 4px;
+}
+
+/* ── Kebab row menu ─────────────────────────────────────────── */
+.sf-inspection-page .sf-km-wrap {
+    position: relative;
+    display: inline-block;
+}
+.sf-inspection-page .sf-km-btn {
+    background: transparent;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #6c757d;
+    padding: 2px 7px;
+    line-height: 1.4;
+    user-select: none;
+    outline: none;
+    display: inline-block;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.sf-inspection-page .sf-km-btn:hover {
+    background: #f1f3f5;
+    border-color: #adb5bd;
+    color: #343a40;
+}
+.sf-inspection-page .sf-km-drop {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    z-index: 99999;
+    min-width: 110px;
+    overflow: hidden;
+}
+.sf-inspection-page .sf-km-drop.sf-km-open {
+    display: block;
+}
+.sf-inspection-page .sf-km-drop button {
+    display: block;
+    width: 100%;
+    padding: 9px 16px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #212529;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background 0.1s ease;
+}
+.sf-inspection-page .sf-km-drop button:hover {
+    background: #f8f9fa;
+}
+.sf-inspection-page .sf-del-item {
+    color: #dc3545 !important;
+}
+.sf-inspection-page .sf-del-item:hover {
+    background: #fff5f5 !important;
+}
+
+/* ── Loading / empty ────────────────────────────────────────── */
+.sf-inspection-page .sf-loading,
+.sf-inspection-page .sf-empty {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+/* ── Pagination bar ─────────────────────────────────────────── */
+.sf-inspection-page .sf-pgbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 12px 20px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #eff1f5 !important;
+    font-size: 13px !important;
+    font-family: inherit !important;
+    color: #495057 !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+}
+.sf-inspection-page .sf-pagination {
+    display: flex !important;
+    list-style: none !important;
+    padding-left: 0 !important;
+    margin: 0 !important;
+    border-radius: 4px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item {
+    display: inline-block !important;
+}
+
+.sf-inspection-page .sf-pagination .page-link {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 0 8px !important;
+    margin-left: -1px !important;
+    line-height: 1.25 !important;
+    color: #1a3a6c !important;
+    background-color: #ffffff !important;
+    border: 1px solid #dee2e6 !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    text-decoration: none !important;
+    user-select: none !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item:first-child .page-link {
+    border-top-left-radius: 4px !important;
+    border-bottom-left-radius: 4px !important;
+    margin-left: 0 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item:last-child .page-link {
+    border-top-right-radius: 4px !important;
+    border-bottom-right-radius: 4px !important;
+}
+
+.sf-inspection-page .sf-pagination .page-link:hover {
+    z-index: 2 !important;
+    color: #112b3c !important;
+    background-color: #e9ecef !important;
+    border-color: #dee2e6 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item.active .page-link {
+    z-index: 3 !important;
+    color: #ffffff !important;
+    background-color: #1a3a6c !important;
+    border-color: #1a3a6c !important;
+    font-weight: 600 !important;
+    cursor: default !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item.disabled .page-link {
+    color: #adb5bd !important;
+    pointer-events: none !important;
+    cursor: default !important;
+    background-color: #ffffff !important;
+    border-color: #dee2e6 !important;
+}
+
+.sf-inspection-page .sf-pg-info {
+    color: #6c757d !important;
+    font-size: 13px !important;
+    font-family: inherit !important;
+    flex-grow: 1 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    display: block !important;
+    width: auto !important;
+}
+
+.sf-inspection-page .sf-pg-sel-wrap {
+    flex-shrink: 0 !important;
+    display: inline-block !important;
+}
+
+.sf-inspection-page .sf-pg-sel {
+    padding: 6px 28px 6px 12px !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 4px !important;
+    font-size: 13px !important;
+    color: #495057 !important;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 8px center / 10px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    cursor: pointer !important;
+    font-family: inherit !important;
+    outline: none !important;
+    box-shadow: none !important;
+    width: auto !important;
+    min-width: 95px !important;
+    display: inline-block !important;
+}
+
+/* ── Checkboxes ─────────────────────────────────────────────── */
+.sf-inspection-page input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #1a3a6c;
+}
+
+/* Issues badge */
+.sf-inspection-page .sf-issues-badge {
+    color: #dc3545;
+    font-weight: 500;
+}
+
+/* ── Sub-tabs for Active/Archived ───────────────────────────── */
+.sf-inspection-page .sf-sub-tabs {
+    display: none !important;
+}
+
+.sf-inspection-page .sf-sub-tab {
+    background: transparent;
+    border: none;
+    color: #6c757d;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+    outline: none;
+}
+
+.sf-inspection-page .sf-sub-tab:hover {
+    color: #1a3a6c;
+    background: #e9ecef;
+}
+
+.sf-inspection-page .sf-sub-tab.sf-sub-tab-active {
+    color: #ffffff;
+    background: #1a3a6c;
+}
+
+/* ── Status Badges ───────────────────────────────────────────── */
+.sf-inspection-page .sf-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.sf-inspection-page .sf-badge-success {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.sf-inspection-page .sf-badge-danger {
+    background-color: #f8d7da;
+    color: #842029;
+}
+
+.sf-inspection-page .sf-badge-warning {
+    background-color: #fff3cd;
+    color: #664d03;
+}
+
+.sf-inspection-page .sf-badge-secondary {
+    background-color: #e2e3e5;
+    color: #41464b;
+}
+
+.sf-inspection-page .sf-badge-info {
+    background-color: #cff4fc;
+    color: #087990;
+}
+
+/* ── Row Color Coding ───────────────────────────────────────── */
+.sf-inspection-page .sf-row-in-progress td {
+    background-color: #f0f8ff !important; /* Alice Blue */
+}
+.sf-inspection-page .sf-row-in-progress:hover td {
+    background-color: #e6f2ff !important;
+}
+
+.sf-inspection-page .sf-row-has-issues td {
+    background-color: #fff5f5 !important; /* Light Red */
+}
+.sf-inspection-page .sf-row-has-issues:hover td {
+    background-color: #ffebeb !important;
+}
+
+/* ── Left Sidebar Layout ──────────────────────────────────────── */
+.sf-inspection-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    background-color: #f4f6fa; /* Light gray background to match Simply Fleet */
+    overflow: hidden;
+}
+
+/* Trial Warning Banner styles */
+.sf-warning-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 5px 16px;
+    background-color: rgb(227, 242, 253);
+    border-bottom: 1px solid rgba(227, 242, 253, 0.8);
+    height: 40px;
+    font-size: 13.5px;
+    color: #1e293b;
+    z-index: 1001;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.sf-warning-banner strong {
+    font-weight: 600;
+}
+
+.sf-warning-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.sf-warning-close-btn:hover {
+    color: #0f172a;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.sf-main-layout {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: calc(100vh - 56px);
+    max-height: calc(100vh - 56px);
+    overflow: hidden;
+}
+
+/* Adjust layout height if banner is visible */
+.sf-inspection-container:has(.sf-warning-banner) .sf-main-layout {
+    height: calc(100vh - 96px) !important;
+    max-height: calc(100vh - 96px) !important;
+}
+
+.sf-sidebar {
+    width: 240px;
+    background-color: #1e2c40;
+    color: #aeb7c2;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 500;
+    border-right: 1px solid #1e2c40;
+    padding: 0;
+    margin: 0;
+    z-index: 10;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* Custom scrollbar styling for the left sidebar to make it sleek and unobtrusive */
+.sf-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+.sf-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sf-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+.sf-sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.sf-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #152233;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sf-side-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 12px;
+    stroke: currentColor;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.sf-sidebar-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.sf-menu-item {
+    display: block;
+}
+
+.sf-menu-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #aeb7c2 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sf-menu-link:hover {
+    background-color: #2b3e59;
+    color: #ffffff !important;
+}
+
+.sf-menu-group-title {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #aeb7c2;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sf-menu-group-title:hover {
+    background-color: #2b3e59;
+    color: #ffffff;
+}
+
+.sf-menu-arrow {
+    margin-left: auto;
+    font-size: 10px;
+    color: #6c757d;
+}
+
+.sf-sub-menu {
+    background-color: #152233;
+}
+
+.sf-sub-menu-item {
+    display: block;
+}
+
+.sf-sub-menu-item a {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px 10px 48px;
+    color: #aeb7c2 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.sf-sub-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    stroke: currentColor;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.sf-sub-menu-item a:hover {
+    color: #ffffff !important;
+}
+
+/* Active states matching Simply Fleet */
+.sf-sub-menu-active a {
+    color: #ebb56e !important; /* Yellow/Gold text */
+    font-weight: 600;
+}
+
+.sf-menu-active-item .sf-menu-link {
+    color: #ebb56e !important;
+    font-weight: 600;
+}
+
+.sf-menu-active-item .sf-menu-link .sf-side-icon {
+    color: #ebb56e;
+}
+
+.sf-menu-group-active .sf-menu-group-title {
+    color: #ffffff;
+}
+
+.sf-menu-group-active .sf-menu-group-title .sf-side-icon {
+    color: #ebb56e;
+}
+
+/* ── Main content wrapper adjustment ───────────────────────── */
+/* Handled in top definition */
+
+
+/* ── Top Bar (Simply Fleet styled) ───────────────────────────── */
+.sf-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    background-color: #f2f4f7;
+    color: #1e2c40;
+    border-bottom: 1px solid #e2e5ea;
+    padding: 0 20px;
+    box-sizing: border-box;
+    width: 100%;
+    z-index: 1000;
+    flex-shrink: 0;
+}
+
+.sf-top-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.sf-hamburger-btn {
+    background: transparent;
+    border: none;
+    color: #6c7684;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sf-hamburger-btn svg {
+    width: 20px;
+    height: 20px;
+}
+.sf-hamburger-btn:hover {
+    color: #1e2c40;
+}
+
+.sf-logo-area {
+    display: flex;
+    align-items: center;
+}
+.sf-logo-svg {
+    width: 28px;
+    height: 28px;
+}
+
+.sf-top-company {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e2c40;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: 0.5px;
+}
+
+.sf-top-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.sf-top-btn {
+    background: transparent;
+    border: none;
+    color: #6c7684;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.sf-top-btn svg {
+    width: 18px;
+    height: 18px;
+}
+.sf-top-btn:hover {
+    color: #1e2c40;
+}
+
+.sf-top-badge-btn .sf-top-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    background-color: #ff4d4f;
+    border-radius: 50%;
+}
+
+.sf-top-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: #6c7684;
+}
+.sf-top-user:hover {
+    color: #1e2c40;
+}
+
+.sf-top-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #ebb56e; /* gold badge background */
+    color: #1e2c40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.sf-top-username {
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.sf-top-chevron {
+    font-size: 10px;
+    color: #6c757d;
+}
+
+.sf-top-lang {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: #6c7684;
+}
+.sf-top-lang:hover {
+    color: #1e2c40;
+}
+.sf-globe-icon {
+    width: 16px;
+    height: 16px;
+}
+.sf-top-langname {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+/* Header background color requested by user */
+.sf-inspection-page .sf-tbl thead th {
+    background-color: #f2f4f7 !important;
+}
+
+/* Custom dropdown hover */
+.dropdown-item:hover, .dropdown-item:focus, .o_menu_item:hover {
+    background-color: #f2f4f7 !important;
+    color: #1e2c40 !important;
+}

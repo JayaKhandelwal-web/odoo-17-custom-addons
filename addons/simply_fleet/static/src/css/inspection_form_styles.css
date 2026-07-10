@@ -782,90 +782,130 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
    Inspection Schedule Form — Simply Fleet Style
    ================================================================ */
 
-/* Card — no border, matching Simply Fleet's open layout */
+/* Card — flush white box on the grey page backdrop, matching Inspection Form's layout */
 .o_sf_insp_schedule .o_sf_schedule_card {
     border: none;
     border-radius: 0;
-    padding: 24px 0 12px 0;
+    padding: 24px 30px;
     background: #ffffff;
     margin-top: 0;
+    height: calc(100vh - 160px);
+    max-height: calc(100vh - 160px);
+    box-sizing: border-box;
+    overflow-y: auto;
 }
 
 /* ── Toggle: Recurring / One Time ────────────────────────── */
 .o_sf_insp_schedule .o_sf_schedule_toggle_wrap {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 28px;
+    display: flex !important;
+    justify-content: center !important;
+    width: 70%;
+    max-width: 70%;
+    margin-bottom: 20px;
 }
 
-/* Pill container */
+/* Container: btn-group box, matches Simply Fleet's toggle exactly */
 .o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio {
-    display: inline-flex;
-    background: #f1f3f5;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 4px;
-    gap: 2px;
+    position: relative !important;
+    display: flex !important;
+    background: transparent !important;
+    border: 1px solid #d5d5d5 !important;
+    border-radius: 6px !important;
+    width: 178px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
 }
 
-.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item {
-    display: inline-block;
+/* Radiogroup wrapper — must stretch full width/height so the two
+   o_radio_item children (50% each) split the box evenly */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio [role="radiogroup"] {
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
 }
 
-/* Hide native radio input */
-.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item input[type="radio"] {
+/* Each option sits inline, no absolute pill positioning */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_radio_item,
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .form-check {
+    position: static !important;
+    width: 50% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+}
+
+/* Hide native radio input from flow entirely */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio input[type="radio"] {
     position: absolute !important;
     opacity: 0 !important;
     width: 0 !important;
     height: 0 !important;
-    pointer-events: none;
+    pointer-events: none !important;
+    margin: 0 !important;
 }
 
-/* Label = the clickable pill */
-.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item label {
-    display: block;
-    padding: 8px 36px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    color: #6c757d;
-    transition: all 0.15s ease;
-    user-select: none;
-    white-space: nowrap;
+/* Labels — exact properties from Simply Fleet's btn-light labels */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio label {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    transition: background 0.2s ease !important;
+    user-select: none !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
 }
 
-/* Active/selected pill */
-.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item:has(input[type="radio"]:checked) label {
-    background: #343a40;
-    color: #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+/* Active state — grey background, matches Simply Fleet's .active.btn-light */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio input[type="radio"]:checked ~ label {
+    background: #c6c7c8 !important;
+    color: #000000 !important;
+    box-shadow: none !important;
 }
 
-/* Hover on inactive pill */
-.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio .o_radio_item:not(:has(input[type="radio"]:checked)) label:hover {
-    background: #e9ecef;
-    color: #343a40;
+/* Hover state for inactive */
+.o_sf_insp_schedule .o_sf_schedule_toggle_wrap .o_field_radio input[type="radio"]:not(:checked) ~ label:hover {
+    background: #f1f1f1 !important;
 }
 
 /* ── Two-column field rows ───────────────────────────────── */
 .o_sf_insp_schedule .o_sf_schedule_row {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin-bottom: 20px;
+    gap: 16px;
+    margin-bottom: 16px;
+    width: 70%;
+    max-width: 70%;
 }
 
 .o_sf_insp_schedule .o_sf_schedule_col {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
 }
 
 /* Label above each field */
 .o_sf_insp_schedule .o_sf_schedule_field_label {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     color: #495057;
 }
@@ -884,14 +924,18 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_input {
     border: 1px solid #ced4da !important;
     border-radius: 6px !important;
-    padding: 10px 36px 10px 12px !important;
+    padding: 8px 32px 8px 10px !important;
     font-size: 13px;
     color: #212529;
     background: #ffffff;
     width: 100% !important;
     box-sizing: border-box !important;
     outline: none;
-    height: 42px !important;
+    height: 36px !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_input::placeholder {
+    color: #6f777d !important;
+    opacity: 1 !important;
 }
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one .o_input:focus {
     border-color: #86b7fe !important;
@@ -927,9 +971,9 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     position: relative;
     border: 1px solid #ced4da !important;
     border-radius: 6px !important;
-    padding: 6px 36px 6px 10px !important;
+    padding: 4px 32px 4px 10px !important;
     background: #ffffff;
-    min-height: 42px;
+    min-height: 36px;
     display: flex !important;
     flex-wrap: wrap;
     align-items: center;
@@ -954,6 +998,14 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     background-size: contain;
     pointer-events: none;
 }
+/* Wrapper Odoo renders around the search input — must stretch so the
+   dropdown menu (sized off this wrapper) matches the field's full width */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o-autocomplete {
+    flex: 1 !important;
+    min-width: 80px !important;
+    width: 100% !important;
+}
+
 /* Inner search input of the tags widget */
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_input {
     border: none !important;
@@ -964,6 +1016,11 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     font-size: 13px !important;
     color: #212529 !important;
     background: transparent !important;
+}
+
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_input::placeholder {
+    color: #6f777d !important;
+    opacity: 1 !important;
 }
 /* Inspection Form — disabled state (JS-controlled via .sf-tmpl-disabled) */
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2one.sf-tmpl-disabled {
@@ -1656,10 +1713,71 @@ body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
    Inspection Schedule LIST — Simply Fleet style
    ================================================================ */
 
-/* Column spacing — first data column (Vehicle) */
+/* Column spacing — first data column (Vehicle). Shrink the column so it
+   doesn't leave a big gap before Form Name (short vehicle names were
+   sitting in an auto-sized, much wider column). */
 .o_sf_insp_schedule_tree thead th[data-name="vehicle_ids"],
 .o_sf_insp_schedule_tree tbody td[name="vehicle_ids"] {
     padding-left: 16px !important;
+    padding-right: 40px !important;
+    width: 160px !important;
+    max-width: 160px !important;
+}
+
+/* Vehicle tag — plain text, no pill background, matching Simply Fleet */
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag_badge_text,
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_TagsList_tagText {
+    color: #c5c5c5 !important;
+}
+
+/* Vehicle icon — round avatar, matching Simply Fleet's 20x20 circle */
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag img,
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag .o_m2m_avatar,
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag i.fa {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+}
+
+/* No real per-vehicle photo exists on the model, so show a generic
+   car-in-circle icon before the tag text — plain grey placeholder,
+   matching Simply Fleet's default avatar style exactly */
+html body .o_sf_insp_schedule_tree td[name="vehicle_ids"] .o_tag::before {
+    content: '' !important;
+    flex: 0 0 auto !important;
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    border-radius: 50% !important;
+    background-color: #d9d9d9 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c6c6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17h14M5 17a2 2 0 1 0 4 0M5 17a2 2 0 1 1 4 0m6 0a2 2 0 1 0 4 0m-4 0a2 2 0 1 1 4 0M5 17V10l1.5-4.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L19 10v7'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 12px 12px !important;
+    box-sizing: border-box !important;
+}
+
+/* Form Name column — pull in closer to Vehicle, show full text, no truncation */
+html body .o_sf_insp_schedule_tree thead th[data-name="template_id"],
+html body .o_sf_insp_schedule_tree td[name="template_id"] {
+    padding-left: 4px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word !important;
 }
 
 /* Status column — badge styling */
@@ -1667,16 +1785,39 @@ body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
     font-weight: 500;
 }
 
-/* Overdue rows — red text on status badge */
+/* Push Status (and everything after it) away from Form Name */
+html body .o_sf_insp_schedule_tree thead th[data-name="status_display"],
+html body .o_sf_insp_schedule_tree tbody td[name="status_display"] {
+    padding-left: 48px !important;
+    padding-right: 48px !important;
+}
+
+/* Overdue rows — status text stays black, only the bar below is red */
 .o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] span,
 .o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] {
-    color: #dc3545 !important;
+    color: #000000 !important;
     font-weight: 600;
 }
 
 /* Overdue rows — subtle red background on the whole row */
 .o_sf_insp_schedule_tree tr.text-danger td {
     background-color: #fff5f5 !important;
+}
+
+/* Overdue rows — red progress bar above the status text, matching Simply Fleet */
+.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    padding-top: 10px !important;
+}
+.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"]::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 6px;
+    background: #D9534F;
+    border-radius: 4px;
 }
 
 /* Status pill for overdue */
@@ -1704,6 +1845,29 @@ html body .o_sf_insp_schedule_tree.o_list_view thead th,
 html body .o_sf_insp_schedule_tree thead th.o_column_sortable,
 html body .o_sf_insp_schedule_tree thead th {
     color: #000000 !important;
+}
+
+/* Form Name column header — extra right padding */
+html body .o_sf_insp_schedule_tree thead th[data-name="template_id"] {
+    padding-right: 16px !important;
+}
+
+/* Due On column — left spacing on the whole column (header + data cells).
+   margin has no effect on table cells in any browser, so padding-left is
+   used to actually shift the content. */
+html body .o_sf_insp_schedule_tree thead th[data-name="due_on_display"],
+html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
+    padding-left: 10px !important;
+}
+
+/* Shrink the Due On column so it doesn't leave a big gap before
+   Last Inspected — the column was auto-sizing much wider than its
+   short date text needs. */
+html body .o_sf_insp_schedule_tree thead th[data-name="due_on_display"],
+html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
+    width: 130px !important;
+    max-width: 130px !important;
+    padding-right: 16px !important;
 }
 
 /* Hide Scheduled Date box in One Time view */
@@ -2010,13 +2174,244 @@ html body .o_sf_insp_schedule_tree thead th {
    Inspection Submissions list (Simply Fleet style)
    ================================================================ */
 
-/* Column header styling */
+/* Column header styling — equal padding on every header so the gap
+   between titles looks consistent regardless of column width */
 .o_sf_insp_sub_tree thead th {
     font-size:      12px;
     color:          #6c757d;
-    font-weight:    500;
-    text-transform: uppercase;
+    font-weight:    600;
+    text-transform: none;
     letter-spacing: 0.4px;
+    padding-left:   24px !important;
+    padding-right:  12px !important;
+}
+
+/* Column widths — matching Simply Fleet's proportions */
+.o_sf_insp_sub_tree thead th[data-name="vehicle_id"],
+.o_sf_insp_sub_tree tbody td[name="vehicle_id"] {
+    width: 200px !important;
+    max-width: 200px !important;
+    white-space: nowrap !important;
+    padding-right: 56px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspection_template_id"],
+.o_sf_insp_sub_tree tbody td[name="inspection_template_id"] {
+    width: 220px !important;
+    max-width: 220px !important;
+    white-space: nowrap !important;
+    padding-right: 20px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspection_date"],
+.o_sf_insp_sub_tree tbody td[name="inspection_date"] {
+    width: 177px !important;
+    max-width: 177px !important;
+    white-space: nowrap !important;
+    padding-right: 70px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspector_id"],
+.o_sf_insp_sub_tree tbody td[name="inspector_id"] {
+    width: 227px !important;
+    max-width: 227px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="total_issues"],
+.o_sf_insp_sub_tree tbody td[name="total_issues"] {
+    width: 109px !important;
+    max-width: 109px !important;
+}
+
+/* Vehicle name bold */
+.o_sf_insp_sub_tree td[name="vehicle_id"] {
+    font-weight: 600;
+    color: #212529;
+}
+
+/* Form Name muted */
+.o_sf_insp_sub_tree td[name="inspection_template_id"] {
+    color: #495057;
+}
+
+/* Date muted */
+.o_sf_insp_sub_tree td[name="inspection_date"] {
+    color: #6c757d;
+}
+
+/* Issues count — red when > 0 */
+.o_sf_insp_sub_tree td[name="total_issues"] {
+    font-weight: 600;
+}
+.o_sf_insp_sub_tree tr.o_decoration_danger td[name="total_issues"] {
+    color: #dc3545;
+}
+
+/* Completed row — subtle green tint */
+.o_sf_insp_sub_tree tr.o_decoration_success td {
+    color: #198754;
+}
+
+/* In-progress row — subtle blue tint */
+.o_sf_insp_sub_tree tr.o_decoration_info td {
+    color: #0d6efd;
+}
+
+/* Warning banner */
+#sf-insp-sub-banner {
+    animation: sfBannerIn 0.2s ease;
+}
+@keyframes sfBannerIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Pass/Fail, Info, Photo panels — constrain to 80% width like Simply Fleet */
+.o_sf_task_form .o_form_sheet > div[style*="border-right: 1px solid #ebeef3"] {
+    max-width: 80% !important;
+}
+
+/* Instructions label — match "Inspection Task" label styling */
+.o_sf_task_form [for="instructions"].o_form_label,
+.o_sf_task_form label[for="instructions"],
+.o_sf_task_form .o_wrap_field > label,
+.o_sf_task_form div[style*="margin-top: 10px"] label {
+    font-weight: 400     !important;
+    color:       #6c757d !important;
+    font-size:   12px    !important;
+}
+
+/* Description paragraphs inside task form panels */
+.o_sf_task_form p {
+    font-size:  12px !important;
+    margin-top: 0    !important;
+    color:      #787985 !important;
+}
+
+/* Outer background matching Simply Fleet */
+body:has(.o_sf_task_form) .o_form_sheet_bg,
+body:has(.o_sf_task_form) .o_content,
+body:has(.o_sf_task_form) .o_action_manager {
+    background-color: #f2f4f7 !important;
+}
+
+/* Hide native Odoo control panel on task form page */
+body:has(.o_sf_task_form) .o_control_panel { display: none !important; }
+body:has(.o_sf_task_form) #sf-global-discard-btn { display: none !important; }
+
+/* Allow absolute-positioned header to resolve against action manager */
+body:has(.o_sf_task_form) .o_action_manager { position: relative !important; }
+
+/* Hide floating row ⋮ buttons and pagination bar on form page */
+body:has(.o_sf_task_form) .sf-row-dot-wrap { display: none !important; }
+    margin-top: 16px;
+}
+.o_sf_sched_notify_preview .o_field_text textarea,
+.o_sf_sched_notify_preview textarea {
+    width: 100% !important;
+    min-height: 80px !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    color: #495057 !important;
+    background: #fff !important;
+    resize: vertical !important;
+    box-sizing: border-box !important;
+}
+.o_sf_sched_notify_preview textarea::placeholder {
+    color: #adb5bd !important;
+    font-size: 13px !important;
+}
+
+/* ─── Schedule Preview card (right) ─────────────────────────── */
+.o_sf_sched_preview_card {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 20px 24px;
+    flex: 1 1 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.o_sf_sched_preview_title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 10px;
+}
+
+.o_sf_sched_preview_body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+}
+
+.o_sf_sched_preview_hint {
+    font-size: 12px;
+    color: #adb5bd;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* Responsive: stack columns on narrow screens */
+@media (max-width: 900px) {
+    .o_sf_sched_extra_body {
+        flex-direction: column;
+    }
+    .o_sf_sched_extra_right {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
+/* ================================================================
+   Inspection Submissions list (Simply Fleet style)
+   ================================================================ */
+
+/* Column header styling — equal padding on every header so the gap
+   between titles looks consistent regardless of column width */
+.o_sf_insp_sub_tree thead th {
+    font-size:      12px;
+    color:          #6c757d;
+    font-weight:    600;
+    text-transform: none;
+    letter-spacing: 0.4px;
+    padding-left:   24px !important;
+    padding-right:  12px !important;
+}
+
+/* Column widths — matching Simply Fleet's proportions */
+.o_sf_insp_sub_tree thead th[data-name="vehicle_id"],
+.o_sf_insp_sub_tree tbody td[name="vehicle_id"] {
+    width: 200px !important;
+    max-width: 200px !important;
+    white-space: nowrap !important;
+    padding-right: 56px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspection_template_id"],
+.o_sf_insp_sub_tree tbody td[name="inspection_template_id"] {
+    width: 220px !important;
+    max-width: 220px !important;
+    white-space: nowrap !important;
+    padding-right: 20px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspection_date"],
+.o_sf_insp_sub_tree tbody td[name="inspection_date"] {
+    width: 177px !important;
+    max-width: 177px !important;
+    white-space: nowrap !important;
+    padding-right: 70px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="inspector_id"],
+.o_sf_insp_sub_tree tbody td[name="inspector_id"] {
+    width: 227px !important;
+    max-width: 227px !important;
+}
+.o_sf_insp_sub_tree thead th[data-name="total_issues"],
+.o_sf_insp_sub_tree tbody td[name="total_issues"] {
+    width: 109px !important;
+    max-width: 109px !important;
 }
 
 /* Vehicle name bold */
