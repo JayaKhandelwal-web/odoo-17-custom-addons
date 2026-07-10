@@ -1229,7 +1229,9 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     display: flex !important;
     gap: 8px !important;
 }
-.o_sf_task_form .o_sf_hdr_save_btn {
+/* Save/Cancel — shared by every embedded form header (Task, Add
+   Inspection, Add Inspection Form) so they all render identically */
+.o_sf_hdr_save_btn {
     background: #1a3a52 !important;
     color: #fff !important;
     border: none !important;
@@ -1240,8 +1242,8 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     cursor: pointer !important;
     font-family: Inter, sans-serif !important;
 }
-.o_sf_task_form .o_sf_hdr_save_btn:hover { background: #122b3e !important; }
-.o_sf_task_form .o_sf_hdr_cancel_btn {
+.o_sf_hdr_save_btn:hover { background: #122b3e !important; }
+.o_sf_hdr_cancel_btn {
     background: #fff !important;
     color: #212529 !important;
     border: 1px solid #ced4da !important;
@@ -1252,7 +1254,338 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     cursor: pointer !important;
     font-family: Inter, sans-serif !important;
 }
-.o_sf_task_form .o_sf_hdr_cancel_btn:hover { background: #f1f3f5 !important; }
+.o_sf_hdr_cancel_btn:hover { background: #f1f3f5 !important; }
+
+/* ================================================================
+   Embedded form header — title + Save/Cancel, living inside the
+   same white card as the fields below it (matches Simply Fleet's
+   reference: one continuous box, not a floating strip on top of it).
+   Used by "Add Inspection" only.
+   ================================================================ */
+.o_sf_form_hdr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background: transparent !important;
+    flex-shrink: 0 !important;
+}
+.o_sf_form_hdr_title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    font-family: Inter, sans-serif !important;
+}
+.o_sf_form_hdr_btns {
+    display: flex !important;
+    gap: 8px !important;
+}
+
+/* Add Inspection — its sheet padding is zeroed elsewhere (flattened
+   card), so the header supplies its own inset matching the group
+   below it (same 30px/24px left/right used by the Inspection Form
+   selector group). */
+.o_sf_insp_form .o_sf_form_hdr {
+    padding: 5px 24px 20px 30px !important;
+}
+
+/* ================================================================
+   Add Inspection — Inspector/Date/Times/Asset rows
+   Two-column rows, label above a bordered input, matching the same
+   visual pattern already used on the Inspection Schedule form.
+   ================================================================ */
+
+/* Kill the older global underline (border-bottom on the field-widget
+   container, from the "always-visible borders" block earlier in this
+   file) wherever it would clash with the new boxed inputs below. */
+.o_sf_insp_form .o_sf_subform_col .o_field_char,
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one,
+.o_sf_insp_form .o_sf_subform_col .o_field_date,
+.o_sf_insp_form .o_sf_subform_col .o_field_datetime,
+.o_sf_insp_form .o_sf_subform_col .o_field_selection,
+.o_sf_insp_form .o_sf_subform_odo_left .o_field_char,
+.o_sf_insp_form .o_sf_subform_odo_left .o_field_float,
+.o_sf_insp_form .o_sf_subform_odo_left .o_field_text,
+.o_sf_insp_form .o_sf_subform_comments_row .o_field_text,
+.o_sf_insp_lines_tree .o_field_char,
+.o_sf_insp_lines_tree .o_field_text,
+.o_sf_insp_lines_tree .o_field_many2one,
+.o_sf_insp_lines_tree .o_field_selection {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    height: auto !important;
+}
+
+.o_sf_insp_form .o_sf_subform_row {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 640px !important;
+    padding: 0 24px 6px 30px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_form .o_sf_subform_col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+}
+.o_sf_insp_form .o_sf_subform_label {
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    color: #000000 !important;
+    font-family: Inter, sans-serif !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_widget { width: 100% !important; }
+
+/* many2one (Inspection By, Asset) — bordered box + chevron */
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .o_input {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 5px 32px 5px 10px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    outline: none !important;
+    height: 30px !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .o_input:focus {
+    border-color: #86b7fe !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one::after {
+    content: '' !important;
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 14px !important;
+    height: 14px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-size: contain !important;
+    pointer-events: none !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_external_button,
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one button,
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .o_button_icon,
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .dropdown-toggle {
+    display: none !important;
+}
+
+/* Date/Char (Inspection Date, Start/End Time) — same bordered box */
+.o_sf_insp_form .o_sf_subform_col .o_field_date input,
+.o_sf_insp_form .o_sf_subform_col .o_field_char input {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 5px 34px 5px 10px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    outline: none !important;
+    height: 30px !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_date input:focus,
+.o_sf_insp_form .o_sf_subform_col .o_field_char input:focus {
+    border-color: #86b7fe !important;
+}
+
+/* Calendar icon — Odoo's date widget here doesn't render its own icon
+   element, so draw one with a ::after pseudo-element (same trick as
+   the many2one chevron above) instead of trying to reposition
+   something that doesn't exist. */
+.o_sf_insp_form .o_sf_subform_col .o_field_date {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_date::after {
+    content: '' !important;
+    position: absolute !important;
+    right: 10px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 16px !important;
+    height: 16px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='16' y1='2' x2='16' y2='6'%3E%3C/line%3E%3Cline x1='8' y1='2' x2='8' y2='6'%3E%3C/line%3E%3Cline x1='3' y1='10' x2='21' y2='10'%3E%3C/line%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-size: contain !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+}
+
+/* Clock icon for Start/End Time (Char fields) — same ::after trick */
+.o_sf_insp_form .o_sf_subform_col .o_field_char {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_char::after {
+    content: '' !important;
+    position: absolute !important;
+    right: 10px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 16px !important;
+    height: 16px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'%3E%3C/circle%3E%3Cpolyline points='12 6 12 12 16 14'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-size: contain !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    cursor: pointer !important;
+}
+.o_sf_insp_form .o_sf_subform_col .o_field_char input { cursor: pointer !important; }
+
+/* ── Custom Start/End Time picker — 3-column scrollable Hour /
+   Minute / AM-PM list, matching Simply Fleet's reference widget.
+   Built from scratch since Odoo has no equivalent for a Char field. */
+.sf-time-picker {
+    position: fixed;
+    display: flex;
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    z-index: 10000;
+    overflow: hidden;
+    font-family: Inter, sans-serif;
+}
+.sf-tp-col {
+    width: 52px;
+    max-height: 220px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.sf-tp-col + .sf-tp-col { border-left: 1px solid #eef0f2; }
+.sf-tp-item {
+    padding: 8px 0;
+    text-align: center;
+    font-size: 13px;
+    color: #212529;
+    cursor: pointer;
+    user-select: none;
+}
+.sf-tp-item:hover { background: #f1f3f5; }
+.sf-tp-item.sf-tp-selected {
+    background: #205375 !important;
+    color: #ffffff !important;
+    font-weight: 500;
+}
+
+/* Section titles (Odometer Mileage, Inspection Items) */
+.o_sf_insp_form .o_sf_subform_section_title {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    color: #212529 !important;
+    font-family: Inter, sans-serif !important;
+    padding: 4px 24px 4px 30px !important;
+    margin-top: 4px !important;
+}
+
+/* Odometer row — Value + Comments stacked on the left, drag-drop on the right */
+.o_sf_insp_form .o_sf_subform_odo_row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0 !important;
+    margin: 0 24px 8px 30px !important;
+    background: #f1f1f1 !important;
+    padding: 4px 0 !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_form .o_sf_subform_odo_left {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_form .o_sf_subform_odo_left .o_field_widget { width: auto !important; }
+.o_sf_insp_form .o_sf_subform_odo_left input,
+.o_sf_insp_form .o_sf_subform_odo_left textarea {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 5px 10px 5px 8px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    outline: none !important;
+    font-family: Inter, sans-serif !important;
+    height: 34px !important;
+}
+.o_sf_insp_form .o_sf_subform_odo_left input:focus,
+.o_sf_insp_form .o_sf_subform_odo_left textarea:focus {
+    border-color: #86b7fe !important;
+}
+/* Value — narrow fixed width; Comments — wider, single-line look
+   (matches the reference: 163.51x33.99 and 353.25x33.99) */
+.o_sf_insp_form .o_sf_subform_odo_left input { width: 164px !important; max-width: 100% !important; }
+.o_sf_insp_form .o_sf_subform_odo_left textarea {
+    width: 353px !important;
+    max-width: 100% !important;
+    resize: none !important;
+    min-height: 0 !important;
+}
+
+/* Final Comments — after the task checklist */
+.o_sf_insp_form .o_sf_subform_comments_row {
+    padding: 0 24px 16px 30px !important;
+    box-sizing: border-box !important;
+    max-width: 640px !important;
+}
+.o_sf_insp_form .o_sf_subform_comments_row .o_field_widget { width: 100% !important; }
+.o_sf_insp_form .o_sf_subform_comments_row textarea {
+    width: 100% !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    outline: none !important;
+    font-family: Inter, sans-serif !important;
+    min-height: 60px !important;
+    resize: vertical !important;
+}
+.o_sf_insp_form .o_sf_subform_comments_row textarea:focus {
+    border-color: #86b7fe !important;
+}
+
+/* Drag-drop attachment zone — Odoo's native many2many_binary widget,
+   re-skinned as a dashed drop zone matching Simply Fleet's reference */
+.o_sf_insp_form .o_sf_subform_odo_right {
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary {
+    border: 1px dashed #ced4da !important;
+    border-radius: 8px !important;
+    min-height: 64px !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #fafbfc !important;
+    padding: 8px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary .o_input_file_container,
+.o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary .btn {
+    font-size: 13px !important;
+    color: #6c757d !important;
+}
 
 /* White card — internal scroll, no outer page scroll */
 .o_sf_task_form .o_form_sheet {
@@ -2499,5 +2832,205 @@ body:has(.o_sf_task_form) #sf-insp-task-pgbar { display: none !important; }
 
 /* Hide "Add Inspection Task" proxy button on form page */
 body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
+
+/* ================================================================
+   Add Inspection — Task Checklist as Cards
+   Reshapes the inspection_line_ids editable tree into per-task
+   cards matching Simply Fleet's reference: task name heading, a
+   left content column (Fail/Pass toggle, Value, Comments) and a
+   right drag-drop photo column, separated by a vertical divider.
+   ================================================================ */
+
+/* Hide table chrome — header row, borders, record-selector, handle */
+.o_sf_insp_lines_tree {
+    padding: 0 24px 12px 30px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_lines_tree thead { display: none !important; }
+.o_sf_insp_lines_tree,
+.o_sf_insp_lines_tree tbody { display: block !important; width: 100% !important; }
+.o_sf_insp_lines_tree td.o_list_record_selector,
+.o_sf_insp_lines_tree th.o_list_record_selector { display: none !important; }
+
+/* Each data row becomes a flat grey block, laid out as a 2-col grid —
+   matches the exact row treatment measured on the reference's
+   Odometer Mileage row (background #f1f1f1, 4px vertical padding). */
+.o_sf_insp_lines_tree tbody tr.o_data_row {
+    display: grid !important;
+    grid-template-columns: 55% 45% !important;
+    grid-auto-rows: auto !important;
+    column-gap: 16px !important;
+    row-gap: 4px !important;
+    border: none !important;
+    border-radius: 4px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 6px !important;
+    background: #f1f1f1 !important;
+    box-shadow: none !important;
+}
+.o_sf_insp_lines_tree tbody tr.o_data_row td {
+    border: none !important;
+    padding: 0 !important;
+}
+
+/* Task name — full-width heading row */
+.o_sf_insp_lines_tree td[name="task_id"] {
+    grid-column: 1 / 3 !important;
+    grid-row: 1 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #212529 !important;
+    padding-bottom: 3px !important;
+}
+.o_sf_insp_lines_tree td[name="task_id"] .o_field_widget input,
+.o_sf_insp_lines_tree td[name="task_id"] .o_field_widget span {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #212529 !important;
+    border: none !important;
+    background: transparent !important;
+    pointer-events: none !important;
+}
+
+/* Left column stack */
+.o_sf_insp_lines_tree td[name="pass_fail_result"] { grid-column: 1 !important; grid-row: 2 !important; }
+.o_sf_insp_lines_tree td[name="fail_reason"]      { grid-column: 1 !important; grid-row: 3 !important; }
+.o_sf_insp_lines_tree td[name="info_value"]       { grid-column: 1 !important; grid-row: 4 !important; }
+.o_sf_insp_lines_tree td[name="notes"]            { grid-column: 1 !important; grid-row: 5 !important; }
+
+/* Right column — photo drop zone spans the full stack height, with a
+   vertical divider matching Simply Fleet's reference */
+.o_sf_insp_lines_tree td[name="inspection_image_ids"] {
+    grid-column: 2 !important;
+    grid-row: 2 / 6 !important;
+    border-left: 1px solid #ebeef3 !important;
+    padding-left: 24px !important;
+}
+
+/* Fail/Pass — segmented radio buttons (same pill pattern as the
+   Schedule form's Recurring/One-Time toggle) */
+.o_sf_insp_lines_tree td[name="pass_fail_result"] .o_field_selection {
+    border: none !important;
+    padding: 0 !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] [role="radiogroup"] {
+    display: flex !important;
+    width: 150px !important;
+    height: 28px !important;
+    border: 1px solid #d5d5d5 !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] .o_radio_item,
+.o_sf_insp_lines_tree td[name="pass_fail_result"] .form-check {
+    position: static !important;
+    width: 50% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"] {
+    position: absolute !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] label {
+    position: static !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-family: Inter, sans-serif !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"]:checked ~ label {
+    background: #c6c7c8 !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"]:not(:checked) ~ label:hover {
+    background: #f1f1f1 !important;
+}
+
+/* Value / Comments / Reason for failure — bordered inputs, sized to
+   match the reference exactly (Value narrow/fixed, Comments wider) */
+.o_sf_insp_lines_tree td[name="info_value"] input,
+.o_sf_insp_lines_tree td[name="notes"] textarea,
+.o_sf_insp_lines_tree td[name="fail_reason"] textarea {
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+    padding: 5px 10px 5px 8px !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    outline: none !important;
+    font-family: Inter, sans-serif !important;
+    height: 34px !important;
+}
+.o_sf_insp_lines_tree td[name="info_value"] input { width: 164px !important; max-width: 100% !important; }
+.o_sf_insp_lines_tree td[name="notes"] textarea,
+.o_sf_insp_lines_tree td[name="fail_reason"] textarea {
+    width: 353px !important;
+    max-width: 100% !important;
+    resize: none !important;
+    min-height: 0 !important;
+}
+.o_sf_insp_lines_tree td[name="info_value"] input:focus,
+.o_sf_insp_lines_tree td[name="notes"] textarea:focus,
+.o_sf_insp_lines_tree td[name="fail_reason"] textarea:focus {
+    border-color: #86b7fe !important;
+}
+
+/* Drag-drop photo zone */
+.o_sf_insp_lines_tree td[name="inspection_image_ids"] .o_field_many2many_binary {
+    border: 1px dashed #ced4da !important;
+    border-radius: 6px !important;
+    min-height: 60px !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #fafbfc !important;
+    padding: 6px !important;
+    box-sizing: border-box !important;
+}
+.o_sf_insp_lines_tree td[name="inspection_image_ids"] .btn {
+    font-size: 13px !important;
+    color: #6c757d !important;
+}
+
+/* Hide the "Add a line" row — new lines come from the template via
+   the Reload Items button, not manual creation here */
+.o_sf_insp_lines_tree .o_field_x2many_list_row_add { display: none !important; }
+
+/* ================================================================
+   Add Inspection — shrink the date-picker popover to a compact size
+   matching Simply Fleet's reference calendar. The popover renders in
+   a portal outside the form's own DOM subtree, so this is scoped via
+   body:has() rather than .o_sf_insp_form directly. Uses `zoom` (not
+   transform:scale) so the popover's own internal position/size math
+   still lines up correctly with the shrunk content. Multiple selector
+   guesses are combined since Odoo's exact picker class isn't known
+   without live inspection — non-matching ones are harmless no-ops. */
+body:has(.o_sf_insp_form) .o_datetime_picker,
+body:has(.o_sf_insp_form) .o_date_picker,
+body:has(.o_sf_insp_form) .o_picker_dialog,
+body:has(.o_sf_insp_form) .bootstrap-datetimepicker-widget {
+    zoom: 0.8 !important;
+}
 
 
