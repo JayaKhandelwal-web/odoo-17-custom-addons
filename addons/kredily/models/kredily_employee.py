@@ -68,10 +68,33 @@ class HrEmployee(models.Model):
     kredily_resignation_date = fields.Date(string="Resignation Date")
     kredily_last_working_day = fields.Date(string="Last Working Day")
 
+    # Individual PF & ESI Settings
+    kredily_pf_applicable = fields.Boolean(string="PF Applicable", default=False)
+    kredily_pf_number = fields.Char(string="PF Number")
+    kredily_pf_date_joined = fields.Date(string="PF Date Joined")
+    kredily_uan = fields.Char(string="UAN")
+    kredily_eps_number = fields.Char(string="EPS Number")
+    kredily_vpf = fields.Float(string="VPF", default=0.0)
+    kredily_pf_eff_date = fields.Date(string="PF Effective Date")
+    kredily_pf_override = fields.Boolean(string="PF Override", default=False)
+    kredily_pf_employee_note = fields.Char(string="PF Employee")
+    kredily_pf_employer_note = fields.Char(string="PF Employer")
+    kredily_exclude_pf_from_ctc = fields.Boolean(string="Exclude PF from CTC", default=False)
+    kredily_statutory_minimum = fields.Boolean(string="Statutory Minimum", default=False)
+    kredily_edli_admin_charges = fields.Boolean(string="EDLI & Admin Charges", default=False)
+    kredily_esi_applicable = fields.Boolean(string="ESI Applicable", default=False)
+    kredily_esi_number = fields.Char(string="ESI Number")
+    kredily_esi_eff_date = fields.Date(string="ESI Effective Date")
+    kredily_esi_override = fields.Boolean(string="ESI Override", default=False)
+    kredily_esi_employee_note = fields.Char(string="ESI Employee", default='.0075 * Gross')
+    kredily_esi_employer_note = fields.Char(string="ESI Employer", default='.0325 * Gross')
+
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
         for rec in records:
             if not rec.kredily_employee_code:
-                rec.kredily_employee_code = self.env['ir.sequence'].next_by_code('kredily.employee.code')
+                existing = self.search([('kredily_employee_code', '!=', False)])
+                nums = [int(c) for c in existing.mapped('kredily_employee_code') if c.isdigit()]
+                rec.kredily_employee_code = str((max(nums) if nums else 0) + 1)
         return records

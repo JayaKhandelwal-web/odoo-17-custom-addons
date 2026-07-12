@@ -298,6 +298,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-tab:hover { color: #cdd8e3; }
 .kd-tab-active { color: #ffffff !important; border-bottom-color: #4db6e8; }
+.kd-tabs .kd-tab:last-child { font-size: 17px; }
 .kd-tab-dot {
     width: 7px; height: 7px;
     border-radius: 50%;
@@ -1978,6 +1979,16 @@ body:has(.kd-root) .o_action_manager {
     padding: 16px 24px 24px;
 }
 
+.kd-confirm-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #1c2a3a;
+    cursor: pointer;
+}
+
 .kd-confirm-btns {
     display: flex;
     justify-content: flex-end;
@@ -1997,6 +2008,33 @@ body:has(.kd-root) .o_action_manager {
     letter-spacing: 0.5px;
 }
 .kd-confirm-btn-yes:hover { background: #1a6bd8; }
+.kd-confirm-btn-yes:disabled { opacity: 0.45; cursor: not-allowed; }
+.kd-confirm-btn-yes:disabled:hover { background: #2c7be5; }
+
+.kd-pr-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: #2e7d32;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 1002;
+    animation: kd-pr-toast-in 0.25s ease-out;
+}
+.kd-pr-toast > i.fa-check-circle { font-size: 16px; }
+.kd-pr-toast-close { margin-left: 6px; cursor: pointer; opacity: 0.8; }
+.kd-pr-toast-close:hover { opacity: 1; }
+@keyframes kd-pr-toast-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
 .kd-confirm-btn-no {
     background: #2c7be5;

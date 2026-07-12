@@ -77,11 +77,20 @@ class KredilyController(http.Controller):
     def pay_register_revert(self, payroll_id):
         return request.env['kredily.pay.register'].revert_payroll(payroll_id)
 
+    @http.route('/kredily/jv_output/list', type='json', auth='user')
+    def jv_output_list(self, payroll_id):
+        return request.env['kredily.pay.register'].get_jv_output(payroll_id)
+
     # ── Payout ─────────────────────────────────────────────────
     @http.route('/kredily/payout/list', type='json', auth='user')
     def payout_list(self, payroll_id, page=1, per_page=20, search=''):
         return request.env['kredily.pay.register'].get_payout_list(
             payroll_id, page=page, per_page=per_page, search=search)
+
+    @http.route('/kredily/payout/update_status', type='json', auth='user')
+    def payout_update_status(self, record_id, new_status, transaction_ref='', reason=''):
+        return request.env['kredily.pay.register'].update_payout_status(
+            record_id, new_status, transaction_ref=transaction_ref, reason=reason)
 
     @http.route('/kredily/leave', type='json', auth='user')
     def leave_data(self, **kwargs):
@@ -313,6 +322,7 @@ class KredilyController(http.Controller):
             rows.append({
                 'id': emp.id,
                 'entry_id': entry_id,
+                'emp_code': emp.kredily_employee_code or '',
                 'name': emp.name,
                 'avatar': initials,
                 'avatar_color': COLORS[emp.id % len(COLORS)],
@@ -325,6 +335,7 @@ class KredilyController(http.Controller):
                 'structure_name': struct_name,
                 'structure_initial': struct_name[0].upper() if struct_name else 'S',
                 'structure_color': struct_color,
+                'rules_applied': [struct_name],
                 'ctc': ctc,
                 'overtime': dummy_overtime,
                 'basic': basic,
@@ -343,6 +354,132 @@ class KredilyController(http.Controller):
 
         pages = max(1, math.ceil(total / int(per_page))) if per_page else 1
         return {'rows': rows, 'total': total, 'page': int(page), 'pages': pages}
+
+    def _build_pf_esi_row(self, emp):
+        env = request.env
+        COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32',
+                  '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+
+        contract = env['hr.contract'].search(
+            [('employee_id', '=', emp.id), ('state', 'not in', ['cancel'])],
+            order='date_start desc', limit=1)
+        monthly = float(contract.wage) if contract and contract.wage else 0.0
+        pf_monthly = round(min(monthly, 15000) * 0.12) if monthly > 0 else 0
+        esi_computed_applicable = bool(monthly) and monthly <= 21000
+        esi_employee = round(monthly * 0.0075) if esi_computed_applicable else 0
+        esi_employer = round(monthly * 0.0325) if esi_computed_applicable else 0
+
+        parts = emp.name.strip().split()
+        initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
+
+        joined_date = emp.kredily_pf_date_joined or getattr(emp, 'kredily_date_of_joining', False)
+
+        return {
+            'id': emp.id,
+            'emp_code': emp.kredily_employee_code or '',
+            'name': emp.name.upper(),
+            'initials': initials,
+            'color': COLORS[emp.id % len(COLORS)],
+            'pfApplicable': emp.kredily_pf_applicable,
+            'pfNumber': emp.kredily_pf_number or '',
+            'pfDateJoined': joined_date.strftime('%b %d, %Y') if joined_date else '',
+            'uan': emp.kredily_uan or '',
+            'epsNum': emp.kredily_eps_number or '',
+            'pfOverride': emp.kredily_pf_override,
+            'pfEmployer': pf_monthly,
+            'pfEmployee': pf_monthly,
+            'vpf': emp.kredily_vpf or 0,
+            'includeEdliInCtc': emp.kredily_edli_admin_charges,
+            'esiApplicable': emp.kredily_esi_applicable,
+            'esiNumber': emp.kredily_esi_number or '',
+            'esiOverride': emp.kredily_esi_override,
+            'esiEmployee': esi_employee,
+            'esiEmployer': esi_employer,
+            'indivPfEffDate': emp.kredily_pf_eff_date.isoformat() if emp.kredily_pf_eff_date else '',
+            'indivPfOverride': emp.kredily_pf_override,
+            'indivPfEmployee': emp.kredily_pf_employee_note or '',
+            'indivPfEmployer': emp.kredily_pf_employer_note or '',
+            'indivExcludePfFromCTC': emp.kredily_exclude_pf_from_ctc,
+            'indivStatutoryMinimum': emp.kredily_statutory_minimum,
+            'indivEdliAdminCharges': emp.kredily_edli_admin_charges,
+            'indivEsiEffDate': emp.kredily_esi_eff_date.isoformat() if emp.kredily_esi_eff_date else '',
+            'indivEsiOverride': emp.kredily_esi_override,
+            'indivEsiEmployee': emp.kredily_esi_employee_note or '.0075 * Gross',
+            'indivEsiEmployer': emp.kredily_esi_employer_note or '.0325 * Gross',
+        }
+
+    @http.route('/kredily/pf_esi_overview/list', type='json', auth='user')
+    def pf_esi_overview_list(self):
+        env = request.env
+        employees = env['hr.employee'].search([('active', '=', True)], order='name asc')
+        return {'rows': [self._build_pf_esi_row(emp) for emp in employees]}
+
+    @http.route('/kredily/pf_esi_overview/update_individual', type='json', auth='user')
+    def pf_esi_overview_update_individual(self, employee_id, vals):
+        env = request.env
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return False
+
+        field_map = {
+            'pfApplicable': 'kredily_pf_applicable',
+            'pfNumber': 'kredily_pf_number',
+            'pfDateJoined': 'kredily_pf_date_joined',
+            'uan': 'kredily_uan',
+            'epsNum': 'kredily_eps_number',
+            'vpf': 'kredily_vpf',
+            'pfEffDate': 'kredily_pf_eff_date',
+            'pfOverride': 'kredily_pf_override',
+            'pfEmployeeNote': 'kredily_pf_employee_note',
+            'pfEmployerNote': 'kredily_pf_employer_note',
+            'excludePfFromCTC': 'kredily_exclude_pf_from_ctc',
+            'statutoryMinimum': 'kredily_statutory_minimum',
+            'edliAdminCharges': 'kredily_edli_admin_charges',
+            'esiApplicable': 'kredily_esi_applicable',
+            'esiNumber': 'kredily_esi_number',
+            'esiEffDate': 'kredily_esi_eff_date',
+            'esiOverride': 'kredily_esi_override',
+            'esiEmployeeNote': 'kredily_esi_employee_note',
+            'esiEmployerNote': 'kredily_esi_employer_note',
+        }
+        write_vals = {}
+        for key, field_name in field_map.items():
+            if key not in vals:
+                continue
+            value = vals[key]
+            if field_name in ('kredily_pf_date_joined', 'kredily_pf_eff_date', 'kredily_esi_eff_date'):
+                value = value or False
+            write_vals[field_name] = value
+        emp.write(write_vals)
+
+        return self._build_pf_esi_row(emp)
+
+    @http.route('/kredily/pt_overview/list', type='json', auth='user')
+    def pt_overview_list(self):
+        env = request.env
+        employees = env['hr.employee'].search([('active', '=', True)], order='name asc')
+
+        COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32',
+                  '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+
+        rows = []
+        for emp in employees:
+            parts = emp.name.strip().split()
+            initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
+
+            rows.append({
+                'id': emp.id,
+                'emp_code': emp.kredily_employee_code or '',
+                'name': emp.name.upper(),
+                'initials': initials,
+                'color': COLORS[emp.id % len(COLORS)],
+                'workLocation': emp.work_location_id.name if getattr(emp, 'work_location_id', None) and emp.work_location_id else '',
+                'ptApplicable': False,
+                'ptState': '',
+                'ptAmount': 0,
+            })
+
+        return {'rows': rows}
 
     @http.route('/kredily/assign_structure/structures', type='json', auth='user')
     def assign_structure_structures(self):
@@ -752,7 +889,7 @@ class KredilyController(http.Controller):
 
     # ── Directory ──────────────────────────────────────────────
     @http.route('/kredily/directory/data', type='json', auth='user')
-    def directory_data(self, search='', filters=None, page=1, per_page=10, sort_by='name', sort_dir='asc', **kwargs):
+    def directory_data(self, search='', filters=None, page=1, per_page=10, sort_by='id', sort_dir='asc', **kwargs):
         env = request.env
         domain = []
 
@@ -803,13 +940,13 @@ class KredilyController(http.Controller):
         COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32', '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
         
         rows = []
-        for idx, emp in enumerate(employees):
+        for emp in employees:
             parts = emp.name.strip().split()
             initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
 
             rows.append({
                 'id': emp.id,
-                'serial': offset + idx + 1,
+                'emp_code': emp.kredily_employee_code or '',
                 'name': emp.name,
                 'email': emp.work_email or '',
                 'phone': emp.work_phone or getattr(emp, 'mobile_phone', '') or '',
@@ -1718,6 +1855,7 @@ class KredilyController(http.Controller):
 
             return {
                 'id': emp.id,
+                'emp_code': emp.kredily_employee_code or '',
                 'name': emp.name,
                 'avatar': initials,
                 'avatar_color': COLORS[emp.id % len(COLORS)],

@@ -18,7 +18,10 @@ body:has(.kd-root) .o_action_manager {
 /* Root layout */
 .kd-root {
     display: flex;
-    height: 100%;
+    /* zoom: 0.8 below shrinks this box's rendered footprint to 80% of its layout
+       height, so we ask for 125vh (100/0.8) pre-zoom to end up at a full 100vh
+       on screen — otherwise a gap is left uncovered at the bottom of the viewport. */
+    height: 125vh;
     width: 100%;
     font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 11px;
@@ -65,7 +68,7 @@ body:has(.kd-root) .o_action_manager {
 /* =====================
    MAIN AREA
    ===================== */
-.kd-main { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: hidden; }
+.kd-main { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: hidden; min-height: 0; }
 
 /* =====================
    TOP BAR
@@ -174,6 +177,12 @@ body:has(.kd-root) .o_action_manager {
 /* =====================
    PAYROLL HEADER BAND
    ===================== */
+.kd-payroll-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex-shrink: 0;
+}
 .kd-payroll-header {
     background: #2c3e6b;
     padding: 7px 18px 0 18px;
@@ -228,7 +237,7 @@ body:has(.kd-root) .o_action_manager {
     background: #1e293b;
 }
 .kd-mode-btn {
-    background: transparent;
+    background: #ffffff;
     border: none;
     color: #94a3b8;
     font-size: 13px;
@@ -290,7 +299,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-bottom: 2px solid transparent;
     color: #94a3b8;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     padding: 6px 10px;
     cursor: pointer;
@@ -302,13 +311,14 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-tab:hover { color: #e2e8f0; }
 .kd-tab-active { color: #ffffff !important; border-bottom-color: #3b82f6; }
+.kd-tabs .kd-tab:last-child { font-size: 17px; }
 .kd-tab-dot {
     width: 7px; height: 7px;
     border-radius: 50%;
     display: inline-block;
     flex-shrink: 0;
 }
-.kd-dot-red { background: #e53935; }
+.kd-dot-red { background: #e53935; display: none; }
 .kd-dot-yellow { background: #f0b429; }
 .kd-dot-green { background: #38a169; }
 .kd-close-x { font-size: 9px; color: #e53935; margin-left: 2px; }
@@ -331,10 +341,10 @@ body:has(.kd-root) .o_action_manager {
     flex-shrink: 0;
 }
 .kd-run-pill {
-    background: #2c7be5;
+    background: transparent;
     border: none;
     border-radius: 14px;
-    color: #ffffff;
+    color: #6b7a8d;
     font-size: 13px;
     font-weight: 600;
     padding: 6px 14px;
@@ -362,8 +372,13 @@ body:has(.kd-root) .o_action_manager {
     margin-bottom: -1.5px;
     transition: color 0.15s;
 }
-.kd-run-link:hover { color: #2c7be5; }
-.kd-run-link-active { color: #2c7be5 !important; border-bottom-color: #2c7be5; }
+.kd-run-link:hover { color: #2c7be5; background: #eef3fb; border-radius: 8px; }
+.kd-run-link-active {
+    color: #2c7be5 !important;
+    background: #dcebfd;
+    border-radius: 8px;
+    border-bottom-color: transparent;
+}
 
 /* =====================
    STEP TABS (Overview | 1 Attendance…)
@@ -999,7 +1014,7 @@ body:has(.kd-root) .o_action_manager {
 
 /* Table */
 .kd-pr-table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
-.kd-pr-table { min-width: 860px; }
+.kd-pr-table { min-width: 3700px; }
 .kd-pr-row td { vertical-align: middle; }
 .kd-pr-completed td { background: #f0fdf4 !important; }
 .kd-pr-completed:hover td { background: #dcfce7 !important; }
@@ -1043,9 +1058,9 @@ body:has(.kd-root) .o_action_manager {
 
 /* Status */
 .kd-pr-status-cell { display: flex; align-items: center; gap: 6px; }
-.kd-status-pending { color: #6b7a8d; font-size: 9px; font-weight: 500; }
-.kd-status-completed { color: #16a34a; font-size: 9px; font-weight: 600; }
-.kd-status-eye { color: #16a34a; font-size: 11px; cursor: pointer; }
+.kd-status-pending { color: #6b7a8d; font-size: 13px; font-weight: 500; }
+.kd-status-completed { color: #16a34a; font-size: 11px; font-weight: 600; }
+.kd-status-eye { color: #16a34a; font-size: 13px; cursor: pointer; }
 .kd-status-eye:hover { color: #15803d; }
 .kd-status-rupee { color: #ea580c; font-size: 11px; }
 
@@ -1105,7 +1120,7 @@ body:has(.kd-root) .o_action_manager {
 /* =====================
    ATTENDANCE & LEAVE PANEL
    ===================== */
-.kd-al-panel { padding: 0; overflow: hidden; }
+.kd-al-panel { padding: 0; overflow-y: auto; overflow-x: hidden; }
 
 .kd-al-tabs {
     display: flex;
@@ -1235,6 +1250,12 @@ body:has(.kd-root) .o_action_manager {
 .kd-pg-nav-btn[disabled] { opacity: 0.4; cursor: default; }
 .kd-al-add-emp { display: flex; align-items: center; }
 
+/* Run Payroll > Attendance & Leave: bump footer/pagination text to 12px */
+.kd-al-panel .kd-al-pagination,
+.kd-al-panel .kd-pg-info,
+.kd-al-panel .kd-pg-label,
+.kd-al-panel .kd-btn-add-emp { font-size: 12px; }
+
 /* =====================
    CHAT WIDGET
    ===================== */
@@ -1358,6 +1379,44 @@ body:has(.kd-root) .o_action_manager {
 .kd-sr-change-positive { color: #16a34a; font-weight: 600; }
 .kd-sr-change-zero { color: #374151; }
 
+/* ═════════════════════
+   JV OUTPUT
+   ═════════════════════ */
+.kd-jv-wrapper { padding: 20px 24px; }
+.kd-jv-toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.kd-jv-export-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #374151;
+}
+.kd-jv-export-icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #2c7be5; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+}
+.kd-jv-table-wrap { overflow-x: auto; border: 1px solid #e4e9f0; border-radius: 6px; }
+.kd-jv-table { width: 100%; }
+.kd-jv-table th, .kd-jv-table td { text-align: left; }
+.kd-jv-table .kd-jv-num { text-align: center; }
+.kd-jv-total-row td { font-weight: 700; border-top: 2px solid #dde2ea; }
+
+/* JV Output: bump text to 12px */
+.kd-jv-wrapper .kd-data-table th,
+.kd-jv-wrapper .kd-data-table td,
+.kd-jv-wrapper .kd-jv-export-btn { font-size: 12px; }
+
+/* Run Payroll > Salary Revision: bump text to 12px */
+.kd-sr-wrapper .kd-sr-selected-count,
+.kd-sr-wrapper .kd-sr-search-input,
+.kd-sr-wrapper .kd-sr-export-btn,
+.kd-sr-wrapper .kd-sr-show-wrap,
+.kd-sr-wrapper .kd-show-option,
+.kd-sr-wrapper .kd-data-table th,
+.kd-sr-wrapper .kd-data-table td,
+.kd-sr-wrapper .kd-pg-info,
+.kd-sr-wrapper .kd-pg-label { font-size: 12px; }
+
 .kd-filter-icon { color: #9ca3af; font-size: 9px; margin-left: 4px; cursor: pointer; }
 .kd-filter-icon:hover { color: #2c7be5; }
 
@@ -1366,6 +1425,7 @@ body:has(.kd-root) .o_action_manager {
    ===================== */
 .kd-po-wrapper {
     display: flex; flex-direction: column;
+    flex-shrink: 0;
     background: #fff; border: 1px solid #dde2ea;
     border-radius: 0 4px 4px 4px;
     margin: 16px 24px; overflow: hidden;
@@ -1430,14 +1490,14 @@ body:has(.kd-root) .o_action_manager {
 
 /* Table */
 .kd-po-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
-.kd-po-table { min-width: 860px; }
+.kd-po-table { min-width: 1680px; }
 .kd-po-th-caret { color: #9ca3af; font-size: 9px; margin-left: 4px; }
 .kd-po-row td { vertical-align: middle; }
 .kd-po-selected td { background: #dbeafe !important; }
 .kd-po-selected:hover td { background: #bfdbfe !important; }
 
 /* Payment status badges */
-.kd-po-status { font-size: 9px; font-weight: 500; }
+.kd-po-status { font-size: 11px; font-weight: 500; }
 .kd-po-status-paid { color: #16a34a; }
 .kd-po-status-initiated { color: #d97706; }
 .kd-po-status-failed { color: #dc2626; }
@@ -1527,6 +1587,75 @@ body:has(.kd-root) .o_action_manager {
 .kd-po-note-list li { font-size: 11px; color: #374151; }
 .kd-po-info-icon { color: #2c7be5; font-size: 9px; margin-left: 4px; cursor: help; }
 
+.kd-po-status-clickable { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; }
+.kd-po-status-clickable:hover { opacity: 0.75; }
+
+/* Manual Status Update Modal */
+.kd-status-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 6px;
+    width: 520px;
+    max-width: 95vw;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.22);
+    z-index: 1001;
+    overflow: hidden;
+}
+.kd-status-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1c2a44;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 14px 20px;
+}
+.kd-status-modal-close { cursor: pointer; font-size: 14px; opacity: 0.85; }
+.kd-status-modal-close:hover { opacity: 1; }
+.kd-status-modal-body { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 16px; }
+.kd-status-modal-row { display: flex; gap: 24px; }
+.kd-status-modal-field { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; }
+.kd-status-modal-field-full { flex: 1 1 100%; }
+.kd-status-modal-field label {
+    font-size: 11px; color: #8a94a6; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+}
+.kd-status-modal-value {
+    font-size: 13px; color: #1c2a3a; font-weight: 600;
+    padding-bottom: 6px; border-bottom: 1px solid #e4e9f0;
+}
+.kd-status-modal-select, .kd-status-modal-input {
+    font-size: 13px; color: #1c2a3a;
+    border: none; border-bottom: 1px solid #d7dde6;
+    padding: 4px 0 6px; background: transparent; outline: none;
+}
+.kd-status-modal-select:focus, .kd-status-modal-input:focus { border-bottom-color: #2c7be5; }
+.kd-status-modal-textarea {
+    width: 100%; min-height: 90px; resize: vertical;
+    border: 1px solid #d7dde6; border-radius: 4px;
+    padding: 10px 12px; font-size: 13px; color: #1c2a3a;
+    font-family: inherit; outline: none; box-sizing: border-box;
+}
+.kd-status-modal-textarea:focus { border-color: #2c7be5; }
+.kd-status-modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 18px 20px 20px;
+}
+.kd-status-modal-cancel {
+    background: #fff; border: 1px solid #d7dde6; border-radius: 4px;
+    color: #5a6a7e; font-size: 12px; font-weight: 700;
+    padding: 8px 18px; cursor: pointer;
+}
+.kd-status-modal-cancel:hover { background: #f5f7fa; }
+.kd-status-modal-save {
+    background: #2c7be5; border: none; border-radius: 4px;
+    color: #fff; font-size: 12px; font-weight: 700;
+    padding: 8px 18px; cursor: pointer;
+}
+.kd-status-modal-save:hover { background: #1a6bd8; }
+
 /* =====================
    STATUTORY & REPORTS
    ===================== */
@@ -1550,11 +1679,15 @@ body:has(.kd-root) .o_action_manager {
 
 .kd-stat-group { display: flex; flex-direction: column; gap: 8px; }
 
-.kd-stat-card {
+.kd-stat-wrapper .kd-stat-card {
     background: #fff;
     border: 1.5px solid #e2e8f0;
     border-radius: 8px;
     overflow: hidden;
+    flex: none;
+    display: block;
+    padding: 0;
+    gap: 0;
 }
 
 .kd-stat-card-row {
@@ -1615,6 +1748,42 @@ body:has(.kd-root) .o_action_manager {
     transition: color .12s, background .12s;
 }
 .kd-stat-chevron:hover { color: #2c7be5; background: #f0f4fa; }
+
+/* Statutory and Reports: bump text to 12px */
+.kd-stat-wrapper .kd-stat-label,
+.kd-stat-wrapper .kd-stat-fmt-btn,
+.kd-stat-wrapper .kd-stat-expanded { font-size: 12px; }
+
+/* Statutory and Reports: step-by-step guide panel */
+.kd-stat-expanded.kd-stat-expanded-guide {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    text-align: left;
+    padding: 16px 20px;
+}
+.kd-stat-steps-list {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.kd-stat-steps-list li {
+    font-size: 12px;
+    color: #4b5563;
+    line-height: 1.5;
+}
+.kd-stat-steps-list li strong { color: #1c2a3a; }
+.kd-stat-steps-placeholder {
+    width: 260px;
+    height: 180px;
+    flex-shrink: 0;
+    background: #e5e7eb;
+    border-radius: 10px;
+}
 
 /* Footer */
 .kd-stat-footer {
@@ -1729,6 +1898,21 @@ body:has(.kd-root) .o_action_manager {
     color: #fff !important;
     font-weight: 700;
 }
+
+/* Run Payroll > Tax Override (Income Tax & PT): bump text to 12px */
+.kd-tx-wrapper .kd-tx-tab,
+.kd-tx-wrapper .kd-btn-copy-prev,
+.kd-tx-wrapper .kd-count-badge,
+.kd-tx-wrapper .kd-tbl-search,
+.kd-tx-wrapper .kd-btn-export,
+.kd-tx-wrapper .kd-btn-import,
+.kd-tx-wrapper .kd-show-label,
+.kd-tx-wrapper .kd-data-table th,
+.kd-tx-wrapper .kd-data-table td,
+.kd-tx-wrapper .kd-no-data,
+.kd-tx-wrapper .kd-btn-add-emp,
+.kd-tx-wrapper .kd-pg-btn,
+.kd-tx-wrapper .kd-pg-num-btn { font-size: 12px; }
 
 /* Export Queued Dialog */
 .kd-export-dialog {
@@ -1856,6 +2040,22 @@ body:has(.kd-root) .o_action_manager {
 
 .kd-sh-dialog { min-width: 480px; }
 
+/* Run Payroll > Salary on Hold: bump text to 12px */
+.kd-sh-wrapper .kd-sr-selected-count,
+.kd-sh-wrapper .kd-sr-search-input,
+.kd-sh-wrapper .kd-sr-export-btn,
+.kd-sh-wrapper .kd-sr-show-wrap,
+.kd-sh-wrapper .kd-show-option,
+.kd-sh-wrapper .kd-data-table th,
+.kd-sh-wrapper .kd-data-table td,
+.kd-sh-wrapper .kd-sh-badge-hold,
+.kd-sh-wrapper .kd-sh-badge-pay,
+.kd-sh-wrapper .kd-btn-add-emp,
+.kd-sh-wrapper .kd-al-pagination,
+.kd-sh-wrapper .kd-pg-nav-btn,
+.kd-sh-wrapper .kd-pg-label,
+.kd-sh-wrapper .kd-sh-note { font-size: 12px; }
+
 /* =====================
    EMPLOYEE AUTOCOMPLETE
    ===================== */
@@ -1946,6 +2146,21 @@ body:has(.kd-root) .o_action_manager {
 
 .kd-wi-pagination { display: flex; align-items: center; gap: 8px; }
 
+/* Wage Based Inputs: bump text +2px */
+.kd-wi-wrapper .kd-wi-tab,
+.kd-wi-wrapper .kd-no-data { font-size: 13px; }
+.kd-wi-wrapper .kd-btn-copy-prev,
+.kd-wi-wrapper .kd-count-badge,
+.kd-wi-wrapper .kd-tbl-search,
+.kd-wi-wrapper .kd-btn-import,
+.kd-wi-wrapper .kd-btn-export,
+.kd-wi-wrapper .kd-show-label,
+.kd-wi-wrapper .kd-data-table th,
+.kd-wi-wrapper .kd-data-table td,
+.kd-wi-wrapper .kd-pg-btn { font-size: 11px; }
+.kd-wi-wrapper .kd-sr-show-wrap,
+.kd-wi-wrapper .kd-show-option { font-size: 13px; }
+
 /* =====================
    CONFIRM DIALOG
    ===================== */
@@ -1982,6 +2197,16 @@ body:has(.kd-root) .o_action_manager {
     padding: 16px 24px 24px;
 }
 
+.kd-confirm-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #1c2a3a;
+    cursor: pointer;
+}
+
 .kd-confirm-btns {
     display: flex;
     justify-content: flex-end;
@@ -2001,6 +2226,123 @@ body:has(.kd-root) .o_action_manager {
     letter-spacing: 0.5px;
 }
 .kd-confirm-btn-yes:hover { background: #1a6bd8; }
+.kd-confirm-btn-yes:disabled { opacity: 0.45; cursor: not-allowed; }
+.kd-confirm-btn-yes:disabled:hover { background: #2c7be5; }
+
+.kd-pr-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: #2e7d32;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 1002;
+    animation: kd-pr-toast-in 0.25s ease-out;
+}
+.kd-pr-toast > i.fa-check-circle { font-size: 16px; }
+.kd-pr-toast-close { margin-left: 6px; cursor: pointer; opacity: 0.8; }
+.kd-pr-toast-close:hover { opacity: 1; }
+@keyframes kd-pr-toast-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Payslip Preview Modal */
+.kd-payslip-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #f0f2f5;
+    border-radius: 6px;
+    width: 560px;
+    max-width: 95vw;
+    max-height: 92vh;
+    box-shadow: 0 10px 44px rgba(0,0,0,0.28);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.kd-payslip-modal-topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #1c2a44;
+    color: #fff;
+    padding: 10px 16px;
+    flex-shrink: 0;
+}
+.kd-payslip-modal-nav { display: flex; align-items: center; gap: 8px; }
+.kd-payslip-modal-empname {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
+    max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.kd-payslip-nav-btn {
+    background: rgba(255,255,255,0.12); border: none; border-radius: 3px;
+    color: #fff; width: 22px; height: 22px; font-size: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+.kd-payslip-nav-btn:hover { background: rgba(255,255,255,0.22); }
+.kd-payslip-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.kd-payslip-modal-search {
+    flex: 1;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 4px;
+    padding: 5px 10px;
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+}
+.kd-payslip-modal-search input {
+    background: transparent; border: none; outline: none; color: #fff;
+    font-size: 12px; flex: 1;
+}
+.kd-payslip-modal-search input::placeholder { color: rgba(255,255,255,0.55); }
+.kd-payslip-modal-close { cursor: pointer; font-size: 15px; opacity: 0.85; }
+.kd-payslip-modal-close:hover { opacity: 1; }
+.kd-payslip-modal-body { padding: 20px; overflow-y: auto; }
+.kd-payslip-card {
+    background: #fff;
+    border: 1px solid #d7dde6;
+    border-radius: 4px;
+    padding: 22px 26px;
+}
+.kd-payslip-company-header { text-align: center; margin-bottom: 10px; }
+.kd-payslip-logo-wrap { display: flex; justify-content: center; margin-bottom: 4px; }
+.kd-payslip-logo-img { height: 34px; max-width: 120px; object-fit: contain; }
+.kd-payslip-company-name { font-size: 18px; font-weight: 700; color: #1c2a3a; }
+.kd-payslip-company-addr { font-size: 11px; color: #5a6a7e; line-height: 1.5; margin-top: 2px; }
+.kd-payslip-month-title { text-align: center; font-size: 13px; color: #1c2a3a; margin: 14px 0; }
+.kd-payslip-emp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+.kd-payslip-emp-table td { padding: 4px 6px; }
+.kd-payslip-lbl { color: #5a6a7e; white-space: nowrap; width: 1%; }
+.kd-payslip-val { color: #1c2a3a; font-weight: 600; padding-right: 20px !important; }
+.kd-payslip-ed-grid { display: flex; gap: 16px; margin-bottom: 14px; }
+.kd-payslip-ed-table { flex: 1; border-collapse: collapse; font-size: 12px; border: 1px solid #e4e9f0; }
+.kd-payslip-ed-table th {
+    background: #f5f7fa; text-align: left; padding: 6px 10px;
+    font-weight: 700; color: #1c2a3a; border-bottom: 1px solid #e4e9f0;
+}
+.kd-payslip-ed-table td { padding: 5px 10px; color: #374151; border-bottom: 1px solid #f0f2f5; }
+.kd-payslip-ed-amt, .kd-payslip-ed-table td:last-child { text-align: right; }
+.kd-payslip-ed-total td { font-weight: 700; color: #1c2a3a; border-top: 1px solid #d7dde6; border-bottom: none; }
+.kd-payslip-netpay-row {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid #d7dde6; padding-top: 10px; margin-bottom: 10px;
+    font-size: 13px; font-weight: 700; color: #1c2a3a;
+}
+.kd-payslip-words { text-align: center; font-size: 11px; color: #5a6a7e; font-style: italic; margin-bottom: 14px; }
+.kd-payslip-footer-note {
+    text-align: center; font-size: 10px; color: #8a94a6;
+    border-top: 1px solid #e4e9f0; padding-top: 10px;
+}
 
 .kd-confirm-btn-no {
     background: #2c7be5;
@@ -2634,10 +2976,12 @@ body:has(.kd-root) .o_action_manager {
     color: #2c7be5;
     font-weight: 500;
     cursor: pointer;
-    font-size: 9px;
+    font-size: 11px;
     text-decoration: none;
 }
 .kd-as-edit-link:hover { text-decoration: underline; }
+
+.kd-as-pagination-wrap .kd-pg-label { font-size: 11px; }
 
 /* Footer / pagination bar */
 .kd-as-footer-bar {
@@ -2666,8 +3010,42 @@ body:has(.kd-root) .o_action_manager {
 }
 
 /* Active Assign button */
-.kd-as-assign-btn-active { color: #2c7be5 !important; }
-.kd-as-assign-btn-active .kd-as-assign-icon { color: #2c7be5; }
+.kd-as-assign-btn-active { color: #ffffff !important; }
+.kd-as-assign-btn-active .kd-as-assign-icon { color: #ffffff; }
+
+/* Generic Info/Error popup */
+.kd-as-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+    padding: 28px 32px 24px;
+    z-index: 1200;
+    min-width: 300px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.kd-as-popup-icon-error { font-size: 46px; color: #ef4444; margin-bottom: 12px; }
+.kd-as-popup-icon-info { font-size: 46px; color: #3b82f6; margin-bottom: 12px; }
+.kd-as-popup-title { font-size: 15px; font-weight: 700; color: #1f2937; margin-bottom: 6px; }
+.kd-as-popup-message { font-size: 13.5px; color: #4b5563; margin-bottom: 20px; }
+.kd-as-popup-ok {
+    background: #2c7be5;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 7px 32px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.kd-as-popup-ok:hover { background: #1d6fd4; }
 
 /* Loading overlay */
 .kd-as-loading-overlay {
@@ -3272,7 +3650,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-cs-th {
     background: #f9fafb;
-    font-size: 8px;
+    font-size: 11px;
     font-weight: 700;
     color: #374151;
     padding: 5px 8px;
@@ -3314,7 +3692,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-cs-cancel-edit-btn:hover { background: #e5e7eb; }
 /* Edit panel */
-.kd-cs-edit-panel { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.kd-cs-edit-panel { margin: 2px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .kd-cs-edit-field { display: flex; flex-direction: column; gap: 4px; }
 .kd-cs-edit-label { font-size: 13px; font-weight: 600; color: #374151; }
 .kd-cs-edit-name-input {
@@ -3406,7 +3784,7 @@ body:has(.kd-root) .o_action_manager {
     border-bottom: 2px solid #e2e8f0;
     padding: 8px 16px 0;
     position: sticky;
-    top: 0;
+    top: var(--kd-payroll-nav-h, 88px);
     z-index: 10;
     box-shadow: 0 1px 4px rgba(0,0,0,0.05);
 }
@@ -3481,7 +3859,7 @@ body:has(.kd-root) .o_action_manager {
     margin-bottom: 0;
 }
 .kd-adv-section-title {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     color: #1f2937;
     min-width: 100px;
@@ -3537,7 +3915,7 @@ body:has(.kd-root) .o_action_manager {
     justify-content: space-between;
 }
 .kd-pill-text {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     color: #fff;
     padding: 0 5px;
@@ -3799,12 +4177,12 @@ body:has(.kd-root) .o_action_manager {
     line-height: 1;
 }
 .kd-pf-effdate-lbl {
-    font-size: 9px;
+    font-size: 11px;
     color: #374151;
     white-space: nowrap;
 }
 .kd-pf-effdate-text {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     color: #1f2937;
     white-space: nowrap;
@@ -3813,11 +4191,11 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #cdd5df;
     border-radius: 4px;
     padding: 3px 5px;
-    font-size: 9px;
+    font-size: 11px;
     color: #333;
     cursor: pointer;
     outline: none;
-    width: 115px;
+    width: 120px;
 }
 .kd-pf-effdate-input:focus { border-color: #2563eb; }
 
@@ -3841,8 +4219,8 @@ body:has(.kd-root) .o_action_manager {
 .kd-pf-select {
     border: 1px solid #cdd5df;
     border-radius: 4px;
-    padding: 4px 28px 4px 8px;
-    font-size: 9px;
+    padding: 5px 28px 5px 8px;
+    font-size: 12px;
     color: #1f2937;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E") no-repeat right 8px center;
     -webkit-appearance: none;
@@ -3854,6 +4232,17 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-pf-select:focus { border-color: #2563eb; }
 .kd-adv-field-readonly { color: #9ca3af !important; font-weight: 400 !important; font-size: 11px; }
+
+.kd-pf-amount-input {
+    border: 1px solid #cdd5df;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+    color: #1f2937;
+    outline: none;
+    width: 140px;
+}
+.kd-pf-amount-input:focus { border-color: #2563eb; }
 
 .kd-pf-action-row {
     display: flex;
@@ -5503,19 +5892,19 @@ body:has(.kd-root) .o_action_manager {
 .kd-bank-admin-note, .kd-bank-admin-warn { font-size: 12px; }
 .kd-bank-admin-lbl { font-size: 12px; }
 .kd-bank-admin-val { font-size: 12px; }
-.kd-bank-field-ok { font-size: 8px; }
-.kd-bank-stmt-title { font-size: 9px; }
-.kd-bank-stmt-period { font-size: 8px; padding: 3px 8px; }
-.kd-bank-stmt-search { font-size: 8px; padding: 4px 8px 4px 24px; }
-.kd-bank-stmt-balance { font-size: 9px; }
-.kd-bank-refresh-btn, .kd-bank-export-btn { font-size: 8px; padding: 4px 10px; }
-.kd-bank-show-lbl, .kd-bank-show-sel { font-size: 8px; }
-.kd-bank-stmt-table { font-size: 8px; }
+.kd-bank-field-ok { font-size: 12px; }
+.kd-bank-stmt-title { font-size: 12px; }
+.kd-bank-stmt-period { font-size: 12px; padding: 3px 8px; }
+.kd-bank-stmt-search { font-size: 12px; padding: 4px 8px 4px 24px; }
+.kd-bank-stmt-balance { font-size: 12px; }
+.kd-bank-refresh-btn, .kd-bank-export-btn { font-size: 12px; padding: 4px 10px; }
+.kd-bank-show-lbl, .kd-bank-show-sel { font-size: 12px; }
+.kd-bank-stmt-table { font-size: 12px; }
 .kd-bank-stmt-table th { padding: 6px 10px; }
 .kd-bank-stmt-table td { padding: 6px 10px; }
-.kd-bank-pg-btn { font-size: 8px; }
-.kd-bank-icici-title { font-size: 9px; }
-.kd-bank-icici-row { font-size: 9px; }
+.kd-bank-pg-btn { font-size: 12px; }
+.kd-bank-icici-title { font-size: 12px; }
+.kd-bank-icici-row { font-size: 12px; }
 .kd-bank-left, .kd-bank-right { padding: 14px 18px; }
 
 /* ═══════════════════════════════════════════
@@ -5773,15 +6162,15 @@ body:has(.kd-root) .o_action_manager {
 /* Payroll Settings panel */
 .kd-setup-wrapper .kd-setup-panel         { padding: 16px 28px 28px; }
 .kd-setup-wrapper .kd-setup-row           { min-height: 36px; padding: 6px 0; }
-.kd-setup-wrapper .kd-setup-label         { font-size: 14px; flex: 0 0 200px; padding-right: 16px; }
-.kd-setup-wrapper .kd-cycle-text          { font-size: 14px; }
-.kd-setup-wrapper .kd-cycle-to-val        { font-size: 14px; }
-.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: 14px; padding: 3px 8px; min-width: 44px; }
-.kd-setup-wrapper .kd-pay-cycle-option    { font-size: 14px; padding: 4px 10px; }
+.kd-setup-wrapper .kd-setup-label         { font-size: 12px; flex: 0 0 200px; padding-right: 16px; }
+.kd-setup-wrapper .kd-cycle-text          { font-size: 12px; }
+.kd-setup-wrapper .kd-cycle-to-val        { font-size: 12px; }
+.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: 12px; padding: 3px 8px; min-width: 44px; }
+.kd-setup-wrapper .kd-pay-cycle-option    { font-size: 12px; padding: 4px 10px; }
 .kd-setup-wrapper .kd-ps-toggle           { height: 20px; min-width: 48px; }
 .kd-setup-wrapper .kd-ps-toggle-knob      { width: 16px; height: 16px; margin: 2px; }
-.kd-setup-wrapper .kd-ps-toggle-label     { font-size: 13px; }
-.kd-setup-wrapper .kd-ps-select           { font-size: 14px; padding: 4px 24px 4px 8px; min-width: 160px; }
+.kd-setup-wrapper .kd-ps-toggle-label     { font-size: 12px; }
+.kd-setup-wrapper .kd-ps-select           { font-size: 12px; padding: 4px 24px 4px 8px; min-width: 160px; }
 .kd-setup-wrapper .kd-ps-select-arrow     { font-size: 14px; right: 8px; }
 
 /* Assign Structure panel */
@@ -6605,7 +6994,7 @@ body:has(.kd-root) .o_action_manager {
 .kst-subtabs { display: flex; gap: 6px; padding: 10px 0 0 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 0; }
 .kst-subtab {
   background: #f5f5f5; border: 1px solid #ddd; border-bottom: none;
-  border-radius: 4px 4px 0 0; padding: 5px 12px; font-size: 9px;
+  border-radius: 4px 4px 0 0; padding: 5px 12px; font-size: 13px;
   color: #555; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
 }
 .kst-subtab-active { background: #fff; border-color: #3a7bd5; color: #3a7bd5; font-weight: 600; }
@@ -6808,8 +7197,8 @@ body:has(.kd-root) .o_action_manager {
     flex: 1;
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
+    min-height: 0;
     background: #f4f6f9;
 }
 
@@ -7240,6 +7629,7 @@ body:has(.kd-root) .o_action_manager {
     background: #2c3e6b;
     color: #fff;
     padding: 16px 24px 0;
+    flex-shrink: 0;
 }
 
 .kd-att-title-row {
@@ -7278,7 +7668,22 @@ body:has(.kd-root) .o_action_manager {
 }
 
 .kd-att-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: 24px;
+    overflow-y: auto;
+}
+
+/* Logs (table) view: only the table itself should scroll, everything else stays pinned */
+.kd-att-content:has(.kd-att-logs-section) {
+    overflow: hidden;
+}
+
+.kd-att-view-toggles,
+.kd-att-divider {
+    flex-shrink: 0;
 }
 
 .kd-att-status-badge {
@@ -8169,6 +8574,11 @@ body:has(.kd-root) .o_action_manager {
     border-radius: 4px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     padding: 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .kd-att-logs-header {
@@ -8176,6 +8586,7 @@ body:has(.kd-root) .o_action_manager {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
+    flex-shrink: 0;
 }
 
 .kd-att-logs-title {
@@ -8226,6 +8637,7 @@ body:has(.kd-root) .o_action_manager {
     display: flex;
     justify-content: space-between;
     margin-bottom: 16px;
+    flex-shrink: 0;
 }
 
 .kd-att-search {
@@ -8298,6 +8710,7 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #e5e7eb;
     border-bottom: none;
     border-radius: 4px 4px 0 0;
+    flex-shrink: 0;
 }
 
 .kd-att-filter-group {
@@ -8343,8 +8756,10 @@ body:has(.kd-root) .o_action_manager {
 }
 
 .kd-att-table-wrapper {
-    overflow-x: auto;
+    overflow: auto;
     border: 1px solid #e5e7eb;
+    flex: 1;
+    min-height: 0;
 }
 
 .kd-att-table {
@@ -8366,6 +8781,9 @@ body:has(.kd-root) .o_action_manager {
     font-weight: 600;
     color: #6b7280;
     border-right: 1px solid #e5e7eb;
+    position: sticky;
+    top: 0;
+    z-index: 1;
 }
 
 .kd-att-table td {
