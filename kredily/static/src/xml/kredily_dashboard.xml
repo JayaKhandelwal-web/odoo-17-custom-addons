@@ -1347,6 +1347,35 @@
                 </div>
               </div>
 
+              <!-- Run Payroll Confirmation Modal -->
+              <t t-if="state.prShowConfirmModal">
+                <div class="kd-modal-overlay" t-on-click="closePrConfirmModal"/>
+                <div class="kd-confirm-dialog">
+                  <div class="kd-confirm-title">Run Payroll Confirmation</div>
+                  <div class="kd-confirm-divider"/>
+                  <div class="kd-confirm-body">
+                    Please confirm that you have verified the Payroll data from Pay Register before continuing.
+                    <label class="kd-confirm-checkbox-row">
+                      <input type="checkbox" t-att-checked="state.prVerifiedCheck" t-on-change="togglePrVerifiedCheck"/>
+                      I have verified the Payroll data.
+                    </label>
+                  </div>
+                  <div class="kd-confirm-btns">
+                    <button class="kd-confirm-btn-yes" t-att-disabled="!state.prVerifiedCheck" t-on-click="prConfirmRunPayroll">YES</button>
+                    <button class="kd-confirm-btn-no" t-on-click="closePrConfirmModal">NO</button>
+                  </div>
+                </div>
+              </t>
+
+              <!-- Run Payroll Success Toast -->
+              <t t-if="state.prShowSuccessModal">
+                <div class="kd-pr-toast">
+                  <i class="fa fa-check-circle"/>
+                  <span>Payroll processed successfully!</span>
+                  <i class="fa fa-times kd-pr-toast-close" t-on-click="closePrSuccessModal"/>
+                </div>
+              </t>
+
             </div>
           </t>
 

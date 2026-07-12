@@ -1031,7 +1031,6 @@
       <div class="kd-att-header">
         <div class="kd-att-title-row">
           <h1 class="kd-att-title">Attendance</h1>
-          <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
         </div>
         <div class="kd-att-subnav">
           <button class="kd-att-subtab" t-att-class="state.activeAttSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setAttSubTab('logs')">Logs</button>
@@ -2080,7 +2079,6 @@
       <div class="kd-att-header">
         <div class="kd-att-title-row">
           <h1 class="kd-att-title">Leaves</h1>
-          <button class="kd-btn-started"><i class="fa fa-play-circle"/> Getting Started</button>
         </div>
         <div class="kd-att-subnav">
           <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('logs')">Logs <i class="fa fa-play-circle kd-lv-logs-dot"/></button>
@@ -2903,8 +2901,7 @@
         <!-- Payroll Header -->
         <div class="kd-payroll-header">
           <div class="kd-payroll-title-row">
-            <h1 class="kd-payroll-title">PAYROLL<t t-if="state.activeMainTab !== 'advanced'"><span class="kd-pipe">|</span><t t-esc="state.periodLabel"/></t></h1>
-            <t t-if="state.activeMainTab !== 'advanced'"><button class="kd-btn-started"><i class="fa fa-play kd-btn-started-icon"/> Getting Started</button></t>
+            <h1 class="kd-payroll-title">PAYROLL<span class="kd-pipe">|</span><t t-esc="state.periodLabel"/></h1>
           </div>
           <div class="kd-payroll-controls">
             <div class="kd-mode-toggle">
@@ -4109,32 +4106,37 @@
                       <th class="kd-th-cb"><input type="checkbox" t-on-change="toggleAllPr"/></th>
                       <th>Employee Name</th>
                       <th>ID</th>
-                      <!-- Dynamic middle columns -->
-                      <t t-if="state.prFilterCol === 'dept_pan'">
-                        <th>Department</th>
-                        <th>Designation</th>
-                        <th>PAN</th>
-                      </t>
-                      <t t-elif="state.prFilterCol === 'pf_esic_uan'">
-                        <th>PF Number</th>
-                        <th>ESIC Number</th>
-                        <th>UAN Number</th>
-                      </t>
-                      <t t-elif="state.prFilterCol === 'bank'">
-                        <th>Bank Name</th>
-                        <th>IFSC Code</th>
-                        <th>Bank Account</th>
-                      </t>
-                      <t t-elif="state.prFilterCol === 'payment'">
-                        <th>Payment Mode</th>
-                        <th>Total Working Days / Days Worked</th>
-                        <th>Payout Status</th>
-                      </t>
-                      <t t-elif="state.prFilterCol === 'payout'">
-                        <th>Payout Status</th>
-                        <th>Gross</th>
-                        <th>Pay Status</th>
-                      </t>
+                      <th>Changes</th>
+                      <th>Location</th>
+                      <th>PT Location</th>
+                      <th>Department</th>
+                      <th>Designation</th>
+                      <th>PAN</th>
+                      <th>PF Number</th>
+                      <th>ESIC Number</th>
+                      <th>UAN Number</th>
+                      <th>Bank Name</th>
+                      <th>IFSC Code</th>
+                      <th>Bank Account</th>
+                      <th>Payment Mode</th>
+                      <th>Total Working Days Worked</th>
+                      <th>Payout Status</th>
+                      <th>Gross</th>
+                      <th>Pay Status</th>
+                      <th>Basic</th>
+                      <th>HRA</th>
+                      <th>Overtime</th>
+                      <th>Hotel Allowance</th>
+                      <th>Medical Allowance</th>
+                      <th>PETROL</th>
+                      <th>Petrol Allowance 1</th>
+                      <th>Special Allowance</th>
+                      <th>Income Tax</th>
+                      <th>PF Employer</th>
+                      <th>PF Employee</th>
+                      <th>ESI Employer</th>
+                      <th>ESI Employee</th>
+                      <th>PT</th>
                       <th>LOP</th>
                       <th>Net Pay</th>
                       <th>Payroll Status</th>
@@ -4142,7 +4144,7 @@
                   </thead>
                   <tbody>
                     <t t-if="state.prList.length === 0">
-                      <tr><td colspan="9" class="kd-no-data">No data available</td></tr>
+                      <tr><td colspan="37" class="kd-no-data">No data available</td></tr>
                     </t>
                     <t t-foreach="state.prList" t-as="row" t-key="row.id">
                       <tr t-att-class="'kd-pr-row' + (row.payroll_status === 'completed' ? ' kd-pr-completed' : '') + (isPrSelected(row.id) ? ' kd-pr-selected' : '')">
@@ -4160,32 +4162,37 @@
                           </div>
                         </td>
                         <td t-esc="row.emp_code"/>
-                        <!-- Dynamic middle cells -->
-                        <t t-if="state.prFilterCol === 'dept_pan'">
-                          <td t-esc="row.department"/>
-                          <td t-esc="row.designation"/>
-                          <td t-esc="row.pan_number"/>
-                        </t>
-                        <t t-elif="state.prFilterCol === 'pf_esic_uan'">
-                          <td t-esc="row.pf_number"/>
-                          <td t-esc="row.esic_number"/>
-                          <td t-esc="row.uan_number"/>
-                        </t>
-                        <t t-elif="state.prFilterCol === 'bank'">
-                          <td t-esc="row.bank_name"/>
-                          <td t-esc="row.ifsc_code"/>
-                          <td t-esc="row.bank_account"/>
-                        </t>
-                        <t t-elif="state.prFilterCol === 'payment'">
-                          <td t-esc="row.payment_mode"/>
-                          <td t-esc="row.working_days"/>
-                          <td t-esc="row.payout_status"/>
-                        </t>
-                        <t t-elif="state.prFilterCol === 'payout'">
-                          <td t-esc="row.payout_status"/>
-                          <td t-esc="row.gross"/>
-                          <td t-esc="row.pay_status"/>
-                        </t>
+                        <td t-esc="row.change_label + (row.change_count > 1 ? ' +' + (row.change_count - 1) : '')"/>
+                        <td t-esc="row.location"/>
+                        <td t-esc="row.pt_location"/>
+                        <td t-esc="row.department"/>
+                        <td t-esc="row.designation"/>
+                        <td t-esc="row.pan_number"/>
+                        <td t-esc="row.pf_number"/>
+                        <td t-esc="row.esic_number"/>
+                        <td t-esc="row.uan_number"/>
+                        <td t-esc="row.bank_name"/>
+                        <td t-esc="row.ifsc_code"/>
+                        <td t-esc="row.bank_account"/>
+                        <td t-esc="row.payment_mode"/>
+                        <td t-esc="row.working_days"/>
+                        <td t-esc="row.payout_status"/>
+                        <td t-esc="formatNumber(row.gross)"/>
+                        <td t-esc="row.pay_status"/>
+                        <td t-esc="formatNumber(row.basic)"/>
+                        <td t-esc="formatNumber(row.hra)"/>
+                        <td t-esc="formatNumber(row.overtime)"/>
+                        <td t-esc="formatNumber(row.hotel_allowance)"/>
+                        <td t-esc="formatNumber(row.medical_allowance)"/>
+                        <td t-esc="formatNumber(row.petrol)"/>
+                        <td t-esc="formatNumber(row.petrol_allowance_1)"/>
+                        <td t-esc="formatNumber(row.special_allowance)"/>
+                        <td t-esc="formatNumber(row.income_tax)"/>
+                        <td t-esc="formatNumber(row.pf_employer)"/>
+                        <td t-esc="formatNumber(row.pf_employee)"/>
+                        <td t-esc="formatNumber(row.esi_employer)"/>
+                        <td t-esc="formatNumber(row.esi_employee)"/>
+                        <td t-esc="formatNumber(row.pt)"/>
                         <!-- LOP (editable) -->
                         <td>
                           <div class="kd-pr-lop-cell">
@@ -4212,7 +4219,7 @@
                               <t t-if="row.has_payment_icon">
                                 <i class="fa fa-rupee kd-status-rupee" title="Payment done"/>
                               </t>
-                              <i class="fa fa-eye kd-status-eye" title="Preview payslip"/>
+                              <i class="fa fa-eye kd-status-eye" title="Preview payslip" t-on-click="() => this.openPayslipModal(row)"/>
                             </t>
                           </div>
                         </td>
@@ -4253,6 +4260,110 @@
                   Net Pay of Selected Employees: <strong t-esc="formatNumber(state.prSelectedNetPay)"/>
                 </div>
               </div>
+
+              <!-- Run Payroll Confirmation Modal -->
+              <t t-if="state.prShowConfirmModal">
+                <div class="kd-modal-overlay" t-on-click="closePrConfirmModal"/>
+                <div class="kd-confirm-dialog">
+                  <div class="kd-confirm-title">Run Payroll Confirmation</div>
+                  <div class="kd-confirm-divider"/>
+                  <div class="kd-confirm-body">
+                    Please confirm that you have verified the Payroll data from Pay Register before continuing.
+                    <label class="kd-confirm-checkbox-row">
+                      <input type="checkbox" t-att-checked="state.prVerifiedCheck" t-on-change="togglePrVerifiedCheck"/>
+                      I have verified the Payroll data.
+                    </label>
+                  </div>
+                  <div class="kd-confirm-btns">
+                    <button class="kd-confirm-btn-yes" t-att-disabled="!state.prVerifiedCheck" t-on-click="prConfirmRunPayroll">YES</button>
+                    <button class="kd-confirm-btn-no" t-on-click="closePrConfirmModal">NO</button>
+                  </div>
+                </div>
+              </t>
+
+              <!-- Run Payroll Success Toast -->
+              <t t-if="state.prShowSuccessModal">
+                <div class="kd-pr-toast">
+                  <i class="fa fa-check-circle"/>
+                  <span>Payroll processed successfully!</span>
+                  <i class="fa fa-times kd-pr-toast-close" t-on-click="closePrSuccessModal"/>
+                </div>
+              </t>
+
+              <!-- Payslip Preview Modal -->
+              <t t-if="state.prShowPayslipModal">
+                <div class="kd-modal-overlay" t-on-click="closePayslipModal"/>
+                <div class="kd-payslip-modal">
+                  <div class="kd-payslip-modal-topbar">
+                    <div class="kd-payslip-modal-nav">
+                      <span class="kd-payslip-modal-empname" t-esc="payslipRow and payslipRow.employee_name"/>
+                      <button class="kd-payslip-nav-btn" t-on-click="payslipPrev" t-att-disabled="state.prPayslipIndex &lt;= 0">
+                        <i class="fa fa-chevron-left"/>
+                      </button>
+                      <button class="kd-payslip-nav-btn" t-on-click="payslipNext" t-att-disabled="state.prPayslipIndex &gt;= payslipEligibleRows.length - 1">
+                        <i class="fa fa-chevron-right"/>
+                      </button>
+                    </div>
+                    <div class="kd-payslip-modal-search">
+                      <i class="fa fa-search"/>
+                      <input type="text" placeholder="Search Employees"/>
+                    </div>
+                    <i class="fa fa-times kd-payslip-modal-close" t-on-click="closePayslipModal"/>
+                  </div>
+                  <div class="kd-payslip-modal-body">
+                    <t t-if="payslipRow">
+                      <div class="kd-payslip-card">
+                        <div class="kd-payslip-company-header">
+                          <div class="kd-payslip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-payslip-logo-img" alt="Logo"/></div>
+                          <div class="kd-payslip-company-name">Annapurna Travels</div>
+                          <div class="kd-payslip-company-addr">OFFICE NO. 26 , SAHAKARI PARISAR, KALPANA NAGAR , RAISEN ROAD ,, BHOPAL, Madhya Pradesh, 462022</div>
+                        </div>
+                        <div class="kd-payslip-month-title">Payslip for the Month of <t t-esc="state.currentMonthName"/>, <t t-esc="state.currentYear"/></div>
+                        <table class="kd-payslip-emp-table"><tbody>
+                          <tr><td class="kd-payslip-lbl">Name:</td><td class="kd-payslip-val" t-esc="payslipRow.employee_name"/><td class="kd-payslip-lbl">Employee ID:</td><td class="kd-payslip-val" t-esc="payslipRow.emp_code"/></tr>
+                          <tr><td class="kd-payslip-lbl">Designation:</td><td class="kd-payslip-val" t-esc="payslipRow.designation"/><td class="kd-payslip-lbl">Bank Name:</td><td class="kd-payslip-val" t-esc="payslipRow.bank_name"/></tr>
+                          <tr><td class="kd-payslip-lbl">Department:</td><td class="kd-payslip-val" t-esc="payslipRow.department"/><td class="kd-payslip-lbl">Bank Account No.:</td><td class="kd-payslip-val" t-esc="payslipRow.bank_account"/></tr>
+                          <tr><td class="kd-payslip-lbl">Location:</td><td class="kd-payslip-val" t-esc="payslipRow.location"/><td class="kd-payslip-lbl">PAN No.:</td><td class="kd-payslip-val" t-esc="payslipRow.pan_number"/></tr>
+                          <tr><td class="kd-payslip-lbl">Effective Work Days:</td><td class="kd-payslip-val" t-esc="payslipRow.working_days"/><td/><td/></tr>
+                          <tr><td class="kd-payslip-lbl">LOP:</td><td class="kd-payslip-val" t-esc="payslipRow.lop"/><td/><td/></tr>
+                        </tbody></table>
+                        <div class="kd-payslip-ed-grid">
+                          <table class="kd-payslip-ed-table">
+                            <thead><tr><th>Earnings</th><th class="kd-payslip-ed-amt">Amount</th></tr></thead>
+                            <tbody>
+                              <tr t-if="payslipRow.basic"><td>Basic</td><td t-esc="formatNumber(payslipRow.basic)"/></tr>
+                              <tr t-if="payslipRow.hra"><td>HRA</td><td t-esc="formatNumber(payslipRow.hra)"/></tr>
+                              <tr t-if="payslipRow.overtime"><td>Overtime</td><td t-esc="formatNumber(payslipRow.overtime)"/></tr>
+                              <tr t-if="payslipRow.petrol"><td>PETROL</td><td t-esc="formatNumber(payslipRow.petrol)"/></tr>
+                              <tr t-if="payslipRow.hotel_allowance"><td>Hotel Allowance</td><td t-esc="formatNumber(payslipRow.hotel_allowance)"/></tr>
+                              <tr t-if="payslipRow.medical_allowance"><td>Medical Allowance</td><td t-esc="formatNumber(payslipRow.medical_allowance)"/></tr>
+                              <tr t-if="payslipRow.petrol_allowance_1"><td>Petrol Allowance 1</td><td t-esc="formatNumber(payslipRow.petrol_allowance_1)"/></tr>
+                              <tr t-if="payslipRow.special_allowance"><td>Special Allowances</td><td t-esc="formatNumber(payslipRow.special_allowance)"/></tr>
+                            </tbody>
+                            <tfoot><tr class="kd-payslip-ed-total"><td>Total Earnings (Rs)</td><td t-esc="formatNumber(payslipTotalEarnings)"/></tr></tfoot>
+                          </table>
+                          <table class="kd-payslip-ed-table">
+                            <thead><tr><th>Deductions</th><th class="kd-payslip-ed-amt">Amount</th></tr></thead>
+                            <tbody>
+                              <tr t-if="payslipRow.pf_employee"><td>PF Employee</td><td t-esc="formatNumber(payslipRow.pf_employee)"/></tr>
+                              <tr t-if="payslipRow.esi_employee"><td>ESI Employee</td><td t-esc="formatNumber(payslipRow.esi_employee)"/></tr>
+                              <tr t-if="payslipRow.pt"><td>PT</td><td t-esc="formatNumber(payslipRow.pt)"/></tr>
+                              <tr t-if="payslipRow.income_tax"><td>Income Tax</td><td t-esc="formatNumber(payslipRow.income_tax)"/></tr>
+                            </tbody>
+                            <tfoot><tr class="kd-payslip-ed-total"><td>Total Deductions (Rs)</td><td t-esc="formatNumber(payslipTotalDeductions)"/></tr></tfoot>
+                          </table>
+                        </div>
+                        <div class="kd-payslip-netpay-row">
+                          <span class="kd-payslip-netpay-lbl">Net Pay For The Month:</span>
+                          <span class="kd-payslip-netpay-val" t-esc="formatNumber(payslipRow.net_pay)"/>
+                        </div>
+                        <div class="kd-payslip-words">(Rupees <t t-esc="numberToWordsIndian(payslipRow.net_pay)"/>)</div>
+                        <div class="kd-payslip-footer-note">This is a system generated payslip and does not require signature.</div>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
 
             </div>
           </t>
@@ -4308,6 +4419,12 @@
                       <th>Designation <i class="fa fa-caret-down kd-po-th-caret"/></th>
                       <th>Location <i class="fa fa-caret-down kd-po-th-caret"/></th>
                       <th>Payment Mode</th>
+                      <th>Branch Name <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th>IFSC Code <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th>Account Number <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th>Payout Date</th>
+                      <th>UTR No.</th>
+                      <th>Transaction Details</th>
                       <th>Netpay</th>
                       <th>Status <i class="fa fa-caret-down kd-po-th-caret"/></th>
                     </tr>
@@ -4315,7 +4432,7 @@
                   <tbody>
                     <t t-if="state.poList.length === 0">
                       <tr>
-                        <td colspan="9" class="kd-no-data">No data available in table</td>
+                        <td colspan="15" class="kd-no-data">No data available in table</td>
                       </tr>
                     </t>
                     <t t-foreach="state.poList" t-as="row" t-key="row.id">
@@ -4334,13 +4451,20 @@
                             <span t-esc="row.employee_name"/>
                           </div>
                         </td>
-                        <td t-esc="row.department"/>
-                        <td t-esc="row.designation"/>
-                        <td t-esc="row.location"/>
-                        <td t-esc="row.payment_mode"/>
+                        <td t-esc="row.department || '-'"/>
+                        <td t-esc="row.designation || '-'"/>
+                        <td t-esc="row.location || '-'"/>
+                        <td t-esc="row.payment_mode || '-'"/>
+                        <td t-esc="row.bank_branch_name || '-'"/>
+                        <td t-esc="row.ifsc_code || '-'"/>
+                        <td t-esc="row.bank_account || '-'"/>
+                        <td t-esc="row.payout_date || '-'"/>
+                        <td t-esc="row.utr_no || '-'"/>
+                        <td t-esc="row.payout_transaction_ref || '-'"/>
                         <td class="kd-pr-netpay" t-esc="formatNumber(row.net_pay)"/>
                         <td>
-                          <span t-att-class="'kd-po-status kd-po-status-' + row.payout_pay_status"
+                          <span t-att-class="'kd-po-status kd-po-status-' + row.payout_pay_status + ' kd-po-status-clickable'"
+                            t-on-click="() => this.openPoStatusModal(row)"
                             t-esc="row.status_label"/>
                         </td>
                       </tr>
@@ -4430,6 +4554,63 @@
                 </ul>
               </div>
 
+              <!-- Manual Status Update Modal -->
+              <t t-if="state.poShowStatusModal">
+                <div class="kd-modal-overlay" t-on-click="closePoStatusModal"/>
+                <div class="kd-status-modal">
+                  <div class="kd-status-modal-header">
+                    <span>Manual Status Update</span>
+                    <i class="fa fa-times kd-status-modal-close" t-on-click="closePoStatusModal"/>
+                  </div>
+                  <div class="kd-status-modal-body">
+                    <div class="kd-status-modal-row">
+                      <div class="kd-status-modal-field">
+                        <label>ID</label>
+                        <div class="kd-status-modal-value" t-esc="state.poStatusEditRow and state.poStatusEditRow.emp_code"/>
+                      </div>
+                      <div class="kd-status-modal-field">
+                        <label>Employee Name</label>
+                        <div class="kd-status-modal-value" t-esc="state.poStatusEditRow and state.poStatusEditRow.employee_name"/>
+                      </div>
+                    </div>
+                    <div class="kd-status-modal-row">
+                      <div class="kd-status-modal-field">
+                        <label>Current Status</label>
+                        <div class="kd-status-modal-value" t-esc="state.poStatusEditRow and state.poStatusEditRow.status_label"/>
+                      </div>
+                      <div class="kd-status-modal-field">
+                        <label>New Status</label>
+                        <select class="kd-status-modal-select" t-on-change="onPoStatusNewValueChange">
+                          <option value="paid" t-att-selected="state.poStatusNewValue === 'paid'">Paid</option>
+                          <option value="initiated" t-att-selected="state.poStatusNewValue === 'initiated'">Initiated</option>
+                          <option value="failed" t-att-selected="state.poStatusNewValue === 'failed'">Failed</option>
+                          <option value="unpaid" t-att-selected="state.poStatusNewValue === 'unpaid'">Unpaid</option>
+                          <option value="pending" t-att-selected="state.poStatusNewValue === 'pending'">Pending</option>
+                          <option value="uncertain" t-att-selected="state.poStatusNewValue === 'uncertain'">Uncertain</option>
+                          <option value="approval_pending" t-att-selected="state.poStatusNewValue === 'approval_pending'">Approval Pending</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="kd-status-modal-row">
+                      <div class="kd-status-modal-field kd-status-modal-field-full">
+                        <label>Transaction Details</label>
+                        <input type="text" class="kd-status-modal-input" t-att-value="state.poStatusTransactionRef" t-on-input="onPoStatusTransactionInput"/>
+                      </div>
+                    </div>
+                    <div class="kd-status-modal-row">
+                      <div class="kd-status-modal-field kd-status-modal-field-full">
+                        <label>Reason</label>
+                        <textarea class="kd-status-modal-textarea" t-on-input="onPoStatusReasonInput" t-esc="state.poStatusReason"/>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="kd-status-modal-footer">
+                    <button class="kd-status-modal-cancel" t-on-click="closePoStatusModal"><i class="fa fa-times"/> CANCEL</button>
+                    <button class="kd-status-modal-save" t-on-click="savePoStatus"><i class="fa fa-check"/> SAVE</button>
+                  </div>
+                </div>
+              </t>
+
             </div>
           </t>
 
@@ -4453,7 +4634,17 @@
                       </div>
                     </div>
                     <t t-if="state.statOpen.pf_ecr">
-                      <div class="kd-stat-expanded">No data available</div>
+                      <div class="kd-stat-expanded kd-stat-expanded-guide">
+                        <ul class="kd-stat-steps-list">
+                          <li><strong>Step 1:</strong> Login: Access EPFO portal.</li>
+                          <li><strong>Step 2:</strong> Navigate: Find ECR section.</li>
+                          <li><strong>Step 3:</strong> Prepare File: Create PF ECR file.</li>
+                          <li><strong>Step 4:</strong> Upload: Submit to portal.</li>
+                          <li><strong>Step 5:</strong> Verify &amp; Submit: Confirm and submit.</li>
+                          <li><strong>Step 6:</strong> Acknowledgment: Download it.</li>
+                        </ul>
+                        <div class="kd-stat-steps-placeholder"/>
+                      </div>
                     </t>
                     <div class="kd-stat-chevron" t-on-click="() => this.toggleSrStat('pf_ecr')">
                       <i t-att-class="state.statOpen.pf_ecr ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"/>
@@ -4470,7 +4661,19 @@
                       </div>
                     </div>
                     <t t-if="state.statOpen.pf_bulk_add">
-                      <div class="kd-stat-expanded">No data available</div>
+                      <div class="kd-stat-expanded kd-stat-expanded-guide">
+                        <ul class="kd-stat-steps-list">
+                          <li><strong>Step 1:</strong> Log in to EPFO Employer Portal.</li>
+                          <li><strong>Step 2:</strong> Navigate to Employee Addition Section.</li>
+                          <li><strong>Step 3:</strong> Upload Filled Employee Addition Template.</li>
+                          <li><strong>Step 4:</strong> Wait for Confirmation.</li>
+                          <li><strong>Step 5:</strong> Inform Employees.</li>
+                          <li><strong>Step 6:</strong> Verify Employee Addition Status.</li>
+                          <li><strong>Step 7:</strong> Download Acknowledgment.</li>
+                          <li><strong>Step 8:</strong> Compliance Check.</li>
+                        </ul>
+                        <div class="kd-stat-steps-placeholder"/>
+                      </div>
                     </t>
                     <div class="kd-stat-chevron" t-on-click="() => this.toggleSrStat('pf_bulk_add')">
                       <i t-att-class="state.statOpen.pf_bulk_add ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"/>
@@ -4487,7 +4690,20 @@
                       </div>
                     </div>
                     <t t-if="state.statOpen.bulk_kyc">
-                      <div class="kd-stat-expanded">No data available</div>
+                      <div class="kd-stat-expanded kd-stat-expanded-guide">
+                        <ul class="kd-stat-steps-list">
+                          <li><strong>Step 1:</strong> Log in to EPFO Employer Portal.</li>
+                          <li><strong>Step 2:</strong> Navigate to KYC Section.</li>
+                          <li><strong>Step 3:</strong> Upload Filled KYC File.</li>
+                          <li><strong>Step 4:</strong> Submit File.</li>
+                          <li><strong>Step 5:</strong> Wait for Confirmation.</li>
+                          <li><strong>Step 6:</strong> Inform Employees.</li>
+                          <li><strong>Step 7:</strong> Verify KYC Status.</li>
+                          <li><strong>Step 8:</strong> Download Acknowledgment.</li>
+                          <li><strong>Step 9:</strong> Compliance Check.</li>
+                        </ul>
+                        <div class="kd-stat-steps-placeholder"/>
+                      </div>
                     </t>
                     <div class="kd-stat-chevron" t-on-click="() => this.toggleSrStat('bulk_kyc')">
                       <i t-att-class="state.statOpen.bulk_kyc ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"/>
@@ -4526,7 +4742,20 @@
                       </div>
                     </div>
                     <t t-if="state.statOpen.esi">
-                      <div class="kd-stat-expanded">No data available</div>
+                      <div class="kd-stat-expanded kd-stat-expanded-guide">
+                        <ul class="kd-stat-steps-list">
+                          <li><strong>Step 1:</strong> Log in to the ESIC portal.</li>
+                          <li><strong>Step 2:</strong> Navigate to the monthly contribution section.</li>
+                          <li><strong>Step 3:</strong> Generate the monthly contribution challan.</li>
+                          <li><strong>Step 4:</strong> Verify employee details.</li>
+                          <li><strong>Step 5:</strong> Calculate and verify contributions.</li>
+                          <li><strong>Step 6:</strong> Make the payment of contributions.</li>
+                          <li><strong>Step 7:</strong> Fill out the monthly ESIC return form.</li>
+                          <li><strong>Step 8:</strong> Submit the monthly return.</li>
+                          <li><strong>Step 9:</strong> Generate acknowledgment.</li>
+                        </ul>
+                        <div class="kd-stat-steps-placeholder"/>
+                      </div>
                     </t>
                     <div class="kd-stat-chevron" t-on-click="() => this.toggleSrStat('esi')">
                       <i t-att-class="state.statOpen.esi ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"/>
@@ -4593,7 +4822,59 @@
 
           <!-- JV Output -->
           <t t-if="state.activeRunSubTab === 'jv'">
-            <div class="kd-panel kd-empty-panel"><i class="fa fa-table kd-empty-icon"/><p>JV Output for this period.</p></div>
+            <div class="kd-jv-wrapper">
+              <div class="kd-jv-toolbar">
+                <button class="kd-jv-export-btn" t-on-click="jvExport">
+                  <span class="kd-jv-export-icon"><i class="fa fa-upload"/></span>
+                  Export
+                </button>
+              </div>
+              <div class="kd-jv-table-wrap">
+                <table class="kd-data-table kd-jv-table">
+                  <thead>
+                    <tr>
+                      <th>Description Of Account Head</th>
+                      <th class="kd-jv-num">No Of Employees</th>
+                      <th class="kd-jv-num">Debit</th>
+                      <th class="kd-jv-num">Credit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <t t-foreach="state.jvRows" t-as="row" t-key="row.description">
+                      <tr>
+                        <td t-esc="row.description"/>
+                        <td class="kd-jv-num" t-esc="row.no_of_employees"/>
+                        <td class="kd-jv-num" t-esc="formatNumber(row.debit)"/>
+                        <td class="kd-jv-num" t-esc="formatNumber(row.credit)"/>
+                      </tr>
+                    </t>
+                    <tr class="kd-jv-total-row">
+                      <td>Total</td>
+                      <td class="kd-jv-num"/>
+                      <td class="kd-jv-num" t-esc="formatNumber(state.jvTotalDebit)"/>
+                      <td class="kd-jv-num" t-esc="formatNumber(state.jvTotalCredit)"/>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Export Queued Modal -->
+              <t t-if="state.jvShowExportModal">
+                <div class="kd-modal-overlay" t-on-click="closeJvExportModal"/>
+                <div class="kd-export-dialog">
+                  <div class="kd-export-dialog-icon"><i class="fa fa-check-circle"/></div>
+                  <div class="kd-export-dialog-title">Your request for export have been queued</div>
+                  <div class="kd-export-dialog-msg">
+                    As soon as the export process is complete, you will receive an email with the download link.
+                    You may also view the status of your request by clicking File Manager
+                  </div>
+                  <div class="kd-export-dialog-btns">
+                    <button class="kd-btn-file-manager">File Manager</button>
+                    <button class="kd-btn-close-export" t-on-click="closeJvExportModal">Close</button>
+                  </div>
+                </div>
+              </t>
+            </div>
           </t>
 
         </t>
@@ -4781,9 +5062,6 @@
                   </div>
                 </div>
 
-                <div class="kd-logo-container">
-                    <img src="/kredily/static/src/img/kredily_logo.svg" alt="Kredily" class="kd-logo"/>
-                </div>
                 <div class="kd-as-table-container">
                   <!-- Loading overlay -->
                   <t t-if="state.asLoading">
@@ -5517,13 +5795,15 @@
             <!-- Top sub-tab bar -->
             <div class="kd-adv-tabbar">
               <t t-foreach="state.advTabs" t-as="tab" t-key="tab.key">
-                <t t-if="state.showExtraAdvTabs || !['payout','payslip','bank'].includes(tab.key)">
+                <t t-if="state.showExtraAdvTabs || !['payout','payslip'].includes(tab.key)">
                   <button t-att-class="'kd-adv-tab' + (state.activeAdvTab === tab.key ? ' kd-adv-tab-active' : '')"
                           t-on-click="() => this.setAdvTab(tab.key)"
                           t-esc="tab.label"/>
                 </t>
               </t>
-              <a class="kd-adv-hide-link" t-on-click="() => { this.state.showExtraAdvTabs = false; this.setMainTab('run'); }">Hide Advanced Settings</a>
+              <a class="kd-adv-hide-link"
+                 t-on-click="() => { this.state.showExtraAdvTabs = !this.state.showExtraAdvTabs; !this.state.showExtraAdvTabs &amp;&amp; ['payout','payslip'].includes(this.state.activeAdvTab) &amp;&amp; (this.state.activeAdvTab = 'payroll_settings'); }"
+                 t-esc="state.showExtraAdvTabs ? 'Hide Advanced Settings' : 'Show Advanced Settings'"/>
             </div>
 
             <!-- Scrollable content area -->

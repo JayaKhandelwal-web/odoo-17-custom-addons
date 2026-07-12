@@ -77,11 +77,20 @@ class KredilyController(http.Controller):
     def pay_register_revert(self, payroll_id):
         return request.env['kredily.pay.register'].revert_payroll(payroll_id)
 
+    @http.route('/kredily/jv_output/list', type='json', auth='user')
+    def jv_output_list(self, payroll_id):
+        return request.env['kredily.pay.register'].get_jv_output(payroll_id)
+
     # ── Payout ─────────────────────────────────────────────────
     @http.route('/kredily/payout/list', type='json', auth='user')
     def payout_list(self, payroll_id, page=1, per_page=20, search=''):
         return request.env['kredily.pay.register'].get_payout_list(
             payroll_id, page=page, per_page=per_page, search=search)
+
+    @http.route('/kredily/payout/update_status', type='json', auth='user')
+    def payout_update_status(self, record_id, new_status, transaction_ref='', reason=''):
+        return request.env['kredily.pay.register'].update_payout_status(
+            record_id, new_status, transaction_ref=transaction_ref, reason=reason)
 
     @http.route('/kredily/leave', type='json', auth='user')
     def leave_data(self, **kwargs):
