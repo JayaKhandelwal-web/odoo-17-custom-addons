@@ -825,7 +825,12 @@
     var SF_DOT_CLASS = 'sf-row-dot-wrap';
     var SF_TASK_ID_MAP = {};
 
+    var _sfTaskIdMapLoading = false;
+    var _sfTaskIdMapLoadedAt = 0;
     function loadTaskIdMap() {
+        if (_sfTaskIdMapLoading) return;
+        if (Date.now() - _sfTaskIdMapLoadedAt < 15000) return;
+        _sfTaskIdMapLoading = true;
         fetch('/web/dataset/call_kw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -847,7 +852,11 @@
                       SF_TASK_ID_MAP[String(rec.name).trim()] = rec.id;
                   });
               }
-          }).catch(function() {});
+          }).catch(function() {})
+          .finally(function() {
+              _sfTaskIdMapLoading = false;
+              _sfTaskIdMapLoadedAt = Date.now();
+          });
     }
 
     function makeRowDotBtn(row, recordId) {
@@ -1271,16 +1280,16 @@
 
             var titleEl = document.createElement('span');
             titleEl.className = 'sf-form-hdr-title';
-            titleEl.style.cssText = 'font-size:18px;font-weight:500;color:#000000;font-family:Inter,sans-serif;';
+            titleEl.style.cssText = 'font-size:18px;font-weight:700;color:#000000;font-family:Inter,sans-serif;';
 
             var btnsWrap = document.createElement('div');
             btnsWrap.style.cssText = 'display:flex;gap:8px;';
 
             var saveBtn = document.createElement('button');
             saveBtn.textContent = 'Save';
-            saveBtn.style.cssText = 'background:#205375;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
-            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#184460'; });
-            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#205375'; });
+            saveBtn.style.cssText = 'background:#1a3a52;color:#fff;border:none;border-radius:4px;padding:7px 22px;font-size:14px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;';
+            saveBtn.addEventListener('mouseenter', function () { saveBtn.style.background = '#122b3e'; });
+            saveBtn.addEventListener('mouseleave', function () { saveBtn.style.background = '#1a3a52'; });
             saveBtn.addEventListener('click', function () {
                 var realSave = document.querySelector('.o_form_button_save') ||
                                document.querySelector('button[name="save_manually"]');
@@ -1410,8 +1419,13 @@
     var INSP_SUB_FORM_STYLE_ID = 'sf-insp-sub-form-style';
 
     function injectInspSubFormCSS() {
-        if (document.getElementById(INSP_SUB_FORM_STYLE_ID)) return;
-        var s = document.createElement('style');
+        /* Re-run every call instead of inject-once: this page is a classic
+           Odoo form mounted inside the SPA, so a sidebar click (not a full
+           page reload) can leave an old cached JS bundle's <style> content
+           sitting in the DOM indefinitely. Always refresh the tag's content
+           so the latest rules apply without requiring a hard refresh. */
+        var existing = document.getElementById(INSP_SUB_FORM_STYLE_ID);
+        var s = existing || document.createElement('style');
         s.id = INSP_SUB_FORM_STYLE_ID;
         s.textContent = [
             /* hide smart button box, statusbar, title, header area entirely */
@@ -1421,20 +1435,21 @@
             '.o_sf_insp_form .o_form_statusbar                       { display: none !important; }',
             '.o_sf_insp_form .o_FormRenderer_statusbarContainer      { display: none !important; }',
             '.o_sf_insp_form .oe_title                               { display: none !important; }',
-            /* flat white page — no card border/shadow like Simply Fleet */
-            '.o_sf_insp_form .o_form_sheet                           { box-shadow: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; background: #fff !important; max-width: 100% !important; }',
-            '.o_sf_insp_form .o_form_sheet_bg                        { background: #fff !important; padding: 0 !important; }',
-            '.o_sf_insp_form .o_form_view                            { background: #fff !important; }',
-            /* hide inspection items, separator, reload button, notebook, chatter */
-            '.o_sf_insp_form [name="inspection_line_ids"]             { display: none !important; }',
+            /* White box inset inside a light-grey page — the grey
+               .o_form_sheet_bg supplies the gutter/margin around the
+               white, rounded .o_form_sheet card beneath it. Header
+               rule below is untouched. */
+            '.o_sf_insp_form .o_form_sheet                           { box-shadow: none !important; border: none !important; border-radius: 8px !important; padding: 0 !important; margin: 0 !important; background: #ffffff !important; max-width: 100% !important; width: 100% !important; min-height: calc(100vh - 145px) !important; overflow: hidden !important; }',
+            '.o_action_manager:has(.o_sf_insp_form)                   { background: #f2f4f7 !important; }',
+            '.o_sf_insp_form .o_form_sheet_bg                        { background: #f2f4f7 !important; padding: 8px 16px 16px 16px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }',
+            '.o_sf_insp_form .o_form_view                            { background: #f2f4f7 !important; }',
+            '.o_sf_insp_form .o_sf_form_hdr                          { background: #f2f4f7 !important; }',
+            /* hide separator, reload button, notebook, chatter */
             '.o_sf_insp_form .o_notebook                              { display: none !important; }',
             '.o_sf_insp_form .o_separator                             { display: none !important; }',
             '.o_sf_insp_form .o_horizontal_separator                  { display: none !important; }',
             '.o_sf_insp_form [name="load_template_items"]             { display: none !important; }',
             '.o_sf_insp_form .oe_chatter, .o_sf_insp_form .o_chatter  { display: none !important; }',
-            /* CSS :has() fallback for groups containing these fields (Chrome 105+) */
-            '.o_sf_insp_form .o_form_sheet > .o_group:has([name="inspector_id"])  { display: none !important; }',
-            '.o_sf_insp_form .o_form_sheet > .o_group:has([name="odometer"])       { display: none !important; }',
             /* ── Nuclear border/line removal — kill every possible divider ── */
             '.o_sf_insp_form .o_form_sheet > *                          { border-top: none !important; border-bottom: none !important; }',
             '.o_sf_insp_form .o_form_sheet > *::before,\n.o_sf_insp_form .o_form_sheet > *::after { display: none !important; border: none !important; }',
@@ -1458,8 +1473,8 @@
             /* hide the auto-generated empty label cell */
             '.o_sf_insp_form .o_form_sheet > .o_group .o_td_label      { display: none !important; }',
             /* style the many2one field like Simply Fleet's select */
-            '.o_sf_insp_form [name="inspection_template_id"]           { width: min(320px, 100%) !important; display: block !important; }',
-            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection { display: flex !important; align-items: center !important; border: 1px solid #c4c4c4 !important; border-radius: 8px !important; background: #fafafa !important; height: 40px !important; padding: 0 12px !important; cursor: pointer !important; box-sizing: border-box !important; transition: border-color .15s, box-shadow .15s !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"]           { width: min(284px, 100%) !important; display: block !important; margin-left: 25px !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection { display: flex !important; align-items: center !important; border: 1px solid #c4c4c4 !important; border-radius: 8px !important; background: #ffffff !important; height: 36px !important; padding: 0 12px !important; cursor: pointer !important; box-sizing: border-box !important; transition: border-color .15s, box-shadow .15s !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection:hover { border-color: #a0a0a0 !important; background: #f5f5f5 !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] input     { flex: 1 !important; border: none !important; outline: none !important; font-size: 14px !important; font-family: Inter,sans-serif !important; background: transparent !important; height: 100% !important; padding: 0 !important; color: #374151 !important; cursor: pointer !important; min-width: 0 !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] input::placeholder { color: #9ca3af !important; }',
@@ -1471,7 +1486,7 @@
             /* custom single chevron */
             '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection::after { content: "\\25BE" !important; font-size: 18px !important; color: #333333 !important; flex-shrink: 0 !important; pointer-events: none !important; margin-left: 8px !important; }',
         ].join('\n');
-        document.head.appendChild(s);
+        if (!existing) document.head.appendChild(s);
     }
 
     /* Walk up DOM to the direct child of sheet, then hide it */
@@ -1486,30 +1501,18 @@
         }
     }
 
-    /* Hide everything in the form sheet except the Inspection Form dropdown */
+    /* Hide only the reload-items button wrapper and any stray separator/
+       notebook remnants — Inspector/Date/Times/Asset/Odometer/Items are
+       now shown (styled via CSS), not hidden. */
     function _sfHideInspSubFormExtraGroups() {
         var form = document.querySelector('.o_sf_insp_form');
         if (!form) return;
         var sheet = form.querySelector('.o_form_sheet');
         if (!sheet) return;
 
-        /* Fields whose parent sheet-child should be hidden */
-        var hideFields = [
-            'inspector_id', 'inspection_date', 'start_time',
-            'end_time', 'vehicle_id',
-            'odometer', 'odometer_unit', 'total_issues',
-            'inspection_line_ids', 'notes', 'inspection_document_ids',
-        ];
-        hideFields.forEach(function (fname) {
-            var el = form.querySelector('[name="' + fname + '"]');
-            _sfHideToSheetChild(el, sheet);
-        });
-
-        /* Hide reload button wrapper */
         var reloadBtn = sheet.querySelector('[name="load_template_items"]');
         if (reloadBtn) _sfHideToSheetChild(reloadBtn, sheet);
 
-        /* Hide any remaining direct children that are separators or notebooks */
         Array.from(sheet.children).forEach(function (child) {
             if (child.classList.contains('o_notebook') ||
                 child.classList.contains('o_separator') ||
@@ -1539,7 +1542,7 @@
                     var lbl = document.createElement('div');
                     lbl.className = 'sf-insp-tmpl-label';
                     lbl.textContent = 'Inspection Form';
-                    lbl.style.cssText = 'font-size:14px;font-weight:400;color:#6b7280;margin-bottom:8px;font-family:Inter,sans-serif;display:block;padding:24px 24px 0 30px;';
+                    lbl.style.cssText = 'font-size:14px;font-weight:400;color:#000000;margin-bottom:4px;font-family:Inter,sans-serif;display:block;padding:24px 24px 0 30px;';
                     sheet.insertBefore(lbl, sheetChild);
                 }
             }
@@ -1569,6 +1572,30 @@
             }
         }
 
+        /* ── Dropdown menu: match the box width, strip "Search More..."
+           and "Start typing..." hint rows Odoo adds by default ── */
+        var menu = document.querySelector('.o-autocomplete--dropdown-menu');
+        if (menu && form.querySelector('[name="inspection_template_id"] input') === document.activeElement) {
+            var wrap = form.querySelector('[name="inspection_template_id"] .o_field_many2one_selection');
+            if (wrap) {
+                var w = wrap.getBoundingClientRect().width;
+                if (w) {
+                    menu.style.setProperty('width', w + 'px', 'important');
+                    menu.style.setProperty('min-width', w + 'px', 'important');
+                    menu.style.setProperty('max-width', w + 'px', 'important');
+                }
+            }
+            menu.style.setProperty('border', '1px solid #c4c4c4', 'important');
+            menu.style.setProperty('border-radius', '8px', 'important');
+            menu.style.setProperty('box-shadow', '0 4px 12px rgba(0,0,0,0.1)', 'important');
+            Array.prototype.forEach.call(menu.querySelectorAll('li'), function (li) {
+                var t = (li.textContent || '').trim();
+                if (t === 'Search More...' || t === 'Start typing...') {
+                    li.style.setProperty('display', 'none', 'important');
+                }
+            });
+        }
+
         /* ── Focus ring ── */
         var sel = form.querySelector('[name="inspection_template_id"] .o_field_many2one_selection');
         if (!sel || sel._sfFocusWired) return;
@@ -1577,13 +1604,224 @@
         sel.addEventListener('focusout', function () { sel.style.setProperty('border-color', '#c4c4c4', 'important'); sel.style.setProperty('box-shadow', 'none', 'important'); });
     }
 
+    /* ── Custom Start/End Time picker ────────────────────────────
+       start_time/end_time are Char fields (free-text like "12:27 PM"),
+       so there's no built-in Odoo widget for a real time picker. This
+       builds a 3-column scrollable Hour/Minute/AM-PM popup matching
+       Simply Fleet's reference, writing the formatted string back into
+       the Char input via the native value setter so Odoo's own OWL
+       reactivity picks up the change. */
+    var SF_TIME_PICKER_ID = 'sf-time-picker-popup';
+
+    function _sfCloseTimePicker() {
+        var el = document.getElementById(SF_TIME_PICKER_ID);
+        if (el) el.remove();
+    }
+
+    function _sfSetInputValue(input, value) {
+        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function _sfParseTime(str) {
+        var m = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s*$/i.exec(str || '');
+        if (!m) return null;
+        var h = m[1].length < 2 ? '0' + m[1] : m[1];
+        return { h: h, m: m[2], ap: m[3].toUpperCase() };
+    }
+
+    function _sfOpenTimePicker(input) {
+        _sfCloseTimePicker();
+
+        var parsed = _sfParseTime(input.value) || { h: '01', m: '00', ap: 'AM' };
+        var state  = { h: parsed.h, m: parsed.m, ap: parsed.ap };
+
+        var pop = document.createElement('div');
+        pop.className = 'sf-time-picker';
+        pop.id = SF_TIME_PICKER_ID;
+
+        function commit() {
+            _sfSetInputValue(input, state.h + ':' + state.m + ' ' + state.ap);
+        }
+
+        function buildCol(values, key) {
+            var col = document.createElement('div');
+            col.className = 'sf-tp-col';
+            values.forEach(function (v) {
+                var item = document.createElement('div');
+                item.className = 'sf-tp-item' + (v === state[key] ? ' sf-tp-selected' : '');
+                item.textContent = v;
+                item.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    state[key] = v;
+                    commit();
+                    Array.prototype.forEach.call(col.children, function (c) {
+                        c.classList.toggle('sf-tp-selected', c.textContent === v);
+                    });
+                });
+                col.appendChild(item);
+            });
+            return col;
+        }
+
+        var hours = [];
+        for (var h = 1; h <= 12; h++) hours.push(h < 10 ? '0' + h : '' + h);
+        var minutes = [];
+        for (var mnum = 0; mnum < 60; mnum++) minutes.push(mnum < 10 ? '0' + mnum : '' + mnum);
+
+        var hourCol = buildCol(hours, 'h');
+        var minCol  = buildCol(minutes, 'm');
+        var apCol   = buildCol(['AM', 'PM'], 'ap');
+
+        pop.appendChild(hourCol);
+        pop.appendChild(minCol);
+        pop.appendChild(apCol);
+        document.body.appendChild(pop);
+
+        var r = input.getBoundingClientRect();
+        pop.style.top  = Math.round(r.bottom + 4) + 'px';
+        pop.style.left = Math.round(r.left) + 'px';
+
+        [hourCol, minCol, apCol].forEach(function (col) {
+            var sel = col.querySelector('.sf-tp-selected');
+            if (sel) sel.scrollIntoView({ block: 'center' });
+        });
+
+        setTimeout(function () {
+            document.addEventListener('click', function _outside(e) {
+                if (!pop.contains(e.target) && e.target !== input) {
+                    _sfCloseTimePicker();
+                    document.removeEventListener('click', _outside);
+                }
+            });
+        }, 0);
+    }
+
+    function setupSubformTimePicker() {
+        var form = document.querySelector('.o_sf_insp_form');
+        if (!form) { _sfCloseTimePicker(); return; }
+
+        ['start_time', 'end_time'].forEach(function (fname) {
+            var input = form.querySelector('[name="' + fname + '"] input');
+            if (input && !input._sfTimePickerWired) {
+                input._sfTimePickerWired = true;
+                input.setAttribute('readonly', 'readonly');
+                input.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    _sfOpenTimePicker(input);
+                });
+            }
+        });
+    }
+
+    /* Odometer is a Float field — Odoo always renders it as "0.00" even
+       when unset, so the placeholder="Value" text never actually shows.
+       Blank the displayed "0.00" until the user has actually focused the
+       field at least once, so the placeholder is visible on a new record. */
+    function _sfShowOdometerPlaceholder() {
+        var form = document.querySelector('.o_sf_insp_form');
+        if (!form) return;
+        var inp = form.querySelector('[name="odometer"] input');
+        if (!inp) return;
+        if (!inp._sfZeroBlankWired) {
+            inp._sfZeroBlankWired = true;
+            inp.addEventListener('focus', function () { inp._sfTouched = true; });
+        }
+        if (!inp._sfTouched && (inp.value === '0.00' || inp.value === '0' || inp.value === '0.0')) {
+            inp.value = '';
+        }
+    }
+
+    /* Both photo/document drop zones (the Odometer's inspection_document_ids
+       and each task's inspection_image_ids) render Odoo's plain "Documents"
+       label by default. Rather than guess at Odoo's internal class names,
+       find the leaf element whose text is literally "Documents" and swap
+       its label — same clickable element, same upload behavior, just
+       different wording. */
+    function _sfRelabelTaskPhotoDropzones() {
+        document.querySelectorAll(
+            '.o_sf_insp_lines_tree td[name="inspection_image_ids"] .o_field_many2many_binary, ' +
+            '.o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary'
+        ).forEach(function (zone) {
+            var all = zone.querySelectorAll('a, button, span, div, label');
+            for (var i = 0; i < all.length; i++) {
+                var el = all[i];
+                if (el._sfRelabeled) continue;
+                if (el.children.length === 0 && el.textContent.trim() === 'Documents') {
+                    el._sfRelabeled = true;
+                    el.innerHTML = 'Drag &amp; drop your files here <span style="color:#0d6efd;text-decoration:underline;">or click to select file</span>';
+                    break;
+                }
+            }
+        });
+    }
+
+    /* Dedicated Save/Cancel wiring for this form specifically — direct
+       listeners on the actual buttons, not relying solely on the shared
+       document-level delegation used by the Task form. */
+    function _sfWireInspSubFormButtons(form) {
+        var saveBtn   = form.querySelector('.o_sf_hdr_save_btn');
+        var cancelBtn = form.querySelector('.o_sf_hdr_cancel_btn');
+
+        if (saveBtn && !saveBtn._sfWired) {
+            saveBtn._sfWired = true;
+            saveBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var realSave = document.querySelector('.o_form_button_save');
+                if (realSave) {
+                    realSave.click();
+                    setTimeout(_sfFormHeaderGoBack, 500);
+                } else {
+                    _sfFormHeaderGoBack();
+                }
+            });
+        }
+
+        if (cancelBtn && !cancelBtn._sfWired) {
+            cancelBtn._sfWired = true;
+            cancelBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var realDiscard = document.querySelector('.o_form_button_discard');
+                if (realDiscard) realDiscard.click();
+                _sfFormHeaderGoBack();
+            });
+        }
+    }
+
     function setupInspSubFormHeader() {
         injectInspSubFormCSS();
         _sfHideInspSubFormExtraGroups();
         _sfStyleInspSubFormDropdown();
-        buildFormHeader('sf-insp-sub-form-header', function (crumb) {
-            return (crumb === 'New' || !crumb) ? 'Add Inspection' : 'Edit Inspection';
-        }, '.o_sf_insp_form');
+        setupSubformTimePicker();
+        _sfShowOdometerPlaceholder();
+        _sfRelabelTaskPhotoDropzones();
+        var _sfForm = document.querySelector('.o_sf_insp_form');
+        if (_sfForm) _sfWireInspSubFormButtons(_sfForm);
+
+        /* Header lives in XML, inside the same card as the fields;
+           JS only hides the native control panel and keeps the title
+           in sync (New vs Edit) — same pattern as the Task/Template forms. */
+        var form    = document.querySelector('.o_sf_insp_form');
+        var titleEl = form ? form.querySelector('.o_sf_form_hdr_title') : null;
+        if (!titleEl) return;
+
+        var cp = document.querySelector('.o_control_panel');
+        if (cp) {
+            cp.style.setProperty('position', 'fixed', 'important');
+            cp.style.setProperty('top', '-9999px', 'important');
+            cp.style.setProperty('left', '-9999px', 'important');
+            cp.style.setProperty('visibility', 'hidden', 'important');
+        }
+        var discard = document.getElementById('sf-global-discard-btn');
+        if (discard) discard.style.setProperty('display', 'none', 'important');
+
+        var crumb = document.querySelector('.o_breadcrumb .active, .o_breadcrumb .o_last_breadcrumb_item');
+        var crumbText = crumb ? crumb.textContent.trim() : '';
+        titleEl.textContent = (crumbText === 'New' || !crumbText) ? 'Add Inspection' : 'Edit Inspection';
     }
 
     /* ── Right-panel X buttons (fixed-position, body-level) ───── */
@@ -2265,7 +2503,12 @@
     var SF_TMPL_DOT = 'sf-tmpl-dot';
     var SF_TMPL_ID_MAP = {};  /* name → numeric id cache */
 
+    var _sfTmplIdMapLoading = false;
+    var _sfTmplIdMapLoadedAt = 0;
     function loadTemplateIdMap() {
+        if (_sfTmplIdMapLoading) return;
+        if (Date.now() - _sfTmplIdMapLoadedAt < 15000) return;
+        _sfTmplIdMapLoading = true;
         fetch('/web/dataset/call_kw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2287,7 +2530,11 @@
                       SF_TMPL_ID_MAP[rec.name.trim()] = rec.id;
                   });
               }
-          }).catch(function() {});
+          }).catch(function() {})
+          .finally(function() {
+              _sfTmplIdMapLoading = false;
+              _sfTmplIdMapLoadedAt = Date.now();
+          });
     }
 
     function makeTemplateDotBtn(row, recordId) {
@@ -4077,30 +4324,104 @@
         }
     }
 
+    /* ── Modal: list of vehicles not inspected in last 7 days ── */
+    function _sfOpenUninspectedVehiclesModal(vehicles) {
+        var existing = document.getElementById('sf-uninspected-veh-modal');
+        if (existing) { existing.remove(); return; }
+
+        var overlay = document.createElement('div');
+        overlay.id = 'sf-uninspected-veh-modal';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20000;display:flex;align-items:center;justify-content:center;';
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+
+        var modal = document.createElement('div');
+        modal.style.cssText = 'background:#fff;border-radius:8px;width:460px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.2);font-family:Inter,sans-serif;overflow:hidden;display:flex;flex-direction:column;max-height:80vh;';
+
+        var mhdr = document.createElement('div');
+        mhdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e9ecef;flex-shrink:0;';
+        var mtitle = document.createElement('span');
+        mtitle.textContent = 'Non Inspected Vehicles';
+        mtitle.style.cssText = 'font-size:15px;font-weight:600;color:#212529;';
+        var mclose = document.createElement('button');
+        mclose.innerHTML = '&#x2715;';
+        mclose.type = 'button';
+        mclose.style.cssText = 'background:none;border:none;font-size:17px;cursor:pointer;color:#333333;padding:0;line-height:1;';
+        mclose.addEventListener('click', function () { overlay.remove(); });
+        mhdr.appendChild(mtitle); mhdr.appendChild(mclose);
+        modal.appendChild(mhdr);
+
+        var mbody = document.createElement('div');
+        mbody.style.cssText = 'padding:0;overflow-y:auto;';
+
+        if (!vehicles.length) {
+            var empty = document.createElement('div');
+            empty.style.cssText = 'padding:24px 20px;text-align:center;color:#6c757d;font-size:13px;';
+            empty.textContent = 'No vehicles to show.';
+            mbody.appendChild(empty);
+        } else {
+            var table = document.createElement('table');
+            table.style.cssText = 'width:100%;border-collapse:collapse;font-size:13.5px;color:#212529;';
+
+            var thead = document.createElement('thead');
+            var htr = document.createElement('tr');
+            ['Vehicle Name', 'Driver/Operator'].forEach(function (h) {
+                var th = document.createElement('th');
+                th.textContent = h;
+                th.style.cssText = 'text-align:left;padding:10px 20px;font-size:12.5px;font-weight:600;color:#495057;border-bottom:1px solid #e9ecef;';
+                htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+            table.appendChild(thead);
+
+            var tbody = document.createElement('tbody');
+            vehicles.forEach(function (v) {
+                var row = document.createElement('tr');
+                var tdName = document.createElement('td');
+                tdName.textContent = v.name || '-';
+                tdName.style.cssText = 'padding:10px 20px;border-bottom:1px solid #f1f3f5;';
+                var tdDriver = document.createElement('td');
+                tdDriver.textContent = (v.driver_id && v.driver_id[1]) ? v.driver_id[1] : 'Not Assigned';
+                tdDriver.style.cssText = 'padding:10px 20px;border-bottom:1px solid #f1f3f5;color:' + ((v.driver_id && v.driver_id[1]) ? '#212529' : '#6c757d') + ';';
+                row.appendChild(tdName); row.appendChild(tdDriver);
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            mbody.appendChild(table);
+        }
+
+        modal.appendChild(mbody);
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+    }
+
     /* ── Warning banner: X/Y vehicles not inspected in last 7 days ── */
+    var _sfInspBannerLoading = false;
     function _sfShowInspBanner(cp) {
-        if (document.getElementById(INSP_SUB_BANNER_ID)) return;
+        if (document.getElementById(INSP_SUB_BANNER_ID) || _sfInspBannerLoading) return;
+        _sfInspBannerLoading = true;
 
         var sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         var sevenDaysAgoStr = sevenDaysAgo.toISOString().split('T')[0];
 
-        _sfFetch('simply.fleet.vehicle', [['active', '=', true]], ['id', 'name'], function (allVehicles) {
+        _sfFetch('simply.fleet.vehicle', [['active', '=', true]], ['id', 'name', 'driver_id'], function (allVehicles) {
             var total = allVehicles.length;
-            if (!total) return;
+            if (!total) { _sfInspBannerLoading = false; return; }
 
             _sfFetch('simply.fleet.vehicle.inspection',
                 [['inspection_date', '>=', sevenDaysAgoStr]],
                 ['vehicle_id'],
                 function (inspections) {
+                    _sfInspBannerLoading = false;
                     var inspectedIds = {};
                     inspections.forEach(function (r) { if (r.vehicle_id) inspectedIds[r.vehicle_id[0]] = true; });
-                    var uninspected = total - Object.keys(inspectedIds).length;
+                    var uninspectedVehicles = allVehicles.filter(function (v) { return !inspectedIds[v.id]; });
+                    var uninspected = uninspectedVehicles.length;
                     if (uninspected <= 0) return;
 
                     var banner = document.createElement('div');
                     banner.id = INSP_SUB_BANNER_ID;
-                    banner.style.cssText = 'margin:8px 16px 0;padding:10px 14px;background:#fff3cd;border:1px solid #ffc107;border-radius:4px;display:flex;align-items:center;gap:10px;font-size:13px;font-family:Inter,sans-serif;color:#856404;';
+                    banner.style.cssText = 'padding:10px 16px;background:#ffd54f;display:flex;align-items:center;gap:8px;font-size:13px;font-family:Inter,sans-serif;color:#000000;';
 
                     var icon = document.createElement('span');
                     icon.innerHTML = '&#9888;&#xFE0E;';
@@ -4108,13 +4429,11 @@
 
                     var txt = document.createElement('span');
                     txt.innerHTML = '<strong>' + uninspected + '/' + total + ' vehicles</strong> have not been inspected in the last 7 days.&nbsp;' +
-                        '<a href="#" style="color:#856404;font-weight:600;text-decoration:underline;cursor:pointer;">Click here to view details</a>';
+                        '<a href="#" style="color:#0d6efd;font-weight:500;text-decoration:underline;cursor:pointer;">Click here to view details</a>';
 
                     txt.querySelector('a').addEventListener('click', function (e) {
                         e.preventDefault();
-                        /* Switch to All Time so all records show, then highlight uninspected */
-                        _sfInspFilter.dateRange = 'all';
-                        applyInspFilters();
+                        _sfOpenUninspectedVehiclesModal(uninspectedVehicles);
                     });
 
                     banner.appendChild(icon);
@@ -4547,7 +4866,6 @@
         if (!cp || !cp.parentNode) return;
 
         buildInspSubFilterBar(cp);
-        _sfShowInspBanner(cp);
         /* defer so DOM data rows are painted before we check */
         setTimeout(_sfSyncInspNoRecords, 300);
     }
@@ -4919,8 +5237,14 @@
     }
 
     function ensureSFSidebar() {
+        /* The new OWL inspection pages (sf_inspection_forms/schedules/
+           submissions/tasks.js) render their own complete sidebar+topbar
+           inside .sf-inspection-container — never inject the legacy
+           DOM-built sidebar on top of it, or the two collide/overlap. */
+        var owlPageActive = !!document.querySelector('.sf-inspection-container');
+
         /* Show sidebar on any Simply Fleet page */
-        if (!_sfIsOnSimplyFleetPage()) {
+        if (owlPageActive || !_sfIsOnSimplyFleetPage()) {
             /* Remove sidebar when leaving Simply Fleet entirely */
             var old = document.getElementById(SF_SB_ID);
             if (old) old.remove();
@@ -4999,36 +5323,44 @@
         if (_sfObserver) _sfObserver.disconnect();
 
         try {
+            /* The new OWL inspection pages own the whole screen and render
+               their own sidebar/topbar/list — none of this legacy classic-
+               view DOM injection (sidebar, proxy buttons, filter bar, row
+               kebabs, ID-map fetches, etc.) should run while one is mounted. */
+            var owlPageActive = !!document.querySelector('.sf-inspection-container');
+
             restoreControlPanel();
             ensureSFSidebar();
-            syncProxyButton();
-            ensureFilterBar();
-            removeBorderLine();
-            setColumnWidths();
-            /* Remove border from pagination footer row */
-            document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
-                el.style.setProperty('border', 'none', 'important');
-                el.style.setProperty('border-top', 'none', 'important');
-                el.style.setProperty('box-shadow', 'none', 'important');
-                if (el.parentElement) {
-                    el.parentElement.style.setProperty('border', 'none', 'important');
-                    el.parentElement.style.setProperty('border-top', 'none', 'important');
-                }
-            });
-            injectTaskAttributesHeader();
-            applyCheckmarkStyle();
-            injectDeleteBtnCSS();
-            styleTaskFormFields();
-            syncBottomPagination();
-            setupTaskFormHeader();
-            setupInspectionFormHeader();
-            setupInspSubFormHeader();
-            setupInspectionTemplateForm();
-            setupInspectionTemplateList();
-            setupInspectionScheduleForm();
-            setupInspectionScheduleList();
-            setupInspectionSubmissionList();
-            setupRowActions();
+            if (!owlPageActive) {
+                syncProxyButton();
+                ensureFilterBar();
+                removeBorderLine();
+                setColumnWidths();
+                /* Remove border from pagination footer row */
+                document.querySelectorAll('.o_sf_inspection_tasks_tree .o_cp_pager, .o_sf_inspection_tasks_tree .o_cp_bottom, .o_sf_inspection_tasks_tree .o_list_footer').forEach(function(el) {
+                    el.style.setProperty('border', 'none', 'important');
+                    el.style.setProperty('border-top', 'none', 'important');
+                    el.style.setProperty('box-shadow', 'none', 'important');
+                    if (el.parentElement) {
+                        el.parentElement.style.setProperty('border', 'none', 'important');
+                        el.parentElement.style.setProperty('border-top', 'none', 'important');
+                    }
+                });
+                injectTaskAttributesHeader();
+                applyCheckmarkStyle();
+                injectDeleteBtnCSS();
+                styleTaskFormFields();
+                syncBottomPagination();
+                setupTaskFormHeader();
+                setupInspectionFormHeader();
+                setupInspSubFormHeader();
+                setupInspectionTemplateForm();
+                setupInspectionTemplateList();
+                setupInspectionScheduleForm();
+                setupInspectionScheduleList();
+                setupInspectionSubmissionList();
+                setupRowActions();
+            }
         } catch (e) {
             console.warn('[SF UI] process() error:', e);
         }

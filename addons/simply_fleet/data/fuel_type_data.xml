@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="fuel_type_petrol" model="simply.fleet.fuel.type">
+            <field name="name">Petrol</field>
+            <field name="key">petrol</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="fuel_type_diesel" model="simply.fleet.fuel.type">
+            <field name="name">Diesel</field>
+            <field name="key">diesel</field>
+            <field name="sequence">2</field>
+        </record>
+        <record id="fuel_type_cng" model="simply.fleet.fuel.type">
+            <field name="name">CNG</field>
+            <field name="key">cng</field>
+            <field name="sequence">3</field>
+        </record>
+        <record id="fuel_type_electric" model="simply.fleet.fuel.type">
+            <field name="name">Electric</field>
+            <field name="key">electric</field>
+            <field name="sequence">4</field>
+        </record>
+        <record id="fuel_type_hybrid" model="simply.fleet.fuel.type">
+            <field name="name">Hybrid</field>
+            <field name="key">hybrid</field>
+            <field name="sequence">5</field>
+        </record>
+        <record id="fuel_type_lpg" model="simply.fleet.fuel.type">
+            <field name="name">LPG</field>
+            <field name="key">lpg</field>
+            <field name="sequence">6</field>
+        </record>
+        <record id="fuel_type_other" model="simply.fleet.fuel.type">
+            <field name="name">Other</field>
+            <field name="key">other</field>
+            <field name="sequence">7</field>
+        </record>
+    </data>
+</odoo>

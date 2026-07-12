@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Client action: Inspection Tasks -->
+    <record id="action_sf_inspection_tasks_client" model="ir.actions.client">
+        <field name="name">Inspection Tasks</field>
+        <field name="tag">sf_inspection_tasks</field>
+        <field name="target">main</field>
+    </record>
+
+    <!-- Client action: Inspection Forms -->
+    <record id="action_sf_inspection_forms_client" model="ir.actions.client">
+        <field name="name">Inspection Forms</field>
+        <field name="tag">sf_inspection_forms</field>
+        <field name="target">main</field>
+    </record>
+
+    <!-- Client action: Inspection Schedules -->
+    <record id="action_sf_inspection_schedules_client" model="ir.actions.client">
+        <field name="name">Inspection Schedules</field>
+        <field name="tag">sf_inspection_schedules</field>
+        <field name="target">main</field>
+    </record>
+
+    <!-- Client action: Inspection Submissions -->
+    <record id="action_sf_inspection_submissions_client" model="ir.actions.client">
+        <field name="name">Inspection Submissions</field>
+        <field name="tag">sf_inspection_submissions</field>
+        <field name="target">main</field>
+    </record>
+</odoo>

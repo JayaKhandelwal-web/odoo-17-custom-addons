@@ -213,8 +213,8 @@ class VehicleInspectionLine(models.Model):
 
     # Pass/Fail result
     pass_fail_result = fields.Selection([
-        ('pass', 'Pass'),
         ('fail', 'Fail'),
+        ('pass', 'Pass'),
     ], string='Pass/Fail')
     fail_reason = fields.Text(string='Reason for Failure')
 
