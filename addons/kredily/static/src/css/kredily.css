@@ -2,7 +2,14 @@
    KREDILY DASHBOARD - Full UI Replica
    ===================================================== */
 
-/* Hide only the left apps sidebar when Kredily is active */
+/* Hide Odoo chrome when Kredily is active — keeps navbar in DOM so it can be clicked */
+body.kredily-active .o_main_navbar,
+body.kredily-active nav.o_main_navbar {
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
 body.kredily-active .mk_apps_sidebar_panel,
 body:has(.kd-root) .mk_apps_sidebar_panel {
     display: none !important;
@@ -10,13 +17,17 @@ body:has(.kd-root) .mk_apps_sidebar_panel {
 }
 body.kredily-active .o_action_manager,
 body:has(.kd-root) .o_action_manager {
-    height: 100%;
+    height: 100vh !important;
+}
+body.kredily-active .o_web_client {
+    padding-top: 0 !important;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 /* Root layout */
 .kd-root {
+    transition: visibility 0s, opacity 0.15s ease;
     display: flex;
     /* zoom: 0.8 below shrinks this box's rendered footprint to 80% of its layout
        height, so we ask for 125vh (100/0.8) pre-zoom to end up at a full 100vh

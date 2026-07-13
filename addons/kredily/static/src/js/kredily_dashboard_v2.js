@@ -5263,7 +5263,37 @@ export class KredilyDashboard extends Component {
     }
 
     openAppLauncher() {
-        this.state.activeApp = 'launcher';
+        // Remove kredily-active so CSS reveals the navbar (navbar stays in DOM — instant)
+        document.body.classList.remove('kredily-active', 'kredily-force-fullscreen');
+        const root = document.querySelector('.kd-root');
+        if (root) root.style.display = 'none';
+        // Click the apps dropdown toggle — navbar is now visible and interactive
+        const toggler = document.querySelector('.o_navbar_apps_menu .dropdown-toggle');
+        if (toggler) toggler.click();
+    }
+
+    _hideOdooChrome() {
+        if (!document.getElementById('kd-chrome-hide-style')) {
+            const style = document.createElement('style');
+            style.id = 'kd-chrome-hide-style';
+            style.textContent = `
+                .o_main_navbar, nav.o_main_navbar,
+                .o_control_panel, .o_cp_top, .o_cp_bottom {
+                    visibility: hidden !important;
+                    pointer-events: none !important;
+                    height: 0 !important;
+                    overflow: hidden !important;
+                }
+                .o_web_client { padding-top: 0 !important; }
+                .o_action_manager, .o_action { height: 100vh !important; }
+            `;
+            document.head.appendChild(style);
+        }
+    }
+
+    _showOdooChrome() {
+        const style = document.getElementById('kd-chrome-hide-style');
+        if (style) style.remove();
     }
 
     toggleMenuDrawer() {

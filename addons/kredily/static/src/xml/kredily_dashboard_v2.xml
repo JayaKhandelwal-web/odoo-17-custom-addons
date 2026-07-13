@@ -90,6 +90,7 @@
     <!-- Topbar: Dashboard / Home (dark style) -->
     <header class="kd-topbar" t-else="">
       <div class="kd-topbar-left">
+        <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
         <div class="kd-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
           <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
