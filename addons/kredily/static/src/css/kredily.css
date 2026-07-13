@@ -8080,6 +8080,11 @@ body.kredily-active .o_web_client {
     cursor: pointer;
 }
 
+.kd-rules-default-btn:disabled {
+    background: #9ca3af;
+    cursor: default;
+}
+
 .kd-rules-field-row {
     display: flex;
     align-items: center;
@@ -8149,6 +8154,61 @@ body.kredily-active .o_web_client {
 .kd-rules-indent {
     margin-left: 28px;
     max-width: 392px;
+}
+
+.kd-rules-time-text-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: #374151;
+    width: 100px;
+}
+
+.kd-rules-number-input {
+    border: none;
+    border-bottom: 1px solid #e5e7eb;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: #374151;
+    width: 60px;
+}
+
+.kd-rules-inline-input {
+    border: none;
+    border-bottom: 1px solid #2563eb;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: #1f2937;
+    font-weight: 500;
+    flex: 1;
+}
+
+.kd-rules-inline-textarea {
+    border: 1px solid #2563eb;
+    border-radius: 4px;
+    outline: none;
+    background: transparent;
+    font-size: 12px;
+    color: #374151;
+    width: 100%;
+    min-height: 50px;
+    padding: 4px 6px;
+}
+
+.kd-rules-empty-state {
+    font-size: 12px;
+    color: #9ca3af;
+    padding: 16px 4px;
+    text-align: center;
+}
+
+.kd-rules-group-default-icon {
+    color: #f6a623;
+    font-size: 11px;
+    margin-right: 4px;
 }
 
 .kd-rules-toggle-row {
@@ -8552,10 +8612,522 @@ body.kredily-active .o_web_client {
     min-height: 200px;
 }
 
+.kd-roster-shift-divider {
+    border: none;
+    border-top: 1px solid #1c2a3a;
+    margin: 24px 0;
+}
+
+.kd-roster-shift-row {
+    position: relative;
+    padding-right: 32px;
+}
+
+.kd-roster-shift-row-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.kd-roster-shift-name-col {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.kd-roster-shift-index {
+    font-weight: 600;
+    color: #2563eb;
+    padding-bottom: 6px;
+}
+
+.kd-roster-shift-name-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+}
+
+.kd-roster-shift-name-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1c2a3a;
+    margin-bottom: 4px;
+}
+
+.kd-roster-shift-name-field input {
+    border: none;
+    border-bottom: 1px solid #d1d5db;
+    padding: 4px 2px;
+    font-size: 13px;
+    color: #374151;
+    outline: none;
+    background: transparent;
+}
+
+.kd-roster-freq-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1c2a3a;
+    padding-bottom: 6px;
+}
+
+.kd-roster-shift-row-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kd-roster-row-icon {
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.kd-roster-row-icon:hover {
+    color: #374151;
+}
+
+.kd-roster-row-icon-active {
+    color: #2563eb;
+}
+
+.kd-roster-row-icon-danger:hover {
+    color: #ef4444;
+}
+
+.kd-roster-shift-row-bottom {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.kd-roster-select {
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #374151;
+    background: #fff;
+    min-width: 150px;
+}
+
+.kd-roster-freq-select {
+    border: none;
+    border-bottom: 1px solid #d1d5db;
+    padding: 4px 6px;
+    color: #b45309;
+    font-weight: 600;
+    background: #fff;
+    min-width: 44px;
+}
+
+.kd-roster-unit-toggle {
+    display: flex;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.kd-roster-unit-toggle button {
+    border: none;
+    background: #fff;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #374151;
+    cursor: pointer;
+    border-left: 1px solid #d1d5db;
+}
+
+.kd-roster-unit-toggle button:first-child {
+    border-left: none;
+}
+
+.kd-roster-unit-toggle button.active {
+    background: #2563eb;
+    color: #fff;
+}
+
+.kd-roster-shift-locked .kd-roster-shift-name-field input,
+.kd-roster-shift-locked .kd-roster-select,
+.kd-roster-shift-locked .kd-roster-freq-select,
+.kd-roster-shift-locked .kd-roster-unit-toggle button {
+    color: #9ca3af;
+    cursor: not-allowed;
+    background: #f8fafc;
+}
+
+.kd-roster-shift-locked .kd-roster-unit-toggle button.active {
+    background: #93b8f5;
+    color: #fff;
+}
+
+.kd-roster-add-shift-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    color: #2563eb;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 24px;
+    padding: 0;
+}
+
+.kd-roster-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.kd-roster-cancel-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.kd-roster-save-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ===== Assign Roster Rule ===== */
+.kd-roster-assign-view {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.kd-roster-assign-shift-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 18px 20px;
+}
+
+.kd-roster-assign-shift-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.kd-roster-assign-shift-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1c2a3a;
+}
+
+.kd-roster-assign-eff-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.kd-roster-assign-eff-date input {
+    border: none;
+    border-bottom: 1px solid #d1d5db;
+    padding: 2px 4px;
+    font-size: 12px;
+    color: #374151;
+    outline: none;
+    background: transparent;
+}
+
+.kd-roster-assign-cols {
+    display: flex;
+    gap: 60px;
+}
+
+.kd-roster-assign-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kd-roster-assign-col-label {
+    font-size: 11px;
+    color: #9ca3af;
+    font-weight: 600;
+}
+
+.kd-roster-assign-col strong {
+    font-size: 13px;
+    color: #1c2a3a;
+}
+
+.kd-roster-assign-employees-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 18px 20px;
+}
+
+.kd-roster-assign-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.kd-roster-assign-chip {
+    background: #2563eb;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 4px;
+}
+
+.kd-roster-assign-viewmore {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #2563eb;
+    cursor: pointer;
+}
+
+.kd-roster-assign-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #2563eb;
+    color: #2563eb;
+    border-radius: 4px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kd-roster-assign-btn:hover {
+    background: #eff6ff;
+}
+
+/* ===== Add Employees Modal ===== */
+.kd-roster-emp-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 8px;
+    width: 720px;
+    max-width: 95vw;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.16);
+    z-index: 1001;
+    overflow: hidden;
+}
+
+.kd-roster-emp-modal-header {
+    background: #1a2a4a;
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.kd-roster-emp-modal-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0 4px;
+    opacity: 0.85;
+}
+
+.kd-roster-emp-modal-close:hover {
+    opacity: 1;
+}
+
+.kd-roster-emp-modal .kd-auto-toolbar {
+    padding: 16px 20px 0;
+}
+
+.kd-roster-emp-table-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px;
+}
+
+.kd-roster-emp-modal .kd-att-pagination {
+    padding: 12px 20px;
+}
+
+/* ===== Roster Calendar ===== */
+.kd-roster-cal-view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.kd-roster-cal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.kd-roster-cal-search {
+    max-width: 280px;
+}
+
+.kd-roster-cal-export-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    color: #1c2a3a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kd-roster-cal-export-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+
+.kd-roster-cal-scroll {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+.kd-roster-cal-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 1200px;
+}
+
+.kd-roster-cal-table th, .kd-roster-cal-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    border-right: 1px solid #e5e7eb;
+    text-align: center;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.kd-roster-cal-table th {
+    background: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.kd-roster-cal-day-head {
+    min-width: 64px;
+}
+
+.kd-roster-cal-day-num {
+    font-weight: 700;
+    color: #1c2a3a;
+}
+
+.kd-roster-cal-day-name {
+    font-size: 10px;
+    color: #b45309;
+    font-weight: 600;
+}
+
+.kd-roster-cal-weekend {
+    background: #eef2f7;
+}
+
+.kd-roster-cal-corner-cell {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    background: #f9fafb;
+    text-align: left;
+    min-width: 160px;
+}
+
+.kd-roster-cal-month {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1c2a3a;
+}
+
+.kd-roster-cal-emp-cell {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #fff;
+    text-align: left;
+    vertical-align: middle;
+    min-width: 160px;
+}
+
+.kd-roster-cal-emp-name {
+    font-weight: 600;
+    color: #1c2a3a;
+    font-size: 12px;
+}
+
+.kd-roster-cal-emp-code {
+    font-size: 11px;
+    color: #9ca3af;
+}
+
+.kd-roster-cal-cell {
+    color: #374151;
+    font-weight: 500;
+}
+
 .kd-att-view-toggles {
     display: flex;
     gap: 8px;
     margin-bottom: 16px;
+    position: relative;
+    top: -2px;
 }
 
 .kd-att-view-btn {
@@ -8588,7 +9160,7 @@ body.kredily-active .o_web_client {
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    min-height: 500px;
     overflow: hidden;
 }
 

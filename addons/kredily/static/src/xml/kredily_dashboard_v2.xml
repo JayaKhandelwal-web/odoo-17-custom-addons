@@ -1362,9 +1362,37 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td colspan="5" style="text-align:center; color:#9ca3af; padding:20px;">No comp off logs found</td></tr>
+                  <t t-if="state.compOffLogs.loading">
+                    <tr><td colspan="5" style="text-align:center; padding:20px;">Loading...</td></tr>
+                  </t>
+                  <t t-elif="!state.compOffLogs.rows.length">
+                    <tr><td colspan="5" style="text-align:center; color:#9ca3af; padding:20px;">No comp off logs found</td></tr>
+                  </t>
+                  <t t-else="">
+                    <tr t-foreach="state.compOffLogs.rows" t-as="row" t-key="row.id">
+                      <td t-esc="row.id"/>
+                      <td t-esc="row.employee_name"/>
+                      <td t-esc="row.comp_off_earned"/>
+                      <td t-esc="row.date_earned"/>
+                      <td t-esc="row.status"/>
+                    </tr>
+                  </t>
                 </tbody>
               </table>
+            </div>
+            <div class="kd-att-pagination" t-if="state.compOffLogs.rows.length">
+              <span class="kd-att-page-info">
+                <t t-esc="((state.compOffLogs.page - 1) * state.compOffLogs.perPage) + 1"/> to
+                <t t-esc="Math.min(state.compOffLogs.page * state.compOffLogs.perPage, state.compOffLogs.total)"/> of
+                <t t-esc="state.compOffLogs.total"/>
+              </span>
+              <div class="kd-att-page-controls">
+                <i class="fa fa-step-backward kd-att-page-icon" t-att-class="state.compOffLogs.page === 1 ? 'disabled' : ''" t-on-click="() => this.setCompOffPage(1)"/>
+                <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.compOffLogs.page === 1 ? 'disabled' : ''" t-on-click="() => this.setCompOffPage(state.compOffLogs.page - 1)"/>
+                <span>Page <t t-esc="state.compOffLogs.page"/> of <t t-esc="state.compOffLogs.pages"/></span>
+                <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.compOffLogs.page === state.compOffLogs.pages ? 'disabled' : ''" t-on-click="() => this.setCompOffPage(state.compOffLogs.page + 1)"/>
+                <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.compOffLogs.page === state.compOffLogs.pages ? 'disabled' : ''" t-on-click="() => this.setCompOffPage(state.compOffLogs.pages)"/>
+              </div>
             </div>
           </t>
 
@@ -1491,35 +1519,46 @@
           <div class="kd-rules-layout" t-if="state.attRules.rulesSubTab === 'attendance'">
             <!-- Left: Shift Groups List -->
             <div class="kd-rules-sidebar">
+              <t t-if="state.attRules.groups.length === 0 and !state.attRules.rulesLoading">
+                <div class="kd-rules-empty-state">No attendance rules yet. Create one to get started.</div>
+              </t>
               <div t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id"
                    t-attf-class="kd-rules-group-item {{ grp.id === state.attRules.selectedGroupId ? 'active' : '' }}"
                    t-on-click="() => this.selectRuleGroup(grp.id)">
                 <div class="kd-rules-group-name" t-esc="grp.name"/>
                 <div class="kd-rules-group-count" t-esc="grp.employeeCount ? grp.employeeCount + ' Employees' : 'No Employees'"/>
+                <i t-if="grp.isDefault" class="fa fa-star kd-rules-group-default-icon" title="Company Default"/>
                 <i t-if="grp.id === state.attRules.selectedGroupId" class="fa fa-clone kd-rules-group-icon"/>
               </div>
-              <button class="kd-rules-create-btn"><i class="fa fa-plus-circle"/> Create New Rule <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+              <button class="kd-rules-create-btn" t-on-click="onCreateRule"><i class="fa fa-plus-circle"/> Create New Rule <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
             </div>
 
             <!-- Right: Rule Detail Panel -->
-            <div class="kd-rules-detail">
+            <div class="kd-rules-detail" t-if="state.attRules.selectedGroupId">
               <div class="kd-rules-detail-header">
                 <div class="kd-rules-detail-tabs">
                   <a class="kd-rules-detail-tab" t-att-class="state.attRules.detailTab === 'general' ? 'active' : ''" t-on-click="() => this.setRulesDetailTab('general')">General Rules</a>
                   <a class="kd-rules-detail-tab" t-att-class="state.attRules.detailTab === 'advanced' ? 'active' : ''" t-on-click="() => this.setRulesDetailTab('advanced')">Advanced Rules <span class="kd-rules-beta-dot"/></a>
                 </div>
-                <button class="kd-rules-default-btn">Set as Company Default</button>
+                <button class="kd-rules-default-btn" t-on-click="onSetDefaultRule" t-att-disabled="state.attRules.isDefault">
+                  <t t-if="state.attRules.isDefault">Company Default</t>
+                  <t t-else="">Set as Company Default</t>
+                </button>
               </div>
 
               <t t-if="state.attRules.detailTab === 'general'">
                 <div class="kd-rules-field-row">
-                  <label class="kd-rules-field-label">Rule Name</label>
-                  <i class="fa fa-pencil kd-rules-edit-icon"/>
+                  <label class="kd-rules-field-label" t-if="!state.attRules.editingName" t-esc="state.attRules.name"/>
+                  <input t-if="state.attRules.editingName" type="text" class="kd-rules-inline-input" t-att-value="state.attRules.name"
+                         t-on-blur="saveRuleName" t-on-keydown="ev => ev.key === 'Enter' &amp;&amp; ev.target.blur()"/>
+                  <i class="fa fa-pencil kd-rules-edit-icon" t-on-click="startEditRuleName"/>
                 </div>
 
                 <div class="kd-rules-field-row">
                   <label class="kd-rules-field-label">Description</label>
-                  <div class="kd-rules-desc-text">This is a default description for the Attendance. You can customise this.</div>
+                  <div class="kd-rules-desc-text" t-if="!state.attRules.editingDescription" t-on-click="startEditRuleDescription" t-esc="state.attRules.description"/>
+                  <textarea t-if="state.attRules.editingDescription" class="kd-rules-inline-textarea" t-model="state.attRules.description"
+                            t-on-blur="saveRuleDescription"/>
                 </div>
 
                 <div class="kd-rules-section-title">Shift Timings</div>
@@ -1527,14 +1566,16 @@
                 <div class="kd-rules-time-field">
                   <label>In Time</label>
                   <div class="kd-rules-time-input">
-                    <span t-esc="state.attRules.inTime"/>
+                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTime"
+                           t-on-change="(ev) => this.updateGeneralField('inTime', ev.target.value)"/>
                     <i class="fa fa-clock-o"/>
                   </div>
                 </div>
                 <div class="kd-rules-time-field">
                   <label>Out Time</label>
                   <div class="kd-rules-time-input">
-                    <span t-esc="state.attRules.outTime"/>
+                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTime"
+                           t-on-change="(ev) => this.updateGeneralField('outTime', ev.target.value)"/>
                     <i class="fa fa-clock-o"/>
                   </div>
                 </div>
@@ -1551,7 +1592,8 @@
                 <t t-if="state.attRules.autoDeduction">
                   <div class="kd-rules-subfield">
                     <label>Manual deduction date</label>
-                    <span t-esc="state.attRules.manualDeductionDate"/>
+                    <input type="number" min="1" max="31" class="kd-rules-number-input" t-att-value="state.attRules.manualDeductionDate"
+                           t-on-change="(ev) => this.updateGeneralField('manualDeductionDate', parseInt(ev.target.value, 10) || 31)"/>
                   </div>
                   <p class="kd-rules-note">* Manual deduction date has to be greater than your attendance cycle end date</p>
                   <a class="kd-appr-link" href="#">Click here</a> <span class="kd-rules-note-inline">to manually run deduction</span>
@@ -1575,7 +1617,11 @@
                   <t t-if="state.attRules.inTimeEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>In Time Grace Period</label>
-                      <div class="kd-rules-time-input"><span t-esc="state.attRules.inTimeGrace"/><i class="fa fa-clock-o"/></div>
+                      <div class="kd-rules-time-input">
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTimeGrace"
+                               t-on-change="(ev) => this.updateGeneralField('inTimeGrace', ev.target.value)"/>
+                        <i class="fa fa-clock-o"/>
+                      </div>
                     </div>
                   </t>
 
@@ -1586,7 +1632,11 @@
                   <t t-if="state.attRules.outTimeEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Out Time Grace Period</label>
-                      <div class="kd-rules-time-input"><span t-esc="state.attRules.outTimeGrace"/><i class="fa fa-clock-o"/></div>
+                      <div class="kd-rules-time-input">
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTimeGrace"
+                               t-on-change="(ev) => this.updateGeneralField('outTimeGrace', ev.target.value)"/>
+                        <i class="fa fa-clock-o"/>
+                      </div>
                     </div>
                   </t>
 
@@ -1597,11 +1647,19 @@
                   <t t-if="state.attRules.workDurationEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Full Day</label>
-                      <div class="kd-rules-time-input"><span t-esc="state.attRules.fullDayHours"/><i class="fa fa-clock-o"/></div>
+                      <div class="kd-rules-time-input">
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.fullDayHours"
+                               t-on-change="(ev) => this.updateGeneralField('fullDayHours', ev.target.value)"/>
+                        <i class="fa fa-clock-o"/>
+                      </div>
                     </div>
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Half Day</label>
-                      <div class="kd-rules-time-input"><span t-esc="state.attRules.halfDayHours"/><i class="fa fa-clock-o"/></div>
+                      <div class="kd-rules-time-input">
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.halfDayHours"
+                               t-on-change="(ev) => this.updateGeneralField('halfDayHours', ev.target.value)"/>
+                        <i class="fa fa-clock-o"/>
+                      </div>
                     </div>
                   </t>
 
@@ -1609,17 +1667,37 @@
                     <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreakDurationEnabled" t-on-change="() => this.toggleRulesField('maxBreakDurationEnabled')"/>
                     <label>Maximum Total Break Duration</label>
                   </div>
+                  <t t-if="state.attRules.maxBreakDurationEnabled">
+                    <div class="kd-rules-time-field kd-rules-indent">
+                      <div class="kd-rules-time-input">
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.maxBreakDuration"
+                               t-on-change="(ev) => this.updateGeneralField('maxBreakDuration', ev.target.value)"/>
+                        <i class="fa fa-clock-o"/>
+                      </div>
+                    </div>
+                  </t>
 
                   <div class="kd-rules-checkbox-row">
                     <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreaksEnabled" t-on-change="() => this.toggleRulesField('maxBreaksEnabled')"/>
                     <label>Maximum No. of Breaks</label>
                   </div>
+                  <t t-if="state.attRules.maxBreaksEnabled">
+                    <div class="kd-rules-field-row kd-rules-indent">
+                      <input type="number" min="1" class="kd-rules-number-input" t-att-value="state.attRules.maxBreaksCount"
+                             t-on-change="(ev) => this.updateGeneralField('maxBreaksCount', parseInt(ev.target.value, 10) || 1)"/>
+                    </div>
+                  </t>
 
                   <div class="kd-rules-checkbox-row">
                     <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.autoClockOutEnabled" t-on-change="() => this.toggleRulesField('autoClockOutEnabled')"/>
                     <label>Auto clock-out</label>
                   </div>
                 </t>
+
+                <div class="kd-adv-footer-actions">
+                  <span class="kd-appr-link" t-on-click="onCancelGeneralRules"><i class="fa fa-times"/> CANCEL</span>
+                  <button class="kd-rules-default-btn" t-on-click="onSaveGeneralRules"><i class="fa fa-check"/> SAVE</button>
+                </div>
               </t>
 
               <t t-else="">
@@ -1737,23 +1815,23 @@
                       <iframe class="kd-adv-map-frame" t-att-src="geoMapSrc" frameborder="0" loading="lazy"/>
                     </div>
                   </div>
-
-                  <div class="kd-adv-toggle-row kd-adv-full-row">
-                    <span class="kd-rules-toggle-label">Enable Comp Off</span>
-                    <label class="onboard-toggle">
-                      <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" t-on-change="() => this.toggleRulesField('compOffEnabled')"/>
-                      <span class="onboard-toggle-slider"></span>
-                    </label>
-                  </div>
-
-                  <div class="kd-adv-toggle-row kd-adv-full-row">
-                    <span class="kd-rules-toggle-label">Enable Simple Punches</span>
-                    <label class="onboard-toggle">
-                      <input type="checkbox" t-att-checked="state.attRules.simplePunchesEnabled" t-on-change="() => this.toggleRulesField('simplePunchesEnabled')"/>
-                      <span class="onboard-toggle-slider"></span>
-                    </label>
-                  </div>
                 </t>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Comp Off</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" t-on-change="() => this.toggleRulesField('compOffEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Simple Punches</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.simplePunchesEnabled" t-on-change="() => this.toggleRulesField('simplePunchesEnabled')"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
 
                 <div class="kd-adv-footer-actions">
                   <span class="kd-appr-link" t-on-click="onCancelAdvancedRules"><i class="fa fa-times"/> CANCEL</span>
@@ -1841,6 +1919,9 @@
             <!-- Roster Rule -->
             <div class="kd-rules-layout" t-if="state.attRules.rotSubTab === 'roster'">
               <div class="kd-rules-sidebar">
+                <t t-if="state.attRules.rosters.length === 0">
+                  <div class="kd-rules-empty-state">No rosters yet. Create one to get started.</div>
+                </t>
                 <div t-foreach="state.attRules.rosters" t-as="roster" t-key="roster.id"
                      t-attf-class="kd-rules-group-item kd-roster-item {{ roster.id === state.attRules.selectedRosterId ? 'active' : '' }}"
                      t-on-click="() => this.selectRoster(roster.id)">
@@ -1854,8 +1935,8 @@
                 <button class="kd-rules-create-btn" t-on-click="onCreateRoster"><i class="fa fa-plus-circle"/> Create New Rule</button>
               </div>
 
-              <div class="kd-roster-detail">
-                <div class="kd-roster-chain">
+              <div class="kd-roster-detail" t-if="selectedRoster">
+                <div class="kd-roster-chain" t-if="rosterShifts.length">
                   <t t-foreach="rosterShifts" t-as="shift" t-key="shift_index">
                     <div class="kd-roster-shift-box" t-esc="shift"/>
                     <i t-if="!shift_last" class="fa fa-long-arrow-right kd-roster-arrow"/>
@@ -1866,34 +1947,284 @@
                 </div>
 
                 <div class="kd-roster-input-row">
-                  <input type="text" class="kd-roster-name-input" placeholder="Roster name" t-model="state.attRules.rosterName"/>
-                  <i class="fa fa-check kd-roster-confirm-icon"/>
+                  <input type="text" class="kd-roster-name-input" placeholder="New Roster" t-att-value="selectedRoster.name"
+                         t-on-change="(ev) => this.updateRosterName(ev.target.value)"/>
+                  <i class="fa fa-pencil kd-roster-confirm-icon"/>
                   <button class="kd-roster-import-btn" t-on-click="onImportRoster"><i class="fa fa-arrow-down"/></button>
                   <span class="kd-roster-import-label">Import</span>
                 </div>
 
                 <div class="kd-roster-table-area">
-                  <p t-if="!state.attRules.rosterShiftRows.length" class="kd-rules-desc-text" style="padding:30px; text-align:center;">No shifts configured for this roster yet.</p>
-                  <table t-else="" class="kd-att-table">
-                    <thead>
-                      <tr><th>Day</th><th>Shift</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr t-foreach="state.attRules.rosterShiftRows" t-as="r" t-key="r_index">
-                        <td t-esc="r.day"/>
-                        <td t-esc="r.shift"/>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <p t-if="!selectedRoster.shiftRows.length" class="kd-rules-desc-text" style="padding:30px; text-align:center;">No shifts configured for this roster yet.</p>
+                  <t t-else="">
+                    <t t-foreach="selectedRoster.shiftRows" t-as="row" t-key="row_index">
+                      <hr t-if="!row_first" class="kd-roster-shift-divider"/>
+                      <div t-attf-class="kd-roster-shift-row {{ row.editing ? '' : 'kd-roster-shift-locked' }}">
+                        <div class="kd-roster-shift-row-top">
+                          <div class="kd-roster-shift-name-col">
+                            <span class="kd-roster-shift-index" t-esc="row_index + 1 + '.'"/>
+                            <div class="kd-roster-shift-name-field">
+                              <label>Shift Name</label>
+                              <input type="text" t-att-value="row.shiftName" t-att-disabled="!row.editing"
+                                     t-on-change="(ev) => this.updateRosterShiftField(row_index, 'shiftName', ev.target.value)"/>
+                            </div>
+                          </div>
+                          <label class="kd-roster-freq-label">Frequency</label>
+                        </div>
+
+                        <div class="kd-roster-shift-row-actions">
+                          <i t-attf-class="fa fa-pencil kd-roster-row-icon {{ row.editing ? 'kd-roster-row-icon-active' : '' }}"
+                             t-on-click="() => this.toggleRosterShiftEdit(row_index)"/>
+                          <i class="fa fa-trash-o kd-roster-row-icon kd-roster-row-icon-danger"
+                             t-on-click="() => this.removeRosterShift(row_index)"/>
+                        </div>
+
+                        <div class="kd-roster-shift-row-bottom">
+                          <select class="kd-roster-select" t-att-disabled="!row.editing"
+                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'attendanceRule', ev.target.value)">
+                            <option value="" t-att-selected="!row.attendanceRule">Attendance Rule</option>
+                            <option t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id"
+                                    t-att-value="grp.name" t-att-selected="row.attendanceRule === grp.name" t-esc="grp.name"/>
+                          </select>
+
+                          <select class="kd-roster-select" t-att-disabled="!row.editing"
+                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'workWeek', ev.target.value)">
+                            <option value="" t-att-selected="!row.workWeek">Work Week</option>
+                            <option t-foreach="rosterWorkWeekOptions" t-as="opt" t-key="opt"
+                                    t-att-value="opt" t-att-selected="row.workWeek === opt" t-esc="opt"/>
+                          </select>
+
+                          <select class="kd-roster-freq-select" t-att-disabled="!row.editing"
+                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'frequencyValue', parseInt(ev.target.value, 10))">
+                            <option t-foreach="rosterFrequencyValues" t-as="val" t-key="val"
+                                    t-att-value="val" t-att-selected="row.frequencyValue === val" t-esc="val"/>
+                          </select>
+
+                          <div class="kd-roster-unit-toggle">
+                            <button type="button" t-attf-class="{{ row.frequencyUnit === 'Day' ? 'active' : '' }}"
+                                    t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Day')">Day</button>
+                            <button type="button" t-attf-class="{{ row.frequencyUnit === 'Week' ? 'active' : '' }}"
+                                    t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Week')">Week</button>
+                            <button type="button" t-attf-class="{{ row.frequencyUnit === 'Month' ? 'active' : '' }}"
+                                    t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Month')">Month</button>
+                          </div>
+                        </div>
+                      </div>
+                    </t>
+                  </t>
+                </div>
+
+                <button class="kd-roster-add-shift-btn" t-on-click="addRosterShift"><i class="fa fa-plus-circle"/> Add Shift</button>
+
+                <div class="kd-roster-footer">
+                  <button class="kd-roster-cancel-btn" t-on-click="cancelRosterEdit"><i class="fa fa-times"/> Cancel</button>
+                  <button class="kd-roster-save-btn" t-on-click="saveRosterEdit"><i class="fa fa-check"/> Save</button>
                 </div>
               </div>
             </div>
 
             <!-- Assign Roster Rule -->
-            <div t-if="state.attRules.rotSubTab === 'assign'" class="kd-rules-desc-text" style="padding:30px;">Assign Roster Rule configuration coming soon.</div>
+            <div t-if="state.attRules.rotSubTab === 'assign'" class="kd-roster-assign-view">
+              <t t-if="selectedRoster">
+                <div class="kd-roster-assign-shift-card" t-foreach="selectedRoster.shiftRows" t-as="row" t-key="row_index">
+                  <div class="kd-roster-assign-shift-top">
+                    <span class="kd-roster-assign-shift-title"><t t-esc="row_index + 1"/>. <t t-esc="row.shiftName"/></span>
+                    <div class="kd-roster-assign-eff-date">
+                      <span>Effective Date</span>
+                      <input type="date" t-att-value="selectedRoster.effectiveDate"
+                             t-on-change="(ev) => this.updateRosterEffectiveDate(ev.target.value)"/>
+                    </div>
+                  </div>
+                  <hr class="kd-roster-shift-divider"/>
+                  <div class="kd-roster-assign-cols">
+                    <div class="kd-roster-assign-col">
+                      <span class="kd-roster-assign-col-label">Attendance Rule</span>
+                      <strong t-esc="row.attendanceRule || '-'"/>
+                    </div>
+                    <div class="kd-roster-assign-col">
+                      <span class="kd-roster-assign-col-label">Work Week</span>
+                      <strong t-esc="row.workWeek || '-'"/>
+                    </div>
+                    <div class="kd-roster-assign-col">
+                      <span class="kd-roster-assign-col-label">Frequency</span>
+                      <strong>Every <t t-esc="row.frequencyValue"/> <t t-esc="row.frequencyUnit"/></strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="kd-roster-assign-employees-row">
+                  <div>
+                    <div class="kd-roster-assign-col-label">Assigned Employees</div>
+                    <div class="kd-roster-assign-chips">
+                      <span class="kd-roster-assign-chip" t-foreach="rosterAssignedVisibleEmployees" t-as="emp" t-key="emp.id" t-esc="emp.name"/>
+                      <span t-if="!selectedRoster.assignedEmployees.length" class="kd-rules-desc-text">No employees assigned yet.</span>
+                    </div>
+                    <a t-if="selectedRoster.assignedEmployees.length > 2" class="kd-roster-assign-viewmore" t-on-click="toggleRosterAssignedView">
+                      <t t-esc="state.attRules.rosterAssignedExpanded ? 'View Less' : 'View More'"/>
+                    </a>
+                  </div>
+                  <button class="kd-roster-assign-btn" t-on-click="openAssignRosterModal">
+                    <i class="fa fa-plus-circle"/> Assign Roster to Employees
+                  </button>
+                </div>
+              </t>
+            </div>
 
             <!-- Calendar -->
-            <div t-if="state.attRules.rotSubTab === 'calendar'" class="kd-rules-desc-text" style="padding:30px;">Roster calendar coming soon.</div>
+            <div t-if="state.attRules.rotSubTab === 'calendar'" class="kd-roster-cal-view">
+              <t t-if="selectedRoster">
+                <div class="kd-roster-cal-toolbar">
+                  <div class="kd-att-search kd-roster-cal-search">
+                    <input type="text" class="kd-att-search-input" placeholder="Name, Dept, Manager..." t-on-input="onRosterCalendarSearch"/>
+                    <i class="fa fa-search kd-att-search-icon"/>
+                  </div>
+                  <button class="kd-roster-cal-export-btn">
+                    <span class="kd-roster-cal-export-icon"><i class="fa fa-arrow-up"/></span> Export
+                  </button>
+                </div>
+
+                <div class="kd-roster-cal-scroll">
+                  <table class="kd-roster-cal-table">
+                    <thead>
+                      <tr>
+                        <th class="kd-roster-cal-corner-cell">
+                          <div class="kd-roster-cal-month" t-esc="rosterCalendarMonthLabel"/>
+                        </th>
+                        <th t-foreach="rosterCalendarDays" t-as="d" t-key="d.day"
+                            t-attf-class="kd-roster-cal-day-head {{ d.isWeekend ? 'kd-roster-cal-weekend' : '' }}">
+                          <div class="kd-roster-cal-day-num" t-esc="d.day"/>
+                          <div class="kd-roster-cal-day-name" t-esc="d.weekdayShort"/>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <t t-foreach="rosterCalendarEmployees" t-as="emp" t-key="emp.id">
+                        <tr>
+                          <td class="kd-roster-cal-emp-cell" rowspan="2">
+                            <div class="kd-roster-cal-emp-name" t-esc="emp.name"/>
+                            <div class="kd-roster-cal-emp-code" t-esc="emp.emp_code"/>
+                          </td>
+                          <td t-foreach="rosterCalendarDayCells" t-as="cell" t-key="cell.day"
+                              t-attf-class="kd-roster-cal-cell {{ cell.isWeekend ? 'kd-roster-cal-weekend' : '' }}">
+                            <t t-if="cell.kind === 'dash'">-</t>
+                            <t t-elif="cell.kind === 'wo'">WO</t>
+                            <t t-else="" t-esc="cell.inTime"/>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td t-foreach="rosterCalendarDayCells" t-as="cell" t-key="cell.day"
+                              t-attf-class="kd-roster-cal-cell {{ cell.isWeekend ? 'kd-roster-cal-weekend' : '' }}">
+                            <t t-if="cell.kind === 'dash'">-</t>
+                            <t t-elif="cell.kind === 'wo'"></t>
+                            <t t-else="" t-esc="cell.outTime"/>
+                          </td>
+                        </tr>
+                      </t>
+                    </tbody>
+                  </table>
+                </div>
+              </t>
+            </div>
+
+            <!-- Create Roster Confirmation Modal -->
+            <t t-if="state.attRules.rosterShowConfirmModal">
+              <div class="kd-modal-overlay" t-on-click="closeRosterConfirmModal"/>
+              <div class="kd-confirm-dialog">
+                <div class="kd-confirm-title">Create new Roster</div>
+                <div class="kd-confirm-divider"/>
+                <div class="kd-confirm-body">This will add a new Roster, Please Confirm.</div>
+                <div class="kd-confirm-btns">
+                  <button class="kd-confirm-btn-yes" t-on-click="confirmCreateRoster">YES</button>
+                  <button class="kd-confirm-btn-no" t-on-click="closeRosterConfirmModal">NO</button>
+                </div>
+              </div>
+            </t>
+
+            <!-- Roster Success Toast -->
+            <t t-if="state.attRules.rosterShowSuccessToast">
+              <div class="kd-pr-toast">
+                <i class="fa fa-check-circle"/>
+                <span t-esc="state.attRules.rosterToastMessage"/>
+                <i class="fa fa-times kd-pr-toast-close" t-on-click="closeRosterToast"/>
+              </div>
+            </t>
+
+            <!-- Add Employees to Roster Modal -->
+            <t t-if="state.attRules.rosterAssign.showModal">
+              <div class="kd-modal-overlay" t-on-click="closeAssignRosterModal"/>
+              <div class="kd-roster-emp-modal">
+                <div class="kd-roster-emp-modal-header">
+                  <span>Add Employees</span>
+                  <button class="kd-roster-emp-modal-close" t-on-click="closeAssignRosterModal"><i class="fa fa-times"/></button>
+                </div>
+
+                <div class="kd-auto-toolbar">
+                  <div class="kd-auto-count-badge" t-esc="state.attRules.rosterAssign.selectedIds.length"/>
+                  <div class="kd-att-search">
+                    <input type="text" class="kd-att-search-input" placeholder="Search..." t-on-input="onRosterAssignSearch"/>
+                    <i class="fa fa-search kd-att-search-icon"/>
+                  </div>
+                  <button class="kd-rules-default-btn kd-assign-rules-btn" t-on-click="confirmAddEmployeesToRoster">
+                    <i class="fa fa-check-circle"/> Add Employees
+                  </button>
+                </div>
+
+                <div class="kd-att-table-wrapper kd-roster-emp-table-wrapper">
+                  <table class="kd-att-table kd-appr-table">
+                    <thead>
+                      <tr>
+                        <th class="kd-cal-fixed-col" style="left:0; width:36px;">
+                          <input type="checkbox" t-att-checked="rosterAssignSelectAll" t-on-change="toggleSelectAllRosterAssign"/>
+                        </th>
+                        <th class="kd-cal-fixed-col" style="left:36px;">ID</th>
+                        <th class="kd-cal-fixed-col" style="left:96px;">Employee Name</th>
+                        <th>Department</th>
+                        <th>Manager</th>
+                        <th>Type</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <t t-if="state.attRules.rosterAssign.loading">
+                        <tr><td colspan="6" style="text-align:center; padding:20px;">Loading...</td></tr>
+                      </t>
+                      <t t-else="">
+                        <tr t-foreach="rosterAssignPageRows" t-as="row" t-key="row.id">
+                          <td class="kd-cal-fixed-col" style="left:0;">
+                            <input type="checkbox" t-att-checked="state.attRules.rosterAssign.selectedIds.includes(row.id)"
+                                   t-on-change="() => this.toggleSelectRosterAssign(row)"/>
+                          </td>
+                          <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.emp_code"/>
+                          <td class="kd-cal-fixed-col" style="left:96px;">
+                            <div class="kd-att-emp-col">
+                              <div class="kd-att-avatar" t-attf-style="background-color: {{row.avatar_color}};" t-esc="row.avatar"/>
+                              <span t-esc="row.name"/>
+                            </div>
+                          </td>
+                          <td t-esc="row.department"/>
+                          <td t-esc="row.manager"/>
+                          <td class="kd-assign-type">Full Time</td>
+                        </tr>
+                      </t>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="kd-att-pagination">
+                  <span class="kd-att-page-info">
+                    <t t-esc="((state.attRules.rosterAssign.page - 1) * state.attRules.rosterAssign.perPage) + 1"/> to
+                    <t t-esc="Math.min(state.attRules.rosterAssign.page * state.attRules.rosterAssign.perPage, state.attRules.rosterAssign.total)"/> of
+                    <t t-esc="state.attRules.rosterAssign.total"/>
+                  </span>
+                  <div class="kd-att-page-controls">
+                    <i class="fa fa-step-backward kd-att-page-icon" t-att-class="state.attRules.rosterAssign.page === 1 ? 'disabled' : ''" t-on-click="() => this.setRosterAssignPage(1)"/>
+                    <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.attRules.rosterAssign.page === 1 ? 'disabled' : ''" t-on-click="() => this.setRosterAssignPage(state.attRules.rosterAssign.page - 1)"/>
+                    <span>Page <t t-esc="state.attRules.rosterAssign.page"/> of <t t-esc="state.attRules.rosterAssign.pages"/></span>
+                    <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attRules.rosterAssign.page === state.attRules.rosterAssign.pages ? 'disabled' : ''" t-on-click="() => this.setRosterAssignPage(state.attRules.rosterAssign.page + 1)"/>
+                    <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.attRules.rosterAssign.page === state.attRules.rosterAssign.pages ? 'disabled' : ''" t-on-click="() => this.setRosterAssignPage(state.attRules.rosterAssign.pages)"/>
+                  </div>
+                </div>
+              </div>
+            </t>
           </t>
 
           <!-- Footer -->
@@ -9811,8 +10142,42 @@
             <path fill="none" stroke="#4caf50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M14 27 l8 8 l16-16"/>
           </svg>
         </div>
-        <div class="kd-success-text">Success</div>
+        <div class="kd-success-text" t-esc="state.successMessage || 'Success'"/>
         <button class="kd-success-ok-btn" t-on-click="closeSuccessModal">OK</button>
+      </div>
+    </div>
+  </t>
+
+  <!-- Attendance: Select Rule Modal -->
+  <t t-if="state.attRules.assign.showSelectRuleModal">
+    <div class="kd-modal-overlay" t-on-click="closeSelectRuleModal"/>
+    <div class="kd-lar-assign-modal">
+      <label class="kd-lar-assign-modal-label">Select Rule</label>
+      <div class="kd-lar-assign-rule-list">
+        <label class="kd-lar-assign-rule-item" t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id">
+          <input type="checkbox" t-att-checked="state.attRules.assign.pendingRuleId === grp.id" t-on-change="() => this.selectAssignRule(grp.id)"/>
+          <span t-esc="grp.name"/>
+        </label>
+      </div>
+      <div class="kd-lar-assign-modal-actions">
+        <button class="kd-lar-assign-cancel-btn" t-on-click="closeSelectRuleModal"><i class="fa fa-times"/> CANCEL</button>
+        <button class="kd-lar-assign-apply-btn" t-on-click="proceedToEffectiveDate"><i class="fa fa-check"/> APPLY</button>
+      </div>
+    </div>
+  </t>
+
+  <!-- Attendance: Effective Date Modal -->
+  <t t-if="state.attRules.assign.showEffectiveDateModal">
+    <div class="kd-modal-overlay" t-on-click="closeEffectiveDateModal"/>
+    <div class="kd-lar-assign-modal">
+      <label class="kd-lar-assign-modal-label">Select an Effective Date</label>
+      <div class="kd-lar-assign-date-field">
+        <input type="date" class="kd-lar-assign-date-input" t-model="state.attRules.assign.effectiveDate"/>
+        <i class="fa fa-calendar kd-lar-assign-date-icon"/>
+      </div>
+      <div class="kd-lar-assign-modal-actions">
+        <button class="kd-lar-assign-cancel-btn" t-on-click="closeEffectiveDateModal"><i class="fa fa-times"/> CANCEL</button>
+        <button class="kd-lar-assign-apply-btn" t-on-click="confirmAssignRule"><i class="fa fa-check"/> APPLY</button>
       </div>
     </div>
   </t>
