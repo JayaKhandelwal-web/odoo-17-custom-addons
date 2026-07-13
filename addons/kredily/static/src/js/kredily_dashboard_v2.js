@@ -9,6 +9,31 @@ const MONTHS = [
     "July","August","September","October","November","December"
 ];
 
+const RULE_FIELD_MAP = {
+    name: 'name', description: 'description',
+    inTime: 'in_time', outTime: 'out_time',
+    autoDeduction: 'auto_deduction', manualDeductionDate: 'manual_deduction_date',
+    anomalyTracking: 'anomaly_tracking',
+    inTimeEnabled: 'in_time_enabled', inTimeGrace: 'in_time_grace',
+    outTimeEnabled: 'out_time_enabled', outTimeGrace: 'out_time_grace',
+    workDurationEnabled: 'work_duration_enabled', fullDayHours: 'full_day_hours', halfDayHours: 'half_day_hours',
+    maxBreakDurationEnabled: 'max_break_duration_enabled', maxBreakDuration: 'max_break_duration',
+    maxBreaksEnabled: 'max_breaks_enabled', maxBreaksCount: 'max_breaks_count',
+    autoClockOutEnabled: 'auto_clock_out_enabled',
+    clockDevice: 'clock_device',
+    overtimeEnabled: 'overtime_enabled', overtimeApprovalEnabled: 'overtime_approval_enabled',
+    shift24HoursEnabled: 'shift_24_hours_enabled', ipRestrictionEnabled: 'ip_restriction_enabled',
+    kredEyeEnabled: 'kredeye_enabled', autoClockInOutEnabled: 'auto_clock_in_out_enabled',
+    selfieAttendanceEnabled: 'selfie_attendance_enabled', geoFencingEnabled: 'geo_fencing_enabled',
+    attendanceRadius: 'attendance_radius', mapType: 'map_type',
+    compOffEnabled: 'comp_off_enabled', simplePunchesEnabled: 'simple_punches_enabled',
+};
+
+const RULE_GENERAL_TOGGLE_KEYS = [
+    'inTimeEnabled', 'outTimeEnabled', 'workDurationEnabled',
+    'maxBreakDurationEnabled', 'maxBreaksEnabled', 'autoClockOutEnabled',
+];
+
 const COMPANY_LIST_CONFIG = {
     designation: {
         stateKey: 'companyDesignations',
@@ -400,6 +425,15 @@ export class KredilyDashboard extends Component {
                 perPage: 20,
                 selectedIds: [],
             },
+            compOffLogs: {
+                loading: false,
+                loaded: false,
+                rows: [],
+                page: 1,
+                perPage: 20,
+                pages: 1,
+                total: 0,
+            },
             attSettings: {
                 mobilePunchIn: true,
                 geoFencing: false,
@@ -421,19 +455,13 @@ export class KredilyDashboard extends Component {
                 shiftTab: 'normal',
                 rulesSubTab: 'attendance',
                 detailTab: 'general',
-                selectedGroupId: 0,
-                groups: [
-                    { id: 0, name: 'No Employees', employeeCount: 0 },
-                    { id: 1, name: 'P&G', employeeCount: 0 },
-                    { id: 2, name: 'Workshop', employeeCount: 0 },
-                    { id: 3, name: 'DBL', employeeCount: 0 },
-                    { id: 4, name: 'Aristopharma', employeeCount: 0 },
-                    { id: 5, name: 'Welspun', employeeCount: 0 },
-                    { id: 6, name: 'Crompton', employeeCount: 0 },
-                    { id: 7, name: 'Sanskar valley', employeeCount: 0 },
-                    { id: 8, name: 'Headoffice', employeeCount: 2 },
-                    { id: 9, name: 'P&G (CAB)', employeeCount: 0 },
-                ],
+                selectedGroupId: null,
+                groups: [],
+                rulesLoading: false,
+                editingName: false,
+                editingDescription: false,
+                name: '',
+                description: '',
                 inTime: '10:30 AM',
                 outTime: '07:30 PM',
                 autoDeduction: false,
@@ -447,7 +475,9 @@ export class KredilyDashboard extends Component {
                 fullDayHours: '07:00',
                 halfDayHours: '04:00',
                 maxBreakDurationEnabled: false,
+                maxBreakDuration: '03:00',
                 maxBreaksEnabled: false,
+                maxBreaksCount: 2,
                 autoClockOutEnabled: true,
                 clockDevice: 'mobile',
                 overtimeEnabled: false,
@@ -458,15 +488,13 @@ export class KredilyDashboard extends Component {
                 autoClockInOutEnabled: false,
                 selfieAttendanceEnabled: false,
                 geoFencingEnabled: true,
-                geoLocations: [
-                    { id: 1, name: 'UB City, Bangalore' },
-                    { id: 2, name: 'Head Office' },
-                ],
-                selectedLocationId: 1,
+                geoLocations: [],
+                selectedLocationId: '',
                 attendanceRadius: 50,
                 mapType: 'roadmap',
                 compOffEnabled: false,
                 simplePunchesEnabled: false,
+                isDefault: false,
                 assign: {
                     rows: [],
                     total: 0,
@@ -476,14 +504,34 @@ export class KredilyDashboard extends Component {
                     selectedIds: [],
                     search: '',
                     loading: false,
+                    showSelectRuleModal: false,
+                    showEffectiveDateModal: false,
+                    pendingRuleId: null,
+                    effectiveDate: '',
                 },
                 rotSubTab: 'roster',
-                rosters: [
-                    { id: 1, name: 'New Roster', employeeCount: 0 },
-                ],
-                selectedRosterId: 1,
-                rosterName: '',
-                rosterShiftRows: [],
+                rosters: [],
+                selectedRosterId: null,
+                rosterShowConfirmModal: false,
+                rosterShowSuccessToast: false,
+                rosterToastMessage: '',
+                rosterAssignedExpanded: false,
+                rosterAssign: {
+                    showModal: false,
+                    search: '',
+                    page: 1,
+                    pages: 1,
+                    perPage: 100,
+                    total: 0,
+                    rows: [],
+                    selectedIds: [],
+                    selectedRows: {},
+                    loading: false,
+                },
+                rosterCalendar: {
+                    search: '',
+                    ruleTimes: {},
+                },
             },
             activeMainTab: 'run',
             auditSearch: '',
@@ -775,6 +823,7 @@ export class KredilyDashboard extends Component {
             enableDA: false,
             paySettingsDirty: false,
             showSuccessModal: false,
+            successMessage: '',
             selectedPayDays: [],
             fixedPaydays: false,
             fixedPaydayVal: 30,
@@ -1081,10 +1130,44 @@ export class KredilyDashboard extends Component {
         if (tab === 'automation' && this.state.penaltyLogs.allRows.length === 0) {
             this.loadPenaltyLogs();
         }
+        if (tab === 'rules' && this.state.attRules.groups.length === 0) {
+            this.loadAttendanceRules();
+        }
     }
 
     setAutoLogTab(tab) {
         this.state.autoLogTab = tab;
+        if (tab === 'compoff' && !this.state.compOffLogs.loaded) {
+            this.loadCompOffLogs();
+        }
+    }
+
+    async loadCompOffLogs() {
+        const c = this.state.compOffLogs;
+        c.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/compoff/logs', {
+                page: c.page,
+                per_page: c.perPage,
+            });
+            c.rows = res.rows;
+            c.total = res.total;
+            c.pages = res.pages;
+            c.page = res.page;
+            c.loaded = true;
+        } catch (e) {
+            console.error('Error loading comp off logs:', e);
+        } finally {
+            c.loading = false;
+        }
+    }
+
+    setCompOffPage(p) {
+        const c = this.state.compOffLogs;
+        if (p >= 1 && p <= c.pages) {
+            c.page = p;
+            this.loadCompOffLogs();
+        }
     }
 
     async loadPenaltyLogs() {
@@ -1499,7 +1582,7 @@ export class KredilyDashboard extends Component {
             this.state.attRules.assign.rows = res.rows.map(r => ({
                 id: r.id, emp_code: r.emp_code, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
                 department: r.department, manager: r.manager === 'No Manager' ? '' : r.manager,
-                rulesApplied: '',
+                rulesApplied: r.attendance_rule_name || '',
             }));
             this.state.attRules.assign.total = res.total;
             this.state.attRules.assign.pages = res.pages;
@@ -1553,13 +1636,66 @@ export class KredilyDashboard extends Component {
             alert('Please select at least one employee.');
             return;
         }
-        const groupName = this.state.attRules.groups.find(g => g.id === this.state.attRules.selectedGroupId)?.name || 'No Employees';
-        this.state.attRules.assign.rows.forEach(r => {
-            if (this.state.attRules.assign.selectedIds.includes(r.id)) {
-                r.rulesApplied = groupName;
+        this.state.attRules.assign.pendingRuleId = this.state.attRules.selectedGroupId || null;
+        this.state.attRules.assign.showSelectRuleModal = true;
+    }
+
+    closeSelectRuleModal() {
+        this.state.attRules.assign.showSelectRuleModal = false;
+        this.state.attRules.assign.pendingRuleId = null;
+    }
+
+    selectAssignRule(id) {
+        const assign = this.state.attRules.assign;
+        assign.pendingRuleId = assign.pendingRuleId === id ? null : id;
+    }
+
+    proceedToEffectiveDate() {
+        if (!this.state.attRules.assign.pendingRuleId) {
+            alert('Please select a rule.');
+            return;
+        }
+        this.state.attRules.assign.showSelectRuleModal = false;
+        const today = new Date().toISOString().slice(0, 10);
+        this.state.attRules.assign.effectiveDate = today;
+        this.state.attRules.assign.showEffectiveDateModal = true;
+    }
+
+    closeEffectiveDateModal() {
+        this.state.attRules.assign.showEffectiveDateModal = false;
+        this.state.attRules.assign.pendingRuleId = null;
+    }
+
+    async confirmAssignRule() {
+        const assign = this.state.attRules.assign;
+        if (!assign.effectiveDate) {
+            alert('Please select an effective date.');
+            return;
+        }
+        const res = await this.rpc('/kredily/attendance/rules/assign', {
+            employee_ids: assign.selectedIds,
+            rule_id: assign.pendingRuleId,
+            effective_date: assign.effectiveDate,
+        });
+        if (!res.success) {
+            alert(res.error || 'Failed to assign rule.');
+            return;
+        }
+        assign.rows.forEach(r => {
+            if (assign.selectedIds.includes(r.id)) {
+                r.rulesApplied = res.rule_name;
             }
         });
-        this.state.attRules.assign.selectedIds = [];
+        assign.selectedIds = [];
+        assign.showEffectiveDateModal = false;
+        assign.pendingRuleId = null;
+        assign.effectiveDate = '';
+        const listRes = await this.rpc('/kredily/attendance/rules/list', {});
+        this.state.attRules.groups = listRes.rules.map(g => ({
+            id: g.id, name: g.name, employeeCount: g.employee_count, isDefault: g.is_default,
+        }));
+        this.state.successMessage = 'Rule Applied';
+        this.state.showSuccessModal = true;
     }
 
     onAddAssignRule() {
@@ -1568,10 +1704,33 @@ export class KredilyDashboard extends Component {
 
     setRotSubTab(tab) {
         this.state.attRules.rotSubTab = tab;
+        if (tab === 'calendar') this.loadRosterCalendarData();
+    }
+
+    get selectedRoster() {
+        return this.state.attRules.rosters.find(r => r.id === this.state.attRules.selectedRosterId) || null;
     }
 
     get rosterShifts() {
-        return ['Shift 1', 'Shift 2', 'Shift 3', '....', 'Shift N'];
+        const roster = this.selectedRoster;
+        const count = roster ? roster.shiftRows.length : 0;
+        if (count <= 1) return [];
+        if (count <= 4) {
+            return Array.from({ length: count }, (_, i) => `Shift ${i + 1}`);
+        }
+        return ['Shift 1', 'Shift 2', 'Shift 3', '....', `Shift ${count}`];
+    }
+
+    get rosterWorkWeekOptions() {
+        return ['Sunday Off', 'Saturday Off', 'Saturday & Sunday Off', 'All Days', 'Custom'];
+    }
+
+    get rosterFrequencyValues() {
+        return Array.from({ length: 31 }, (_, i) => i + 1);
+    }
+
+    _newRosterShiftRow() {
+        return { shiftName: 'New Shift', attendanceRule: '', workWeek: '', frequencyValue: 1, frequencyUnit: 'Day', editing: true };
     }
 
     selectRoster(id) {
@@ -1582,7 +1741,14 @@ export class KredilyDashboard extends Component {
         const roster = this.state.attRules.rosters.find(r => r.id === id);
         if (roster) {
             const newId = Date.now();
-            this.state.attRules.rosters.push({ id: newId, name: `${roster.name} (Copy)`, employeeCount: 0 });
+            this.state.attRules.rosters.push({
+                id: newId,
+                name: `${roster.name} (Copy)`,
+                employeeCount: 0,
+                effectiveDate: '',
+                assignedEmployees: [],
+                shiftRows: roster.shiftRows.map((r) => ({ ...r, editing: false })),
+            });
             this.state.attRules.selectedRosterId = newId;
         }
     }
@@ -1599,33 +1765,476 @@ export class KredilyDashboard extends Component {
     }
 
     onCreateRoster() {
+        this.state.attRules.rosterShowConfirmModal = true;
+    }
+
+    closeRosterConfirmModal() {
+        this.state.attRules.rosterShowConfirmModal = false;
+    }
+
+    confirmCreateRoster() {
         const id = Date.now();
-        this.state.attRules.rosters.push({ id, name: 'New Roster', employeeCount: 0 });
+        this.state.attRules.rosters.push({
+            id, name: 'New Roster', employeeCount: 0, effectiveDate: '', assignedEmployees: [],
+            shiftRows: [this._newRosterShiftRow()],
+        });
         this.state.attRules.selectedRosterId = id;
+        this.state.attRules.rosterShowConfirmModal = false;
+        this.showRosterToast('Roster created successfully');
+    }
+
+    showRosterToast(message) {
+        this.state.attRules.rosterToastMessage = message;
+        this.state.attRules.rosterShowSuccessToast = true;
+        clearTimeout(this._rosterToastTimer);
+        this._rosterToastTimer = setTimeout(() => {
+            this.state.attRules.rosterShowSuccessToast = false;
+        }, 3000);
+    }
+
+    closeRosterToast() {
+        clearTimeout(this._rosterToastTimer);
+        this.state.attRules.rosterShowSuccessToast = false;
+    }
+
+    updateRosterName(value) {
+        if (this.selectedRoster) this.selectedRoster.name = value;
+    }
+
+    updateRosterShiftField(index, field, value) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows[index]) roster.shiftRows[index][field] = value;
+    }
+
+    toggleRosterShiftEdit(index) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows[index]) roster.shiftRows[index].editing = !roster.shiftRows[index].editing;
+    }
+
+    addRosterShift() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.push(this._newRosterShiftRow());
+    }
+
+    removeRosterShift(index) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows.length > 1) roster.shiftRows.splice(index, 1);
+    }
+
+    cancelRosterEdit() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.forEach((r) => { r.editing = false; });
+    }
+
+    saveRosterEdit() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.forEach((r) => { r.editing = false; });
+        this.showRosterToast('Roster saved successfully');
     }
 
     onImportRoster() {
         alert('Import roster shifts from a file (not yet implemented).');
     }
 
+    updateRosterEffectiveDate(value) {
+        if (this.selectedRoster) this.selectedRoster.effectiveDate = value;
+    }
+
+    get rosterAssignedVisibleEmployees() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const list = roster.assignedEmployees || [];
+        return this.state.attRules.rosterAssignedExpanded ? list : list.slice(0, 2);
+    }
+
+    toggleRosterAssignedView() {
+        this.state.attRules.rosterAssignedExpanded = !this.state.attRules.rosterAssignedExpanded;
+    }
+
+    openAssignRosterModal() {
+        if (!this.selectedRoster) return;
+        const ra = this.state.attRules.rosterAssign;
+        ra.showModal = true;
+        ra.search = '';
+        ra.page = 1;
+        ra.selectedRows = {};
+        (this.selectedRoster.assignedEmployees || []).forEach((e) => { ra.selectedRows[e.id] = e; });
+        ra.selectedIds = Object.keys(ra.selectedRows).map((k) => parseInt(k, 10));
+        this.loadRosterAssignRows();
+    }
+
+    closeAssignRosterModal() {
+        this.state.attRules.rosterAssign.showModal = false;
+    }
+
+    async loadRosterAssignRows() {
+        const ra = this.state.attRules.rosterAssign;
+        ra.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: ra.search,
+                filters: {},
+                page: ra.page,
+                per_page: ra.perPage,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            ra.rows = res.rows.map((r) => ({
+                id: r.id, emp_code: r.emp_code, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
+                department: r.department, manager: r.manager === 'No Manager' ? '' : r.manager,
+            }));
+            ra.total = res.total;
+            ra.pages = res.pages;
+            ra.page = res.page;
+        } catch (e) {
+            console.error('Error loading employee directory data:', e);
+        } finally {
+            ra.loading = false;
+        }
+    }
+
+    onRosterAssignSearch(ev) {
+        const ra = this.state.attRules.rosterAssign;
+        ra.search = ev.target.value;
+        ra.page = 1;
+        this.loadRosterAssignRows();
+    }
+
+    setRosterAssignPage(p) {
+        const ra = this.state.attRules.rosterAssign;
+        if (p >= 1 && p <= ra.pages) {
+            ra.page = p;
+            this.loadRosterAssignRows();
+        }
+    }
+
+    get rosterAssignPageRows() {
+        return this.state.attRules.rosterAssign.rows;
+    }
+
+    get rosterAssignSelectAll() {
+        const rows = this.rosterAssignPageRows;
+        return rows.length > 0 && rows.every((r) => this.state.attRules.rosterAssign.selectedIds.includes(r.id));
+    }
+
+    toggleSelectRosterAssign(row) {
+        const ra = this.state.attRules.rosterAssign;
+        const idx = ra.selectedIds.indexOf(row.id);
+        if (idx === -1) {
+            ra.selectedIds.push(row.id);
+            ra.selectedRows[row.id] = row;
+        } else {
+            ra.selectedIds.splice(idx, 1);
+            delete ra.selectedRows[row.id];
+        }
+    }
+
+    toggleSelectAllRosterAssign(ev) {
+        const ra = this.state.attRules.rosterAssign;
+        const pageRows = this.rosterAssignPageRows;
+        if (ev.target.checked) {
+            pageRows.forEach((r) => {
+                if (!ra.selectedIds.includes(r.id)) ra.selectedIds.push(r.id);
+                ra.selectedRows[r.id] = r;
+            });
+        } else {
+            const pageIds = pageRows.map((r) => r.id);
+            ra.selectedIds = ra.selectedIds.filter((id) => !pageIds.includes(id));
+            pageIds.forEach((id) => { delete ra.selectedRows[id]; });
+        }
+    }
+
+    confirmAddEmployeesToRoster() {
+        const roster = this.selectedRoster;
+        const ra = this.state.attRules.rosterAssign;
+        if (!roster) return;
+        if (!ra.selectedIds.length) {
+            alert('Please select at least one employee.');
+            return;
+        }
+        roster.assignedEmployees = ra.selectedIds.map((id) => ra.selectedRows[id]).filter(Boolean);
+        roster.employeeCount = roster.assignedEmployees.length;
+        ra.showModal = false;
+        this.showRosterToast('Employees assigned successfully');
+    }
+
+    onRosterCalendarSearch(ev) {
+        this.state.attRules.rosterCalendar.search = ev.target.value;
+    }
+
+    get rosterCalendarEmployees() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const list = roster.assignedEmployees || [];
+        const q = (this.state.attRules.rosterCalendar.search || '').toLowerCase().trim();
+        if (!q) return list;
+        return list.filter((e) =>
+            (e.name || '').toLowerCase().includes(q) ||
+            (e.department || '').toLowerCase().includes(q) ||
+            (e.manager || '').toLowerCase().includes(q)
+        );
+    }
+
+    get rosterCalendarMonthLabel() {
+        const roster = this.selectedRoster;
+        const base = roster && roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : new Date();
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        return `${monthNames[base.getMonth()]} ${base.getFullYear()}`;
+    }
+
+    get rosterCalendarDays() {
+        const roster = this.selectedRoster;
+        const base = roster && roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : new Date();
+        const year = base.getFullYear();
+        const month = base.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const days = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+            const date = new Date(year, month, d);
+            const weekday = date.getDay();
+            days.push({
+                day: d,
+                weekdayShort: weekdayNames[weekday],
+                isWeekend: weekday === 0 || weekday === 6,
+                date,
+            });
+        }
+        return days;
+    }
+
+    _isRosterOffDay(workWeek, weekdayIndex) {
+        if (!workWeek) return false;
+        const wk = workWeek.toLowerCase();
+        if (wk === 'sunday off') return weekdayIndex === 0;
+        if (wk === 'saturday off') return weekdayIndex === 6;
+        if (wk === 'saturday & sunday off') return weekdayIndex === 0 || weekdayIndex === 6;
+        return false;
+    }
+
+    _activeRosterShiftForDate(roster, date) {
+        const shifts = roster.shiftRows;
+        if (!shifts.length) return null;
+        if (shifts.length === 1 || !roster.effectiveDate) return shifts[0];
+        const effDate = new Date(`${roster.effectiveDate}T00:00:00`);
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const daysSince = Math.floor((date - effDate) / msPerDay);
+        if (daysSince < 0) return shifts[0];
+        const freqUnit = shifts[0].frequencyUnit;
+        const freqValue = Math.max(1, shifts[0].frequencyValue || 1);
+        let unitsSince;
+        if (freqUnit === 'Week') unitsSince = Math.floor(daysSince / 7 / freqValue);
+        else if (freqUnit === 'Month') unitsSince = Math.floor(daysSince / 30 / freqValue);
+        else unitsSince = Math.floor(daysSince / freqValue);
+        return shifts[unitsSince % shifts.length];
+    }
+
+    get rosterCalendarDayCells() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const effDate = roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : null;
+        const ruleTimes = this.state.attRules.rosterCalendar.ruleTimes;
+        return this.rosterCalendarDays.map((d) => {
+            if (effDate && d.date < effDate) {
+                return { ...d, kind: 'dash' };
+            }
+            const shift = this._activeRosterShiftForDate(roster, d.date);
+            if (!shift) return { ...d, kind: 'dash' };
+            if (this._isRosterOffDay(shift.workWeek, d.date.getDay())) {
+                return { ...d, kind: 'wo' };
+            }
+            const times = ruleTimes[shift.attendanceRule];
+            if (!times) return { ...d, kind: 'dash' };
+            return { ...d, kind: 'time', inTime: times.inTime, outTime: times.outTime };
+        });
+    }
+
+    _to24Hour(timeStr) {
+        if (!timeStr || timeStr === '--') return '--';
+        const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(timeStr.trim());
+        if (!m) return timeStr;
+        let hh = parseInt(m[1], 10);
+        const mm = m[2];
+        const ap = m[3].toUpperCase();
+        if (ap === 'PM' && hh !== 12) hh += 12;
+        if (ap === 'AM' && hh === 12) hh = 0;
+        return `${String(hh).padStart(2, '0')}:${mm}`;
+    }
+
+    async loadRosterCalendarData() {
+        const roster = this.selectedRoster;
+        if (!roster) return;
+        const names = [...new Set(roster.shiftRows.map((r) => r.attendanceRule).filter(Boolean))];
+        const cache = this.state.attRules.rosterCalendar.ruleTimes;
+        for (const name of names) {
+            if (cache[name]) continue;
+            const grp = this.state.attRules.groups.find((g) => g.name === name);
+            if (!grp) continue;
+            try {
+                const res = await this.rpc('/kredily/attendance/rules/get', { rule_id: grp.id });
+                if (res.success) {
+                    cache[name] = { inTime: this._to24Hour(res.rule.in_time), outTime: this._to24Hour(res.rule.out_time) };
+                }
+            } catch (e) {
+                console.error('Error loading attendance rule times:', e);
+            }
+        }
+    }
+
     setRulesDetailTab(tab) {
         this.state.attRules.detailTab = tab;
     }
 
-    selectRuleGroup(id) {
+    async loadAttendanceRules() {
+        this.state.attRules.rulesLoading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/rules/list', {});
+            this.state.attRules.groups = res.rules.map(r => ({
+                id: r.id, name: r.name, employeeCount: r.employee_count, isDefault: r.is_default,
+            }));
+            await this.loadGeoLocations();
+            if (this.state.attRules.groups.length > 0) {
+                const keepId = this.state.attRules.groups.find(g => g.id === this.state.attRules.selectedGroupId)
+                    ? this.state.attRules.selectedGroupId : this.state.attRules.groups[0].id;
+                await this.selectRuleGroup(keepId);
+            } else {
+                this.state.attRules.selectedGroupId = null;
+            }
+        } catch (e) {
+            console.error('Error loading attendance rules:', e);
+        } finally {
+            this.state.attRules.rulesLoading = false;
+        }
+    }
+
+    async loadGeoLocations() {
+        try {
+            const res = await this.rpc('/kredily/attendance/geo/list', {});
+            this.state.attRules.geoLocations = res.locations;
+        } catch (e) {
+            console.error('Error loading geo locations:', e);
+        }
+    }
+
+    async selectRuleGroup(id) {
         this.state.attRules.selectedGroupId = id;
+        const res = await this.rpc('/kredily/attendance/rules/get', { rule_id: id });
+        if (res.success) {
+            this._applyRuleData(res.rule);
+        }
+    }
+
+    _applyRuleData(rule) {
+        const r = this.state.attRules;
+        r.name = rule.name;
+        r.description = rule.description;
+        r.isDefault = rule.is_default;
+        r.inTime = rule.in_time;
+        r.outTime = rule.out_time;
+        r.autoDeduction = rule.auto_deduction;
+        r.manualDeductionDate = rule.manual_deduction_date;
+        r.anomalyTracking = rule.anomaly_tracking;
+        r.inTimeEnabled = rule.in_time_enabled;
+        r.inTimeGrace = rule.in_time_grace;
+        r.outTimeEnabled = rule.out_time_enabled;
+        r.outTimeGrace = rule.out_time_grace;
+        r.workDurationEnabled = rule.work_duration_enabled;
+        r.fullDayHours = rule.full_day_hours;
+        r.halfDayHours = rule.half_day_hours;
+        r.maxBreakDurationEnabled = rule.max_break_duration_enabled;
+        r.maxBreakDuration = rule.max_break_duration;
+        r.maxBreaksEnabled = rule.max_breaks_enabled;
+        r.maxBreaksCount = rule.max_breaks_count;
+        r.autoClockOutEnabled = rule.auto_clock_out_enabled;
+        r.clockDevice = rule.clock_device;
+        r.overtimeEnabled = rule.overtime_enabled;
+        r.overtimeApprovalEnabled = rule.overtime_approval_enabled;
+        r.shift24HoursEnabled = rule.shift_24_hours_enabled;
+        r.ipRestrictionEnabled = rule.ip_restriction_enabled;
+        r.kredEyeEnabled = rule.kredeye_enabled;
+        r.autoClockInOutEnabled = rule.auto_clock_in_out_enabled;
+        r.selfieAttendanceEnabled = rule.selfie_attendance_enabled;
+        r.geoFencingEnabled = rule.geo_fencing_enabled;
+        r.selectedLocationId = rule.geo_location_id || '';
+        r.attendanceRadius = rule.attendance_radius;
+        r.mapType = rule.map_type;
+        r.compOffEnabled = rule.comp_off_enabled;
+        r.simplePunchesEnabled = rule.simple_punches_enabled;
+        r.editingName = false;
+        r.editingDescription = false;
+    }
+
+    async onCreateRule() {
+        const name = prompt('Enter a name for the new attendance rule:', 'New Rule');
+        if (!name) return;
+        const res = await this.rpc('/kredily/attendance/rules/create', { name });
+        if (res.success) {
+            this.state.attRules.groups.push({ id: res.rule.id, name: res.rule.name, employeeCount: 0, isDefault: false });
+            await this.selectRuleGroup(res.rule.id);
+        }
+    }
+
+    async _persistRuleField(field, value) {
+        if (!this.state.attRules.selectedGroupId) return;
+        await this.rpc('/kredily/attendance/rules/update', {
+            rule_id: this.state.attRules.selectedGroupId,
+            vals: { [field]: value },
+        });
+        if (field === 'name') {
+            const grp = this.state.attRules.groups.find(g => g.id === this.state.attRules.selectedGroupId);
+            if (grp) grp.name = value;
+        }
+    }
+
+    async updateGeneralField(key, value) {
+        this.state.attRules[key] = value;
+        await this._persistRuleField(RULE_FIELD_MAP[key], value);
+    }
+
+    startEditRuleName() {
+        this.state.attRules.editingName = true;
+    }
+
+    async saveRuleName(ev) {
+        const value = ev.target.value.trim() || 'New Rule';
+        this.state.attRules.editingName = false;
+        await this.updateGeneralField('name', value);
+    }
+
+    startEditRuleDescription() {
+        this.state.attRules.editingDescription = true;
+    }
+
+    async saveRuleDescription() {
+        this.state.attRules.editingDescription = false;
+        await this.updateGeneralField('description', this.state.attRules.description);
+    }
+
+    async onSetDefaultRule() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const res = await this.rpc('/kredily/attendance/rules/set_default', { rule_id: this.state.attRules.selectedGroupId });
+        if (res.success) {
+            this.state.attRules.groups.forEach(g => { g.isDefault = (g.id === this.state.attRules.selectedGroupId); });
+            this.state.attRules.isDefault = true;
+        }
     }
 
     toggleAutoDeduction(ev) {
-        this.state.attRules.autoDeduction = ev.target.checked;
+        this.updateGeneralField('autoDeduction', ev.target.checked);
     }
 
     toggleAnomalyTracking(ev) {
-        this.state.attRules.anomalyTracking = ev.target.checked;
+        this.updateGeneralField('anomalyTracking', ev.target.checked);
     }
 
     toggleRulesField(key) {
-        this.state.attRules[key] = !this.state.attRules[key];
+        const newVal = !this.state.attRules[key];
+        this.state.attRules[key] = newVal;
+        if (RULE_GENERAL_TOGGLE_KEYS.includes(key)) {
+            // General-tab anomaly toggles persist immediately.
+            this._persistRuleField(RULE_FIELD_MAP[key], newVal);
+        }
+        // Advanced-tab toggles are batched and only persisted via the explicit SAVE button.
     }
 
     setClockDevice(device) {
@@ -1636,12 +2245,15 @@ export class KredilyDashboard extends Component {
         this.state.attRules.selectedLocationId = ev.target.value ? parseInt(ev.target.value, 10) : '';
     }
 
-    onAddGeoLocation() {
+    async onAddGeoLocation() {
         const name = prompt('Enter new location name:');
-        if (name) {
-            const id = Date.now();
-            this.state.attRules.geoLocations.push({ id, name });
-            this.state.attRules.selectedLocationId = id;
+        if (!name) return;
+        const res = await this.rpc('/kredily/attendance/geo/create', { name });
+        if (res.success) {
+            this.state.attRules.geoLocations.push(res.location);
+            this.state.attRules.selectedLocationId = res.location.id;
+        } else {
+            alert(res.error || 'Failed to add location.');
         }
     }
 
@@ -1660,12 +2272,51 @@ export class KredilyDashboard extends Component {
         return `https://maps.google.com/maps?q=${query}&z=16${t}&output=embed`;
     }
 
-    onCancelAdvancedRules() {
+    async onCancelAdvancedRules() {
+        if (this.state.attRules.selectedGroupId) {
+            await this.selectRuleGroup(this.state.attRules.selectedGroupId);
+        }
         this.setRulesDetailTab('general');
     }
 
-    onSaveAdvancedRules() {
-        alert('Advanced attendance rules saved.');
+    async onSaveAdvancedRules() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const r = this.state.attRules;
+        const vals = {
+            clock_device: r.clockDevice,
+            overtime_enabled: r.overtimeEnabled,
+            overtime_approval_enabled: r.overtimeApprovalEnabled,
+            shift_24_hours_enabled: r.shift24HoursEnabled,
+            ip_restriction_enabled: r.ipRestrictionEnabled,
+            kredeye_enabled: r.kredEyeEnabled,
+            auto_clock_in_out_enabled: r.autoClockInOutEnabled,
+            selfie_attendance_enabled: r.selfieAttendanceEnabled,
+            geo_fencing_enabled: r.geoFencingEnabled,
+            geo_location_id: r.selectedLocationId || false,
+            attendance_radius: r.attendanceRadius,
+            map_type: r.mapType,
+            comp_off_enabled: r.compOffEnabled,
+            simple_punches_enabled: r.simplePunchesEnabled,
+        };
+        const res = await this.rpc('/kredily/attendance/rules/update', { rule_id: r.selectedGroupId, vals });
+        if (res.success) {
+            alert('Advanced attendance rules saved.');
+        } else {
+            alert(res.error || 'Failed to save advanced rules.');
+        }
+    }
+
+    async onCancelGeneralRules() {
+        this.state.attRules.editingName = false;
+        this.state.attRules.editingDescription = false;
+        if (this.state.attRules.selectedGroupId) {
+            await this.selectRuleGroup(this.state.attRules.selectedGroupId);
+        }
+    }
+
+    async onSaveGeneralRules() {
+        if (!this.state.attRules.selectedGroupId) return;
+        alert('General attendance rules saved.');
     }
 
     toggleAttSetting(key) {
