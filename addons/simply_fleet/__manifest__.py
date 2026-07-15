@@ -98,6 +98,8 @@
             '/simply_fleet/static/src/js/sf_inspection_forms.js',
             '/simply_fleet/static/src/js/sf_inspection_schedules.js',
             '/simply_fleet/static/src/js/sf_inspection_submissions.js',
+            '/simply_fleet/static/src/js/sf_service_shell.js',
+            '/simply_fleet/static/src/js/sf_service_form.js',
         ],
     },
     'demo': [],
