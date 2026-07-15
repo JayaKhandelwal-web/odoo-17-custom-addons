@@ -4903,8 +4903,8 @@
         { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.vehicle',                view:'list' },
         { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',      xmlid:'simply_fleet.menu_simply_fleet_timesheet',     model:'simply.fleet.vehicle',                view:'list' },
         { id:'services',    label:'Services',             icon:'fi fi-rr-car-mechanic',         expandable:true, children:[
-            { id:'svc_log',   label:'Service Log',   xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
-            { id:'svc_tasks', label:'Service Tasks', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
+            { id:'svc_log',   label:'Service Log',   icon:'fi fi-br-it-alt',      xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
+            { id:'svc_tasks', label:'Service Tasks', icon:'fi fi-rr-car-mechanic', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
         ]},
         { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-dollar',               expandable:true, children:[
             { id:'exp_log',   label:'Expense Log',   xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
@@ -4943,6 +4943,13 @@
 
     /* which expandable sections are open */
     var _sfSbExp = { services:false, inspections:true, config:false };
+
+    /* Guards against re-entrant sidebar navigation: doAction() is async and
+       not awaited by the click handlers below, so a fast double-click (or
+       the click + auto-active-highlight setTimeout racing a second click)
+       could fire doAction twice, mounting two page components at once and
+       leaving their headers/content overlapping on screen. */
+    var _sfNavInProgress = false;
 
     function injectSFSidebarCSS() {
         var existing = document.getElementById(SF_SB_CSS_ID);
@@ -5053,8 +5060,8 @@
         'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
         'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_simply_fleet_fuel_log',
-        'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_simply_fleet_vehicle_service',
-        'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_simply_fleet_service_task',
+        'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_sf_service_log_client',
+        'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_sf_service_tasks_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
         'simply_fleet.menu_simply_fleet_inspection_template': 'simply_fleet.action_simply_fleet_inspection_template',
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
@@ -5102,6 +5109,7 @@
 
     function _sfSbClickMenu(xmlid) {
         if (!xmlid) return;
+        if (_sfNavInProgress) return;
 
         var actionXmlid = _sfMenuActionMap[xmlid];
         if (!actionXmlid) return;
@@ -5109,11 +5117,15 @@
         /* Try OWL action service first — swaps only content, sidebar stays */
         var svc = _sfGetActionService();
         if (svc) {
-            svc.doAction(actionXmlid, { clearBreadcrumbs: true });
+            _sfNavInProgress = true;
+            Promise.resolve(svc.doAction(actionXmlid, { clearBreadcrumbs: true }))
+                .then(function () { _sfNavInProgress = false; schedule(); })
+                .catch(function () { _sfNavInProgress = false; schedule(); });
             return;
         }
 
         /* Fallback: load action id then change only the hash (no full reload) */
+        _sfNavInProgress = true;
         fetch('/web/action/load', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -5124,7 +5136,7 @@
                 var cids = (window.location.href.match(/cids=(\d+)/) || [])[1] || '1';
                 window.location.hash = 'action=' + d.result.id + '&cids=' + cids;
             }
-        }).catch(function(){});
+        }).catch(function(){}).finally(function () { _sfNavInProgress = false; });
     }
 
     function _sfSbSetActive(xmlid) {
@@ -5164,6 +5176,14 @@
             uiLink.rel = 'stylesheet';
             uiLink.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css';
             document.head.appendChild(uiLink);
+        }
+        /* Load Flaticon Uicons Bold Rounded (needed for fi-br-* icons like Service Log) */
+        if (!document.getElementById('sf-uicons-br-css')) {
+            var uiLinkBr = document.createElement('link');
+            uiLinkBr.id = 'sf-uicons-br-css';
+            uiLinkBr.rel = 'stylesheet';
+            uiLinkBr.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-bold-rounded/css/uicons-bold-rounded.css';
+            document.head.appendChild(uiLinkBr);
         }
 
         var sb = document.createElement('div');
@@ -5326,7 +5346,20 @@
             /* The new OWL inspection pages own the whole screen and render
                their own sidebar/topbar/list — none of this legacy classic-
                view DOM injection (sidebar, proxy buttons, filter bar, row
-               kebabs, ID-map fetches, etc.) should run while one is mounted. */
+               kebabs, ID-map fetches, etc.) should run while one is mounted.
+               NOTE: sf_service_shell.js / sf_service_form.js pages must NOT
+               be included here even though they're also full OWL pages —
+               each setup*() function below owns a singleton element it
+               injects into document.body (title bars, proxy buttons, etc.)
+               and its cleanup branch (element.remove() / display:none) only
+               runs when the function itself is called. Skipping the call
+               entirely — as an earlier version of this fix did — skips the
+               cleanup too, leaving stale titles/buttons from whichever
+               classic list you last visited stuck on screen, overlapping
+               the new page. Each function's "not in view" branch is a
+               single querySelector + early return, so leaving them enabled
+               here is cheap; only .sf-inspection-container (the 4 pages
+               that render their own complete UI) needs to skip this block. */
             var owlPageActive = !!document.querySelector('.sf-inspection-container');
 
             restoreControlPanel();
@@ -5375,7 +5408,7 @@
 
     function schedule() {
         clearTimeout(_t);
-        _t = setTimeout(process, 80);
+        _t = setTimeout(process, 0);
     }
 
     /* Instant reposition on scroll — no debounce */

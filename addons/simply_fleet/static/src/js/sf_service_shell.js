@@ -1,0 +1,1066 @@
+/** @odoo-module **/
+
+import { Component, useState, onMounted, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/* Content-only page for Service Log / Service Tasks.
+   The persistent sidebar + top bar are injected once, globally, by
+   inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
+   NOT render its own copy or the two collide. Only the box below the
+   Odoo navbar changes when switching between these two pages. */
+const MORE_FILTER_CATEGORIES = [
+    "Date", "Odo", "Service Station", "Service Task", "Parts Consumed",
+    "Total Cost", "Labor Cost", "Parts Cost", "Transaction Type",
+    "Card Number", "Serviced By", "Comments",
+];
+
+const TRANSACTION_TYPES = [
+    { value: "cash", label: "Cash" },
+    { value: "debit_card", label: "Debit Card" },
+    { value: "credit_card", label: "Credit Card" },
+    { value: "check", label: "Check" },
+];
+
+const DATE_PRESETS = [
+    "All Time", "This Month", "Last Week", "Last Month",
+    "Last 30 Days", "Last 90 Days", "This Year", "Custom",
+];
+
+const TEXT_OPS = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+    { value: "contains", label: "Contains" },
+];
+
+const TEXT_OPS_IS_ONLY = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+];
+
+const NUMERIC_OPS = [
+    { value: "gt", label: "Greater Than" },
+    { value: "lt", label: "Less Than" },
+    { value: "eq", label: "Equal To" },
+    { value: "between", label: "Between" },
+];
+
+const LOG_COLUMN_DEFS = [
+    { key: "date", label: "Date" },
+    { key: "odo", label: "Odo" },
+    { key: "station", label: "Service Station" },
+    { key: "task", label: "Service Task" },
+    { key: "cost", label: "Total Cost" },
+    { key: "labor", label: "Labor Cost" },
+    { key: "partsCost", label: "Parts Cost" },
+    { key: "transactionType", label: "Transaction Type" },
+    { key: "cardNumber", label: "Card Number" },
+    { key: "servicedBy", label: "Serviced By" },
+    { key: "comments", label: "Comments" },
+    { key: "duration", label: "Total Duration" },
+    { key: "partsConsumed", label: "Parts Consumed" },
+];
+
+class SfServiceShellView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_service_shell_root">
+
+    <!-- ═══════════════════ SERVICE LOG ═══════════════════ -->
+    <t t-if="state.page === 'log'">
+        <div class="sf-hdr">
+            <div class="sf-title-wrap">
+                <span class="sf-title">Services</span>
+                <a class="sf-explore-link">Explore</a>
+            </div>
+            <div class="sf-hdr-right">
+                <button class="sf-add-btn" t-on-click="onAddService">Add Service</button>
+            </div>
+        </div>
+
+        <div class="sf-card">
+            <div class="sf-fbar">
+                <input class="sf-finput" type="text"
+                       placeholder="Filter By Keyword"
+                       t-att-value="state.logKeyword"
+                       t-on-input="onLogFilter"/>
+                <select class="sf-fselect" t-on-change="onLogFilterGroup">
+                    <option value="">All Groups</option>
+                    <t t-foreach="state.logGroups" t-as="g" t-key="g.id">
+                        <option t-att-value="g.id"><t t-esc="g.name"/></option>
+                    </t>
+                </select>
+                <select class="sf-fselect" t-on-change="onLogFilterVehicle">
+                    <option value="">Search assets</option>
+                    <t t-foreach="state.logVehicles" t-as="v" t-key="v.id">
+                        <option t-att-value="v.id"><t t-esc="v.name"/></option>
+                    </t>
+                </select>
+                <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
+                    More Filters
+                </button>
+                <div class="sf-col-menu-wrap">
+                    <button class="sf-fbar-icon-btn" title="Columns" t-on-click="onToggleColumnsMenu">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                    </button>
+                    <t t-if="state.showColumnsMenu">
+                        <div class="sf-col-menu">
+                            <t t-foreach="logColumnDefs" t-as="col" t-key="col.key">
+                                <label class="sf-col-menu-item">
+                                    <input type="checkbox" t-att-checked="state.logColumns[col.key]" t-on-change="() => this.onToggleColumn(col.key)"/>
+                                    <span><t t-esc="col.label"/></span>
+                                    <svg class="sf-col-drag-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="21" y2="8"></line><line x1="3" y1="16" x2="21" y2="16"></line></svg>
+                                </label>
+                            </t>
+                            <button class="sf-col-menu-apply" t-on-click="onToggleColumnsMenu">Apply</button>
+                        </div>
+                    </t>
+                </div>
+                <button class="sf-morebtn">&#8942;</button>
+            </div>
+
+            <div class="sf-stat-row">
+                <div class="sf-stat-card">
+                    <div class="sf-stat-label">Cost</div>
+                    <div class="sf-stat-value"><t t-esc="logStats.cost"/></div>
+                </div>
+                <div class="sf-stat-card">
+                    <div class="sf-stat-label">Labor Cost</div>
+                    <div class="sf-stat-value"><t t-esc="logStats.labor"/></div>
+                </div>
+                <div class="sf-stat-card">
+                    <div class="sf-stat-label">Parts Cost</div>
+                    <div class="sf-stat-value"><t t-esc="logStats.parts"/></div>
+                </div>
+                <div class="sf-stat-card">
+                    <div class="sf-stat-label">Total Duration</div>
+                    <div class="sf-stat-value"><t t-esc="logStats.duration"/></div>
+                </div>
+            </div>
+
+            <t t-if="state.logLoading">
+                <div class="sf-loading">Loading&#8230;</div>
+            </t>
+            <t t-else="">
+                <div class="sf-table-wrapper">
+                    <table class="sf-tbl">
+                        <colgroup>
+                            <col style="width:44px"/>
+                            <col style="width:150px"/>
+                            <t t-if="state.logColumns.date"><col style="width:120px"/></t>
+                            <t t-if="state.logColumns.odo"><col style="width:110px"/></t>
+                            <t t-if="state.logColumns.station"><col style="width:170px"/></t>
+                            <t t-if="state.logColumns.task"><col style="width:220px"/></t>
+                            <t t-if="state.logColumns.cost"><col style="width:110px"/></t>
+                            <t t-if="state.logColumns.labor"><col style="width:110px"/></t>
+                            <t t-if="state.logColumns.partsCost"><col style="width:110px"/></t>
+                            <t t-if="state.logColumns.transactionType"><col style="width:140px"/></t>
+                            <t t-if="state.logColumns.cardNumber"><col style="width:120px"/></t>
+                            <t t-if="state.logColumns.servicedBy"><col style="width:150px"/></t>
+                            <t t-if="state.logColumns.comments"><col style="width:200px"/></t>
+                            <t t-if="state.logColumns.duration"><col style="width:130px"/></t>
+                            <t t-if="state.logColumns.partsConsumed"><col style="width:160px"/></t>
+                        </colgroup>
+                        <thead>
+                            <tr class="sf-col-row">
+                                <th class="sf-th-chk"><input type="checkbox"/></th>
+                                <th class="sf-th-veh">Asset</th>
+                                <t t-if="state.logColumns.date">
+                                    <th class="sf-th-name sf-th-date" style="cursor:pointer;" t-on-click="onLogSort">
+                                        Date
+                                        <t t-if="state.logSortAsc"> &#8743;</t>
+                                        <t t-else=""> &#8744;</t>
+                                    </th>
+                                </t>
+                                <t t-if="state.logColumns.odo"><th class="sf-th-odo">Odo</th></t>
+                                <t t-if="state.logColumns.station"><th class="sf-th-station">Service Station</th></t>
+                                <t t-if="state.logColumns.task"><th class="sf-th-task">Service Task</th></t>
+                                <t t-if="state.logColumns.cost"><th class="sf-th-cost">Total Cost</th></t>
+                                <t t-if="state.logColumns.labor"><th class="sf-th-labor">Labor Cost</th></t>
+                                <t t-if="state.logColumns.partsCost"><th class="sf-th-cost">Parts Cost</th></t>
+                                <t t-if="state.logColumns.transactionType"><th class="sf-th-station">Transaction Type</th></t>
+                                <t t-if="state.logColumns.cardNumber"><th class="sf-th-odo">Card Number</th></t>
+                                <t t-if="state.logColumns.servicedBy"><th class="sf-th-station">Serviced By</th></t>
+                                <t t-if="state.logColumns.comments"><th class="sf-th-station">Comments</th></t>
+                                <t t-if="state.logColumns.duration"><th class="sf-th-cost">Total Duration</th></t>
+                                <t t-if="state.logColumns.partsConsumed"><th class="sf-th-station">Parts Consumed</th></t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-if="logPaged.length === 0">
+                                <tr>
+                                    <td t-att-colspan="logVisibleColumnCount">
+                                        <div class="sf-empty-state">
+                                            <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
+                                                <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
+                                                <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
+                                                <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                            </svg>
+                                            <div class="sf-empty-title">No Services Yet</div>
+                                            <div class="sf-empty-desc">Vehicle service records will appear here once logged.</div>
+                                            <button class="sf-add-btn" t-on-click="onAddService">Add Service</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </t>
+                            <t t-foreach="logPaged" t-as="s" t-key="s.id">
+                                <tr class="sf-row" t-on-click="(ev) => this.onEditService(s.id, ev)">
+                                    <td class="sf-td-chk">
+                                        <input type="checkbox" t-on-click.stop="() => {}"/>
+                                    </td>
+                                    <td class="sf-td-veh">
+                                        <div class="sf-asset-cell">
+                                            <span class="sf-asset-avatar">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                                            </span>
+                                            <t t-esc="s.vehicle_name || '-'"/>
+                                        </div>
+                                    </td>
+                                    <t t-if="state.logColumns.date"><td class="sf-td-date"><t t-esc="s.date_display"/></td></t>
+                                    <t t-if="state.logColumns.odo"><td class="sf-td-odo"><t t-esc="s.odo_display"/></td></t>
+                                    <t t-if="state.logColumns.station"><td class="sf-td-station"><t t-esc="s.station_name || '-'"/></td></t>
+                                    <t t-if="state.logColumns.task"><td class="sf-td-task"><t t-esc="s.service_task_display || '-'"/></td></t>
+                                    <t t-if="state.logColumns.cost"><td class="sf-td-cost"><t t-esc="s.total_display"/></td></t>
+                                    <t t-if="state.logColumns.labor"><td class="sf-td-labor"><t t-esc="s.labor_display"/></td></t>
+                                    <t t-if="state.logColumns.partsCost"><td class="sf-td-cost"><t t-esc="s.parts_display"/></td></t>
+                                    <t t-if="state.logColumns.transactionType"><td class="sf-td-station"><t t-esc="s.transaction_type_display"/></td></t>
+                                    <t t-if="state.logColumns.cardNumber"><td class="sf-td-odo"><t t-esc="s.card_number || '-'"/></td></t>
+                                    <t t-if="state.logColumns.servicedBy"><td class="sf-td-station"><t t-esc="s.serviced_by_name"/></td></t>
+                                    <t t-if="state.logColumns.comments"><td class="sf-td-station"><t t-esc="s.notes || '-'"/></td></t>
+                                    <t t-if="state.logColumns.duration"><td class="sf-td-cost"><t t-esc="s.duration_display"/></td></t>
+                                    <t t-if="state.logColumns.partsConsumed"><td class="sf-td-station"><t t-esc="s.service_task_display || '-'"/></td></t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+
+                <t t-if="logTotal > 0">
+                    <div class="sf-pgbar">
+                        <ul class="pagination sf-pagination">
+                            <li class="page-item" t-att-class="logIsFirstPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoLogPage(1)"><i class="fa fa-angle-double-left"></i></a>
+                            </li>
+                            <li class="page-item" t-att-class="logIsFirstPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoLogPage(state.logPage - 1)"><i class="fa fa-angle-left"></i></a>
+                            </li>
+                            <t t-foreach="logPageNums" t-as="n" t-key="n">
+                                <li class="page-item" t-att-class="n === state.logPage ? 'active' : ''">
+                                    <a class="page-link" t-on-click="() => this.gotoLogPage(n)"><t t-esc="n"/></a>
+                                </li>
+                            </t>
+                            <li class="page-item" t-att-class="logIsLastPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoLogPage(state.logPage + 1)"><i class="fa fa-angle-right"></i></a>
+                            </li>
+                            <li class="page-item" t-att-class="logIsLastPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoLogPage(logTotalPages)"><i class="fa fa-angle-double-right"></i></a>
+                            </li>
+                        </ul>
+                        <div class="sf-pg-info">
+                            Showing <t t-esc="logFromRecord"/> to <t t-esc="logToRecord"/> of <t t-esc="logTotal"/>
+                        </div>
+                        <div class="sf-pg-sel-wrap">
+                            <select class="sf-pg-sel" t-on-change="onLogPageSize">
+                                <t t-foreach="[10,25,50,100]" t-as="n" t-key="n">
+                                    <option t-att-value="n" t-att-selected="n === state.logPageSize">Show <t t-esc="n"/></option>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </div>
+
+        <!-- ═══════════════ MORE FILTERS MODAL ═══════════════ -->
+        <t t-if="state.showMoreFilters">
+            <div class="sf-mf-overlay" t-on-click="onCloseMoreFilters">
+                <div class="sf-mf-dialog" t-on-click.stop="() => {}">
+                    <div class="sf-mf-header">
+                        <span>More Filters</span>
+                        <button class="sf-mf-close" t-on-click="onCloseMoreFilters">&#10005;</button>
+                    </div>
+                    <div class="sf-mf-body">
+                        <div class="sf-mf-nav">
+                            <t t-foreach="moreFilterCategories" t-as="cat" t-key="cat">
+                                <div class="sf-mf-nav-item"
+                                     t-att-class="cat === state.moreFilterCategory ? 'sf-mf-nav-item-active' : ''"
+                                     t-on-click="() => this.onSelectMoreFilterCategory(cat)">
+                                    <span><t t-esc="cat"/></span>
+                                    <t t-if="this.isMfCategoryActive(cat)">
+                                        <svg class="sf-mf-active-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="sf-mf-panel">
+                            <div class="sf-mf-panel-hdr">
+                                <span class="sf-mf-panel-title"><t t-esc="state.moreFilterCategory"/></span>
+                                <button class="sf-mf-clear-link" t-on-click="onClearMoreFilterCategory">Clear</button>
+                            </div>
+
+                            <t t-if="state.moreFilterCategory === 'Date'">
+                                <select class="sf-mf-select" t-on-change="onMfDatePreset">
+                                    <t t-foreach="dateBucketPresets" t-as="p" t-key="p">
+                                        <option t-att-value="p" t-att-selected="p === state.mf.dateAllTime"><t t-esc="p"/></option>
+                                    </t>
+                                </select>
+                                <input class="sf-mf-input" type="date" t-att-value="state.mf.dateFrom" t-on-change="onMfDateFrom"/>
+                                <input class="sf-mf-input" type="date" t-att-value="state.mf.dateTo" t-on-change="onMfDateTo"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Odo'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-odo" t-att-checked="state.mf.odoOp === op.value" t-on-change="() => this.onMfField('odoOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <t t-if="state.mf.odoOp === 'between'">
+                                    <div class="sf-mf-range-row">
+                                        <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                                        <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.odoValue2" t-on-input="(ev) => this.onMfField('odoValue2', ev.target.value)"/>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.odoOp)" t-att-value="state.mf.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                                </t>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Service Station'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-station" t-att-checked="state.mf.stationOp === op.value" t-on-change="() => this.onMfField('stationOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.stationOp)" t-att-value="state.mf.stationValue" t-on-input="(ev) => this.onMfField('stationValue', ev.target.value)"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Service Task'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-service-task" t-att-checked="state.mf.serviceTaskOp === op.value" t-on-change="() => this.onMfField('serviceTaskOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.serviceTaskOp)" t-att-value="state.mf.serviceTaskValue" t-on-input="(ev) => this.onMfField('serviceTaskValue', ev.target.value)"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Parts Consumed'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-parts-consumed" t-att-checked="state.mf.partsConsumedOp === op.value" t-on-change="() => this.onMfField('partsConsumedOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.partsConsumedOp)" t-att-value="state.mf.partsConsumedValue" t-on-input="(ev) => this.onMfField('partsConsumedValue', ev.target.value)"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Total Cost'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-cost" t-att-checked="state.mf.costOp === op.value" t-on-change="() => this.onMfField('costOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <t t-if="state.mf.costOp === 'between'">
+                                    <div class="sf-mf-range-row">
+                                        <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                                        <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.costValue2" t-on-input="(ev) => this.onMfField('costValue2', ev.target.value)"/>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.costOp)" t-att-value="state.mf.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                                </t>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Labor Cost'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-labor" t-att-checked="state.mf.laborOp === op.value" t-on-change="() => this.onMfField('laborOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <t t-if="state.mf.laborOp === 'between'">
+                                    <div class="sf-mf-range-row">
+                                        <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.laborValue" t-on-input="(ev) => this.onMfField('laborValue', ev.target.value)"/>
+                                        <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.laborValue2" t-on-input="(ev) => this.onMfField('laborValue2', ev.target.value)"/>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.laborOp)" t-att-value="state.mf.laborValue" t-on-input="(ev) => this.onMfField('laborValue', ev.target.value)"/>
+                                </t>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Parts Cost'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-parts-cost" t-att-checked="state.mf.partsCostOp === op.value" t-on-change="() => this.onMfField('partsCostOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <t t-if="state.mf.partsCostOp === 'between'">
+                                    <div class="sf-mf-range-row">
+                                        <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.partsCostValue" t-on-input="(ev) => this.onMfField('partsCostValue', ev.target.value)"/>
+                                        <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.partsCostValue2" t-on-input="(ev) => this.onMfField('partsCostValue2', ev.target.value)"/>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.partsCostOp)" t-att-value="state.mf.partsCostValue" t-on-input="(ev) => this.onMfField('partsCostValue', ev.target.value)"/>
+                                </t>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Transaction Type'">
+                                <div class="sf-mf-checkbox-group">
+                                    <t t-foreach="transactionTypes" t-as="tt" t-key="tt.value">
+                                        <label class="sf-mf-checkbox-row2">
+                                            <input type="checkbox" t-att-checked="state.mf.transactionTypeValues.includes(tt.value)" t-on-change="() => this.onMfToggleTransactionType(tt.value)"/>
+                                            <t t-esc="tt.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Card Number'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOpsIsOnly" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-card-number" t-att-checked="state.mf.cardNumberOp === op.value" t-on-change="() => this.onMfField('cardNumberOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" placeholder="Last 4 digits" t-att-value="state.mf.cardNumberValue" t-on-input="(ev) => this.onMfField('cardNumberValue', ev.target.value)"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Serviced By'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-serviced-by" t-att-checked="state.mf.servicedByOp === op.value" t-on-change="() => this.onMfField('servicedByOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.servicedByOp)" t-att-value="state.mf.servicedByValue" t-on-input="(ev) => this.onMfField('servicedByValue', ev.target.value)"/>
+                            </t>
+
+                            <t t-if="state.moreFilterCategory === 'Comments'">
+                                <div class="sf-mf-radio-group">
+                                    <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                        <label class="sf-mf-radio-row">
+                                            <input type="radio" name="mf-op-comments" t-att-checked="state.mf.commentsOp === op.value" t-on-change="() => this.onMfField('commentsOp', op.value)"/>
+                                            <t t-esc="op.label"/>
+                                        </label>
+                                    </t>
+                                </div>
+                                <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.commentsOp)" t-att-value="state.mf.commentsValue" t-on-input="(ev) => this.onMfField('commentsValue', ev.target.value)"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="sf-mf-footer">
+                        <button class="sf-mf-apply-btn" t-on-click="onCloseMoreFilters">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </t>
+
+    <!-- ═══════════════════ SERVICE TASKS ═══════════════════ -->
+    <t t-if="state.page === 'tasks'">
+        <div class="sf-hdr">
+            <div class="sf-title-wrap">
+                <span class="sf-title">Services</span>
+                <a class="sf-explore-link">Explore</a>
+            </div>
+            <div class="sf-hdr-right">
+                <button class="sf-add-btn" t-on-click="onAddTask">Add Service Task</button>
+            </div>
+        </div>
+
+        <div class="sf-card">
+            <div class="sf-fbar">
+                <input class="sf-finput" type="text"
+                       placeholder="Filter By Keyword"
+                       t-att-value="state.tasksKeyword"
+                       t-on-input="onTasksFilter"/>
+                <select class="sf-fselect" t-on-change="onTasksFilterCategory">
+                    <option value="">All Categories</option>
+                    <t t-foreach="state.tasksCategories" t-as="c" t-key="c.id">
+                        <option t-att-value="c.id"><t t-esc="c.name"/></option>
+                    </t>
+                </select>
+                <select class="sf-fselect" t-on-change="onTasksFilterRecurring">
+                    <option value="">All Tasks</option>
+                    <option value="1">Recurring</option>
+                    <option value="0">One-time</option>
+                </select>
+                <button class="sf-morefilter-btn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
+                    More Filters
+                </button>
+                <button class="sf-morebtn">&#8942;</button>
+            </div>
+
+            <t t-if="state.tasksLoading">
+                <div class="sf-loading">Loading&#8230;</div>
+            </t>
+            <t t-else="">
+                <div class="sf-table-wrapper">
+                    <table class="sf-tbl">
+                        <colgroup>
+                            <col style="width:44px"/>
+                            <col/>
+                            <col style="width:200px"/>
+                            <col style="width:220px"/>
+                            <col style="width:110px"/>
+                        </colgroup>
+                        <thead>
+                            <tr class="sf-col-row">
+                                <th class="sf-th-chk"><input type="checkbox"/></th>
+                                <th class="sf-th-veh">Service Task Name</th>
+                                <th class="sf-th-station">Category</th>
+                                <th class="sf-th-task">Vehicles</th>
+                                <th class="sf-th-cost">Recurring</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-if="tasksPaged.length === 0">
+                                <tr>
+                                    <td colspan="5">
+                                        <div class="sf-empty-state">
+                                            <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
+                                                <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
+                                                <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                                <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
+                                                <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                            </svg>
+                                            <div class="sf-empty-title">No Service Tasks Yet</div>
+                                            <div class="sf-empty-desc">Define service tasks (Oil Change, Brake Service, etc.) to use in service logs.</div>
+                                            <button class="sf-add-btn" t-on-click="onAddTask">Add Service Task</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </t>
+                            <t t-foreach="tasksPaged" t-as="tk" t-key="tk.id">
+                                <tr class="sf-row" t-on-click="(ev) => this.onEditTask(tk.id, ev)">
+                                    <td class="sf-td-chk">
+                                        <input type="checkbox" t-on-click.stop="() => {}"/>
+                                    </td>
+                                    <td class="sf-td-veh"><t t-esc="tk.name"/></td>
+                                    <td class="sf-td-station"><t t-esc="tk.category_name || '-'"/></td>
+                                    <td class="sf-td-task"><t t-esc="tk.vehicle_display || '-'"/></td>
+                                    <td class="sf-td-cost">
+                                        <span class="sf-badge" t-att-class="tk.is_recurring ? 'sf-badge-success' : 'sf-badge-secondary'">
+                                            <t t-esc="tk.is_recurring ? 'Yes' : 'No'"/>
+                                        </span>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+
+                <t t-if="tasksTotal > 0">
+                    <div class="sf-pgbar">
+                        <ul class="pagination sf-pagination">
+                            <li class="page-item" t-att-class="tasksIsFirstPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoTasksPage(1)"><i class="fa fa-angle-double-left"></i></a>
+                            </li>
+                            <li class="page-item" t-att-class="tasksIsFirstPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoTasksPage(state.tasksPage - 1)"><i class="fa fa-angle-left"></i></a>
+                            </li>
+                            <t t-foreach="tasksPageNums" t-as="n" t-key="n">
+                                <li class="page-item" t-att-class="n === state.tasksPage ? 'active' : ''">
+                                    <a class="page-link" t-on-click="() => this.gotoTasksPage(n)"><t t-esc="n"/></a>
+                                </li>
+                            </t>
+                            <li class="page-item" t-att-class="tasksIsLastPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoTasksPage(state.tasksPage + 1)"><i class="fa fa-angle-right"></i></a>
+                            </li>
+                            <li class="page-item" t-att-class="tasksIsLastPage ? 'disabled' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoTasksPage(tasksTotalPages)"><i class="fa fa-angle-double-right"></i></a>
+                            </li>
+                        </ul>
+                        <div class="sf-pg-info">
+                            Showing <t t-esc="tasksFromRecord"/> to <t t-esc="tasksToRecord"/> of <t t-esc="tasksTotal"/>
+                        </div>
+                        <div class="sf-pg-sel-wrap">
+                            <select class="sf-pg-sel" t-on-change="onTasksPageSize">
+                                <t t-foreach="[10,25,50,100]" t-as="n" t-key="n">
+                                    <option t-att-value="n" t-att-selected="n === state.tasksPageSize">Show <t t-esc="n"/></option>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </div>
+    </t>
+
+</div>`;
+
+    setup() {
+        this.orm    = useService("orm");
+        this.action = useService("action");
+
+        const initialPage = (this.props.action && this.props.action.params && this.props.action.params.page) || 'log';
+
+        this.state  = useState({
+            page: initialPage,
+
+            // Service Log
+            logLoading: true,
+            logServices: [],
+            logGroups: [],
+            logVehicles: [],
+            logKeyword: "",
+            logFilterGroup: "",
+            logFilterVehicle: "",
+            logPage: 1,
+            logPageSize: 10,
+            logSortAsc: false,
+
+            // Column visibility
+            showColumnsMenu: false,
+            logColumns: {
+                date: true, odo: true, station: true, task: true, cost: true, labor: true,
+                partsCost: false, transactionType: false, cardNumber: false,
+                servicedBy: false, comments: false, duration: false, partsConsumed: false,
+            },
+
+            // More Filters modal
+            showMoreFilters: false,
+            moreFilterCategory: "Date",
+            mf: {
+                dateAllTime: "",
+                dateFrom: "",
+                dateTo: "",
+
+                odoOp: "gt", odoValue: "", odoValue2: "",
+                stationOp: "is", stationValue: "",
+                serviceTaskOp: "is", serviceTaskValue: "",
+                partsConsumedOp: "is", partsConsumedValue: "",
+                costOp: "gt", costValue: "", costValue2: "",
+                laborOp: "gt", laborValue: "", laborValue2: "",
+                partsCostOp: "gt", partsCostValue: "", partsCostValue2: "",
+                transactionTypeValues: [],
+                cardNumberOp: "is", cardNumberValue: "",
+                servicedByOp: "is", servicedByValue: "",
+                commentsOp: "is", commentsValue: "",
+            },
+
+            // Service Tasks
+            tasksLoading: true,
+            tasksList: [],
+            tasksCategories: [],
+            tasksKeyword: "",
+            tasksFilterCategory: "",
+            tasksFilterRecurring: "",
+            tasksPage: 1,
+            tasksPageSize: 10,
+            tasksSortAsc: false,
+        });
+
+        onMounted(async () => {
+            if (this.state.page === 'tasks') {
+                await this._loadTasks();
+            } else {
+                await this._loadLog();
+            }
+        });
+    }
+
+    /* ── Service Log data ─────────────────────────────────────── */
+    async _loadLog() {
+        this.state.logLoading = true;
+        try {
+            const [records, groups, vehicles] = await Promise.all([
+                this.orm.searchRead(
+                    "simply.fleet.vehicle.service",
+                    [],
+                    ["id", "name", "vehicle_id", "service_date", "odometer_at_service",
+                     "service_station", "service_task_display", "grand_total",
+                     "labor_total", "parts_total", "total_duration", "currency_id", "state",
+                     "serviced_by_id", "transaction_type", "card_number", "notes"],
+                    { order: "service_date desc, id desc", limit: 0 }
+                ),
+                this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
+                this.orm.searchRead("simply.fleet.vehicle", [["active", "=", true]], ["id", "name", "group_id"], { limit: 0 }),
+            ]);
+
+            this.state.logGroups = groups;
+            this.state.logVehicles = vehicles;
+
+            this.state.logServices = records.map(r => {
+                const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
+                return {
+                    ...r,
+                    vehicle_name:  Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : (r.vehicle_id || "-"),
+                    vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
+                    station_name:  Array.isArray(r.service_station) ? r.service_station[1] : (r.service_station || "-"),
+                    date_display:  this._formatDate(r.service_date),
+                    odo_display:   r.odometer_at_service ? (r.odometer_at_service.toLocaleString("en-IN") + " Km") : "-",
+                    total_display: r.grand_total ? this._formatMoney(r.grand_total, currencyName) : "-",
+                    labor_display: r.labor_total ? this._formatMoney(r.labor_total, currencyName) : "-",
+                    parts_display: r.parts_total ? this._formatMoney(r.parts_total, currencyName) : "-",
+                    duration_display: r.total_duration ? (r.total_duration.toLocaleString("en-IN") + " hrs") : "-",
+                    transaction_type_display: (TRANSACTION_TYPES.find(t => t.value === r.transaction_type) || {}).label || "-",
+                    serviced_by_name: Array.isArray(r.serviced_by_id) ? r.serviced_by_id[1] : "-",
+                };
+            });
+        } catch (e) { console.error("[SF Service Log]", e); }
+        this.state.logLoading = false;
+    }
+
+    /* ── Service Tasks data ───────────────────────────────────── */
+    async _loadTasks() {
+        this.state.tasksLoading = true;
+        try {
+            const [records, categories] = await Promise.all([
+                this.orm.searchRead(
+                    "simply.fleet.service.task",
+                    [],
+                    ["id", "name", "category_id", "vehicle_display", "is_recurring", "active"],
+                    { order: "name", limit: 0 }
+                ),
+                this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 0 }),
+            ]);
+            this.state.tasksCategories = categories;
+            this.state.tasksList = records.map(r => ({
+                ...r,
+                category_name: Array.isArray(r.category_id) ? r.category_id[1] : "-",
+                category_id_val: Array.isArray(r.category_id) ? r.category_id[0] : r.category_id,
+            }));
+        } catch (e) { console.error("[SF Service Tasks]", e); }
+        this.state.tasksLoading = false;
+    }
+
+    _formatDate(dateStr) {
+        if (!dateStr) return "-";
+        const d = new Date(dateStr);
+        if (isNaN(d)) return dateStr;
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    _formatMoney(val, currency) {
+        return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (currency || "INR");
+    }
+
+    /* ── Service Log getters ──────────────────────────────────── */
+    get logFiltered() {
+        const kw = (this.state.logKeyword || "").toLowerCase().trim();
+        let list = this.state.logServices;
+        if (this.state.logFilterVehicle) {
+            list = list.filter(r => String(r.vehicle_id_val) === String(this.state.logFilterVehicle));
+        } else if (this.state.logFilterGroup) {
+            const vehIdsInGroup = new Set(
+                this.state.logVehicles
+                    .filter(v => Array.isArray(v.group_id) && String(v.group_id[0]) === String(this.state.logFilterGroup))
+                    .map(v => v.id)
+            );
+            list = list.filter(r => vehIdsInGroup.has(r.vehicle_id_val));
+        }
+        if (kw) list = list.filter(r =>
+            (r.vehicle_name || "").toLowerCase().includes(kw) ||
+            (r.station_name || "").toLowerCase().includes(kw) ||
+            (r.service_task_display || "").toLowerCase().includes(kw)
+        );
+        list = this._applyMoreFilters(list);
+        return this.state.logSortAsc ? list.slice().reverse() : list;
+    }
+
+    _matchNumeric(fieldVal, op, val1, val2) {
+        if (op === "between") {
+            if (val1 === "" && val2 === "") return true;
+            const v = fieldVal || 0;
+            const lo = val1 !== "" ? parseFloat(val1) : -Infinity;
+            const hi = val2 !== "" ? parseFloat(val2) : Infinity;
+            return v >= lo && v <= hi;
+        }
+        if (val1 === "") return true;
+        const v = fieldVal || 0;
+        const n = parseFloat(val1);
+        if (op === "gt") return v > n;
+        if (op === "lt") return v < n;
+        if (op === "eq") return v === n;
+        return true;
+    }
+
+    _matchText(fieldVal, op, val) {
+        if (!val) return true;
+        const f = (fieldVal || "").toLowerCase();
+        const v = val.toLowerCase();
+        if (op === "is") return f === v;
+        if (op === "isnot") return f !== v;
+        if (op === "contains") return f.includes(v);
+        return true;
+    }
+
+    _applyMoreFilters(list) {
+        const mf = this.state.mf;
+        if (mf.dateFrom) list = list.filter(r => r.service_date && r.service_date >= mf.dateFrom);
+        if (mf.dateTo) list = list.filter(r => r.service_date && r.service_date <= mf.dateTo);
+
+        list = list.filter(r => this._matchNumeric(r.odometer_at_service, mf.odoOp, mf.odoValue, mf.odoValue2));
+        list = list.filter(r => this._matchText(r.station_name, mf.stationOp, mf.stationValue));
+        list = list.filter(r => this._matchText(r.service_task_display, mf.serviceTaskOp, mf.serviceTaskValue));
+        list = list.filter(r => this._matchText(r.service_task_display, mf.partsConsumedOp, mf.partsConsumedValue));
+        list = list.filter(r => this._matchNumeric(r.grand_total, mf.costOp, mf.costValue, mf.costValue2));
+        list = list.filter(r => this._matchNumeric(r.labor_total, mf.laborOp, mf.laborValue, mf.laborValue2));
+        list = list.filter(r => this._matchNumeric(r.parts_total, mf.partsCostOp, mf.partsCostValue, mf.partsCostValue2));
+
+        if (mf.transactionTypeValues.length) {
+            list = list.filter(r => mf.transactionTypeValues.includes(r.transaction_type));
+        }
+        list = list.filter(r => this._matchText(r.card_number, mf.cardNumberOp, mf.cardNumberValue));
+        list = list.filter(r => this._matchText(Array.isArray(r.serviced_by_id) ? r.serviced_by_id[1] : "", mf.servicedByOp, mf.servicedByValue));
+        list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
+        return list;
+    }
+
+    get moreFilterCategories() { return MORE_FILTER_CATEGORIES; }
+    get dateBucketPresets()    { return DATE_PRESETS; }
+    get textOps()              { return TEXT_OPS; }
+    get textOpsIsOnly()        { return TEXT_OPS_IS_ONLY; }
+    get numericOps()           { return NUMERIC_OPS; }
+    get transactionTypes()     { return TRANSACTION_TYPES; }
+
+    onMfToggleTransactionType(value) {
+        const values = this.state.mf.transactionTypeValues;
+        const idx = values.indexOf(value);
+        if (idx === -1) values.push(value);
+        else values.splice(idx, 1);
+        this.state.logPage = 1;
+    }
+
+    mfOpLabel(ops, value) {
+        const found = ops.find(o => o.value === value);
+        return found ? found.label : "";
+    }
+
+    onOpenMoreFilters()  { this.state.showMoreFilters = true; }
+    onCloseMoreFilters() { this.state.showMoreFilters = false; }
+    onSelectMoreFilterCategory(cat) { this.state.moreFilterCategory = cat; }
+    onMfField(key, value) { this.state.mf[key] = value; this.state.logPage = 1; }
+
+    onMfDatePreset(ev) {
+        const preset = ev.target.value;
+        this.state.mf.dateAllTime = preset;
+        const today = new Date();
+        const toIso = (d) => d.toISOString().slice(0, 10);
+        if (preset === "All Time") {
+            this.state.mf.dateFrom = "";
+            this.state.mf.dateTo = "";
+        } else if (preset === "This Month") {
+            const start = new Date(today.getFullYear(), today.getMonth(), 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Week") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 7);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Month") {
+            const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const end = new Date(today.getFullYear(), today.getMonth(), 0);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(end);
+        } else if (preset === "Last 30 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 30);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last 90 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 90);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "This Year") {
+            const start = new Date(today.getFullYear(), 0, 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        }
+        // "Custom" leaves dateFrom/dateTo untouched for manual entry
+        this.state.logPage = 1;
+    }
+    onMfDateFrom(ev) { this.state.mf.dateFrom = ev.target.value; this.state.mf.dateAllTime = ""; this.state.logPage = 1; }
+    onMfDateTo(ev)   { this.state.mf.dateTo = ev.target.value; this.state.mf.dateAllTime = ""; this.state.logPage = 1; }
+
+    onClearMoreFilterCategory() {
+        const mf = this.state.mf;
+        const cat = this.state.moreFilterCategory;
+        if (cat === "Date") { mf.dateAllTime = ""; mf.dateFrom = ""; mf.dateTo = ""; }
+        else if (cat === "Odo") { mf.odoOp = "gt"; mf.odoValue = ""; mf.odoValue2 = ""; }
+        else if (cat === "Service Station") { mf.stationOp = "is"; mf.stationValue = ""; }
+        else if (cat === "Service Task") { mf.serviceTaskOp = "is"; mf.serviceTaskValue = ""; }
+        else if (cat === "Parts Consumed") { mf.partsConsumedOp = "is"; mf.partsConsumedValue = ""; }
+        else if (cat === "Total Cost") { mf.costOp = "gt"; mf.costValue = ""; mf.costValue2 = ""; }
+        else if (cat === "Labor Cost") { mf.laborOp = "gt"; mf.laborValue = ""; mf.laborValue2 = ""; }
+        else if (cat === "Parts Cost") { mf.partsCostOp = "gt"; mf.partsCostValue = ""; mf.partsCostValue2 = ""; }
+        else if (cat === "Transaction Type") { mf.transactionTypeValues = []; }
+        else if (cat === "Card Number") { mf.cardNumberOp = "is"; mf.cardNumberValue = ""; }
+        else if (cat === "Serviced By") { mf.servicedByOp = "is"; mf.servicedByValue = ""; }
+        else if (cat === "Comments") { mf.commentsOp = "is"; mf.commentsValue = ""; }
+        this.state.logPage = 1;
+    }
+
+    isMfCategoryActive(cat) {
+        const mf = this.state.mf;
+        if (cat === "Date") return !!(mf.dateFrom || mf.dateTo);
+        if (cat === "Odo") return mf.odoValue !== "" || mf.odoValue2 !== "";
+        if (cat === "Service Station") return mf.stationValue !== "";
+        if (cat === "Service Task") return mf.serviceTaskValue !== "";
+        if (cat === "Parts Consumed") return mf.partsConsumedValue !== "";
+        if (cat === "Total Cost") return mf.costValue !== "" || mf.costValue2 !== "";
+        if (cat === "Labor Cost") return mf.laborValue !== "" || mf.laborValue2 !== "";
+        if (cat === "Parts Cost") return mf.partsCostValue !== "" || mf.partsCostValue2 !== "";
+        if (cat === "Transaction Type") return mf.transactionTypeValues.length > 0;
+        if (cat === "Card Number") return mf.cardNumberValue !== "";
+        if (cat === "Serviced By") return mf.servicedByValue !== "";
+        if (cat === "Comments") return mf.commentsValue !== "";
+        return false;
+    }
+
+    get logStats() {
+        const list = this.logFiltered;
+        const cost = list.reduce((s, r) => s + (r.grand_total || 0), 0);
+        const labor = list.reduce((s, r) => s + (r.labor_total || 0), 0);
+        const parts = list.reduce((s, r) => s + (r.parts_total || 0), 0);
+        const duration = list.reduce((s, r) => s + (r.total_duration || 0), 0);
+        const currency = list.length && Array.isArray(list[0].currency_id) ? list[0].currency_id[1] : "INR";
+        return {
+            cost: cost ? this._formatMoney(cost, currency) : "-",
+            labor: labor ? this._formatMoney(labor, currency) : "-",
+            parts: parts ? this._formatMoney(parts, currency) : "-",
+            duration: duration ? (duration.toLocaleString("en-IN") + " hrs") : "-",
+        };
+    }
+    get logTotal()      { return this.logFiltered.length; }
+    get logTotalPages() { return Math.max(1, Math.ceil(this.logTotal / this.state.logPageSize)); }
+    get logIsFirstPage(){ return this.state.logPage <= 1; }
+    get logIsLastPage() { return this.state.logPage >= this.logTotalPages; }
+    get logFromRecord() { return this.logTotal ? (this.state.logPage - 1) * this.state.logPageSize + 1 : 0; }
+    get logToRecord()   { return Math.min(this.state.logPage * this.state.logPageSize, this.logTotal); }
+    get logPaged() {
+        const s = (this.state.logPage - 1) * this.state.logPageSize;
+        return this.logFiltered.slice(s, s + this.state.logPageSize);
+    }
+    get logPageNums() {
+        const t = this.logTotalPages, p = this.state.logPage;
+        const s = Math.max(1, Math.min(p - 2, t - 4));
+        const e = Math.min(t, s + 4);
+        const a = [];
+        for (let i = s; i <= e; i++) a.push(i);
+        return a;
+    }
+
+    onLogFilter(ev)       { this.state.logKeyword = ev.target.value; this.state.logPage = 1; }
+    onLogFilterGroup(ev)  { this.state.logFilterGroup = ev.target.value; this.state.logFilterVehicle = ""; this.state.logPage = 1; }
+    onLogFilterVehicle(ev){ this.state.logFilterVehicle = ev.target.value; this.state.logPage = 1; }
+    onLogSort()           { this.state.logSortAsc = !this.state.logSortAsc; }
+    gotoLogPage(p)        { this.state.logPage = Math.max(1, Math.min(p, this.logTotalPages)); }
+    onLogPageSize(ev)     { this.state.logPageSize = parseInt(ev.target.value) || 10; this.state.logPage = 1; }
+
+    get logColumnDefs() { return LOG_COLUMN_DEFS; }
+    get logVisibleColumnCount() {
+        return 2 + LOG_COLUMN_DEFS.filter(c => this.state.logColumns[c.key]).length;
+    }
+    onToggleColumnsMenu() { this.state.showColumnsMenu = !this.state.showColumnsMenu; }
+    onToggleColumn(key)   { this.state.logColumns[key] = !this.state.logColumns[key]; }
+
+    /* ── Service Tasks getters ────────────────────────────────── */
+    get tasksFiltered() {
+        const kw = (this.state.tasksKeyword || "").toLowerCase().trim();
+        let list = this.state.tasksList;
+        if (this.state.tasksFilterCategory) {
+            list = list.filter(r => String(r.category_id_val) === String(this.state.tasksFilterCategory));
+        }
+        if (this.state.tasksFilterRecurring !== "") {
+            const want = this.state.tasksFilterRecurring === "1";
+            list = list.filter(r => !!r.is_recurring === want);
+        }
+        if (kw) list = list.filter(r =>
+            (r.name || "").toLowerCase().includes(kw) ||
+            (r.category_name || "").toLowerCase().includes(kw) ||
+            (r.vehicle_display || "").toLowerCase().includes(kw)
+        );
+        return this.state.tasksSortAsc ? list.slice().reverse() : list;
+    }
+    get tasksTotal()      { return this.tasksFiltered.length; }
+    get tasksTotalPages() { return Math.max(1, Math.ceil(this.tasksTotal / this.state.tasksPageSize)); }
+    get tasksIsFirstPage(){ return this.state.tasksPage <= 1; }
+    get tasksIsLastPage() { return this.state.tasksPage >= this.tasksTotalPages; }
+    get tasksFromRecord() { return this.tasksTotal ? (this.state.tasksPage - 1) * this.state.tasksPageSize + 1 : 0; }
+    get tasksToRecord()   { return Math.min(this.state.tasksPage * this.state.tasksPageSize, this.tasksTotal); }
+    get tasksPaged() {
+        const s = (this.state.tasksPage - 1) * this.state.tasksPageSize;
+        return this.tasksFiltered.slice(s, s + this.state.tasksPageSize);
+    }
+    get tasksPageNums() {
+        const t = this.tasksTotalPages, p = this.state.tasksPage;
+        const s = Math.max(1, Math.min(p - 2, t - 4));
+        const e = Math.min(t, s + 4);
+        const a = [];
+        for (let i = s; i <= e; i++) a.push(i);
+        return a;
+    }
+
+    onTasksFilter(ev)          { this.state.tasksKeyword = ev.target.value; this.state.tasksPage = 1; }
+    onTasksFilterCategory(ev)  { this.state.tasksFilterCategory = ev.target.value; this.state.tasksPage = 1; }
+    onTasksFilterRecurring(ev) { this.state.tasksFilterRecurring = ev.target.value; this.state.tasksPage = 1; }
+    gotoTasksPage(p)           { this.state.tasksPage = Math.max(1, Math.min(p, this.tasksTotalPages)); }
+    onTasksPageSize(ev)        { this.state.tasksPageSize = parseInt(ev.target.value) || 10; this.state.tasksPage = 1; }
+
+    /* ── CRUD ──────────────────────────────────────────────────── */
+    async onAddService() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: {} });
+    }
+    async onEditService(id, ev) {
+        if (ev) ev.stopPropagation();
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { resId: id } });
+    }
+    async onAddTask() {
+        await this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "simply.fleet.service.task",
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+    async onEditTask(id, ev) {
+        if (ev) ev.stopPropagation();
+        await this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "simply.fleet.service.task",
+            res_id: id,
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+}
+
+registry.category("actions").add("sf_service_shell", SfServiceShellView);
