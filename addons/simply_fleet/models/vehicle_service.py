@@ -33,6 +33,15 @@ class VehicleServiceLine(models.Model):
     )
     has_task_photo = fields.Boolean(compute='_compute_has_task_photo', store=False)
 
+    note = fields.Text(string='Note')
+    part_product_ids = fields.Many2many(
+        'product.product',
+        'fleet_service_line_part_rel',
+        'line_id',
+        'product_id',
+        string='Parts'
+    )
+
     @api.depends('parts_cost', 'labor_cost')
     def _compute_total_cost(self):
         for line in self:

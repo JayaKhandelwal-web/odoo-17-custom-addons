@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onWillStart, xml } from "@odoo/owl";
+import { Component, useState, useRef, onWillStart, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -125,13 +125,36 @@ class SfServiceFormView extends Component {
                     <tbody>
                         <t t-foreach="state.lines" t-as="line" t-key="line.key">
                             <tr>
-                                <td>
+                                <td class="sf-task-name-cell">
                                     <select class="sf-form-select" t-on-change="(ev) => this.onLineTask(line, ev.target.value)">
                                         <option value="">Select task</option>
                                         <t t-foreach="state.tasks" t-as="tk" t-key="tk.id">
                                             <option t-att-value="tk.id" t-att-selected="this.isSel(tk.id, line.task_id)"><t t-esc="tk.name"/></option>
                                         </t>
                                     </select>
+                                    <div class="sf-task-details-toggle" t-on-click="() => this.onToggleLineDetails(line)">
+                                        <svg t-att-class="line.showDetails ? 'sf-tpl-lib-group-arrow sf-tpl-lib-group-arrow-open' : 'sf-tpl-lib-group-arrow'" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+                                        <span>Parts &amp; Notes</span>
+                                    </div>
+                                    <t t-if="line.showDetails">
+                                        <div class="sf-task-details-body">
+                                            <t t-if="line.parts.length">
+                                                <t t-foreach="line.parts" t-as="part" t-key="part.key">
+                                                    <div class="sf-task-line-part-chip">
+                                                        <span><t t-esc="this.productNameById(part.product_id)"/></span>
+                                                        <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemoveLinePart(line, part)">&#10005;</button>
+                                                    </div>
+                                                </t>
+                                            </t>
+                                            <a class="sf-tpl-new-task-link sf-task-details-link sf-task-select-part-link" t-on-click="() => this.onOpenLinePartsModal(line)">+ Select Part</a>
+                                            <t t-if="line.showNoteInput">
+                                                <textarea class="sf-form-textarea sf-task-note-textarea" placeholder="Add note" t-on-input="(ev) => this.onLineField(line, 'note', ev.target.value)"><t t-esc="line.note"/></textarea>
+                                            </t>
+                                            <t t-else="">
+                                                <a class="sf-tpl-new-task-link sf-task-details-link" t-on-click="() => this.onOpenLineNote(line)">+ Add note</a>
+                                            </t>
+                                        </div>
+                                    </t>
                                 </td>
                                 <td><input class="sf-form-input" type="number" t-att-value="line.parts_cost" t-on-input="(ev) => this.onLineField(line, 'parts_cost', ev.target.value)"/></td>
                                 <td><input class="sf-form-input" type="number" t-att-value="line.labor_cost" t-on-input="(ev) => this.onLineField(line, 'labor_cost', ev.target.value)"/></td>
@@ -140,15 +163,19 @@ class SfServiceFormView extends Component {
                             </tr>
                         </t>
                     </tbody>
+                    <tfoot>
+                        <tr class="sf-task-tbl-total-row">
+                            <td>Total</td>
+                            <td><t t-esc="totals.parts"/></td>
+                            <td><t t-esc="totals.labor"/></td>
+                            <td><t t-esc="totals.subtotal"/></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
                 </table>
 
                 <div class="sf-task-add-row">
                     <button class="sf-add-task-btn" t-on-click="onOpenTaskPicker">+ Add Task</button>
-                </div>
-
-                <div class="sf-tasks-total-row">
-                    <span>Total</span>
-                    <strong><t t-esc="totals.subtotal"/></strong>
                 </div>
 
                 <div class="sf-tasks-summary">
@@ -329,45 +356,52 @@ class SfServiceFormView extends Component {
                             <div class="sf-form-col">
                                 <div class="sf-form-field">
                                     <label class="sf-form-label">Service task name</label>
-                                    <input class="sf-form-input" type="text" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                                    <input class="sf-form-input" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
                                 </div>
                             </div>
                             <div class="sf-form-col">
                                 <div class="sf-form-field">
                                     <label class="sf-form-label">Service Task Category</label>
-                                    <select class="sf-form-select" t-on-change="(ev) => state.newTask.category_id = ev.target.value">
-                                        <option value="">Select or Create a Category</option>
-                                        <t t-foreach="state.taskCategories" t-as="c" t-key="c.id">
-                                            <option t-att-value="c.id" t-att-selected="this.isSel(c.id, state.newTask.category_id)"><t t-esc="c.name"/></option>
+                                    <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                                        <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleTaskCategoryDropdown">
+                                            <span><t t-esc="taskCategoryName"/></span>
+                                        </button>
+                                        <t t-if="state.showTaskCategoryDropdown">
+                                            <div class="sf-tpl-dropdown">
+                                                <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddTaskCategoryModal">Create a new Service Task Category</div>
+                                                <t t-if="state.taskCategories.length === 0">
+                                                    <div class="sf-tpl-dropdown-empty">No options</div>
+                                                </t>
+                                                <t t-foreach="state.taskCategories" t-as="c" t-key="c.id">
+                                                    <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectTaskCategory(c)">
+                                                        <span><t t-esc="c.name"/></span>
+                                                    </div>
+                                                </t>
+                                            </div>
                                         </t>
-                                    </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Comments</label>
-                            <input class="sf-form-input" type="text" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
+                            <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
                         </div>
 
                         <div class="sf-task-parts-box">
+                            <div class="sf-task-parts-hint">These will be suggested as defaults when this task is used in a work order.</div>
                             <div class="sf-form-label">Suggested Parts</div>
                             <t t-if="state.newTask.parts.length === 0">
                                 <div class="sf-tpl-lib-empty">No parts added yet.</div>
                             </t>
                             <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
-                                <div class="sf-task-part-row">
-                                    <select class="sf-form-select" t-on-change="(ev) => this.onPartField(part, 'product_id', ev.target.value)">
-                                        <option value="">Select product</option>
-                                        <t t-foreach="state.products" t-as="p" t-key="p.id">
-                                            <option t-att-value="p.id" t-att-selected="this.isSel(p.id, part.product_id)"><t t-esc="p.name"/></option>
-                                        </t>
-                                    </select>
-                                    <input class="sf-form-input" type="number" placeholder="Qty" t-att-value="part.quantity" t-on-input="(ev) => this.onPartField(part, 'quantity', ev.target.value)"/>
-                                    <button class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
+                                <div class="sf-task-line-part-chip">
+                                    <span><t t-esc="this.productNameById(part.product_id)"/></span>
+                                    <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
                                 </div>
                             </t>
-                            <a class="sf-tpl-new-task-link" t-on-click="onAddTaskPart">+ Add Suggested Parts</a>
+                            <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
                         </div>
 
                         <div class="sf-form-field">
@@ -392,6 +426,7 @@ class SfServiceFormView extends Component {
                             <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => state.newTask.is_recurring = ev.target.checked"/>
                             Recurring task
                         </label>
+                        <div class="sf-task-recurring-hint">Recurring reminders can only be set for recurring service tasks</div>
                         <label class="sf-mf-checkbox-row2">
                             <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => state.newTask.apply_to_all = ev.target.checked"/>
                             Apply to all assets
@@ -464,6 +499,253 @@ class SfServiceFormView extends Component {
                 </div>
             </div>
         </t>
+
+        <t t-if="state.showLinePartsModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-line-parts-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Parts</span>
+                        <div class="sf-hdr-right">
+                            <button type="button" class="sf-save-btn" t-on-click="onOpenAddPartModal">Add Part</button>
+                            <button class="sf-mf-close" t-on-click="onCloseLinePartsModal">&#10005;</button>
+                        </div>
+                    </div>
+                    <div class="sf-task-picker-body">
+                        <input class="sf-form-input" placeholder="Search Parts"
+                               t-att-value="state.linePartsSearch" t-on-input="(ev) => state.linePartsSearch = ev.target.value"/>
+                        <table class="sf-line-parts-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width:32px"></th>
+                                    <th>Part Name</th>
+                                    <th>Part #</th>
+                                    <th>Batch ID</th>
+                                    <th>Warehouse</th>
+                                    <th>Quantity</th>
+                                    <th>Cost/unit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="filteredLineParts.length === 0">
+                                    <tr><td colspan="7" class="sf-line-parts-empty">No Records</td></tr>
+                                </t>
+                                <t t-foreach="filteredLineParts" t-as="p" t-key="p.id">
+                                    <tr>
+                                        <td><input type="checkbox" t-att-checked="state.linePartsSelected.includes(p.id)" t-on-change="() => this.onToggleLinePartSelect(p.id)"/></td>
+                                        <td><t t-esc="p.name"/></td>
+                                        <td><t t-esc="p.default_code || '—'"/></td>
+                                        <td>&#8212;</td>
+                                        <td>&#8212;</td>
+                                        <td>&#8212;</td>
+                                        <td><t t-esc="p.standard_price ? p.standard_price.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="sf-task-modal-footer sf-line-parts-footer">
+                        <ul class="sf-line-parts-pager">
+                            <li class="disabled"><i class="fa fa-angle-double-left"/></li>
+                            <li class="disabled"><i class="fa fa-angle-left"/></li>
+                            <li class="disabled"><i class="fa fa-angle-right"/></li>
+                            <li class="disabled"><i class="fa fa-angle-double-right"/></li>
+                        </ul>
+                        <span class="sf-line-parts-pagination">Showing <t t-esc="filteredLineParts.length ? 1 : 0"/> to <t t-esc="filteredLineParts.length"/> of <t t-esc="filteredLineParts.length"/></span>
+                        <button class="sf-save-btn" t-on-click="onConfirmLineParts">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showTaskPartsModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-line-parts-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Select Suggested Parts from Inventory</span>
+                        <div class="sf-hdr-right">
+                            <button type="button" class="sf-save-btn" t-on-click="() => this.onOpenAddPartModal('task')">Add Part</button>
+                            <button class="sf-mf-close" t-on-click="onCloseTaskPartsModal">&#10005;</button>
+                        </div>
+                    </div>
+                    <div class="sf-task-picker-body">
+                        <input class="sf-form-input" placeholder="Search Parts"
+                               t-att-value="state.taskPartsSearch" t-on-input="(ev) => state.taskPartsSearch = ev.target.value"/>
+                        <table class="sf-line-parts-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width:32px"></th>
+                                    <th>Part Name</th>
+                                    <th>Part #</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="filteredTaskParts.length === 0">
+                                    <tr><td colspan="3" class="sf-line-parts-empty">No Records</td></tr>
+                                </t>
+                                <t t-foreach="filteredTaskParts" t-as="p" t-key="p.id">
+                                    <tr>
+                                        <td><input type="checkbox" t-att-checked="state.taskPartsSelected.includes(p.id)" t-on-change="() => this.onToggleTaskPartSelect(p.id)"/></td>
+                                        <td><t t-esc="p.name"/></td>
+                                        <td><t t-esc="p.default_code || '—'"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="sf-task-modal-footer sf-line-parts-footer">
+                        <ul class="sf-line-parts-pager">
+                            <li class="disabled"><i class="fa fa-angle-double-left"/></li>
+                            <li class="disabled"><i class="fa fa-angle-left"/></li>
+                            <li class="disabled"><i class="fa fa-angle-right"/></li>
+                            <li class="disabled"><i class="fa fa-angle-double-right"/></li>
+                        </ul>
+                        <span class="sf-line-parts-pagination">Showing <t t-esc="filteredTaskParts.length ? 1 : 0"/> to <t t-esc="filteredTaskParts.length"/> of <t t-esc="filteredTaskParts.length"/></span>
+                    </div>
+                    <div class="sf-task-parts-select-footer">
+                        <span>Select one or more parts to suggest for this task.</span>
+                        <div class="sf-hdr-right">
+                            <button class="sf-cancel-btn" t-on-click="onCloseTaskPartsModal">Cancel</button>
+                            <button class="sf-save-btn" t-on-click="onConfirmTaskParts">Submit</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showAddPartModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-add-part-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Add Part</span>
+                        <button class="sf-mf-close" t-on-click="onCloseAddPartModal">&#10005;</button>
+                    </div>
+                    <div class="sf-task-modal-body sf-add-part-body">
+                        <div class="sf-add-part-photo">
+                            <div class="sf-add-part-photo-circle" t-on-click="onClickPartPhoto">
+                                <t t-if="state.newPart.photo">
+                                    <img t-att-src="state.newPart.photo" class="sf-add-part-photo-img"/>
+                                </t>
+                                <t t-else="">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Upload Photo</span>
+                                </t>
+                            </div>
+                            <input type="file" accept="image/*" class="sf-add-part-photo-input" t-ref="partPhotoInput" t-on-change="onPartPhotoChange"/>
+                        </div>
+                        <div class="sf-add-part-fields">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Part Category</label>
+                                <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                                    <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onTogglePartCategoryDropdown">
+                                        <span><t t-esc="state.newPart.category_name || 'Select or Create a Part Category'"/></span>
+                                    </button>
+                                    <t t-if="state.showPartCategoryDropdown">
+                                        <div class="sf-tpl-dropdown">
+                                            <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddCategoryModal">Create a new Part Category</div>
+                                            <t t-if="state.partCategories.length === 0">
+                                                <div class="sf-tpl-dropdown-empty">No options</div>
+                                            </t>
+                                            <t t-foreach="state.partCategories" t-as="cat" t-key="cat.id">
+                                                <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectPartCategory(cat)">
+                                                    <span><t t-esc="cat.name"/></span>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Part Name</label>
+                                <input class="sf-form-input" type="text" placeholder="Part Name" t-att-value="state.newPart.name" t-on-input="(ev) => state.newPart.name = ev.target.value"/>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Part #</label>
+                                <input class="sf-form-input" type="text" placeholder="Part #" t-att-value="state.newPart.default_code" t-on-input="(ev) => state.newPart.default_code = ev.target.value"/>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">UPC/Barcode</label>
+                                <input class="sf-form-input" type="text" placeholder="UPC/Barcode"/>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Assigned Assets</label>
+                                <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                                    <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleAssignedAssetsDropdown">
+                                        <span><t t-esc="assignedAssetName"/></span>
+                                    </button>
+                                    <t t-if="state.showAssignedAssetsDropdown">
+                                        <div class="sf-tpl-dropdown">
+                                            <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectAssignedAsset(false)">
+                                                <span>Assigned to all assets</span>
+                                            </div>
+                                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                                                <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectAssignedAsset(v.id)">
+                                                    <span><t t-esc="v.name"/></span>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Notes</label>
+                                <input class="sf-form-input" type="text" placeholder="Notes"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sf-add-part-batch-row">
+                        <a class="sf-tpl-new-task-link sf-add-part-batch-link" t-on-click="onToggleAddPartBatch">
+                            <svg t-att-class="state.showAddPartBatch ? 'sf-tpl-lib-group-arrow sf-tpl-lib-group-arrow-open' : 'sf-tpl-lib-group-arrow'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                            <span class="sf-add-part-batch-title">Add Batch</span>
+                            <span class="sf-add-part-batch-sub">(I have this part in stock)</span>
+                        </a>
+                    </div>
+                    <div class="sf-task-modal-footer">
+                        <button class="sf-save-btn" t-on-click="onSaveNewPart">Save</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showAddCategoryModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-add-category-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Add Part Category</span>
+                        <button class="sf-mf-close" t-on-click="onCloseAddCategoryModal">&#10005;</button>
+                    </div>
+                    <div class="sf-task-modal-body">
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Part Category</label>
+                            <input class="sf-form-input" type="text" placeholder="Part Category" t-att-value="state.newCategoryName" t-on-input="(ev) => state.newCategoryName = ev.target.value"/>
+                        </div>
+                    </div>
+                    <div class="sf-task-modal-footer">
+                        <button class="sf-save-btn" t-on-click="onSaveNewCategory">Save</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showAddTaskCategoryModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-add-category-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Add Service Task Category</span>
+                        <button class="sf-mf-close" t-on-click="onCloseAddTaskCategoryModal">&#10005;</button>
+                    </div>
+                    <div class="sf-task-modal-body">
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Service Task Category</label>
+                            <input class="sf-form-input" type="text" placeholder="Service Task Category" t-att-value="state.newTaskCategoryName" t-on-input="(ev) => state.newTaskCategoryName = ev.target.value"/>
+                        </div>
+                    </div>
+                    <div class="sf-task-modal-footer">
+                        <button class="sf-save-btn" t-on-click="onSaveNewTaskCategory">Save</button>
+                    </div>
+                </div>
+            </div>
+        </t>
     </t>
 </div>`;
 
@@ -472,6 +754,8 @@ class SfServiceFormView extends Component {
         this.action = useService("action");
         this.user = useService("user");
         this.tplTitleInputRef = useRef("tplTitleInput");
+        this.partPhotoInputRef = useRef("partPhotoInput");
+        useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         const params = this.props.action && this.props.action.params || {};
         this.state = useState({
@@ -511,6 +795,27 @@ class SfServiceFormView extends Component {
             showTaskPickerModal: false,
             taskPickerSearch: "",
             taskPickerSelected: [],
+
+            // Per-line "Parts & Notes" picker modal
+            showLinePartsModal: false,
+            linePartsLineKey: null,
+            linePartsSearch: "",
+            linePartsSelected: [],
+            showTaskPartsModal: false,
+            taskPartsSearch: "",
+            taskPartsSelected: [],
+            addPartContext: "line",
+            showAddPartModal: false,
+            showAddPartBatch: false,
+            showPartCategoryDropdown: false,
+            showAssignedAssetsDropdown: false,
+            partCategories: [],
+            showAddCategoryModal: false,
+            newCategoryName: "",
+            showTaskCategoryDropdown: false,
+            showAddTaskCategoryModal: false,
+            newTaskCategoryName: "",
+            newPart: { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false },
 
             // Add Service Task modal
             showAddTaskModal: false,
@@ -588,13 +893,17 @@ class SfServiceFormView extends Component {
                 notes: rec.notes || "",
             });
             if (rec.service_line_ids && rec.service_line_ids.length) {
-                const lineRecs = await this.orm.read("simply.fleet.vehicle.service.line", rec.service_line_ids, ["task_id", "parts_cost", "labor_cost"]);
+                const lineRecs = await this.orm.read("simply.fleet.vehicle.service.line", rec.service_line_ids, ["task_id", "parts_cost", "labor_cost", "note", "part_product_ids"]);
                 this.state.lines = lineRecs.map(l => ({
                     key: "l" + (_lineSeq++),
                     id: l.id,
                     task_id: Array.isArray(l.task_id) ? l.task_id[0] : "",
                     parts_cost: l.parts_cost || "",
                     labor_cost: l.labor_cost || "",
+                    showDetails: false,
+                    showNoteInput: !!l.note,
+                    note: l.note || "",
+                    parts: (l.part_product_ids || []).map(pid => ({ key: "p" + (_lineSeq++), product_id: pid, quantity: 1 })),
                 }));
             }
         } else if (this.state.users.length) {
@@ -603,6 +912,15 @@ class SfServiceFormView extends Component {
         }
 
         this.state.loading = false;
+    }
+
+    onGlobalDropdownClick(ev) {
+        if (!ev.target.closest(".sf-tpl-select-wrap")) {
+            this.state.showTemplateDropdown = false;
+            this.state.showPartCategoryDropdown = false;
+            this.state.showAssignedAssetsDropdown = false;
+            this.state.showTaskCategoryDropdown = false;
+        }
     }
 
     get transactionTypes() { return TRANSACTION_TYPES; }
@@ -655,14 +973,205 @@ class SfServiceFormView extends Component {
         this.state.showDurationModal = false;
     }
 
+    _newLine(task_id) {
+        return {
+            key: "l" + (_lineSeq++), id: false, task_id: task_id || "", parts_cost: "", labor_cost: "",
+            showDetails: false, showNoteInput: false, note: "", parts: [],
+        };
+    }
+
     onAddLine() {
-        this.state.lines.push({ key: "l" + (_lineSeq++), id: false, task_id: "", parts_cost: "", labor_cost: "" });
+        this.state.lines.push(this._newLine());
     }
     onRemoveLine(line) {
         this.state.lines = this.state.lines.filter(l => l.key !== line.key);
     }
     onLineTask(line, value) { line.task_id = value; }
     onLineField(line, key, value) { line[key] = value; }
+
+    onToggleLineDetails(line) { line.showDetails = !line.showDetails; }
+    onOpenLineNote(line) { line.showNoteInput = true; }
+
+    productNameById(id) {
+        const p = this.state.products.find(p => p.id === parseInt(id));
+        return p ? p.name : "";
+    }
+
+    async _ensureProducts(force) {
+        if (force || !this.state.products.length) {
+            this.state.products = await this.orm.searchRead("product.product", [], ["id", "name", "default_code", "standard_price"], { limit: 200 });
+        }
+    }
+
+    async onOpenLinePartsModal(line) {
+        this.state.linePartsLineKey = line.key;
+        this.state.linePartsSearch = "";
+        this.state.showAddPartModal = false;
+        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+        this.state.linePartsSelected = line.parts.map(p => parseInt(p.product_id)).filter(Boolean);
+        await this._ensureProducts();
+        this.state.showLinePartsModal = true;
+    }
+    onCloseLinePartsModal() { this.state.showLinePartsModal = false; }
+
+    get filteredLineParts() {
+        const kw = (this.state.linePartsSearch || "").toLowerCase().trim();
+        if (!kw) return this.state.products;
+        return this.state.products.filter(p => (p.name || "").toLowerCase().includes(kw));
+    }
+
+    onToggleLinePartSelect(productId) {
+        const ids = this.state.linePartsSelected;
+        const idx = ids.indexOf(productId);
+        if (idx === -1) ids.push(productId);
+        else ids.splice(idx, 1);
+    }
+
+    onConfirmLineParts() {
+        const line = this.state.lines.find(l => l.key === this.state.linePartsLineKey);
+        if (line) {
+            line.parts = this.state.linePartsSelected.map(pid => {
+                const existing = line.parts.find(p => parseInt(p.product_id) === pid);
+                return existing || { key: "p" + (_lineSeq++), product_id: pid, quantity: 1 };
+            });
+        }
+        this.state.showLinePartsModal = false;
+    }
+
+    onRemoveLinePart(line, part) {
+        line.parts = line.parts.filter(p => p.key !== part.key);
+    }
+
+    async onOpenTaskPartsModal() {
+        this.state.taskPartsSearch = "";
+        this.state.taskPartsSelected = this.state.newTask.parts.map(p => parseInt(p.product_id)).filter(Boolean);
+        await this._ensureProducts();
+        this.state.showTaskPartsModal = true;
+    }
+    onCloseTaskPartsModal() { this.state.showTaskPartsModal = false; }
+
+    get filteredTaskParts() {
+        const kw = (this.state.taskPartsSearch || "").toLowerCase().trim();
+        if (!kw) return this.state.products;
+        return this.state.products.filter(p => (p.name || "").toLowerCase().includes(kw));
+    }
+
+    onToggleTaskPartSelect(productId) {
+        const ids = this.state.taskPartsSelected;
+        const idx = ids.indexOf(productId);
+        if (idx === -1) ids.push(productId);
+        else ids.splice(idx, 1);
+    }
+
+    onConfirmTaskParts() {
+        this.state.newTask.parts = this.state.taskPartsSelected.map(pid => {
+            const existing = this.state.newTask.parts.find(p => parseInt(p.product_id) === pid);
+            return existing || { key: "p" + (_lineSeq++), product_id: pid, quantity: 1 };
+        });
+        this.state.showTaskPartsModal = false;
+    }
+
+    async onOpenAddPartModal(context) {
+        this.state.addPartContext = context || "line";
+        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+        this.state.showAddPartBatch = false;
+        this.state.showPartCategoryDropdown = false;
+        this.state.showAssignedAssetsDropdown = false;
+        if (!this.state.partCategories.length) {
+            this.state.partCategories = await this.orm.searchRead("product.category", [["name", "not in", ["All", "Expenses", "Saleable"]]], ["id", "name"], { limit: 200 });
+        }
+        this.state.showAddPartModal = true;
+    }
+    onCloseAddPartModal() { this.state.showAddPartModal = false; }
+    onToggleAddPartBatch() { this.state.showAddPartBatch = !this.state.showAddPartBatch; }
+
+    onTogglePartCategoryDropdown() { this.state.showPartCategoryDropdown = !this.state.showPartCategoryDropdown; }
+    onSelectPartCategory(cat) {
+        this.state.newPart.category_id = cat.id;
+        this.state.newPart.category_name = cat.name;
+        this.state.showPartCategoryDropdown = false;
+    }
+    onOpenAddCategoryModal() {
+        this.state.showPartCategoryDropdown = false;
+        this.state.newCategoryName = "";
+        this.state.showAddCategoryModal = true;
+    }
+    onCloseAddCategoryModal() { this.state.showAddCategoryModal = false; }
+    async onSaveNewCategory() {
+        if (!this.state.newCategoryName) return;
+        const created = await this.orm.create("product.category", [{ name: this.state.newCategoryName }]);
+        this.state.partCategories = await this.orm.searchRead("product.category", [["name", "not in", ["All", "Expenses", "Saleable"]]], ["id", "name"], { limit: 200 });
+        const cat = this.state.partCategories.find(c => c.id === created[0]);
+        if (cat) this.onSelectPartCategory(cat);
+        this.state.showAddCategoryModal = false;
+    }
+
+    get taskCategoryName() {
+        const cat = this.state.taskCategories.find(c => this.isSel(c.id, this.state.newTask.category_id));
+        return cat ? cat.name : "Select or Create a Category";
+    }
+    onToggleTaskCategoryDropdown() { this.state.showTaskCategoryDropdown = !this.state.showTaskCategoryDropdown; }
+    onSelectTaskCategory(cat) {
+        this.state.newTask.category_id = cat.id;
+        this.state.showTaskCategoryDropdown = false;
+    }
+    onOpenAddTaskCategoryModal() {
+        this.state.showTaskCategoryDropdown = false;
+        this.state.newTaskCategoryName = "";
+        this.state.showAddTaskCategoryModal = true;
+    }
+    onCloseAddTaskCategoryModal() { this.state.showAddTaskCategoryModal = false; }
+    async onSaveNewTaskCategory() {
+        if (!this.state.newTaskCategoryName) return;
+        const created = await this.orm.create("simply.fleet.service.task.category", [{ name: this.state.newTaskCategoryName }]);
+        this.state.taskCategories = await this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 200 });
+        const cat = this.state.taskCategories.find(c => c.id === created[0]);
+        if (cat) this.onSelectTaskCategory(cat);
+        this.state.showAddTaskCategoryModal = false;
+    }
+
+    get assignedAssetName() {
+        const vid = this.state.newPart.assigned_vehicle_id;
+        if (!vid) return "Assigned to all assets";
+        const v = this.state.vehicles.find(v => v.id === vid);
+        return v ? v.name : "Assigned to all assets";
+    }
+    onToggleAssignedAssetsDropdown() { this.state.showAssignedAssetsDropdown = !this.state.showAssignedAssetsDropdown; }
+    onSelectAssignedAsset(vehicleId) {
+        this.state.newPart.assigned_vehicle_id = vehicleId;
+        this.state.showAssignedAssetsDropdown = false;
+    }
+
+    onClickPartPhoto() {
+        if (this.partPhotoInputRef.el) this.partPhotoInputRef.el.click();
+    }
+    onPartPhotoChange(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { this.state.newPart.photo = reader.result; };
+        reader.readAsDataURL(file);
+    }
+
+    async onSaveNewPart() {
+        const np = this.state.newPart;
+        if (!np.name) return;
+        const created = await this.orm.create("product.product", [{
+            name: np.name,
+            default_code: np.default_code || false,
+            standard_price: parseFloat(np.cost) || 0,
+            image_1920: np.photo ? np.photo.split(",")[1] : false,
+            categ_id: np.category_id || undefined,
+        }]);
+        await this._ensureProducts(true);
+        if (this.state.addPartContext === "task") {
+            this.state.taskPartsSelected.push(created[0]);
+        } else {
+            this.state.linePartsSelected.push(created[0]);
+        }
+        this.state.showAddPartModal = false;
+        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+    }
 
     onOpenTaskPicker() {
         this.state.taskPickerSearch = "";
@@ -678,7 +1187,7 @@ class SfServiceFormView extends Component {
     }
     onConfirmTaskPicker() {
         this.state.taskPickerSelected.forEach(taskId => {
-            this.state.lines.push({ key: "l" + (_lineSeq++), id: false, task_id: taskId, parts_cost: "", labor_cost: "" });
+            this.state.lines.push(this._newLine(taskId));
         });
         this.state.showTaskPickerModal = false;
     }
@@ -751,7 +1260,7 @@ class SfServiceFormView extends Component {
             const lineRecs = await this.orm.read("simply.fleet.service.template.line", tpl.task_line_ids, ["task_id"]);
             this.state.lines = lineRecs
                 .filter(l => Array.isArray(l.task_id))
-                .map(l => ({ key: "l" + (_lineSeq++), id: false, task_id: l.task_id[0], parts_cost: "", labor_cost: "" }));
+                .map(l => this._newLine(l.task_id[0]));
         }
     }
 
@@ -785,24 +1294,21 @@ class SfServiceFormView extends Component {
     async onOpenAddTask(returnToTemplate, returnToPicker) {
         this.state.addTaskReturnToTemplate = !!returnToTemplate;
         this.state.addTaskReturnToPicker = !!returnToPicker;
+        this.state.showTaskCategoryDropdown = false;
         if (returnToPicker) this.state.showTaskPickerModal = false;
         this.state.newTask = {
             id: false, name: "", category_id: "", comments: "",
             hours: 0, minutes: 0, is_recurring: false, apply_to_all: true,
             parts: [],
         };
-        if (!this.state.products.length) {
-            this.state.products = await this.orm.searchRead("product.product", [], ["id", "name"], { limit: 200 });
-        }
+        await this._ensureProducts();
         this.state.showAddTaskModal = true;
     }
     onCloseAddTask() { this.state.showAddTaskModal = false; }
 
     async onEditTaskParts(taskId) {
         this.state.addTaskReturnToTemplate = true;
-        if (!this.state.products.length) {
-            this.state.products = await this.orm.searchRead("product.product", [], ["id", "name"], { limit: 200 });
-        }
+        await this._ensureProducts();
         const [rec] = await this.orm.read("simply.fleet.service.task", [taskId], [
             "name", "category_id", "comments", "estimated_labor_hours", "estimated_labor_minutes",
             "is_recurring", "apply_to_all", "suggested_part_ids",
@@ -830,10 +1336,6 @@ class SfServiceFormView extends Component {
         this.state.showAddTaskModal = true;
     }
 
-    onAddTaskPart() {
-        this.state.newTask.parts.push({ key: "p" + (_lineSeq++), product_id: "", quantity: 1 });
-    }
-    onPartField(part, key, value) { part[key] = value; }
     onRemovePart(part) {
         this.state.newTask.parts = this.state.newTask.parts.filter(p => p.key !== part.key);
     }
@@ -923,6 +1425,8 @@ class SfServiceFormView extends Component {
                         task_id: parseInt(l.task_id),
                         parts_cost: parseFloat(l.parts_cost) || 0,
                         labor_cost: parseFloat(l.labor_cost) || 0,
+                        note: l.note || false,
+                        part_product_ids: [[6, 0, l.parts.map(p => parseInt(p.product_id)).filter(Boolean)]],
                     };
                     return l.id ? [1, l.id, lineVals] : [0, 0, lineVals];
                 }),
