@@ -746,10 +746,10 @@ class SfInspectionSubmissionsView extends Component {
         this.notification.add("Daily Timesheet tracking is not active in this module.", { type: "info" });
     }
     async goToServiceLog() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_vehicle_service");
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "log" }, name: "Service Log", target: "main" });
     }
     async goToServiceTasks() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_service_task");
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "tasks" }, name: "Service Tasks", target: "main" });
     }
     async goToOtherExpenses() {
         this.notification.add("Other Expenses tracking is not active in this module.", { type: "info" });
