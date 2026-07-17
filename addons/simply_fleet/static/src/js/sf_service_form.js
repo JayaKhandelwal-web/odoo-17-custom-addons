@@ -12,6 +12,7 @@ const TRANSACTION_TYPES = [
 ];
 
 let _lineSeq = 1;
+let _attachSeq = 1;
 
 /* Custom-styled Add/Edit Service page (Simply Fleet reference look).
    Replaces the native ir.actions.act_window form for
@@ -80,12 +81,7 @@ class SfServiceFormView extends Component {
                     </div>
                     <div class="sf-form-field">
                         <label class="sf-form-label">Service Station</label>
-                        <select class="sf-form-select" t-on-change="(ev) => this.onField('service_station', ev.target.value)">
-                            <option value="">Select station</option>
-                            <t t-foreach="state.stations" t-as="s" t-key="s.id">
-                                <option t-att-value="s.id" t-att-selected="this.isSel(s.id, state.form.service_station)"><t t-esc="s.name"/></option>
-                            </t>
-                        </select>
+                        <input class="sf-form-input" type="text" placeholder="Service Station" t-att-value="state.form.service_station" t-on-input="(ev) => this.onField('service_station', ev.target.value)"/>
                     </div>
                     </t>
                 </div>
@@ -231,6 +227,32 @@ class SfServiceFormView extends Component {
             <div class="sf-form-field">
                 <label class="sf-form-label">Comments</label>
                 <textarea class="sf-form-textarea" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+            </div>
+
+            <div class="sf-form-field">
+                <div class="sf-attach-label-row">
+                    <label class="sf-form-label">Attachments</label>
+                    <t t-if="state.form.attachments.length">
+                        <span class="sf-attach-count-badge"><t t-esc="state.form.attachments.length"/></span>
+                    </t>
+                </div>
+                <div class="sf-attach-dropzone"
+                     t-on-dragover.prevent="() => {}"
+                     t-on-drop.prevent="onAttachmentDrop"
+                     t-on-click="onClickAttachmentZone">
+                    <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
+                </div>
+                <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                <t t-if="state.form.attachments.length">
+                    <div class="sf-attach-list">
+                        <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                            <div class="sf-attach-item">
+                                <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
+                            </div>
+                        </t>
+                    </div>
+                </t>
             </div>
             </t>
         </div>
@@ -755,6 +777,7 @@ class SfServiceFormView extends Component {
         this.user = useService("user");
         this.tplTitleInputRef = useRef("tplTitleInput");
         this.partPhotoInputRef = useRef("partPhotoInput");
+        this.attachmentInputRef = useRef("attachmentInput");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         const params = this.props.action && this.props.action.params || {};
@@ -762,7 +785,6 @@ class SfServiceFormView extends Component {
             loading: true,
             resId: params.resId || false,
             vehicles: [],
-            stations: [],
             tasks: [],
             users: [],
             form: {
@@ -778,6 +800,7 @@ class SfServiceFormView extends Component {
                 discount: "",
                 tax_amount: "",
                 notes: "",
+                attachments: [],
             },
             lines: [],
 
@@ -854,16 +877,14 @@ class SfServiceFormView extends Component {
     }
 
     async _load() {
-        const [vehicles, stations, tasks, users, templates, categories] = await Promise.all([
+        const [vehicles, tasks, users, templates, categories] = await Promise.all([
             this.orm.searchRead("simply.fleet.vehicle", [["active", "=", true]], ["id", "name"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.service.station", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.task", [], ["id", "name", "category_id"], { limit: 0 }),
             this.orm.searchRead("res.users", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.template", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles;
-        this.state.stations = stations;
         this.state.tasks = tasks.map(t => ({
             ...t,
             category_name: Array.isArray(t.category_id) ? t.category_id[1].toUpperCase() : "",
@@ -876,7 +897,7 @@ class SfServiceFormView extends Component {
             const [rec] = await this.orm.read("simply.fleet.vehicle.service", [this.state.resId], [
                 "vehicle_id", "service_date", "service_time", "serviced_by_id", "odometer_at_service",
                 "service_station", "total_duration", "transaction_type", "card_number",
-                "discount", "tax_amount", "notes", "service_line_ids",
+                "discount", "tax_amount", "notes", "service_line_ids", "attachment_ids",
             ]);
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
@@ -884,7 +905,7 @@ class SfServiceFormView extends Component {
                 service_time: this._to24h(rec.service_time) || this.state.form.service_time,
                 serviced_by_id: Array.isArray(rec.serviced_by_id) ? rec.serviced_by_id[0] : "",
                 odometer_at_service: rec.odometer_at_service || "",
-                service_station: Array.isArray(rec.service_station) ? rec.service_station[0] : "",
+                service_station: rec.service_station || "",
                 total_duration: rec.total_duration || "",
                 transaction_type: rec.transaction_type || "",
                 card_number: rec.card_number || "",
@@ -892,6 +913,15 @@ class SfServiceFormView extends Component {
                 tax_amount: rec.tax_amount || "",
                 notes: rec.notes || "",
             });
+            if (rec.attachment_ids && rec.attachment_ids.length) {
+                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+                this.state.form.attachments = attRecs.map(a => ({
+                    key: "a" + (_attachSeq++),
+                    id: a.id,
+                    name: a.name,
+                    isNew: false,
+                }));
+            }
             if (rec.service_line_ids && rec.service_line_ids.length) {
                 const lineRecs = await this.orm.read("simply.fleet.vehicle.service.line", rec.service_line_ids, ["task_id", "parts_cost", "labor_cost", "note", "part_product_ids"]);
                 this.state.lines = lineRecs.map(l => ({
@@ -1153,6 +1183,38 @@ class SfServiceFormView extends Component {
         reader.readAsDataURL(file);
     }
 
+    onClickAttachmentZone() {
+        if (this.attachmentInputRef.el) this.attachmentInputRef.el.click();
+    }
+    onAttachmentDrop(ev) {
+        const files = ev.dataTransfer && ev.dataTransfer.files;
+        if (files && files.length) this._addAttachmentFiles(files);
+    }
+    onAttachmentFileChange(ev) {
+        const files = ev.target.files;
+        if (files && files.length) this._addAttachmentFiles(files);
+        ev.target.value = "";
+    }
+    _addAttachmentFiles(fileList) {
+        Array.from(fileList).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                this.state.form.attachments.push({
+                    key: "a" + (_attachSeq++),
+                    id: false,
+                    name: file.name,
+                    data: reader.result,
+                    isNew: true,
+                });
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    onRemoveAttachment(key) {
+        const idx = this.state.form.attachments.findIndex(a => a.key === key);
+        if (idx !== -1) this.state.form.attachments.splice(idx, 1);
+    }
+
     async onSaveNewPart() {
         const np = this.state.newPart;
         if (!np.name) return;
@@ -1411,7 +1473,7 @@ class SfServiceFormView extends Component {
             service_time: f.service_time,
             serviced_by_id: f.serviced_by_id ? parseInt(f.serviced_by_id) : false,
             odometer_at_service: parseFloat(f.odometer_at_service) || 0,
-            service_station: f.service_station ? parseInt(f.service_station) : false,
+            service_station: f.service_station || false,
             total_duration: parseFloat(f.total_duration) || 0,
             transaction_type: f.transaction_type || false,
             card_number: f.card_number || false,
@@ -1432,11 +1494,32 @@ class SfServiceFormView extends Component {
                 }),
         };
 
-        if (this.state.resId) {
-            await this.orm.write("simply.fleet.vehicle.service", [this.state.resId], vals);
+        let resId = this.state.resId;
+        if (resId) {
+            await this.orm.write("simply.fleet.vehicle.service", [resId], vals);
         } else {
-            await this.orm.create("simply.fleet.vehicle.service", [vals]);
+            const created = await this.orm.create("simply.fleet.vehicle.service", [vals]);
+            resId = created[0];
         }
+
+        const newFiles = this.state.form.attachments.filter(a => a.isNew);
+        const existingIds = this.state.form.attachments.filter(a => !a.isNew).map(a => a.id);
+        if (newFiles.length || this.state.resId) {
+            const newIds = [];
+            for (const att of newFiles) {
+                const created = await this.orm.create("ir.attachment", [{
+                    name: att.name,
+                    datas: att.data.split(",")[1],
+                    res_model: "simply.fleet.vehicle.service",
+                    res_id: resId,
+                }]);
+                newIds.push(created[0]);
+            }
+            await this.orm.write("simply.fleet.vehicle.service", [resId], {
+                attachment_ids: [[6, 0, existingIds.concat(newIds)]],
+            });
+        }
+
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "log" } });
     }
 }

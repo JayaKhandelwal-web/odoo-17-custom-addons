@@ -79,7 +79,7 @@ class SfServiceShellView extends Component {
             </div>
         </div>
 
-        <div class="sf-card">
+        <div class="sf-card sf-log-list-panel">
             <div class="sf-fbar">
                 <input class="sf-finput" type="text"
                        placeholder="Filter By Keyword"
@@ -140,6 +140,8 @@ class SfServiceShellView extends Component {
                 </div>
             </div>
 
+            <div class="sf-log-panels-row">
+            <div class="sf-log-table-col">
             <t t-if="state.logLoading">
                 <div class="sf-loading">Loading&#8230;</div>
             </t>
@@ -210,7 +212,7 @@ class SfServiceShellView extends Component {
                                 </tr>
                             </t>
                             <t t-foreach="logPaged" t-as="s" t-key="s.id">
-                                <tr class="sf-row" t-on-click="(ev) => this.onEditService(s.id, ev)">
+                                <tr class="sf-row" t-att-class="s.id === state.logSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectLogRow(s.id)">
                                     <td class="sf-td-chk">
                                         <input type="checkbox" t-on-click.stop="() => {}"/>
                                     </td>
@@ -275,7 +277,133 @@ class SfServiceShellView extends Component {
                     </div>
                 </t>
             </t>
+            </div>
+
+            <t t-if="state.logDetail">
+            <div class="sf-log-detail-panel">
+                <div class="sf-log-detail-hdr">
+                    <div class="sf-log-detail-veh">
+                        <span class="sf-asset-avatar sf-log-detail-avatar">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                        </span>
+                        <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditService(state.logDetail.id)"><t t-esc="state.logDetail.vehicle_name"/></a>
+                    </div>
+                    <div class="sf-log-detail-actions">
+                        <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditService(state.logDetail.id)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        </span>
+                        <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </span>
+                        <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseLogDetail">&#10005;</span>
+                    </div>
+                </div>
+                <div class="sf-log-detail-body">
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Date</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.date_display"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Time</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.time_display"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Odometer</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.odo_display"/></div>
+                        </div>
+                    </div>
+
+                    <div class="sf-log-detail-section-title">Service Tasks</div>
+                    <t t-if="state.logDetail.lines.length === 0">
+                        <div class="sf-log-detail-value">-</div>
+                    </t>
+                    <t t-foreach="state.logDetail.lines" t-as="ln" t-key="ln.id">
+                        <div class="sf-log-detail-task-card">
+                            <div class="sf-log-detail-task-name"><t t-esc="ln.name"/></div>
+                            <div class="sf-log-detail-task-costs">
+                                <div><span>Parts (INR)</span><span><t t-esc="ln.parts_display"/></span></div>
+                                <div><span>Labor (INR)</span><span><t t-esc="ln.labor_display"/></span></div>
+                                <div><span>Total Cost (INR)</span><span><t t-esc="ln.total_display"/></span></div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div class="sf-log-detail-totals">
+                        <div class="sf-log-detail-row">
+                            <div class="sf-log-detail-cell">
+                                <div class="sf-log-detail-label">Parts Total</div>
+                                <div class="sf-log-detail-value"><t t-esc="state.logDetail.parts_total_display"/></div>
+                            </div>
+                            <div class="sf-log-detail-cell">
+                                <div class="sf-log-detail-label">Labor Total</div>
+                                <div class="sf-log-detail-value"><t t-esc="state.logDetail.labor_total_display"/></div>
+                            </div>
+                            <div class="sf-log-detail-cell">
+                                <div class="sf-log-detail-label">Total</div>
+                                <div class="sf-log-detail-value"><t t-esc="state.logDetail.total_display"/></div>
+                            </div>
+                        </div>
+                        <div class="sf-log-detail-kv"><span>Discount:</span><span><t t-esc="state.logDetail.discount_display"/></span></div>
+                        <div class="sf-log-detail-kv"><span>Tax:</span><span><t t-esc="state.logDetail.tax_display"/></span></div>
+                        <div class="sf-log-detail-kv sf-log-detail-grand"><span>Grand Total:</span><span><t t-esc="state.logDetail.grand_total_display"/></span></div>
+                    </div>
+
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Transaction Type</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.transaction_type_label"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Serviced By</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.logDetail.serviced_by_name"/></div>
+                        </div>
+                    </div>
+
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Comments</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.logDetail.notes || '-'"/></div>
+                    </div>
+
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Attachments</div>
+                        <t t-if="state.logDetail.attachments.length">
+                            <div class="sf-log-detail-attach-list">
+                                <t t-foreach="state.logDetail.attachments" t-as="att" t-key="att.id">
+                                    <a class="sf-log-detail-attach-item" t-att-href="att.url" target="_blank"><t t-esc="att.name"/></a>
+                                </t>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="sf-log-detail-value">-</div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+            </t>
+            </div>
         </div>
+
+        <!-- ═══════════════ DELETE CONFIRM MODAL ═══════════════ -->
+        <t t-if="state.showDeleteConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseDeleteConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        Are you sure you want to delete this service record? Deleting it will not impact any reminders linked to associated service tasks
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteLogDetail">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
 
         <!-- ═══════════════ MORE FILTERS MODAL ═══════════════ -->
         <t t-if="state.showMoreFilters">
@@ -643,6 +771,9 @@ class SfServiceShellView extends Component {
             logPage: 1,
             logPageSize: 10,
             logSortAsc: false,
+            logSelectedId: false,
+            logDetail: null,
+            showDeleteConfirm: false,
 
             // Column visibility
             showColumnsMenu: false,
@@ -1042,6 +1173,73 @@ class SfServiceShellView extends Component {
     async onEditService(id, ev) {
         if (ev) ev.stopPropagation();
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { resId: id } });
+    }
+    async onSelectLogRow(id) {
+        this.state.logSelectedId = id;
+        const [rec] = await this.orm.read("simply.fleet.vehicle.service", [id], [
+            "vehicle_id", "service_date", "service_time", "odometer_at_service",
+            "service_line_ids", "discount", "tax_amount", "grand_total",
+            "parts_total", "labor_total", "currency_id",
+            "transaction_type", "serviced_by_id", "notes", "attachment_ids",
+        ]);
+        const currencyName = Array.isArray(rec.currency_id) ? rec.currency_id[1] : "INR";
+
+        let lines = [];
+        if (rec.service_line_ids && rec.service_line_ids.length) {
+            const lineRecs = await this.orm.read("simply.fleet.vehicle.service.line", rec.service_line_ids, ["task_id", "parts_cost", "labor_cost", "total_cost"]);
+            lines = lineRecs.map(l => ({
+                id: l.id,
+                name: Array.isArray(l.task_id) ? l.task_id[1] : "-",
+                parts_display: this._formatMoney(l.parts_cost || 0, currencyName),
+                labor_display: this._formatMoney(l.labor_cost || 0, currencyName),
+                total_display: this._formatMoney(l.total_cost || 0, currencyName),
+            }));
+        }
+
+        let attachments = [];
+        if (rec.attachment_ids && rec.attachment_ids.length) {
+            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            attachments = attRecs.map(a => ({ id: a.id, name: a.name, url: `/web/content/${a.id}?download=true` }));
+        }
+
+        const txType = TRANSACTION_TYPES.find(t => t.value === rec.transaction_type);
+        this.state.logDetail = {
+            id,
+            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            date_display: this._formatDate(rec.service_date),
+            time_display: rec.service_time || "-",
+            odo_display: rec.odometer_at_service ? (rec.odometer_at_service.toLocaleString("en-IN") + " Km") : "-",
+            lines,
+            parts_total_display: this._formatMoney(rec.parts_total || 0, currencyName),
+            labor_total_display: this._formatMoney(rec.labor_total || 0, currencyName),
+            total_display: this._formatMoney((rec.parts_total || 0) + (rec.labor_total || 0), currencyName),
+            discount_display: rec.discount ? this._formatMoney(rec.discount, currencyName) : "-",
+            tax_display: rec.tax_amount ? this._formatMoney(rec.tax_amount, currencyName) : "-",
+            grand_total_display: this._formatMoney(rec.grand_total || 0, currencyName),
+            transaction_type_label: txType ? txType.label : "-",
+            serviced_by_name: Array.isArray(rec.serviced_by_id) ? rec.serviced_by_id[1] : "-",
+            notes: rec.notes || "",
+            attachments,
+        };
+    }
+    onCloseLogDetail() {
+        this.state.logDetail = null;
+        this.state.logSelectedId = false;
+    }
+    onOpenDeleteConfirm() {
+        if (!this.state.logDetail) return;
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteLogDetail() {
+        if (!this.state.logDetail) return;
+        await this.orm.unlink("simply.fleet.vehicle.service", [this.state.logDetail.id]);
+        this.state.showDeleteConfirm = false;
+        this.state.logDetail = null;
+        this.state.logSelectedId = false;
+        await this._loadLog();
     }
     async onAddTask() {
         await this.action.doAction({

@@ -79,26 +79,31 @@ odoo.define('simply_fleet.button_fix', function (require) {
                 btn.style.color = 'white';
             }
 
-            // Add hover effects
-            btn.addEventListener('mouseenter', function() {
-                if (btnText.includes('save')) {
-                    btn.style.backgroundColor = '#219a52';
-                } else if (btnText.includes('discard') || btnText.includes('cancel')) {
-                    btn.style.backgroundColor = '#c82333';
-                } else {
-                    btn.style.backgroundColor = '#5a6268';
-                }
-            });
+            // Add hover effects (once per element — avoid piling up duplicate listeners on re-run)
+            if (!btn.dataset.sfHoverBound) {
+                btn.dataset.sfHoverBound = '1';
+                btn.addEventListener('mouseenter', function() {
+                    var t = btn.textContent.trim().toLowerCase();
+                    if (t.includes('save')) {
+                        btn.style.backgroundColor = '#219a52';
+                    } else if (t.includes('discard') || t.includes('cancel')) {
+                        btn.style.backgroundColor = '#c82333';
+                    } else {
+                        btn.style.backgroundColor = '#5a6268';
+                    }
+                });
 
-            btn.addEventListener('mouseleave', function() {
-                if (btnText.includes('save')) {
-                    btn.style.backgroundColor = '#27ae60';
-                } else if (btnText.includes('discard') || btnText.includes('cancel')) {
-                    btn.style.backgroundColor = '#e74c3c';
-                } else {
-                    btn.style.backgroundColor = '#6c757d';
-                }
-            });
+                btn.addEventListener('mouseleave', function() {
+                    var t = btn.textContent.trim().toLowerCase();
+                    if (t.includes('save')) {
+                        btn.style.backgroundColor = '#27ae60';
+                    } else if (t.includes('discard') || t.includes('cancel')) {
+                        btn.style.backgroundColor = '#e74c3c';
+                    } else {
+                        btn.style.backgroundColor = '#6c757d';
+                    }
+                });
+            }
 
             // Fix icons inside buttons
             var icons = btn.querySelectorAll('i, .fa, [class*="icon"]');
@@ -154,10 +159,25 @@ odoo.define('simply_fleet.button_fix', function (require) {
         });
     }
 
-    // Watch for DOM changes and re-apply
-    var observer = new MutationObserver(function(mutations) {
-        setTimeout(fixButtonStyles, 100);
-    });
+    // Watch for DOM changes and re-apply (debounced — a single call handles a whole burst of mutations)
+    var fixTimer = null;
+    function scheduleFix() {
+        clearTimeout(fixTimer);
+        fixTimer = setTimeout(function() {
+            // Disconnect while we mutate styles/classes ourselves, so we don't
+            // re-trigger this same observer in an infinite feedback loop.
+            observer.disconnect();
+            fixButtonStyles();
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['class', 'style']
+            });
+        }, 100);
+    }
+
+    var observer = new MutationObserver(scheduleFix);
 
     observer.observe(document.body, {
         childList: true,

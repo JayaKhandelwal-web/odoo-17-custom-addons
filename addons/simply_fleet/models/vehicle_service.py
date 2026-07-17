@@ -128,10 +128,8 @@ class VehicleService(models.Model):
         tracking=True
     )
     is_backdated = fields.Boolean(compute='_compute_is_backdated', store=False)
-    service_station = fields.Many2one(
-        'simply.fleet.service.station',
+    service_station = fields.Char(
         string='Service Station',
-        required=True,
         tracking=True
     )
 
@@ -198,6 +196,13 @@ class VehicleService(models.Model):
     card_number = fields.Char(string='Card Number (Last 4 digits)', size=4)
 
     notes = fields.Text(string='Comments')
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        'fleet_service_attachment_rel',
+        'service_id',
+        'attachment_id',
+        string='Attachments'
+    )
     task_attachment_count = fields.Integer(
         compute='_compute_task_attachment_count',
         string='Photos'
