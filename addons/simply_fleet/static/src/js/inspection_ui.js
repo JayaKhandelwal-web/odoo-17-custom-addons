@@ -371,8 +371,19 @@
     function stripInspectionListTitles() {
         var crumb = document.querySelector('.o_control_panel .o_breadcrumb, .o_last_breadcrumb_item');
         if (!crumb || !/Inspection/.test(crumb.textContent)) return;
-        document.querySelectorAll('.o_list_view [title], .o_list_table [title]').forEach(function (el) {
+        /* Odoo's list cell tooltip isn't a native title attribute — it's the
+           OWL tooltip service, wired up via data-tooltip (see list_renderer.xml
+           getCellTitle()). Strip that too, plus the header column tooltips. */
+        document.querySelectorAll(
+            '.o_list_view [title], .o_list_table [title],' +
+            '.o_list_view [data-tooltip], .o_list_table [data-tooltip],' +
+            '.o_list_view [data-tooltip-template], .o_list_table [data-tooltip-template]'
+        ).forEach(function (el) {
             el.removeAttribute('title');
+            el.removeAttribute('data-tooltip');
+            el.removeAttribute('data-tooltip-template');
+            el.removeAttribute('data-tooltip-info');
+            el.removeAttribute('data-tooltip-delay');
         });
     }
 
