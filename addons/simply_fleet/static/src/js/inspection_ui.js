@@ -17,12 +17,37 @@
         var s = document.createElement('style');
         s.id = 'sf-navbar-global-style';
         s.textContent = [
-            /* hide all systray items except user menu */
-            'html body .o_main_navbar .o_menu_systray > *:not(.o_user_menu){display:none !important;}',
+            /* hide native Discuss (Messages) and Activities systray icons — replaced by decorative icons */
+            'html body .o_main_navbar .o_menu_systray > *:has(i[aria-label="Messages"]){display:none !important;}',
+            'html body .o_main_navbar .o_menu_systray > *:has(i[aria-label="Activities"]){display:none !important;}',
             /* style the user avatar */
             'html body .o_main_navbar .o_menu_systray{display:flex !important;align-items:center !important;}',
-            'html body .o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle{background:none !important;border:none !important;box-shadow:none !important;padding:2px 4px !important;display:flex !important;align-items:center !important;cursor:pointer !important;}',
-            'html body .o_main_navbar .o_menu_systray img.o_avatar,html body .o_main_navbar .o_menu_systray .o_user_menu img{width:34px !important;height:34px !important;border-radius:50% !important;object-fit:cover !important;}',
+            'html body .o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle{background:none !important;border:none !important;box-shadow:none !important;padding:2px 4px !important;display:flex !important;align-items:center !important;gap:6px !important;cursor:pointer !important;}',
+            'html body .o_main_navbar .o_menu_systray img.o_avatar,html body .o_main_navbar .o_menu_systray .o_user_menu img{width:28px !important;height:28px !important;border-radius:50% !important;object-fit:cover !important;display:none !important;}',
+            /* user menu — only show Log out */
+            'html body .o_user_menu .dropdown-menu .dropdown-item:not([data-menu="logout"]){display:none !important;}',
+            'html body .o_user_menu .dropdown-menu .dropdown-divider{display:none !important;}',
+            'html body .o_user_menu .dropdown-menu{z-index:100000 !important;}',
+            /* decorative systray icons (megaphone / bell / gift) */
+            '#sf-systray-extra{display:flex !important;align-items:center !important;gap:22px !important;margin-right:24px !important;height:20px !important;}',
+            '#sf-systray-extra .sf-systray-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:#dee2e4;cursor:default;flex-shrink:0;}',
+            '#sf-systray-extra .sf-systray-icon i{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:16px;line-height:1;}',
+            '#sf-systray-extra .sf-mdi-icon{display:block;width:16px;height:16px;}',
+            '#sf-systray-extra .sf-systray-dot{position:absolute;top:-2px;right:-4px;width:7px;height:7px;border-radius:50%;background:#dc3545;border:1px solid #294050;}',
+            /* plain colored avatar circle, no initials/photo */
+            '.sf-avatar-circle{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;color:#0f487d;flex-shrink:0;}',
+            '.sf-avatar-circle svg{width:100%;height:100%;}',
+            '.sf-user-name{color:#ffffff;font-size:13px;font-weight:500;}',
+            '.sf-user-chevron{color:#dee2e4;font-size:13px;line-height:1;}',
+            /* language selector */
+            '#sf-lang-selector{position:relative !important;margin-left:24px !important;margin-right:20px !important;}',
+            '#sf-lang-selector .sf-lang-toggle{display:flex !important;align-items:center !important;gap:6px !important;color:#ffffff !important;font-size:13px !important;cursor:pointer !important;}',
+            '#sf-lang-selector .sf-lang-toggle i.fi-rr-globe{font-size:15px;color:#dee2e4;}',
+            '#sf-lang-selector .sf-lang-toggle i.fi-rr-angle-small-down{font-size:13px;color:#dee2e4;line-height:1;}',
+            '#sf-lang-selector .sf-lang-menu{display:none;position:fixed;background:#ffffff;border:1px solid #e1e4ea;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,0.2);padding:6px;min-width:140px;z-index:100000;}',
+            '#sf-lang-selector.sf-open .sf-lang-menu{display:block;}',
+            '#sf-lang-selector .sf-lang-item{padding:7px 10px;font-size:13px;color:#112b3c;border-radius:4px;cursor:pointer;}',
+            '#sf-lang-selector .sf-lang-item:hover{background:#f1f3f6;}',
         ].join('\n');
         document.head.appendChild(s);
     })();
@@ -266,6 +291,89 @@
 
         document.body.appendChild(btn);
         return btn;
+    }
+
+    /* ── Decorative systray icons (megaphone/bell/gift), name + chevron
+       on the user menu, and a static language selector — purely visual,
+       matching the Simply Fleet reference; native Discuss/Activities
+       icons are hidden via CSS above. ─────────────────────────────── */
+    function ensureCustomSystray() {
+        var systray = document.querySelector('.o_main_navbar .o_menu_systray');
+        if (!systray) return;
+
+        if (!document.getElementById('sf-systray-extra')) {
+            var extra = document.createElement('div');
+            extra.id = 'sf-systray-extra';
+            extra.innerHTML =
+                '<span class="sf-systray-icon" title="Announcements"><i class="fi fi-sr-megaphone"></i></span>' +
+                '<span class="sf-systray-icon" title="Notifications"><svg class="sf-mdi-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12,22C13.1,22 14,21.1 14,20H10C10,21.1 10.9,22 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4C13.5,3.17 12.83,2.5 12,2.5C11.17,2.5 10.5,3.17 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/></svg><span class="sf-systray-dot"></span></span>' +
+                '<span class="sf-systray-icon" title="Rewards"><i class="fi fi-rr-gift"></i><span class="sf-systray-dot"></span></span>';
+            systray.insertBefore(extra, systray.firstChild);
+        }
+
+        var toggle = systray.querySelector('.o_user_menu .dropdown-toggle');
+        if (toggle && !toggle.querySelector('.sf-avatar-circle')) {
+            var circle = document.createElement('span');
+            circle.className = 'sf-avatar-circle';
+            circle.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,5A3,3 0 0,1 15,8A3,3 0 0,1 12,11A3,3 0 0,1 9,8A3,3 0 0,1 12,5M12,19.2C9.5,19.2 7.29,17.92 6,16.16C6.03,13.99 10,12.9 12,12.9C13.99,12.9 17.97,13.99 18,16.16C16.71,17.92 14.5,19.2 12,19.2Z"/></svg>';
+            toggle.insertBefore(circle, toggle.firstChild);
+
+            var name = document.createElement('span');
+            name.className = 'sf-user-name';
+            name.textContent = (window.odoo && odoo.session_info && (odoo.session_info.name || odoo.session_info.username)) || '';
+            toggle.appendChild(name);
+
+            var chevron = document.createElement('i');
+            chevron.className = 'fi fi-rr-angle-small-down sf-user-chevron';
+            toggle.appendChild(chevron);
+        }
+
+        if (!document.getElementById('sf-lang-selector')) {
+            var LANGS = ['English', 'español', 'français', 'magyar', 'العربية', 'čeština', 'русский'];
+            var lang = document.createElement('div');
+            lang.id = 'sf-lang-selector';
+            lang.innerHTML =
+                '<div class="sf-lang-toggle">' +
+                    '<i class="fi fi-rr-globe"></i><span>English</span><i class="fi fi-rr-angle-small-down"></i>' +
+                '</div>' +
+                '<div class="sf-lang-menu">' +
+                    LANGS.map(function (l) { return '<div class="sf-lang-item">' + l + '</div>'; }).join('') +
+                '</div>';
+            systray.appendChild(lang);
+
+            var langMenu = lang.querySelector('.sf-lang-menu');
+            lang.querySelector('.sf-lang-toggle').addEventListener('click', function (ev) {
+                var wasOpen = lang.classList.contains('sf-open');
+                lang.classList.toggle('sf-open');
+                if (!wasOpen) {
+                    var r = lang.getBoundingClientRect();
+                    langMenu.style.top = Math.round(r.bottom + 8) + 'px';
+                    langMenu.style.right = Math.round(window.innerWidth - r.right) + 'px';
+                }
+            });
+            lang.querySelectorAll('.sf-lang-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    lang.querySelector('.sf-lang-toggle span').textContent = item.textContent;
+                    lang.classList.remove('sf-open');
+                });
+            });
+            /* capture phase so this fires even if another dropdown's own click
+               handler calls stopPropagation() on the way up */
+            document.addEventListener('click', function (ev) {
+                if (!lang.contains(ev.target)) lang.classList.remove('sf-open');
+            }, true);
+        }
+    }
+
+    /* ── Strip native title-attribute tooltips from Vehicle Inspection
+       list rows (Odoo renders the full cell value as a browser tooltip
+       when text is truncated — not wanted in this custom-styled UI). ── */
+    function stripInspectionListTitles() {
+        var crumb = document.querySelector('.o_control_panel .o_breadcrumb, .o_last_breadcrumb_item');
+        if (!crumb || !/Inspection/.test(crumb.textContent)) return;
+        document.querySelectorAll('.o_list_view [title], .o_list_table [title]').forEach(function (el) {
+            el.removeAttribute('title');
+        });
     }
 
     function syncProxyButton() {
@@ -4984,9 +5092,9 @@
             '#' + SF_SB_ID + ' .sf-sb-nav::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px;}',
             /* top-level item */
             '#' + SF_SB_ID + ' .sf-sb-item{display:flex;align-items:center;gap:2px;padding:11px 20px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;position:relative;user-select:none;overflow:hidden;}',
-            '#' + SF_SB_ID + ' .sf-sb-item:hover{background:' + C.hover + ';color:' + C.textOn + ';}',
+            '#' + SF_SB_ID + ' .sf-sb-item:hover{background:' + C.hover + ';color:' + C.accent + ';}',
             '#' + SF_SB_ID + ' .sf-sb-item.sf-active{background:' + C.active + ';color:' + C.accent + ';}',
-            '#' + SF_SB_ID + ' .sf-sb-item.sf-active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
+            '#' + SF_SB_ID + ' .sf-sb-item.sf-active::before,#' + SF_SB_ID + ' .sf-sb-item:hover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
             '#' + SF_SB_ID + ' .sf-sb-item .fi{font-size:14px;width:20px;text-align:center;flex-shrink:0;margin-right:8px;}',
             '#' + SF_SB_ID + ' .sf-sb-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 0 4px;}',
             '#' + SF_SB_ID + ' .sf-sb-arr{flex-shrink:0;transition:transform .2s;display:flex;align-items:center;justify-content:center;margin-left:auto;width:10px;height:10px;overflow:hidden;}',
@@ -4995,12 +5103,12 @@
             /* submenu */
             '#' + SF_SB_ID + ' .sf-sb-sub{overflow:hidden;max-height:0;transition:max-height .25s ease;}',
             '#' + SF_SB_ID + ' .sf-sb-sub.sf-open{max-height:500px;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci{display:flex;align-items:center;padding:11px 20px 11px 48px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;user-select:none;overflow:hidden;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon{padding-left:20px;gap:2px;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci{display:flex;align-items:center;padding:11px 20px 11px 48px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;position:relative;user-select:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon{padding-left:32px;gap:2px;}',
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon .fi{font-size:13px;width:20px;text-align:center;flex-shrink:0;margin-right:8px;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci:hover{background:' + C.hover + ';color:' + C.textOn + ';}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active{color:' + C.accent + ';font-weight:500;position:relative;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci:hover{background:' + C.hover + ';color:' + C.accent + ';}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active{color:' + C.accent + ';font-weight:500;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-active::before,#' + SF_SB_ID + ' .sf-sb-ci:hover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
             /* ── Collapsed (icon-only) mode ── */
             '#' + SF_SB_ID + '.sf-collapsed{width:' + SF_SB_W_MINI + 'px !important;}',
             '#' + SF_SB_ID + '.sf-collapsed .sf-sb-lbl{display:none !important;}',
@@ -5185,6 +5293,14 @@
             uiLinkBr.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-bold-rounded/css/uicons-bold-rounded.css';
             document.head.appendChild(uiLinkBr);
         }
+        /* Load Flaticon Uicons Solid Rounded (needed for fi-sr-* icons like the systray megaphone) */
+        if (!document.getElementById('sf-uicons-sr-css')) {
+            var uiLinkSr = document.createElement('link');
+            uiLinkSr.id = 'sf-uicons-sr-css';
+            uiLinkSr.rel = 'stylesheet';
+            uiLinkSr.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-solid-rounded/css/uicons-solid-rounded.css';
+            document.head.appendChild(uiLinkSr);
+        }
 
         var sb = document.createElement('div');
         sb.id = SF_SB_ID;
@@ -5364,7 +5480,9 @@
 
             restoreControlPanel();
             ensureSFSidebar();
+            ensureCustomSystray();
             if (!owlPageActive) {
+                stripInspectionListTitles();
                 syncProxyButton();
                 ensureFilterBar();
                 removeBorderLine();

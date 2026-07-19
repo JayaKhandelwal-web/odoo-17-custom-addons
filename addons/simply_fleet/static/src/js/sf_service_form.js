@@ -22,6 +22,101 @@ class SfServiceFormView extends Component {
 
     static template = xml`
 <div class="sf-inspection-page" id="sf_service_form_root">
+    <t t-if="state.standaloneTaskMode">
+        <div class="sf-hdr">
+            <div class="sf-title-wrap">
+                <span class="sf-title"><t t-esc="state.newTask.id ? 'Edit Service Task' : 'Add Service Task'"/></span>
+            </div>
+            <div class="sf-hdr-right">
+                <button class="sf-save-btn" t-on-click="onSaveNewTask">Save</button>
+                <button class="sf-cancel-btn" t-on-click="onCloseAddTask">Cancel</button>
+            </div>
+        </div>
+        <div class="sf-card sf-form-card">
+            <div class="sf-form-grid">
+                <div class="sf-form-col">
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Service task name</label>
+                        <input class="sf-form-input" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                    </div>
+                </div>
+                <div class="sf-form-col">
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Service Task Category <span class="sf-standalone-new-badge">NEW</span></label>
+                        <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                            <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleTaskCategoryDropdown">
+                                <span><t t-esc="taskCategoryName"/></span>
+                            </button>
+                            <t t-if="state.showTaskCategoryDropdown">
+                                <div class="sf-tpl-dropdown">
+                                    <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddTaskCategoryModal">Create a new Service Task Category</div>
+                                    <t t-if="state.taskCategories.length === 0">
+                                        <div class="sf-tpl-dropdown-empty">No options</div>
+                                    </t>
+                                    <t t-foreach="state.taskCategories" t-as="c" t-key="c.id">
+                                        <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectTaskCategory(c)">
+                                            <span><t t-esc="c.name"/></span>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sf-form-field">
+                <label class="sf-form-label">Comments</label>
+                <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
+            </div>
+
+            <div class="sf-standalone-task-body">
+                <label class="sf-mf-checkbox-row2">
+                    <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => state.newTask.is_recurring = ev.target.checked"/>
+                    Recurring task
+                </label>
+                <div class="sf-task-recurring-hint">Recurring reminders can only be set for recurring service tasks</div>
+                <label class="sf-mf-checkbox-row2">
+                    <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => state.newTask.apply_to_all = ev.target.checked"/>
+                    Apply to all assets
+                </label>
+
+                <div class="sf-task-parts-box">
+                    <div class="sf-task-parts-hint">These will be suggested as defaults when this task is used in a work order.</div>
+                    <div class="sf-form-label">Suggested Parts</div>
+                    <t t-if="state.newTask.parts.length === 0">
+                        <div class="sf-tpl-lib-empty">No parts added yet.</div>
+                    </t>
+                    <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
+                        <div class="sf-task-line-part-chip">
+                            <span><t t-esc="this.productNameById(part.product_id)"/></span>
+                            <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
+                        </div>
+                    </t>
+                    <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
+                </div>
+
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Est. Labor Time</label>
+                    <div class="sf-labor-time-row">
+                        <select class="sf-form-select" t-on-change="(ev) => state.newTask.hours = ev.target.value">
+                            <t t-foreach="hourOptions" t-as="h" t-key="h">
+                                <option t-att-value="h" t-att-selected="h === state.newTask.hours"><t t-esc="h"/></option>
+                            </t>
+                        </select>
+                        <span>hrs</span>
+                        <select class="sf-form-select" t-on-change="(ev) => state.newTask.minutes = ev.target.value">
+                            <t t-foreach="minuteOptions" t-as="m" t-key="m">
+                                <option t-att-value="m" t-att-selected="m === state.newTask.minutes"><t t-esc="m"/></option>
+                            </t>
+                        </select>
+                        <span>min</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+    <t t-else="">
     <div class="sf-hdr">
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Service' : 'Add Service'"/></span>
@@ -260,6 +355,8 @@ class SfServiceFormView extends Component {
         <div class="sf-card sf-form-card sf-form-panel"></div>
         </div>
 
+    </t>
+    </t>
         <t t-if="state.showCreateTemplateModal">
             <div class="sf-tpl-modal-overlay">
                 <div class="sf-tpl-modal">
@@ -768,7 +865,6 @@ class SfServiceFormView extends Component {
                 </div>
             </div>
         </t>
-    </t>
 </div>`;
 
     setup() {
@@ -784,6 +880,7 @@ class SfServiceFormView extends Component {
         this.state = useState({
             loading: true,
             resId: params.resId || false,
+            standaloneTaskMode: !!params.standaloneTask,
             vehicles: [],
             tasks: [],
             users: [],
@@ -857,7 +954,14 @@ class SfServiceFormView extends Component {
             durationForm: { days: 0, hours: 0, minutes: 0 },
         });
 
-        onWillStart(async () => this._load());
+        onWillStart(async () => {
+            await this._load();
+            if (this.state.standaloneTaskMode) {
+                const taskId = params.taskId || false;
+                if (taskId) await this._loadStandaloneTask(taskId);
+                else await this._ensureProducts();
+            }
+        });
     }
 
     _to24h(value) {
@@ -1366,7 +1470,13 @@ class SfServiceFormView extends Component {
         await this._ensureProducts();
         this.state.showAddTaskModal = true;
     }
-    onCloseAddTask() { this.state.showAddTaskModal = false; }
+    async onCloseAddTask() {
+        if (this.state.standaloneTaskMode) {
+            await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "tasks" } });
+            return;
+        }
+        this.state.showAddTaskModal = false;
+    }
 
     async onEditTaskParts(taskId) {
         this.state.addTaskReturnToTemplate = true;
@@ -1396,6 +1506,34 @@ class SfServiceFormView extends Component {
             parts,
         };
         this.state.showAddTaskModal = true;
+    }
+
+    async _loadStandaloneTask(taskId) {
+        await this._ensureProducts();
+        const [rec] = await this.orm.read("simply.fleet.service.task", [taskId], [
+            "name", "category_id", "comments", "estimated_labor_hours", "estimated_labor_minutes",
+            "is_recurring", "apply_to_all", "suggested_part_ids",
+        ]);
+        let parts = [];
+        if (rec.suggested_part_ids && rec.suggested_part_ids.length) {
+            const partRecs = await this.orm.read("simply.fleet.service.task.part", rec.suggested_part_ids, ["product_id", "quantity"]);
+            parts = partRecs.map(p => ({
+                key: "p" + (_lineSeq++),
+                product_id: Array.isArray(p.product_id) ? p.product_id[0] : "",
+                quantity: p.quantity,
+            }));
+        }
+        this.state.newTask = {
+            id: taskId,
+            name: rec.name || "",
+            category_id: Array.isArray(rec.category_id) ? rec.category_id[0] : "",
+            comments: rec.comments || "",
+            hours: rec.estimated_labor_hours || 0,
+            minutes: rec.estimated_labor_minutes || 0,
+            is_recurring: rec.is_recurring,
+            apply_to_all: rec.apply_to_all,
+            parts,
+        };
     }
 
     onRemovePart(part) {
@@ -1439,7 +1577,9 @@ class SfServiceFormView extends Component {
             category_name: Array.isArray(tk.category_id) ? tk.category_id[1].toUpperCase() : "",
         }));
         this.state.showAddTaskModal = false;
-        if (this.state.addTaskReturnToTemplate) {
+        if (this.state.standaloneTaskMode) {
+            await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "tasks" } });
+        } else if (this.state.addTaskReturnToTemplate) {
             this.state.showCreateTemplateModal = true;
             if (!t.id && !this.state.newTemplate.taskIds.includes(newTaskId)) {
                 this.state.newTemplate.taskIds.push(newTaskId);

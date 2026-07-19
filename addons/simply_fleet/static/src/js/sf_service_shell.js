@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, xml } from "@odoo/owl";
+import { Component, useState, onMounted, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -618,8 +618,7 @@ class SfServiceShellView extends Component {
     <t t-if="state.page === 'tasks'">
         <div class="sf-hdr">
             <div class="sf-title-wrap">
-                <span class="sf-title">Services</span>
-                <a class="sf-explore-link">Explore</a>
+                <span class="sf-title">Service Tasks</span>
             </div>
             <div class="sf-hdr-right">
                 <button class="sf-add-btn" t-on-click="onAddTask">Add Service Task</button>
@@ -629,24 +628,16 @@ class SfServiceShellView extends Component {
         <div class="sf-card">
             <div class="sf-fbar">
                 <input class="sf-finput" type="text"
-                       placeholder="Filter By Keyword"
+                       placeholder="Service task name"
                        t-att-value="state.tasksKeyword"
                        t-on-input="onTasksFilter"/>
                 <select class="sf-fselect" t-on-change="onTasksFilterCategory">
-                    <option value="">All Categories</option>
+                    <option value="">Search categories</option>
+                    <option value="__none__">Uncategorized</option>
                     <t t-foreach="state.tasksCategories" t-as="c" t-key="c.id">
                         <option t-att-value="c.id"><t t-esc="c.name"/></option>
                     </t>
                 </select>
-                <select class="sf-fselect" t-on-change="onTasksFilterRecurring">
-                    <option value="">All Tasks</option>
-                    <option value="1">Recurring</option>
-                    <option value="0">One-time</option>
-                </select>
-                <button class="sf-morefilter-btn">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
-                    More Filters
-                </button>
                 <button class="sf-morebtn">&#8942;</button>
             </div>
 
@@ -658,24 +649,30 @@ class SfServiceShellView extends Component {
                     <table class="sf-tbl">
                         <colgroup>
                             <col style="width:44px"/>
+                            <col style="width:150px"/>
                             <col/>
-                            <col style="width:200px"/>
                             <col style="width:220px"/>
                             <col style="width:110px"/>
+                            <col style="width:50px"/>
                         </colgroup>
                         <thead>
                             <tr class="sf-col-row">
                                 <th class="sf-th-chk"><input type="checkbox"/></th>
-                                <th class="sf-th-veh">Service Task Name</th>
+                                <th class="sf-th-veh sf-th-date" style="cursor:pointer;" t-on-click="onTasksSort">
+                                    Asset
+                                    <t t-if="state.tasksSortAsc"> &#8743;</t>
+                                    <t t-else=""> &#8744;</t>
+                                </th>
+                                <th class="sf-th-task">Service Task Name</th>
                                 <th class="sf-th-station">Category</th>
-                                <th class="sf-th-task">Vehicles</th>
                                 <th class="sf-th-cost">Recurring</th>
+                                <th class="sf-th-chk"></th>
                             </tr>
                         </thead>
                         <tbody>
                             <t t-if="tasksPaged.length === 0">
                                 <tr>
-                                    <td colspan="5">
+                                    <td colspan="6">
                                         <div class="sf-empty-state">
                                             <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
                                                 <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
@@ -698,19 +695,37 @@ class SfServiceShellView extends Component {
                                     <td class="sf-td-chk">
                                         <input type="checkbox" t-on-click.stop="() => {}"/>
                                     </td>
-                                    <td class="sf-td-veh"><t t-esc="tk.name"/></td>
-                                    <td class="sf-td-station"><t t-esc="tk.category_name || '-'"/></td>
-                                    <td class="sf-td-task"><t t-esc="tk.vehicle_display || '-'"/></td>
+                                    <td class="sf-td-veh">
+                                        <div class="sf-asset-cell">
+                                            <span class="sf-asset-avatar">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                                            </span>
+                                            <t t-esc="tk.vehicle_display || 'All'"/>
+                                        </div>
+                                    </td>
+                                    <td class="sf-td-task"><t t-esc="tk.name"/></td>
+                                    <td class="sf-td-station"><t t-esc="tk.category_name || 'Uncategorized'"/></td>
                                     <td class="sf-td-cost">
-                                        <span class="sf-badge" t-att-class="tk.is_recurring ? 'sf-badge-success' : 'sf-badge-secondary'">
-                                            <t t-esc="tk.is_recurring ? 'Yes' : 'No'"/>
-                                        </span>
+                                        <t t-if="tk.is_recurring">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#28a745" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        </t>
+                                        <t t-else="">-</t>
+                                    </td>
+                                    <td class="sf-td-chk">
+                                        <button class="sf-morebtn" t-on-click.stop="(ev) => this.onToggleTaskKebab(tk.id, ev)">&#8942;</button>
                                     </td>
                                 </tr>
                             </t>
                         </tbody>
                     </table>
                 </div>
+
+                <t t-if="state.tasksKebabOpenId">
+                    <div class="sf-task-kebab-menu" t-att-style="'top:' + state.tasksKebabPos.top + 'px; left:' + state.tasksKebabPos.left + 'px;'" t-on-click.stop="() => {}">
+                        <div class="sf-task-kebab-item" t-on-click="(ev) => this.onEditTask(state.tasksKebabOpenId, ev)">Edit</div>
+                        <div class="sf-task-kebab-item sf-task-kebab-item-danger" t-on-click="() => this.onOpenTaskDeleteConfirm(state.tasksKebabOpenId)">Delete</div>
+                    </div>
+                </t>
 
                 <t t-if="tasksTotal > 0">
                     <div class="sf-pgbar">
@@ -747,6 +762,25 @@ class SfServiceShellView extends Component {
                 </t>
             </t>
         </div>
+
+        <!-- ═══════════════ TASK DELETE CONFIRM MODAL ═══════════════ -->
+        <t t-if="state.showTaskDeleteConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseTaskDeleteConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseTaskDeleteConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        Are you sure you want to delete this service task? This action cannot be undone.
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseTaskDeleteConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteTask">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
     </t>
 
 </div>`;
@@ -754,6 +788,7 @@ class SfServiceShellView extends Component {
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
+        useExternalListener(window, "click", () => { this.state.tasksKebabOpenId = false; });
 
         const initialPage = (this.props.action && this.props.action.params && this.props.action.params.page) || 'log';
 
@@ -810,10 +845,13 @@ class SfServiceShellView extends Component {
             tasksCategories: [],
             tasksKeyword: "",
             tasksFilterCategory: "",
-            tasksFilterRecurring: "",
             tasksPage: 1,
             tasksPageSize: 10,
             tasksSortAsc: false,
+            tasksKebabOpenId: false,
+            tasksKebabPos: { top: 0, left: 0 },
+            showTaskDeleteConfirm: false,
+            taskToDeleteId: false,
         });
 
         onMounted(async () => {
@@ -1127,12 +1165,10 @@ class SfServiceShellView extends Component {
     get tasksFiltered() {
         const kw = (this.state.tasksKeyword || "").toLowerCase().trim();
         let list = this.state.tasksList;
-        if (this.state.tasksFilterCategory) {
+        if (this.state.tasksFilterCategory === "__none__") {
+            list = list.filter(r => !r.category_id_val);
+        } else if (this.state.tasksFilterCategory) {
             list = list.filter(r => String(r.category_id_val) === String(this.state.tasksFilterCategory));
-        }
-        if (this.state.tasksFilterRecurring !== "") {
-            const want = this.state.tasksFilterRecurring === "1";
-            list = list.filter(r => !!r.is_recurring === want);
         }
         if (kw) list = list.filter(r =>
             (r.name || "").toLowerCase().includes(kw) ||
@@ -1162,7 +1198,7 @@ class SfServiceShellView extends Component {
 
     onTasksFilter(ev)          { this.state.tasksKeyword = ev.target.value; this.state.tasksPage = 1; }
     onTasksFilterCategory(ev)  { this.state.tasksFilterCategory = ev.target.value; this.state.tasksPage = 1; }
-    onTasksFilterRecurring(ev) { this.state.tasksFilterRecurring = ev.target.value; this.state.tasksPage = 1; }
+    onTasksSort()              { this.state.tasksSortAsc = !this.state.tasksSortAsc; }
     gotoTasksPage(p)           { this.state.tasksPage = Math.max(1, Math.min(p, this.tasksTotalPages)); }
     onTasksPageSize(ev)        { this.state.tasksPageSize = parseInt(ev.target.value) || 10; this.state.tasksPage = 1; }
 
@@ -1242,22 +1278,39 @@ class SfServiceShellView extends Component {
         await this._loadLog();
     }
     async onAddTask() {
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.fleet.service.task",
-            views: [[false, "form"]],
-            target: "current",
-        });
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { standaloneTask: true } });
     }
     async onEditTask(id, ev) {
         if (ev) ev.stopPropagation();
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.fleet.service.task",
-            res_id: id,
-            views: [[false, "form"]],
-            target: "current",
-        });
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { standaloneTask: true, taskId: id } });
+    }
+    onToggleTaskKebab(id, ev) {
+        if (this.state.tasksKebabOpenId === id) {
+            this.state.tasksKebabOpenId = false;
+            return;
+        }
+        const rect = ev.currentTarget.getBoundingClientRect();
+        const menuWidth = 130;
+        this.state.tasksKebabPos = {
+            top: rect.bottom + 4,
+            left: Math.max(4, rect.right - menuWidth),
+        };
+        this.state.tasksKebabOpenId = id;
+    }
+    onOpenTaskDeleteConfirm(id) {
+        this.state.taskToDeleteId = id;
+        this.state.showTaskDeleteConfirm = true;
+    }
+    onCloseTaskDeleteConfirm() {
+        this.state.showTaskDeleteConfirm = false;
+        this.state.taskToDeleteId = false;
+    }
+    async onConfirmDeleteTask() {
+        if (!this.state.taskToDeleteId) return;
+        await this.orm.unlink("simply.fleet.service.task", [this.state.taskToDeleteId]);
+        this.state.showTaskDeleteConfirm = false;
+        this.state.taskToDeleteId = false;
+        await this._loadTasks();
     }
 }
 
