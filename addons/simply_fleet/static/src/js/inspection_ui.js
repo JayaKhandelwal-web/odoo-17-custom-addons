@@ -5427,9 +5427,12 @@
     function _sfKillGap() {
         /* muk_web_appsbar sets --mk-sidebar-width:146px on the body, which
            creates a 146px grid column pushing our content to the right.
-           Override it with our sidebar width so the grid column = 220px
-           and the action manager lands flush at x=220 with no gap. */
-        document.body.style.setProperty('--mk-sidebar-width', SF_SB_W + 'px');
+           Override it with our sidebar's CURRENT width (expanded or
+           collapsed) so the grid column always matches — otherwise this
+           runs on every process() cycle and stomps the hamburger toggle's
+           own width update, leaving MuK's native appsbar (with its app
+           icons/labels) exposed behind our narrower collapsed sidebar. */
+        document.body.style.setProperty('--mk-sidebar-width', (_sfSbCollapsed ? SF_SB_W_MINI : SF_SB_W) + 'px');
 
         /* Remove debug overlay if it was added in a previous run */
         var dbg = document.getElementById('_sf_gap_dbg');
