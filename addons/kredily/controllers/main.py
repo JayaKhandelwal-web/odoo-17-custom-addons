@@ -1093,6 +1093,8 @@ class KredilyController(http.Controller):
             'card_template': emp.kredily_card_template or self._get_company_card_default('template'),
             'card_color': emp.kredily_card_color or self._get_company_card_default('color'),
             'kredily_payment_mode': emp.kredily_payment_mode or '',
+            'kredily_bank_account_holder_name': emp.kredily_bank_account_holder_name or emp.name or '',
+            'kredily_bank_effective_date': emp.kredily_bank_effective_date.isoformat() if emp.kredily_bank_effective_date else '',
             'kredily_bank_name': emp.kredily_bank_name or '',
             'kredily_city': emp.kredily_city or '',
             'kredily_branch_name': emp.kredily_branch_name or '',
@@ -1423,6 +1425,14 @@ class KredilyController(http.Controller):
             'university_name': r.university_name or '',
         } for r in records]
 
+    @http.route('/kredily/directory/employee_photo/update', type='json', auth='user')
+    def directory_employee_photo_update(self, employee_id, image_base64):
+        emp = request.env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        emp.sudo().write({'image_1920': image_base64})
+        return {'success': True}
+
     @http.route('/kredily/directory/update_profile', type='json', auth='user')
     def directory_update_profile(self, employee_id, section, vals):
         emp = request.env['hr.employee'].browse(int(employee_id))
@@ -1726,7 +1736,27 @@ class KredilyController(http.Controller):
     @http.route('/kredily/my_employee_id', type='json', auth='user')
     def kredily_my_employee_id(self):
         emp = request.env.user.employee_id
-        return {'employee_id': emp.id if emp else False}
+        return {'employee_id': emp.id if emp else False, 'name': emp.name if emp else ''}
+
+    @http.route('/kredily/attendance/anomaly_count', type='json', auth='user')
+    def attendance_anomaly_count(self, employee_id):
+        env = request.env
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'count': 0}
+
+        today = datetime.date.today()
+        month_start = today.replace(day=1)
+        range_start = datetime.datetime.combine(month_start, datetime.time.min)
+        range_end = datetime.datetime.combine(today, datetime.time.max)
+
+        count = env['hr.attendance'].search_count([
+            ('employee_id', '=', emp.id),
+            ('check_in', '>=', range_start),
+            ('check_in', '<=', range_end),
+            ('check_out', '=', False),
+        ])
+        return {'count': count}
 
     @http.route('/kredily/directory/delete_employees', type='json', auth='user')
     def directory_delete_employees(self, employee_ids):
@@ -2084,7 +2114,7 @@ class KredilyController(http.Controller):
         return {'id': emp.id}
 
     @http.route('/kredily/attendance/logs', type='json', auth='user')
-    def attendance_logs(self, date=None, search='', department_id=None, location_id=None, manager_id=None, status=None, page=1, per_page=10):
+    def attendance_logs(self, date=None, search='', department_id=None, location_id=None, manager_id=None, status=None, sort_by=None, sort_dir='asc', page=1, per_page=10):
         env = request.env
         import math
 
@@ -2122,25 +2152,70 @@ class KredilyController(http.Controller):
             initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
 
             shift_start = datetime.time(10, 0)
+            standard_hours = 9.0
             late_arrived = 'No'
             late_duration = '--'
             outstanding_anomalies = 'No'
+            overtime_duration = '--'
+            break_duration = '--'
+            breaks = 0
+            clock_in_device = '--'
+            clock_out_device = '--'
+            late_minutes_raw = -1
+            work_seconds_raw = -1
+            overtime_seconds_raw = -1
+            break_seconds_raw = -1
+            in_time_raw = -1
+            out_time_raw = -1
+
+            def _fmt(seconds):
+                h, r = divmod(int(seconds), 3600)
+                m = r // 60
+                return f'{h}h {m}m'
+
+            def _device_name(attendance):
+                device = attendance.zk_device_id if 'zk_device_id' in attendance._fields else False
+                return device.name if device else 'Web'
+
+            def _numeric_sort_key(code):
+                # Numeric codes must sort as numbers (1, 2, 10), not text (1, 10, 2).
+                try:
+                    return (0, int(code))
+                except (TypeError, ValueError):
+                    return (1, (code or '').lower())
 
             if attendances:
                 first_in = attendances[0].check_in
                 last_out = attendances[-1].check_out
                 in_time = first_in.strftime('%I:%M %p') if first_in else '--'
+                in_time_raw = first_in.timestamp() if first_in else -1
+                clock_in_device = _device_name(attendances[0])
                 if first_in and first_in.time() > shift_start:
                     late_arrived = 'Yes'
                     late_minutes = (first_in.hour * 60 + first_in.minute) - (shift_start.hour * 60 + shift_start.minute)
                     late_duration = f'{late_minutes // 60}h {late_minutes % 60}m' if late_minutes >= 60 else f'{late_minutes}m'
+                    late_minutes_raw = late_minutes
+                breaks = max(0, len(attendances) - 1)
+                if breaks:
+                    break_seconds = sum(
+                        max(0.0, (attendances[i + 1].check_in - attendances[i].check_out).total_seconds())
+                        for i in range(len(attendances) - 1) if attendances[i].check_out
+                    )
+                    break_duration = _fmt(break_seconds)
+                    break_seconds_raw = break_seconds
                 if last_out:
                     out_time = last_out.strftime('%I:%M %p')
+                    out_time_raw = last_out.timestamp()
+                    clock_out_device = _device_name(attendances[-1])
                     duration_hrs = sum(a.worked_hours for a in attendances)
                     h = int(duration_hrs)
                     m = int(round((duration_hrs - h) * 60))
                     work_duration = f'{h}h {m}m'
+                    work_seconds_raw = duration_hrs * 3600
                     emp_status = 'P'
+                    if duration_hrs > standard_hours:
+                        overtime_seconds_raw = (duration_hrs - standard_hours) * 3600
+                        overtime_duration = _fmt(overtime_seconds_raw)
                 else:
                     out_time = '--'
                     work_duration = '--'
@@ -2169,11 +2244,42 @@ class KredilyController(http.Controller):
                 'outstanding_anomalies': outstanding_anomalies,
                 'late_arrived': late_arrived,
                 'late_duration': late_duration,
+                'overtime_duration': overtime_duration,
+                'break_duration': break_duration,
+                'breaks': breaks,
+                'manager': emp.parent_id.name if emp.parent_id else '--',
+                'clock_in_device': clock_in_device,
+                'clock_out_device': clock_out_device,
+                '_sort': {
+                    'id': _numeric_sort_key(emp.kredily_employee_code),
+                    'name': emp.name.lower(),
+                    'status': emp_status,
+                    'in_time': in_time_raw,
+                    'out_time': out_time_raw,
+                    'work_duration': work_seconds_raw,
+                    'location': (emp.work_location_id.name if getattr(emp, 'work_location_id', None) else '').lower(),
+                    'department': (emp.department_id.name if emp.department_id else '').lower(),
+                    'grade': (emp.employee_type_id.name if getattr(emp, 'employee_type_id', None) else '').lower(),
+                    'outstanding_anomalies': outstanding_anomalies,
+                    'late_arrived': late_arrived,
+                    'late_duration': late_minutes_raw,
+                    'overtime_duration': overtime_seconds_raw,
+                    'break_duration': break_seconds_raw,
+                    'breaks': breaks,
+                    'manager': (emp.parent_id.name if emp.parent_id else '').lower(),
+                    'clock_in_device': clock_in_device.lower(),
+                    'clock_out_device': clock_out_device.lower(),
+                },
             }
 
         rows = [compute_row(e) for e in all_employees]
         if status:
             rows = [r for r in rows if r['status'] == status]
+
+        sort_key = sort_by if sort_by in (rows[0]['_sort'] if rows else {}) else 'name'
+        rows.sort(key=lambda r: r['_sort'][sort_key], reverse=(sort_dir == 'desc'))
+        for r in rows:
+            r.pop('_sort', None)
 
         total = len(rows)
         offset = (max(1, int(page)) - 1) * int(per_page)
@@ -2187,6 +2293,45 @@ class KredilyController(http.Controller):
             'pages': pages,
             'date': sel_date.isoformat(),
         }
+
+    @http.route('/kredily/attendance/manual/create', type='json', auth='user')
+    def attendance_manual_create(self, employee_id, date, in_time, out_time=None):
+        env = request.env
+
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'error': 'Employee not found.'}
+
+        try:
+            day = datetime.date.fromisoformat(date)
+        except (ValueError, TypeError):
+            return {'error': 'Invalid date.'}
+
+        try:
+            in_h, in_m = (int(x) for x in in_time.split(':')[:2])
+        except (ValueError, AttributeError, TypeError):
+            return {'error': 'Invalid in-time.'}
+        check_in = datetime.datetime.combine(day, datetime.time(in_h, in_m))
+
+        check_out = None
+        if out_time:
+            try:
+                out_h, out_m = (int(x) for x in out_time.split(':')[:2])
+            except (ValueError, AttributeError, TypeError):
+                return {'error': 'Invalid out-time.'}
+            check_out = datetime.datetime.combine(day, datetime.time(out_h, out_m))
+            if check_out <= check_in:
+                return {'error': 'Out time must be after in time.'}
+
+        vals = {'employee_id': emp.id, 'check_in': check_in}
+        if check_out:
+            vals['check_out'] = check_out
+        try:
+            record = env['hr.attendance'].create(vals)
+        except Exception as e:
+            return {'error': str(e)}
+
+        return {'success': True, 'id': record.id}
 
     @http.route('/kredily/attendance/compoff/logs', type='json', auth='user')
     def attendance_compoff_logs(self, page=1, per_page=10, days=60):
@@ -2214,12 +2359,30 @@ class KredilyController(http.Controller):
                     continue
                 if any(not a.check_out for a in attendances):
                     continue  # incomplete punch (anomaly) -> not eligible
+
+                first_in = attendances[0].check_in
+                last_out = attendances[-1].check_out
+                total_seconds = sum(
+                    (a.check_out - a.check_in).total_seconds()
+                    for a in attendances if a.check_in and a.check_out
+                )
+                hours, remainder = divmod(int(total_seconds), 3600)
+                minutes = remainder // 60
+
                 rows.append({
                     'id': row_id,
                     'employee_id': emp.id,
                     'employee_name': emp.name,
+                    'department': emp.department_id.name or '',
+                    'in_time': first_in.strftime('%I:%M %p') if first_in else '',
+                    'out_time': last_out.strftime('%I:%M %p') if last_out else '',
+                    'work_duration': f'{hours}h {minutes}m',
+                    'date': d.isoformat(),
+                    'leave_type': 'Comp Off',
                     'comp_off_earned': '1 Day',
                     'date_earned': d.isoformat(),
+                    'duration': '1 Day',
+                    'applied_on': d.isoformat(),
                     'status': 'Credited',
                 })
                 row_id += 1
@@ -2234,6 +2397,84 @@ class KredilyController(http.Controller):
             'rows': page_rows,
             'total': total,
             'page': int(page),
+            'pages': pages,
+        }
+
+    @http.route('/kredily/attendance/overtime/logs', type='json', auth='user')
+    def attendance_overtime_logs(self, page=1, per_page=10, days=60):
+        env = request.env
+        import math
+
+        employees = env['hr.employee'].search([('kredily_attendance_rule_id.overtime_enabled', '=', True)])
+
+        today = datetime.date.today()
+        rows = []
+        row_id = 1
+        for emp in employees:
+            for offset_days in range(int(days)):
+                d = today - datetime.timedelta(days=offset_days)
+                day_start = datetime.datetime.combine(d, datetime.time.min)
+                day_end = datetime.datetime.combine(d, datetime.time.max)
+                attendances = env['hr.attendance'].search([
+                    ('employee_id', '=', emp.id),
+                    ('check_in', '>=', day_start),
+                    ('check_in', '<=', day_end),
+                ], order='check_in asc')
+                if not attendances:
+                    continue
+                if any(not a.check_out for a in attendances):
+                    continue  # incomplete punch (anomaly) -> not eligible
+
+                first_in = attendances[0].check_in
+                last_out = attendances[-1].check_out
+                work_seconds = sum(
+                    (a.check_out - a.check_in).total_seconds()
+                    for a in attendances if a.check_in and a.check_out
+                )
+                work_hours = work_seconds / 3600.0
+                standard_hours = 9.0
+                if work_hours <= standard_hours:
+                    continue  # not overtime-eligible
+
+                break_seconds = sum(
+                    max(0.0, (attendances[i + 1].check_in - attendances[i].check_out).total_seconds())
+                    for i in range(len(attendances) - 1)
+                )
+                overtime_seconds = (work_hours - standard_hours) * 3600
+
+                def _fmt(seconds):
+                    h, r = divmod(int(seconds), 3600)
+                    m = r // 60
+                    return f'{h}h {m}m'
+
+                rows.append({
+                    'id': row_id,
+                    'employee_id': emp.id,
+                    'employee_name': emp.name,
+                    'department': emp.department_id.name or '',
+                    'manager': emp.parent_id.name or '',
+                    'attendance_status': 'Present',
+                    'attendance_date': d.isoformat(),
+                    'in_time': first_in.strftime('%I:%M %p') if first_in else '',
+                    'out_time': last_out.strftime('%I:%M %p') if last_out else '',
+                    'break_duration': _fmt(break_seconds),
+                    'overtime_duration': _fmt(overtime_seconds),
+                    'total_work_hour': _fmt(work_seconds),
+                    'audit_trail': 'Auto-detected from attendance',
+                    'status': 'Pending',
+                })
+                row_id += 1
+
+        rows.sort(key=lambda r: r['attendance_date'], reverse=True)
+        total = len(rows)
+        offset = (max(1, int(page)) - 1) * int(per_page)
+        page_rows = rows[offset:offset + int(per_page)]
+        pages = math.ceil(total / int(per_page)) if total and per_page else 0
+
+        return {
+            'rows': page_rows,
+            'total': total,
+            'page': int(page) if total else 0,
             'pages': pages,
         }
 
@@ -2320,6 +2561,107 @@ class KredilyController(http.Controller):
         window_end = 21 * 60
         pct = (minutes - window_start) / (window_end - window_start) * 100
         return max(0, min(100, pct))
+
+    @http.route('/kredily/directory/attendance/monthly_log', type='json', auth='user')
+    def directory_attendance_monthly_log(self, employee_id, date_from=None, date_to=None, page=1, per_page=10):
+        env = request.env
+        import math
+
+        emp = env['hr.employee'].browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+
+        today = datetime.date.today()
+        try:
+            d_to = datetime.date.fromisoformat(date_to) if date_to else today
+        except ValueError:
+            d_to = today
+        try:
+            d_from = datetime.date.fromisoformat(date_from) if date_from else d_to - datetime.timedelta(days=30)
+        except ValueError:
+            d_from = d_to - datetime.timedelta(days=30)
+
+        all_dates = []
+        d = d_to
+        while d >= d_from:
+            all_dates.append(d)
+            d -= datetime.timedelta(days=1)
+
+        def fmt_duration(hours):
+            if not hours:
+                return '-'
+            h = int(hours)
+            m = int(round((hours - h) * 60))
+            return f'{h}h {m}m'
+
+        total = len(all_dates)
+        page = max(1, int(page))
+        per_page = int(per_page) or 10
+        offset = (page - 1) * per_page
+        page_dates = all_dates[offset:offset + per_page]
+
+        rows = []
+        for dt in page_dates:
+            day_start = datetime.datetime.combine(dt, datetime.time.min)
+            day_end = datetime.datetime.combine(dt, datetime.time.max)
+            attendances = env['hr.attendance'].search([
+                ('employee_id', '=', emp.id),
+                ('check_in', '>=', day_start),
+                ('check_in', '<=', day_end),
+            ], order='check_in asc')
+
+            if dt.weekday() == 6:
+                status = 'WO'
+            elif not attendances:
+                status = 'NA'
+            elif any(not a.check_out for a in attendances):
+                status = 'AN'
+            else:
+                status = 'P'
+
+            in_time = out_time = '--'
+            work_duration = overtime_duration = break_duration = '-'
+            breaks_count = '-'
+            if attendances:
+                first_in = attendances[0].check_in
+                last_out = attendances[-1].check_out
+                in_time = first_in.strftime('%I:%M %p') if first_in else '--'
+                out_time = last_out.strftime('%I:%M %p') if last_out else '--'
+                work_hours = sum(a.worked_hours for a in attendances)
+                break_hours = 0.0
+                for i in range(1, len(attendances)):
+                    prev_out = attendances[i - 1].check_out
+                    cur_in = attendances[i].check_in
+                    if prev_out and cur_in:
+                        break_hours += max(0, (cur_in - prev_out).total_seconds() / 3600.0)
+                overtime_hours = max(0.0, work_hours - 8.0)
+                work_duration = fmt_duration(work_hours)
+                overtime_duration = fmt_duration(overtime_hours)
+                break_duration = fmt_duration(break_hours)
+                breaks_count = str(max(0, len(attendances) - 1))
+
+            rows.append({
+                'date': dt.strftime('%d-%m-%Y'),
+                'status': status,
+                'in_time': in_time,
+                'out_time': out_time,
+                'work_duration': work_duration,
+                'overtime_duration': overtime_duration,
+                'break_duration': break_duration,
+                'breaks': breaks_count,
+            })
+
+        pages = max(1, math.ceil(total / per_page))
+
+        return {
+            'success': True,
+            'rows': rows,
+            'total': total,
+            'page': page,
+            'pages': pages,
+            'date_from': d_from.isoformat(),
+            'date_to': d_to.isoformat(),
+        }
 
     @http.route('/kredily/company/profile', type='json', auth='user')
     def kredily_company_profile(self):
@@ -2931,6 +3273,13 @@ class KredilyController(http.Controller):
         rule.write(clean_vals)
         return {'success': True, 'rule': rule._to_dict()}
 
+    @http.route('/kredily/attendance/rules/delete', type='json', auth='user')
+    def attendance_rules_delete(self, rule_id):
+        rule = request.env['kredily.attendance.rule'].sudo().browse(int(rule_id))
+        if rule.exists():
+            rule.unlink()
+        return {'success': True}
+
     @http.route('/kredily/attendance/rules/set_default', type='json', auth='user')
     def attendance_rules_set_default(self, rule_id):
         Rule = request.env['kredily.attendance.rule'].sudo()
@@ -2953,6 +3302,14 @@ class KredilyController(http.Controller):
         employees.write(vals)
         return {'success': True, 'count': len(employees), 'rule_name': rule.name}
 
+    @http.route('/kredily/attendance/rules/unassign', type='json', auth='user')
+    def attendance_rules_unassign(self, employee_id):
+        emp = request.env['hr.employee'].sudo().browse(int(employee_id))
+        if not emp.exists():
+            return {'success': False, 'error': 'Employee not found'}
+        emp.write({'kredily_attendance_rule_id': False})
+        return {'success': True}
+
     @http.route('/kredily/attendance/geo/list', type='json', auth='user')
     def attendance_geo_list(self):
         locations = request.env['kredily.attendance.geo.location'].search([], order='id asc')
@@ -2965,5 +3322,44 @@ class KredilyController(http.Controller):
             return {'success': False, 'error': 'Location name is required'}
         loc = request.env['kredily.attendance.geo.location'].sudo().create({'name': name})
         return {'success': True, 'location': {'id': loc.id, 'name': loc.name}}
+
+    # ── Leave Rule Types ───────────────────────────────────────────
+    LEAVE_RULE_TYPE_FIELDS = [
+        'name', 'description', 'short_name', 'leaves_allowed', 'weekends_count_as_leave',
+        'holidays_between_leave', 'accrual_basis', 'present_day_basis', 'accrual_frequency',
+        'accrual_period', 'allowed_under_probation', 'allowed_under_notice', 'leave_encash_enabled',
+        'max_leaves_encashable', 'carry_forward_enabled', 'all_remaining_leaves',
+        'max_leaves_allowed_in_month', 'continuous_leaves_allowed', 'negative_leaves_allowed',
+        'negative_leaves_count', 'future_dated_leaves_allowed', 'future_dated_leaves_allowed_after',
+        'backdated_leaves_allowed', 'backdated_leaves_allowed_up_to', 'apply_leaves_for_next_year_till',
+    ]
+
+    @http.route('/kredily/leave/rules/list', type='json', auth='user')
+    def leave_rule_types_list(self):
+        rules = request.env['kredily.leave.rule.type'].search([], order='id asc')
+        return {'rules': [r._to_dict() for r in rules]}
+
+    @http.route('/kredily/leave/rules/create', type='json', auth='user')
+    def leave_rule_types_create(self):
+        count = request.env['kredily.leave.rule.type'].sudo().search_count([])
+        name = f'Leave Type {count + 1}'
+        rule = request.env['kredily.leave.rule.type'].sudo().create({'name': name})
+        return {'success': True, 'rule': rule._to_dict()}
+
+    @http.route('/kredily/leave/rules/update', type='json', auth='user')
+    def leave_rule_types_update(self, rule_id, vals):
+        rule = request.env['kredily.leave.rule.type'].sudo().browse(int(rule_id))
+        if not rule.exists():
+            return {'success': False, 'error': 'Rule not found'}
+        clean_vals = {k: v for k, v in (vals or {}).items() if k in self.LEAVE_RULE_TYPE_FIELDS}
+        rule.write(clean_vals)
+        return {'success': True, 'rule': rule._to_dict()}
+
+    @http.route('/kredily/leave/rules/delete', type='json', auth='user')
+    def leave_rule_types_delete(self, rule_id):
+        rule = request.env['kredily.leave.rule.type'].sudo().browse(int(rule_id))
+        if rule.exists():
+            rule.unlink()
+        return {'success': True}
 
 

@@ -191,6 +191,66 @@ body:has(.kd-root) .o_action_manager {
     justify-content: space-between;
     flex-shrink: 0;
 }
+.kd-pr-detail-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: #f4f6f9;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+.kd-pr-detail-header {
+    background: #2c3e6b;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 16px 24px;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+.kd-pr-detail-back {
+    cursor: pointer;
+    margin-right: 10px;
+    color: #ffffff;
+}
+.kd-pr-detail-header .kd-pr-detail-subtabs .kp-docs-subtab {
+    color: rgba(255, 255, 255, 0.7);
+}
+.kd-pr-detail-header .kd-pr-detail-subtabs .kp-docs-subtab.active {
+    color: #ffffff;
+    border-bottom-color: #ffffff;
+}
+.kd-pr-detail-subtabs {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    /* .kd-root renders at zoom:0.8, so 1.25cm here reduces to ~1cm on screen */
+    gap: 1.25cm;
+    padding: 0;
+    flex-shrink: 0;
+}
+.kd-pr-detail-body {
+    flex: 1;
+    padding: 24px;
+    background: #ffffff;
+    margin: 16px 24px 24px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.kd-pr-emp-cell-clickable {
+    cursor: pointer;
+}
+.kd-pr-emp-cell-clickable .kd-pr-emp-name {
+    color: #2563eb;
+}
+.kd-pr-emp-cell-clickable:hover .kd-pr-emp-name {
+    text-decoration: underline;
+}
 .kd-payroll-title-row {
     display: flex;
     align-items: center;
@@ -7550,13 +7610,17 @@ body:has(.kd-root) .o_action_manager {
 .kd-lar-bulk-delete-btn, .kd-lar-import-btn { display: flex; align-items: center; gap: 6px; background: #e53935; color: #ffffff; border: none; border-radius: 3px; padding: 7px 14px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .kd-lar-show-dropdown { font-size: 12px; color: #1c2a3a; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .kd-lar-table-wrap { position: relative; padding: 0 24px; }
-.kd-lar-add-btn { position: absolute; top: -10px; right: 24px; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #ffffff; border: none; font-size: 13px; cursor: pointer; z-index: 2; }
+.kd-lar-columns-wrap { position: absolute; top: -10px; right: 24px; z-index: 2; }
+.kd-lar-add-btn { position: static; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #ffffff; border: none; font-size: 13px; cursor: pointer; }
+.kd-lar-columns-drop { top: auto; bottom: calc(100% + 8px); right: 0; }
 .kd-lar-table th { font-size: 14px; }
 .kd-lar-table td { font-size: 14px; padding: 12px 16px; }
 .kd-lar-table .kd-att-emp-col span { font-size: 14px; }
 .kd-lar-table .kd-att-avatar { width: 30px; height: 30px; font-size: 13px; }
 .kd-lar-rule-chip { display: inline-flex; align-items: center; gap: 5px; background: #eef4ff; color: #2563eb; font-size: 13px; font-weight: 600; border-radius: 12px; padding: 4px 12px; }
 .kd-lar-rule-chip .fa-circle { font-size: 7px; }
+.kd-lar-chip-remove { font-size: 10px; color: #2563eb; opacity: 0.7; cursor: pointer; margin-left: 2px; }
+.kd-lar-chip-remove:hover { opacity: 1; color: #dc2626; }
 .kd-lar-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 16px 24px; }
 .kd-lar-page-btn { background: #ffffff; border: 1px solid #d8dde4; color: #1c2a3a; border-radius: 3px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .kd-lar-page-btn:disabled { color: #b5bcc7; cursor: not-allowed; }
@@ -7640,7 +7704,7 @@ body:has(.kd-root) .o_action_manager {
 }
 
 .kd-att-title {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 600;
     margin: 0;
     color: #ffffff !important;
@@ -7656,7 +7720,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     color: #94a3b8;
     padding: 10px 0;
-    font-size: 13px;
+    font-size: 15px;
     cursor: pointer;
     font-weight: 500;
     border-bottom: 3px solid transparent;
@@ -7674,11 +7738,6 @@ body:has(.kd-root) .o_action_manager {
     min-height: 0;
     padding: 24px;
     overflow-y: auto;
-}
-
-/* Logs (table) view: only the table itself should scroll, everything else stays pinned */
-.kd-att-content:has(.kd-att-logs-section) {
-    overflow: hidden;
 }
 
 .kd-att-view-toggles,
@@ -9150,7 +9209,8 @@ body:has(.kd-root) .o_action_manager {
     display: flex;
     flex-direction: column;
     min-height: 500px;
-    overflow: hidden;
+    /* .kd-root renders at zoom:0.8, so -0.625cm here reduces to ~0.5cm on screen */
+    margin-top: -0.625cm;
 }
 
 .kd-att-logs-header {
@@ -9158,7 +9218,34 @@ body:has(.kd-root) .o_action_manager {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
+    /* .kd-root renders at zoom:0.8, so -0.75cm here reduces to ~0.6cm on screen */
+    margin-top: -0.75cm;
     flex-shrink: 0;
+}
+
+.kd-my-att-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.kd-my-att-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+.kd-my-att-anomaly-count {
+    font-size: 13px;
+    color: #2563eb;
+    font-weight: 500;
+}
+.kd-my-att-emp-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f2937;
+    text-transform: uppercase;
+    margin-bottom: 10px;
 }
 
 .kd-att-logs-title {
@@ -9192,23 +9279,57 @@ body:has(.kd-root) .o_action_manager {
     align-items: center;
 }
 
+.kd-att-date-input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
 .kd-att-date-input {
     border: none;
     outline: none;
-    width: 80px;
+    width: 92px;
+    font-size: 13px;
+    color: transparent;
+    background: transparent;
+    caret-color: transparent;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+}
+
+.kd-att-date-input::-webkit-calendar-picker-indicator {
+    display: none;
+    -webkit-appearance: none;
+}
+
+.kd-att-date-input::-webkit-inner-spin-button {
+    display: none;
+}
+
+.kd-att-date-display {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
     font-size: 13px;
     color: #374151;
+    pointer-events: none;
+    white-space: nowrap;
 }
 
 .kd-att-cal-icon {
     color: #007bff;
     margin-left: 8px;
+    cursor: pointer;
 }
 
 .kd-att-toolbar {
     display: flex;
     justify-content: space-between;
     margin-bottom: 16px;
+    /* .kd-root renders at zoom:0.8, so -0.5cm here reduces to ~0.4cm on screen */
+    margin-top: -0.5cm;
     flex-shrink: 0;
 }
 
@@ -9274,6 +9395,42 @@ body:has(.kd-root) .o_action_manager {
     font-weight: normal;
 }
 
+.kd-att-show-wrap {
+    position: relative;
+}
+
+.kd-att-show-drop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    z-index: 20;
+    min-width: 70px;
+    padding: 4px;
+}
+
+.kd-att-show-drop-item {
+    padding: 6px 10px;
+    font-size: 13px;
+    color: #374151;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.kd-att-show-drop-item:hover {
+    background: #eff6ff;
+}
+
+.kd-att-show-drop-sel {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 600;
+}
+
 .kd-att-filters {
     display: flex;
     justify-content: space-between;
@@ -9327,11 +9484,54 @@ body:has(.kd-root) .o_action_manager {
     margin-left: -3px;
 }
 
-.kd-att-table-wrapper {
-    overflow: auto;
+.kd-att-sort-dir-active {
+    background: #3a7bd5 !important;
+    color: #fff !important;
+}
+
+.kd-att-sort-wrap {
+    position: relative;
+}
+
+.kd-att-sort-drop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: #fff;
     border: 1px solid #e5e7eb;
-    flex: 1;
-    min-height: 0;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    z-index: 20;
+    min-width: 170px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.kd-att-sort-drop-item {
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #374151;
+    cursor: pointer;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.kd-att-sort-drop-item:hover {
+    background: #eff6ff;
+}
+
+.kd-att-sort-drop-sel {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.kd-att-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    /* .kd-root renders at zoom:0.8, so 625px here reduces to ~500px on screen (fits ~13 rows) */
+    min-height: 625px;
 }
 
 .kd-att-table {
@@ -9360,6 +9560,13 @@ body:has(.kd-root) .o_action_manager {
 
 .kd-att-table td {
     border-right: 1px solid #e5e7eb;
+}
+
+.kd-att-table tbody tr,
+.kd-att-table tbody tr td {
+    background: #fff !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
 }
 
 .kd-att-emp-col {
@@ -9398,6 +9605,64 @@ body:has(.kd-root) .o_action_manager {
     justify-content: center;
     border-radius: 2px;
     cursor: pointer;
+}
+
+.kd-att-columns-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.kd-att-columns-drop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    z-index: 20;
+    min-width: 190px;
+    font-weight: normal;
+    text-transform: none;
+}
+
+.kd-att-columns-drop-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    padding: 10px 12px 6px;
+}
+
+.kd-att-columns-drop-list {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 0 4px 8px;
+}
+
+.kd-att-columns-drop-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    color: #374151;
+    cursor: pointer;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.kd-att-columns-drop-item:hover {
+    background: #eff6ff;
+}
+
+.kd-att-columns-drop-item input[type="checkbox"] {
+    cursor: pointer;
+    margin: 0;
+}
+
+.kd-att-logs-pagination {
+    /* .kd-root renders at zoom:0.8, so 25px here reduces to ~20px on screen */
+    margin-top: 25px;
 }
 
 .kd-att-pagination {
@@ -9447,6 +9712,10 @@ body:has(.kd-root) .o_action_manager {
     background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 4px;
+    flex-shrink: 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
 }
 
 .kd-att-legend-item {
@@ -9645,7 +9914,7 @@ th.kd-cal-fixed-col {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 38px;
+    font-size: 48px;
     margin-bottom: 8px;
     position: relative;
 }
@@ -9676,6 +9945,22 @@ th.kd-cal-fixed-col {
     top: -10px;
     right: -10px;
     font-size: 18px;
+}
+
+.kd-rupee-badge {
+    background: #7c3aed;
+    color: #ffffff;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    top: -6px;
+    right: -6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
 }
 
 .kd-launcher-tag {
@@ -9723,9 +10008,102 @@ th.kd-cal-fixed-col {
 
 .kd-topbar-left {
     display: flex; align-items: center; gap: 20px;
+    margin-left: 2cm;
 }
 .kd-hamburger-icon {
     font-size: 26px; color: #fff !important; cursor: pointer;
+}
+
+.kd-apps-grid-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.kd-apps-grid-btn:hover {
+    background: rgba(255,255,255,0.22);
+}
+.kd-apps-grid-btn .fa {
+    font-size: 18px;
+    color: #ffffff;
+}
+
+.kd-apps-switcher-overlay {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+.kd-apps-switcher-panel {
+    background: #ffffff;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    padding: 24px 40px 40px;
+    display: flex;
+    flex-direction: column;
+}
+.kd-apps-switcher-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 22px;
+    font-weight: 700;
+    color: #1c2a3a;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #eef1f5;
+    margin-bottom: 32px;
+    flex-shrink: 0;
+}
+.kd-apps-switcher-close {
+    cursor: pointer;
+    color: #8a94a6;
+    font-size: 24px;
+}
+.kd-apps-switcher-close:hover {
+    color: #1c2a3a;
+}
+.kd-apps-switcher-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 32px 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+}
+.kd-apps-switcher-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 12px 6px;
+    transition: background 0.15s ease;
+}
+.kd-apps-switcher-tile:hover {
+    background: #f4f6f9;
+}
+.kd-apps-switcher-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+    margin-bottom: 10px;
+}
+.kd-apps-switcher-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1c2a3a;
+    line-height: 1.3;
 }
 
 /* =====================
@@ -9819,7 +10197,7 @@ th.kd-cal-fixed-col {
 .kd-company-logo { padding: 20px; }
 .kd-company-svg { width: 140px; height: auto; }
 .kd-company-logo-img { width: 100%; max-width: 200px; height: auto; object-fit: contain; display: block; margin: 0 auto; }
-.kd-company-name { font-size: 12px; font-weight: 700; color: #333; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kd-company-name { font-size: 16px; font-weight: 700; color: #333; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kd-social-icons { margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; }
 .kd-social { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; cursor: pointer;}
 .kd-linkedin { background: #0077b5; }
@@ -9931,6 +10309,13 @@ th.kd-cal-fixed-col {
     background: #ffffff;
     border-radius: 50%;
     top: 2px; right: 2px;
+}
+.atb-admin-toggle-user {
+    background: #9ca3af;
+}
+.atb-admin-toggle-user .atb-toggle-thumb {
+    right: auto;
+    left: 2px;
 }
 .atb-notif-wrapper { cursor: pointer; }
 .atb-bell-icon { font-size: 18px; color: #888; }
@@ -11064,5 +11449,93 @@ th.kd-cal-fixed-col {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+/* =====================
+   MY PLAN
+   ===================== */
+.kd-plan-wrap {
+    background: #fff;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+.kd-plan-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.kd-plan-header-row th {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 16px 14px;
+    vertical-align: top;
+    text-align: center;
+}
+.kd-plan-feature-col {
+    text-align: left !important;
+    vertical-align: bottom !important;
+}
+.kd-plan-header-icons { display: flex; gap: 4px; margin-bottom: 8px; }
+.kd-plan-mini-cube { width: 14px; height: 14px; border-radius: 3px; }
+.kd-plan-header-label { font-size: 13px; font-weight: 700; color: #1c2a3a; }
+.kd-plan-col-current { background: #fdf1f7; }
+.kd-plan-icon-badge {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px; margin: 0 auto 8px;
+}
+.kd-plan-name { font-size: 14px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
+.kd-plan-sub { font-size: 11px; color: #6b7280; }
+.kd-plan-price { font-size: 12px; font-weight: 700; color: #1c2a3a; margin: 6px 0 2px; }
+.kd-plan-note { font-size: 10px; color: #9ca3af; margin-top: 4px; }
+.kd-plan-select-btn {
+    background: #2563eb; color: #fff; border: none; border-radius: 4px;
+    padding: 7px 18px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 10px;
+}
+.kd-plan-current-btn {
+    background: #fff; color: #e91e8c; border: 1px solid #e91e8c; border-radius: 14px;
+    padding: 6px 16px; font-size: 11px; font-weight: 700; cursor: default; margin-top: 10px;
+}
+.kd-plan-valid { font-size: 10px; color: #e91e8c; font-weight: 600; margin-top: 6px; }
+.kd-plan-category-row td {
+    background: #f8fafc; color: #2563eb; font-weight: 700; font-size: 12px;
+    padding: 10px 14px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb;
+}
+.kd-plan-feature-row td { border-bottom: 1px solid #f0f1f4; padding: 10px 14px; }
+.kd-plan-feature-name { color: #1c2a3a; font-weight: 500; }
+.kd-plan-cell { text-align: center; }
+.kd-plan-check { color: #2563eb; font-size: 13px; }
+.kd-plan-cross { color: #e53935; font-size: 12px; }
+.kd-plan-text-val { color: #b5651d; font-weight: 600; }
+.kd-plan-addon { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #4b5563; cursor: pointer; }
+
+.kd-plan-summary-title {
+    text-align: center; font-size: 14px; font-weight: 700; color: #1c2a3a;
+    padding: 18px 0; border-top: 1px solid #e5e7eb; margin-top: 6px;
+}
+.kd-plan-summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    padding: 0 24px 30px;
+}
+.kd-plan-summary-left, .kd-plan-summary-right { display: flex; flex-direction: column; gap: 10px; }
+.kd-plan-summary-plan-name { font-size: 14px; font-weight: 700; color: #1c2a3a; display: flex; align-items: center; gap: 8px; }
+.kd-plan-summary-plan-name .fa-circle { font-size: 10px; }
+.kd-plan-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kd-plan-summary-row label { font-size: 12px; color: #374151; font-weight: 600; }
+.kd-plan-summary-select, .kd-plan-summary-input {
+    border: none; border-bottom: 1px solid #d8dde4; padding: 4px 2px; font-size: 12px;
+    width: 140px; text-align: right; color: #1c2a3a;
+}
+.kd-plan-billing-title { font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
+.kd-plan-summary-line {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #374151; padding: 4px 0;
+}
+.kd-plan-discount-val { color: #16a34a; }
+.kd-plan-grand-total { font-weight: 700; color: #1c2a3a; border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 4px; }
+.kd-plan-coupon-btn { background: #fff; border: 1px solid #d8dde4; border-radius: 4px; padding: 5px 14px; font-size: 11px; cursor: pointer; }
+.kd-plan-pay-btn {
+    background: #4f46e5; color: #fff; border: none; border-radius: 6px;
+    padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px;
 }
 

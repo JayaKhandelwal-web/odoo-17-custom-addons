@@ -14,6 +14,8 @@ from . import kredily_payroll
 from . import kredily_component
 from . import kredily_adhoc
 from . import kredily_attendance
+from . import kredily_attendance_rule
+from . import kredily_leave_rule
 from . import kredily_pay_register
 from . import kredily_salary_revision
 from . import kredily_salary_hold

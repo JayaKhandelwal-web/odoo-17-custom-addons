@@ -89,6 +89,28 @@ class HrEmployee(models.Model):
     kredily_esi_employee_note = fields.Char(string="ESI Employee", default='.0075 * Gross')
     kredily_esi_employer_note = fields.Char(string="ESI Employer", default='.0325 * Gross')
 
+    # Directory - Verify tab
+    kredily_pan_number = fields.Char(string="PAN Number")
+    kredily_alternate_phone = fields.Char(string="Alternate Phone Number")
+    kredily_email_verified = fields.Boolean(string="Official Email Verified", default=False)
+    kredily_phone_verified = fields.Boolean(string="Phone Number Verified", default=False)
+    kredily_dob_verified = fields.Boolean(string="Date of Birth Verified", default=False)
+    kredily_pan_verified = fields.Boolean(string="PAN Number Verified", default=False)
+    kredily_permanent_address_verified = fields.Boolean(string="Permanent Address Verified", default=False)
+    kredily_current_address_verified = fields.Boolean(string="Current Address Verified", default=False)
+    kredily_personal_email_verified = fields.Boolean(string="Personal Email Verified", default=False)
+    kredily_alternate_phone_verified = fields.Boolean(string="Alternate Phone Number Verified", default=False)
+    kredily_gender_verified = fields.Boolean(string="Gender Verified", default=False)
+    kredily_blood_group_verified = fields.Boolean(string="Blood Group Verified", default=False)
+    kredily_marital_status_verified = fields.Boolean(string="Marital Status Verified", default=False)
+    kredily_education_verified = fields.Boolean(string="Education Verified", default=False)
+    kredily_family_details_verified = fields.Boolean(string="Family Details Verified", default=False)
+    kredily_emergency_contact_verified = fields.Boolean(string="Emergency Contact Verified", default=False)
+
+    # Attendance Rules
+    kredily_attendance_rule_id = fields.Many2one('kredily.attendance.rule', string="Attendance Rule")
+    kredily_attendance_rule_effective_date = fields.Date(string="Attendance Rule Effective Date")
+
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)

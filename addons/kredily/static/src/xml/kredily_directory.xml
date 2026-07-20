@@ -26,7 +26,7 @@
                 <input type="text" class="atb-search-input" placeholder="Search Employees" t-on-keyup="onSearch"/>
               </div>
               <div class="atb-topbar-right">
-                <button class="atb-admin-toggle">
+                <button class="atb-admin-toggle" t-on-click="() => this.openSidebarModule('payroll')">
                   <span class="atb-admin-label">Admin</span>
                   <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
                 </button>
@@ -39,7 +39,7 @@
             </header>
 
             <!-- Subheader -->
-            <t t-if="state.view === 'list'">
+            <t t-if="state.view === 'list' || state.view === 'verify'">
             <div class="subheader">
                 <div class="subheader-content">
                     <div class="subheader-left">
@@ -49,8 +49,14 @@
                         </div>
                         <div class="employee-count">Number of Employees : <strong><t t-esc="state.total"/></strong></div>
                         <div class="tabs">
-                            <div class="tab active">Directory <div class="active-line"></div></div>
-                            <div class="tab">Verify <span class="verify-badge"><i class="fa fa-times"></i></span></div>
+                            <div t-attf-class="tab {{ state.view === 'list' ? 'active' : '' }}" t-on-click="openDirectoryTab">
+                                Directory <div t-if="state.view === 'list'" class="active-line"></div>
+                            </div>
+                            <div t-attf-class="tab {{ state.view === 'verify' ? 'active' : '' }}" t-on-click="openVerifyTab">
+                                Verify
+                                <span t-if="state.verifyPendingCount" class="verify-badge"><t t-esc="state.verifyPendingCount"/></span>
+                                <div t-if="state.view === 'verify'" class="active-line"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -1345,7 +1351,12 @@
                 </t>
 
                 <t t-elif="state.profileTab === 'attendance'">
-                    <div class="kp-info-card kd-att-log-card">
+                    <div class="kd-att-log-tabs">
+                        <span t-attf-class="kd-att-log-tab {{ state.attendanceLogTab === 'daily' ? 'active' : '' }}" t-on-click="() => this.setAttendanceLogTab('daily')">Daily Log</span>
+                        <span t-attf-class="kd-att-log-tab {{ state.attendanceLogTab === 'monthly' ? 'active' : '' }}" t-on-click="() => this.setAttendanceLogTab('monthly')">Monthly Log</span>
+                    </div>
+
+                    <div class="kp-info-card kd-att-log-card" t-if="state.attendanceLogTab === 'daily'">
                         <div class="kd-att-log-header">
                             <button class="kd-att-date-btn" t-on-click="() => this.shiftAttendanceLogDate(-1)">&lt; Previous</button>
                             <input type="date" class="kd-att-date-input" t-att-value="state.attendanceLog.date" t-on-change="onAttendanceLogDateChange"/>
@@ -1409,6 +1420,86 @@
                         </table>
                         <div class="kp-info-card-empty" t-if="!state.attendanceLog.loading and state.attendanceLog.rows.length === 0">No attendance data for this date.</div>
                     </div>
+
+                    <div class="kp-info-card kd-att-monthly-card" t-if="state.attendanceLogTab === 'monthly'">
+                        <div class="kd-att-monthly-toolbar">
+                            <span class="kd-att-reset-filter" t-on-click="resetMonthlyLogFilter">Reset Filter</span>
+                            <button class="kd-att-bulk-btn" t-on-click="onMonthlyBulkApproval">BULK APPROVAL</button>
+                            <div class="kd-att-monthly-toolbar-right">
+                                <span class="kd-att-export-btn" t-on-click="onMonthlyExport"><i class="fa fa-arrow-circle-up"/></span>
+                                <span class="kd-att-export-label">Export</span>
+                                <span class="kd-att-daterange-label">Select Date Range</span>
+                                <input type="date" class="kd-att-daterange-input" t-att-value="state.attendanceMonthlyLog.dateFrom" t-on-change="onMonthlyDateFromChange"/>
+                                <span>To</span>
+                                <input type="date" class="kd-att-daterange-input" t-att-value="state.attendanceMonthlyLog.dateTo" t-on-change="onMonthlyDateToChange"/>
+                            </div>
+                        </div>
+
+                        <div class="kd-att-monthly-table-wrap">
+                            <table class="kd-att-monthly-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:30px;"><input type="checkbox" t-on-change="toggleSelectAllMonthly"/></th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>In Time</th>
+                                        <th>Out Time</th>
+                                        <th>Work Duration</th>
+                                        <th>Overtime Duration</th>
+                                        <th>Break Duration</th>
+                                        <th>Breaks</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.attendanceMonthlyLog.loading">
+                                        <tr><td colspan="10" style="text-align:center; padding:20px;">Loading...</td></tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr t-foreach="state.attendanceMonthlyLog.rows" t-as="mrow" t-key="mrow_index">
+                                            <td><input type="checkbox" t-att-checked="state.attendanceMonthlyLog.selectedIds.includes(mrow_index)" t-on-change="() => this.toggleSelectMonthlyRow(mrow_index)"/></td>
+                                            <td><t t-esc="mrow.date"/></td>
+                                            <td><t t-esc="mrow.status"/></td>
+                                            <td><t t-esc="mrow.in_time"/></td>
+                                            <td><t t-esc="mrow.out_time"/></td>
+                                            <td><t t-esc="mrow.work_duration"/></td>
+                                            <td><t t-esc="mrow.overtime_duration"/></td>
+                                            <td><t t-esc="mrow.break_duration"/></td>
+                                            <td><t t-esc="mrow.breaks"/></td>
+                                            <td>-</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="kd-att-monthly-footer">
+                            <div class="kd-att-monthly-show">
+                                <span>Show</span>
+                                <select t-on-change="onMonthlyLogPerPageChange">
+                                    <option value="10" t-att-selected="state.attendanceMonthlyLog.perPage === 10">10</option>
+                                    <option value="20" t-att-selected="state.attendanceMonthlyLog.perPage === 20">20</option>
+                                    <option value="50" t-att-selected="state.attendanceMonthlyLog.perPage === 50">50</option>
+                                </select>
+                            </div>
+                            <div class="kd-att-monthly-pagination">
+                                <span><t t-esc="((state.attendanceMonthlyLog.page - 1) * state.attendanceMonthlyLog.perPage) + 1"/> to <t t-esc="Math.min(state.attendanceMonthlyLog.page * state.attendanceMonthlyLog.perPage, state.attendanceMonthlyLog.total)"/> of <t t-esc="state.attendanceMonthlyLog.total"/></span>
+                                <i class="fa fa-angle-double-left kd-att-page-icon" t-on-click="() => this.setMonthlyLogPage(1)"/>
+                                <i class="fa fa-angle-left kd-att-page-icon" t-on-click="() => this.setMonthlyLogPage(state.attendanceMonthlyLog.page - 1)"/>
+                                <span>Page <t t-esc="state.attendanceMonthlyLog.page"/> of <t t-esc="state.attendanceMonthlyLog.pages"/></span>
+                                <i class="fa fa-angle-right kd-att-page-icon" t-on-click="() => this.setMonthlyLogPage(state.attendanceMonthlyLog.page + 1)"/>
+                                <i class="fa fa-angle-double-right kd-att-page-icon" t-on-click="() => this.setMonthlyLogPage(state.attendanceMonthlyLog.pages)"/>
+                            </div>
+                        </div>
+
+                        <div class="kd-att-status-legend">
+                            <strong>Status legend:</strong>
+                            P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work from home,
+                            <span style="color:#e53935;">AN: Anomaly</span>, <span style="color:#e53935;">AC: Auto Clock-out</span>
+                            <br/>
+                            Out time will be the same as the last punch time in cases of Auto Clock-out and odd number of punch timings
+                        </div>
+                    </div>
                 </t>
 
                 <t t-elif="state.profileTab === 'leave'">
@@ -1464,7 +1555,7 @@
 
                 <t t-elif="state.profileTab === 'payroll'">
                     <div class="kp-info-card kp-docs-card">
-                        <div class="kp-docs-subtabs">
+                        <div class="kp-docs-subtabs kp-payroll-subtabs">
                             <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('payslip')">Pay Slip</span>
                             <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('salary_structure')">Salary Structure</span>
                             <span t-attf-class="kp-docs-subtab {{ state.payrollSubTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('income_tax')">Income Tax</span>
@@ -1473,6 +1564,7 @@
                         </div>
 
                         <t t-if="state.payrollSubTab === 'payslip'">
+                            <div class="kp-payslip-wrap">
                             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
                                 <div style="display:flex; align-items:flex-end; gap:24px;">
                                     <div class="kd-doc-field" style="margin-bottom:0;">
@@ -1495,10 +1587,10 @@
                             </div>
 
                             <t t-if="state.paySlip.loading">
-                                <div class="kp-info-card-empty">Loading...</div>
+                                <div class="kp-payslip-placeholder-bar"/>
                             </t>
                             <t t-elif="!state.paySlip.found">
-                                <div class="kp-info-card-empty">No pay slip found for this period.</div>
+                                <div class="kp-payslip-placeholder-bar"/>
                             </t>
                             <t t-else="">
                                 <table class="kp-history-table">
@@ -1514,8 +1606,9 @@
                                 </table>
                             </t>
 
-                            <div style="text-align:center; margin-top:24px;">
-                                <button class="kd-stat-action-btn kd-stat-action-primary" style="opacity:0.5; cursor:not-allowed;" disabled="disabled" title="PDF download is not available yet">DOWNLOAD</button>
+                            <div class="kp-payslip-download-row">
+                                <button class="kd-stat-action-btn kd-stat-action-primary kp-payslip-download-btn" t-on-click="onDownloadPaySlip">DOWNLOAD</button>
+                            </div>
                             </div>
                         </t>
 
@@ -1578,39 +1671,160 @@
                         </t>
 
                         <t t-elif="state.payrollSubTab === 'declaration'">
-                            <div class="kp-docs-section-title">Declaration</div>
-                            <div class="kp-info-card-empty">No declaration data available for this employee.</div>
+                            <div class="kd-decl-scroll-wrap">
+                            <div class="kd-decl-banner">New Tax Scheme is selected to change the tax scheme. Please connect your HR</div>
+
+                            <div class="kd-decl-summary-title">
+                                SUMMARY OF YOUR TAX DECLARATION/PROOF SUBMISSION FOR FY
+                                <select class="kd-decl-fy-select" t-model="state.taxDeclaration.fy">
+                                    <option value="2024-2025">2024 - 2025</option>
+                                    <option value="2025-2026">2025 - 2026</option>
+                                    <option value="2026-2027">2026 - 2027</option>
+                                    <option value="2027-2028">2027 - 2028</option>
+                                </select>
+                            </div>
+
+                            <button class="kd-decl-copy-btn" t-on-click="onCopyFromPreviousYear">Copy From Previous Year</button>
+
+                            <div class="kd-decl-scheme-tab-row">
+                                <span class="kd-decl-scheme-tab">Tax Scheme Selector</span>
+                            </div>
+
+                            <div class="kd-decl-scheme-card">
+                                <h2 class="kd-decl-choose-title">Choose your scheme</h2>
+                                <p class="kd-decl-choose-sub">Based on your CTC, we recommend the <strong>New Regime</strong> tax scheme for you.</p>
+
+                                <div class="kd-decl-scheme-grid">
+                                    <div class="kd-decl-scheme-col">
+                                        <div class="kd-decl-scheme-box kd-decl-scheme-box-old">
+                                            <h3 class="kd-decl-scheme-name kd-decl-scheme-name-old">Old Tax Scheme</h3>
+                                            <div class="kd-decl-scheme-icon kd-decl-scheme-icon-old"><i class="fa fa-file-text-o"/></div>
+                                            <button class="kd-decl-select-btn kd-decl-select-old" t-on-click="selectTaxScheme">Select</button>
+                                        </div>
+                                        <div class="kd-decl-slabs-title">Tax Slabs: All Figures in ₹/Annum</div>
+                                        <div class="kd-decl-slabs-sub kd-decl-slabs-sub-old">Individuals below the Age of 60 Years</div>
+                                        <table class="kd-decl-slabs-table">
+                                            <tr><td>Up to ₹2,50,000</td><td>Nil</td></tr>
+                                            <tr><td>₹2,50,001 - ₹5,00,000</td><td>5%</td></tr>
+                                            <tr><td>₹5,00,001 - ₹10,00,000</td><td>20%</td></tr>
+                                            <tr><td>₹10,00,000 and Above</td><td>30%</td></tr>
+                                        </table>
+                                    </div>
+
+                                    <div class="kd-decl-scheme-col">
+                                        <div class="kd-decl-recommended-banner">Recommended</div>
+                                        <div class="kd-decl-scheme-box kd-decl-scheme-box-new">
+                                            <h3 class="kd-decl-scheme-name kd-decl-scheme-name-new">New Tax Scheme</h3>
+                                            <div class="kd-decl-scheme-icon kd-decl-scheme-icon-new"><i class="fa fa-laptop"/></div>
+                                            <button class="kd-decl-select-btn kd-decl-select-new" t-on-click="selectTaxScheme">Select</button>
+                                        </div>
+                                        <div class="kd-decl-slabs-title">Tax Slabs: All Figures in ₹/Annum</div>
+                                        <div class="kd-decl-slabs-sub kd-decl-slabs-sub-new">Individuals below the Age of 60 Years</div>
+                                        <table class="kd-decl-slabs-table">
+                                            <tr><td>Up to ₹4,00,000</td><td>Nil</td></tr>
+                                            <tr><td>₹4,00,001 - ₹8,00,000</td><td>5%</td></tr>
+                                            <tr><td>₹8,00,001 - ₹12,00,000</td><td>10%</td></tr>
+                                            <tr><td>₹12,00,001 - ₹16,00,000</td><td>15%</td></tr>
+                                            <tr><td>₹16,00,001 - ₹20,00,000</td><td>20%</td></tr>
+                                            <tr><td>₹20,00,001 - ₹24,00,000</td><td>25%</td></tr>
+                                            <tr><td>₹24,00,001 and Above</td><td>30%</td></tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            </div>
                         </t>
 
                         <t t-elif="state.payrollSubTab === 'bank_account'">
-                            <div class="kp-docs-section-title">Bank Account</div>
-                            <div class="kd-doc-field">
-                                <label>Payment Mode</label>
-                                <input type="text" t-model="state.bankAccountForm.payment_mode"/>
+                            <div class="kp-info-card-title-row" style="margin-top: 1cm;">
+                                <div class="kp-info-card-title">SALARY ACCOUNT DETAILS</div>
+                                <i class="fa fa-pencil kp-edit-icon" t-if="!state.bankAccountEditing" t-on-click="startEditBankAccount"></i>
                             </div>
-                            <div class="kd-doc-field">
-                                <label>Bank Name</label>
-                                <input type="text" t-model="state.bankAccountForm.bank_name"/>
-                            </div>
-                            <div class="kd-doc-field">
-                                <label>City</label>
-                                <input type="text" t-model="state.bankAccountForm.city"/>
-                            </div>
-                            <div class="kd-doc-field">
-                                <label>Branch Name</label>
-                                <input type="text" t-model="state.bankAccountForm.branch_name"/>
-                            </div>
-                            <div class="kd-doc-field">
-                                <label>IFSC Code</label>
-                                <input type="text" t-model="state.bankAccountForm.ifsc_code"/>
-                            </div>
-                            <div class="kd-doc-field">
-                                <label>Account Number</label>
-                                <input type="text" t-model="state.bankAccountForm.account_number"/>
-                            </div>
-                            <button class="kd-stat-action-btn kd-stat-action-primary" t-on-click="saveBankAccount" t-att-disabled="state.bankAccountSaving">
-                                <t t-esc="state.bankAccountSaving ? 'Saving...' : 'Save'"/>
-                            </button>
+
+                            <t t-if="!state.bankAccountEditing">
+                                <div class="kp-info-row">
+                                    <div class="kp-info-field">
+                                        <label>Account Holder's Name</label>
+                                        <div class="kp-info-value kp-info-value-accent"><t t-esc="state.bankAccountForm.account_holder_name || '-'"/></div>
+                                    </div>
+                                </div>
+                                <div class="kp-info-row">
+                                    <div class="kp-info-field">
+                                        <label>Bank Name</label>
+                                        <div class="kp-info-value"><t t-esc="state.bankAccountForm.bank_name || '-'"/></div>
+                                    </div>
+                                    <div class="kp-info-field">
+                                        <label>Account Number</label>
+                                        <div class="kp-info-value"><t t-esc="state.bankAccountForm.account_number || '-'"/></div>
+                                    </div>
+                                    <div class="kp-info-field">
+                                        <label>Branch Name</label>
+                                        <div class="kp-info-value"><t t-esc="state.bankAccountForm.branch_name || '-'"/></div>
+                                    </div>
+                                </div>
+                                <div class="kp-info-row">
+                                    <div class="kp-info-field">
+                                        <label>City</label>
+                                        <div class="kp-info-value"><t t-esc="state.bankAccountForm.city || '-'"/></div>
+                                    </div>
+                                    <div class="kp-info-field">
+                                        <label>IFSC Code</label>
+                                        <div class="kp-info-value"><t t-esc="state.bankAccountForm.ifsc_code || '-'"/></div>
+                                    </div>
+                                </div>
+                            </t>
+
+                            <t t-if="state.bankAccountEditing">
+                                <div class="kd-ba-edit-wrap">
+                                <div class="onboard-form-row">
+                                    <div class="onboard-field" style="flex:2;">
+                                        <label>Account Holder's Name</label>
+                                        <input type="text" t-model="state.bankAccountForm.account_holder_name"/>
+                                    </div>
+                                    <div class="onboard-field">
+                                        <label>Effective Date</label>
+                                        <div class="onboard-date-wrap">
+                                            <input type="date" t-model="state.bankAccountForm.effective_date"/>
+                                            <i class="fa fa-calendar onboard-date-icon"></i>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button class="kd-ba-find-branch-btn" t-on-click="onFindMyBankBranch"><i class="fa fa-search"/> FIND MY BRANCH</button>
+
+                                <div class="onboard-form-row" style="margin-top:14px;">
+                                    <div class="onboard-field">
+                                        <label>Bank Name</label>
+                                        <input type="text" t-model="state.bankAccountForm.bank_name"/>
+                                    </div>
+                                    <div class="onboard-field">
+                                        <label>City</label>
+                                        <input type="text" t-model="state.bankAccountForm.city"/>
+                                    </div>
+                                    <div class="onboard-field">
+                                        <label>Branch Name</label>
+                                        <input type="text" t-model="state.bankAccountForm.branch_name"/>
+                                    </div>
+                                </div>
+                                <div class="onboard-form-row">
+                                    <div class="onboard-field">
+                                        <label>IFSC Code</label>
+                                        <input type="text" t-model="state.bankAccountForm.ifsc_code"/>
+                                    </div>
+                                    <div class="onboard-field">
+                                        <label>Account Number</label>
+                                        <input type="text" t-model="state.bankAccountForm.account_number"/>
+                                    </div>
+                                </div>
+
+                                <div class="onboard-actions">
+                                    <span class="onboard-cancel" t-on-click="cancelEditBankAccount"><i class="fa fa-times"></i> CANCEL</span>
+                                    <button class="onboard-next-btn" t-on-click="saveBankAccount" t-att-disabled="state.bankAccountSaving">
+                                        <i class="fa fa-check"></i> <t t-esc="state.bankAccountSaving ? 'Saving...' : 'SAVE'"/>
+                                    </button>
+                                </div>
+                                </div>
+                            </t>
                         </t>
                     </div>
                 </t>
@@ -2178,6 +2392,134 @@
                             <button t-on-click="() => this.setPage(state.page + 1)" t-att-disabled="state.page === state.pages" class="pag-nav">&gt;</button>
                             <button t-on-click="() => this.setPage(state.pages)" t-att-disabled="state.page === state.pages" class="pag-nav">&gt;|</button>
                         </div>
+                    </div>
+                </div>
+            </main>
+
+            <main class="main-content" t-if="state.view === 'verify'">
+                <div class="card">
+                    <!-- Action Toolbar -->
+                    <div class="action-toolbar">
+                        <div class="action-left">
+                            <span class="verify-selected-count"><t t-esc="state.verifySelectedIds.length"/></span>
+                            <div class="table-search">
+                                <i class="fa fa-search search-icon"></i>
+                                <input type="text" placeholder="Search..." t-on-keyup="onVerifySearch"/>
+                            </div>
+                        </div>
+                        <div class="action-right">
+                            <button class="btn btn-orange" t-on-click="onVerifyNotify">Notify</button>
+                            <button class="btn btn-blue" t-on-click="onVerifyBulkVerify">Verify</button>
+                            <div class="show-dropdown">
+                                Show
+                                <select t-on-change="changeVerifyPerPage" t-att-value="state.verifyPerPage">
+                                    <option value="20">20</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Table Container -->
+                    <div class="table-container">
+                        <t t-if="state.verifyLoading">
+                            <div style="padding: 20px; text-align: center;">Loading data...</div>
+                        </t>
+                        <table class="data-table" t-if="!state.verifyLoading">
+                            <colgroup>
+                                <col style="width:40px;"/>
+                                <col style="width:60px;"/>
+                                <col style="width:200px;"/>
+                                <col t-foreach="this.verifyColumns" t-as="col" t-key="col.field" t-attf-style="width:{{col.width}}px;"/>
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th class="fixed-col checkbox-col">
+                                        <input type="checkbox" t-att-checked="state.verifySelectAll" t-on-change="toggleVerifySelectAll"/>
+                                    </th>
+                                    <th class="fixed-col id-col">ID</th>
+                                    <th class="fixed-col name-col">Employee Name</th>
+                                    <th t-foreach="this.verifyColumns" t-as="col" t-key="col.field" class="scroll-col"><t t-esc="col.label"/></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.verifyRows" t-as="emp" t-key="emp.id">
+                                    <tr>
+                                        <td class="fixed-col checkbox-cell">
+                                            <input type="checkbox" t-att-checked="isVerifySelected(emp.id)" t-on-change="() => this.toggleVerifySelect(emp.id)"/>
+                                        </td>
+                                        <td class="fixed-col"><t t-esc="emp.emp_code"/></td>
+                                        <td class="fixed-col border-right-fixed">
+                                            <div class="employee-name">
+                                                <div class="avatar" t-attf-style="background-color: {{emp.avatar_color || '#1890ff'}};">
+                                                    <t t-esc="emp.avatar || 'U'"/>
+                                                </div>
+                                                <span><t t-esc="emp.name"/></span>
+                                            </div>
+                                        </td>
+                                        <t t-foreach="this.verifyColumns" t-as="col" t-key="col.field">
+                                            <td class="scroll-col">
+                                            <div class="verify-field-cell">
+                                                <!-- Compound fields (Education / Family / Emergency Contact): verify-only, no inline edit -->
+                                                <t t-if="col.type === 'compound'">
+                                                    <input type="checkbox" t-att-checked="emp.fields[col.field].verified"
+                                                           t-att-disabled="!emp.fields[col.field].completed"
+                                                           t-on-change="() => this.toggleVerifyField(emp, col.field)"/>
+                                                    <div class="verify-compound-detail">
+                                                        <t t-foreach="emp.fields[col.field].detail" t-as="d" t-key="d[0]">
+                                                            <div><t t-esc="d[0]"/> : <t t-esc="d[1] || '-'"/></div>
+                                                        </t>
+                                                    </div>
+                                                    <i t-if="emp.fields[col.field].verified" class="fa fa-check-circle verify-status-icon verify-status-verified"></i>
+                                                    <i t-elif="emp.fields[col.field].completed" class="fa fa-circle verify-status-icon verify-status-completed"></i>
+                                                </t>
+                                                <!-- Editable fields (text / date / select) -->
+                                                <t t-else="">
+                                                    <t t-if="state.verifyEditingKey === (emp.id + ':' + col.field)">
+                                                        <select t-if="col.type === 'select'" class="verify-edit-input" t-on-change="(ev) => state.verifyEditValue = ev.target.value">
+                                                            <option value="">-</option>
+                                                            <option t-foreach="col.options" t-as="opt" t-key="opt[0]" t-att-value="opt[0]" t-att-selected="state.verifyEditValue === opt[0]"><t t-esc="opt[1]"/></option>
+                                                        </select>
+                                                        <input t-else="" t-att-type="col.type === 'date' ? 'date' : 'text'" class="verify-edit-input" t-att-value="state.verifyEditValue"
+                                                               t-on-input="(ev) => state.verifyEditValue = ev.target.value"/>
+                                                        <i class="fa fa-check verify-save-icon" t-on-click="() => this.saveVerifyField(emp, col.field)"></i>
+                                                        <i class="fa fa-times verify-cancel-icon" t-on-click="cancelEditVerifyField"></i>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <input type="checkbox" t-att-checked="emp.fields[col.field].verified"
+                                                               t-att-disabled="!emp.fields[col.field].completed"
+                                                               t-on-change="() => this.toggleVerifyField(emp, col.field)"/>
+                                                        <span class="verify-field-value"><t t-esc="emp.fields[col.field].value || '-'"/></span>
+                                                        <i t-if="emp.fields[col.field].verified" class="fa fa-check-circle verify-status-icon verify-status-verified"></i>
+                                                        <i t-elif="emp.fields[col.field].completed" class="fa fa-circle verify-status-icon verify-status-completed"></i>
+                                                        <i class="fa fa-pencil verify-edit-icon" t-on-click="() => this.startEditVerifyField(emp, col.field)"></i>
+                                                    </t>
+                                                </t>
+                                            </div>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="pagination-bar verify-pagination">
+                        <button class="pag-text-btn" t-on-click="() => this.setVerifyPage(state.verifyPage - 1)" t-att-disabled="state.verifyPage === 1">&lt; PREVIOUS</button>
+                        <t t-foreach="Array.from({length: state.verifyPages}, (v, i) => i + 1)" t-as="n" t-key="n">
+                            <button t-attf-class="pag-page-btn {{ n === state.verifyPage ? 'active' : '' }}" t-on-click="() => this.setVerifyPage(n)"><t t-esc="n"/></button>
+                        </t>
+                        <button class="pag-text-btn" t-on-click="() => this.setVerifyPage(state.verifyPage + 1)" t-att-disabled="state.verifyPage === state.verifyPages">NEXT &gt;</button>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="verify-legend">
+                        <div><i class="fa fa-circle verify-status-icon verify-status-completed"></i> - Completed information.</div>
+                        <div><i class="fa fa-check-circle verify-status-icon verify-status-verified"></i> - Verified information (Employee will not be able to edit this information).</div>
+                        <div>* Information will be verified for the fields that have the necessary proofs attached.</div>
+                        <div>* Notification Email/SMS will be sent to employees for fields with incomplete data.</div>
                     </div>
                 </div>
             </main>

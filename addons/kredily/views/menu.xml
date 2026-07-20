@@ -21,12 +21,4 @@
         action="action_kredily_dashboard"
     />
 
-    <menuitem
-        id="menu_directory_root"
-        name="Directory"
-        sequence="96"
-        web_icon="kredily,static/description/icon.png"
-        action="action_kredily_directory"
-    />
-
 </odoo>

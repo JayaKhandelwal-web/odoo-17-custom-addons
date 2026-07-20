@@ -141,8 +141,7 @@ class KredilyPayRegister(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1, 'net_pay_total': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
+        self._seed_data(payroll)
         domain = [('payroll_id', '=', payroll_id)]
         if search:
             domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
@@ -197,8 +196,7 @@ class KredilyPayRegister(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1,
                     'counts': {}, 'net_pay_total': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
+        self._seed_data(payroll)
         domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed')]
         if search:
             domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
@@ -232,8 +230,7 @@ class KredilyPayRegister(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total_debit': 0, 'total_credit': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
+        self._seed_data(payroll)
         records = self.search([('payroll_id', '=', payroll_id)])
         count = len(records)
 
@@ -314,7 +311,8 @@ class KredilyPayRegister(models.Model):
         return True
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
         for emp in employees:
             wage = 0
             try:

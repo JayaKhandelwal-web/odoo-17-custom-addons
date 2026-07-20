@@ -60,8 +60,7 @@ class KredilyAttendanceEntry(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
+        self._seed_data(payroll)
         domain = [('payroll_id', '=', payroll_id)]
         if search:
             domain += [('employee_name', 'ilike', search)]
@@ -80,7 +79,10 @@ class KredilyAttendanceEntry(models.Model):
         return False
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
+        if not employees:
+            return
         ps = payroll.period_start
         month_name = ps.strftime('%B')[:3] if ps else 'Jan'
         last_day = calendar.monthrange(ps.year, ps.month)[1] if ps else 31
@@ -188,8 +190,7 @@ class KredilyOvertimeEntry(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
+        self._seed_data(payroll)
         domain = [('payroll_id', '=', payroll_id)]
         if search:
             domain += [('employee_name', 'ilike', search)]
@@ -208,7 +209,8 @@ class KredilyOvertimeEntry(models.Model):
         return False
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
         for emp in employees:
             self.create({
                 'payroll_id': payroll.id,

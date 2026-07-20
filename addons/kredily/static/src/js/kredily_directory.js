@@ -5,10 +5,28 @@ import { Component, useState, useRef, onWillStart, onMounted, onWillUnmount } fr
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+export const VERIFY_COLUMNS = [
+    { field: 'email', label: 'Official Email', type: 'text', width: 180 },
+    { field: 'phone', label: 'Phone Number', type: 'text', width: 140 },
+    { field: 'dob', label: 'Date of Birth', type: 'date', width: 130 },
+    { field: 'pan', label: 'PAN Number', type: 'text', width: 130 },
+    { field: 'permanent_address', label: 'Permanent Address', type: 'text', width: 200 },
+    { field: 'current_address', label: 'Current Address', type: 'text', width: 200 },
+    { field: 'personal_email', label: 'Personal Email', type: 'text', width: 180 },
+    { field: 'alternate_phone', label: 'Alternate Phone Number', type: 'text', width: 170 },
+    { field: 'gender', label: 'Gender', type: 'select', width: 110, options: [['male', 'Male'], ['female', 'Female'], ['other', 'Other']] },
+    { field: 'blood_group', label: 'Blood Group', type: 'select', width: 120, options: [['a+', 'A+'], ['a-', 'A-'], ['b+', 'B+'], ['b-', 'B-'], ['ab+', 'AB+'], ['ab-', 'AB-'], ['o+', 'O+'], ['o-', 'O-']] },
+    { field: 'marital_status', label: 'Marital Status', type: 'select', width: 140, options: [['single', 'Single'], ['married', 'Married'], ['cohabitant', 'Legal Cohabitant'], ['widower', 'Widower'], ['divorced', 'Divorced']] },
+    { field: 'education', label: 'Education', type: 'compound', width: 190 },
+    { field: 'family_details', label: 'Family Details', type: 'compound', width: 190 },
+    { field: 'emergency_contact', label: 'Emergency Contact', type: 'compound', width: 190 },
+];
+
 export class KredilyDirectory extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.verifyColumns = VERIFY_COLUMNS;
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         
@@ -37,6 +55,11 @@ export class KredilyDirectory extends Component {
             incomeTax: { loading: false, found: false, data: null },
             bankAccountForm: {},
             bankAccountSaving: false,
+            bankAccountEditing: false,
+            taxDeclaration: {
+                fy: '2026-2027',
+                selectedScheme: 'new',
+            },
             editingSection: null,
             editForm: {},
             documentModalOpen: false,
@@ -53,6 +76,18 @@ export class KredilyDirectory extends Component {
                 hasAnomaly: false,
                 summary: { work_duration: '-', break_duration: '-', overtime_duration: '-' },
                 loading: false,
+            },
+            attendanceLogTab: 'daily',
+            attendanceMonthlyLog: {
+                loading: false,
+                rows: [],
+                total: 0,
+                page: 1,
+                perPage: 10,
+                pages: 1,
+                dateFrom: '',
+                dateTo: '',
+                selectedIds: [],
             },
             stationeryDesign: {
                 cardType: 'id',
@@ -105,7 +140,20 @@ export class KredilyDirectory extends Component {
             sortBy: 'id',
             sortDir: 'asc',
             pendingSortBy: 'id',
-            pendingSortDir: 'asc'
+            pendingSortDir: 'asc',
+
+            verifyRows: [],
+            verifyTotal: 0,
+            verifyPage: 1,
+            verifyPages: 1,
+            verifyPerPage: 20,
+            verifySearch: '',
+            verifySelectedIds: [],
+            verifySelectAll: false,
+            verifyPendingCount: 0,
+            verifyLoading: false,
+            verifyEditingKey: null,
+            verifyEditValue: '',
         });
 
         onWillStart(async () => {
@@ -373,6 +421,33 @@ export class KredilyDirectory extends Component {
         }
     }
 
+    onProfilePhotoChange(ev) {
+        const file = ev.target.files[0];
+        if (!file) {
+            return;
+        }
+        if (!file.type.startsWith('image/')) {
+            alert('Please choose an image file.');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            const base64 = reader.result.split(',')[1];
+            try {
+                await this.rpc('/kredily/directory/employee_photo/update', {
+                    employee_id: this.state.profileEmployee.id,
+                    image_base64: base64,
+                });
+                this.state.profileEmployee.has_photo = true;
+                this.state.profilePhotoVersion = (this.state.profilePhotoVersion || 0) + 1;
+            } catch (e) {
+                console.error('Error updating employee photo:', e);
+                alert('Failed to update photo.');
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
     async deleteFile(recordId) {
         try {
             await this.rpc('/kredily/directory/file/delete', { record_id: recordId });
@@ -398,16 +473,44 @@ export class KredilyDirectory extends Component {
         } else if (tab === 'income_tax') {
             this.loadIncomeTax();
         } else if (tab === 'bank_account') {
-            const emp = this.state.profileEmployee || {};
-            this.state.bankAccountForm = {
-                payment_mode: emp.kredily_payment_mode || '',
-                bank_name: emp.kredily_bank_name || '',
-                city: emp.kredily_city || '',
-                branch_name: emp.kredily_branch_name || '',
-                ifsc_code: emp.kredily_ifsc_code || '',
-                account_number: emp.kredily_account_number || '',
-            };
+            this.state.bankAccountEditing = false;
+            this._loadBankAccountForm();
         }
+    }
+
+    _loadBankAccountForm() {
+        const emp = this.state.profileEmployee || {};
+        this.state.bankAccountForm = {
+            payment_mode: emp.kredily_payment_mode || '',
+            account_holder_name: emp.kredily_bank_account_holder_name || emp.name || '',
+            effective_date: emp.kredily_bank_effective_date || '',
+            bank_name: emp.kredily_bank_name || '',
+            city: emp.kredily_city || '',
+            branch_name: emp.kredily_branch_name || '',
+            ifsc_code: emp.kredily_ifsc_code || '',
+            account_number: emp.kredily_account_number || '',
+        };
+    }
+
+    startEditBankAccount() {
+        this.state.bankAccountEditing = true;
+    }
+
+    cancelEditBankAccount() {
+        this._loadBankAccountForm();
+        this.state.bankAccountEditing = false;
+    }
+
+    onFindMyBankBranch() {
+        alert('IFSC branch lookup is not available yet.');
+    }
+
+    selectTaxScheme() {
+        alert('Please connect your HR to change your tax scheme.');
+    }
+
+    onCopyFromPreviousYear() {
+        alert('Copy from previous year is not available yet.');
     }
 
     async loadPaySlip() {
@@ -452,6 +555,10 @@ export class KredilyDirectory extends Component {
         this.loadPaySlip();
     }
 
+    onDownloadPaySlip() {
+        alert('PDF download is not available yet.');
+    }
+
     async loadSalaryStructure() {
         this.state.salaryStructure.loading = true;
         try {
@@ -491,12 +598,15 @@ export class KredilyDirectory extends Component {
             });
             Object.assign(this.state.profileEmployee, {
                 kredily_payment_mode: this.state.bankAccountForm.payment_mode,
+                kredily_bank_account_holder_name: this.state.bankAccountForm.account_holder_name,
+                kredily_bank_effective_date: this.state.bankAccountForm.effective_date,
                 kredily_bank_name: this.state.bankAccountForm.bank_name,
                 kredily_city: this.state.bankAccountForm.city,
                 kredily_branch_name: this.state.bankAccountForm.branch_name,
                 kredily_ifsc_code: this.state.bankAccountForm.ifsc_code,
                 kredily_account_number: this.state.bankAccountForm.account_number,
             });
+            this.state.bankAccountEditing = false;
         } catch (e) {
             console.error('Error saving bank account:', e);
             alert('Failed to save bank account details.');
@@ -656,6 +766,95 @@ export class KredilyDirectory extends Component {
         d.setDate(d.getDate() + days);
         this.state.attendanceLog.date = d.toISOString().slice(0, 10);
         this.loadAttendanceLog();
+    }
+
+    setAttendanceLogTab(tab) {
+        this.state.attendanceLogTab = tab;
+        if (tab === 'monthly' && !this.state.attendanceMonthlyLog.rows.length) {
+            this.loadAttendanceMonthlyLog();
+        }
+    }
+
+    async loadAttendanceMonthlyLog() {
+        const m = this.state.attendanceMonthlyLog;
+        m.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/attendance/monthly_log', {
+                employee_id: this.state.profileEmployee.id,
+                date_from: m.dateFrom || undefined,
+                date_to: m.dateTo || undefined,
+                page: m.page,
+                per_page: m.perPage,
+            });
+            m.rows = res.rows;
+            m.total = res.total;
+            m.pages = res.pages;
+            m.page = res.page;
+            m.dateFrom = res.date_from;
+            m.dateTo = res.date_to;
+        } catch (e) {
+            console.error('Error loading monthly attendance log:', e);
+        } finally {
+            m.loading = false;
+        }
+    }
+
+    onMonthlyDateFromChange(ev) {
+        this.state.attendanceMonthlyLog.dateFrom = ev.target.value;
+        this.state.attendanceMonthlyLog.page = 1;
+        this.loadAttendanceMonthlyLog();
+    }
+
+    onMonthlyDateToChange(ev) {
+        this.state.attendanceMonthlyLog.dateTo = ev.target.value;
+        this.state.attendanceMonthlyLog.page = 1;
+        this.loadAttendanceMonthlyLog();
+    }
+
+    setMonthlyLogPage(p) {
+        const m = this.state.attendanceMonthlyLog;
+        if (p >= 1 && p <= m.pages) {
+            m.page = p;
+            this.loadAttendanceMonthlyLog();
+        }
+    }
+
+    onMonthlyLogPerPageChange(ev) {
+        this.state.attendanceMonthlyLog.perPage = parseInt(ev.target.value, 10);
+        this.state.attendanceMonthlyLog.page = 1;
+        this.loadAttendanceMonthlyLog();
+    }
+
+    resetMonthlyLogFilter() {
+        const m = this.state.attendanceMonthlyLog;
+        m.dateFrom = '';
+        m.dateTo = '';
+        m.page = 1;
+        this.loadAttendanceMonthlyLog();
+    }
+
+    toggleSelectMonthlyRow(idx) {
+        const ids = this.state.attendanceMonthlyLog.selectedIds;
+        const i = ids.indexOf(idx);
+        if (i === -1) ids.push(idx);
+        else ids.splice(i, 1);
+    }
+
+    toggleSelectAllMonthly(ev) {
+        const m = this.state.attendanceMonthlyLog;
+        if (ev.target.checked) {
+            m.selectedIds = m.rows.map((r, idx) => idx);
+        } else {
+            m.selectedIds = [];
+        }
+    }
+
+    onMonthlyExport() {
+        alert('Export is not available yet.');
+    }
+
+    onMonthlyBulkApproval() {
+        alert('Bulk approval is not available yet.');
     }
 
     scrollProfileTabs(dir) {
@@ -1245,7 +1444,156 @@ export class KredilyDirectory extends Component {
 
     async onReinvite(emp) {
         const res = await this.rpc('/kredily/directory/reinvite', { employee_id: emp.id });
+        if (!res.success) {
+            alert(res.error || 'Failed to send the activation invite.');
+            return;
+        }
         emp.invite_count = res.invite_count;
+        alert(`Activation email sent to ${emp.name} (${res.email}).`);
+    }
+
+    // ── Verify tab ────────────────────────────────────────────
+    openDirectoryTab() {
+        this.state.view = 'list';
+    }
+
+    async openVerifyTab() {
+        this.state.view = 'verify';
+        await this.loadVerifyData();
+    }
+
+    async loadVerifyData() {
+        this.state.verifyLoading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/verify/list', {
+                search: this.state.verifySearch,
+                page: this.state.verifyPage,
+                per_page: this.state.verifyPerPage,
+            });
+            this.state.verifyRows = res.rows;
+            this.state.verifyTotal = res.total;
+            this.state.verifyPage = res.page;
+            this.state.verifyPages = res.pages;
+            this.state.verifyPendingCount = res.pending_count;
+            this.state.verifySelectedIds = this.state.verifySelectedIds.filter(
+                id => res.rows.some(r => r.id === id)
+            );
+            this.state.verifySelectAll = res.rows.length > 0 &&
+                res.rows.every(r => this.state.verifySelectedIds.includes(r.id));
+        } catch (e) {
+            console.error('Error loading verify data:', e);
+        } finally {
+            this.state.verifyLoading = false;
+        }
+    }
+
+    onVerifySearch(ev) {
+        this.state.verifySearch = ev.target.value;
+        this.state.verifyPage = 1;
+        this.loadVerifyData();
+    }
+
+    changeVerifyPerPage(ev) {
+        this.state.verifyPerPage = parseInt(ev.target.value, 10);
+        this.state.verifyPage = 1;
+        this.loadVerifyData();
+    }
+
+    setVerifyPage(n) {
+        if (n < 1 || n > this.state.verifyPages) return;
+        this.state.verifyPage = n;
+        this.loadVerifyData();
+    }
+
+    isVerifySelected(id) {
+        return this.state.verifySelectedIds.includes(id);
+    }
+
+    toggleVerifySelect(id) {
+        const idx = this.state.verifySelectedIds.indexOf(id);
+        if (idx === -1) {
+            this.state.verifySelectedIds.push(id);
+        } else {
+            this.state.verifySelectedIds.splice(idx, 1);
+        }
+        this.state.verifySelectAll = this.state.verifyRows.length > 0 &&
+            this.state.verifyRows.every(r => this.state.verifySelectedIds.includes(r.id));
+    }
+
+    toggleVerifySelectAll(ev) {
+        const checked = ev.target.checked;
+        this.state.verifySelectAll = checked;
+        if (checked) {
+            const ids = new Set(this.state.verifySelectedIds);
+            this.state.verifyRows.forEach(r => ids.add(r.id));
+            this.state.verifySelectedIds = Array.from(ids);
+        } else {
+            const rowIds = new Set(this.state.verifyRows.map(r => r.id));
+            this.state.verifySelectedIds = this.state.verifySelectedIds.filter(id => !rowIds.has(id));
+        }
+    }
+
+    startEditVerifyField(emp, field) {
+        const col = this.verifyColumns.find(c => c.field === field);
+        if (!col || col.type === 'compound') return;
+        this.state.verifyEditingKey = `${emp.id}:${field}`;
+        this.state.verifyEditValue = emp.fields[field].raw_value || '';
+    }
+
+    cancelEditVerifyField() {
+        this.state.verifyEditingKey = null;
+        this.state.verifyEditValue = '';
+    }
+
+    async saveVerifyField(emp, field) {
+        const res = await this.rpc('/kredily/directory/verify/update_field', {
+            employee_id: emp.id,
+            field: field,
+            value: this.state.verifyEditValue,
+        });
+        if (!res.success) {
+            alert(res.error || 'Failed to save.');
+            return;
+        }
+        emp.fields[field] = { value: res.value, raw_value: res.raw_value, completed: res.completed, verified: res.verified };
+        this.cancelEditVerifyField();
+    }
+
+    async toggleVerifyField(emp, field) {
+        const next = !emp.fields[field].verified;
+        const res = await this.rpc('/kredily/directory/verify/toggle', {
+            employee_id: emp.id,
+            field: field,
+            verified: next,
+        });
+        if (!res.success) {
+            alert(res.error || 'Failed to update verification.');
+            return;
+        }
+        emp.fields[field].verified = res.verified;
+    }
+
+    async onVerifyBulkVerify() {
+        if (this.state.verifySelectedIds.length === 0) {
+            alert('Select at least one employee first.');
+            return;
+        }
+        const res = await this.rpc('/kredily/directory/verify/bulk_verify', {
+            employee_ids: this.state.verifySelectedIds,
+        });
+        alert(`Verified completed fields for ${res.count} employee(s).`);
+        await this.loadVerifyData();
+    }
+
+    async onVerifyNotify() {
+        if (this.state.verifySelectedIds.length === 0) {
+            alert('Select at least one employee first.');
+            return;
+        }
+        const res = await this.rpc('/kredily/directory/verify/notify', {
+            employee_ids: this.state.verifySelectedIds,
+        });
+        alert(`Notified ${res.notified} employee(s) about incomplete fields. ${res.skipped} skipped (no email or nothing missing).`);
     }
 
     openSidebarModule(module) {
