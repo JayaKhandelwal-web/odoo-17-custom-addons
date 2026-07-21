@@ -291,6 +291,8 @@ export class KredilyDashboard extends Component {
         this.state = useState({
             // Navigation
             showAppsSwitcher: false,
+            showAppLauncherMenu: false,
+            showLinkTracker: false,
             notActivatedCount: 87,
             onboardedCount: 92,
             invalidEmailCount: 1,
@@ -1275,6 +1277,7 @@ export class KredilyDashboard extends Component {
             this.state.attSortDropdownOpen = false;
             this.state.attShowDropdownOpen = false;
             this.state.leaveBalColumnsDropdownOpen = false;
+            this.state.showAppLauncherMenu = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -7105,6 +7108,32 @@ export class KredilyDashboard extends Component {
 
     toggleMenuDrawer() {
         this.state.showMenuDrawer = !this.state.showMenuDrawer;
+    }
+
+    // ── App launcher menu (9-square icon on Payroll/Attendance/Leave/Company) ──
+
+    toggleAppLauncherMenu(ev) {
+        ev.stopPropagation();
+        this.state.showAppLauncherMenu = !this.state.showAppLauncherMenu;
+    }
+
+    openLinkTracker() {
+        this.state.showAppLauncherMenu = false;
+        this.state.showLinkTracker = true;
+    }
+
+    closeLinkTracker() {
+        this.state.showLinkTracker = false;
+    }
+
+    openAppsFromLauncherMenu() {
+        this.state.showAppLauncherMenu = false;
+        this.state.showAppsSwitcher = true;
+    }
+
+    openGeneralSettings() {
+        this.state.showAppLauncherMenu = false;
+        this.action.doAction('base_setup.action_general_configuration');
     }
 
     closeMenuDrawer() {

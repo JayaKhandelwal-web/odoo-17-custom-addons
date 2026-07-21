@@ -60,6 +60,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-sidebar-icon { font-size: 28px; color: #ffffff; }
 .kd-sidebar-label { font-size: 10px; text-align: center; line-height: 1.3; color: #ffffff; font-weight: 400; }
+.kd-sidebar-label-lg { font-size: 16px; }
 
 /* =====================
    MAIN AREA
@@ -156,6 +157,155 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-notif-wrapper { position: relative; cursor: pointer; padding: 4px; }
 .kd-bell-icon { font-size: 20px; color: #5a6a7e; }
+
+/* =====================
+   APP SWITCHER (9-square icon)
+   ===================== */
+.kd-app-switcher-wrapper { position: relative; }
+.kd-app-switcher-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    color: #5a6a7e;
+    font-size: 17px;
+    transition: background 0.15s, color 0.15s;
+}
+.kd-app-switcher-btn:hover { background: #eef1f6; color: #2c3e6b; }
+.kd-app-switcher-btn-active { background: #eef1f6; color: #2c3e6b; }
+.kd-app-switcher-panel {
+    position: absolute;
+    top: 46px;
+    right: 0;
+    background: #2c3e6b;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    gap: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 500;
+}
+.kd-app-switcher-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 76px;
+    cursor: pointer;
+}
+.kd-app-switcher-icon {
+    width: 52px; height: 52px;
+    background: #ffffff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #2c7be5;
+    transition: transform 0.15s;
+}
+.kd-app-switcher-tile:hover .kd-app-switcher-icon { transform: scale(1.06); }
+.kd-app-switcher-tile span {
+    color: #ffffff;
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.3;
+}
+
+/* Apps Grid Overlay */
+.kd-apps-grid-overlay {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+}
+.kd-apps-grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e8ecf0;
+    flex-shrink: 0;
+}
+.kd-apps-grid-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f4f6f9;
+    border-radius: 20px;
+    padding: 8px 16px;
+    width: 320px;
+    max-width: 60vw;
+    color: #a0aec0;
+}
+.kd-apps-grid-search input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    color: #1c2a3a;
+    width: 100%;
+}
+.kd-apps-grid-close {
+    border: none;
+    background: transparent;
+    font-size: 18px;
+    color: #5a6a7e;
+    cursor: pointer;
+    padding: 8px;
+}
+.kd-apps-grid-body {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px;
+    padding: 24px 32px;
+}
+.kd-apps-grid-loading { color: #a0aec0; font-size: 14px; padding: 40px; width: 100%; text-align: center; }
+.kd-apps-grid-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 110px;
+    padding: 14px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.kd-apps-grid-tile:hover { background: #f4f6f9; }
+.kd-apps-grid-icon {
+    width: 56px; height: 56px;
+    border-radius: 12px;
+    object-fit: contain;
+}
+.kd-apps-grid-tile span {
+    font-size: 12px;
+    color: #1c2a3a;
+    text-align: center;
+    line-height: 1.3;
+}
+
+/* Link Tracker placeholder */
+.kd-link-tracker-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 32px 24px 28px;
+}
+.kd-link-tracker-icon { font-size: 34px; color: #2c7be5; margin-bottom: 14px; }
+.kd-link-tracker-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 8px; }
+.kd-link-tracker-sub { font-size: 13px; color: #6b7a90; max-width: 360px; }
+
 .kd-avatar { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .kd-avatar-img {
     width: 34px; height: 34px;
@@ -189,7 +339,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-payroll-title {
     color: #ffffff;
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     margin: 0;
     letter-spacing: 0.5px;
@@ -200,7 +350,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-radius: 4px;
     color: #ffffff;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 600;
     padding: 5px 12px;
     cursor: pointer;
@@ -228,7 +378,7 @@ body:has(.kd-root) .o_action_manager {
     background: transparent;
     border: none;
     color: #8aa5c0;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 600;
     padding: 5px 16px;
     cursor: pointer;
@@ -258,11 +408,11 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-month-arrow:hover { color: #ffffff; }
 .kd-month-display { flex: 1; text-align: center; color: #ffffff; }
-.kd-month-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
-.kd-month-year { font-size: 11px; color: #8aa5c0; line-height: 1.2; }
+.kd-month-name { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.kd-month-year { font-size: 15px; color: #8aa5c0; line-height: 1.2; }
 .kd-pending-badge {
     display: flex; align-items: center; justify-content: center; gap: 4px;
-    font-size: 9px; color: #f0b429; margin-top: 2px; white-space: nowrap;
+    font-size: 13px; color: #f0b429; margin-top: 2px; white-space: nowrap;
 }
 .kd-pending-dot {
     width: 7px; height: 7px;
@@ -286,7 +436,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-bottom: 3px solid transparent;
     color: #8aa5c0;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 500;
     padding: 10px 16px;
     cursor: pointer;
@@ -298,7 +448,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-tab:hover { color: #cdd8e3; }
 .kd-tab-active { color: #ffffff !important; border-bottom-color: #4db6e8; }
-.kd-tabs .kd-tab:last-child { font-size: 17px; }
+.kd-tabs .kd-tab:last-child { font-size: 21px; }
 .kd-tab-dot {
     width: 7px; height: 7px;
     border-radius: 50%;

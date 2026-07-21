@@ -695,7 +695,18 @@ class KredilyController(http.Controller):
                     calc_text = rule.amount_python_compute.strip().replace('\n', ' ')
                     if 'contract.wage' in calc_text:
                         calc_text = 'CTC * 0.4' if '0.4' in calc_text else 'System Calculated'
-                
+
+                # Friendly labels for the reserved default-template rules,
+                # instead of raw python formula text or the generic fallback.
+                reserved_calc_labels = {
+                    'hra': 'BASIC * 0.5',
+                    'special allowances': 'Balancing Amount of CTC',
+                    'pf employer': 'System Calculated',
+                    'esi employer': 'System Calculated',
+                }
+                if rule.name.lower() in reserved_calc_labels:
+                    calc_text = reserved_calc_labels[rule.name.lower()]
+
                 rule_data = {
                     'name': rule.name,
                     'calc': calc_text
@@ -730,9 +741,140 @@ class KredilyController(http.Controller):
                 'code': code,
                 'parent_id': parent.id if parent else False,
             })
+
+            # Seed the new structure with the standard default template
+            # (Basic / HRA / Special Allowances / Overtime earnings,
+            # PF Employer / ESI Employer deductions) so it opens matching
+            # the Sample Salary Structure layout, ready to edit.
+            default_earnings = [
+                {'name': 'Basic', 'calc': '0'},
+                {'name': 'HRA', 'calc': '0'},
+                {'name': 'Special Allowances', 'calc': 'Balancing Amount of CTC'},
+                {'name': 'Overtime', 'calc': '0'},
+            ]
+            default_deductions = [
+                {'name': 'PF Employer', 'calc': 'System Calculated'},
+                {'name': 'ESI Employer', 'calc': 'System Calculated'},
+            ]
+            rule_ids = []
+            for earn in default_earnings:
+                rule_ids.append(self._get_or_create_salary_rule(env, earn['name'], earn['calc'], is_ded=False))
+            for ded in default_deductions:
+                rule_ids.append(self._get_or_create_salary_rule(env, ded['name'], ded['calc'], is_ded=True))
+            struct.write({'rule_ids': [(6, 0, rule_ids)]})
+
             return {'success': True, 'id': struct.id}
         except Exception as e:
             return {'success': False, 'error': str(e)}
+
+    def _get_or_create_salary_rule(self, env, r_name, r_calc, is_ded):
+        """Find-or-create an hr.salary.rule matching a Kredily earning/deduction row.
+        Shared by structure create (default template) and structure save (manual edits)
+        so both paths produce identically-behaving rules."""
+        basic_cat = env['hr.salary.rule.category'].search([('code', '=', 'BASIC')], limit=1)
+        alw_cat = env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
+        ded_cat = env['hr.salary.rule.category'].search([('code', '=', 'DED')], limit=1)
+        comp_cat = env['hr.salary.rule.category'].search([('code', '=', 'COMP')], limit=1)
+        if not comp_cat:
+            comp_cat = ded_cat
+
+        code = r_name.strip().upper().replace(' ', '_')
+        category = alw_cat
+        is_employer = False
+        amount_select = 'fix'
+        amount_fix = 0.0
+        python_code = ''
+
+        name_lower = r_name.lower()
+
+        if name_lower == 'basic':
+            category = basic_cat
+            amount_select = 'code'
+            python_code = 'result = contract.wage * 0.4'
+        elif name_lower == 'hra':
+            category = alw_cat
+            amount_select = 'code'
+            python_code = 'result = categories.BASIC * 0.5'
+        elif 'special' in name_lower:
+            category = alw_cat
+            amount_select = 'code'
+            python_code = 'result = contract.wage - (categories.BASIC + categories.HRA)'
+        elif name_lower == 'pf employer':
+            category = comp_cat
+            is_employer = True
+            amount_select = 'code'
+            python_code = 'result = round(min(categories.BASIC, 15000) * 0.12)'
+        elif name_lower == 'esi employer':
+            category = comp_cat
+            is_employer = True
+            amount_select = 'code'
+            python_code = 'result = round(categories.GROSS * 0.0325) if categories.GROSS <= 21000 else 0.0'
+        elif name_lower == 'pf employee':
+            category = ded_cat
+            amount_select = 'code'
+            python_code = 'result = -round(min(categories.BASIC, 15000) * 0.12)'
+        elif name_lower == 'esi employee':
+            category = ded_cat
+            amount_select = 'code'
+            python_code = 'result = -round(categories.GROSS * 0.0075) if categories.GROSS <= 21000 else 0.0'
+        elif 'professional tax' in name_lower or name_lower == 'pt':
+            category = ded_cat
+            amount_select = 'code'
+            python_code = 'result = -200'
+        elif 'income tax' in name_lower or name_lower == 'tds':
+            category = ded_cat
+            amount_select = 'code'
+            python_code = 'result = -inputs.TDS.amount if inputs.TDS else 0.0'
+        elif 'advance' in name_lower:
+            category = ded_cat
+            amount_select = 'code'
+            python_code = 'result = -inputs.SADV.amount if inputs.SADV else 0.0'
+        elif name_lower == 'overtime':
+            category = alw_cat
+            amount_select = 'fix'
+            amount_fix = 0.0
+        else:
+            if is_ded:
+                category = ded_cat
+            else:
+                category = alw_cat
+
+            try:
+                amount_fix = float(r_calc)
+                amount_select = 'fix'
+            except ValueError:
+                amount_select = 'code'
+                formula = r_calc.upper()
+                for word in ['BASIC', 'HRA', 'CTC', 'GROSS']:
+                    if word in formula:
+                        if word == 'CTC':
+                            formula = formula.replace('CTC', 'contract.wage')
+                        else:
+                            formula = formula.replace(word, f'categories.{word}')
+                python_code = f'result = {formula}'
+
+        rule = env['hr.salary.rule'].search([('name', '=', r_name)], limit=1)
+        if not rule:
+            rule = env['hr.salary.rule'].search([('code', '=', code)], limit=1)
+
+        vals = {
+            'name': r_name,
+            'code': code,
+            'category_id': category.id if category else basic_cat.id,
+            'is_employer_contribution': is_employer,
+            'amount_select': amount_select,
+        }
+        if amount_select == 'fix':
+            vals['amount_fix'] = amount_fix
+        else:
+            vals['amount_python_compute'] = python_code
+
+        if rule:
+            rule.write(vals)
+        else:
+            rule = env['hr.salary.rule'].create(vals)
+
+        return rule.id
 
     @http.route('/kredily/salary_structure/delete', type='json', auth='user')
     def salary_structure_delete(self, structure_id):
@@ -766,123 +908,17 @@ class KredilyController(http.Controller):
                 'name': name,
                 'note': description
             })
-            
-            basic_cat = env['hr.salary.rule.category'].search([('code', '=', 'BASIC')], limit=1)
-            alw_cat = env['hr.salary.rule.category'].search([('code', '=', 'ALW')], limit=1)
-            ded_cat = env['hr.salary.rule.category'].search([('code', '=', 'DED')], limit=1)
-            comp_cat = env['hr.salary.rule.category'].search([('code', '=', 'COMP')], limit=1)
-            if not comp_cat:
-                comp_cat = ded_cat
-                
-            rule_ids = []
-            
-            def get_or_create_rule(r_name, r_calc, is_ded):
-                code = r_name.strip().upper().replace(' ', '_')
-                category = alw_cat
-                is_employer = False
-                amount_select = 'fix'
-                amount_fix = 0.0
-                python_code = ''
-                
-                name_lower = r_name.lower()
-                
-                if name_lower == 'basic':
-                    category = basic_cat
-                    amount_select = 'code'
-                    python_code = 'result = contract.wage * 0.4'
-                elif name_lower == 'hra':
-                    category = alw_cat
-                    amount_select = 'code'
-                    python_code = 'result = categories.BASIC * 0.5'
-                elif 'special' in name_lower:
-                    category = alw_cat
-                    amount_select = 'code'
-                    python_code = 'result = contract.wage - (categories.BASIC + categories.HRA)'
-                elif name_lower == 'pf employer':
-                    category = comp_cat
-                    is_employer = True
-                    amount_select = 'code'
-                    python_code = 'result = round(min(categories.BASIC, 15000) * 0.12)'
-                elif name_lower == 'esi employer':
-                    category = comp_cat
-                    is_employer = True
-                    amount_select = 'code'
-                    python_code = 'result = round(categories.GROSS * 0.0325) if categories.GROSS <= 21000 else 0.0'
-                elif name_lower == 'pf employee':
-                    category = ded_cat
-                    amount_select = 'code'
-                    python_code = 'result = -round(min(categories.BASIC, 15000) * 0.12)'
-                elif name_lower == 'esi employee':
-                    category = ded_cat
-                    amount_select = 'code'
-                    python_code = 'result = -round(categories.GROSS * 0.0075) if categories.GROSS <= 21000 else 0.0'
-                elif 'professional tax' in name_lower or name_lower == 'pt':
-                    category = ded_cat
-                    amount_select = 'code'
-                    python_code = 'result = -200'
-                elif 'income tax' in name_lower or name_lower == 'tds':
-                    category = ded_cat
-                    amount_select = 'code'
-                    python_code = 'result = -inputs.TDS.amount if inputs.TDS else 0.0'
-                elif 'advance' in name_lower:
-                    category = ded_cat
-                    amount_select = 'code'
-                    python_code = 'result = -inputs.SADV.amount if inputs.SADV else 0.0'
-                else:
-                    if is_ded:
-                        category = ded_cat
-                    else:
-                        category = alw_cat
-                        
-                    try:
-                        amount_fix = float(r_calc)
-                        amount_select = 'fix'
-                    except ValueError:
-                        amount_select = 'code'
-                        formula = r_calc.upper()
-                        for word in ['BASIC', 'HRA', 'CTC', 'GROSS']:
-                            if word in formula:
-                                if word == 'CTC':
-                                    formula = formula.replace('CTC', 'contract.wage')
-                                else:
-                                    formula = formula.replace(word, f'categories.{word}')
-                        python_code = f'result = {formula}'
-                
-                rule = env['hr.salary.rule'].search([('name', '=', r_name)], limit=1)
-                if not rule:
-                    rule = env['hr.salary.rule'].search([('code', '=', code)], limit=1)
-                    
-                vals = {
-                    'name': r_name,
-                    'code': code,
-                    'category_id': category.id if category else basic_cat.id,
-                    'is_employer_contribution': is_employer,
-                    'amount_select': amount_select,
-                }
-                if amount_select == 'fix':
-                    vals['amount_fix'] = amount_fix
-                else:
-                    vals['amount_python_compute'] = python_code
-                    
-                if rule:
-                    rule.write(vals)
-                else:
-                    rule = env['hr.salary.rule'].create(vals)
-                    
-                return rule.id
 
+            rule_ids = []
             for earn in earnings:
-                r_id = get_or_create_rule(earn['name'], earn['calc'], is_ded=False)
-                rule_ids.append(r_id)
-                
+                rule_ids.append(self._get_or_create_salary_rule(env, earn['name'], earn['calc'], is_ded=False))
             for ded in deductions:
-                r_id = get_or_create_rule(ded['name'], ded['calc'], is_ded=True)
-                rule_ids.append(r_id)
-                
+                rule_ids.append(self._get_or_create_salary_rule(env, ded['name'], ded['calc'], is_ded=True))
+
             struct.write({
                 'rule_ids': [(6, 0, rule_ids)]
             })
-            
+
             return {'success': True}
         except Exception as e:
             return {'success': False, 'error': str(e)}

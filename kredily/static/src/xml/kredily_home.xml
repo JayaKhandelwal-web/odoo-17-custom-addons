@@ -8,12 +8,12 @@
                     <i class="fa fa-home kd-sidebar-home-icon"/>
                     <span class="kd-sidebar-home-label">Home</span>
                 </div>
-                <div class="kd-sidebar-item"><i class="fa fa-building-o kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
-                <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
-                <div class="kd-sidebar-item" t-on-click="openDirectory" style="cursor:pointer;"><i class="fa fa-folder-open-o kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
-                <div class="kd-sidebar-item"><i class="fa fa-calendar-o kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
-                <div class="kd-sidebar-item"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
-                <div class="kd-sidebar-item" t-on-click="openPayroll" style="cursor:pointer;"><i class="fa fa-file-text-o kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-building-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Company Profile</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">My Profile</span></div>
+                <div class="kd-sidebar-item" t-on-click="openDirectory" style="cursor:pointer;"><i class="fa fa-folder-open-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Directory</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-calendar-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Attendance</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Leave</span></div>
+                <div class="kd-sidebar-item" t-on-click="openPayroll" style="cursor:pointer;"><i class="fa fa-file-text-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Payroll</span></div>
                 <div class="kd-sidebar-item"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
             </nav>
 

@@ -34,7 +34,8 @@ body:has(.kd-root) .o_action_manager {
    LEFT SIDEBAR
    ===================== */
 .kd-sidebar {
-    width: 60px;
+    width: 96px;
+    min-width: 96px;
     background: #2c3e6b;
     display: flex;
     flex-direction: column;
@@ -42,6 +43,8 @@ body:has(.kd-root) .o_action_manager {
     padding-top: 0;
     flex-shrink: 0;
     overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
 }
 .kd-sidebar-item {
     display: flex;
@@ -49,13 +52,14 @@ body:has(.kd-root) .o_action_manager {
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding: 9px 3px 7px;
+    padding: 9px 4px 7px;
     cursor: pointer;
     color: #ffffff;
     background: #2c3e6b;
     transition: color 0.2s, background 0.2s;
     gap: 4px;
     border-bottom: 1px solid rgba(255,255,255,0.06);
+    box-sizing: border-box;
 }
 .kd-sidebar-item:hover { background: rgba(255,255,255,0.08); }
 .kd-sidebar-active {
@@ -63,7 +67,18 @@ body:has(.kd-root) .o_action_manager {
     border-left: 3px solid #4db6e8;
 }
 .kd-sidebar-icon { font-size: 24px; color: #ffffff; }
-.kd-sidebar-label { font-size: 9px; text-align: center; line-height: 1.2; color: #ffffff; font-weight: 400; }
+.kd-sidebar-label {
+    font-size: 9px;
+    text-align: center;
+    line-height: 1.2;
+    color: #ffffff;
+    font-weight: 400;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+.kd-sidebar-label-lg { font-size: 15px; }
 
 /* =====================
    MAIN AREA
@@ -259,7 +274,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-payroll-title {
     color: #ffffff;
-    font-size: 17px;
+    font-size: 21px;
     font-weight: 800;
     margin: 0;
     letter-spacing: 0.5px;
@@ -271,7 +286,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-radius: 4px;
     color: #ffffff;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 500;
     padding: 3px 9px;
     cursor: pointer;
@@ -300,7 +315,7 @@ body:has(.kd-root) .o_action_manager {
     background: #ffffff;
     border: none;
     color: #94a3b8;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 600;
     padding: 3px 12px;
     cursor: pointer;
@@ -331,11 +346,11 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-month-arrow:hover { color: #ffffff; }
 .kd-month-display { flex: 1; text-align: center; color: #ffffff; }
-.kd-month-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
-.kd-month-year { font-size: 11.5px; color: #8aa5c0; line-height: 1.2; }
+.kd-month-name { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.kd-month-year { font-size: 15.5px; color: #8aa5c0; line-height: 1.2; }
 .kd-pending-badge {
     display: flex; align-items: center; justify-content: center; gap: 3px;
-    font-size: 10.5px; color: #f0b429; margin-top: 1px; white-space: nowrap;
+    font-size: 14.5px; color: #f0b429; margin-top: 1px; white-space: nowrap;
 }
 .kd-pending-dot {
     width: 7px; height: 7px;
@@ -359,7 +374,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-bottom: 2px solid transparent;
     color: #94a3b8;
-    font-size: 15px;
+    font-size: 19px;
     font-weight: 500;
     padding: 6px 10px;
     cursor: pointer;
@@ -371,7 +386,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-tab:hover { color: #e2e8f0; }
 .kd-tab-active { color: #ffffff !important; border-bottom-color: #3b82f6; }
-.kd-tabs .kd-tab:last-child { font-size: 17px; }
+.kd-tabs .kd-tab:last-child { font-size: 21px; }
 .kd-tab-dot {
     width: 7px; height: 7px;
     border-radius: 50%;
@@ -405,7 +420,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-radius: 14px;
     color: #6b7a8d;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 600;
     padding: 6px 14px;
     cursor: pointer;
@@ -421,7 +436,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-bottom: 2px solid transparent;
     color: #6b7a8d;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 500;
     padding: 9px 10px;
     cursor: pointer;
@@ -457,7 +472,7 @@ body:has(.kd-root) .o_action_manager {
     border: none;
     border-bottom: 2px solid transparent;
     color: #6b7a8d;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 500;
     padding: 8px 10px;
     cursor: pointer;
@@ -4370,6 +4385,11 @@ body:has(.kd-root) .o_action_manager {
     text-align: center;
     border: 1px solid #e2e8f0;
     font-size: 12px;
+}
+.kd-adv-ex-table th:first-child,
+.kd-adv-ex-table td:first-child {
+    width: 92px;
+    text-align: left;
 }
 .kd-adv-ex-table tbody tr:nth-child(odd) { background: #f8fafc; }
 
@@ -10105,6 +10125,70 @@ th.kd-cal-fixed-col {
     color: #1c2a3a;
     line-height: 1.3;
 }
+
+/* Apps grid button on the white (atb-) topbar variant */
+.atb-apps-grid-btn {
+    background: #f1f3f7;
+}
+.atb-apps-grid-btn .fa {
+    color: #5a6a7e;
+}
+.atb-apps-grid-btn:hover, .kd-apps-grid-btn-active.atb-apps-grid-btn {
+    background: #e4e9f0;
+}
+
+/* App launcher mini-menu (Link Tracker / Apps / Settings) */
+.kd-app-launcher-wrapper { position: relative; }
+.kd-app-launcher-menu {
+    position: absolute;
+    top: 42px;
+    right: 0;
+    background: #2c3e6b;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    gap: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 2100;
+}
+.kd-app-launcher-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 76px;
+    cursor: pointer;
+}
+.kd-app-launcher-icon {
+    width: 52px; height: 52px;
+    background: #ffffff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #2c7be5;
+    transition: transform 0.15s;
+}
+.kd-app-launcher-tile:hover .kd-app-launcher-icon { transform: scale(1.06); }
+.kd-app-launcher-tile span {
+    color: #ffffff;
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.3;
+}
+
+/* Link Tracker placeholder */
+.kd-link-tracker-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 32px 24px 28px;
+}
+.kd-link-tracker-icon { font-size: 34px; color: #2c7be5; margin-bottom: 14px; }
+.kd-link-tracker-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 8px; }
+.kd-link-tracker-sub { font-size: 13px; color: #6b7a90; max-width: 360px; }
 
 /* =====================
    MENU DRAWER (hamburger sidebar)

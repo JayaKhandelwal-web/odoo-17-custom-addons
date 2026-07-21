@@ -55,6 +55,7 @@ class KredilyDashboard extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.menu = useService("menu");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const now = new Date();
@@ -308,6 +309,14 @@ class KredilyDashboard extends Component {
             },
             dialogError: '',
             tillMonths: [],
+
+            // App switcher (9-square icon)
+            showAppSwitcher: false,
+            showAppsGrid: false,
+            showLinkTracker: false,
+            appsGridSearch: '',
+            installedApps: [],
+            installedAppsLoading: false,
         });
 
         onWillStart(async () => {
@@ -326,6 +335,7 @@ class KredilyDashboard extends Component {
             this.state.setupPayCycleDropdown = false;
             this.state.advDropOpen = null;
             this.state.declShowEmpSugg = false;
+            this.state.showAppSwitcher = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -343,6 +353,75 @@ class KredilyDashboard extends Component {
 
     openHome() {
         this.action.doAction('kredily.action_kredily_home');
+    }
+
+    // ── App switcher (9-square icon) ─────────────────────────
+
+    toggleAppSwitcher(ev) {
+        ev.stopPropagation();
+        this.state.showAppSwitcher = !this.state.showAppSwitcher;
+    }
+
+    openLinkTracker() {
+        this.state.showAppSwitcher = false;
+        this.state.showLinkTracker = true;
+    }
+
+    closeLinkTracker() {
+        this.state.showLinkTracker = false;
+    }
+
+    async openAppsGrid() {
+        this.state.showAppSwitcher = false;
+        this.state.showAppsGrid = true;
+        this.state.appsGridSearch = '';
+        if (!this.state.installedApps.length) {
+            this.state.installedAppsLoading = true;
+            try {
+                const apps = this.menu.getApps().filter((app) => app.actionID);
+                apps.sort((a, b) => a.name.localeCompare(b.name));
+                this.state.installedApps = apps;
+            } catch (e) {
+                console.error('Error loading apps:', e);
+            } finally {
+                this.state.installedAppsLoading = false;
+            }
+        }
+    }
+
+    closeAppsGrid() {
+        this.state.showAppsGrid = false;
+    }
+
+    onAppsGridSearch(ev) {
+        this.state.appsGridSearch = ev.target.value;
+    }
+
+    get filteredInstalledApps() {
+        const q = this.state.appsGridSearch.trim().toLowerCase();
+        if (!q) return this.state.installedApps;
+        return this.state.installedApps.filter((app) => app.name.toLowerCase().includes(q));
+    }
+
+    getAppIconUrl(app) {
+        if (app.webIconData) {
+            return `data:${app.webIconDataMimetype || 'image/png'};base64,${app.webIconData}`;
+        }
+        if (app.webIcon && app.webIcon.includes(',')) {
+            const [module, ...rest] = app.webIcon.split(',');
+            return `/${module}/${rest.join(',')}`;
+        }
+        return '/web/static/img/default_icon_app.png';
+    }
+
+    selectApp(app) {
+        this.state.showAppsGrid = false;
+        this.menu.selectMenu(app);
+    }
+
+    openSettings() {
+        this.state.showAppSwitcher = false;
+        this.action.doAction('base_setup.action_general_configuration');
     }
 
     // ── Data loading ──────────────────────────────────────────

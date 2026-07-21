@@ -53,13 +53,13 @@
       <i class="fa fa-home kd-sidebar-home-icon"/>
       <span class="kd-sidebar-home-label">Home</span>
     </div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'company' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('company')"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'attendance' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'leave' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'payroll' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'company' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('company')"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Company Profile</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">My Profile</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Directory</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'attendance' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Attendance</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'leave' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Leave</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'payroll' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Payroll</span></div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Rewards</span></div>
   </nav>
 
   <!-- Main -->
@@ -80,6 +80,23 @@
           <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
         </button>
         <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
+        <div class="kd-app-launcher-wrapper" t-on-click.stop="">
+          <div class="kd-apps-grid-btn atb-apps-grid-btn" t-att-class="state.showAppLauncherMenu ? 'kd-apps-grid-btn-active' : ''" t-on-click="toggleAppLauncherMenu" title="Apps"><i class="fa fa-th"/></div>
+          <div class="kd-app-launcher-menu" t-if="state.showAppLauncherMenu">
+            <div class="kd-app-launcher-tile" t-on-click="openLinkTracker">
+              <div class="kd-app-launcher-icon"><i class="fa fa-link"/></div>
+              <span>Link Tracker</span>
+            </div>
+            <div class="kd-app-launcher-tile" t-on-click="openAppsFromLauncherMenu">
+              <div class="kd-app-launcher-icon"><i class="fa fa-th-large"/></div>
+              <span>Apps</span>
+            </div>
+            <div class="kd-app-launcher-tile" t-on-click="openGeneralSettings">
+              <div class="kd-app-launcher-icon"><i class="fa fa-cog"/></div>
+              <span>Settings</span>
+            </div>
+          </div>
+        </div>
         <div class="atb-avatar">
           <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
           <i class="fa fa-chevron-down atb-avatar-arrow"/>
@@ -91,20 +108,6 @@
     <header class="kd-topbar" t-else="">
       <div class="kd-topbar-left">
         <div class="kd-apps-grid-btn" t-on-click="toggleAppsSwitcher" title="All Apps"><i class="fa fa-th"/></div>
-        <div t-if="state.showAppsSwitcher" class="kd-apps-switcher-overlay" t-on-click="closeAppsSwitcher">
-          <div class="kd-apps-switcher-panel" t-on-click.stop="">
-            <div class="kd-apps-switcher-header">
-              <span>All Apps</span>
-              <i class="fa fa-times kd-apps-switcher-close" t-on-click="closeAppsSwitcher"/>
-            </div>
-            <div class="kd-apps-switcher-grid">
-              <div t-foreach="switcherApps" t-as="app" t-key="app.id" class="kd-apps-switcher-tile" t-on-click="() => this.navigateToApp(app)">
-                <img t-att-src="getAppIconUrl(app)" class="kd-apps-switcher-icon" alt=""/>
-                <span class="kd-apps-switcher-name" t-esc="app.name"/>
-              </div>
-            </div>
-          </div>
-        </div>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
         <div class="kd-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
           <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
@@ -134,6 +137,38 @@
         </div>
       </div>
     </header>
+
+    <!-- All Apps overlay: shared across every topbar variant -->
+    <div t-if="state.showAppsSwitcher" class="kd-apps-switcher-overlay" t-on-click="closeAppsSwitcher">
+      <div class="kd-apps-switcher-panel" t-on-click.stop="">
+        <div class="kd-apps-switcher-header">
+          <span>All Apps</span>
+          <i class="fa fa-times kd-apps-switcher-close" t-on-click="closeAppsSwitcher"/>
+        </div>
+        <div class="kd-apps-switcher-grid">
+          <div t-foreach="switcherApps" t-as="app" t-key="app.id" class="kd-apps-switcher-tile" t-on-click="() => this.navigateToApp(app)">
+            <img t-att-src="getAppIconUrl(app)" class="kd-apps-switcher-icon" alt=""/>
+            <span class="kd-apps-switcher-name" t-esc="app.name"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Link Tracker (placeholder) -->
+    <t t-if="state.showLinkTracker">
+      <div class="kd-modal-overlay" t-on-click="closeLinkTracker"/>
+      <div class="kd-dialog kd-link-tracker-dialog">
+        <div class="kd-dialog-header">
+          Link Tracker
+          <button class="kd-dialog-close" t-on-click="closeLinkTracker">&#10005;</button>
+        </div>
+        <div class="kd-dialog-body kd-link-tracker-body">
+          <i class="fa fa-link kd-link-tracker-icon"/>
+          <div class="kd-link-tracker-title">Link Tracker is coming soon</div>
+          <div class="kd-link-tracker-sub">Track and manage shared links from this panel once it's ready.</div>
+        </div>
+      </div>
+    </t>
 
     <!-- App Launcher Module -->
     <!-- Home Dashboard Module -->
@@ -4363,9 +4398,9 @@
               <div class="kd-panel">
                 <div class="kd-section-title">Current Payroll <span class="kd-period-label" t-esc="state.periodRange"/></div>
                 <div class="kd-stats-row">
-                  <div class="kd-stat-card"><div class="kd-stat-label">Total Employees</div><div class="kd-stat-value"><t t-esc="state.data.total_employees"/><span class="kd-stat-delta kd-delta-pos">+<t t-esc="state.data.new_employees"/></span></div></div>
+                  <div class="kd-stat-card"><div class="kd-stat-label">Total Employees</div><div class="kd-stat-value"><t t-esc="state.data.total_employees"/></div></div>
                   <div class="kd-stat-divider"/>
-                  <div class="kd-stat-card"><div class="kd-stat-label">Payroll Completed</div><div class="kd-stat-value"><t t-esc="state.data.payroll_completed"/><span class="kd-stat-delta kd-delta-pos">+<t t-esc="state.data.new_payroll_completed"/></span></div></div>
+                  <div class="kd-stat-card"><div class="kd-stat-label">Payroll Completed</div><div class="kd-stat-value"><t t-esc="state.data.payroll_completed"/></div></div>
                   <div class="kd-stat-divider"/>
                   <div class="kd-stat-card"><div class="kd-stat-label">Gross Pay</div><div class="kd-stat-value" t-esc="formatNumber(state.data.gross_pay)"/></div>
                   <div class="kd-stat-divider"/>
