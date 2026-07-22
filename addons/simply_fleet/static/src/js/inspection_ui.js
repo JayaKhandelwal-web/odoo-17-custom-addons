@@ -9,6 +9,14 @@
     var _t       = null;
     var PROXY_ID = 'sf-insp-add-btn';
     var _sfObserver = null;
+    /* Cooldown guard for the synthetic resize dispatch in ensureSFSidebar()'s
+       cleanup branch — we also listen for window "resize" ourselves (to
+       call schedule()/process()), so without this a flip-flopping
+       _sfIsOnSimplyFleetPage() reading during a fast SPA transition could
+       re-add/re-remove SF_SB_CSS_ID repeatedly, each removal dispatching
+       another resize, each resize re-triggering process() via our own
+       listener — a feedback loop that pegs the CPU during navigation. */
+    var _sfResizeCooldown = false;
 
     /* ── Inject global navbar/systray CSS (always fresh) ── */
     (function injectNavbarCSS() {
@@ -17,17 +25,21 @@
         var s = document.createElement('style');
         s.id = 'sf-navbar-global-style';
         s.textContent = [
+            /* All of these are Simply Fleet-only navbar customizations —
+               scoped under body.sf-on-simply-fleet so the navbar reverts to
+               stock Odoo the moment you leave the module (e.g. via the
+               apps-grid icon into Contacts, Sales, etc.). */
             /* hide native Discuss (Messages) and Activities systray icons — replaced by decorative icons */
-            'html body .o_main_navbar .o_menu_systray > *:has(i[aria-label="Messages"]){display:none !important;}',
-            'html body .o_main_navbar .o_menu_systray > *:has(i[aria-label="Activities"]){display:none !important;}',
+            'body.sf-on-simply-fleet .o_main_navbar .o_menu_systray > *:has(i[aria-label="Messages"]){display:none !important;}',
+            'body.sf-on-simply-fleet .o_main_navbar .o_menu_systray > *:has(i[aria-label="Activities"]){display:none !important;}',
             /* style the user avatar */
-            'html body .o_main_navbar .o_menu_systray{display:flex !important;align-items:center !important;}',
-            'html body .o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle{background:none !important;border:none !important;box-shadow:none !important;padding:2px 4px !important;display:flex !important;align-items:center !important;gap:6px !important;cursor:pointer !important;}',
-            'html body .o_main_navbar .o_menu_systray img.o_avatar,html body .o_main_navbar .o_menu_systray .o_user_menu img{width:28px !important;height:28px !important;border-radius:50% !important;object-fit:cover !important;display:none !important;}',
+            'body.sf-on-simply-fleet .o_main_navbar .o_menu_systray{display:flex !important;align-items:center !important;}',
+            'body.sf-on-simply-fleet .o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle{background:none !important;border:none !important;box-shadow:none !important;padding:2px 4px !important;display:flex !important;align-items:center !important;gap:6px !important;cursor:pointer !important;}',
+            'body.sf-on-simply-fleet .o_main_navbar .o_menu_systray img.o_avatar,body.sf-on-simply-fleet .o_main_navbar .o_menu_systray .o_user_menu img{width:28px !important;height:28px !important;border-radius:50% !important;object-fit:cover !important;display:none !important;}',
             /* user menu — only show Log out */
-            'html body .o_user_menu .dropdown-menu .dropdown-item:not([data-menu="logout"]){display:none !important;}',
-            'html body .o_user_menu .dropdown-menu .dropdown-divider{display:none !important;}',
-            'html body .o_user_menu .dropdown-menu{z-index:100000 !important;}',
+            'body.sf-on-simply-fleet .o_user_menu .dropdown-menu .dropdown-item:not([data-menu="logout"]){display:none !important;}',
+            'body.sf-on-simply-fleet .o_user_menu .dropdown-menu .dropdown-divider{display:none !important;}',
+            'body.sf-on-simply-fleet .o_user_menu .dropdown-menu{z-index:100000 !important;}',
             /* decorative systray icons (megaphone / bell / gift) */
             '#sf-systray-extra{display:flex !important;align-items:center !important;gap:22px !important;margin-right:24px !important;height:20px !important;}',
             '#sf-systray-extra .sf-systray-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:#dee2e4;cursor:default;flex-shrink:0;}',
@@ -48,6 +60,34 @@
             '#sf-lang-selector.sf-open .sf-lang-menu{display:block;}',
             '#sf-lang-selector .sf-lang-item{padding:7px 10px;font-size:13px;color:#112b3c;border-radius:4px;cursor:pointer;}',
             '#sf-lang-selector .sf-lang-item:hover{background:#f1f3f6;}',
+            /* While the Home Menu (apps-grid) dropdown is open, hide our
+               custom pages' own header/buttons/table so nothing from
+               underneath it shows through — applies on every Simply Fleet
+               page type (legacy classic-view pages, the shell.js pages, and
+               the 4 fully self-contained sf_inspection_*.js pages), unlike
+               the sidebar stylesheet which gets removed on the latter. */
+            'body.sf-home-menu-open .sf-inspection-container,body.sf-home-menu-open .sf-inspection-page{visibility:hidden !important;}',
+            /* Belt-and-braces: whenever one of our fully self-contained OWL
+               pages is mounted, hide any other sibling left behind in the
+               action manager (e.g. the previous classic list view's own
+               table/checkboxes, which our OWL page's CSS never targets
+               since it doesn't know that markup exists). */
+            '.o_action_manager:has(.sf-inspection-container) > *:not(.sf-inspection-container){display:none !important;}',
+            /* Legacy per-list floating "Add ..." buttons, floating titles,
+               and per-row kebab-menu dots (all document.body-appended,
+               position:fixed, several with z-index 9999) sit above
+               everything by default, including the Home Menu dropdown —
+               hide them all while it's open. sf-owl-page-active covers the
+               (currently unused on this install, but kept for safety) case
+               of a fully self-contained OWL page; sf-home-menu-open is the
+               one that actually fires on these classic-view-backed pages,
+               where these elements are legitimately shown the rest of the
+               time and must NOT be hidden permanently. */
+            ['#sf-insp-add-btn', '#sf-tmpl-list-add-btn', '#sf-sched-list-add-btn', '#sf-insp-sub-add-btn',
+             '#sf-tmpl-list-title', '#sf-sched-list-title', '#sf-insp-sub-title',
+             '.sf-row-dot-wrap', '.sf-tmpl-dot', '.sf-sched-dot']
+                .map(function (sel) { return 'body.sf-owl-page-active ' + sel + ',body.sf-home-menu-open ' + sel; })
+                .join(',') + '{display:none !important;}',
         ].join('\n');
         document.head.appendChild(s);
     })();
@@ -299,15 +339,30 @@
        icons are hidden via CSS above. ─────────────────────────────── */
     function ensureCustomSystray() {
         var systray = document.querySelector('.o_main_navbar .o_menu_systray');
-        if (!systray) return;
+        if (!systray || !document.body.classList.contains('sf-on-simply-fleet')) {
+            /* Outside Simply Fleet: strip everything this function ever
+               added so the navbar reverts to stock Odoo. */
+            var stalExtra = document.getElementById('sf-systray-extra');
+            if (stalExtra) stalExtra.remove();
+            var staleLang = document.getElementById('sf-lang-selector');
+            if (staleLang) staleLang.remove();
+            var staleToggle = document.querySelector('.o_main_navbar .o_menu_systray .o_user_menu .dropdown-toggle');
+            if (staleToggle) {
+                var circleEl = staleToggle.querySelector('.sf-avatar-circle');
+                if (circleEl) circleEl.remove();
+                var nameEl = staleToggle.querySelector('.sf-user-name');
+                if (nameEl) nameEl.remove();
+                var chevronEl = staleToggle.querySelector('.sf-user-chevron');
+                if (chevronEl) chevronEl.remove();
+            }
+            return;
+        }
 
         if (!document.getElementById('sf-systray-extra')) {
             var extra = document.createElement('div');
             extra.id = 'sf-systray-extra';
             extra.innerHTML =
-                '<span class="sf-systray-icon" title="Announcements"><i class="fi fi-sr-megaphone"></i></span>' +
-                '<span class="sf-systray-icon" title="Notifications"><svg class="sf-mdi-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12,22C13.1,22 14,21.1 14,20H10C10,21.1 10.9,22 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4C13.5,3.17 12.83,2.5 12,2.5C11.17,2.5 10.5,3.17 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/></svg><span class="sf-systray-dot"></span></span>' +
-                '<span class="sf-systray-icon" title="Rewards"><i class="fi fi-rr-gift"></i><span class="sf-systray-dot"></span></span>';
+                '<span class="sf-systray-icon" title="Notifications"><svg class="sf-mdi-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12,22C13.1,22 14,21.1 14,20H10C10,21.1 10.9,22 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4C13.5,3.17 12.83,2.5 12,2.5C11.17,2.5 10.5,3.17 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/></svg><span class="sf-systray-dot"></span></span>';
             systray.insertBefore(extra, systray.firstChild);
         }
 
@@ -3076,7 +3131,7 @@
     var _sfSchedVehicleNames = {};        /* {vehicleId: displayName} */
     var _sfSchedGroupVehCache = {};       /* {groupId: [{id,name}]}   */
 
-    function _sfFetch(model, domain, fields, cb) {
+    function _sfFetch(model, domain, fields, cb, ctx) {
         fetch('/web/dataset/call_kw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3084,7 +3139,7 @@
             body: JSON.stringify({
                 jsonrpc: '2.0', id: Date.now(), method: 'call',
                 params: { model: model, method: 'search_read',
-                          args: [domain], kwargs: { fields: fields, limit: 500, context: {} } },
+                          args: [domain], kwargs: { fields: fields, limit: 500, context: ctx || {} } },
             }),
         }).then(function (r) { return r.json(); })
           .then(function (d) { if (d.result) cb(d.result); })
@@ -3376,12 +3431,16 @@
         nameSpan.style.cssText = 'font-size:13px;font-family:Inter,sans-serif;font-weight:500;color:' + (isSelected ? '#205375' : '#212529') + ';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         nameRow.appendChild(nameSpan);
 
-        if (vehicle.active === false) {
-            var badge = document.createElement('span');
-            badge.textContent = 'Inactive';
-            badge.style.cssText = 'font-size:10px;background:#e9ecef;color:#333333;border-radius:3px;padding:1px 5px;flex-shrink:0;';
-            nameRow.appendChild(badge);
-        }
+        var statusMeta = {
+            active: { label: 'Active', bg: '#e3f5e9', color: '#1e7e42' },
+            maintenance: { label: 'Out of Service', bg: '#fdeaea', color: '#c0392b' },
+            inactive: { label: 'Inactive', bg: '#eceef1', color: '#6c757d' },
+        }[vehicle.state] || { label: 'Active', bg: '#e3f5e9', color: '#1e7e42' };
+        var badge = document.createElement('span');
+        badge.textContent = statusMeta.label;
+        badge.style.cssText = 'font-size:10px;font-weight:600;border-radius:8px;padding:2px 7px;flex-shrink:0;' +
+            'background:' + statusMeta.bg + ';color:' + statusMeta.color + ';';
+        nameRow.appendChild(badge);
         item.appendChild(nameRow);
 
         /* Row 2: vehicle type (if available) */
@@ -3396,6 +3455,39 @@
         item.addEventListener('mouseleave', function () { if (!isSelected) item.style.background = ''; });
         item.addEventListener('click', function (e) { e.stopPropagation(); onClick(); });
         return item;
+    }
+
+    /* ── Fill a group filter panel with a search box + filterable list ──
+       (mirrors the "All Groups" dropdown behavior used across Simply Fleet) */
+    function _sfFillGroupSearchPanel(panel, groups, isSelected, onSelect) {
+        panel.innerHTML = '';
+
+        var searchWrap = document.createElement('div');
+        searchWrap.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #e9ecef;color:#6c757d;flex-shrink:0;';
+        searchWrap.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+        var srch = document.createElement('input');
+        srch.type = 'text';
+        srch.placeholder = 'Search';
+        srch.style.cssText = 'flex:1;min-width:0;border:none;outline:none;font-size:13px;font-family:Inter,sans-serif;color:#112b3c;background:transparent;';
+        srch.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        searchWrap.appendChild(srch);
+        panel.appendChild(searchWrap);
+
+        var list = document.createElement('div');
+        list.style.cssText = 'overflow-y:auto;max-height:240px;';
+        panel.appendChild(list);
+
+        function render(kw) {
+            list.innerHTML = '';
+            list.appendChild(_sfMakeListOpt('All Groups', isSelected(null), function () { onSelect(null, 'All Groups'); }));
+            groups.filter(function (g) { return !kw || g.name.toLowerCase().indexOf(kw) !== -1; })
+                  .forEach(function (g) {
+                list.appendChild(_sfMakeListOpt(g.name, isSelected(g.id), function () { onSelect(g.id, g.name); }));
+            });
+        }
+        srch.addEventListener('input', function () { render(srch.value.toLowerCase()); });
+        render('');
+        setTimeout(function () { srch.focus(); }, 0);
     }
 
     /* ── More Filters modal ─────────────────────────────────────────────── */
@@ -3895,18 +3987,11 @@
             var isOpen = gd.panel.style.display !== 'none';
             document.querySelectorAll('.sf-flt-panel').forEach(function (p) { p.style.display = 'none'; });
             if (isOpen) return;
-            gd.panel.style.display = 'block';
+            gd.panel.style.display = 'flex';
+            gd.panel.style.cssText += 'flex-direction:column;min-width:220px;max-height:300px;overflow:hidden;';
             gd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
-            gd.panel.style.cssText += 'min-width:200px;max-height:280px;overflow-y:auto;';
 
-            function renderGroups(groups) {
-                gd.panel.innerHTML = '';
-                gd.panel.appendChild(_sfMakeListOpt('All Groups', _sfSchedFilter.groupId === null, function () {
-                    _sfSchedFilter.groupId = null;
-                    gd.lbl.textContent = 'All Groups';
-                    gd.panel.style.display = 'none';
-                    applyScheduleFilters();
-                }));
+            function afterGroupsLoaded(groups) {
                 groups.forEach(function (g) {
                     if (!_sfSchedGroupVehCache[g.id]) {
                         _sfFetch('simply.fleet.vehicle', [['group_id', '=', g.id]], ['id', 'name'], function (vs) {
@@ -3914,19 +3999,19 @@
                             vs.forEach(function (v) { _sfSchedVehicleNames[v.id] = v.name; });
                         });
                     }
-                    gd.panel.appendChild(_sfMakeListOpt(g.name, _sfSchedFilter.groupId === g.id, function () {
-                        _sfSchedFilter.groupId = g.id;
-                        gd.lbl.textContent = g.name;
-                        gd.panel.style.display = 'none';
-                        applyScheduleFilters();
-                    }));
+                });
+                _sfFillGroupSearchPanel(gd.panel, groups, function (id) { return _sfSchedFilter.groupId === id; }, function (id, name) {
+                    _sfSchedFilter.groupId = id;
+                    gd.lbl.textContent = name;
+                    gd.panel.style.display = 'none';
+                    applyScheduleFilters();
                 });
             }
 
-            if (_sfSchedGroupCache) { renderGroups(_sfSchedGroupCache); return; }
+            if (_sfSchedGroupCache) { afterGroupsLoaded(_sfSchedGroupCache); return; }
             _sfFetch('simply.fleet.vehicle.group', [], ['id', 'name'], function (groups) {
                 _sfSchedGroupCache = groups;
-                renderGroups(groups);
+                afterGroupsLoaded(groups);
             });
         });
         bar.appendChild(gd.wrap);
@@ -3939,36 +4024,21 @@
             document.querySelectorAll('.sf-flt-panel').forEach(function (p) { p.style.display = 'none'; });
             if (isOpen) return;
 
-            /* reset panel cleanly */
             vd.panel.style.cssText = vd.panel.style.cssText.replace(/display:[^;]+;/, '') +
-                ';display:block;min-width:260px;max-height:340px;overflow:hidden;display:flex;flex-direction:column;';
+                ';display:block;min-width:260px;max-height:340px;overflow-y:auto;';
             vd.panel.innerHTML = '';
 
-            var srch = document.createElement('input');
-            srch.type = 'text';
-            srch.placeholder = 'Search vehicles...';
-            srch.style.cssText = 'padding:8px 12px;border:none;border-bottom:1px solid #e9ecef;font-size:13px;outline:none;flex-shrink:0;font-family:Inter,sans-serif;';
-            srch.addEventListener('click', function (ev) { ev.stopPropagation(); });
-            vd.panel.appendChild(srch);
-
-            var vList = document.createElement('div');
-            vList.style.cssText = 'overflow-y:auto;flex:1;';
-            vd.panel.appendChild(vList);
-
-            function renderVehicles(vehicles, kw) {
-                vList.innerHTML = '';
-                if (!kw) {
-                    vList.appendChild(_sfMakeListOpt('All Vehicles', _sfSchedFilter.vehicleId === null, function () {
-                        _sfSchedFilter.vehicleId = null;
-                        vd.lbl.textContent = 'Search vehicles';
-                        vd.panel.style.display = 'none';
-                        applyScheduleFilters();
-                    }));
-                }
-                vehicles.filter(function (v) { return !kw || v.name.toLowerCase().indexOf(kw) !== -1; })
-                        .forEach(function (v) {
+            function renderVehicles(vehicles) {
+                vd.panel.innerHTML = '';
+                vd.panel.appendChild(_sfMakeListOpt('All Vehicles', _sfSchedFilter.vehicleId === null, function () {
+                    _sfSchedFilter.vehicleId = null;
+                    vd.lbl.textContent = 'Search vehicles';
+                    vd.panel.style.display = 'none';
+                    applyScheduleFilters();
+                }));
+                vehicles.forEach(function (v) {
                     _sfSchedVehicleNames[v.id] = v.name;
-                    vList.appendChild(_sfMakeVehicleItem(v, _sfSchedFilter.vehicleId === v.id, function () {
+                    vd.panel.appendChild(_sfMakeVehicleItem(v, _sfSchedFilter.vehicleId === v.id, function () {
                         _sfSchedFilter.vehicleId = v.id;
                         vd.lbl.textContent = v.name;
                         vd.panel.style.display = 'none';
@@ -3977,18 +4047,12 @@
                 });
             }
 
-            srch.addEventListener('input', function () {
-                if (_sfSchedVehicleCache) renderVehicles(_sfSchedVehicleCache, srch.value.toLowerCase());
-            });
-
-            if (_sfSchedVehicleCache) { renderVehicles(_sfSchedVehicleCache, ''); setTimeout(function () { srch.focus(); }, 0); return; }
-            vList.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
-            _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'active'], function (vehicles) {
+            if (_sfSchedVehicleCache) { renderVehicles(_sfSchedVehicleCache); return; }
+            vd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
+            _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'state'], function (vehicles) {
                 _sfSchedVehicleCache = vehicles;
-                vList.innerHTML = '';
-                renderVehicles(vehicles, '');
-                setTimeout(function () { srch.focus(); }, 0);
-            });
+                renderVehicles(vehicles);
+            }, { active_test: false });
         });
         bar.appendChild(vd.wrap);
 
@@ -4703,31 +4767,24 @@
             var isOpen = gd.panel.style.display !== 'none';
             document.querySelectorAll('.sf-flt-panel').forEach(function (p) { p.style.display = 'none'; });
             if (isOpen) return;
-            gd.panel.style.display = 'block';
-            gd.panel.style.cssText += 'min-width:180px;padding:6px 0;max-height:260px;overflow-y:auto;';
-            gd.panel.innerHTML = '';
+            gd.panel.style.display = 'flex';
+            gd.panel.style.cssText += 'flex-direction:column;min-width:220px;max-height:300px;overflow:hidden;';
+            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
 
-            function renderGroups(groups) {
-                gd.panel.innerHTML = '';
-                gd.panel.appendChild(_sfMakeListOpt('All Groups', _sfInspFilter.groupId === null, function () {
-                    _sfInspFilter.groupId = null; gd.lbl.textContent = 'All Groups';
-                    gd.panel.style.display = 'none'; applyInspFilters();
-                }));
-                groups.forEach(function (g) {
-                    gd.panel.appendChild(_sfMakeListOpt(g.name, _sfInspFilter.groupId === g.id, function () {
-                        _sfInspFilter.groupId = g.id; _sfInspFilter.vehicleId = null;
-                        gd.lbl.textContent = g.name; gd.panel.style.display = 'none';
-                        _sfFetch('simply.fleet.vehicle', [['group_id', '=', g.id]], ['id', 'name'], function (vs) {
-                            _sfInspGroupVehCache[g.id] = vs; applyInspFilters();
-                        });
-                    }));
+            function afterGroupsLoaded(groups) {
+                _sfFillGroupSearchPanel(gd.panel, groups, function (id) { return _sfInspFilter.groupId === id; }, function (id, name) {
+                    _sfInspFilter.groupId = id; _sfInspFilter.vehicleId = null;
+                    gd.lbl.textContent = name; gd.panel.style.display = 'none';
+                    if (id === null) { applyInspFilters(); return; }
+                    _sfFetch('simply.fleet.vehicle', [['group_id', '=', id]], ['id', 'name'], function (vs) {
+                        _sfInspGroupVehCache[id] = vs; applyInspFilters();
+                    });
                 });
             }
 
-            if (_sfInspGroupCache) { renderGroups(_sfInspGroupCache); return; }
-            gd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
+            if (_sfInspGroupCache) { afterGroupsLoaded(_sfInspGroupCache); return; }
             _sfFetch('simply.fleet.vehicle.group', [], ['id', 'name'], function (groups) {
-                _sfInspGroupCache = groups; renderGroups(groups);
+                _sfInspGroupCache = groups; afterGroupsLoaded(groups);
             });
         });
         bar.appendChild(gd.wrap);
@@ -4740,48 +4797,30 @@
             document.querySelectorAll('.sf-flt-panel').forEach(function (p) { p.style.display = 'none'; });
             if (isOpen) return;
 
-            /* reset panel cleanly — avoid cssText accumulation */
             vd.panel.innerHTML = '';
-            vd.panel.style.cssText = 'display:flex;flex-direction:column;position:absolute;top:calc(100% + 4px);left:0;z-index:10001;background:#fff;border:1px solid #dee2e6;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:260px;max-height:340px;overflow:hidden;';
+            vd.panel.style.cssText = 'display:block;position:absolute;top:calc(100% + 4px);left:0;z-index:10001;background:#fff;border:1px solid #dee2e6;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:260px;max-height:340px;overflow-y:auto;';
 
-            var srch = document.createElement('input');
-            srch.type = 'text'; srch.placeholder = 'Search vehicles...';
-            srch.style.cssText = 'padding:8px 12px;border:none;border-bottom:1px solid #e9ecef;font-size:13px;outline:none;flex-shrink:0;font-family:Inter,sans-serif;';
-            srch.addEventListener('click', function (ev) { ev.stopPropagation(); });
-            vd.panel.appendChild(srch);
-
-            var vList = document.createElement('div');
-            vList.style.cssText = 'overflow-y:auto;flex:1;';
-            vd.panel.appendChild(vList);
-
-            function renderVehicles(vehicles, kw) {
-                vList.innerHTML = '';
-                if (!kw) {
-                    vList.appendChild(_sfMakeListOpt('All Vehicles', _sfInspFilter.vehicleId === null, function () {
-                        _sfInspFilter.vehicleId = null; vd.lbl.textContent = 'Search vehicles';
-                        vd.panel.style.display = 'none'; applyInspFilters();
-                    }));
-                }
-                vehicles.filter(function (v) { return !kw || v.name.toLowerCase().indexOf(kw) !== -1; })
-                        .forEach(function (v) {
+            function renderVehicles(vehicles) {
+                vd.panel.innerHTML = '';
+                vd.panel.appendChild(_sfMakeListOpt('All Vehicles', _sfInspFilter.vehicleId === null, function () {
+                    _sfInspFilter.vehicleId = null; vd.lbl.textContent = 'Search vehicles';
+                    vd.panel.style.display = 'none'; applyInspFilters();
+                }));
+                vehicles.forEach(function (v) {
                     _sfInspVehicleNames[v.id] = v.name;
-                    vList.appendChild(_sfMakeVehicleItem(v, _sfInspFilter.vehicleId === v.id, function () {
+                    vd.panel.appendChild(_sfMakeVehicleItem(v, _sfInspFilter.vehicleId === v.id, function () {
                         _sfInspFilter.vehicleId = v.id; vd.lbl.textContent = v.name;
                         vd.panel.style.display = 'none'; applyInspFilters();
                     }));
                 });
             }
 
-            srch.addEventListener('input', function () {
-                if (_sfInspVehicleCache) renderVehicles(_sfInspVehicleCache, srch.value.toLowerCase());
-            });
-
-            if (_sfInspVehicleCache) { renderVehicles(_sfInspVehicleCache, ''); setTimeout(function () { srch.focus(); }, 0); return; }
-            vList.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
-            _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'active'], function (vehicles) {
-                _sfInspVehicleCache = vehicles; vList.innerHTML = '';
-                renderVehicles(vehicles, ''); setTimeout(function () { srch.focus(); }, 0);
-            });
+            if (_sfInspVehicleCache) { renderVehicles(_sfInspVehicleCache); return; }
+            vd.panel.innerHTML = '<div style="padding:8px 12px;color:#333333;font-size:13px;">Loading...</div>';
+            _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'state'], function (vehicles) {
+                _sfInspVehicleCache = vehicles;
+                renderVehicles(vehicles);
+            }, { active_test: false });
         });
         bar.appendChild(vd.wrap);
 
@@ -5083,14 +5122,16 @@
                so the grid auto-column = 220px and action manager lands at x=220.
                No extra margin-left needed on the action manager. */
             'html body .o_main_navbar{padding-left:' + W + 'px !important;background:#294050 !important;border:none !important;box-shadow:0 2px 6px #a1a4a8 !important;min-height:58px !important;}',
-            /* hide the Odoo app-switcher (grid ⊞) button */
-            '.o_navbar_apps_menu{display:none !important;}',
+            /* Odoo app-switcher (grid ⊞) button — shown, pinned to the far left
+               corner of the navbar (ahead of our own hamburger), so it still
+               opens the native Home Menu / apps dashboard on click. */
+            '.o_navbar_apps_menu{position:fixed !important;left:2px;top:0;width:32px;height:58px;display:flex !important;align-items:center;justify-content:center;z-index:1300;}',
             /* hide the "Simply Fleet" brand text in the navbar */
             '.o_menu_brand{display:none !important;}',
             /* hide horizontal module submenu visually — keep interactable for programmatic clicks */
             '.o_menu_sections{visibility:hidden !important;position:absolute !important;height:0 !important;overflow:hidden !important;pointer-events:none !important;}',
             /* company name in navbar — fixed, above sidebar (z-index:1050), left-aligned */
-            '#sf-navbar-company{position:fixed;left:100px;top:0;height:58px;display:flex;align-items:center;font-size:13px;font-weight:500;color:#DEE2E4;font-family:Inter,sans-serif;letter-spacing:0.01em;white-space:nowrap;z-index:1200;}',
+            '#sf-navbar-company{position:fixed;left:66px;top:0;height:58px;display:flex;align-items:center;font-size:13px;font-weight:500;color:#DEE2E4;font-family:Inter,sans-serif;letter-spacing:0.01em;white-space:nowrap;z-index:1200;}',
             /* hide Odoo search panel */
             '.o_search_panel{display:none !important;width:0 !important;min-width:0 !important;}',
             /* header — hidden since company name is in navbar */
@@ -5128,8 +5169,8 @@
             '#' + SF_SB_ID + '.sf-collapsed .sf-sb-item .fi{margin-right:0 !important;width:20px;text-align:center;}',
             '#' + SF_SB_ID + '.sf-collapsed .sf-sb-sub{display:none !important;}',
             '#' + SF_SB_ID + '.sf-collapsed .sf-sb-ci{display:none !important;}',
-            /* hamburger button */
-            '#sf-sb-hamburger{position:fixed;left:20px;top:0;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;z-index:1300;background:none;border:none;padding:0;}',
+            /* hamburger button — 4px to the right of the apps-grid button (left:2px, width:32px) */
+            '#sf-sb-hamburger{position:fixed;left:38px;top:0;width:20px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;z-index:1300;background:none;border:none;padding:0;}',
             '#sf-sb-hamburger span{display:block;width:14px;height:1.5px;background:#9db0b7;border-radius:1px;}',
         ].join('\n');
         document.head.appendChild(s);
@@ -5149,28 +5190,6 @@
             document.body.style.setProperty('--mk-sidebar-width', W + 'px');
         });
         document.body.appendChild(btn);
-
-        /* Company logo — sits right after hamburger */
-        if (!document.getElementById('sf-navbar-logo')) {
-            var logo = document.createElement('img');
-            logo.id  = 'sf-navbar-logo';
-            logo.alt = '';
-            logo.style.cssText = 'position:fixed;left:55px;top:11px;height:36px;width:36px;object-fit:contain;z-index:1300;border-radius:4px;display:block;';
-            /* try multiple Odoo logo endpoints */
-            var _logoUrls = [
-                '/web/binary/company_logo',
-                '/web/image/res.company/1/logo',
-                '/logo.png',
-            ];
-            var _logoIdx = 0;
-            function _tryNextLogo() {
-                if (_logoIdx >= _logoUrls.length) { logo.style.display = 'none'; return; }
-                logo.src = _logoUrls[_logoIdx++];
-            }
-            logo.addEventListener('error', _tryNextLogo);
-            _tryNextLogo();
-            document.body.appendChild(logo);
-        }
     }
 
     /* Cache: xmlid → numeric menu id */
@@ -5178,7 +5197,7 @@
     var _sfMenuActionMap = {
         'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
-        'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_simply_fleet_fuel_log',
+        'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_sf_fillup_shell_client',
         'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_sf_service_log_client',
         'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_sf_service_tasks_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
@@ -5392,22 +5411,58 @@
 
         /* Show sidebar on any Simply Fleet page */
         if (owlPageActive || !_sfIsOnSimplyFleetPage()) {
-            /* Remove sidebar when leaving Simply Fleet entirely */
+            /* Remove sidebar + hamburger when leaving Simply Fleet entirely —
+               the hamburger button is a document.body child styled entirely
+               by SF_SB_CSS_ID, so removing just the stylesheet would leave
+               an unstyled, unpositioned <button> stuck in the page. */
             var old = document.getElementById(SF_SB_ID);
             if (old) old.remove();
             var oldCss = document.getElementById(SF_SB_CSS_ID);
             if (oldCss) oldCss.remove();
+            var oldHamburger = document.getElementById('sf-sb-hamburger');
+            if (oldHamburger) oldHamburger.remove();
+            /* #sf-navbar-company is inserted directly into .o_main_navbar
+               (not document.body) and styled entirely by SF_SB_CSS_ID —
+               once that stylesheet is gone it loses position:fixed and
+               renders inline inside the navbar, overlapping the native
+               breadcrumb (e.g. "Contacts | Contacts | Configuration"). */
+            var oldCompany = document.getElementById('sf-navbar-company');
+            if (oldCompany) oldCompany.remove();
             document.body.style.removeProperty('--mk-sidebar-width');
+            /* SF_SB_CSS_ID collapsed .o_menu_sections to position:absolute;
+               height:0 while active — Odoo's own horizontal menu-bar
+               measures its available width to decide how many top-level
+               items fit before overflowing into a "more" dropdown. If that
+               measurement happened while collapsed, items stay stuck
+               missing even after the stylesheet above is removed and the
+               element's layout box is restored. Nudging a resize event
+               (after the removal has taken effect) makes Odoo re-measure
+               and correctly re-render every item — e.g. "Orders / Booking
+               Types / Customers / ..." reappearing on the Fleet Booking
+               navbar instead of just "Fleet Booking" alone.
+               A single immediate dispatch isn't reliable across every
+               destination app: some (onboarding banners, heavier kanban
+               renders, etc.) finish their own layout later than others, so
+               one dispatch can land before Odoo's own re-render settles and
+               get silently absorbed. Firing a short staggered burst instead
+               of just once means at least one attempt lands after things
+               have actually settled, regardless of how long that specific
+               app takes. _sfResizeCooldown covers the whole burst so it
+               doesn't re-trigger our own window-resize listener into a
+               loop (see its declaration for why that matters). */
+            if (oldCss && !_sfResizeCooldown) {
+                _sfResizeCooldown = true;
+                [0, 150, 400, 800, 1500].forEach(function (delay) {
+                    setTimeout(function () { window.dispatchEvent(new Event('resize')); }, delay);
+                });
+                setTimeout(function () { _sfResizeCooldown = false; }, 2000);
+            }
             return;
         }
 
         injectSFSidebarCSS();
         buildSFSidebar();
         _sfEnsureHamburger();
-
-        /* Hide the Odoo app-switcher (⊞ grid) — class confirmed from Odoo 17 source */
-        var appsMenu = document.querySelector('.o_navbar_apps_menu');
-        if (appsMenu) appsMenu.style.setProperty('display', 'none', 'important');
 
         /* Inject company name into navbar (replaces module submenu) */
         if (!document.getElementById('sf-navbar-company')) {
@@ -5469,6 +5524,23 @@
         }
     }
 
+    /* Our custom OWL pages render their own fully-custom UI (own
+       header/table/buttons) directly under the standard action manager,
+       not inside the small fixed box we relocated the apps-grid toggle
+       into. Odoo's Home Menu dropdown is only guaranteed to cover its own
+       (Popper-positioned) box, so when it's open we explicitly hide our
+       page content underneath it rather than relying on stacking order
+       alone. Bootstrap toggles this via a class attribute change (not
+       necessarily a childList mutation), so this is also called directly
+       from a document-level click listener, not just from process(). */
+    function _sfSyncHomeMenuState() {
+        var homeMenuOpen = !!document.querySelector('.o_navbar_apps_menu.show');
+        document.body.classList.toggle('sf-home-menu-open', homeMenuOpen);
+    }
+    document.addEventListener('click', function () {
+        setTimeout(_sfSyncHomeMenuState, 0);
+    }, true);
+
     function process() {
         if (_sfObserver) _sfObserver.disconnect();
 
@@ -5491,6 +5563,28 @@
                here is cheap; only .sf-inspection-container (the 4 pages
                that render their own complete UI) needs to skip this block. */
             var owlPageActive = !!document.querySelector('.sf-inspection-container');
+
+            _sfSyncHomeMenuState();
+
+            /* The legacy "Add ..." proxy buttons, floating list titles, and
+               per-row kebab-menu dots are all position:fixed elements
+               appended directly to document.body, each only hidden by its
+               own sync*()/not-in-view branch — all of which live inside the
+               `if (!owlPageActive)` block below and are therefore never
+               called while an OWL page is mounted. If any were left visible
+               from whichever classic list you last viewed, they'd otherwise
+               stay stuck on top of every OWL page indefinitely. CSS in
+               injectNavbarCSS() hides them all (by shared class/id) whenever
+               this body class is set — more robust than toggling .style
+               here, since it doesn't need another process() tick to react. */
+            document.body.classList.toggle('sf-owl-page-active', owlPageActive);
+
+            /* The custom navbar (systray icons, avatar/name/chevron, language
+               selector, hidden native Discuss/Activities icons) must only
+               apply inside Simply Fleet — outside it (e.g. after clicking
+               the apps-grid icon into Contacts, Sales, etc.) the navbar
+               should look exactly like stock Odoo again. */
+            document.body.classList.toggle('sf-on-simply-fleet', owlPageActive || _sfIsOnSimplyFleetPage());
 
             restoreControlPanel();
             ensureSFSidebar();

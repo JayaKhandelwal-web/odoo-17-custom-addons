@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -26,6 +26,14 @@ const DATE_PRESETS = [
     "All Time", "This Month", "Last Week", "Last Month",
     "Last 30 Days", "Last 90 Days", "This Year", "Custom",
 ];
+
+/* Vehicle status badge shown in the vehicle dropdown — driven by
+   simply.fleet.vehicle.state, not the archive (active) flag. */
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
 
 const TEXT_OPS = [
     { value: "is", label: "Is" },
@@ -81,22 +89,57 @@ class SfServiceShellView extends Component {
 
         <div class="sf-card sf-log-list-panel">
             <div class="sf-fbar">
+                <t t-if="hasLogSelection">
+                    <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedLogConfirm">Delete Selected</button>
+                </t>
+                <t t-else="">
                 <input class="sf-finput" type="text"
                        placeholder="Filter By Keyword"
                        t-att-value="state.logKeyword"
                        t-on-input="onLogFilter"/>
-                <select class="sf-fselect" t-on-change="onLogFilterGroup">
-                    <option value="">All Groups</option>
-                    <t t-foreach="state.logGroups" t-as="g" t-key="g.id">
-                        <option t-att-value="g.id"><t t-esc="g.name"/></option>
+                <div class="sf-dd-wrap">
+                    <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleLogGroupDropdown">
+                        <span><t t-esc="selectedLogGroupLabel"/></span>
+                    </button>
+                    <t t-if="state.showLogGroupDropdown">
+                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                            <div class="sf-dd-search">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" t-att-value="state.logGroupSearchText" t-on-input="onLogGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            </div>
+                            <div class="sf-dd-list">
+                                <div class="sf-dd-item" t-att-class="!state.logFilterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogGroup('')">All Groups</div>
+                                <t t-foreach="filteredLogGroupOptions" t-as="g" t-key="g.id">
+                                    <div class="sf-dd-item" t-att-class="this.isLogGroupSelected(g.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogGroup(g.id)"><t t-esc="g.name"/></div>
+                                </t>
+                                <t t-if="filteredLogGroupOptions.length === 0">
+                                    <div class="sf-dd-empty">No matches</div>
+                                </t>
+                            </div>
+                        </div>
                     </t>
-                </select>
-                <select class="sf-fselect" t-on-change="onLogFilterVehicle">
-                    <option value="">Search assets</option>
-                    <t t-foreach="state.logVehicles" t-as="v" t-key="v.id">
-                        <option t-att-value="v.id"><t t-esc="v.name"/></option>
+                </div>
+                <div class="sf-dd-wrap">
+                    <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleLogVehicleDropdown">
+                        <span><t t-esc="selectedLogVehicleLabel"/></span>
+                    </button>
+                    <t t-if="state.showLogVehicleDropdown">
+                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                            <div class="sf-dd-list">
+                                <div class="sf-dd-item" t-att-class="!state.logFilterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle('')">Search assets</div>
+                                <t t-foreach="state.logVehicles" t-as="v" t-key="v.id">
+                                    <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isLogVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle(v.id)">
+                                        <div class="sf-dd-veh-info">
+                                            <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                            <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                        </div>
+                                        <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
                     </t>
-                </select>
+                </div>
                 <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                     More Filters
@@ -119,6 +162,7 @@ class SfServiceShellView extends Component {
                     </t>
                 </div>
                 <button class="sf-morebtn">&#8942;</button>
+                </t>
             </div>
 
             <div class="sf-stat-row">
@@ -167,7 +211,7 @@ class SfServiceShellView extends Component {
                         </colgroup>
                         <thead>
                             <tr class="sf-col-row">
-                                <th class="sf-th-chk"><input type="checkbox"/></th>
+                                <th class="sf-th-chk"><input type="checkbox" t-ref="logSelectAllChk" t-att-checked="isAllLogPagedSelected" t-on-change="onToggleLogSelectAll"/></th>
                                 <th class="sf-th-veh">Asset</th>
                                 <t t-if="state.logColumns.date">
                                     <th class="sf-th-name sf-th-date" style="cursor:pointer;" t-on-click="onLogSort">
@@ -214,7 +258,7 @@ class SfServiceShellView extends Component {
                             <t t-foreach="logPaged" t-as="s" t-key="s.id">
                                 <tr class="sf-row" t-att-class="s.id === state.logSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectLogRow(s.id)">
                                     <td class="sf-td-chk">
-                                        <input type="checkbox" t-on-click.stop="() => {}"/>
+                                        <input type="checkbox" t-att-checked="isLogRowSelected(s.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleLogRowSelect(s.id, ev)"/>
                                     </td>
                                     <td class="sf-td-veh">
                                         <div class="sf-asset-cell">
@@ -400,6 +444,24 @@ class SfServiceShellView extends Component {
                     <div class="sf-confirm-actions">
                         <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
                         <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteLogDetail">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showDeleteSelectedLogConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedLogConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedLogConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        Are you sure you want to delete these records?
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedLogConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelectedLog">Yes</button>
                     </div>
                 </div>
             </div>
@@ -627,6 +689,10 @@ class SfServiceShellView extends Component {
 
         <div class="sf-card">
             <div class="sf-fbar">
+                <t t-if="hasTasksSelection">
+                    <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedTasksConfirm">Delete Selected</button>
+                </t>
+                <t t-else="">
                 <input class="sf-finput" type="text"
                        placeholder="Service task name"
                        t-att-value="state.tasksKeyword"
@@ -639,6 +705,7 @@ class SfServiceShellView extends Component {
                     </t>
                 </select>
                 <button class="sf-morebtn">&#8942;</button>
+                </t>
             </div>
 
             <t t-if="state.tasksLoading">
@@ -657,7 +724,7 @@ class SfServiceShellView extends Component {
                         </colgroup>
                         <thead>
                             <tr class="sf-col-row">
-                                <th class="sf-th-chk"><input type="checkbox"/></th>
+                                <th class="sf-th-chk"><input type="checkbox" t-ref="tasksSelectAllChk" t-att-checked="isAllTasksPagedSelected" t-on-change="onToggleTasksSelectAll"/></th>
                                 <th class="sf-th-veh sf-th-date" style="cursor:pointer;" t-on-click="onTasksSort">
                                     Asset
                                     <t t-if="state.tasksSortAsc"> &#8743;</t>
@@ -693,7 +760,7 @@ class SfServiceShellView extends Component {
                             <t t-foreach="tasksPaged" t-as="tk" t-key="tk.id">
                                 <tr class="sf-row" t-on-click="(ev) => this.onEditTask(tk.id, ev)">
                                     <td class="sf-td-chk">
-                                        <input type="checkbox" t-on-click.stop="() => {}"/>
+                                        <input type="checkbox" t-att-checked="isTasksRowSelected(tk.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleTasksRowSelect(tk.id, ev)"/>
                                     </td>
                                     <td class="sf-td-veh">
                                         <div class="sf-asset-cell">
@@ -781,6 +848,24 @@ class SfServiceShellView extends Component {
                 </div>
             </div>
         </t>
+
+        <t t-if="state.showDeleteSelectedTasksConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedTasksConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedTasksConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        Are you sure you want to delete these records?
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedTasksConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelectedTasks">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
     </t>
 
 </div>`;
@@ -788,7 +873,15 @@ class SfServiceShellView extends Component {
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
-        useExternalListener(window, "click", () => { this.state.tasksKebabOpenId = false; });
+        this.logSelectAllRef = useRef("logSelectAllChk");
+        this.tasksSelectAllRef = useRef("tasksSelectAllChk");
+        useExternalListener(window, "click", (ev) => {
+            this.state.tasksKebabOpenId = false;
+            if (!ev.target.closest(".sf-dd-wrap")) {
+                this.state.showLogGroupDropdown = false;
+                this.state.showLogVehicleDropdown = false;
+            }
+        });
 
         const initialPage = (this.props.action && this.props.action.params && this.props.action.params.page) || 'log';
 
@@ -809,6 +902,12 @@ class SfServiceShellView extends Component {
             logSelectedId: false,
             logDetail: null,
             showDeleteConfirm: false,
+            logSelectedIds: [],
+            showDeleteSelectedLogConfirm: false,
+
+            showLogGroupDropdown: false,
+            showLogVehicleDropdown: false,
+            logGroupSearchText: "",
 
             // Column visibility
             showColumnsMenu: false,
@@ -852,6 +951,13 @@ class SfServiceShellView extends Component {
             tasksKebabPos: { top: 0, left: 0 },
             showTaskDeleteConfirm: false,
             taskToDeleteId: false,
+            tasksSelectedIds: [],
+            showDeleteSelectedTasksConfirm: false,
+        });
+
+        onPatched(() => {
+            this._syncSelectAllIndeterminate(this.logSelectAllRef, this.logPaged, this.state.logSelectedIds);
+            this._syncSelectAllIndeterminate(this.tasksSelectAllRef, this.tasksPaged, this.state.tasksSelectedIds);
         });
 
         onMounted(async () => {
@@ -878,11 +984,19 @@ class SfServiceShellView extends Component {
                     { order: "service_date desc, id desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
-                this.orm.searchRead("simply.fleet.vehicle", [["active", "=", true]], ["id", "name", "group_id"], { limit: 0 }),
+                this.orm.searchRead(
+                    "simply.fleet.vehicle",
+                    [],
+                    ["id", "name", "group_id", "vehicle_type_id", "state"],
+                    { limit: 0, context: { active_test: false } }
+                ),
             ]);
 
             this.state.logGroups = groups;
-            this.state.logVehicles = vehicles;
+            this.state.logVehicles = vehicles.map(v => ({
+                ...v,
+                type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+            }));
 
             this.state.logServices = records.map(r => {
                 const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
@@ -937,6 +1051,14 @@ class SfServiceShellView extends Component {
 
     _formatMoney(val, currency) {
         return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (currency || "INR");
+    }
+
+    _syncSelectAllIndeterminate(ref, paged, selectedIds) {
+        const el = ref.el;
+        if (!el) return;
+        const total = paged.length;
+        const selectedCount = paged.filter(r => selectedIds.includes(r.id)).length;
+        el.indeterminate = selectedCount > 0 && selectedCount < total;
     }
 
     /* ── Service Log getters ──────────────────────────────────── */
@@ -1148,11 +1270,89 @@ class SfServiceShellView extends Component {
     }
 
     onLogFilter(ev)       { this.state.logKeyword = ev.target.value; this.state.logPage = 1; }
-    onLogFilterGroup(ev)  { this.state.logFilterGroup = ev.target.value; this.state.logFilterVehicle = ""; this.state.logPage = 1; }
-    onLogFilterVehicle(ev){ this.state.logFilterVehicle = ev.target.value; this.state.logPage = 1; }
     onLogSort()           { this.state.logSortAsc = !this.state.logSortAsc; }
+
+    /* ── Group / vehicle searchable dropdowns ─────────────────── */
+    get selectedLogGroupLabel() {
+        if (!this.state.logFilterGroup) return "All Groups";
+        const g = this.state.logGroups.find(g => String(g.id) === String(this.state.logFilterGroup));
+        return g ? g.name : "All Groups";
+    }
+    get selectedLogVehicleLabel() {
+        if (!this.state.logFilterVehicle) return "Search assets";
+        const v = this.state.logVehicles.find(v => String(v.id) === String(this.state.logFilterVehicle));
+        return v ? v.name : "Search assets";
+    }
+    get filteredLogGroupOptions() {
+        const kw = (this.state.logGroupSearchText || "").toLowerCase().trim();
+        let list = this.state.logGroups;
+        if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+    onToggleLogGroupDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showLogVehicleDropdown = false;
+        this.state.showLogGroupDropdown = !this.state.showLogGroupDropdown;
+        this.state.logGroupSearchText = "";
+    }
+    onToggleLogVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showLogGroupDropdown = false;
+        this.state.showLogVehicleDropdown = !this.state.showLogVehicleDropdown;
+    }
+    onLogGroupSearchInput(ev) { this.state.logGroupSearchText = ev.target.value; }
+    isLogGroupSelected(id)   { return String(this.state.logFilterGroup) === String(id); }
+    isLogVehicleSelected(id) { return String(this.state.logFilterVehicle) === String(id); }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onSelectLogGroup(id) {
+        this.state.logFilterGroup = id;
+        this.state.logFilterVehicle = "";
+        this.state.logPage = 1;
+        this.state.showLogGroupDropdown = false;
+    }
+    onSelectLogVehicle(id) {
+        this.state.logFilterVehicle = id;
+        this.state.logPage = 1;
+        this.state.showLogVehicleDropdown = false;
+    }
     gotoLogPage(p)        { this.state.logPage = Math.max(1, Math.min(p, this.logTotalPages)); }
     onLogPageSize(ev)     { this.state.logPageSize = parseInt(ev.target.value) || 10; this.state.logPage = 1; }
+
+    /* ── Service Log row selection ────────────────────────────── */
+    get hasLogSelection() { return this.state.logSelectedIds.length > 0; }
+    get isAllLogPagedSelected() {
+        return this.logPaged.length > 0 && this.logPaged.every(s => this.state.logSelectedIds.includes(s.id));
+    }
+    isLogRowSelected(id) { return this.state.logSelectedIds.includes(id); }
+    onToggleLogSelectAll(ev) {
+        const checked = ev.target.checked;
+        const pagedIds = this.logPaged.map(s => s.id);
+        if (checked) {
+            const ids = new Set(this.state.logSelectedIds);
+            pagedIds.forEach(id => ids.add(id));
+            this.state.logSelectedIds = Array.from(ids);
+        } else {
+            const pagedSet = new Set(pagedIds);
+            this.state.logSelectedIds = this.state.logSelectedIds.filter(id => !pagedSet.has(id));
+        }
+    }
+    onToggleLogRowSelect(id, ev) {
+        const checked = ev.target.checked;
+        if (checked) {
+            if (!this.state.logSelectedIds.includes(id)) this.state.logSelectedIds.push(id);
+        } else {
+            this.state.logSelectedIds = this.state.logSelectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedLogConfirm()  { this.state.showDeleteSelectedLogConfirm = true; }
+    onCloseDeleteSelectedLogConfirm() { this.state.showDeleteSelectedLogConfirm = false; }
+    async onConfirmDeleteSelectedLog() {
+        if (!this.state.logSelectedIds.length) { this.state.showDeleteSelectedLogConfirm = false; return; }
+        await this.orm.unlink("simply.fleet.vehicle.service", this.state.logSelectedIds);
+        this.state.logSelectedIds = [];
+        this.state.showDeleteSelectedLogConfirm = false;
+        await this._loadLog();
+    }
 
     get logColumnDefs() { return LOG_COLUMN_DEFS; }
     get logVisibleColumnCount() {
@@ -1201,6 +1401,42 @@ class SfServiceShellView extends Component {
     onTasksSort()              { this.state.tasksSortAsc = !this.state.tasksSortAsc; }
     gotoTasksPage(p)           { this.state.tasksPage = Math.max(1, Math.min(p, this.tasksTotalPages)); }
     onTasksPageSize(ev)        { this.state.tasksPageSize = parseInt(ev.target.value) || 10; this.state.tasksPage = 1; }
+
+    /* ── Service Tasks row selection ──────────────────────────── */
+    get hasTasksSelection() { return this.state.tasksSelectedIds.length > 0; }
+    get isAllTasksPagedSelected() {
+        return this.tasksPaged.length > 0 && this.tasksPaged.every(tk => this.state.tasksSelectedIds.includes(tk.id));
+    }
+    isTasksRowSelected(id) { return this.state.tasksSelectedIds.includes(id); }
+    onToggleTasksSelectAll(ev) {
+        const checked = ev.target.checked;
+        const pagedIds = this.tasksPaged.map(tk => tk.id);
+        if (checked) {
+            const ids = new Set(this.state.tasksSelectedIds);
+            pagedIds.forEach(id => ids.add(id));
+            this.state.tasksSelectedIds = Array.from(ids);
+        } else {
+            const pagedSet = new Set(pagedIds);
+            this.state.tasksSelectedIds = this.state.tasksSelectedIds.filter(id => !pagedSet.has(id));
+        }
+    }
+    onToggleTasksRowSelect(id, ev) {
+        const checked = ev.target.checked;
+        if (checked) {
+            if (!this.state.tasksSelectedIds.includes(id)) this.state.tasksSelectedIds.push(id);
+        } else {
+            this.state.tasksSelectedIds = this.state.tasksSelectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedTasksConfirm()  { this.state.showDeleteSelectedTasksConfirm = true; }
+    onCloseDeleteSelectedTasksConfirm() { this.state.showDeleteSelectedTasksConfirm = false; }
+    async onConfirmDeleteSelectedTasks() {
+        if (!this.state.tasksSelectedIds.length) { this.state.showDeleteSelectedTasksConfirm = false; return; }
+        await this.orm.unlink("simply.fleet.service.task", this.state.tasksSelectedIds);
+        this.state.tasksSelectedIds = [];
+        this.state.showDeleteSelectedTasksConfirm = false;
+        await this._loadTasks();
+    }
 
     /* ── CRUD ──────────────────────────────────────────────────── */
     async onAddService() {

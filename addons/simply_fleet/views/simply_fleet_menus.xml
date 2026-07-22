@@ -217,11 +217,11 @@
             action="action_sf_inspection_submissions_client"
             sequence="40"/>
 
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_fuel_logs"
             name="Fuel Logs"
             parent="menu_simply_fleet_root"
-            action="action_simply_fleet_fuel_log"
+            action="action_sf_fillup_shell_client"
             sequence="30"/>
 
         <!-- Logbook Menu -->

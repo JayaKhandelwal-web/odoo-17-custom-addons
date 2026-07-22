@@ -657,16 +657,20 @@
                             <field name="vehicle_id" options="{'no_create': True, 'no_open': False}" readonly="id and not is_fleet_manager"/>
                             <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime" readonly="id and not is_fleet_manager"/>
                             <field name="station_type" readonly="id and not is_fleet_manager"/>
+                            <field name="filling_station" readonly="id and not is_fleet_manager"/>
                             <field name="show_transaction_type" invisible="1"/>
                             <field name="transaction_type_id"
                                    invisible="not show_transaction_type"
-                                   required="show_transaction_type"
                                    readonly="id and not is_fleet_manager"
                                    options="{'no_create': True}"/>
+                            <field name="card_number" readonly="id and not is_fleet_manager"/>
+                            <field name="fuel_brand" readonly="id and not is_fleet_manager"/>
+                            <field name="octane" readonly="id and not is_fleet_manager"/>
                             <field name="fuel_type" readonly="id and not is_fleet_manager and not is_dual_fuel_vehicle"/>
                         </group>
                         <group>
                             <field name="fill_type" readonly="id and not is_fleet_manager"/>
+                            <field name="missed_previous_fillup" readonly="id and not is_fleet_manager"/>
                             <label for="liters" string="Quantity"/>
                             <div class="o_row">
                                 <field name="liters" class="oe_inline" readonly="id and not is_fleet_manager"/> <span>L</span>
@@ -726,6 +730,9 @@
                     <notebook>
                         <page string="Notes" name="notes">
                             <field name="notes" placeholder="Additional notes..." readonly="id and not is_fleet_manager"/>
+                        </page>
+                        <page string="Attachments" name="attachments">
+                            <field name="attachment_ids" widget="many2many_binary"/>
                         </page>
                     </notebook>
                 </sheet>
@@ -818,6 +825,13 @@
                 Track your vehicle's fuel consumption with detailed logs.
             </p>
         </field>
+    </record>
+
+    <!-- Client action: Fill-ups (Simply Fleet reference styled list) -->
+    <record id="action_sf_fillup_shell_client" model="ir.actions.client">
+        <field name="name">Fill-ups</field>
+        <field name="tag">sf_fillup_shell</field>
+        <field name="target">main</field>
     </record>
 
 </odoo>
