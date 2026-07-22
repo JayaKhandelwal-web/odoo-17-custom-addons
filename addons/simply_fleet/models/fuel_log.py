@@ -132,6 +132,27 @@ class SimplyFleetFuelLog(models.Model):
         tracking=True
     )
 
+    card_number = fields.Char(string='Card Number (Last 4 digits)', size=4, tracking=True)
+
+    fuel_brand = fields.Char(string='Fuel Brand', tracking=True)
+
+    filling_station = fields.Char(string='Filling Station', tracking=True)
+
+    octane = fields.Char(string='Octane')
+
+    missed_previous_fillup = fields.Boolean(
+        string='Missed Previous Fill Up',
+        help='Select this option when you have missed recording one or more of your previous fill ups.'
+    )
+
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        'fleet_fuel_log_attachment_rel',
+        'fuel_log_id',
+        'attachment_id',
+        string='Attachments'
+    )
+
     created_by = fields.Many2one(
         'res.users',
         string='Created By',
@@ -544,8 +565,7 @@ class SimplyFleetFuelLog(models.Model):
     @api.depends('station_type')
     def _compute_show_transaction_type(self):
         for record in self:
-            # Always hide the transaction type field regardless of station type
-            record.show_transaction_type = False
+            record.show_transaction_type = True
 
     @api.onchange('station_type')
     def _onchange_station_type(self):
@@ -741,6 +761,24 @@ class SimplyFleetFuelLog(models.Model):
                         'New odometer reading (%s km) cannot be less than the previous reading (%s km). '
                         'Please check your odometer reading and ensure it\'s correct.'
                     ) % (int(record.odometer), int(record.previous_odometer)))
+
+            # Cross-check against Service records up to this fill's date — the
+            # odometer shouldn't go backwards relative to any module tracking
+            # it, not just this vehicle's other fuel logs. Mirrors the
+            # equivalent fuel-log check already done in vehicle_service.py's
+            # own _check_odometer, in the other direction.
+            last_service = self.env['simply.fleet.vehicle.service'].search([
+                ('vehicle_id', '=', record.vehicle_id.id),
+                ('state', '!=', 'cancelled'),
+                ('service_date', '<=', record.date or fields.Date.today()),
+            ], limit=1, order='service_date desc, id desc')
+            if last_service and record.odometer < last_service.odometer_at_service:
+                service_dt = last_service.service_date.strftime('%b %d, %Y') if last_service.service_date else ''
+                if last_service.service_time:
+                    service_dt = '%s, %s' % (service_dt, last_service.service_time)
+                raise ValidationError(_(
+                    'You cannot enter %s. A record with %s exists on %s in Fill-ups.'
+                ) % (int(record.odometer), '%.2f' % last_service.odometer_at_service, service_dt))
 
             # Optional: Warning for unusually large odometer jumps (more than 2000 km)
             if record.previous_odometer and record.odometer > record.previous_odometer + 2000:

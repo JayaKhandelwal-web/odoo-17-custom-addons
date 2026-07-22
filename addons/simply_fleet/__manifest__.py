@@ -50,6 +50,7 @@
         'data/document_cron.xml',
         'data/battery_sequence.xml',
         'data/work_order_sequence.xml',  # New sequence for work orders
+        'data/transaction_type_data.xml',
         'views/vehicle_helper_views.xml',
         'views/vehicle_service_views.xml',
         'views/simply_fleet_inspection_task_views.xml',
@@ -100,6 +101,8 @@
             '/simply_fleet/static/src/js/sf_inspection_submissions.js',
             '/simply_fleet/static/src/js/sf_service_shell.js',
             '/simply_fleet/static/src/js/sf_service_form.js',
+            '/simply_fleet/static/src/js/sf_fillup_shell.js',
+            '/simply_fleet/static/src/js/sf_fillup_form.js',
         ],
     },
     'demo': [],

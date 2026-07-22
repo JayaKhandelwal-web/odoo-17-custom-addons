@@ -15,16 +15,16 @@ def post_init_hook(env_or_cr, registry=None):
     
     try:
         # Create default transaction types
-        if 'simply_fleet.transaction.type' in env:
+        if 'simply.fleet.transaction.type' in env:
             default_transaction_types = [
-                {'name': 'Fuel Fill', 'description': 'Regular fuel filling transaction', 'active': True},
-                {'name': 'Maintenance', 'description': 'Vehicle maintenance and repairs', 'active': True},
-                {'name': 'Insurance', 'description': 'Insurance premium payments', 'active': True},
-                {'name': 'Toll', 'description': 'Toll payments', 'active': True},
-                {'name': 'Fine', 'description': 'Traffic violation fines', 'active': True},
+                {'name': 'Cash', 'active': True},
+                {'name': 'Debit card', 'active': True},
+                {'name': 'Credit card', 'active': True},
+                {'name': 'Check', 'active': True},
+                {'name': 'Fuel card', 'active': True},
             ]
-            
-            TransactionType = env['simply_fleet.transaction.type']
+
+            TransactionType = env['simply.fleet.transaction.type']
             for type_data in default_transaction_types:
                 if not TransactionType.search([('name', '=', type_data['name'])]):
                     TransactionType.create(type_data)
