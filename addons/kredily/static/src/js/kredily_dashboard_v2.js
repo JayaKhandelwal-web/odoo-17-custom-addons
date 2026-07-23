@@ -174,6 +174,7 @@ export class KredilyDashboard extends Component {
             hasAvatar: false,
             showLeaveAssignInfoModal: false,
             activeApp: 'launcher',
+
             dashboardSearchTerm: '',
             companyProfileTab: 'overview',
             companyProfile: null,
@@ -236,6 +237,7 @@ export class KredilyDashboard extends Component {
             editBankForm: {},
             addingBank: false,
             newBankForm: {},
+
             showMenuDrawer: false,
             menuDrawerOpenGroups: {},
             activeAttSubTab: 'logs',

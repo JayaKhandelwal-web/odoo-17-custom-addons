@@ -92,7 +92,7 @@
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
-        <div class="kd-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
+        <div class="kd-logo" t-on-click="() => this.openAppLauncher()" style="cursor: pointer;">
           <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
             <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#ffffff">KREDILY</text>
             <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>

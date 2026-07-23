@@ -903,18 +903,29 @@ class KredilyController(http.Controller):
         if filters:
             if filters.get('payroll') and filters['payroll'] != 'All':
                 domain.append(('active', '=', filters['payroll'] == 'Active'))
-            if filters.get('manager'):
-                domain.append(('parent_id', '=', int(filters['manager'])))
+            manager_vals = filters.get('manager') or []
+            if manager_vals:
+                domain.append(('parent_id', 'in', [int(m) for m in manager_vals]))
             if filters.get('gender') and filters['gender'] != 'All':
                 domain.append(('gender', '=', filters['gender'].lower()))
-            if filters.get('signed_in'):
-                domain.append(('user_id.login_date', '!=' if filters['signed_in'] == 'Yes' else '=', False))
+
             department_vals = filters.get('department') or []
+            if isinstance(department_vals, (str, int)):
+                department_vals = [department_vals]
             if department_vals:
                 domain.append(('department_id', 'in', [int(d) for d in department_vals]))
-            if filters.get('location'):
-                domain.append(('work_location_id', '=', int(filters['location'])))
                 
+            location_vals = filters.get('location') or []
+            if isinstance(location_vals, (str, int)):
+                location_vals = [location_vals]
+            if location_vals:
+                domain.append(('work_location_id', 'in', [int(l) for l in location_vals]))
+                
+            signed_in_vals = filters.get('signed_in') or []
+            if isinstance(signed_in_vals, str):
+                signed_in_vals = [signed_in_vals]
+            if signed_in_vals and len(signed_in_vals) == 1:
+                domain.append(('user_id', '!=' if signed_in_vals[0] == 'Yes' else '=', False))
         total = env['hr.employee'].search_count(domain)
 
         offset = (max(1, int(page)) - 1) * int(per_page)
