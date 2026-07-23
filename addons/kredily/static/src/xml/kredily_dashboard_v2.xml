@@ -91,7 +91,7 @@
     <header class="kd-topbar" t-else="">
       <div class="kd-topbar-left">
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
-        <div class="kd-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
+        <div class="kd-logo" t-on-click="() => this.openAppLauncher()" style="cursor: pointer;">
           <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
             <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#ffffff">KREDILY</text>
             <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
@@ -6431,7 +6431,7 @@
                               <tr>
                                 <td>
                                   <span t-att-class="comp.is_user_created ? 'kd-comp-name-link' : 'kd-comp-name-plain'"
-                                        t-on-click="() => openEditCompModal(comp)"
+                                        t-on-click="() => this.openEditCompModal(comp)"
                                         t-esc="comp.name"/>
                                 </td>
                                 <td>
@@ -6456,12 +6456,12 @@
                                 </td>
                                 <td class="kd-comp-action-cell">
                                   <div t-att-class="'kd-comp-toggle' + (comp.active ? ' kd-comp-toggle-on' : ' kd-comp-toggle-off')"
-                                       t-on-click="() => toggleComponentActive(comp)">
+                                       t-on-click="() => this.toggleComponentActive(comp)">
                                     <span class="kd-comp-toggle-label" t-esc="comp.active ? 'On' : 'Off'"/>
                                     <span class="kd-comp-toggle-knob"/>
                                   </div>
                                   <t t-if="comp.is_user_created">
-                                    <button class="kd-comp-del-btn" t-on-click="() => deleteComponent(comp.id)" title="Delete">
+                                    <button class="kd-comp-del-btn" t-on-click="() => this.deleteComponent(comp.id)" title="Delete">
                                       <i class="fa fa-trash"/>
                                     </button>
                                   </t>
@@ -6514,7 +6514,7 @@
                               <tr>
                                 <td>
                                   <span class="kd-comp-name-link"
-                                        t-on-click="() => openEditVarCompModal(comp)"
+                                        t-on-click="() => this.openEditVarCompModal(comp)"
                                         t-esc="comp.name"/>
                                 </td>
                                 <td t-esc="comp.frequency_label"/>
@@ -6532,11 +6532,11 @@
                                 </td>
                                 <td class="kd-comp-action-cell">
                                   <div t-att-class="'kd-comp-toggle' + (comp.active ? ' kd-comp-toggle-on' : ' kd-comp-toggle-off')"
-                                       t-on-click="() => toggleVariableComp(comp)">
+                                       t-on-click="() => this.toggleVariableComp(comp)">
                                     <span class="kd-comp-toggle-label" t-esc="comp.active ? 'On' : 'Off'"/>
                                     <span class="kd-comp-toggle-knob"/>
                                   </div>
-                                  <button class="kd-comp-del-btn" t-on-click="() => deleteVariableComp(comp.id)" title="Delete">
+                                  <button class="kd-comp-del-btn" t-on-click="() => this.deleteVariableComp(comp.id)" title="Delete">
                                     <i class="fa fa-trash"/>
                                   </button>
                                 </td>
@@ -6571,10 +6571,10 @@
                                 <t t-if="item.taxable">
                                   <span class="kd-adhoc-taxable">Taxable</span>
                                 </t>
-                                <button class="kd-adhoc-icon-btn" t-on-click="() => openEditAdhocModal(item)" title="Edit">
+                                <button class="kd-adhoc-icon-btn" t-on-click="() => this.openEditAdhocModal(item)" title="Edit">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => deleteAdhocComp(item.id)" title="Delete">
+                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => this.deleteAdhocComp(item.id)" title="Delete">
                                   <i class="fa fa-trash"/>
                                 </button>
                               </div>
@@ -6585,7 +6585,7 @@
                           </t>
                         </t>
                         <div class="kd-adhoc-create-row">
-                          <button class="kd-comp-create-btn" t-on-click="() => openCreateAdhocModal('earning')">
+                          <button class="kd-comp-create-btn" t-on-click="() => this.openCreateAdhocModal('earning')">
                             <i class="fa fa-plus-circle"/> Create Component
                           </button>
                         </div>
@@ -6605,10 +6605,10 @@
                                 <t t-if="!item.taxable">
                                   <span class="kd-adhoc-nontaxable">Non-Taxable</span>
                                 </t>
-                                <button class="kd-adhoc-icon-btn" t-on-click="() => openEditAdhocModal(item)" title="Edit">
+                                <button class="kd-adhoc-icon-btn" t-on-click="() => this.openEditAdhocModal(item)" title="Edit">
                                   <i class="fa fa-pencil"/>
                                 </button>
-                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => deleteAdhocComp(item.id)" title="Delete">
+                                <button class="kd-adhoc-icon-btn kd-adhoc-del" t-on-click="() => this.deleteAdhocComp(item.id)" title="Delete">
                                   <i class="fa fa-trash"/>
                                 </button>
                               </div>

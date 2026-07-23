@@ -75,13 +75,20 @@ export class KredilyDirectory extends Component {
             search: (this.props.action && this.props.action.context && this.props.action.context.search) || '',
             filters: {
                 payroll: 'All',
-                manager: '',
+                manager: [],
                 gender: 'All',
                 department: [],
-                location: ''
+                location: [],
+                signed_in: []
             },
             departmentFilterOpen: false,
             pendingDepartments: [],
+            signedInFilterOpen: false,
+            pendingSignedIn: [],
+            managerFilterOpen: false,
+            pendingManagers: [],
+            locationFilterOpen: false,
+            pendingLocations: [],
             filterOptions: {
                 departments: [],
                 locations: [],
@@ -1212,6 +1219,78 @@ export class KredilyDirectory extends Component {
 
     confirmDialogNo() {
         this.state.confirmDialog = null;
+    }
+
+    toggleSignedInFilter() {
+        if (!this.state.signedInFilterOpen) {
+            this.state.pendingSignedIn = [...this.state.filters.signed_in];
+        }
+        this.state.signedInFilterOpen = !this.state.signedInFilterOpen;
+    }
+
+    toggleSignedInOption(value) {
+        const idx = this.state.pendingSignedIn.indexOf(value);
+        if (idx === -1) this.state.pendingSignedIn.push(value);
+        else this.state.pendingSignedIn.splice(idx, 1);
+    }
+
+    resetSignedInFilter() {
+        this.state.pendingSignedIn = [];
+    }
+
+    applySignedInFilter() {
+        this.state.filters.signed_in = [...this.state.pendingSignedIn];
+        this.state.signedInFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
+    }
+
+    toggleManagerFilter() {
+        if (!this.state.managerFilterOpen) {
+            this.state.pendingManagers = [...this.state.filters.manager];
+        }
+        this.state.managerFilterOpen = !this.state.managerFilterOpen;
+    }
+
+    toggleManagerOption(id) {
+        const idx = this.state.pendingManagers.indexOf(id);
+        if (idx === -1) this.state.pendingManagers.push(id);
+        else this.state.pendingManagers.splice(idx, 1);
+    }
+
+    resetManagerFilter() {
+        this.state.pendingManagers = [];
+    }
+
+    applyManagerFilter() {
+        this.state.filters.manager = [...this.state.pendingManagers];
+        this.state.managerFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
+    }
+
+    toggleLocationFilter() {
+        if (!this.state.locationFilterOpen) {
+            this.state.pendingLocations = [...this.state.filters.location];
+        }
+        this.state.locationFilterOpen = !this.state.locationFilterOpen;
+    }
+
+    toggleLocationOption(id) {
+        const idx = this.state.pendingLocations.indexOf(id);
+        if (idx === -1) this.state.pendingLocations.push(id);
+        else this.state.pendingLocations.splice(idx, 1);
+    }
+
+    resetLocationFilter() {
+        this.state.pendingLocations = [];
+    }
+
+    applyLocationFilter() {
+        this.state.filters.location = [...this.state.pendingLocations];
+        this.state.locationFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
     }
 
     toggleSortDropdown() {

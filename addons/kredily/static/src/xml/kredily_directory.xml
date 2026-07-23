@@ -2017,14 +2017,48 @@
                     <!-- Filters Bar -->
                     <div class="filters-bar">
                         <div class="filters-left">
-                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('signed_in', ev)">
-                                <option value="">Signed In: All</option>
-                                <option value="Yes">Signed In: Yes</option>
-                                <option value="No">Signed In: No</option>
-                            </select>
-                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('manager', ev)">
-                                <option value="">Manager</option>
-                                <option t-foreach="state.filterOptions.managers" t-as="mgr" t-key="mgr.id" t-att-value="mgr.id"><t t-esc="mgr.name"/></option>
+                            <div class="signed-in-filter-wrap" style="position: relative; display: inline-block;">
+                                <button class="filter-select signed-in-filter-btn" t-on-click="toggleSignedInFilter">
+                                    Signed In <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.signedInFilterOpen">
+                                    <div class="signed-in-filter-panel">
+                                        <label class="signed-in-filter-option">
+                                            <input type="checkbox" t-att-checked="state.pendingSignedIn.includes('Yes')" t-on-change="() => this.toggleSignedInOption('Yes')"/>
+                                            <span>Yes</span>
+                                        </label>
+                                        <label class="signed-in-filter-option">
+                                            <input type="checkbox" t-att-checked="state.pendingSignedIn.includes('No')" t-on-change="() => this.toggleSignedInOption('No')"/>
+                                            <span>No</span>
+                                        </label>
+                                        <div class="signed-in-filter-footer">
+                                            <span class="signed-in-filter-reset" t-on-click="resetSignedInFilter"><i class="fa fa-undo"></i> Reset Filters</span>
+                                            <button class="signed-in-filter-apply" t-on-click="applySignedInFilter">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="manager-filter-wrap" style="position: relative; display: inline-block;">
+                                <button class="filter-select signed-in-filter-btn" t-on-click="toggleManagerFilter">
+                                    Manager <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.managerFilterOpen">
+                                    <div class="signed-in-filter-panel manager-filter-panel">
+                                        <t t-foreach="state.filterOptions.managers" t-as="mgr" t-key="mgr.id">
+                                            <label class="signed-in-filter-option">
+                                                <input type="checkbox" t-att-checked="state.pendingManagers.includes(mgr.id)" t-on-change="() => this.toggleManagerOption(mgr.id)"/>
+                                                <span t-esc="mgr.name"/>
+                                            </label>
+                                        </t>
+                                        <div class="signed-in-filter-footer">
+                                            <span class="signed-in-filter-reset" t-on-click="resetManagerFilter"><i class="fa fa-undo"></i> Reset Filters</span>
+                                            <button class="signed-in-filter-apply" t-on-click="applyManagerFilter">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                            <select class="filter-select">
+                                <option value="">Grade</option>
                             </select>
                             <div class="department-filter-wrap" style="position: relative; display: inline-block;">
                                 <button class="filter-select department-filter-btn" t-on-click="toggleDepartmentFilter">
@@ -2045,10 +2079,25 @@
                                     </div>
                                 </t>
                             </div>
-                            <select class="filter-select" t-on-change="(ev) => this.onFilterChange('location', ev)">
-                                <option value="">Work Location</option>
-                                <option t-foreach="state.filterOptions.locations" t-as="loc" t-key="loc.id" t-att-value="loc.id"><t t-esc="loc.name"/></option>
-                            </select>
+                            <div class="location-filter-wrap" style="position: relative; display: inline-block;">
+                                <button class="filter-select signed-in-filter-btn" t-on-click="toggleLocationFilter">
+                                    Work Location <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.locationFilterOpen">
+                                    <div class="signed-in-filter-panel location-filter-panel">
+                                        <t t-foreach="state.filterOptions.locations" t-as="loc" t-key="loc.id">
+                                            <label class="signed-in-filter-option">
+                                                <input type="checkbox" t-att-checked="state.pendingLocations.includes(loc.id)" t-on-change="() => this.toggleLocationOption(loc.id)"/>
+                                                <span t-esc="loc.name"/>
+                                            </label>
+                                        </t>
+                                        <div class="signed-in-filter-footer">
+                                            <span class="signed-in-filter-reset" t-on-click="resetLocationFilter"><i class="fa fa-undo"></i> Reset Filters</span>
+                                            <button class="signed-in-filter-apply" t-on-click="applyLocationFilter">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                         </div>
                         <div class="filters-right" style="position: relative;">
                             <div class="sort-by" t-on-click="toggleSortDropdown">Sort By: <i class="fa fa-long-arrow-up"></i><i class="fa fa-long-arrow-down"></i></div>
