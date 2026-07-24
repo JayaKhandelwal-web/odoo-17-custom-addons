@@ -11,6 +11,8 @@
         'web.assets_backend': [
             'simply_fleet_dashboard/static/src/css/dashboard.css',
             'simply_fleet_dashboard/static/src/xml/dashboard_template.xml',
+            'simply_fleet_dashboard/static/src/xml/non_inspected_dialog.xml',
+            'simply_fleet_dashboard/static/src/js/non_inspected_dialog.js',
             'simply_fleet_dashboard/static/src/js/dashboard_component.js',
         ],
     },
