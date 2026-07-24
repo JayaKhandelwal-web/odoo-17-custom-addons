@@ -48,6 +48,10 @@
                     <group>
                         <field name="logbook_type_filter" invisible="1"/>
                         <field name="vehicle_id" options="{'no_create': True}"
+<<<<<<< Updated upstream
+=======
+                               domain="[('logbook_type', '=', 'bus')]"
+>>>>>>> Stashed changes
                                string="Bus Vehicle"/>
                         <field name="month"/>
                         <field name="year"/>
@@ -79,6 +83,10 @@
                     <group>
                         <field name="logbook_type_filter" invisible="1"/>
                         <field name="vehicle_id" options="{'no_create': True}"
+<<<<<<< Updated upstream
+=======
+                               domain="[('logbook_type', '=', 'car')]"
+>>>>>>> Stashed changes
                                string="Car Vehicle"/>
                         <field name="month"/>
                         <field name="year"/>
