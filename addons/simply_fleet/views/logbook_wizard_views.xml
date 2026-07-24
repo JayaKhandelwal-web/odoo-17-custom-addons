@@ -48,6 +48,7 @@
                     <group>
                         <field name="logbook_type_filter" invisible="1"/>
                         <field name="vehicle_id" options="{'no_create': True}"
+                               domain="[('logbook_type', '=', 'bus')]"
                                string="Bus Vehicle"/>
                         <field name="month"/>
                         <field name="year"/>
@@ -79,6 +80,7 @@
                     <group>
                         <field name="logbook_type_filter" invisible="1"/>
                         <field name="vehicle_id" options="{'no_create': True}"
+                               domain="[('logbook_type', '=', 'car')]"
                                string="Car Vehicle"/>
                         <field name="month"/>
                         <field name="year"/>
