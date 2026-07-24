@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="simply_fleet_dashboard.NonInspectedDialog" owl="1">
+        <Dialog title="'Non Inspected Vehicles'" size="'md'">
+            <table class="sf_table">
+                <thead>
+                    <tr><th>Vehicle Name</th><th>Driver/Operator</th></tr>
+                </thead>
+                <tbody>
+                    <tr t-if="!props.rows.length">
+                        <td colspan="2" class="sf_empty">No records</td>
+                    </tr>
+                    <t t-foreach="props.rows" t-as="row" t-key="row_index">
+                        <tr>
+                            <td><t t-esc="row.vehicle"/></td>
+                            <td><t t-esc="row.driver"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </Dialog>
+    </t>
+</templates>

@@ -4,6 +4,7 @@ import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef, use
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadJS } from "@web/core/assets";
+import { NonInspectedDialog } from "./non_inspected_dialog";
 
 const VEHICLE_STATUS_META = {
     active: { label: "Active", cls: "sf_dd_status_active" },
@@ -27,6 +28,7 @@ export class FleetDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.actionService = useService("action");
+        this.dialog = useService("dialog");
 
         this.state = useState({
             kpis: {},
@@ -478,12 +480,8 @@ export class FleetDashboard extends Component {
     }
 
     viewMissedInspections() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Vehicle Inspections",
-            res_model: "simply.fleet.vehicle.inspection",
-            views: [[false, "list"], [false, "form"]],
-            domain: [],
+        this.dialog.add(NonInspectedDialog, {
+            rows: this.state.missedInspections.rows,
         });
     }
 }
