@@ -5195,6 +5195,7 @@
     /* Cache: xmlid → numeric menu id */
     /* menu xmlid → action xmlid map (covers all sidebar items) */
     var _sfMenuActionMap = {
+        'simply_fleet.menu_simply_fleet_dashboard':           'simply_fleet_dashboard.action_simply_fleet_dashboard',
         'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
         'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_sf_fillup_shell_client',

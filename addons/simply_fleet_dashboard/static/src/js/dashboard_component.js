@@ -1,9 +1,27 @@
 /** @odoo-module */
 
-import { Component, onWillStart, onMounted, useState, useRef } from "@odoo/owl";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef, useExternalListener } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadJS } from "@web/core/assets";
+
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf_dd_status_active" },
+    maintenance: { label: "Out of Service", cls: "sf_dd_status_maintenance" },
+    inactive: { label: "Inactive", cls: "sf_dd_status_inactive" },
+};
+
+const DATE_FILTER_OPTIONS = [
+    { key: 'all_time', label: 'All Time' },
+    { key: 'today', label: 'Today' },
+    { key: 'yesterday', label: 'Yesterday' },
+    { key: 'last_7_days', label: 'Last 7 Days' },
+    { key: 'last_30_days', label: 'Last 30 Days' },
+    { key: 'last_90_days', label: 'Last 90 Days' },
+    { key: 'this_month', label: 'This Month' },
+    { key: 'this_year', label: 'This Year' },
+    { key: 'custom', label: 'Custom' },
+];
 
 export class FleetDashboard extends Component {
     setup() {
@@ -12,182 +30,460 @@ export class FleetDashboard extends Component {
 
         this.state = useState({
             kpis: {},
-            dateFilter: 'this_month',
-            vehicleFilter: 0,      // Tracks the selected vehicle
-            vehicles: [],          // Holds the list of vehicles for the dropdown
-            isLoading: true
+            filters: { groups: [], vehicles: [] },
+            statsTabs: {},
+            activeTab: 'total',
+            activeStatRow: 'cost',
+            maintenanceReminders: { overdue: [], due_soon: [] },
+            maintenanceTab: 'overdue',
+            vehicleRenewals: { overdue: [], due_soon: [] },
+            renewalsTab: 'overdue',
+            missedInspections: { total_active: 0, missed_count: 0, rows: [] },
+            dateFilter: 'last_90_days',
+            groupFilter: 0,
+            vehicleFilter: 0,
+            showGroupDropdown: false,
+            showVehicleDropdown: false,
+            showDateDropdown: false,
+            groupSearchText: '',
+            pendingDateFilter: 'last_90_days',
+            rangeFrom: '',
+            rangeTo: '',
+            isLoading: true,
         });
 
-        // Canvas references
-        this.pieChartRef = useRef("pieChart");
-        this.lineChartRef = useRef("lineChart");
-        this.barChartRef = useRef("barChart");
-        this.colChartRef = useRef("colChart");
-        this.mileageChartRef = useRef("mileageChart");
+        this.chartRef = useRef("statsChart");
+        this.chartInstance = null;
 
-        // Keep track of chart instances to destroy them before re-rendering
-        this.chartInstances = {};
+        useExternalListener(window, "click", (ev) => {
+            if (!ev.target.closest(".sf_dd_wrap")) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.showDateDropdown = false;
+            }
+        });
 
         onWillStart(async () => {
             await loadJS("/web/static/lib/Chart/Chart.js");
             await this.fetchData();
-            // Turn off loading ONLY once during the initial mount
             this.state.isLoading = false;
         });
 
         onMounted(() => {
-            this.renderCharts();
+            this.renderChart();
+        });
+
+        onWillUnmount(() => {
+            if (this.chartInstance) {
+                this.chartInstance.destroy();
+                this.chartInstance = null;
+            }
         });
     }
 
     async fetchData() {
-        // Send both filters to the Python backend
         const result = await this.orm.call(
             "simply.fleet.dashboard",
             "get_dashboard_data",
-            [this.state.dateFilter, parseInt(this.state.vehicleFilter)] 
+            [
+                this.state.dateFilter,
+                parseInt(this.state.groupFilter) || 0,
+                parseInt(this.state.vehicleFilter) || 0,
+                this.state.dateFilter === 'custom' ? this.state.rangeFrom : false,
+                this.state.dateFilter === 'custom' ? this.state.rangeTo : false,
+            ]
         );
         this.state.kpis = result.kpis;
-        this.chartData = result.charts;
-        this.state.vehicles = result.vehicles;
+        this.state.filters = result.filters;
+        this.state.statsTabs = result.stats_tabs;
+        this.state.maintenanceReminders = result.maintenance_reminders;
+        this.state.vehicleRenewals = result.vehicle_renewals;
+        this.state.missedInspections = result.missed_inspections;
     }
 
-    async onFilterChange(ev) {
-        this.state.dateFilter = ev.target.value;
+    get dateFilterOptions() {
+        return DATE_FILTER_OPTIONS;
+    }
+
+    get selectedDateLabel() {
+        const opt = DATE_FILTER_OPTIONS.find(o => o.key === this.state.dateFilter);
+        return opt ? opt.label : 'Last 90 Days';
+    }
+
+    _computeRange(key) {
+        const fmt = (d) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+        const today = new Date();
+        let from = new Date(today);
+        let to = new Date(today);
+        switch (key) {
+            case 'today':
+                break;
+            case 'yesterday':
+                from.setDate(from.getDate() - 1);
+                to = new Date(from);
+                break;
+            case 'last_7_days':
+                from.setDate(from.getDate() - 7);
+                break;
+            case 'last_30_days':
+                from.setDate(from.getDate() - 30);
+                break;
+            case 'last_90_days':
+                from.setDate(from.getDate() - 90);
+                break;
+            case 'this_month':
+                from = new Date(today.getFullYear(), today.getMonth(), 1);
+                break;
+            case 'this_year':
+                from = new Date(today.getFullYear(), 0, 1);
+                break;
+            case 'all_time':
+                return { from: '', to: '' };
+            case 'custom':
+                return { from: this.state.rangeFrom, to: this.state.rangeTo };
+            default:
+                from.setDate(from.getDate() - 90);
+        }
+        return { from: fmt(from), to: fmt(to) };
+    }
+
+    onToggleDateDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showGroupDropdown = false;
+        this.state.showVehicleDropdown = false;
+        this.state.showDateDropdown = !this.state.showDateDropdown;
+        if (this.state.showDateDropdown) {
+            this.state.pendingDateFilter = this.state.dateFilter;
+            const range = this._computeRange(this.state.dateFilter);
+            this.state.rangeFrom = range.from;
+            this.state.rangeTo = range.to;
+        }
+    }
+
+    onPickDateFilter(key) {
+        this.state.pendingDateFilter = key;
+        if (key !== 'custom') {
+            const range = this._computeRange(key);
+            this.state.rangeFrom = range.from;
+            this.state.rangeTo = range.to;
+        }
+    }
+
+    onCustomFromChange(ev) {
+        this.state.rangeFrom = ev.target.value;
+        this.state.pendingDateFilter = 'custom';
+    }
+
+    onCustomToChange(ev) {
+        this.state.rangeTo = ev.target.value;
+        this.state.pendingDateFilter = 'custom';
+    }
+
+    async onApplyDateFilter() {
+        this.state.dateFilter = this.state.pendingDateFilter;
+        this.state.showDateDropdown = false;
         await this.fetchData();
-        this.renderCharts();
+        this.renderChart();
     }
 
-    async onVehicleFilterChange(ev) {
-        this.state.vehicleFilter = parseInt(ev.target.value);
+    get selectedGroupLabel() {
+        if (!this.state.groupFilter) return "All Groups";
+        const g = this.state.filters.groups.find(g => String(g.id) === String(this.state.groupFilter));
+        return g ? g.name : "All Groups";
+    }
+
+    get selectedVehicleLabel() {
+        if (!this.state.vehicleFilter) return "Search assets";
+        const v = this.state.filters.vehicles.find(v => String(v.id) === String(this.state.vehicleFilter));
+        return v ? v.name : "Search assets";
+    }
+
+    get filteredGroupOptions() {
+        const kw = (this.state.groupSearchText || "").toLowerCase().trim();
+        let list = this.state.filters.groups;
+        if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+
+    isGroupSelected(id) {
+        return String(this.state.groupFilter) === String(id);
+    }
+
+    isVehicleSelected(id) {
+        return String(this.state.vehicleFilter) === String(id);
+    }
+
+    vehicleStatusMeta(v) {
+        return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active;
+    }
+
+    onToggleGroupDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = false;
+        this.state.showDateDropdown = false;
+        this.state.showGroupDropdown = !this.state.showGroupDropdown;
+        this.state.groupSearchText = '';
+    }
+
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showGroupDropdown = false;
+        this.state.showDateDropdown = false;
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+    }
+
+    onGroupSearchInput(ev) {
+        this.state.groupSearchText = ev.target.value;
+    }
+
+    async onSelectGroup(id) {
+        this.state.groupFilter = id;
+        this.state.vehicleFilter = 0;
+        this.state.showGroupDropdown = false;
         await this.fetchData();
-        this.renderCharts();
+        this.renderChart();
     }
 
-    renderCharts() {
-        if (this.state.isLoading) return;
+    async onSelectVehicle(id) {
+        this.state.vehicleFilter = id;
+        this.state.showVehicleDropdown = false;
+        await this.fetchData();
+        this.renderChart();
+    }
 
-        // Clean up old charts safely
-        Object.values(this.chartInstances).forEach(chart => {
-            if (chart) chart.destroy();
+    setActiveTab(tabKey) {
+        this.state.activeTab = tabKey;
+        const defaults = { fuel: 'fuel_efficiency', trip: 'total_trips' };
+        this.state.activeStatRow = defaults[tabKey] || 'cost';
+        this.renderChart();
+    }
+
+    setActiveStatRow(rowKey) {
+        this.state.activeStatRow = rowKey;
+        this.renderChart();
+    }
+
+    setMaintenanceTab(tabKey) {
+        this.state.maintenanceTab = tabKey;
+    }
+
+    setRenewalsTab(tabKey) {
+        this.state.renewalsTab = tabKey;
+    }
+
+    get currentTabData() {
+        return this.state.statsTabs[this.state.activeTab] || { total_cost: 0, cost_per_km: 0, cost_per_day: 0, series: { labels: [], data: [] }, vehicle_breakdown: [] };
+    }
+
+    get currentTabRows() {
+        const data = this.currentTabData;
+        const sym = this.state.kpis.currency_symbol || '';
+        if (this.state.activeTab === 'trip') {
+            return [
+                { key: 'total_trips', label: 'Total Trips', value: `${data.total_trips || 0}` },
+                { key: 'total_distance', label: 'Total Trip Distance', value: `${data.total_distance || 0} km` },
+                { key: 'avg_fuel_cost_per_trip', label: 'Avg Fuel Cost/Trip', value: `${this.formatCurrency(data.avg_fuel_cost_per_trip)} ${sym}` },
+                { key: 'avg_expense_per_trip', label: 'Avg Expense/Trip', value: `${this.formatCurrency(data.avg_expense_per_trip)} ${sym}` },
+                { key: 'avg_income_per_trip', label: 'Avg Income/Trip', value: `${this.formatCurrency(data.avg_income_per_trip)} ${sym}` },
+                { key: 'avg_speed_per_trip', label: 'Avg Speed/Trip', value: `${data.avg_speed_per_trip || 0} km/h` },
+            ];
+        }
+        if (this.state.activeTab === 'fuel') {
+            return [
+                { key: 'fuel_efficiency', label: 'Fuel Efficiency', value: `${data.fuel_efficiency || 0} km/L` },
+                { key: 'cost_per_km', label: 'Fuel Cost/Km', value: `${this.formatCurrency(data.cost_per_km)} ${sym}` },
+                { key: 'cost_per_day', label: 'Fuel Cost/Day', value: `${this.formatCurrency(data.cost_per_day)} ${sym}` },
+                { key: 'fuel_cost', label: 'Total Fuel Cost', value: `${this.formatCurrency(data.total_cost)} ${sym}` },
+                { key: 'cost_per_fillup', label: 'Cost/Fill-up', value: `${this.formatCurrency(data.cost_per_fillup)} ${sym}` },
+                { key: 'avg_price', label: 'Avg Price/Liters', value: `${this.formatCurrency(data.avg_price)} ${sym}` },
+                { key: 'total_fillups', label: 'Total Fillups', value: `${data.total_fillups || 0}` },
+                { key: 'qty_per_fillup', label: 'Qty/Fillup', value: `${data.qty_per_fillup || 0} L` },
+                { key: 'dist_between_fillups', label: 'Dist b/w Fill-ups', value: `${data.dist_between_fillups || 0} km` },
+            ];
+        }
+        if (this.state.activeTab === 'service') {
+            return [
+                { key: 'cost', label: 'Total Service Cost', value: `${this.formatCurrency(data.total_cost)} ${sym}` },
+                { key: 'cost_per_km', label: 'Service Cost/Km', value: `${this.formatCurrency(data.cost_per_km)} ${sym}` },
+                { key: 'cost_per_day', label: 'Service Cost/Day', value: `${this.formatCurrency(data.cost_per_day)} ${sym}` },
+                { key: 'count', label: 'Total Service', value: `${data.service_count || 0}` },
+            ];
+        }
+        if (this.state.activeTab === 'other_expense') {
+            return [
+                { key: 'cost', label: 'Total Other Expenses Cost', value: `${this.formatCurrency(data.total_cost)} ${sym}` },
+                { key: 'cost_per_km', label: 'Other Expense Cost/Km', value: `${this.formatCurrency(data.cost_per_km)} ${sym}` },
+                { key: 'cost_per_day', label: 'Other Expense Cost/Day', value: `${this.formatCurrency(data.cost_per_day)} ${sym}` },
+                { key: 'count', label: 'Total Other Expenses', value: `${data.other_expense_count || 0}` },
+            ];
+        }
+        return [
+            { key: 'cost', label: 'Total Cost', value: `${this.formatCurrency(data.total_cost)} ${sym}` },
+            { key: 'cost_per_km', label: 'Total Cost/Km', value: `${this.formatCurrency(data.cost_per_km)} ${sym}` },
+            { key: 'cost_per_day', label: 'Total Cost/Day', value: `${this.formatCurrency(data.cost_per_day)} ${sym}` },
+        ];
+    }
+
+    formatCurrency(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    get trendRowKey() {
+        const defaults = { fuel: 'fuel_cost', trip: 'total_trips' };
+        return defaults[this.state.activeTab] || 'cost';
+    }
+
+    get hasChartData() {
+        if (this.state.activeStatRow === this.trendRowKey) {
+            const series = this.currentTabData.series || { labels: [] };
+            return (series.labels || []).length > 0;
+        }
+        return (this.currentTabData.vehicle_breakdown || []).length > 0;
+    }
+
+    renderChart() {
+        if (this.state.isLoading || !this.chartRef.el) return;
+        if (this.chartInstance) {
+            this.chartInstance.destroy();
+        }
+        if (!this.hasChartData) {
+            return;
+        }
+        if (this.state.activeStatRow !== this.trendRowKey) {
+            this.renderVehicleBreakdownChart();
+            return;
+        }
+        const series = this.currentTabData.series || { labels: [], data: [] };
+        this.chartInstance = new Chart(this.chartRef.el, {
+            type: 'line',
+            data: {
+                labels: series.labels,
+                datasets: [{
+                    label: this.tabLabel(this.state.activeTab),
+                    data: series.data,
+                    borderColor: '#008FFB',
+                    backgroundColor: 'rgba(0, 143, 251, 0.15)',
+                    tension: 0.3,
+                    fill: true,
+                    pointRadius: 2,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                resizeDelay: 200,
+                layout: { padding: { right: 20 } },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: '#dcdee0' }, ticks: { color: '#6b7280' } },
+                    y: { beginAtZero: true, grid: { color: '#dcdee0' }, ticks: { color: '#6b7280' } },
+                },
+            },
         });
-
-        // 1. Pie Chart (Vehicle Status)
-        if (this.pieChartRef.el) {
-            this.chartInstances.pie = new Chart(this.pieChartRef.el, {
-                type: 'pie',
-                data: {
-                    labels: this.chartData.vehicle_pie.labels,
-                    datasets: [{
-                        data: this.chartData.vehicle_pie.data,
-                        backgroundColor: ['#00E396', '#FEB019', '#FF4560']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
-        }
-
-        // 2. Line Chart (Fuel Consumption)
-        if (this.lineChartRef.el) {
-            this.chartInstances.line = new Chart(this.lineChartRef.el, {
-                type: 'line',
-                data: {
-                    labels: this.chartData.fuel_line.labels,
-                    datasets: [{
-                        label: 'Fuel Consumed (Liters)',
-                        data: this.chartData.fuel_line.data,
-                        borderColor: '#008FFB',
-                        tension: 0.3,
-                        fill: true,
-                        backgroundColor: 'rgba(0, 143, 251, 0.2)'
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
-        }
-
-        // 3. Bar Chart (Work Order Costs)
-        if (this.barChartRef.el) {
-            this.chartInstances.bar = new Chart(this.barChartRef.el, {
-                type: 'bar',
-                data: {
-                    labels: this.chartData.wo_bar.labels,
-                    datasets: [{
-                        label: 'Total Cost',
-                        data: this.chartData.wo_bar.data,
-                        backgroundColor: '#775DD0'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: 'y'
-                }
-            });
-        }
-
-        // 4. Column Chart (Tanker Levels)
-        if (this.colChartRef.el) {
-            this.chartInstances.col = new Chart(this.colChartRef.el, {
-                type: 'bar',
-                data: {
-                    labels: this.chartData.tanker_col.labels,
-                    datasets: [
-                        {
-                            label: 'Current Fuel',
-                            data: this.chartData.tanker_col.current,
-                            backgroundColor: '#00E396'
-                        },
-                        {
-                            label: 'Total Capacity',
-                            data: this.chartData.tanker_col.capacity,
-                            backgroundColor: '#D1D5DB'
-                        }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
-        }
-
-        // 5. Dynamic Line Chart (Vehicle Mileage)
-        if (this.mileageChartRef.el) {
-            this.chartInstances.mileage = new Chart(this.mileageChartRef.el, {
-                type: 'line',
-                data: {
-                    labels: this.chartData.mileage_line.labels,
-                    datasets: [{
-                        label: this.chartData.mileage_line.label, // Dynamic label from Python
-                        data: this.chartData.mileage_line.data,
-                        borderColor: '#FF4560',
-                        backgroundColor: 'rgba(255, 69, 96, 0.1)',
-                        tension: 0.4,
-                        fill: true,
-                        pointBackgroundColor: '#FF4560',
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: { display: true, text: 'Mileage (km/l)' }
-                        }
-                    }
-                }
-            });
-        }
     }
 
-    // Action routers for KPI clicks
-    openVehicles() {
+    renderVehicleBreakdownChart() {
+        const palette = ['#008FFB', '#00E396', '#FEB019', '#FF4560', '#775DD0', '#546E7A', '#26a69a', '#D10CE8', '#3F51B5', '#8BC34A'];
+        const rows = this.currentTabData.vehicle_breakdown || [];
+        const valueKey = this.state.activeStatRow;
+        this.chartInstance = new Chart(this.chartRef.el, {
+            type: 'line',
+            data: {
+                labels: ['Overview'],
+                datasets: rows.map((r, i) => ({
+                    label: r.name,
+                    data: [r[valueKey]],
+                    showLine: false,
+                    pointStyle: 'rect',
+                    pointRadius: 5,
+                    pointHoverRadius: 6,
+                    backgroundColor: palette[i % palette.length],
+                    pointBackgroundColor: palette[i % palette.length],
+                    borderColor: palette[i % palette.length],
+                })),
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                resizeDelay: 200,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: { usePointStyle: true, pointStyle: 'rect', boxWidth: 8, boxHeight: 8, font: { size: 11 } },
+                    },
+                },
+                scales: {
+                    x: { grid: { color: '#dcdee0' }, ticks: { color: '#6b7280' } },
+                    y: { beginAtZero: true, grid: { color: '#dcdee0' }, ticks: { color: '#6b7280' } },
+                },
+            },
+        });
+    }
+
+    tabLabel(key) {
+        return {
+            total: 'Total Cost',
+            fuel: 'Fuel Cost',
+            service: 'Service Cost',
+            other_expense: 'Other Expense',
+            trip: 'KM Driven',
+        }[key] || '';
+    }
+
+    openVehicles(domain) {
         this.actionService.doAction({
             type: "ir.actions.act_window",
+            name: "Vehicles",
             res_model: "simply.fleet.vehicle",
             views: [[false, "list"], [false, "form"]],
-            domain: [['state', '=', 'active']]
+            domain: domain || [],
+        });
+    }
+
+    openWorkOrders() {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Work Orders",
+            res_model: "simply.vehicle.work.order",
+            views: [[false, "list"], [false, "form"]],
+            domain: [['state', 'in', ['draft', 'confirmed', 'in_progress']]],
+        });
+    }
+
+    viewMaintenanceReminders() {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Service Records",
+            res_model: "simply.fleet.vehicle.service",
+            views: [[false, "list"], [false, "form"]],
+            domain: [],
+        });
+    }
+
+    viewVehicleRenewals() {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Vehicle Documents",
+            res_model: "simply.fleet.document",
+            views: [[false, "list"], [false, "form"]],
+            domain: [],
+        });
+    }
+
+    viewMissedInspections() {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Vehicle Inspections",
+            res_model: "simply.fleet.vehicle.inspection",
+            views: [[false, "list"], [false, "form"]],
+            domain: [],
         });
     }
 }

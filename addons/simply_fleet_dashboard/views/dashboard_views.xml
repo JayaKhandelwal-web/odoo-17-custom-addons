@@ -6,7 +6,8 @@
     </record>
 
     <menuitem id="menu_simply_fleet_dashboard"
-              name="Fleet Dashboard"
+              name="Dashboard"
+              parent="simply_fleet.menu_simply_fleet_root"
               action="action_simply_fleet_dashboard"
               sequence="1"/>
 </odoo>
