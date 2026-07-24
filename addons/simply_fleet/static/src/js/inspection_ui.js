@@ -5100,7 +5100,7 @@
     ];
 
     /* which expandable sections are open */
-    var _sfSbExp = { services:false, inspections:true, config:false };
+    var _sfSbExp = { services:false, inspections:false, config:false };
 
     /* Guards against re-entrant sidebar navigation: doAction() is async and
        not awaited by the click handlers below, so a fast double-click (or
@@ -5296,6 +5296,7 @@
 
     function _sfSbDetectActive() {
         var body = document.body;
+        if (document.querySelector('.sf_dashboard')) return 'simply_fleet.menu_simply_fleet_dashboard';
         if (body.classList.contains('sf-insp-sub-list'))   return 'simply_fleet.menu_simply_fleet_vehicle_inspection';
         if (body.classList.contains('sf-insp-task-list'))  return 'simply_fleet.menu_simply_fleet_inspection_task';
         if (body.classList.contains('sf-insp-tmpl-list'))  return 'simply_fleet.menu_simply_fleet_inspection_template';
