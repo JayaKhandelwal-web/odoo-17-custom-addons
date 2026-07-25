@@ -1,0 +1,20 @@
+
+/* FORCE FULLSCREEN FOR KREDILY APP */
+body.kredily-force-fullscreen .o_main_navbar {
+    display: none !important;
+}
+body.kredily-force-fullscreen .mk_apps_sidebar_panel {
+    display: none !important;
+}
+body.kredily-force-fullscreen .o_menu_brand {
+    display: none !important;
+}
+body.kredily-force-fullscreen .o_action_manager {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+}
+body.kredily-force-fullscreen .o_content {
+    margin: 0 !important;
+    padding: 0 !important;
+}

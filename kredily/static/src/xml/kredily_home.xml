@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.Home" owl="1">
+        <div class="kd-root kredily-home-root">
+            <!-- Sidebar -->
+            <nav class="kd-sidebar">
+                <div class="kd-sidebar-home kd-sidebar-active-home">
+                    <i class="fa fa-home kd-sidebar-home-icon"/>
+                    <span class="kd-sidebar-home-label">Home</span>
+                </div>
+                <div class="kd-sidebar-item"><i class="fa fa-building-o kd-sidebar-icon"/><span class="kd-sidebar-label">Company Profile</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label">My Profile</span></div>
+                <div class="kd-sidebar-item" t-on-click="openDirectory" style="cursor:pointer;"><i class="fa fa-folder-open-o kd-sidebar-icon"/><span class="kd-sidebar-label">Directory</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-calendar-o kd-sidebar-icon"/><span class="kd-sidebar-label">Attendance</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label">Leave</span></div>
+                <div class="kd-sidebar-item" t-on-click="openPayroll" style="cursor:pointer;"><i class="fa fa-file-text-o kd-sidebar-icon"/><span class="kd-sidebar-label">Payroll</span></div>
+                <div class="kd-sidebar-item"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label">Rewards</span></div>
+            </nav>
+
+            <div class="kd-main home-main-area">
+                <!-- Topbar -->
+                <header class="home-topbar">
+                    <div class="home-burger"><i class="fa fa-bars"/></div>
+                    <div class="kd-logo">
+                        <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+                    </div>
+                    <span class="home-getting-started"><i class="fa fa-play" style="margin-right:4px;"/>Getting Started</span>
+                    <div class="home-greeting">Hi <t t-esc="state.userName"/>!</div>
+                    <div class="home-search-wrap">
+                        <input type="text" class="home-search-input" placeholder="Search Employees"/>
+                        <button class="home-search-btn"><i class="fa fa-search"/></button>
+                    </div>
+                    <div class="home-date"><t t-esc="state.todayLabel"/></div>
+                    <div class="home-topbar-right">
+                        <i class="fa fa-bell home-bell"/>
+                        <img t-att-src="avatarUrl" class="home-avatar-img" alt="User"/>
+                        <i class="fa fa-chevron-down home-avatar-arrow"/>
+                    </div>
+                </header>
+
+                <main class="home-content">
+                    <!-- Left column -->
+                    <div class="home-col home-col-left">
+                        <div class="home-company-card">
+                            <div class="home-company-logo"><i class="fa fa-building"/></div>
+                            <div class="home-company-name" t-esc="state.companyName"/>
+                            <div class="home-social-row">
+                                <a class="home-social linkedin"><i class="fa fa-linkedin"/></a>
+                                <a class="home-social facebook"><i class="fa fa-facebook"/></a>
+                                <a class="home-social twitter"><i class="fa fa-twitter"/></a>
+                            </div>
+                        </div>
+
+                        <div class="home-tasks-card">
+                            <div class="home-tasks-label">Tasks and Notifications</div>
+                            <div class="home-tasks-body">
+                                <span><t t-esc="state.notActivated"/> Employees have not activated their accounts</span>
+                                <i class="fa fa-paper-plane home-tasks-icon"/>
+                            </div>
+                        </div>
+
+                        <div class="home-plan-card">
+                            <div class="home-plan-header">Customer ID: <t t-esc="state.customerId"/></div>
+                            <div class="home-plan-body">
+                                <div class="home-plan-left">
+                                    <span class="home-plan-dot"><i class="fa fa-circle"/></span>
+                                    <div>
+                                        <div class="home-plan-text">You are on</div>
+                                        <div class="home-plan-type"><t t-esc="state.planType"/></div>
+                                    </div>
+                                </div>
+                                <div class="home-plan-right">
+                                    <div class="home-plan-text">Valid Till:</div>
+                                    <div class="home-plan-date"><t t-esc="state.validTill"/></div>
+                                </div>
+                            </div>
+                            <div class="home-plan-divider"/>
+                            <div class="home-plan-manager">
+                                <div class="home-manager-label">Account Manager</div>
+                                <div class="home-manager-row"><i class="fa fa-user-o"/> <t t-esc="state.accountManager.name"/></div>
+                                <div class="home-manager-row"><i class="fa fa-phone"/> <t t-esc="state.accountManager.phone"/></div>
+                                <div class="home-manager-row"><i class="fa fa-envelope-o"/> <t t-esc="state.accountManager.email"/></div>
+                            </div>
+                        </div>
+
+                        <div class="home-demo-card">
+                            <div class="home-demo-top">
+                                <span class="home-demo-badge">1-ON-1 DEMO</span>
+                                <i class="fa fa-calendar"/>
+                            </div>
+                            <div class="home-demo-title">Schedule a Demo</div>
+                            <div class="home-demo-sub">Talk to a product expert</div>
+                            <div class="home-demo-bottom">
+                                <span class="home-demo-duration">30 Min Call</span>
+                                <button class="home-demo-btn">Book Now</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle column: app grid -->
+                    <div class="home-col home-col-mid">
+                        <div class="home-app-grid">
+                            <t t-foreach="state.apps" t-as="app" t-key="app.key">
+                                <div class="home-app-item" t-on-click="() => this.onAppClick(app.key)">
+                                    <div class="home-app-icon" t-att-style="'background:' + app.bg">
+                                        <i t-att-class="'fa ' + app.icon" t-att-style="'color:' + app.color"/>
+                                        <t t-if="app.isNew"><span class="home-app-new">NEW</span></t>
+                                    </div>
+                                    <span class="home-app-label" t-esc="app.label"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Right column -->
+                    <div class="home-col home-col-right">
+                        <div class="home-referral-card">
+                            <div class="home-referral-icon"><i class="fa fa-bullhorn"/></div>
+                            <div class="home-referral-title">Refer your friend to <span>Kredily</span></div>
+                            <div class="home-referral-line"><i class="fa fa-check-circle"/> They get Payroll OS plan worth <strong>₹40,000 complimentary for 1 Year</strong></div>
+                            <div class="home-referral-line"><i class="fa fa-money"/> You win <strong>20% referral commission</strong></div>
+                            <div class="home-referral-copy">
+                                <span class="home-referral-label">copy &amp; Share</span>
+                                <div class="home-referral-link-row">
+                                    <span class="home-referral-link" t-esc="state.referralLink"/>
+                                    <i class="fa fa-copy home-referral-copy-icon"/>
+                                </div>
+                            </div>
+                            <div class="home-referral-share">
+                                <span>Share Referral Link</span>
+                                <i class="fa fa-twitter"/><i class="fa fa-facebook"/><i class="fa fa-linkedin"/><i class="fa fa-whatsapp"/>
+                            </div>
+                        </div>
+
+                        <div class="home-whatsnew-card">WHAT'S <span class="home-new-badge">NEW</span></div>
+
+                        <div class="home-insurance-card">
+                            <div class="home-insurance-title">Insurance Management Dashboard</div>
+                            <div class="home-insurance-sub">Your Insurance, Your Control</div>
+                            <button class="home-insurance-btn">Get Started</button>
+                        </div>
+
+                        <div class="home-stats-card">
+                            <div class="home-stats-row">
+                                <span class="home-stats-label">Employees Onboarded</span>
+                                <span class="home-stats-value" t-esc="state.onboarded"/>
+                            </div>
+                            <div class="home-stats-row">
+                                <span class="home-stats-label">Employees Not Activated</span>
+                                <span class="home-stats-value" t-esc="state.notActivated"/>
+                            </div>
+                            <div class="home-stats-row">
+                                <span class="home-stats-label">Invalid Email</span>
+                                <span class="home-stats-value" t-esc="state.invalidEmail"/>
+                            </div>
+                            <div class="home-stats-label home-stats-mobile">Mobile Number Not Verified</div>
+                            <button class="home-add-emp-btn" t-on-click="openDirectory">Add employees</button>
+                        </div>
+                    </div>
+                </main>
+
+                <footer class="home-footer">
+                    <span>© PeopleProsper Technologies Pvt. Ltd. <t t-esc="state.year"/></span>
+                    <span class="home-footer-links"><a>Terms &amp; Conditions</a><a>Privacy Policy</a></span>
+                </footer>
+            </div>
+        </div>
+    </t>
+</templates>

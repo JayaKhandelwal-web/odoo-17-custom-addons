@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- ════════════════════════════════════════════════════════════
+     FORM VIEW  — P&G Bus Monthly Billing Statement
+════════════════════════════════════════════════════════════ -->
+<record id="view_pg_bus_billing_form" model="ir.ui.view">
+    <field name="name">pg.bus.billing.form</field>
+    <field name="model">pg.bus.billing</field>
+    <field name="arch" type="xml">
+        <form string="Bus Billing Statement">
+
+            <header>
+                <button name="action_confirm" string="Confirm" type="object"
+                        class="btn-primary" invisible="state != 'draft'"/>
+                <button name="action_approve" string="Approve" type="object"
+                        class="btn-success" invisible="state != 'confirmed'"/>
+                <button name="action_cancel" string="Cancel" type="object"
+                        invisible="state in ('draft','cancelled','approved')"/>
+                <button name="action_reset_draft" string="Reset to Draft" type="object"
+                        invisible="state != 'cancelled'"/>
+                <button name="action_print" string="Print Statement"
+                        type="object" icon="fa-print" class="btn-secondary"/>
+                <field name="state" widget="statusbar"
+                       statusbar_visible="draft,confirmed,approved"/>
+            </header>
+
+            <sheet>
+              <div style="border:1px solid #999; max-width:1100px; margin:0 auto; background:#fff; font-size:12px; font-family:Arial,sans-serif;">
+
+                <!-- ══ HEADER ══ -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #333; padding:10px 14px;">
+                    <div>
+                        <div style="font-weight:bold; font-size:14px; text-transform:uppercase;">
+                            <field name="company_name" nolabel="1" style="font-weight:bold; font-size:14px; width:340px;"/>
+                        </div>
+                        <div style="font-size:12px; color:#444; margin-top:2px;">
+                            <field name="company_location" nolabel="1" style="width:300px;"/>
+                        </div>
+                    </div>
+                    <div style="text-align:right; font-size:12px; font-weight:bold;">
+                        <span>DATE : </span>
+                        <field name="date" nolabel="1" style="display:inline; min-width:110px;"/>
+                        <div style="margin-top:4px; font-size:11px; color:#555; font-weight:normal;">
+                            Ref: <field name="name" readonly="1" nolabel="1" style="display:inline; font-weight:700;"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ══ MONTH / PERIOD TITLE ══ -->
+                <div style="text-align:center; border-bottom:1px solid #999; padding:8px; background:#f5f5f5;">
+                    <div style="font-weight:bold; font-size:14px; text-transform:uppercase;">
+                        MONTH
+                        <field name="month_year" nolabel="1"
+                               placeholder="e.g. MAY, 2026"
+                               style="display:inline; font-weight:bold; font-size:14px; min-width:150px;"/>
+                        (
+                        <field name="period_from" nolabel="1" style="display:inline; min-width:110px;"/>
+                        TO
+                        <field name="period_to" nolabel="1" style="display:inline; min-width:110px;"/>
+                        )
+                    </div>
+                </div>
+
+                <!-- ══ BUS LINE ITEMS TABLE ══ -->
+                <div style="border-bottom:1px solid #999;">
+
+                    <!-- Column headers -->
+                    <div style="display:flex; background:#e8e8e8; font-weight:bold; font-size:11px; border-bottom:2px solid #555; text-align:center;">
+                        <span style="width:45px;  padding:5px 4px; border-right:1px solid #999;">SL NO.</span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999;">BUS NO.</span>
+                        <span style="flex:1;      padding:5px 4px; border-right:1px solid #999; text-align:left;">ROUTE / AREA</span>
+                        <span style="width:80px;  padding:5px 4px; border-right:1px solid #999;">RUN K.M.</span>
+                        <span style="width:90px;  padding:5px 4px; border-right:1px solid #999;">D.AVERAGE PER K.M.</span>
+                        <span style="width:90px;  padding:5px 4px; border-right:1px solid #999;">DIESEL LIT.</span>
+                        <span style="width:80px;  padding:5px 4px; border-right:1px solid #999;">D. RATE (₹)</span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999;">DIESEL COST (₹)</span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999;">MON. AMOUNT (₹)</span>
+                        <span style="width:110px; padding:5px 4px;">TOTAL (₹)</span>
+                    </div>
+
+                    <!-- Editable lines -->
+                    <field name="line_ids" nolabel="1">
+                        <tree editable="bottom">
+                            <field name="sequence"        string="SL No." widget="handle"/>
+                            <field name="bus_no"          string="Bus No."/>
+                            <field name="bus_name"        string="Route / Area"/>
+                            <field name="run_km"          string="Run KM"/>
+                            <field name="d_average"       string="D.Avg (KM/Ltr)"/>
+                            <field name="diesel_litres"   string="Diesel (Ltr)"/>
+                            <field name="d_rate"          string="D.Rate (₹)"/>
+                            <field name="diesel_cost"     string="Diesel Cost (₹)" readonly="1"/>
+                            <field name="monthly_amount"  string="Mon. Amount (₹)"/>
+                            <field name="total"           string="Total (₹)" readonly="1"/>
+                        </tree>
+                    </field>
+
+                    <!-- TOTAL row -->
+                    <div style="display:flex; border-top:2px solid #333; background:#f5f5f5; font-weight:bold; font-size:12px; text-align:right;">
+                        <span style="width:45px;  padding:5px 4px; border-right:1px solid #999;"></span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999;"></span>
+                        <span style="flex:1;      padding:5px 8px; border-right:1px solid #999; font-weight:bold; text-align:right;">TOTAL</span>
+                        <span style="width:80px;  padding:5px 4px; border-right:1px solid #999; text-align:right;">
+                            <field name="total_run_km" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:90px;  padding:5px 4px; border-right:1px solid #999;"></span>
+                        <span style="width:90px;  padding:5px 4px; border-right:1px solid #999; text-align:right;">
+                            <field name="total_diesel_litres" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:80px;  padding:5px 4px; border-right:1px solid #999;"></span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999; text-align:right;">
+                            <field name="total_diesel_cost" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:110px; padding:5px 4px; border-right:1px solid #999; text-align:right;">
+                            <field name="total_monthly_amount" readonly="1" nolabel="1"/>
+                        </span>
+                        <span style="width:110px; padding:5px 4px; text-align:right;">
+                            <field name="grand_total" readonly="1" nolabel="1"/>
+                        </span>
+                    </div>
+
+                    <!-- G.TOTAL row -->
+                    <div style="display:flex; justify-content:flex-end; border-top:1px solid #333; background:#1a237e; color:#fff; font-weight:bold; font-size:13px; padding:7px 10px;">
+                        <span style="margin-right:20px;">G.TOTAL</span>
+                        <span>₹ <field name="grand_total" readonly="1" nolabel="1" style="color:#fff; font-weight:bold;"/></span>
+                    </div>
+
+                </div>
+
+                <!-- ══ NOTES / REMARKS ══ -->
+                <div style="padding:8px 14px; border-bottom:1px solid #ddd; font-size:12px;">
+                    <b>Remarks:</b>
+                    <field name="notes" nolabel="1" widget="text"
+                           style="width:100%; min-height:40px;"/>
+                </div>
+
+                <!-- ══ FOOTER ══ -->
+                <div style="display:flex; justify-content:flex-end; padding:10px 20px; font-size:11px; color:#555;">
+                    <span style="font-style:italic;">Stamp &amp; Signature of Authorised Signatory</span>
+                </div>
+
+              </div>
+            </sheet>
+
+            <div class="oe_chatter">
+                <field name="message_follower_ids"/>
+                <field name="activity_ids"/>
+                <field name="message_ids"/>
+            </div>
+        </form>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     TREE / LIST VIEW
+════════════════════════════════════════════════════════════ -->
+<record id="view_pg_bus_billing_tree" model="ir.ui.view">
+    <field name="name">pg.bus.billing.tree</field>
+    <field name="model">pg.bus.billing</field>
+    <field name="arch" type="xml">
+        <tree string="Bus Billing Statements"
+              decoration-success="state=='approved'"
+              decoration-info="state=='confirmed'"
+              decoration-muted="state=='cancelled'">
+            <field name="name"                 string="Reference"/>
+            <field name="date"                 string="Date"/>
+            <field name="month_year"           string="Month"/>
+            <field name="period_from"          string="From"/>
+            <field name="period_to"            string="To"/>
+            <field name="total_run_km"         string="Total KM"/>
+            <field name="total_diesel_cost"    string="Diesel Cost (₹)"/>
+            <field name="total_monthly_amount" string="Monthly Amt (₹)"/>
+            <field name="grand_total"          string="G.Total (₹)"/>
+            <field name="state" widget="badge"
+                   decoration-success="state=='approved'"
+                   decoration-warning="state=='confirmed'"
+                   decoration-danger="state=='cancelled'"/>
+        </tree>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     SEARCH VIEW
+════════════════════════════════════════════════════════════ -->
+<record id="view_pg_bus_billing_search" model="ir.ui.view">
+    <field name="name">pg.bus.billing.search</field>
+    <field name="model">pg.bus.billing</field>
+    <field name="arch" type="xml">
+        <search string="Search Bus Billing">
+            <field name="name"/>
+            <field name="month_year"/>
+            <filter string="Draft"     name="draft"     domain="[('state','=','draft')]"/>
+            <filter string="Confirmed" name="confirmed" domain="[('state','=','confirmed')]"/>
+            <filter string="Approved"  name="approved"  domain="[('state','=','approved')]"/>
+            <separator/>
+            <filter string="This Year" name="this_year"
+                    domain="[('date','&gt;=',context_today().strftime('%Y-01-01'))]"/>
+            <group expand="0" string="Group By">
+                <filter string="Month" name="grp_month" context="{'group_by':'month_year'}"/>
+                <filter string="Status" name="grp_state" context="{'group_by':'state'}"/>
+                <filter string="Date" name="grp_date" context="{'group_by':'date:month'}"/>
+            </group>
+        </search>
+    </field>
+</record>
+
+<!-- ════════════════════════════════════════════════════════════
+     WINDOW ACTION
+════════════════════════════════════════════════════════════ -->
+<record id="action_pg_bus_billing" model="ir.actions.act_window">
+    <field name="name">Bus Billing Statements</field>
+    <field name="res_model">pg.bus.billing</field>
+    <field name="view_mode">tree,form</field>
+    <field name="search_view_id" ref="view_pg_bus_billing_search"/>
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">
+            Create your first Bus Billing Statement
+        </p>
+        <p>Monthly diesel &amp; hire billing for P&amp;G Mandideep buses.</p>
+    </field>
+</record>
+
+<!-- Sequence -->
+<record id="seq_pg_bus_billing" model="ir.sequence">
+    <field name="name">P&amp;G Bus Billing Sequence</field>
+    <field name="code">pg.bus.billing</field>
+    <field name="prefix">BBL/%(year)s/%(month)s/</field>
+    <field name="padding">4</field>
+    <field name="company_id" eval="False"/>
+</record>
+
+</odoo>

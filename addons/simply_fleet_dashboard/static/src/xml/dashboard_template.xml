@@ -1,116 +1,263 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="simply_fleet_dashboard.DashboardTemplate" owl="1">
-        <div class="o_action_manager o_fleet_dashboard bg-200 h-100 overflow-auto p-4">
-            
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-primary fw-bold m-0">Fleet &amp; Tanker Analytics</h2>
-                
-                <div class="d-flex gap-3">
-                    <select class="form-select w-auto shadow-sm" t-on-change="onVehicleFilterChange" t-model="state.vehicleFilter">
-                        <option value="0">All Vehicles</option>
-                        <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
-                            <option t-att-value="v.id"><t t-esc="v.name"/></option>
-                        </t>
-                    </select>
+        <div class="o_action_manager sf_dashboard">
 
-                    <select class="form-select w-auto shadow-sm" t-on-change="onFilterChange" t-model="state.dateFilter">
-                        <option value="this_month">This Month</option>
-                        <option value="last_month">Last Month</option>
-                        <option value="this_year">This Year</option>
-                        <option value="all_time">All Time</option>
-                    </select>
-                </div>
+            <div class="sf_dashboard_sticky">
+            <div class="sf_dashboard_header">
+                <h3>Dashboard</h3>
             </div>
 
-            <div t-if="state.isLoading" class="text-center p-5">
-                <i class="fa fa-circle-o-notch fa-spin fa-3x text-primary"></i>
+            <div class="sf_dashboard_filters">
+                <div class="sf_dd_wrap">
+                    <button type="button" class="sf_filter_select sf_dd_toggle" t-on-click="onToggleGroupDropdown">
+                        <span><t t-esc="selectedGroupLabel"/></span>
+                    </button>
+                    <t t-if="state.showGroupDropdown">
+                        <div class="sf_dd_panel" t-on-click.stop="() => {}">
+                            <div class="sf_dd_search">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            </div>
+                            <div class="sf_dd_list">
+                                <div class="sf_dd_item" t-att-class="!state.groupFilter ? 'sf_dd_item_active' : ''"
+                                     t-on-click="() => this.onSelectGroup(0)">All Groups</div>
+                                <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                                    <div class="sf_dd_item" t-att-class="isGroupSelected(g.id) ? 'sf_dd_item_active' : ''"
+                                         t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                                </t>
+                                <div class="sf_dd_empty" t-if="!filteredGroupOptions.length">No matches</div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="sf_dd_wrap">
+                    <button type="button" class="sf_filter_select sf_dd_toggle" t-on-click="onToggleVehicleDropdown">
+                        <span><t t-esc="selectedVehicleLabel"/></span>
+                    </button>
+                    <t t-if="state.showVehicleDropdown">
+                        <div class="sf_dd_panel" t-on-click.stop="() => {}">
+                            <div class="sf_dd_list">
+                                <div class="sf_dd_item" t-att-class="!state.vehicleFilter ? 'sf_dd_item_active' : ''"
+                                     t-on-click="() => this.onSelectVehicle(0)">Search assets</div>
+                                <t t-foreach="state.filters.vehicles" t-as="v" t-key="v.id">
+                                    <div class="sf_dd_item sf_dd_veh_item" t-att-class="isVehicleSelected(v.id) ? 'sf_dd_item_active' : ''"
+                                         t-on-click="() => this.onSelectVehicle(v.id)">
+                                        <div class="sf_dd_veh_info">
+                                            <div class="sf_dd_veh_name"><t t-esc="v.name"/></div>
+                                            <div class="sf_dd_veh_type"><t t-esc="v.type_name"/></div>
+                                        </div>
+                                        <span t-attf-class="sf_dd_status {{ vehicleStatusMeta(v).cls }}"><t t-esc="vehicleStatusMeta(v).label"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="sf_dd_wrap">
+                    <button type="button" class="sf_filter_select sf_dd_toggle" t-on-click="onToggleDateDropdown">
+                        <span><t t-esc="selectedDateLabel"/></span>
+                    </button>
+                    <t t-if="state.showDateDropdown">
+                        <div class="sf_dd_panel sf_dd_panel_date" t-on-click.stop="() => {}">
+                            <div class="sf_dd_date_body">
+                                <div class="sf_dd_list sf_dd_date_list">
+                                    <t t-foreach="dateFilterOptions" t-as="opt" t-key="opt.key">
+                                        <div class="sf_dd_item" t-att-class="state.pendingDateFilter === opt.key ? 'sf_dd_item_active' : ''"
+                                             t-on-click="() => this.onPickDateFilter(opt.key)"><t t-esc="opt.label"/></div>
+                                    </t>
+                                </div>
+                                <div class="sf_dd_date_inputs">
+                                    <label class="sf_dd_date_label">from</label>
+                                    <div class="sf_dd_date_field">
+                                        <input type="date" t-att-value="state.rangeFrom"
+                                               t-on-change="onCustomFromChange"/>
+                                    </div>
+                                    <label class="sf_dd_date_label">to</label>
+                                    <div class="sf_dd_date_field">
+                                        <input type="date" t-att-value="state.rangeTo"
+                                               t-on-change="onCustomToChange"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sf_dd_date_footer">
+                                <button type="button" class="sf_dd_apply_btn" t-on-click="onApplyDateFilter">Apply</button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+            </div>
+
+            <div class="sf_dashboard_body">
+            <div t-if="state.isLoading" class="sf_loading">
+                <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
             </div>
 
             <div t-else="">
-                <div class="row g-4 mb-4">
-                    <div class="col-md-3">
-                        <div class="card shadow-sm border-0 cursor-pointer h-100" t-on-click="openVehicles">
-                            <div class="card-body text-center">
-                                <h5 class="text-muted">Active Vehicles</h5>
-                                <h2 class="text-primary fw-bold"><t t-esc="state.kpis.active_vehicles"/></h2>
-                            </div>
+                <div class="sf_kpi_grid">
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Total Cost of Ownership</div>
+                        <div class="sf_kpi_value">
+                            <t t-esc="formatCurrency(state.kpis.total_cost_ownership)"/> <t t-esc="state.kpis.currency_symbol"/>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body text-center">
-                                <h5 class="text-muted">Active Work Orders</h5>
-                                <h2 class="text-warning fw-bold"><t t-esc="state.kpis.active_work_orders"/></h2>
-                            </div>
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Total Expense</div>
+                        <div class="sf_kpi_value">
+                            <t t-esc="formatCurrency(state.kpis.total_expense)"/> <t t-esc="state.kpis.currency_symbol"/>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body text-center">
-                                <h5 class="text-muted">Tanker Fuel Available (L)</h5>
-                                <h2 class="text-success fw-bold"><t t-esc="state.kpis.total_tanker_fuel"/></h2>
-                            </div>
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Vehicle Downtime</div>
+                        <div class="sf_kpi_value"><t t-esc="state.kpis.vehicle_downtime"/></div>
+                    </div>
+                    <div class="sf_kpi_card sf_kpi_clickable" t-on-click="() => this.openVehicles([['state', '!=', 'active']])">
+                        <div class="sf_kpi_label">Assets Out of Service</div>
+                        <div class="sf_kpi_value"><t t-esc="state.kpis.assets_out_of_service"/></div>
+                    </div>
+
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Overdue Reminders</div>
+                        <div class="sf_kpi_value sf_kpi_value_sm">
+                            <t t-esc="state.kpis.overdue_maintenance_count"/> Maintenances /
+                            <t t-esc="state.kpis.overdue_renewal_count"/> Vehicle Renewals
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body text-center">
-                                <h5 class="text-muted">Expiring Documents</h5>
-                                <h2 class="text-danger fw-bold"><t t-esc="state.kpis.expiring_docs"/></h2>
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Average</div>
+                        <div class="sf_kpi_value"><t t-esc="state.kpis.average_mileage"/> km/L</div>
+                    </div>
+                    <div class="sf_kpi_card">
+                        <div class="sf_kpi_label">Open Issues</div>
+                        <div class="sf_kpi_value"><t t-esc="state.kpis.open_issues"/></div>
+                    </div>
+                    <div class="sf_kpi_card sf_kpi_clickable" t-on-click="openWorkOrders">
+                        <div class="sf_kpi_label">Open Work Orders</div>
+                        <div class="sf_kpi_value"><t t-esc="state.kpis.open_work_orders"/></div>
+                    </div>
+                </div>
+
+                <div class="sf_card sf_stats_card">
+                    <div class="sf_tabs">
+                        <t t-foreach="['total', 'fuel', 'service', 'other_expense', 'trip']" t-as="tabKey" t-key="tabKey">
+                            <div t-attf-class="sf_tab {{ state.activeTab === tabKey ? 'sf_tab_active' : '' }}"
+                                 t-on-click="() => this.setActiveTab(tabKey)">
+                                <t t-esc="{total: 'Total Stats', fuel: 'Fuel Stats', service: 'Service Stats', other_expense: 'Other Expense Stats', trip: 'Trip Stats'}[tabKey]"/>
                             </div>
+                        </t>
+                    </div>
+                    <div class="sf_stats_body">
+                        <div class="sf_stats_list">
+                            <t t-foreach="currentTabRows" t-as="row" t-key="row.label">
+                                <div t-attf-class="sf_stats_row {{ state.activeStatRow === row.key ? 'sf_stats_row_active' : '' }}"
+                                     t-on-click="() => this.setActiveStatRow(row.key)">
+                                    <span><t t-esc="row.label"/></span>
+                                    <span t-if="state.activeStatRow === row.key"><t t-esc="row.value"/></span>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="sf_stats_chart">
+                            <div t-if="!hasChartData" class="sf_no_chart">Graph Not Available</div>
+                            <canvas t-ref="statsChart" t-att-style="!hasChartData ? 'display:none' : ''"/>
                         </div>
                     </div>
                 </div>
 
-                <div class="row g-4 mb-4">
-                    <div class="col-md-6">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-white border-0"><h5 class="m-0">Fuel Consumption Trend (Line)</h5></div>
-                            <div class="card-body" style="height: 300px;">
-                                <canvas t-ref="lineChart"></canvas>
-                            </div>
+                <div class="sf_two_col">
+                    <div class="sf_card">
+                        <div class="sf_card_title">Maintenance Reminders</div>
+                        <div class="sf_subtabs">
+                            <div t-attf-class="sf_subtab {{ state.maintenanceTab === 'overdue' ? 'sf_subtab_active' : '' }}"
+                                 t-on-click="() => this.setMaintenanceTab('overdue')">Overdue</div>
+                            <div t-attf-class="sf_subtab {{ state.maintenanceTab === 'due_soon' ? 'sf_subtab_active' : '' }}"
+                                 t-on-click="() => this.setMaintenanceTab('due_soon')">Due Soon</div>
                         </div>
+                        <table class="sf_table">
+                            <thead>
+                                <tr><th>Asset</th><th>Task</th><th>Status</th><th>Due On</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="!state.maintenanceReminders[state.maintenanceTab].length">
+                                    <td colspan="4" class="sf_empty">No records</td>
+                                </tr>
+                                <t t-foreach="state.maintenanceReminders[state.maintenanceTab]" t-as="row" t-key="row_index">
+                                    <tr>
+                                        <td><i class="fa fa-truck sf_asset_icon"/> <t t-esc="row.asset"/></td>
+                                        <td><t t-esc="row.task"/></td>
+                                        <td>
+                                            <div t-attf-class="sf_status_bar {{ row.overdue ? 'sf_status_overdue' : 'sf_status_due_soon' }}"/>
+                                            <div class="sf_status_text"><t t-esc="row.status_text"/></div>
+                                        </td>
+                                        <td><t t-esc="row.due_on"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div class="sf_view_all" t-on-click="viewMaintenanceReminders">View All</div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-white border-0"><h5 class="m-0">Work Order Costs (Horizontal Bar)</h5></div>
-                            <div class="card-body" style="height: 300px;">
-                                <canvas t-ref="barChart"></canvas>
-                            </div>
+
+                    <div class="sf_card">
+                        <div class="sf_card_title">Vehicle Renewals</div>
+                        <div class="sf_subtabs">
+                            <div t-attf-class="sf_subtab {{ state.renewalsTab === 'overdue' ? 'sf_subtab_active' : '' }}"
+                                 t-on-click="() => this.setRenewalsTab('overdue')">Overdue</div>
+                            <div t-attf-class="sf_subtab {{ state.renewalsTab === 'due_soon' ? 'sf_subtab_active' : '' }}"
+                                 t-on-click="() => this.setRenewalsTab('due_soon')">Due Soon</div>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-white border-0"><h5 class="m-0">Tanker Capacity vs Current Level (Column)</h5></div>
-                            <div class="card-body" style="height: 300px;">
-                                <canvas t-ref="colChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-white border-0"><h5 class="m-0">Vehicle Status Distribution (Pie)</h5></div>
-                            <div class="card-body" style="height: 300px;">
-                                <canvas t-ref="pieChart"></canvas>
-                            </div>
-                        </div>
+                        <table class="sf_table">
+                            <thead>
+                                <tr><th>Asset</th><th>Task</th><th>Status</th><th>Due On</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="!state.vehicleRenewals[state.renewalsTab].length">
+                                    <td colspan="4" class="sf_empty">No records</td>
+                                </tr>
+                                <t t-foreach="state.vehicleRenewals[state.renewalsTab]" t-as="row" t-key="row_index">
+                                    <tr>
+                                        <td><i class="fa fa-truck sf_asset_icon"/> <t t-esc="row.asset"/></td>
+                                        <td><t t-esc="row.task"/></td>
+                                        <td>
+                                            <div t-attf-class="sf_status_bar {{ row.overdue ? 'sf_status_overdue' : 'sf_status_due_soon' }}"/>
+                                            <div class="sf_status_text"><t t-esc="row.status_text"/></div>
+                                        </td>
+                                        <td><t t-esc="row.due_on"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div class="sf_view_all" t-on-click="viewVehicleRenewals">View All</div>
                     </div>
                 </div>
 
-                <div class="row g-4">
-                    <div class="col-md-12">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-white border-0">
-                                <h5 class="m-0">Vehicle Mileage Analysis (km/l)</h5>
-                            </div>
-                            <div class="card-body" style="height: 350px;">
-                                <canvas t-ref="mileageChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
+                <div class="sf_card">
+                    <div class="sf_card_title">Missed Inspections Today</div>
+                    <table class="sf_table">
+                        <thead>
+                            <tr>
+                                <th colspan="2">
+                                    <t t-esc="state.missedInspections.missed_count"/>/<t t-esc="state.missedInspections.total_active"/> vehicles not inspected
+                                </th>
+                            </tr>
+                            <tr><th>Vehicle</th><th>Driver/Operator</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-if="!state.missedInspections.rows.length">
+                                <td colspan="2" class="sf_empty">No records</td>
+                            </tr>
+                            <t t-foreach="state.missedInspections.rows.slice(0, 6)" t-as="row" t-key="row_index">
+                                <tr>
+                                    <td><t t-esc="row.vehicle"/></td>
+                                    <td><t t-esc="row.driver"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <div class="sf_view_all" t-on-click="viewMissedInspections">View All</div>
                 </div>
-
+            </div>
             </div>
         </div>
     </t>

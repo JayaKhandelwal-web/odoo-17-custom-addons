@@ -33,6 +33,15 @@ class VehicleServiceLine(models.Model):
     )
     has_task_photo = fields.Boolean(compute='_compute_has_task_photo', store=False)
 
+    note = fields.Text(string='Note')
+    part_product_ids = fields.Many2many(
+        'product.product',
+        'fleet_service_line_part_rel',
+        'line_id',
+        'product_id',
+        string='Parts'
+    )
+
     @api.depends('parts_cost', 'labor_cost')
     def _compute_total_cost(self):
         for line in self:
@@ -119,10 +128,8 @@ class VehicleService(models.Model):
         tracking=True
     )
     is_backdated = fields.Boolean(compute='_compute_is_backdated', store=False)
-    service_station = fields.Many2one(
-        'simply.fleet.service.station',
+    service_station = fields.Char(
         string='Service Station',
-        required=True,
         tracking=True
     )
 
@@ -182,17 +189,28 @@ class VehicleService(models.Model):
     total_duration = fields.Float(string='Total Duration (hrs)')
     transaction_type = fields.Selection([
         ('cash', 'Cash'),
-        ('credit_card', 'Credit Card'),
         ('debit_card', 'Debit Card'),
-        ('online', 'Online Transfer'),
-        ('other', 'Other'),
+        ('credit_card', 'Credit Card'),
+        ('check', 'Check'),
     ], string='Transaction Type', tracking=True)
     card_number = fields.Char(string='Card Number (Last 4 digits)', size=4)
 
     notes = fields.Text(string='Comments')
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        'fleet_service_attachment_rel',
+        'service_id',
+        'attachment_id',
+        string='Attachments'
+    )
     task_attachment_count = fields.Integer(
         compute='_compute_task_attachment_count',
         string='Photos'
+    )
+    service_task_display = fields.Char(
+        string='Service Task',
+        compute='_compute_service_task_display',
+        store=False
     )
     state = fields.Selection([
         ('scheduled', 'Scheduled'),
@@ -300,6 +318,12 @@ class VehicleService(models.Model):
     def _compute_task_attachment_count(self):
         for rec in self:
             rec.task_attachment_count = sum(len(l.photo_ids) for l in rec.service_line_ids)
+
+    @api.depends('service_line_ids.task_id', 'service_line_ids.task_name')
+    def _compute_service_task_display(self):
+        for rec in self:
+            names = [l.task_id.name or l.task_name for l in rec.service_line_ids if (l.task_id.name or l.task_name)]
+            rec.service_task_display = ', '.join(names)
 
     def action_view_task_attachments(self):
         self.ensure_one()

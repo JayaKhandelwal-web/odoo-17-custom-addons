@@ -153,10 +153,11 @@
         </record>
 
         <!-- Unified Menu Structure -->
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_root"
             name="Simply Fleet"
             web_icon="simply_fleet,static/description/icon.png"
+            action="action_simply_fleet_inspection_task"
             sequence="10"/>
 
         <menuitem 
@@ -183,14 +184,14 @@
             id="menu_simply_fleet_service_log"
             name="Service Log"
             parent="menu_simply_fleet_services"
-            action="action_simply_fleet_vehicle_service"
+            action="action_sf_service_log_client"
             sequence="10"/>
 
         <menuitem
             id="menu_simply_fleet_service_tasks"
             name="Service Tasks"
             parent="menu_simply_fleet_services"
-            action="action_simply_fleet_service_task"
+            action="action_sf_service_tasks_client"
             sequence="20"/>
 
         <!-- Inspections Menu Group -->
@@ -205,7 +206,7 @@
             id="menu_simply_fleet_inspection_task"
             name="Inspection Tasks"
             parent="menu_simply_fleet_inspections"
-            action="simply_fleet.action_simply_fleet_inspection_task"
+            action="action_sf_inspection_tasks_client"
             sequence="10"/>
 
         <!-- Inspection Submissions Menu Item (formerly Vehicle Inspections) -->
@@ -213,17 +214,33 @@
             id="menu_simply_fleet_vehicle_inspection"
             name="Inspection Submissions"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_vehicle_inspection"
+            action="action_sf_inspection_submissions_client"
             sequence="40"/>
 
-        <menuitem 
+        <menuitem
+            id="menu_simply_fleet_daily_mileage"
+            name="Daily Mileage"
+            parent="menu_simply_fleet_root"
+            action="action_sf_mileage_shell_client"
+            sequence="28"/>
+
+        <menuitem
             id="menu_simply_fleet_fuel_logs"
             name="Fuel Logs"
             parent="menu_simply_fleet_root"
-            action="action_simply_fleet_fuel_log"
+            action="action_sf_fillup_shell_client"
             sequence="30"/>
 
-        <menuitem 
+        <!-- Logbook Menu -->
+        <menuitem
+            id="menu_simply_fleet_logbook_root"
+            name="Logbook"
+            parent="menu_simply_fleet_root"
+            sequence="35"/>
+
+        <!-- logbook submenu items removed - model not available -->
+
+        <menuitem
             id="menu_simply_fleet_reporting"
             name="Reporting"
             parent="menu_simply_fleet_root"
@@ -269,14 +286,14 @@
             id="menu_simply_fleet_inspection_template"
             name="Inspection Forms"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_inspection_template"
+            action="action_sf_inspection_forms_client"
             sequence="20"/>
 
-        <menuitem 
+        <menuitem
             id="menu_simply_fleet_inspection_schedule"
             name="Inspection Schedules"
             parent="menu_simply_fleet_inspections"
-            action="action_simply_fleet_inspection_schedule"
+            action="action_sf_inspection_schedules_client"
             sequence="30"/>
 
         <menuitem 

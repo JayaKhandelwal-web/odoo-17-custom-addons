@@ -1,0 +1,1301 @@
+/** @odoo-module **/
+
+import { Component, useState, useRef, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/* Content-only page for Fill-ups (Fuel Logs).
+   The persistent sidebar + top bar are injected once, globally, by
+   inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
+   NOT render its own copy or the two collide. Only the box below the
+   Odoo navbar changes when navigating here. */
+const MORE_FILTER_CATEGORIES = [
+    "Date", "Odo", "Distance", "Quantity", "Total Cost", "Efficiency",
+    "Filling Station", "Transaction Type", "Card Number", "Fuel Brand",
+    "Fuel Type", "Comments",
+];
+
+const FUEL_TYPES = [
+    { value: "petrol", label: "Petrol" },
+    { value: "diesel", label: "Diesel" },
+    { value: "cng", label: "CNG" },
+    { value: "electric", label: "Electric" },
+    { value: "hybrid", label: "Hybrid" },
+    { value: "lpg", label: "LPG" },
+    { value: "other", label: "Other" },
+];
+
+/* More Filters only offers these two, matching the reference app */
+const FUEL_TYPE_FILTER_OPTIONS = [
+    { value: "petrol", label: "Gas/Petrol" },
+    { value: "diesel", label: "Diesel" },
+];
+
+const DATE_PRESETS = [
+    "All Time", "This Month", "Last Week", "Last Month",
+    "Last 30 Days", "Last 90 Days", "This Year", "Custom",
+];
+
+/* Vehicle status badge shown in the vehicle dropdown — driven by
+   simply.fleet.vehicle.state, not the archive (active) flag. */
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
+
+const TEXT_OPS = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+    { value: "contains", label: "Contains" },
+];
+
+const NUMERIC_OPS = [
+    { value: "gt", label: "Greater Than" },
+    { value: "lt", label: "Less Than" },
+    { value: "eq", label: "Equal To" },
+    { value: "between", label: "Between" },
+];
+
+const COLUMN_DEFS = [
+    { key: "date", label: "Date", width: 120, thClass: "sf-th-name sf-th-date", tdClass: "sf-td-date", sortable: true, locked: true },
+    { key: "odo", label: "Odo", width: 110, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
+    { key: "distance", label: "Distance", width: 110, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
+    { key: "quantity", label: "Quantity", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
+    { key: "cost", label: "Total Cost", width: 120, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
+    { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
+    { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "fillingStation", label: "Filling Station", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "transactionType", label: "Transaction Type", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "cardNumber", label: "Card Number", width: 120, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
+    { key: "fuelBrand", label: "Fuel Brand", width: 130, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "fuelType", label: "Fuel Type", width: 110, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "comments", label: "Comments", width: 200, thClass: "sf-th-station", tdClass: "sf-td-station" },
+];
+
+const DEFAULT_COLUMN_ORDER = COLUMN_DEFS.map(c => c.key);
+
+class SfFillupShellView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_fillup_shell_root">
+
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
+            <span class="sf-title">Fill-ups</span>
+            <a class="sf-explore-link">Explore</a>
+        </div>
+        <div class="sf-hdr-right">
+            <button class="sf-add-btn" t-on-click="onAddFillup">Add Fill-up</button>
+        </div>
+    </div>
+
+    <div class="sf-card sf-log-list-panel">
+        <div class="sf-fbar">
+            <t t-if="hasSelection">
+                <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
+            </t>
+            <t t-else="">
+            <input class="sf-finput" type="text"
+                   placeholder="Filter By Keyword"
+                   t-att-value="state.keyword"
+                   t-on-input="onFilter"/>
+            <div class="sf-dd-wrap">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                    <span><t t-esc="selectedGroupLabel"/></span>
+                </button>
+                <t t-if="state.showGroupDropdown">
+                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-search">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                        </div>
+                        <div class="sf-dd-list">
+                            <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
+                            <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                                <div class="sf-dd-item" t-att-class="this.isGroupSelected(g.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                            </t>
+                            <t t-if="filteredGroupOptions.length === 0">
+                                <div class="sf-dd-empty">No matches</div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-dd-wrap">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                    <span><t t-esc="selectedVehicleLabel"/></span>
+                </button>
+                <t t-if="state.showVehicleDropdown">
+                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-list">
+                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">Search vehicles</div>
+                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                                <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                    <div class="sf-dd-veh-info">
+                                        <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                        <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                    </div>
+                                    <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
+                More Filters
+            </button>
+            <div class="sf-col-menu-wrap">
+                <button class="sf-fbar-icon-btn" title="Columns" t-on-click="onToggleColumnsMenu">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                </button>
+                <t t-if="state.showColumnsMenu">
+                    <div class="sf-col-menu">
+                        <div class="sf-col-menu-list" t-ref="colMenuList">
+                            <t t-foreach="draftColumnDefs" t-as="col" t-key="col.key">
+                                <label class="sf-col-menu-item"
+                                       t-att-class="(state.dragOverKey === col.key ? 'sf-col-menu-item-dragover ' : '') + (state.draggingKey === col.key ? 'sf-col-menu-item-dragging' : '')"
+                                       t-att-data-col-key="col.key"
+                                       draggable="true"
+                                       t-on-dragstart="(ev) => this.onColDragStart(ev, col.key)"
+                                       t-on-dragover="(ev) => this.onColDragOver(ev, col.key)"
+                                       t-on-drop="(ev) => this.onColDrop(ev, col.key)"
+                                       t-on-dragend="onColDragEnd">
+                                    <input type="checkbox" t-att-checked="state.draftColumns[col.key]" t-att-disabled="col.locked" t-on-change="() => this.onToggleColumn(col.key)"/>
+                                    <span><t t-esc="col.label"/></span>
+                                    <svg class="sf-col-drag-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                                </label>
+                            </t>
+                        </div>
+                        <button class="sf-col-menu-apply" t-on-click="onApplyColumns">Apply</button>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morebtn">&#8942;</button>
+            </t>
+        </div>
+
+        <div class="sf-stat-row">
+            <div class="sf-stat-card">
+                <div class="sf-stat-label">Cost</div>
+                <div class="sf-stat-value"><t t-esc="stats.cost"/></div>
+            </div>
+            <div class="sf-stat-card">
+                <div class="sf-stat-label">Quantity</div>
+                <div class="sf-stat-value"><t t-esc="stats.quantity"/></div>
+            </div>
+            <div class="sf-stat-card">
+                <div class="sf-stat-label">Avg Efficiency</div>
+                <div class="sf-stat-value"><t t-esc="stats.efficiency"/></div>
+            </div>
+        </div>
+
+        <div class="sf-log-panels-row">
+        <div class="sf-log-table-col">
+        <t t-if="state.loading">
+            <div class="sf-loading">Loading&#8230;</div>
+        </t>
+        <t t-else="">
+            <div class="sf-table-wrapper">
+                <table class="sf-tbl">
+                    <colgroup>
+                        <col style="width:44px"/>
+                        <col style="width:150px"/>
+                        <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                            <col t-att-style="'width:' + col.width + 'px'"/>
+                        </t>
+                    </colgroup>
+                    <thead>
+                        <tr class="sf-col-row">
+                            <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
+                            <th class="sf-th-veh">Vehicle</th>
+                            <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                <th t-att-class="col.thClass" t-att-style="col.sortable ? 'cursor:pointer;' : ''" t-on-click="() => this.onHeaderClick(col.key)">
+                                    <t t-esc="col.label"/>
+                                    <t t-if="col.key === 'date' &amp;&amp; state.sortAsc"> &#8743;</t>
+                                    <t t-if="col.key === 'date' &amp;&amp; !state.sortAsc"> &#8744;</t>
+                                </th>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="paged.length === 0">
+                            <tr>
+                                <td t-att-colspan="visibleColumnCount">
+                                    <div class="sf-empty-state">
+                                        <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
+                                            <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
+                                            <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
+                                            <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
+                                        <div class="sf-empty-title">No Fill-ups Yet</div>
+                                        <div class="sf-empty-desc">Vehicle fuel fill-up records will appear here once logged.</div>
+                                        <button class="sf-add-btn" t-on-click="onAddFillup">Add Fill-up</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-foreach="paged" t-as="f" t-key="f.id">
+                            <tr class="sf-row" t-att-class="f.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(f.id)">
+                                <td class="sf-td-chk">
+                                    <input type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
+                                </td>
+                                <td class="sf-td-veh">
+                                    <div class="sf-asset-cell">
+                                        <span class="sf-asset-avatar">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                                        </span>
+                                        <t t-esc="f.vehicle_name || '-'"/>
+                                    </div>
+                                </td>
+                                <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                    <td t-att-class="col.tdClass"><t t-esc="this.rowCellValue(f, col.key)"/></td>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <t t-if="total > 0">
+                <div class="sf-pgbar">
+                    <ul class="pagination sf-pagination">
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page - 1)"><i class="fa fa-angle-left"></i></a>
+                        </li>
+                        <t t-foreach="pageNums" t-as="n" t-key="n">
+                            <li class="page-item" t-att-class="n === state.page ? 'active' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoPage(n)"><t t-esc="n"/></a>
+                            </li>
+                        </t>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page + 1)"><i class="fa fa-angle-right"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(totalPages)"><i class="fa fa-angle-double-right"></i></a>
+                        </li>
+                    </ul>
+                    <div class="sf-pg-info">
+                        Showing <t t-esc="fromRecord"/> to <t t-esc="toRecord"/> of <t t-esc="total"/>
+                    </div>
+                    <div class="sf-pg-sel-wrap">
+                        <select class="sf-pg-sel" t-on-change="onPageSize">
+                            <t t-foreach="[10,25,50,100]" t-as="n" t-key="n">
+                                <option t-att-value="n" t-att-selected="n === state.pageSize">Show <t t-esc="n"/></option>
+                            </t>
+                        </select>
+                    </div>
+                </div>
+            </t>
+        </t>
+        </div>
+
+        <t t-if="state.detail">
+        <div class="sf-log-detail-panel">
+            <div class="sf-log-detail-hdr">
+                <div class="sf-log-detail-veh">
+                    <span class="sf-asset-avatar sf-log-detail-avatar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                    </span>
+                    <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditFillup(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                </div>
+                <div class="sf-log-detail-actions">
+                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditFillup(state.detail.id)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
+                </div>
+            </div>
+            <div class="sf-log-detail-body">
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Date</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.date_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Time</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.time_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Odometer</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.odo_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Quantity</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.quantity_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Cost/unit Ltr</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.price_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Total Cost</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.total_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Fuel Type</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.fuel_type_label"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Octane</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.octane || '-'"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Fuel Brand</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.fuel_brand || '-'"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Filling Station</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.filling_station || '-'"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Transaction Type</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.transaction_type_label"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Card Number</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.card_number || '-'"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Filled By</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.driver_name"/></div>
+                    </div>
+                </div>
+
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Comments</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
+                </div>
+
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Attachments</div>
+                    <t t-if="state.detail.attachments.length">
+                        <div class="sf-log-detail-attach-list">
+                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
+                                <a class="sf-log-detail-attach-item" t-att-href="att.url" target="_blank"><t t-esc="att.name"/></a>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-log-detail-value">-</div>
+                    </t>
+                </div>
+            </div>
+        </div>
+        </t>
+        </div>
+    </div>
+
+    <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete this fill-up record?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteDetail">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ MORE FILTERS MODAL ═══════════════ -->
+    <t t-if="state.showMoreFilters">
+        <div class="sf-mf-overlay" t-on-click="onCloseMoreFilters">
+            <div class="sf-mf-dialog" t-on-click.stop="() => {}">
+                <div class="sf-mf-header">
+                    <span>More Filters</span>
+                    <button class="sf-mf-close" t-on-click="onCloseMoreFilters">&#10005;</button>
+                </div>
+                <div class="sf-mf-body">
+                    <div class="sf-mf-nav">
+                        <t t-foreach="moreFilterCategories" t-as="cat" t-key="cat">
+                            <div class="sf-mf-nav-item"
+                                 t-att-class="cat === state.moreFilterCategory ? 'sf-mf-nav-item-active' : ''"
+                                 t-on-click="() => this.onSelectMoreFilterCategory(cat)">
+                                <span><t t-esc="cat"/></span>
+                                <t t-if="this.isMfCategoryActive(cat)">
+                                    <svg class="sf-mf-active-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sf-mf-panel">
+                        <div class="sf-mf-panel-hdr">
+                            <span class="sf-mf-panel-title"><t t-esc="state.moreFilterCategory"/></span>
+                            <button class="sf-mf-clear-link" t-on-click="onClearMoreFilterCategory">Clear</button>
+                        </div>
+
+                        <t t-if="state.moreFilterCategory === 'Date'">
+                            <select class="sf-mf-select" t-on-change="onMfDatePreset">
+                                <t t-foreach="dateBucketPresets" t-as="p" t-key="p">
+                                    <option t-att-value="p" t-att-selected="p === state.mf.dateAllTime"><t t-esc="p"/></option>
+                                </t>
+                            </select>
+                            <input class="sf-mf-input" type="date" t-att-value="state.mf.dateFrom" t-on-change="onMfDateFrom"/>
+                            <input class="sf-mf-input" type="date" t-att-value="state.mf.dateTo" t-on-change="onMfDateTo"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Odo'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-odo" t-att-checked="state.mf.odoOp === op.value" t-on-change="() => this.onMfField('odoOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.odoOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.odoValue2" t-on-input="(ev) => this.onMfField('odoValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.odoOp)" t-att-value="state.mf.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Distance'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-distance" t-att-checked="state.mf.distanceOp === op.value" t-on-change="() => this.onMfField('distanceOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.distanceOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.distanceValue" t-on-input="(ev) => this.onMfField('distanceValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.distanceValue2" t-on-input="(ev) => this.onMfField('distanceValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.distanceOp)" t-att-value="state.mf.distanceValue" t-on-input="(ev) => this.onMfField('distanceValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Quantity'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-quantity" t-att-checked="state.mf.quantityOp === op.value" t-on-change="() => this.onMfField('quantityOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.quantityOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.quantityValue" t-on-input="(ev) => this.onMfField('quantityValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.quantityValue2" t-on-input="(ev) => this.onMfField('quantityValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.quantityOp)" t-att-value="state.mf.quantityValue" t-on-input="(ev) => this.onMfField('quantityValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Total Cost'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-cost" t-att-checked="state.mf.costOp === op.value" t-on-change="() => this.onMfField('costOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.costOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.costValue2" t-on-input="(ev) => this.onMfField('costValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.costOp)" t-att-value="state.mf.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Efficiency'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-efficiency" t-att-checked="state.mf.efficiencyOp === op.value" t-on-change="() => this.onMfField('efficiencyOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.efficiencyOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.efficiencyValue" t-on-input="(ev) => this.onMfField('efficiencyValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.efficiencyValue2" t-on-input="(ev) => this.onMfField('efficiencyValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.efficiencyOp)" t-att-value="state.mf.efficiencyValue" t-on-input="(ev) => this.onMfField('efficiencyValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Filling Station'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-filling-station" t-att-checked="state.mf.fillingStationOp === op.value" t-on-change="() => this.onMfField('fillingStationOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.fillingStationOp)" t-att-value="state.mf.fillingStationValue" t-on-input="(ev) => this.onMfField('fillingStationValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Transaction Type'">
+                            <div class="sf-mf-checkbox-group">
+                                <t t-foreach="transactionTypeOptions" t-as="tt" t-key="tt.id">
+                                    <label class="sf-mf-checkbox-row2">
+                                        <input type="checkbox" t-att-checked="state.mf.transactionTypeValues.includes(tt.id)" t-on-change="() => this.onMfToggleTransactionType(tt.id)"/>
+                                        <t t-esc="tt.name"/>
+                                    </label>
+                                </t>
+                            </div>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Card Number'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-card-number" t-att-checked="state.mf.cardNumberOp === op.value" t-on-change="() => this.onMfField('cardNumberOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" placeholder="Last 4 digits" t-att-value="state.mf.cardNumberValue" t-on-input="(ev) => this.onMfField('cardNumberValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Fuel Brand'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-fuel-brand" t-att-checked="state.mf.fuelBrandOp === op.value" t-on-change="() => this.onMfField('fuelBrandOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.fuelBrandOp)" t-att-value="state.mf.fuelBrandValue" t-on-input="(ev) => this.onMfField('fuelBrandValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Fuel Type'">
+                            <div class="sf-mf-checkbox-group">
+                                <t t-foreach="fuelTypes" t-as="ft" t-key="ft.value">
+                                    <label class="sf-mf-checkbox-row2">
+                                        <input type="checkbox" t-att-checked="state.mf.fuelTypeValues.includes(ft.value)" t-on-change="() => this.onMfToggleFuelType(ft.value)"/>
+                                        <t t-esc="ft.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Comments'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-comments" t-att-checked="state.mf.commentsOp === op.value" t-on-change="() => this.onMfField('commentsOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.commentsOp)" t-att-value="state.mf.commentsValue" t-on-input="(ev) => this.onMfField('commentsValue', ev.target.value)"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="sf-mf-footer">
+                    <button class="sf-mf-apply-btn" t-on-click="onCloseMoreFilters">Apply</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showDeleteSelectedConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete these records?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelected">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</div>`;
+
+    setup() {
+        this.orm    = useService("orm");
+        this.action = useService("action");
+        this.colMenuListRef = useRef("colMenuList");
+        this.selectAllRef = useRef("selectAllChk");
+        useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        this.state = useState({
+            loading: true,
+            fillups: [],
+            groups: [],
+            vehicles: [],
+            transactionTypes: [],
+            keyword: "",
+            filterGroup: "",
+            filterVehicle: "",
+            page: 1,
+            pageSize: 10,
+            sortAsc: false,
+            selectedIds: [],
+            showDeleteSelectedConfirm: false,
+            detailSelectedId: false,
+            detail: null,
+            showDeleteConfirm: false,
+
+            showGroupDropdown: false,
+            showVehicleDropdown: false,
+            groupSearchText: "",
+
+            showColumnsMenu: false,
+            columns: {
+                date: true, odo: true, distance: true, quantity: true, cost: true, efficiency: true,
+                driver: false, fillingStation: false, transactionType: false, cardNumber: false,
+                fuelBrand: false, fuelType: false, comments: false,
+            },
+            columnOrder: DEFAULT_COLUMN_ORDER.slice(),
+            /* Draft copies edited while the columns menu is open; only
+               committed to `columns`/`columnOrder` (which drive the table)
+               when Apply is clicked. */
+            draftColumns: null,
+            draftColumnOrder: null,
+            dragOverKey: null,
+            draggingKey: null,
+
+            showMoreFilters: false,
+            moreFilterCategory: "Date",
+            mf: {
+                dateAllTime: "", dateFrom: "", dateTo: "",
+                odoOp: "gt", odoValue: "", odoValue2: "",
+                distanceOp: "gt", distanceValue: "", distanceValue2: "",
+                quantityOp: "gt", quantityValue: "", quantityValue2: "",
+                costOp: "gt", costValue: "", costValue2: "",
+                efficiencyOp: "gt", efficiencyValue: "", efficiencyValue2: "",
+                fillingStationOp: "is", fillingStationValue: "",
+                transactionTypeValues: [],
+                cardNumberOp: "is", cardNumberValue: "",
+                fuelBrandOp: "is", fuelBrandValue: "",
+                fuelTypeValues: [],
+                commentsOp: "is", commentsValue: "",
+            },
+        });
+
+        onMounted(async () => {
+            this._syncSelectAllIndeterminate();
+            await this._load();
+        });
+        onPatched(() => this._syncSelectAllIndeterminate());
+    }
+
+    _syncSelectAllIndeterminate() {
+        const el = this.selectAllRef.el;
+        if (!el) return;
+        const total = this.paged.length;
+        const selectedCount = this.paged.filter(f => this.state.selectedIds.includes(f.id)).length;
+        el.indeterminate = selectedCount > 0 && selectedCount < total;
+    }
+
+    /* ── Data loading ─────────────────────────────────────────── */
+    async _load() {
+        this.state.loading = true;
+        try {
+            const [records, groups, vehicles, transactionTypes] = await Promise.all([
+                this.orm.searchRead(
+                    "simply.fleet.fuel.log",
+                    [],
+                    ["id", "vehicle_id", "datetime", "odometer", "distance_travelled",
+                     "liters", "total_amount", "mileage", "fill_type",
+                     "fuel_type", "driver_id", "currency_id",
+                     "transaction_type_id", "card_number", "fuel_brand", "filling_station", "notes"],
+                    { order: "datetime desc", limit: 0 }
+                ),
+                this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
+                this.orm.searchRead(
+                    "simply.fleet.vehicle",
+                    [],
+                    ["id", "name", "group_id", "vehicle_type_id", "state"],
+                    { limit: 0, context: { active_test: false } }
+                ),
+                this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
+            ]);
+
+            this.state.groups = groups;
+            this.state.transactionTypes = transactionTypes;
+            this.state.vehicles = vehicles.map(v => ({
+                ...v,
+                type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+            }));
+
+            this.state.fillups = records.map(r => {
+                const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
+                return {
+                    ...r,
+                    vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : (r.vehicle_id || "-"),
+                    vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
+                    driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
+                    transaction_type_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
+                    transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
+                    date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
+                    date_display: this._formatDate(r.datetime),
+                    odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
+                    distance_display: r.distance_travelled ? (Math.round(r.distance_travelled).toLocaleString("en-IN") + " Km") : "-",
+                    quantity_display: r.liters ? (r.liters.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+                    cost_display: r.total_amount ? this._formatMoney(r.total_amount, currencyName) : "-",
+                    efficiency_display: (r.fill_type === "full" && r.mileage) ? (r.mileage.toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " km/L") : "-",
+                    fuel_type_label: (FUEL_TYPES.find(t => t.value === r.fuel_type) || {}).label || "-",
+                };
+            });
+        } catch (e) { console.error("[SF Fill-ups]", e); }
+        this.state.loading = false;
+    }
+
+    _formatDate(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T"));
+        if (isNaN(d)) return dtStr;
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    _formatMoney(val, currency) {
+        return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (currency || "INR");
+    }
+
+    /* ── Filtering / stats ────────────────────────────────────── */
+    get filtered() {
+        const kw = (this.state.keyword || "").toLowerCase().trim();
+        let list = this.state.fillups;
+        if (this.state.filterVehicle) {
+            list = list.filter(r => String(r.vehicle_id_val) === String(this.state.filterVehicle));
+        } else if (this.state.filterGroup) {
+            const vehIdsInGroup = new Set(
+                this.state.vehicles
+                    .filter(v => Array.isArray(v.group_id) && String(v.group_id[0]) === String(this.state.filterGroup))
+                    .map(v => v.id)
+            );
+            list = list.filter(r => vehIdsInGroup.has(r.vehicle_id_val));
+        }
+        if (kw) list = list.filter(r => (r.vehicle_name || "").toLowerCase().includes(kw));
+        list = this._applyMoreFilters(list);
+        return this.state.sortAsc ? list.slice().reverse() : list;
+    }
+
+    _matchNumeric(fieldVal, op, val1, val2) {
+        if (op === "between") {
+            if (val1 === "" && val2 === "") return true;
+            const v = fieldVal || 0;
+            const lo = val1 !== "" ? parseFloat(val1) : -Infinity;
+            const hi = val2 !== "" ? parseFloat(val2) : Infinity;
+            return v >= lo && v <= hi;
+        }
+        if (val1 === "") return true;
+        const v = fieldVal || 0;
+        const n = parseFloat(val1);
+        if (op === "gt") return v > n;
+        if (op === "lt") return v < n;
+        if (op === "eq") return v === n;
+        return true;
+    }
+
+    _matchText(fieldVal, op, val) {
+        if (!val) return true;
+        const f = (fieldVal || "").toLowerCase();
+        const v = val.toLowerCase();
+        if (op === "is") return f === v;
+        if (op === "isnot") return f !== v;
+        if (op === "contains") return f.includes(v);
+        return true;
+    }
+
+    _applyMoreFilters(list) {
+        const mf = this.state.mf;
+        if (mf.dateFrom) list = list.filter(r => r.date_iso && r.date_iso >= mf.dateFrom);
+        if (mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= mf.dateTo);
+
+        list = list.filter(r => this._matchNumeric(r.odometer, mf.odoOp, mf.odoValue, mf.odoValue2));
+        list = list.filter(r => this._matchNumeric(r.distance_travelled, mf.distanceOp, mf.distanceValue, mf.distanceValue2));
+        list = list.filter(r => this._matchNumeric(r.liters, mf.quantityOp, mf.quantityValue, mf.quantityValue2));
+        list = list.filter(r => this._matchNumeric(r.total_amount, mf.costOp, mf.costValue, mf.costValue2));
+        list = list.filter(r => this._matchNumeric(r.mileage, mf.efficiencyOp, mf.efficiencyValue, mf.efficiencyValue2));
+
+        list = list.filter(r => this._matchText(r.filling_station, mf.fillingStationOp, mf.fillingStationValue));
+        if (mf.transactionTypeValues.length) list = list.filter(r => mf.transactionTypeValues.includes(r.transaction_type_val));
+        if (mf.fuelTypeValues.length) list = list.filter(r => mf.fuelTypeValues.includes(r.fuel_type));
+
+        list = list.filter(r => this._matchText(r.card_number, mf.cardNumberOp, mf.cardNumberValue));
+        list = list.filter(r => this._matchText(r.fuel_brand, mf.fuelBrandOp, mf.fuelBrandValue));
+        list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
+        return list;
+    }
+
+    get stats() {
+        const list = this.filtered;
+        const cost = list.reduce((s, r) => s + (r.total_amount || 0), 0);
+        const quantity = list.reduce((s, r) => s + (r.liters || 0), 0);
+        const fullTankRows = list.filter(r => r.fill_type === "full");
+        const totalDistanceFull = fullTankRows.reduce((s, r) => s + (r.distance_travelled || 0), 0);
+        const totalLitersFull = fullTankRows.reduce((s, r) => s + (r.liters || 0), 0);
+        const currency = list.length && Array.isArray(list[0].currency_id) ? list[0].currency_id[1] : "INR";
+        return {
+            cost: cost ? this._formatMoney(cost, currency) : "-",
+            quantity: quantity ? (quantity.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+            efficiency: totalLitersFull ? ((totalDistanceFull / totalLitersFull).toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " km/L") : "-",
+        };
+    }
+
+    /* ── Pagination ───────────────────────────────────────────── */
+    get total()      { return this.filtered.length; }
+    get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
+    get isFirstPage(){ return this.state.page <= 1; }
+    get isLastPage() { return this.state.page >= this.totalPages; }
+    get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
+    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
+    get paged() {
+        const s = (this.state.page - 1) * this.state.pageSize;
+        return this.filtered.slice(s, s + this.state.pageSize);
+    }
+    get pageNums() {
+        const t = this.totalPages, p = this.state.page;
+        const s = Math.max(1, Math.min(p - 2, t - 4));
+        const e = Math.min(t, s + 4);
+        const a = [];
+        for (let i = s; i <= e; i++) a.push(i);
+        return a;
+    }
+
+    onFilter(ev)        { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onSort()             { this.state.sortAsc = !this.state.sortAsc; }
+    gotoPage(p)          { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
+    onPageSize(ev)       { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Row selection ────────────────────────────────────────── */
+    get hasSelection() { return this.state.selectedIds.length > 0; }
+    get isAllPagedSelected() {
+        return this.paged.length > 0 && this.paged.every(f => this.state.selectedIds.includes(f.id));
+    }
+    isRowSelected(id) { return this.state.selectedIds.includes(id); }
+    onToggleSelectAll(ev) {
+        const checked = ev.target.checked;
+        const pagedIds = this.paged.map(f => f.id);
+        if (checked) {
+            const ids = new Set(this.state.selectedIds);
+            pagedIds.forEach(id => ids.add(id));
+            this.state.selectedIds = Array.from(ids);
+        } else {
+            const pagedSet = new Set(pagedIds);
+            this.state.selectedIds = this.state.selectedIds.filter(id => !pagedSet.has(id));
+        }
+    }
+    onToggleRowSelect(id, ev) {
+        const checked = ev.target.checked;
+        if (checked) {
+            if (!this.state.selectedIds.includes(id)) this.state.selectedIds.push(id);
+        } else {
+            this.state.selectedIds = this.state.selectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedConfirm()  { this.state.showDeleteSelectedConfirm = true; }
+    onCloseDeleteSelectedConfirm() { this.state.showDeleteSelectedConfirm = false; }
+    async onConfirmDeleteSelected() {
+        if (!this.state.selectedIds.length) { this.state.showDeleteSelectedConfirm = false; return; }
+        await this.orm.unlink("simply.fleet.fuel.log", this.state.selectedIds);
+        this.state.selectedIds = [];
+        this.state.showDeleteSelectedConfirm = false;
+        await this._load();
+    }
+
+    /* ── Group / vehicle searchable dropdowns ────────────────────── */
+    get selectedGroupLabel() {
+        if (!this.state.filterGroup) return "All Groups";
+        const g = this.state.groups.find(g => String(g.id) === String(this.state.filterGroup));
+        return g ? g.name : "All Groups";
+    }
+    get selectedVehicleLabel() {
+        if (!this.state.filterVehicle) return "Search vehicles";
+        const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
+        return v ? v.name : "Search vehicles";
+    }
+    get filteredGroupOptions() {
+        const kw = (this.state.groupSearchText || "").toLowerCase().trim();
+        let list = this.state.groups;
+        if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+    onToggleGroupDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = false;
+        this.state.showGroupDropdown = !this.state.showGroupDropdown;
+        this.state.groupSearchText = "";
+    }
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showGroupDropdown = false;
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+    }
+    onGroupSearchInput(ev)   { this.state.groupSearchText = ev.target.value; }
+    isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
+    isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onSelectGroup(id) {
+        this.state.filterGroup = id;
+        this.state.filterVehicle = "";
+        this.state.page = 1;
+        this.state.showGroupDropdown = false;
+    }
+    onSelectVehicle(id) {
+        this.state.filterVehicle = id;
+        this.state.page = 1;
+        this.state.showVehicleDropdown = false;
+    }
+    onGlobalDropdownClick(ev) {
+        if (!ev.target.closest(".sf-dd-wrap")) {
+            this.state.showGroupDropdown = false;
+            this.state.showVehicleDropdown = false;
+        }
+        if (!ev.target.closest(".sf-col-menu-wrap")) {
+            this.state.showColumnsMenu = false;
+        }
+    }
+
+    get orderedColumnDefs() {
+        return this.state.columnOrder.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get draftColumnDefs() {
+        const order = this.state.draftColumnOrder || this.state.columnOrder;
+        return order.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get visibleOrderedColumns() {
+        return this.orderedColumnDefs.filter(col => this.state.columns[col.key]);
+    }
+    get visibleColumnCount() {
+        return 2 + this.visibleOrderedColumns.length;
+    }
+    rowCellValue(row, key) {
+        switch (key) {
+            case "date": return row.date_display;
+            case "odo": return row.odo_display;
+            case "distance": return row.distance_display;
+            case "quantity": return row.quantity_display;
+            case "cost": return row.cost_display;
+            case "efficiency": return row.efficiency_display;
+            case "driver": return row.driver_name;
+            case "fillingStation": return row.filling_station || "-";
+            case "transactionType": return row.transaction_type_name;
+            case "cardNumber": return row.card_number || "-";
+            case "fuelBrand": return row.fuel_brand || "-";
+            case "fuelType": return row.fuel_type_label;
+            case "comments": return row.notes || "-";
+            default: return "-";
+        }
+    }
+    onToggleColumnsMenu() {
+        if (!this.state.showColumnsMenu) {
+            /* opening — snapshot the applied state into the draft that the
+               menu edits; nothing touches the real table until Apply */
+            this.state.draftColumns = { ...this.state.columns };
+            this.state.draftColumnOrder = this.state.columnOrder.slice();
+        }
+        this.state.showColumnsMenu = !this.state.showColumnsMenu;
+    }
+    onApplyColumns() {
+        this.state.columns = this.state.draftColumns;
+        this.state.columnOrder = this.state.draftColumnOrder;
+        this.state.showColumnsMenu = false;
+    }
+    onToggleColumn(key) {
+        const col = COLUMN_DEFS.find(c => c.key === key);
+        if (col && col.locked) return;
+        this.state.draftColumns[key] = !this.state.draftColumns[key];
+    }
+    onHeaderClick(key) {
+        if (key === "date") this.onSort();
+    }
+    /* FLIP animation: capture each row's position right before the reorder,
+       then on the next frame invert to the old position and transition back
+       to 0 so the other rows visibly slide into place instead of jumping.
+       Only run once, on drop — doing this on every dragover (while the
+       pointer merely passes over other rows) re-triggers overlapping
+       transitions and looks like blurry flicker instead of one clean move. */
+    _captureColRects() {
+        const container = this.colMenuListRef.el;
+        const rects = new Map();
+        if (!container) return rects;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            rects.set(el.dataset.colKey, el.getBoundingClientRect());
+        });
+        return rects;
+    }
+    _playColFlip(firstRects) {
+        const container = this.colMenuListRef.el;
+        if (!container) return;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            const first = firstRects.get(el.dataset.colKey);
+            if (!first) return;
+            const last = el.getBoundingClientRect();
+            const dy = first.top - last.top;
+            if (!dy) return;
+            el.style.transition = "none";
+            el.style.transform = `translateY(${dy}px)`;
+            requestAnimationFrame(() => {
+                el.style.transition = "transform 0.18s ease";
+                el.style.transform = "";
+            });
+        });
+    }
+    onColDragStart(ev, key) {
+        this._dragColKey = key;
+        this.state.draggingKey = key;
+        if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", key);
+        }
+    }
+    onColDragOver(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = key;
+    }
+    onColDrop(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = null;
+        const order = this.state.draftColumnOrder;
+        const from = order.indexOf(this._dragColKey);
+        const to = order.indexOf(key);
+        if (from === -1 || to === -1 || from === to) return;
+        const firstRects = this._captureColRects();
+        const next = order.slice();
+        next.splice(from, 1);
+        next.splice(to, 0, this._dragColKey);
+        this.state.draftColumnOrder = next;
+        requestAnimationFrame(() => this._playColFlip(firstRects));
+    }
+    onColDragEnd() {
+        this.state.dragOverKey = null;
+        this.state.draggingKey = null;
+        this._dragColKey = null;
+    }
+
+    /* ── More Filters ─────────────────────────────────────────── */
+    get moreFilterCategories() { return MORE_FILTER_CATEGORIES; }
+    get dateBucketPresets()    { return DATE_PRESETS; }
+    get textOps()              { return TEXT_OPS; }
+    get numericOps()           { return NUMERIC_OPS; }
+    get fuelTypes()            { return FUEL_TYPE_FILTER_OPTIONS; }
+    get transactionTypeOptions() { return this.state.transactionTypes; }
+
+    onMfToggleFuelType(value)        { this._toggleMfArray("fuelTypeValues", value); }
+    onMfToggleTransactionType(value) { this._toggleMfArray("transactionTypeValues", value); }
+    _toggleMfArray(key, value) {
+        const values = this.state.mf[key];
+        const idx = values.indexOf(value);
+        if (idx === -1) values.push(value);
+        else values.splice(idx, 1);
+        this.state.page = 1;
+    }
+
+    mfOpLabel(ops, value) {
+        const found = ops.find(o => o.value === value);
+        return found ? found.label : "";
+    }
+
+    onOpenMoreFilters()  { this.state.showMoreFilters = true; }
+    onCloseMoreFilters() { this.state.showMoreFilters = false; }
+    onSelectMoreFilterCategory(cat) { this.state.moreFilterCategory = cat; }
+    onMfField(key, value) { this.state.mf[key] = value; this.state.page = 1; }
+
+    onMfDatePreset(ev) {
+        const preset = ev.target.value;
+        this.state.mf.dateAllTime = preset;
+        const today = new Date();
+        const toIso = (d) => d.toISOString().slice(0, 10);
+        if (preset === "All Time") {
+            this.state.mf.dateFrom = "";
+            this.state.mf.dateTo = "";
+        } else if (preset === "This Month") {
+            const start = new Date(today.getFullYear(), today.getMonth(), 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Week") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 7);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Month") {
+            const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const end = new Date(today.getFullYear(), today.getMonth(), 0);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(end);
+        } else if (preset === "Last 30 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 30);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last 90 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 90);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "This Year") {
+            const start = new Date(today.getFullYear(), 0, 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        }
+        // "Custom" leaves dateFrom/dateTo untouched for manual entry
+        this.state.page = 1;
+    }
+    onMfDateFrom(ev) { this.state.mf.dateFrom = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
+    onMfDateTo(ev)   { this.state.mf.dateTo = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
+
+    onClearMoreFilterCategory() {
+        const mf = this.state.mf;
+        const cat = this.state.moreFilterCategory;
+        if (cat === "Date") { mf.dateAllTime = ""; mf.dateFrom = ""; mf.dateTo = ""; }
+        else if (cat === "Odo") { mf.odoOp = "gt"; mf.odoValue = ""; mf.odoValue2 = ""; }
+        else if (cat === "Distance") { mf.distanceOp = "gt"; mf.distanceValue = ""; mf.distanceValue2 = ""; }
+        else if (cat === "Quantity") { mf.quantityOp = "gt"; mf.quantityValue = ""; mf.quantityValue2 = ""; }
+        else if (cat === "Total Cost") { mf.costOp = "gt"; mf.costValue = ""; mf.costValue2 = ""; }
+        else if (cat === "Efficiency") { mf.efficiencyOp = "gt"; mf.efficiencyValue = ""; mf.efficiencyValue2 = ""; }
+        else if (cat === "Filling Station") { mf.fillingStationOp = "is"; mf.fillingStationValue = ""; }
+        else if (cat === "Transaction Type") { mf.transactionTypeValues = []; }
+        else if (cat === "Card Number") { mf.cardNumberOp = "is"; mf.cardNumberValue = ""; }
+        else if (cat === "Fuel Brand") { mf.fuelBrandOp = "is"; mf.fuelBrandValue = ""; }
+        else if (cat === "Fuel Type") { mf.fuelTypeValues = []; }
+        else if (cat === "Comments") { mf.commentsOp = "is"; mf.commentsValue = ""; }
+        this.state.page = 1;
+    }
+
+    isMfCategoryActive(cat) {
+        const mf = this.state.mf;
+        if (cat === "Date") return !!(mf.dateFrom || mf.dateTo);
+        if (cat === "Odo") return mf.odoValue !== "" || mf.odoValue2 !== "";
+        if (cat === "Distance") return mf.distanceValue !== "" || mf.distanceValue2 !== "";
+        if (cat === "Quantity") return mf.quantityValue !== "" || mf.quantityValue2 !== "";
+        if (cat === "Total Cost") return mf.costValue !== "" || mf.costValue2 !== "";
+        if (cat === "Efficiency") return mf.efficiencyValue !== "" || mf.efficiencyValue2 !== "";
+        if (cat === "Filling Station") return mf.fillingStationValue !== "";
+        if (cat === "Transaction Type") return mf.transactionTypeValues.length > 0;
+        if (cat === "Card Number") return mf.cardNumberValue !== "";
+        if (cat === "Fuel Brand") return mf.fuelBrandValue !== "";
+        if (cat === "Fuel Type") return mf.fuelTypeValues.length > 0;
+        if (cat === "Comments") return mf.commentsValue !== "";
+        return false;
+    }
+
+    /* ── CRUD ─────────────────────────────────────────────────── */
+    async onAddFillup() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_form", params: {} });
+    }
+    async onEditFillup(id, ev) {
+        if (ev) ev.stopPropagation();
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_form", params: { resId: id } });
+    }
+
+    async onSelectRow(id) {
+        this.state.detailSelectedId = id;
+        const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
+            "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
+            "fuel_type", "octane", "fuel_brand", "filling_station",
+            "transaction_type_id", "card_number", "driver_id", "notes", "attachment_ids", "currency_id",
+        ]);
+        const currencyName = Array.isArray(rec.currency_id) ? rec.currency_id[1] : "INR";
+
+        let attachments = [];
+        if (rec.attachment_ids && rec.attachment_ids.length) {
+            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            attachments = attRecs.map(a => ({ id: a.id, name: a.name, url: `/web/content/${a.id}?download=true` }));
+        }
+
+        this.state.detail = {
+            id,
+            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            date_display: this._formatDate(rec.datetime),
+            time_display: this._formatTime(rec.datetime),
+            odo_display: rec.odometer ? (Math.round(rec.odometer).toLocaleString("en-IN") + " Km") : "-",
+            quantity_display: rec.liters ? (rec.liters.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+            price_display: rec.price_per_liter ? this._formatMoney(rec.price_per_liter, currencyName) : "-",
+            total_display: rec.total_amount ? this._formatMoney(rec.total_amount, currencyName) : "-",
+            fuel_type_label: (FUEL_TYPES.find(t => t.value === rec.fuel_type) || {}).label || "-",
+            octane: rec.octane,
+            fuel_brand: rec.fuel_brand,
+            filling_station: rec.filling_station,
+            transaction_type_label: Array.isArray(rec.transaction_type_id) ? rec.transaction_type_id[1] : "-",
+            card_number: rec.card_number,
+            driver_name: Array.isArray(rec.driver_id) ? rec.driver_id[1] : "-",
+            notes: rec.notes || "",
+            attachments,
+        };
+    }
+    onCloseDetail() {
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+    }
+    onOpenDeleteConfirm() {
+        if (!this.state.detail) return;
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteDetail() {
+        if (!this.state.detail) return;
+        await this.orm.unlink("simply.fleet.fuel.log", [this.state.detail.id]);
+        this.state.showDeleteConfirm = false;
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+        await this._load();
+    }
+
+    _formatTime(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T"));
+        if (isNaN(d)) return "-";
+        return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+}
+
+registry.category("actions").add("sf_fillup_shell", SfFillupShellView);

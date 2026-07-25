@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ══════════════════════════════════════════════
+             Quick-Add Entry Wizard — BUS variant
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_logbook_entry_wizard_bus" model="ir.ui.view">
+            <field name="name">simply.fleet.logbook.entry.wizard.bus</field>
+            <field name="model">simply.fleet.logbook.entry.wizard</field>
+            <field name="arch" type="xml">
+                <form string="New Bus Trip Entry">
+                    <group>
+                        <field name="logbook_id" readonly="1"/>
+                        <field name="date"/>
+                        <field name="running_km" string="Running K.M."/>
+                        <field name="total_trip" string="Total Trips"/>
+                        <field name="remarks"/>
+                    </group>
+                    <footer>
+                        <button name="action_add_entry"
+                                string="Save Entry"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             Quick-Add Entry Wizard — CAR variant
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_logbook_entry_wizard_car" model="ir.ui.view">
+            <field name="name">simply.fleet.logbook.entry.wizard.car</field>
+            <field name="model">simply.fleet.logbook.entry.wizard</field>
+            <field name="arch" type="xml">
+                <form string="New Car Trip Entry">
+                    <group>
+                        <field name="logbook_id" readonly="1"/>
+                        <field name="date"/>
+                        <field name="driver_id"/>
+                        <field name="from_location" string="From"/>
+                        <field name="to_location"   string="To"/>
+                        <field name="purpose"/>
+                        <field name="start_km" string="Opening K.M."/>
+                        <field name="end_km"   string="Closing K.M."/>
+                        <field name="remarks"/>
+                    </group>
+                    <footer>
+                        <button name="action_add_entry"
+                                string="Save Entry"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

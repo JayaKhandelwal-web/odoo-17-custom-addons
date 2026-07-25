@@ -1,0 +1,251 @@
+/* Kredily Audit History - Odoo Client Action */
+
+.kah-wrapper {
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    color: #333;
+    background: #f4f6f9;
+    min-height: 100vh;
+}
+
+/* Top Navbar */
+.kah-topnav {
+    background: #1a1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 46px;
+}
+.kah-logo {
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+.kah-logo span { color: #e74c3c; }
+.kah-search-wrap {
+    flex: 1;
+    max-width: 360px;
+    margin: 0 30px;
+}
+.kah-top-search {
+    width: 100%;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: none;
+    background: #2d2d44;
+    color: #ccc;
+    font-size: 13px;
+    outline: none;
+}
+.kah-top-search::placeholder { color: #888; }
+.kah-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.kah-admin-badge {
+    background: #e74c3c;
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+.kah-toggle-sm {
+    width: 32px; height: 16px;
+    background: #555; border-radius: 10px;
+    position: relative; cursor: pointer;
+    display: inline-block;
+}
+.kah-toggle-sm::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    background: white; border-radius: 50%;
+    top: 2px; right: 2px;
+}
+.kah-bell { color: #ccc; font-size: 16px; cursor: pointer; }
+.kah-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #7a6af7;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: bold; font-size: 13px; cursor: pointer;
+}
+.kah-caret { color: #ccc; font-size: 12px; }
+
+/* Page Header */
+.kah-page-header {
+    background: #fff;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e0e0e0;
+}
+.kah-page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #222;
+}
+.kah-gs-btn {
+    background: #eef2ff;
+    color: #5b6af5;
+    border: 1px solid #c5caff;
+    border-radius: 12px;
+    padding: 3px 12px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.kah-view-btns {
+    display: flex;
+    border: 1px solid #d0d0d0;
+    border-radius: 5px;
+    overflow: hidden;
+}
+.kah-view-btn {
+    padding: 5px 16px;
+    background: #f5f5f5;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #555;
+}
+.kah-active-view {
+    background: #1a1a2e !important;
+    color: white !important;
+}
+
+/* Main Tabs */
+.kah-main-tabs {
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+.kah-tab {
+    padding: 10px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #555;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.kah-tab:hover { color: #333; }
+.kah-tab-active {
+    color: #1a1a2e !important;
+    font-weight: bold;
+    border-bottom: 2px solid #1a1a2e !important;
+}
+.kah-dot-red {
+    width: 7px; height: 7px;
+    background: #e74c3c;
+    border-radius: 50%;
+    display: inline-block;
+}
+.kah-icon-circle {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: bold; color: white;
+}
+.kah-orange { background: #f39c12; }
+.kah-red { background: #e74c3c; }
+
+/* Content */
+.kah-content {
+    padding: 20px 24px;
+}
+.kah-search-row { margin-bottom: 12px; }
+.kah-search-box {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    padding: 5px 10px;
+    gap: 6px;
+    width: 180px;
+}
+.kah-search-input {
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: #333;
+    width: 100%;
+}
+.kah-search-icon { color: #888; font-size: 13px; }
+
+/* Table */
+.kah-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border: 1px solid #e4e4e4;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.kah-table th {
+    background: #f9f9f9;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 1px solid #e4e4e4;
+    white-space: nowrap;
+}
+.kah-filter-icon {
+    color: #bbb;
+    font-size: 9px;
+    margin-left: 4px;
+    letter-spacing: -2px;
+}
+.kah-table td {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #444;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+}
+.kah-table tr:last-child td { border-bottom: none; }
+.kah-table tr:nth-child(even) td { background: #fafafa; }
+.kah-table tr:hover td { background: #f0f5ff; }
+
+.kah-link {
+    color: #3a7bd5;
+    cursor: pointer;
+    text-decoration: none;
+}
+.kah-link:hover { text-decoration: underline; }
+
+.kah-pass { color: #3a7bd5; font-size: 12px; line-height: 1.6; }
+.kah-fail { color: #e74c3c; font-size: 12px; }
+
+.kah-dl-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #eaf1ff;
+    border: 1px solid #c5daff;
+    color: #3a7bd5;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+}
+.kah-dl-btn:hover { background: #d0e4ff; }
+
+.kah-empty {
+    text-align: center;
+    color: #999;
+    padding: 24px;
+}

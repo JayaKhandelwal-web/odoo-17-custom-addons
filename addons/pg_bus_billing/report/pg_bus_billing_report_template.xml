@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="report_pg_bus_billing_template">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+        <div class="page" style="font-family:Arial,sans-serif; font-size:11px; padding:6px;">
+
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; border-bottom:2px solid #333; padding-bottom:6px; margin-bottom:6px;">
+                <div>
+                    <div style="font-weight:bold; font-size:14px; text-transform:uppercase;"><t t-esc="o.company_name"/></div>
+                    <div style="font-size:11px; color:#444;"><t t-esc="o.company_location"/></div>
+                </div>
+                <div style="text-align:right; font-weight:bold;">
+                    DATE : <t t-esc="o.date"/>
+                </div>
+            </div>
+
+            <!-- Month / Period Title -->
+            <div style="text-align:center; border:1px solid #999; background:#f5f5f5; padding:5px; margin-bottom:6px; font-weight:bold; font-size:13px; text-transform:uppercase;">
+                MONTH <t t-esc="o.month_year"/> ( <t t-esc="o.period_from"/> TO <t t-esc="o.period_to"/> )
+            </div>
+
+            <!-- Table -->
+            <table style="width:100%; border-collapse:collapse; font-size:10px;">
+                <thead>
+                    <tr style="background:#ddd; font-weight:bold; text-align:center;">
+                        <th style="border:1px solid #999; padding:4px 3px;">SL NO.</th>
+                        <th style="border:1px solid #999; padding:4px 6px;">BUS NO.</th>
+                        <th style="border:1px solid #999; padding:4px 6px; text-align:left;">ROUTE / AREA</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">RUN K.M.</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">D.AVERAGE PER K.M.</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">DIESEL LIT.</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">D. RATE</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">DIESEL COST</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">MON. AMOUNT</th>
+                        <th style="border:1px solid #999; padding:4px 3px;">TOTAL</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="o.line_ids" t-as="line">
+                    <tr>
+                        <td style="border:1px solid #999; padding:3px; text-align:center;"><t t-esc="line_index + 1"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:center; font-weight:bold;"><t t-esc="line.bus_no"/></td>
+                        <td style="border:1px solid #999; padding:3px;"><t t-esc="line.bus_name"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right;"><t t-esc="int(line.run_km)"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:center;"><t t-esc="line.d_average"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right;"><t t-esc="'%.2f' % line.diesel_litres"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right;"><t t-esc="'%.2f' % line.d_rate"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right;"><t t-esc="'%.2f' % line.diesel_cost"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right;"><t t-esc="'%.2f' % line.monthly_amount"/></td>
+                        <td style="border:1px solid #999; padding:3px; text-align:right; font-weight:bold;"><t t-esc="'%.2f' % line.total"/></td>
+                    </tr>
+                    </t>
+                </tbody>
+                <tfoot>
+                    <tr style="background:#f0f0f0; font-weight:bold;">
+                        <td colspan="3" style="border:1px solid #999; padding:4px 6px; text-align:right;">TOTAL</td>
+                        <td style="border:1px solid #999; padding:4px 3px; text-align:right;"><t t-esc="int(o.total_run_km)"/></td>
+                        <td style="border:1px solid #999; padding:4px;"></td>
+                        <td style="border:1px solid #999; padding:4px 3px; text-align:right;"><t t-esc="'%.2f' % o.total_diesel_litres"/></td>
+                        <td style="border:1px solid #999; padding:4px;"></td>
+                        <td style="border:1px solid #999; padding:4px 3px; text-align:right;"><t t-esc="'%.2f' % o.total_diesel_cost"/></td>
+                        <td style="border:1px solid #999; padding:4px 3px; text-align:right;"><t t-esc="'%.2f' % o.total_monthly_amount"/></td>
+                        <td style="border:1px solid #999; padding:4px 3px; text-align:right;"><t t-esc="'%.2f' % o.grand_total"/></td>
+                    </tr>
+                    <tr style="background:#1a237e; color:#fff; font-weight:bold; font-size:12px;">
+                        <td colspan="9" style="padding:5px 10px; text-align:right; border:1px solid #1a237e;">G.TOTAL</td>
+                        <td style="padding:5px 8px; text-align:right; border:1px solid #1a237e;">
+                            &#8377; <t t-esc="'%.2f' % o.grand_total"/>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <!-- Signature -->
+            <div style="display:flex; justify-content:flex-end; margin-top:30px; font-size:11px;">
+                <div style="text-align:center; border-top:1px solid #999; padding-top:5px; min-width:200px;">
+                    Stamp &amp; Signature of Authorised Signatory
+                </div>
+            </div>
+
+        </div>
+        </t>
+        </t>
+    </t>
+</template>
+</odoo>

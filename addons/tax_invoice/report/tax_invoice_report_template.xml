@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="report_tax_invoice_template">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+        <div class="page" style="font-family:Arial,sans-serif; font-size:12px; padding:10px;">
+
+            <!-- Title -->
+            <div style="text-align:center; border-bottom:3px double #333; padding-bottom:8px; margin-bottom:12px;">
+                <h2 style="font-size:22px; font-weight:900; letter-spacing:2px; color:#1a237e; margin:0;">TAX INVOICE</h2>
+                <p style="font-size:10px; color:#555; margin:2px 0 0 0;">(Original for Recipient)</p>
+            </div>
+
+            <!-- Invoice Meta -->
+            <div style="display:flex; justify-content:flex-end; gap:30px; margin-bottom:12px; font-size:11px;">
+                <div><b>Invoice No.: </b><t t-esc="o.name"/></div>
+                <div><b>Date: </b><t t-esc="o.invoice_date"/></div>
+                <div t-if="o.due_date"><b>Due Date: </b><t t-esc="o.due_date"/></div>
+            </div>
+
+            <!-- Seller | Buyer -->
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <div style="flex:1; border:1px solid #bbb; padding:8px 12px; font-size:11px;">
+                    <div style="font-weight:bold; background:#1a237e; color:#fff; padding:2px 8px; margin:-8px -12px 6px -12px; font-size:11px;">SELLER / SERVICE PROVIDER</div>
+                    <b><t t-esc="o.seller_name"/></b><br/>
+                    <span t-if="o.seller_address"><t t-esc="o.seller_address"/><br/></span>
+                    <span t-if="o.seller_gstin">GSTIN: <t t-esc="o.seller_gstin"/><br/></span>
+                    <span t-if="o.seller_pan">PAN: <t t-esc="o.seller_pan"/><br/></span>
+                </div>
+                <div style="flex:1; border:1px solid #bbb; padding:8px 12px; font-size:11px;">
+                    <div style="font-weight:bold; background:#1a237e; color:#fff; padding:2px 8px; margin:-8px -12px 6px -12px; font-size:11px;">BUYER / BILL TO</div>
+                    <b><t t-esc="o.buyer_name"/></b><br/>
+                    <span t-if="o.buyer_address"><t t-esc="o.buyer_address"/><br/></span>
+                    <span t-if="o.buyer_gstin">GSTIN: <t t-esc="o.buyer_gstin"/><br/></span>
+                    <span t-if="o.buyer_pan">PAN: <t t-esc="o.buyer_pan"/><br/></span>
+                    <span t-if="o.buyer_state">State: <t t-esc="o.buyer_state"/></span>
+                </div>
+            </div>
+
+            <!-- PO Reference -->
+            <div style="border:1px solid #bbb; padding:6px 12px; margin-bottom:10px; font-size:11px; display:flex; gap:30px;">
+                <span t-if="o.buyer_order_no"><b>PO No.:</b> <t t-esc="o.buyer_order_no"/></span>
+                <span t-if="o.buyer_order_date"><b>PO Date:</b> <t t-esc="o.buyer_order_date"/></span>
+            </div>
+
+            <!-- Line Items Table -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:2px; font-size:11px;">
+                <thead>
+                    <tr style="background:#37474f; color:#fff;">
+                        <th style="padding:5px 8px; text-align:left; width:4%;">#</th>
+                        <th style="padding:5px 8px; text-align:left;">Description</th>
+                        <th style="padding:5px 8px; text-align:center; width:8%;">SAC/HSN</th>
+                        <th style="padding:5px 8px; text-align:right; width:7%;">Qty</th>
+                        <th style="padding:5px 8px; text-align:right; width:12%;">Unit Price (₹)</th>
+                        <th style="padding:5px 8px; text-align:right; width:12%;">Amount (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="o.line_ids" t-as="line">
+                    <tr style="border-bottom:1px solid #ddd;">
+                        <td style="padding:4px 8px;"><t t-esc="line_index + 1"/></td>
+                        <td style="padding:4px 8px;"><t t-esc="line.particulars"/></td>
+                        <td style="padding:4px 8px; text-align:center;"><t t-esc="line.hsn_sac"/></td>
+                        <td style="padding:4px 8px; text-align:right;"><t t-esc="line.qty"/></td>
+                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.rate"/></td>
+                        <td style="padding:4px 8px; text-align:right;"><t t-esc="'%.2f' % line.amount"/></td>
+                    </tr>
+                    </t>
+                </tbody>
+            </table>
+
+            <!-- Totals -->
+            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <table style="width:340px; border-collapse:collapse; font-size:11px;">
+                    <tr style="border:1px solid #ddd;">
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">Taxable Value (₹)</td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.taxable_value"/></td>
+                    </tr>
+                    <tr t-if="o.gst_type == 'igst'" style="border:1px solid #ddd;">
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">IGST (<t t-esc="o.igst_rate"/>%)</td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.igst_amount"/></td>
+                    </tr>
+                    <tr t-if="o.gst_type == 'cgst_sgst'" style="border:1px solid #ddd;">
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">CGST (<t t-esc="o.cgst_rate"/>%)</td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.cgst_amount"/></td>
+                    </tr>
+                    <tr t-if="o.gst_type == 'cgst_sgst'" style="border:1px solid #ddd;">
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">SGST (<t t-esc="o.sgst_rate"/>%)</td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.sgst_amount"/></td>
+                    </tr>
+                    <tr style="border:1px solid #ddd;">
+                        <td style="padding:4px 10px; background:#f5f5f5; font-weight:bold;">Round Off</td>
+                        <td style="padding:4px 10px; text-align:right;"><t t-esc="'%.2f' % o.round_off"/></td>
+                    </tr>
+                    <tr style="background:#1a237e; color:#fff;">
+                        <td style="padding:6px 10px; font-weight:bold; font-size:12px;">GRAND TOTAL (₹)</td>
+                        <td style="padding:6px 10px; text-align:right; font-weight:bold; font-size:12px;">
+                            <t t-esc="'%.2f' % o.grand_total"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Amount in Words -->
+            <div style="border:1px solid #bbb; padding:5px 10px; font-size:11px; margin-bottom:10px; background:#fafafa;">
+                <b>Amount in Words: </b><i><t t-esc="o.grand_total_words"/></i>
+            </div>
+
+            <!-- Bank Details -->
+            <div style="border:1px solid #bbb; padding:6px 12px; font-size:11px; margin-bottom:10px;">
+                <div style="font-weight:bold; background:#37474f; color:#fff; padding:2px 8px; margin:-6px -12px 5px -12px; font-size:11px;">BANK DETAILS</div>
+                <span t-if="o.bank_name"><b>Bank:</b> <t t-esc="o.bank_name"/> </span>
+                <span t-if="o.bank_account_no"><b>A/C No.:</b> <t t-esc="o.bank_account_no"/> </span>
+                <span t-if="o.bank_branch_ifsc"><b>IFSC:</b> <t t-esc="o.bank_branch_ifsc"/></span>
+            </div>
+
+            <!-- Signature -->
+            <div style="display:flex; gap:10px; margin-bottom:6px; font-size:11px;">
+                <div style="width:260px; border:1px solid #bbb; padding:8px 12px; text-align:center; margin-left:auto;">
+                    <div style="font-weight:bold;">For <t t-esc="o.seller_name"/></div>
+                    <div style="height:50px;"></div>
+                    <div style="border-top:1px solid #999; padding-top:4px;">
+                        <t t-esc="o.authorised_signatory or '(Authorised Signatory)'"/>
+                    </div>
+                </div>
+            </div>
+
+            <div style="font-size:9px; color:#999; text-align:center; margin-top:6px; border-top:1px solid #eee; padding-top:4px;">
+                This is a computer-generated invoice. Subject to jurisdiction.
+            </div>
+
+        </div>
+        </t>
+        </t>
+    </t>
+</template>
+</odoo>

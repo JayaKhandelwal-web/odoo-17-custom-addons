@@ -1,0 +1,5970 @@
+/** @odoo-module **/
+
+import { registry } from "@web/core/registry";
+import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
+import { useService } from "@web/core/utils/hooks";
+import { session } from "@web/session";
+const MONTHS = [
+    "January","February","March","April","May","June",
+    "July","August","September","October","November","December"
+];
+
+const RULE_FIELD_MAP = {
+    name: 'name', description: 'description',
+    inTime: 'in_time', outTime: 'out_time',
+    autoDeduction: 'auto_deduction', manualDeductionDate: 'manual_deduction_date',
+    anomalyTracking: 'anomaly_tracking',
+    inTimeEnabled: 'in_time_enabled', inTimeGrace: 'in_time_grace',
+    outTimeEnabled: 'out_time_enabled', outTimeGrace: 'out_time_grace',
+    workDurationEnabled: 'work_duration_enabled', fullDayHours: 'full_day_hours', halfDayHours: 'half_day_hours',
+    maxBreakDurationEnabled: 'max_break_duration_enabled', maxBreakDuration: 'max_break_duration',
+    maxBreaksEnabled: 'max_breaks_enabled', maxBreaksCount: 'max_breaks_count',
+    autoClockOutEnabled: 'auto_clock_out_enabled',
+    clockDevice: 'clock_device',
+    overtimeEnabled: 'overtime_enabled', overtimeApprovalEnabled: 'overtime_approval_enabled',
+    shift24HoursEnabled: 'shift_24_hours_enabled', ipRestrictionEnabled: 'ip_restriction_enabled',
+    kredEyeEnabled: 'kredeye_enabled', autoClockInOutEnabled: 'auto_clock_in_out_enabled',
+    selfieAttendanceEnabled: 'selfie_attendance_enabled', geoFencingEnabled: 'geo_fencing_enabled',
+    attendanceRadius: 'attendance_radius', mapType: 'map_type',
+    compOffEnabled: 'comp_off_enabled', simplePunchesEnabled: 'simple_punches_enabled',
+};
+
+const RULE_GENERAL_TOGGLE_KEYS = [
+    'inTimeEnabled', 'outTimeEnabled', 'workDurationEnabled',
+    'maxBreakDurationEnabled', 'maxBreaksEnabled', 'autoClockOutEnabled',
+];
+
+const COMPANY_LIST_CONFIG = {
+    designation: {
+        stateKey: 'companyDesignations',
+        editingKey: 'editingDesignationId',
+        editFormKey: 'editDesignationForm',
+        addingKey: 'addingDesignation',
+        newFormKey: 'newDesignationForm',
+        listUrl: '/kredily/company/designation/list',
+        addUrl: '/kredily/company/designation/add',
+        updateUrl: '/kredily/company/designation/update',
+        deleteUrl: '/kredily/company/designation/delete',
+        deleteConfirm: 'Delete this designation?',
+        deleteFailMsg: 'Failed to delete designation.',
+    },
+    grade: {
+        stateKey: 'companyGrades',
+        editingKey: 'editingGradeId',
+        editFormKey: 'editGradeForm',
+        addingKey: 'addingGrade',
+        newFormKey: 'newGradeForm',
+        listUrl: '/kredily/company/grade/list',
+        addUrl: '/kredily/company/grade/add',
+        updateUrl: '/kredily/company/grade/update',
+        deleteUrl: '/kredily/company/grade/delete',
+        deleteConfirm: 'Delete this grade?',
+        deleteFailMsg: 'Failed to delete grade.',
+    },
+};
+
+const ADMIN_ROLE_CONFIG = {
+    ceo: { listKey: 'admins', addUrl: '/kredily/company/admin/add', removeUrl: '/kredily/company/admin/remove' },
+    finance_admin: { listKey: 'financeAdmins', addUrl: '/kredily/company/finance_admin/add', removeUrl: '/kredily/company/finance_admin/remove' },
+    hr_executive: { listKey: 'hrExecutives', addUrl: '/kredily/company/hr_executive/add', removeUrl: '/kredily/company/hr_executive/remove' },
+};
+
+const COMPONENT_NAMES = [
+    { value: 'incentive', label: 'Incentive' },
+    { value: 'salary_advance', label: 'Salary Advance' },
+    { value: 'salary_distribution_advance', label: 'salary distribution advance' },
+    { value: 'salary_advance_paid', label: 'salary advance paid' },
+    { value: 'extra_duties_15', label: 'EXTRA DUTIES TILL 15 TH' },
+    { value: 'salary_advance_1', label: 'Salary Advance 1' },
+    { value: 'salary_advance_2', label: 'Salary Advance 2' },
+    { value: 'salary_advance_3', label: 'Salary Advance 3' },
+];
+
+function safeEval(expr, vars = {}) {
+    if (!expr) return 0;
+    const str = String(expr).trim();
+    // Only allow numbers, operators, spaces, and known variable names
+    const safe = str.replace(/\bCTC\b/g, String(vars.CTC || 0))
+                    .replace(/\bBASIC\b/g, String(vars.BASIC || 0));
+    if (!/^[\d\s\+\-\*\/\.\(\)]+$/.test(safe)) return parseFloat(str) || 0;
+    try {
+        // eslint-disable-next-line no-new-func
+        return new Function(`return ${safe}`)() || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function generateTillMonths(fromYear, fromMonth) {
+    const months = [];
+    for (let i = 0; i < 13; i++) {
+        let m = fromMonth + i;
+        let y = fromYear;
+        while (m > 12) { m -= 12; y++; }
+        const shortMonth = MONTHS[m - 1].slice(0, 3);
+        const shortYear = String(y).slice(2);
+        months.push(`${shortMonth} ${shortYear}`);
+    }
+    return months;
+}
+
+export class KredilyDashboard extends Component {
+    static template = "kredily.Dashboard";
+
+    setup() {
+        this.rpc = useService("rpc");
+        this.action = useService("action");
+        const uid = session.uid;
+        this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
+        const companyId = session.user_companies ? session.user_companies.current_company : session.company_id;
+        this.companyLogoUrl = `/web/image/res.company/${companyId}/logo?v=${Date.now()}`;
+        this.companyName = 'Annapurna Travels';
+        this.userName = (session.name || '').split(' ')[0] || 'there';
+        const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+        const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        const today = new Date();
+        this.dateLabel = `${DOW[today.getDay()]} ${today.getDate()}, ${MON[today.getMonth()]} ${today.getFullYear()}`;
+        const nameParts = (session.name || '').trim().split(' ');
+        this.userInitials = (nameParts[0] ? nameParts[0][0] : '') + (nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : '');
+        this.userInitials = this.userInitials.toUpperCase() || 'U';
+        const now = new Date();
+
+        this.form16Records = [];
+
+        this.f24qQuarters = [
+            { id: 'q1', label: 'Q1 - Apr 2026 - Jun 2026', months: [
+                { month: 'April 2026',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 88' },
+                { month: 'May 2026',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 88' },
+                { month: 'June 2026',   taxDeducted: '0',    challanAmount: '0 (0 Challan)', difference: '0',    mapping: '0 / 0'  },
+            ]},
+            { id: 'q2', label: 'Q2 - Jul 2026 - Sep 2026', months: [
+                { month: 'July 2026',      taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'August 2026',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'September 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+            ]},
+            { id: 'q3', label: 'Q3 - Oct 2026 - Dec 2026', months: [
+                { month: 'October 2026',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'November 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'December 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+            ]},
+            { id: 'q4', label: 'Q4 - Jan 2027 - Mar 2027', months: [
+                { month: 'January 2027',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'February 2027', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+                { month: 'March 2027',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
+            ]},
+        ];
+
+        this.auditRecords = [
+            { id:1, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
+            { id:2, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
+            { id:3, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
+            { id:4, scheduleOn:'June 12, 2026, 3:22 p.m.', requestType:'Employee Update',            pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
+            { id:5, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
+            { id:6, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
+            { id:7, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
+            { id:8, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
+        ];
+
+        this.state = useState({
+            // Navigation
+            notActivatedCount: 87,
+            onboardedCount: 92,
+            invalidEmailCount: 1,
+            mobileNotVerifiedCount: 2,
+            hasAvatar: false,
+            showLeaveAssignInfoModal: false,
+            activeApp: 'launcher',
+
+            dashboardSearchTerm: '',
+            companyProfileTab: 'overview',
+            companyProfile: null,
+            companyProfileEditing: false,
+            companyProfileForm: {},
+            companyAddresses: [],
+            editingAddressId: null,
+            editAddressForm: {},
+            addingAddress: false,
+            newAddressForm: {},
+            announcements: [],
+            announcementsLoading: false,
+            newAnnouncementMessage: '',
+            postingAnnouncement: false,
+            showAnnouncementComposer: false,
+            admins: [],
+            adminsLoading: false,
+            financeAdmins: [],
+            financeAdminsLoading: false,
+            hrExecutives: [],
+            hrExecutivesLoading: false,
+            showAdminPicker: false,
+            adminPickerRole: null,
+            adminPickerSearch: '',
+            selectedAdminEmployeeId: null,
+            companyDepartments: [],
+            companyEmployeesList: [],
+            editingDepartmentId: null,
+            editDepartmentForm: {},
+            addingDepartment: false,
+            newDepartmentForm: {},
+            designationSubTab: 'designations',
+            companyDesignations: [],
+            editingDesignationId: null,
+            editDesignationForm: {},
+            addingDesignation: false,
+            newDesignationForm: {},
+            companyGrades: [],
+            editingGradeId: null,
+            editGradeForm: {},
+            addingGrade: false,
+            newGradeForm: {},
+            policiesSubTab: 'company_policies',
+            companyPolicies: [],
+            expandedPolicyId: null,
+            policyModalOpen: false,
+            policyModalMode: 'add',
+            policyForm: {},
+            statutoryCompanyId: {},
+            statutoryEditing: false,
+            statutoryForm: {},
+            personsSubTab: 'director',
+            companyPersons: [],
+            editingPersonId: null,
+            editPersonForm: {},
+            addingPerson: false,
+            newPersonForm: {},
+            companyBankAccounts: [],
+            editingBankId: null,
+            editBankForm: {},
+            addingBank: false,
+            newBankForm: {},
+
+            showMenuDrawer: false,
+            menuDrawerOpenGroups: {},
+            activeAttSubTab: 'logs',
+            analyticsView: 'monthly',
+            analyticsRangeOffset: 0,
+            activeLeaveSubTab: 'logs',
+            leaveLogs: {
+                year: '2026',
+                search: '',
+                perPage: 20,
+                rows: [],
+                selectedCount: 0,
+            },
+            leaveSettings: {
+                financialYearCycle: false,
+                skipLevelApproval: false,
+            },
+            leaveAnalytics: {
+                view: 'Weekly',
+                rangeOffset: 0,
+                byLeaveType: 'Comp Off',
+                byDepartmentTags: ['Crompton Greaves', 'Mandideep'],
+            },
+            leaveBalance: {
+                search: '',
+                page: 1,
+                perPage: 20,
+                rows: [
+                    { id: 88, name: 'Jaya Khandelwal', avatar: 'JK', avatarColor: '#9c27b0', department: '', location: '', compOff: '0.00', officeStaffLeave: '-' },
+                    { id: 2, name: 'Vishnu Shrivasta...', avatar: 'VS', avatarColor: '#26a69a', department: '', location: '', compOff: '0.00', officeStaffLeave: '-' },
+                    { id: 1, name: 'Aman Vohra', avatar: 'AV', avatarColor: '#5c6bc0', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 31, name: 'Surendra Kol', avatar: 'SK', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 3, name: 'Sanjay Bueria', avatar: 'SB', avatarColor: '#26a69a', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 4, name: 'Ritu Jain', avatar: 'RJ', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 5, name: 'Atul Jain', avatar: 'AJ', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 6, name: 'Ayushi Rajput', avatar: 'AR', avatarColor: '#2c7be5', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                    { id: 17, name: 'Shaikh Habib', avatar: 'SH', avatarColor: '#5c6bc0', department: '', location: '', compOff: '-', officeStaffLeave: '-' },
+                ],
+            },
+            leaveRules: {
+                activeTab: 'rules',
+                detailTab: 'general',
+                selectedId: 'earned',
+                editingGeneral: false,
+                editingAdvanced: false,
+                assign: {
+                    search: '',
+                    selectedIds: [],
+                    page: 1,
+                    perPage: 20,
+                    showAssignRuleModal: false,
+                    assignRuleSelectedIds: [],
+                    assignEffectiveDate: '',
+                    rows: [
+                        { id: 88, name: 'Jaya Khandelwal', avatar: 'JK', avatarColor: '#9c27b0', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
+                        { id: 2, name: 'Vishnu Shrivasta...', avatar: 'VS', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
+                        { id: 1, name: 'Aman Vohra', avatar: 'AV', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 31, name: 'Surendra Kol', avatar: 'SK', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 3, name: 'Sanjay Bueria', avatar: 'SB', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 4, name: 'Ritu Jain', avatar: 'RJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 5, name: 'Atul Jain', avatar: 'AJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 6, name: 'Ayushi Rajput', avatar: 'AR', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                        { id: 17, name: 'Shaikh Habib', avatar: 'SH', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
+                    ],
+                },
+                types: [
+                    { id: 'earned', name: 'Earned Leave', employees: 'No Employees', disabled: false },
+                    { id: 'lop', name: 'Loss Of Pay', employees: '7 Employees', disabled: false },
+                    { id: 'casual', name: 'Casual Leave', employees: 'No Employees', disabled: true },
+                    { id: 'wfh', name: 'Work From Home', employees: 'No Employees', disabled: true },
+                    { id: 'sick', name: 'Sick Leave', employees: 'No Employees', disabled: true },
+                    { id: 'maternity', name: 'Maternity Leave', employees: 'No Employees', disabled: true },
+                    { id: 'paternity', name: 'Paternity Leave', employees: 'No Employees', disabled: true },
+                    { id: 'onduty', name: 'ON Duty Leave', employees: 'No Employees', disabled: true },
+                    { id: 'event', name: 'Event Leave', employees: 'No Employees', disabled: true },
+                    { id: 'compoff', name: 'Comp Off', employees: 'No Employees', disabled: true },
+                    { id: 'officestaff', name: 'Office Staff Leave', employees: '1 Employee', disabled: true },
+                    { id: 'leavetype2', name: 'Leave Type 2', employees: 'No Employees', disabled: true },
+                ],
+                details: {
+                    earned: {
+                        name: 'Earned Leave',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '',
+                        leavesAllowed: '48.0',
+                        weekendsCountAsLeave: false,
+                        holidaysBetweenLeave: false,
+                        accrualBasis: true,
+                        presentDayBasis: false,
+                        accrualFrequency: 'Monthly',
+                        accrualPeriod: 'End',
+                        allowedUnderProbation: false,
+                        allowedUnderNotice: false,
+                        leaveEncashEnabled: true,
+                        maxLeavesEncashable: '01',
+                        carryForwardEnabled: true,
+                        allRemainingLeaves: true,
+                        maxLeavesAllowedInMonth: '4',
+                        continuousLeavesAllowed: '2',
+                        negativeLeavesAllowed: true,
+                        negativeLeavesCount: '01',
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '120',
+                        backdatedLeavesAllowed: true,
+                        backdatedLeavesAllowedUpTo: '120',
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                    casual: {
+                        name: 'Casual Leave',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '',
+                        leavesAllowed: '12.0',
+                        weekendsCountAsLeave: false,
+                        holidaysBetweenLeave: false,
+                        accrualBasis: true,
+                        presentDayBasis: false,
+                        accrualFrequency: 'Monthly',
+                        accrualPeriod: 'End',
+                        allowedUnderProbation: false,
+                        allowedUnderNotice: false,
+                        leaveEncashEnabled: false,
+                        maxLeavesEncashable: '01',
+                        carryForwardEnabled: false,
+                        allRemainingLeaves: false,
+                        maxLeavesAllowedInMonth: '4',
+                        continuousLeavesAllowed: '4',
+                        negativeLeavesAllowed: false,
+                        negativeLeavesCount: '01',
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '0',
+                        backdatedLeavesAllowed: true,
+                        backdatedLeavesAllowedUpTo: '15',
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                    lop: {
+                        isLOP: true,
+                        name: 'Loss of Pay',
+                        description: 'This is a default description for the Leave Type. You can customise this.',
+                        shortName: '--',
+                        weekendsCountAsLeave: true,
+                        holidaysBetweenLeave: true,
+                        allowedUnderProbation: true,
+                        allowedUnderNotice: false,
+                        lopSummaryToEmployee: false,
+                        futureDatedLeavesAllowed: true,
+                        futureDatedLeavesAllowedAfter: '0',
+                        backdatedLeavesAllowed: false,
+                        applyLeavesForNextYearTill: 'February',
+                    },
+                },
+            },
+            attLogs: {
+                date: new Date().toISOString().slice(0, 10),
+                search: '',
+                departmentId: '',
+                gradeId: '',
+                locationId: '',
+                managerId: '',
+                status: '',
+                page: 1,
+                pages: 1,
+                perPage: 10,
+                total: 0,
+                rows: [],
+                loading: false,
+                view: 'table',
+                calYear: new Date().getFullYear(),
+                calMonth: new Date().getMonth() + 1,
+                calSearch: '',
+                calPage: 1,
+                calPages: 1,
+                calPerPage: 10,
+                calTotal: 0,
+                calRows: [],
+                calLoading: false,
+            },
+            attDepartments: [],
+            attGrades: [],
+            attLocations: [],
+            attManagers: [],
+            autoLogTab: 'penalty',
+            penaltyLogs: {
+                loading: false,
+                allRows: [],
+                search: '',
+                page: 1,
+                perPage: 20,
+                selectedIds: [],
+            },
+            compOffLogs: {
+                loading: false,
+                loaded: false,
+                rows: [],
+                page: 1,
+                perPage: 20,
+                pages: 1,
+                total: 0,
+            },
+            attSettings: {
+                mobilePunchIn: true,
+                geoFencing: false,
+                autoClockoutHours: 12,
+                missedPunchReminder: true,
+                limitBackdatedAR: false,
+                limitARPerMonth: false,
+                manualPenaltyDeduction: false,
+                compOffReminder: false,
+                skipLevelApproval: false,
+            },
+            attendanceApprovals: {
+                rows: [],
+                selectedIds: [],
+                search: '',
+                closedAnomalies: false,
+            },
+            attRules: {
+                shiftTab: 'normal',
+                rulesSubTab: 'attendance',
+                detailTab: 'general',
+                selectedGroupId: null,
+                groups: [],
+                rulesLoading: false,
+                editingName: false,
+                editingDescription: false,
+                name: '',
+                description: '',
+                inTime: '10:30 AM',
+                outTime: '07:30 PM',
+                autoDeduction: false,
+                manualDeductionDate: 31,
+                anomalyTracking: true,
+                inTimeEnabled: true,
+                inTimeGrace: '00:10',
+                outTimeEnabled: true,
+                outTimeGrace: '00:30',
+                workDurationEnabled: true,
+                fullDayHours: '07:00',
+                halfDayHours: '04:00',
+                maxBreakDurationEnabled: false,
+                maxBreakDuration: '03:00',
+                maxBreaksEnabled: false,
+                maxBreaksCount: 2,
+                autoClockOutEnabled: true,
+                clockDevice: 'mobile',
+                overtimeEnabled: false,
+                overtimeApprovalEnabled: false,
+                shift24HoursEnabled: false,
+                ipRestrictionEnabled: false,
+                kredEyeEnabled: false,
+                autoClockInOutEnabled: false,
+                selfieAttendanceEnabled: false,
+                geoFencingEnabled: true,
+                geoLocations: [],
+                selectedLocationId: '',
+                attendanceRadius: 50,
+                mapType: 'roadmap',
+                compOffEnabled: false,
+                simplePunchesEnabled: false,
+                isDefault: false,
+                assign: {
+                    rows: [],
+                    total: 0,
+                    page: 1,
+                    pages: 1,
+                    perPage: 100,
+                    selectedIds: [],
+                    search: '',
+                    loading: false,
+                    showSelectRuleModal: false,
+                    showEffectiveDateModal: false,
+                    pendingRuleId: null,
+                    effectiveDate: '',
+                },
+                rotSubTab: 'roster',
+                rosters: [],
+                selectedRosterId: null,
+                rosterShowConfirmModal: false,
+                rosterShowSuccessToast: false,
+                rosterToastMessage: '',
+                rosterAssignedExpanded: false,
+                rosterAssign: {
+                    showModal: false,
+                    search: '',
+                    page: 1,
+                    pages: 1,
+                    perPage: 100,
+                    total: 0,
+                    rows: [],
+                    selectedIds: [],
+                    selectedRows: {},
+                    loading: false,
+                },
+                rosterCalendar: {
+                    search: '',
+                    ruleTimes: {},
+                },
+            },
+            activeMainTab: 'run',
+            auditSearch: '',
+            statSubTab: 'form16',
+            form16InnerTab: 'generation',
+            financialYear: '2026-2027',
+            form16Search: '',
+            partAFileName: '',
+            partBFileName: '',
+            f16admin: { name: '', designation: '', fatherName: '', location: '', tdsAddress: '', signingDate: '', generatedDate: '' },
+            f24qTab: 'overview',
+            f24qActiveQuarter: 'q1',
+            f24qChallanQuarter: 'q4',
+            f24qSettings: {
+                typeOfEmployer: '', statusOfEmployer: '',
+                tanOfEmployer: '', panOfEmployer: '', nameOfEmployer: '',
+                branchOfEmployer: '', empFlatNo: '', empPremises: '',
+                empRoad: '', empArea: '', empTown: '', empState: '',
+                empPin: '', empEmail: '', empStdCode: '', empTelephone: '',
+                empAddressChanged: false,
+                respName: '', respDesignation: '', respFlatNo: '',
+                respPremises: '', respRoad: '', respArea: '', respTown: '',
+                respState: '', respPin: '', respEmail: '', respStdCode: '',
+                respTelephone: '', respMobile: '', respPan: '',
+                respAddressChanged: false,
+            },
+            showAddChallan: false,
+            challan: {
+                payrollMonth: 'January 2027', minorHeadCode: 'TDS payable by taxpayer',
+                serialNo: '', totalAmount: '', paymentDate: '', chequeNo: '', bankName: '',
+                incomeTax: '', surcharge: '', educationCess: '',
+                interest: '', penalty: '', others: '',
+                bsrCode: '', voucherDate: '', bankChallanNo: '',
+            },
+            activeRunSubTab: 'run_payroll',
+            activeStep: 'overview',
+            activeAdhocTab: 'variable',
+            activeMode: 'expert',
+
+            // Period
+            currentYear: now.getFullYear(),
+            currentMonth: now.getMonth() + 1,
+            currentMonthName: MONTHS[now.getMonth()],
+            periodLabel: '',
+            periodRange: '',
+            pendingCount: 0,
+            payrollId: null,
+
+            // Overview data
+            data: {
+                total_employees: 0, new_employees: 0,
+                payroll_completed: 0, new_payroll_completed: 0,
+                gross_pay: 0, net_pay: 0, total_payout: 0,
+                income_tax: 0, pf: 0, esi: 0, pt: 0, payslips_generated: 0,
+            },
+
+            // Variable tab
+            variableList: [],
+            variableSearch: '',
+
+            // Adhoc tab
+            adhocList: [],
+            adhocSearch: '',
+            selectedAdhocIds: [],
+
+            // Attendance & Leave step
+            activeAttTab: 'attendance',
+            attSearch: '',
+            attList: [], attTotal: 0, attPage: 1, attPages: 1,
+            leaveList: [], leaveTotal: 0, leavePage: 0, leavePages: 0,
+            otList: [], otTotal: 0, otPage: 1, otPages: 1,
+
+            // Inline editing
+            attEditId: null, attEditVal: '',
+            otEditId: null, otEditVal: '',
+
+            // Attendance - Add Employee dialog
+            attAddShowDialog: false,
+            attAddEmpName: '', attAddEmpId: null,
+            attAddLop: '', attAddError: '',
+            attAddSuggestions: [], attAddShowSuggestions: false, attAddHighlightIdx: -1,
+
+            // Salary Revision
+            srList: [], srTotal: 0, srPage: 1, srPages: 1,
+            srSearch: '', srPerPage: 20, srSelectedIds: [],
+            srShowDropdown: false,
+
+            // Tax Override
+            txTab: 'income_tax',
+            txList: [], txTotal: 0, txPage: 1, txPages: 1,
+            txSearch: '', txPerPage: 20,
+            txEditId: null, txEditAmount: '', txEditAmountYtd: '',
+            txSelectedIds: [],
+            txShowExportModal: false,
+            txShowPerPageDropdown: false,
+
+            // Pay Register
+            prList: [], prTotal: 0, prPage: 1, prPages: 1,
+            prSearch: '', prHasChanges: true,
+            prSelectedIds: [], prSelectedNetPay: 0,
+            prLopEditId: null, prLopEditVal: '',
+            prFilterCol: 'dept_pan',
+            prShowFilterDrop: false,
+            prShowConfirmModal: false, prVerifiedCheck: false, prShowSuccessModal: false,
+            prShowPayslipModal: false, prPayslipIndex: -1,
+
+            // JV Output
+            jvRows: [], jvTotalDebit: 0, jvTotalCredit: 0,
+            jvShowExportModal: false,
+
+            // Payout
+            poList: [], poTotal: 0, poPage: 1, poPages: 1,
+            poSearch: '', poPerPage: 20,
+            poSelectedIds: [], poSelectedNetPay: 0,
+            poShowPerPageDrop: false,
+            poCounts: { paid: 0, initiated: 0, failed: 0, unpaid: 0, pending: 0, uncertain: 0, approval_pending: 0 },
+            poShowStatusModal: false, poStatusEditRow: null,
+            poStatusNewValue: '', poStatusTransactionRef: '', poStatusReason: '',
+
+            // Employee autocomplete (Adhoc dialog)
+            empSuggestions: [],
+            showEmpSuggestions: false,
+            empHighlightIdx: -1,
+            empSelectedId: null,
+
+            // Wage Based Inputs
+            wgTab: 'hourly_wage',
+            wgList: [], wgTotal: 0, wgPage: 1, wgPages: 1,
+            wgSearch: '', wgPerPage: 20,
+            wgSelectedIds: [],
+            wgShowPerPageDropdown: false,
+            wgShowConfirmModal: false,
+            wgShowExportModal: false,
+            wgEditId: null,
+            wgEditWage: '', wgEditUnits: '', wgEditOt: '', wgEditOtHrs: '',
+
+            // Salary on Hold
+            shList: [], shTotal: 0, shPage: 1, shPages: 1,
+            shSearch: '', shPerPage: 20, shSelectedIds: [],
+            shShowDropdown: false,
+            shShowDialog: false,
+            shDialogEmpName: '', shDialogEmpId: null,
+            shDialogPayAction: 'on_hold',
+            shDialogError: '',
+            shEmpSuggestions: [], shShowEmpSuggestions: false, shEmpHighlightIdx: -1,
+
+            // Assign Structure
+            asAnnual: true,
+            asSearch: '',
+            asPage: 1,
+            asPages: 1,
+            asTotal: 0,
+            asSelectedIds: [],
+            asLoading: false,
+            asRows: [],
+            // Inline cell edit
+            asCellEdit: { rowId: null, field: null, val: '' },
+            // Edit modal
+            asShowEditModal: false,
+            asEditEmpId: null,
+            asEditEmpName: '',
+            asEditEffectiveDate: '',
+            asEditCtc: '',
+            asEditOvertime: '',
+            asEditBasic: '',
+            asEditHra: '',
+            // Export queued modal
+            asExportModalOpen: false,
+            // Delete confirmation modal
+            asDeleteConfirmOpen: false,
+            asDeleteRowId: null,
+            asDeleteRowName: '',
+            // Import modal
+            asImportModalOpen: false,
+            asImportCb1: false,
+            asImportCb2: false,
+            asImportCb3: false,
+            asImportMsg: '',
+            asImportMsgType: '',
+            // Assign dialog
+            asShowAssignDialog: false,
+            asAssignStructureId: null,
+            asAssignEffectiveDate: '',
+            asAssignError: '',
+            asStructureList: [],
+            asPopup: null,
+
+            // Create Structure
+            csSelectedId: 1,
+            csShowCreateTypes: false,
+            csCreateType: 'regular',
+            csEditingName: false,
+            csNameInput: '',
+            csDescriptionInput: '',
+            csEarningsInput: [],
+            csDeductionsInput: [],
+            csStructures: [
+                { id: 1,  name: 'Sample Salary Structure 1',  employees: 94, isDefault: true,
+                  earnings: [
+                    { name: 'Basic',              calc: '0' },
+                    { name: 'HRA',                calc: '0' },
+                    { name: 'Special Allowances', calc: 'Balancing Amount of CTC' },
+                    { name: 'Overtime',           calc: '0' },
+                  ],
+                  deductions: [
+                    { name: 'PF Employer',  calc: 'System Calculated' },
+                    { name: 'ESI Employer', calc: 'System Calculated' },
+                  ],
+                },
+                { id: 2,  name: 'SANSKAAR VALLY DRIVER',      employees: 1,  isDefault: false, earnings: [{ name: 'Basic', calc: '0' }], deductions: [] },
+                { id: 25, name: 'Job based Wage',             employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 26, name: 'Contractor Salary Structure',employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 7,  name: 'Custom Salary Structure_7',  employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 8,  name: 'Custom Salary Structure_8',  employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 9,  name: 'Custom Salary Structure_9',  employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 10, name: 'Custom Salary Structure_10', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 11, name: 'Custom Salary Structure_11', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 12, name: 'Custom Salary Structure_12', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 13, name: 'Custom Salary Structure_13', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 14, name: 'Custom Salary Structure_14', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+                { id: 15, name: 'Custom Salary Structure_15', employees: 0,  isDefault: false, earnings: [], deductions: [] },
+            ],
+
+            // Setup Payroll
+            activeSetupTab: 'payroll_settings',
+            wzFileName: '',
+            raOpen: false,
+            raRules: [],
+            raEmpName: '',
+            psHasChanges: false,
+            setupPayCycleDropdown: false,
+            setupSettings: {
+                payCycleFrom: 1,
+                payCycleTo: 31,
+                hasPF: true,
+                employeeContribution: '',
+                pfCeiling: true,
+                hasESI: true,
+                hasPT: false,
+            },
+
+            // Statutory & Reports
+            statOpen: {
+                pf_ecr: false, pf_bulk_add: false,
+                bulk_kyc: false, bulk_exit: false, esi: false,
+            },
+
+            // Advanced Settings
+            activeAdvTab: 'payroll_settings',
+            showExtraAdvTabs: true,
+            advTabs: [
+                { key: 'payroll_settings', label: 'Payroll Settings' },
+                { key: 'pf_esi',           label: 'PF & ESI Settings' },
+                { key: 'pt',               label: 'PT Settings' },
+                { key: 'declaration',      label: 'Declaration Settings' },
+                { key: 'component',        label: 'Component' },
+                { key: 'payout',           label: 'Payout Settings' },
+                { key: 'payslip',          label: 'Payslip Settings' },
+                { key: 'bank',             label: 'Bank Integration' },
+            ],
+            payrollEnabled: true,
+            activePayTab: 'pay_settings',
+            advEffDate: '2026-04-01',
+            advEffDateDisplay: 'April 1, 2026',
+            advEditingEffDate: false,
+            payCycleFrom: 1,
+            leaveCycleFrom: 1,
+            payoutDate: 7,
+            dojCutOff: 15,
+            payDropOpen: null,
+            // Bank Integration tabs
+            bankActiveTab: 'kredpay',
+            // Payout Settings employee table
+            payoutEmpList: [],
+            payoutEmpLoading: false,
+            payoutEmpSearch: '',
+            payoutEmpPage: 1,
+            payoutEmpPerPage: 20,
+            payoutEmpSelected: [],
+            payoutEmpAllChecked: false,
+            showPayoutEditModal: false,
+            payoutEditEmp: null,
+            payoutEditForm: { city: '', branch_name: '', ifsc_code: '', account_number: '', payment_mode: '', bank_name: '', account_holder: '', effective_date: '' },
+            decimalPayslip: false,
+            // Payslip Settings
+            payslipActiveFormat: 1,
+            payslipFormats: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,'Custom'],
+            wageEsiOvertime: false,
+            enableDA: false,
+            paySettingsDirty: false,
+            showSuccessModal: false,
+            successMessage: '',
+            selectedPayDays: [],
+            fixedPaydays: false,
+            fixedPaydayVal: 30,
+            payDaysDirty: false,
+            accessControlDirty: false,
+            // PF & ESI Settings
+            activePFESITab: 'pf_settings',
+            pfEnabled: true,
+            pfEffDate: '2026-04-01',
+            pfEffDateDisplay: 'April 1, 2026',
+            pfEmployeeContrib: 'Basic * 12%',
+            pfFixedAmount: '',
+            enableStatMinCeiling: true,
+            lopDependant: false,
+            pfInCTC: true,
+            edliInCTC: false,
+            pfSettingsDirty: false,
+            esiEnabled: true,
+            esiEffDateDisplay: 'April 1, 2026',
+            esiEffDate: '2026-04-01',
+            includeEsiInCTC: true,
+            allowIndividualOverride: true,
+            enableWageBasedESI: false,
+            esiSettingsDirty: false,
+            // PF Overview
+            overviewSearch: '',
+            overviewAnnual: true,
+            overviewPage: 1,
+            overviewPageSize: 20,
+            overviewSelected: [],
+            overviewSelectAll: false,
+            overviewEmployees: [],
+            // Individual PF & ESI Modal
+            indivModalOpen: false,
+            indivModalEmpId: null,
+            indivModalEmpName: '',
+            indivPfApplicable: true,
+            indivPfEffDate: '',
+            indivPfNumber: '',
+            indivPfDateJoined: '',
+            indivUan: '',
+            indivEpsNumber: '',
+            indivVpf: 0,
+            indivPfOverride: false,
+            indivPfEmployee: '',
+            indivPfEmployer: '',
+            indivExcludePfFromCTC: false,
+            indivStatutoryMinimum: false,
+            indivEdliAdminCharges: false,
+            indivEsiApplicable: true,
+            indivEsiEffDate: '',
+            indivEsiNumber: '',
+            indivEsiOverride: false,
+            indivEsiEmployee: '.0075 * Gross',
+            indivEsiEmployer: '.0325 * Gross',
+            // PT Settings
+            activePTTab: 'pt_settings',
+            ptEnabled: false,
+            ptEffDate: '',
+            ptAllStates: false,
+            ptStateValue: '',
+            ptStateOverride: false,
+            ptSettingsDirty: false,
+            // PT Overview
+            ptOverviewSearch: '',
+            ptOverviewPage: 1,
+            ptOverviewPageSize: 20,
+            ptOverviewSelected: [],
+            ptOverviewSelectAll: false,
+            ptOverviewEmployees: [],
+            // Component Settings
+            activeCompTab: 'recurring',
+            baseComponents: [
+                { id: 1, name: 'Basic',              formula: 'CTC * 0.4',              infoTip: '' },
+                { id: 2, name: 'HRA',                formula: 'BASIC * 0.2',            infoTip: 'House Rent Allowance: 20% of Basic' },
+                { id: 3, name: 'PF Employer',        formula: 'System Calculated',      infoTip: 'Employer PF contribution as per statutory rules' },
+                { id: 4, name: 'ESI Employer',       formula: 'System Calculated',      infoTip: 'Employer ESI contribution as per statutory rules' },
+                { id: 5, name: 'Special Allowances', formula: 'Balancing Amount of CTC', infoTip: '' },
+            ],
+            recurringComponents: [],
+            recurringLoading: false,
+            recurringSearch: '',
+            variableComponents: [],
+            variableCompList: [],
+            variableCompLoading: false,
+            variableCompSearch: '',
+            showVarCompModal: false,
+            varCompModalMode: 'add',
+            varCompEditId: null,
+            showVarFormulaHelp: false,
+            varCompForm: {
+                name: '', frequency: 'monthly', taxable: false,
+                annual_limit: '', individual_override: false,
+                esi_applicable: false, prorate: false, included_in_ctc: false,
+            },
+            varCompFormError: '',
+            // Adhoc component types
+            adhocEarnings: [],
+            adhocDeductions: [],
+            adhocCompLoading: false,
+            showAdhocCompModal: false,
+            adhocCompModalMode: 'add',
+            adhocCompEditId: null,
+            adhocCompForm: { name: '', adhoc_type: 'earning', taxable: false, included_in_ctc: false },
+            adhocCompFormError: '',
+            // Create Component modal
+            showCreateCompModal: false,
+            compModalMode: 'add',
+            compEditId: null,
+            compForm: {
+                name: '',
+                kredily_type: 'allowance',
+                taxable: false,
+                annual_limit: '',
+                individual_override: false,
+                proof_required: false,
+                esi_applicable: false,
+                included_in_ctc: false,
+                lop_dependant: false,
+                calc_type: 'flat',
+            },
+            compFormError: '',
+            // Declaration Page
+            declPageTab: 'tax_scheme',
+            declFinYear: '2026 - 2027',
+            declFinYearOpen: false,
+            declFinYearList: [
+                '2026 - 2027','2025 - 2026','2024 - 2025','2023 - 2024',
+                '2022 - 2023','2021 - 2022','2020 - 2021','2019 - 2020','2018 - 2019'
+            ],
+            declSearch: '',
+            declPage: 1,
+            declShowExportPopup: false,
+            declShowDownloadModal: false,
+            formsInnerTab: 'form12bb',
+            declExportApproved: false,
+            declExportSubmitted: false,
+            declPerPage: 10,
+            declTotal: 0,
+            declRows: [],
+            declSelectedIds: [],
+            declLoading: false,
+            declSortCol: '',
+            declSortDir: 'asc',
+            dedInnerTab: 'sec80c',
+            // Declaration Settings
+            declarationWindowEnabled: true,
+            declMonthlyYearly: 'monthly',
+            mandatoryProofSubmission: false,
+            declEditing: false,
+            declMonthFrom: '01',
+            declMonthTo: '01',
+            declCutoffMonth: 'January',
+            declCutoffDay: '01',
+            declYearlyFrom: '',
+            declYearlyTo: '',
+            declApplyAll: false,
+            declSelectEmployee: '',
+            declDayOptions: Array.from({length: 31}, (_, i) => ({ val: String(i+1).padStart(2,'0'), lbl: String(i+1).padStart(2,'0') })),
+            declMonthOptions: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+            // Pay Days Calculation
+            includeWeeklyOffs: false,
+            includeHolidays: false,
+            // Access Control
+            showTaxProjection: false,
+            showTaxComputation: false,
+
+            // Add/Edit dialog
+            showDialog: false,
+            dialogMode: 'add',   // 'add' or 'edit'
+            editingId: null,
+            showFormulaHelp: false,
+            dialogForm: {
+                employee_name: '',
+                component_type: 'earning',
+                component_name: 'incentive',
+                amount: '',
+                frequency: 'one_time',
+                till_month: '',
+            },
+            dialogError: '',
+            tillMonths: [],
+        });
+
+        onWillStart(async () => {
+            await this.loadData();
+            const ctx = this.props.action && this.props.action.context;
+            const initialModule = ctx && ctx.open_module;
+            if (initialModule && initialModule !== 'launcher') {
+                this.openSidebarModule(initialModule);
+            }
+        });
+
+        onMounted(() => {
+            document.body.classList.add('kredily-force-fullscreen');
+        });
+
+        onWillUnmount(() => {
+            document.body.classList.remove('kredily-force-fullscreen');
+        });
+
+        this._asSearchTimer = null;
+
+        this._closeDropdowns = () => {
+            this.state.srShowDropdown = false;
+            this.state.shShowDropdown = false;
+            this.state.showEmpSuggestions = false;
+            this.state.shShowEmpSuggestions = false;
+            this.state.prShowFilterDrop = false;
+            this.state.poShowPerPageDrop = false;
+            this.state.setupPayCycleDropdown = false;
+        };
+        onMounted(() => {
+            document.addEventListener('click', this._closeDropdowns);
+            document.body.classList.add('kredily-active');
+        });
+        onWillUnmount(() => {
+            document.removeEventListener('click', this._closeDropdowns);
+            document.body.classList.remove('kredily-active');
+        });
+
+        // Publishes the rendered height of the sticky payroll header+tabs so
+        // inner sub-nav bars (e.g. Advanced Settings tab strip) can offset
+        // their own `position: sticky; top` and stack below it without overlap.
+        this.payrollNavRef = useRef("payrollNavRef");
+        const syncPayrollNavHeight = () => {
+            const el = this.payrollNavRef.el;
+            // Set on the parent (.kd-body) so the CSS var inherits down to
+            // sibling content, e.g. .kd-adv-tabbar inside .kd-tab-content.
+            if (el && el.parentElement) {
+                el.parentElement.style.setProperty('--kd-payroll-nav-h', el.offsetHeight + 'px');
+            }
+        };
+        onMounted(syncPayrollNavHeight);
+        onPatched(syncPayrollNavHeight);
+    }
+
+    // ── Data loading ──────────────────────────────────────────
+
+    async loadData() {
+        const y = this.state.currentYear;
+        const m = String(this.state.currentMonth).padStart(2, '0');
+        try {
+            const result = await this.rpc('/kredily/dashboard/data', { period_start: `${y}-${m}-01` });
+            this.state.data = result;
+            this.state.payrollId = result.payroll_id;
+            this.state.currentMonthName = MONTHS[this.state.currentMonth - 1];
+            this.state.periodLabel = result.period_label;
+            this.state.pendingCount = result.pending_count;
+            this.state.periodRange = this._formatRange(result.period_start, result.period_end);
+            this.state.tillMonths = generateTillMonths(this.state.currentYear, this.state.currentMonth);
+            if (this.state.dialogForm.till_month === '' && this.state.tillMonths.length) {
+                this.state.dialogForm.till_month = this.state.tillMonths[0];
+            }
+            if (this.state.activeStep === 'variable_adhoc') {
+                await this.loadAdhocData();
+            }
+            await this.loadSalaryStructures();
+        } catch (e) {
+            console.error('Kredily load error:', e);
+        }
+    }
+
+    async loadAdhocData() {
+        if (!this.state.payrollId) return;
+        try {
+            const [adhoc, variable] = await Promise.all([
+                this.rpc('/kredily/adhoc/list', { payroll_id: this.state.payrollId }),
+                this.rpc('/kredily/variable/list', { payroll_id: this.state.payrollId }),
+            ]);
+            this.state.adhocList = adhoc || [];
+            this.state.variableList = variable || [];
+        } catch (e) {
+            console.error('Adhoc load error:', e);
+        }
+    }
+
+    async loadSalaryStructures() {
+        try {
+            const res = await this.rpc('/kredily/salary_structure/list', {});
+            if (res && res.structures) {
+                this.state.csStructures = res.structures;
+                if (this.state.csStructures.length && !this.state.csStructures.find(s => s.id === this.state.csSelectedId)) {
+                    this.state.csSelectedId = this.state.csStructures[0].id;
+                }
+            }
+        } catch(e) {
+            console.error('Load salary structures error:', e);
+        }
+    }
+
+    // ── Navigation ────────────────────────────────────────────
+
+    setMainTab(tab) {
+        if (tab === 'advanced') this.state.showExtraAdvTabs = true;
+        this.state.activeMainTab = tab;
+    }
+
+    setAttSubTab(tab) {
+        this.state.activeAttSubTab = tab;
+        if (tab === 'logs' && this.state.attLogs.rows.length === 0) {
+            this.loadAttLogs();
+        }
+        if (tab === 'automation' && this.state.penaltyLogs.allRows.length === 0) {
+            this.loadPenaltyLogs();
+        }
+        if (tab === 'rules' && this.state.attRules.groups.length === 0) {
+            this.loadAttendanceRules();
+        }
+    }
+
+    setAutoLogTab(tab) {
+        this.state.autoLogTab = tab;
+        if (tab === 'compoff' && !this.state.compOffLogs.loaded) {
+            this.loadCompOffLogs();
+        }
+    }
+
+    async loadCompOffLogs() {
+        const c = this.state.compOffLogs;
+        c.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/compoff/logs', {
+                page: c.page,
+                per_page: c.perPage,
+            });
+            c.rows = res.rows;
+            c.total = res.total;
+            c.pages = res.pages;
+            c.page = res.page;
+            c.loaded = true;
+        } catch (e) {
+            console.error('Error loading comp off logs:', e);
+        } finally {
+            c.loading = false;
+        }
+    }
+
+    setCompOffPage(p) {
+        const c = this.state.compOffLogs;
+        if (p >= 1 && p <= c.pages) {
+            c.page = p;
+            this.loadCompOffLogs();
+        }
+    }
+
+    async loadPenaltyLogs() {
+        this.state.penaltyLogs.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: '', filters: {}, page: 1, per_page: 1000, sort_by: 'name', sort_dir: 'asc',
+            });
+            const anomalyTypes = ['Absent', 'Late Login', 'Missed Punch'];
+            const penaltyTypes = ['Full Day', 'Half Day'];
+            this.state.penaltyLogs.allRows = res.rows.map((emp, idx) => ({
+                id: emp.id,
+                entryId: `AT${emp.id}`,
+                name: emp.name,
+                avatar: emp.avatar,
+                avatarColor: emp.avatar_color,
+                anomalyType: anomalyTypes[idx % anomalyTypes.length],
+                penaltyType: penaltyTypes[idx % penaltyTypes.length],
+                leaveType: 'Loss of Pay',
+                deduction: (7 + (idx % 4) * 6.5).toFixed(1),
+                month: 'Mar 2025',
+                appliedOn: '02-04-2025',
+            }));
+        } catch (e) {
+            console.error('Error loading penalty logs:', e);
+        } finally {
+            this.state.penaltyLogs.loading = false;
+        }
+    }
+
+    onPenaltySearch(ev) {
+        this.state.penaltyLogs.search = ev.target.value;
+        this.state.penaltyLogs.page = 1;
+    }
+
+    get penaltyFilteredRows() {
+        const q = (this.state.penaltyLogs.search || '').toLowerCase();
+        if (!q) return this.state.penaltyLogs.allRows;
+        return this.state.penaltyLogs.allRows.filter(r => r.name.toLowerCase().includes(q) || r.entryId.toLowerCase().includes(q));
+    }
+
+    get penaltyTotalPages() {
+        return Math.max(1, Math.ceil(this.penaltyFilteredRows.length / this.state.penaltyLogs.perPage));
+    }
+
+    get penaltyPageRows() {
+        const start = (this.state.penaltyLogs.page - 1) * this.state.penaltyLogs.perPage;
+        return this.penaltyFilteredRows.slice(start, start + this.state.penaltyLogs.perPage);
+    }
+
+    get penaltyPageNumbers() {
+        const total = this.penaltyTotalPages;
+        const current = this.state.penaltyLogs.page;
+        const pages = [];
+        const maxVisible = 5;
+        if (total <= maxVisible + 2) {
+            for (let i = 1; i <= total; i++) pages.push(i);
+        } else {
+            pages.push(1, 2, 3, 4, 5);
+            if (current > 6) pages.push('...');
+            pages.push(total);
+        }
+        return pages;
+    }
+
+    get penaltySelectAll() {
+        return this.penaltyPageRows.length > 0 && this.penaltyPageRows.every(r => this.state.penaltyLogs.selectedIds.includes(r.id));
+    }
+
+    setPenaltyPage(p) {
+        if (p >= 1 && p <= this.penaltyTotalPages) {
+            this.state.penaltyLogs.page = p;
+        }
+    }
+
+    toggleSelectPenalty(id) {
+        const idx = this.state.penaltyLogs.selectedIds.indexOf(id);
+        if (idx === -1) this.state.penaltyLogs.selectedIds.push(id);
+        else this.state.penaltyLogs.selectedIds.splice(idx, 1);
+    }
+
+    toggleSelectAllPenalty(ev) {
+        const pageIds = this.penaltyPageRows.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.penaltyLogs.selectedIds = [...new Set([...this.state.penaltyLogs.selectedIds, ...pageIds])];
+        } else {
+            this.state.penaltyLogs.selectedIds = this.state.penaltyLogs.selectedIds.filter(id => !pageIds.includes(id));
+        }
+    }
+
+    onRevertPenalty(id) {
+        this.state.penaltyLogs.allRows = this.state.penaltyLogs.allRows.filter(r => r.id !== id);
+        this.state.penaltyLogs.selectedIds = this.state.penaltyLogs.selectedIds.filter(i => i !== id);
+    }
+
+    onBulkRevertPenalty() {
+        const ids = this.state.penaltyLogs.selectedIds;
+        this.state.penaltyLogs.allRows = this.state.penaltyLogs.allRows.filter(r => !ids.includes(r.id));
+        this.state.penaltyLogs.selectedIds = [];
+    }
+
+    async loadAttLogs() {
+        this.state.attLogs.loading = true;
+        try {
+            if (!this.state.attDepartments.length) {
+                const f = await this.rpc('/kredily/directory/filters', {});
+                this.state.attDepartments = f.departments || [];
+                this.state.attLocations = f.locations || [];
+                this.state.attManagers = f.managers || [];
+                this.state.attGrades = f.grades || [];
+            }
+            const res = await this.rpc('/kredily/attendance/logs', {
+                date: this.state.attLogs.date,
+                search: this.state.attLogs.search,
+                department_id: this.state.attLogs.departmentId || undefined,
+                location_id: this.state.attLogs.locationId || undefined,
+                manager_id: this.state.attLogs.managerId || undefined,
+                status: this.state.attLogs.status || undefined,
+                page: this.state.attLogs.page,
+                per_page: this.state.attLogs.perPage,
+            });
+            this.state.attLogs.rows = res.rows;
+            this.state.attLogs.total = res.total;
+            this.state.attLogs.pages = res.pages;
+            this.state.attLogs.page = res.page;
+        } catch (e) {
+            console.error('Error loading attendance logs:', e);
+        } finally {
+            this.state.attLogs.loading = false;
+        }
+    }
+
+    onAttSearch(ev) {
+        this.state.attLogs.search = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    onAttDateChange(ev) {
+        this.state.attLogs.date = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    shiftAttDate(days) {
+        const d = new Date(this.state.attLogs.date);
+        d.setDate(d.getDate() + days);
+        this.state.attLogs.date = d.toISOString().slice(0, 10);
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttDeptFilter(ev) {
+        this.state.attLogs.departmentId = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttGradeFilter(ev) {
+        this.state.attLogs.gradeId = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttLocationFilter(ev) {
+        this.state.attLogs.locationId = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttManagerFilter(ev) {
+        this.state.attLogs.managerId = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttStatusFilter(ev) {
+        this.state.attLogs.status = ev.target.value;
+        this.state.attLogs.page = 1;
+        this.loadAttLogs();
+    }
+
+    setAttPage(p) {
+        if (p >= 1 && p <= this.state.attLogs.pages) {
+            this.state.attLogs.page = p;
+            this.loadAttLogs();
+        }
+    }
+
+    setAttView(view) {
+        this.state.attLogs.view = view;
+        if (view === 'calendar' && this.state.attLogs.calRows.length === 0) {
+            this.loadAttCalendar();
+        }
+    }
+
+    get monthDays() {
+        const { calYear, calMonth } = this.state.attLogs;
+        const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const lastDay = new Date(calYear, calMonth, 0).getDate();
+        const days = [];
+        for (let d = 1; d <= lastDay; d++) {
+            const date = new Date(calYear, calMonth - 1, d);
+            days.push({ day: d, weekday: weekdayNames[date.getDay()] });
+        }
+        return days;
+    }
+
+    get calYearOptions() {
+        const current = new Date().getFullYear();
+        return [current - 1, current, current + 1];
+    }
+
+    get calMonthOptions() {
+        return [
+            { value: 1, label: 'January' }, { value: 2, label: 'February' }, { value: 3, label: 'March' },
+            { value: 4, label: 'April' }, { value: 5, label: 'May' }, { value: 6, label: 'June' },
+            { value: 7, label: 'July' }, { value: 8, label: 'August' }, { value: 9, label: 'September' },
+            { value: 10, label: 'October' }, { value: 11, label: 'November' }, { value: 12, label: 'December' },
+        ];
+    }
+
+    async loadAttCalendar() {
+        this.state.attLogs.calLoading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: this.state.attLogs.calSearch,
+                filters: {},
+                page: this.state.attLogs.calPage,
+                per_page: this.state.attLogs.calPerPage,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            this.state.attLogs.calRows = res.rows;
+            this.state.attLogs.calTotal = res.total;
+            this.state.attLogs.calPages = res.pages;
+            this.state.attLogs.calPage = res.page;
+        } catch (e) {
+            console.error('Error loading attendance calendar:', e);
+        } finally {
+            this.state.attLogs.calLoading = false;
+        }
+    }
+
+    onAttCalSearch(ev) {
+        this.state.attLogs.calSearch = ev.target.value;
+        this.state.attLogs.calPage = 1;
+        this.loadAttCalendar();
+    }
+
+    onAttCalYearChange(ev) {
+        this.state.attLogs.calYear = parseInt(ev.target.value, 10);
+    }
+
+    onAttCalMonthChange(ev) {
+        this.state.attLogs.calMonth = parseInt(ev.target.value, 10);
+    }
+
+    setAttCalPage(p) {
+        if (p >= 1 && p <= this.state.attLogs.calPages) {
+            this.state.attLogs.calPage = p;
+            this.loadAttCalendar();
+        }
+    }
+
+
+    get attendanceAnalytics() {
+        const total = this.state.employees ? this.state.employees.length || 92 : 92;
+        return { present: 5, absent: 87, onLeave: 0, avgHours: '8.2 hrs' };
+    }
+
+    _donutGradient(early, onTime, late) {
+        const total = early + onTime + late || 1;
+        const p1 = (early / total) * 100;
+        const p2 = p1 + (onTime / total) * 100;
+        return `#2ecc71 0% ${p1}%, #3b82f6 ${p1}% ${p2}%, #f5a623 ${p2}% 100%`;
+    }
+
+    get analyticsInTime() {
+        const early = 0, onTime = 0, late = 1;
+        return { early, onTime, late, average: '01:14 PM', gradient: this._donutGradient(early, onTime, late) };
+    }
+
+    get analyticsOutTime() {
+        const early = 1, onTime = 0, late = 0;
+        return { early, onTime, late, average: '01:14 PM', gradient: this._donutGradient(early, onTime, late) };
+    }
+
+    get analyticsRangeLabel() {
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.analyticsRangeOffset * 30));
+        const start = new Date(end);
+        start.setDate(start.getDate() - 30);
+        const fmt = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}, ${d.getFullYear()}`;
+        return `${fmt(start)} - ${fmt(end)}`;
+    }
+
+    prevAnalyticsRange() {
+        this.state.analyticsRangeOffset += 1;
+    }
+
+    nextAnalyticsRange() {
+        if (this.state.analyticsRangeOffset > 0) this.state.analyticsRangeOffset -= 1;
+    }
+
+    get analyticsWorkDuration() {
+        const xs = [30, 167, 305, 442, 580];
+        const points = xs.map(x => `${x},75`).join(' ');
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.analyticsRangeOffset * 30));
+        const labels = [];
+        for (let i = 0; i < xs.length; i++) {
+            const d = new Date(end);
+            d.setDate(d.getDate() - (xs.length - 1 - i) * 7);
+            labels.push({ x: xs[i] - 14, text: `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}` });
+        }
+        return { points, xLabels: labels };
+    }
+
+    _multiSegmentGradient(segments) {
+        let pos = 0;
+        const parts = segments.map(seg => {
+            const start = pos;
+            pos += seg.pct;
+            return `${seg.color} ${start}% ${pos}%`;
+        });
+        return parts.join(', ');
+    }
+
+    get leaveAnalyticsDonutData() {
+        const segments = [
+            { name: 'Casual Leave', count: 110, pct: 37.9, color: '#2563eb' },
+            { name: 'Earned Leave', count: 20, pct: 6.9, color: '#e53935' },
+            { name: 'Sick Leave', count: 70, pct: 24.1, color: '#5c6bc0' },
+            { name: 'On Duty', count: 70, pct: 6.9, color: '#43a047' },
+            { name: 'Others', count: 70, pct: 24.1, color: '#f5a623' },
+        ];
+        return { segments, total: 44, gradient: this._multiSegmentGradient(segments) };
+    }
+
+    get leaveAnalyticsRangeLabel() {
+        const end = new Date();
+        end.setDate(end.getDate() - (this.state.leaveAnalytics.rangeOffset * 7));
+        const start = new Date(end);
+        start.setDate(start.getDate() - 7);
+        const fmt = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}, ${d.getFullYear()}`;
+        return `${fmt(start)} - ${fmt(end)}`;
+    }
+
+    prevLeaveAnalyticsRange() {
+        this.state.leaveAnalytics.rangeOffset += 1;
+    }
+
+    nextLeaveAnalyticsRange() {
+        if (this.state.leaveAnalytics.rangeOffset > 0) this.state.leaveAnalytics.rangeOffset -= 1;
+    }
+
+    get leaveAnalyticsMonthChart() {
+        const months = MONTHS.map(m => m.slice(0, 3));
+        const usableWidth = 540;
+        const xStep = usableWidth / (months.length - 1);
+        const points = months.map((m, i) => `${30 + i * xStep},75`).join(' ');
+        const labels = months.map((m, i) => ({ x: 30 + i * xStep, text: m }));
+        const dots = months.map((m, i) => ({ cx: 30 + i * xStep, cy: 75 }));
+        return { points, xLabels: labels, dots };
+    }
+
+    onLeaveAnalyticsViewChange(ev) {
+        this.state.leaveAnalytics.view = ev.target.value;
+    }
+
+    onLeaveAnalyticsByLeaveTypeChange(ev) {
+        this.state.leaveAnalytics.byLeaveType = ev.target.value;
+    }
+
+    onApproveAttendance(id) {
+        this.state.attendanceApprovals.rows = this.state.attendanceApprovals.rows.filter(a => a.id !== id);
+    }
+
+    onRejectAttendance(id) {
+        this.state.attendanceApprovals.rows = this.state.attendanceApprovals.rows.filter(a => a.id !== id);
+    }
+
+    resetApprovalFilters() {
+        this.state.attendanceApprovals.search = '';
+        this.state.attendanceApprovals.closedAnomalies = false;
+        this.state.attendanceApprovals.selectedIds = [];
+    }
+
+    setRulesShiftTab(tab) {
+        this.state.attRules.shiftTab = tab;
+    }
+
+    setRulesSubTab(tab) {
+        this.state.attRules.rulesSubTab = tab;
+        if (tab === 'assign' && this.state.attRules.assign.rows.length === 0) {
+            this.loadAssignRules();
+        }
+    }
+
+    async loadAssignRules() {
+        this.state.attRules.assign.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: this.state.attRules.assign.search,
+                filters: {},
+                page: this.state.attRules.assign.page,
+                per_page: this.state.attRules.assign.perPage,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            this.state.attRules.assign.rows = res.rows.map(r => ({
+                id: r.id, emp_code: r.emp_code, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
+                department: r.department, manager: r.manager === 'No Manager' ? '' : r.manager,
+                rulesApplied: r.attendance_rule_name || '',
+            }));
+            this.state.attRules.assign.total = res.total;
+            this.state.attRules.assign.pages = res.pages;
+            this.state.attRules.assign.page = res.page;
+        } catch (e) {
+            console.error('Error loading assign rules data:', e);
+        } finally {
+            this.state.attRules.assign.loading = false;
+        }
+    }
+
+    onAssignSearch(ev) {
+        this.state.attRules.assign.search = ev.target.value;
+        this.state.attRules.assign.page = 1;
+        this.loadAssignRules();
+    }
+
+    setAssignPage(p) {
+        if (p >= 1 && p <= this.state.attRules.assign.pages) {
+            this.state.attRules.assign.page = p;
+            this.loadAssignRules();
+        }
+    }
+
+    get assignPageRows() {
+        return this.state.attRules.assign.rows;
+    }
+
+    get assignSelectAll() {
+        return this.assignPageRows.length > 0 && this.assignPageRows.every(r => this.state.attRules.assign.selectedIds.includes(r.id));
+    }
+
+    toggleSelectAssign(id) {
+        const ids = this.state.attRules.assign.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id);
+        else ids.splice(idx, 1);
+    }
+
+    toggleSelectAllAssign(ev) {
+        const pageIds = this.assignPageRows.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.attRules.assign.selectedIds = [...new Set([...this.state.attRules.assign.selectedIds, ...pageIds])];
+        } else {
+            this.state.attRules.assign.selectedIds = this.state.attRules.assign.selectedIds.filter(id => !pageIds.includes(id));
+        }
+    }
+
+    onAssignRulesClick() {
+        if (this.state.attRules.assign.selectedIds.length === 0) {
+            alert('Please select at least one employee.');
+            return;
+        }
+        this.state.attRules.assign.pendingRuleId = this.state.attRules.selectedGroupId || null;
+        this.state.attRules.assign.showSelectRuleModal = true;
+    }
+
+    closeSelectRuleModal() {
+        this.state.attRules.assign.showSelectRuleModal = false;
+        this.state.attRules.assign.pendingRuleId = null;
+    }
+
+    selectAssignRule(id) {
+        const assign = this.state.attRules.assign;
+        assign.pendingRuleId = assign.pendingRuleId === id ? null : id;
+    }
+
+    proceedToEffectiveDate() {
+        if (!this.state.attRules.assign.pendingRuleId) {
+            alert('Please select a rule.');
+            return;
+        }
+        this.state.attRules.assign.showSelectRuleModal = false;
+        const today = new Date().toISOString().slice(0, 10);
+        this.state.attRules.assign.effectiveDate = today;
+        this.state.attRules.assign.showEffectiveDateModal = true;
+    }
+
+    closeEffectiveDateModal() {
+        this.state.attRules.assign.showEffectiveDateModal = false;
+        this.state.attRules.assign.pendingRuleId = null;
+    }
+
+    async confirmAssignRule() {
+        const assign = this.state.attRules.assign;
+        if (!assign.effectiveDate) {
+            alert('Please select an effective date.');
+            return;
+        }
+        const res = await this.rpc('/kredily/attendance/rules/assign', {
+            employee_ids: assign.selectedIds,
+            rule_id: assign.pendingRuleId,
+            effective_date: assign.effectiveDate,
+        });
+        if (!res.success) {
+            alert(res.error || 'Failed to assign rule.');
+            return;
+        }
+        assign.rows.forEach(r => {
+            if (assign.selectedIds.includes(r.id)) {
+                r.rulesApplied = res.rule_name;
+            }
+        });
+        assign.selectedIds = [];
+        assign.showEffectiveDateModal = false;
+        assign.pendingRuleId = null;
+        assign.effectiveDate = '';
+        const listRes = await this.rpc('/kredily/attendance/rules/list', {});
+        this.state.attRules.groups = listRes.rules.map(g => ({
+            id: g.id, name: g.name, employeeCount: g.employee_count, isDefault: g.is_default,
+        }));
+        this.state.successMessage = 'Rule Applied';
+        this.state.showSuccessModal = true;
+    }
+
+    onAddAssignRule() {
+        alert('Use "Create New Rule" under Attendance Rules to add a new shift rule.');
+    }
+
+    setRotSubTab(tab) {
+        this.state.attRules.rotSubTab = tab;
+        if (tab === 'calendar') this.loadRosterCalendarData();
+    }
+
+    get selectedRoster() {
+        return this.state.attRules.rosters.find(r => r.id === this.state.attRules.selectedRosterId) || null;
+    }
+
+    get rosterShifts() {
+        const roster = this.selectedRoster;
+        const count = roster ? roster.shiftRows.length : 0;
+        if (count <= 1) return [];
+        if (count <= 4) {
+            return Array.from({ length: count }, (_, i) => `Shift ${i + 1}`);
+        }
+        return ['Shift 1', 'Shift 2', 'Shift 3', '....', `Shift ${count}`];
+    }
+
+    get rosterWorkWeekOptions() {
+        return ['Sunday Off', 'Saturday Off', 'Saturday & Sunday Off', 'All Days', 'Custom'];
+    }
+
+    get rosterFrequencyValues() {
+        return Array.from({ length: 31 }, (_, i) => i + 1);
+    }
+
+    _newRosterShiftRow() {
+        return { shiftName: 'New Shift', attendanceRule: '', workWeek: '', frequencyValue: 1, frequencyUnit: 'Day', editing: true };
+    }
+
+    selectRoster(id) {
+        this.state.attRules.selectedRosterId = id;
+    }
+
+    duplicateRoster(id) {
+        const roster = this.state.attRules.rosters.find(r => r.id === id);
+        if (roster) {
+            const newId = Date.now();
+            this.state.attRules.rosters.push({
+                id: newId,
+                name: `${roster.name} (Copy)`,
+                employeeCount: 0,
+                effectiveDate: '',
+                assignedEmployees: [],
+                shiftRows: roster.shiftRows.map((r) => ({ ...r, editing: false })),
+            });
+            this.state.attRules.selectedRosterId = newId;
+        }
+    }
+
+    deleteRoster(id) {
+        if (this.state.attRules.rosters.length <= 1) {
+            alert('At least one roster is required.');
+            return;
+        }
+        this.state.attRules.rosters = this.state.attRules.rosters.filter(r => r.id !== id);
+        if (this.state.attRules.selectedRosterId === id) {
+            this.state.attRules.selectedRosterId = this.state.attRules.rosters[0].id;
+        }
+    }
+
+    onCreateRoster() {
+        this.state.attRules.rosterShowConfirmModal = true;
+    }
+
+    closeRosterConfirmModal() {
+        this.state.attRules.rosterShowConfirmModal = false;
+    }
+
+    confirmCreateRoster() {
+        const id = Date.now();
+        this.state.attRules.rosters.push({
+            id, name: 'New Roster', employeeCount: 0, effectiveDate: '', assignedEmployees: [],
+            shiftRows: [this._newRosterShiftRow()],
+        });
+        this.state.attRules.selectedRosterId = id;
+        this.state.attRules.rosterShowConfirmModal = false;
+        this.showRosterToast('Roster created successfully');
+    }
+
+    showRosterToast(message) {
+        this.state.attRules.rosterToastMessage = message;
+        this.state.attRules.rosterShowSuccessToast = true;
+        clearTimeout(this._rosterToastTimer);
+        this._rosterToastTimer = setTimeout(() => {
+            this.state.attRules.rosterShowSuccessToast = false;
+        }, 3000);
+    }
+
+    closeRosterToast() {
+        clearTimeout(this._rosterToastTimer);
+        this.state.attRules.rosterShowSuccessToast = false;
+    }
+
+    updateRosterName(value) {
+        if (this.selectedRoster) this.selectedRoster.name = value;
+    }
+
+    updateRosterShiftField(index, field, value) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows[index]) roster.shiftRows[index][field] = value;
+    }
+
+    toggleRosterShiftEdit(index) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows[index]) roster.shiftRows[index].editing = !roster.shiftRows[index].editing;
+    }
+
+    addRosterShift() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.push(this._newRosterShiftRow());
+    }
+
+    removeRosterShift(index) {
+        const roster = this.selectedRoster;
+        if (roster && roster.shiftRows.length > 1) roster.shiftRows.splice(index, 1);
+    }
+
+    cancelRosterEdit() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.forEach((r) => { r.editing = false; });
+    }
+
+    saveRosterEdit() {
+        const roster = this.selectedRoster;
+        if (roster) roster.shiftRows.forEach((r) => { r.editing = false; });
+        this.showRosterToast('Roster saved successfully');
+    }
+
+    onImportRoster() {
+        alert('Import roster shifts from a file (not yet implemented).');
+    }
+
+    updateRosterEffectiveDate(value) {
+        if (this.selectedRoster) this.selectedRoster.effectiveDate = value;
+    }
+
+    get rosterAssignedVisibleEmployees() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const list = roster.assignedEmployees || [];
+        return this.state.attRules.rosterAssignedExpanded ? list : list.slice(0, 2);
+    }
+
+    toggleRosterAssignedView() {
+        this.state.attRules.rosterAssignedExpanded = !this.state.attRules.rosterAssignedExpanded;
+    }
+
+    openAssignRosterModal() {
+        if (!this.selectedRoster) return;
+        const ra = this.state.attRules.rosterAssign;
+        ra.showModal = true;
+        ra.search = '';
+        ra.page = 1;
+        ra.selectedRows = {};
+        (this.selectedRoster.assignedEmployees || []).forEach((e) => { ra.selectedRows[e.id] = e; });
+        ra.selectedIds = Object.keys(ra.selectedRows).map((k) => parseInt(k, 10));
+        this.loadRosterAssignRows();
+    }
+
+    closeAssignRosterModal() {
+        this.state.attRules.rosterAssign.showModal = false;
+    }
+
+    async loadRosterAssignRows() {
+        const ra = this.state.attRules.rosterAssign;
+        ra.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: ra.search,
+                filters: {},
+                page: ra.page,
+                per_page: ra.perPage,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            ra.rows = res.rows.map((r) => ({
+                id: r.id, emp_code: r.emp_code, name: r.name, avatar: r.avatar, avatar_color: r.avatar_color,
+                department: r.department, manager: r.manager === 'No Manager' ? '' : r.manager,
+            }));
+            ra.total = res.total;
+            ra.pages = res.pages;
+            ra.page = res.page;
+        } catch (e) {
+            console.error('Error loading employee directory data:', e);
+        } finally {
+            ra.loading = false;
+        }
+    }
+
+    onRosterAssignSearch(ev) {
+        const ra = this.state.attRules.rosterAssign;
+        ra.search = ev.target.value;
+        ra.page = 1;
+        this.loadRosterAssignRows();
+    }
+
+    setRosterAssignPage(p) {
+        const ra = this.state.attRules.rosterAssign;
+        if (p >= 1 && p <= ra.pages) {
+            ra.page = p;
+            this.loadRosterAssignRows();
+        }
+    }
+
+    get rosterAssignPageRows() {
+        return this.state.attRules.rosterAssign.rows;
+    }
+
+    get rosterAssignSelectAll() {
+        const rows = this.rosterAssignPageRows;
+        return rows.length > 0 && rows.every((r) => this.state.attRules.rosterAssign.selectedIds.includes(r.id));
+    }
+
+    toggleSelectRosterAssign(row) {
+        const ra = this.state.attRules.rosterAssign;
+        const idx = ra.selectedIds.indexOf(row.id);
+        if (idx === -1) {
+            ra.selectedIds.push(row.id);
+            ra.selectedRows[row.id] = row;
+        } else {
+            ra.selectedIds.splice(idx, 1);
+            delete ra.selectedRows[row.id];
+        }
+    }
+
+    toggleSelectAllRosterAssign(ev) {
+        const ra = this.state.attRules.rosterAssign;
+        const pageRows = this.rosterAssignPageRows;
+        if (ev.target.checked) {
+            pageRows.forEach((r) => {
+                if (!ra.selectedIds.includes(r.id)) ra.selectedIds.push(r.id);
+                ra.selectedRows[r.id] = r;
+            });
+        } else {
+            const pageIds = pageRows.map((r) => r.id);
+            ra.selectedIds = ra.selectedIds.filter((id) => !pageIds.includes(id));
+            pageIds.forEach((id) => { delete ra.selectedRows[id]; });
+        }
+    }
+
+    confirmAddEmployeesToRoster() {
+        const roster = this.selectedRoster;
+        const ra = this.state.attRules.rosterAssign;
+        if (!roster) return;
+        if (!ra.selectedIds.length) {
+            alert('Please select at least one employee.');
+            return;
+        }
+        roster.assignedEmployees = ra.selectedIds.map((id) => ra.selectedRows[id]).filter(Boolean);
+        roster.employeeCount = roster.assignedEmployees.length;
+        ra.showModal = false;
+        this.showRosterToast('Employees assigned successfully');
+    }
+
+    onRosterCalendarSearch(ev) {
+        this.state.attRules.rosterCalendar.search = ev.target.value;
+    }
+
+    get rosterCalendarEmployees() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const list = roster.assignedEmployees || [];
+        const q = (this.state.attRules.rosterCalendar.search || '').toLowerCase().trim();
+        if (!q) return list;
+        return list.filter((e) =>
+            (e.name || '').toLowerCase().includes(q) ||
+            (e.department || '').toLowerCase().includes(q) ||
+            (e.manager || '').toLowerCase().includes(q)
+        );
+    }
+
+    get rosterCalendarMonthLabel() {
+        const roster = this.selectedRoster;
+        const base = roster && roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : new Date();
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        return `${monthNames[base.getMonth()]} ${base.getFullYear()}`;
+    }
+
+    get rosterCalendarDays() {
+        const roster = this.selectedRoster;
+        const base = roster && roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : new Date();
+        const year = base.getFullYear();
+        const month = base.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const days = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+            const date = new Date(year, month, d);
+            const weekday = date.getDay();
+            days.push({
+                day: d,
+                weekdayShort: weekdayNames[weekday],
+                isWeekend: weekday === 0 || weekday === 6,
+                date,
+            });
+        }
+        return days;
+    }
+
+    _isRosterOffDay(workWeek, weekdayIndex) {
+        if (!workWeek) return false;
+        const wk = workWeek.toLowerCase();
+        if (wk === 'sunday off') return weekdayIndex === 0;
+        if (wk === 'saturday off') return weekdayIndex === 6;
+        if (wk === 'saturday & sunday off') return weekdayIndex === 0 || weekdayIndex === 6;
+        return false;
+    }
+
+    _activeRosterShiftForDate(roster, date) {
+        const shifts = roster.shiftRows;
+        if (!shifts.length) return null;
+        if (shifts.length === 1 || !roster.effectiveDate) return shifts[0];
+        const effDate = new Date(`${roster.effectiveDate}T00:00:00`);
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const daysSince = Math.floor((date - effDate) / msPerDay);
+        if (daysSince < 0) return shifts[0];
+        const freqUnit = shifts[0].frequencyUnit;
+        const freqValue = Math.max(1, shifts[0].frequencyValue || 1);
+        let unitsSince;
+        if (freqUnit === 'Week') unitsSince = Math.floor(daysSince / 7 / freqValue);
+        else if (freqUnit === 'Month') unitsSince = Math.floor(daysSince / 30 / freqValue);
+        else unitsSince = Math.floor(daysSince / freqValue);
+        return shifts[unitsSince % shifts.length];
+    }
+
+    get rosterCalendarDayCells() {
+        const roster = this.selectedRoster;
+        if (!roster) return [];
+        const effDate = roster.effectiveDate ? new Date(`${roster.effectiveDate}T00:00:00`) : null;
+        const ruleTimes = this.state.attRules.rosterCalendar.ruleTimes;
+        return this.rosterCalendarDays.map((d) => {
+            if (effDate && d.date < effDate) {
+                return { ...d, kind: 'dash' };
+            }
+            const shift = this._activeRosterShiftForDate(roster, d.date);
+            if (!shift) return { ...d, kind: 'dash' };
+            if (this._isRosterOffDay(shift.workWeek, d.date.getDay())) {
+                return { ...d, kind: 'wo' };
+            }
+            const times = ruleTimes[shift.attendanceRule];
+            if (!times) return { ...d, kind: 'dash' };
+            return { ...d, kind: 'time', inTime: times.inTime, outTime: times.outTime };
+        });
+    }
+
+    _to24Hour(timeStr) {
+        if (!timeStr || timeStr === '--') return '--';
+        const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(timeStr.trim());
+        if (!m) return timeStr;
+        let hh = parseInt(m[1], 10);
+        const mm = m[2];
+        const ap = m[3].toUpperCase();
+        if (ap === 'PM' && hh !== 12) hh += 12;
+        if (ap === 'AM' && hh === 12) hh = 0;
+        return `${String(hh).padStart(2, '0')}:${mm}`;
+    }
+
+    async loadRosterCalendarData() {
+        const roster = this.selectedRoster;
+        if (!roster) return;
+        const names = [...new Set(roster.shiftRows.map((r) => r.attendanceRule).filter(Boolean))];
+        const cache = this.state.attRules.rosterCalendar.ruleTimes;
+        for (const name of names) {
+            if (cache[name]) continue;
+            const grp = this.state.attRules.groups.find((g) => g.name === name);
+            if (!grp) continue;
+            try {
+                const res = await this.rpc('/kredily/attendance/rules/get', { rule_id: grp.id });
+                if (res.success) {
+                    cache[name] = { inTime: this._to24Hour(res.rule.in_time), outTime: this._to24Hour(res.rule.out_time) };
+                }
+            } catch (e) {
+                console.error('Error loading attendance rule times:', e);
+            }
+        }
+    }
+
+    setRulesDetailTab(tab) {
+        this.state.attRules.detailTab = tab;
+    }
+
+    async loadAttendanceRules() {
+        this.state.attRules.rulesLoading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/rules/list', {});
+            this.state.attRules.groups = res.rules.map(r => ({
+                id: r.id, name: r.name, employeeCount: r.employee_count, isDefault: r.is_default,
+            }));
+            await this.loadGeoLocations();
+            if (this.state.attRules.groups.length > 0) {
+                const keepId = this.state.attRules.groups.find(g => g.id === this.state.attRules.selectedGroupId)
+                    ? this.state.attRules.selectedGroupId : this.state.attRules.groups[0].id;
+                await this.selectRuleGroup(keepId);
+            } else {
+                this.state.attRules.selectedGroupId = null;
+            }
+        } catch (e) {
+            console.error('Error loading attendance rules:', e);
+        } finally {
+            this.state.attRules.rulesLoading = false;
+        }
+    }
+
+    async loadGeoLocations() {
+        try {
+            const res = await this.rpc('/kredily/attendance/geo/list', {});
+            this.state.attRules.geoLocations = res.locations;
+        } catch (e) {
+            console.error('Error loading geo locations:', e);
+        }
+    }
+
+    async selectRuleGroup(id) {
+        this.state.attRules.selectedGroupId = id;
+        const res = await this.rpc('/kredily/attendance/rules/get', { rule_id: id });
+        if (res.success) {
+            this._applyRuleData(res.rule);
+        }
+    }
+
+    _applyRuleData(rule) {
+        const r = this.state.attRules;
+        r.name = rule.name;
+        r.description = rule.description;
+        r.isDefault = rule.is_default;
+        r.inTime = rule.in_time;
+        r.outTime = rule.out_time;
+        r.autoDeduction = rule.auto_deduction;
+        r.manualDeductionDate = rule.manual_deduction_date;
+        r.anomalyTracking = rule.anomaly_tracking;
+        r.inTimeEnabled = rule.in_time_enabled;
+        r.inTimeGrace = rule.in_time_grace;
+        r.outTimeEnabled = rule.out_time_enabled;
+        r.outTimeGrace = rule.out_time_grace;
+        r.workDurationEnabled = rule.work_duration_enabled;
+        r.fullDayHours = rule.full_day_hours;
+        r.halfDayHours = rule.half_day_hours;
+        r.maxBreakDurationEnabled = rule.max_break_duration_enabled;
+        r.maxBreakDuration = rule.max_break_duration;
+        r.maxBreaksEnabled = rule.max_breaks_enabled;
+        r.maxBreaksCount = rule.max_breaks_count;
+        r.autoClockOutEnabled = rule.auto_clock_out_enabled;
+        r.clockDevice = rule.clock_device;
+        r.overtimeEnabled = rule.overtime_enabled;
+        r.overtimeApprovalEnabled = rule.overtime_approval_enabled;
+        r.shift24HoursEnabled = rule.shift_24_hours_enabled;
+        r.ipRestrictionEnabled = rule.ip_restriction_enabled;
+        r.kredEyeEnabled = rule.kredeye_enabled;
+        r.autoClockInOutEnabled = rule.auto_clock_in_out_enabled;
+        r.selfieAttendanceEnabled = rule.selfie_attendance_enabled;
+        r.geoFencingEnabled = rule.geo_fencing_enabled;
+        r.selectedLocationId = rule.geo_location_id || '';
+        r.attendanceRadius = rule.attendance_radius;
+        r.mapType = rule.map_type;
+        r.compOffEnabled = rule.comp_off_enabled;
+        r.simplePunchesEnabled = rule.simple_punches_enabled;
+        r.editingName = false;
+        r.editingDescription = false;
+    }
+
+    async onCreateRule() {
+        const name = prompt('Enter a name for the new attendance rule:', 'New Rule');
+        if (!name) return;
+        const res = await this.rpc('/kredily/attendance/rules/create', { name });
+        if (res.success) {
+            this.state.attRules.groups.push({ id: res.rule.id, name: res.rule.name, employeeCount: 0, isDefault: false });
+            await this.selectRuleGroup(res.rule.id);
+        }
+    }
+
+    async _persistRuleField(field, value) {
+        if (!this.state.attRules.selectedGroupId) return;
+        await this.rpc('/kredily/attendance/rules/update', {
+            rule_id: this.state.attRules.selectedGroupId,
+            vals: { [field]: value },
+        });
+        if (field === 'name') {
+            const grp = this.state.attRules.groups.find(g => g.id === this.state.attRules.selectedGroupId);
+            if (grp) grp.name = value;
+        }
+    }
+
+    async updateGeneralField(key, value) {
+        this.state.attRules[key] = value;
+        await this._persistRuleField(RULE_FIELD_MAP[key], value);
+    }
+
+    startEditRuleName() {
+        this.state.attRules.editingName = true;
+    }
+
+    async saveRuleName(ev) {
+        const value = ev.target.value.trim() || 'New Rule';
+        this.state.attRules.editingName = false;
+        await this.updateGeneralField('name', value);
+    }
+
+    startEditRuleDescription() {
+        this.state.attRules.editingDescription = true;
+    }
+
+    async saveRuleDescription() {
+        this.state.attRules.editingDescription = false;
+        await this.updateGeneralField('description', this.state.attRules.description);
+    }
+
+    async onSetDefaultRule() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const res = await this.rpc('/kredily/attendance/rules/set_default', { rule_id: this.state.attRules.selectedGroupId });
+        if (res.success) {
+            this.state.attRules.groups.forEach(g => { g.isDefault = (g.id === this.state.attRules.selectedGroupId); });
+            this.state.attRules.isDefault = true;
+        }
+    }
+
+    toggleAutoDeduction(ev) {
+        this.updateGeneralField('autoDeduction', ev.target.checked);
+    }
+
+    toggleAnomalyTracking(ev) {
+        this.updateGeneralField('anomalyTracking', ev.target.checked);
+    }
+
+    toggleRulesField(key) {
+        const newVal = !this.state.attRules[key];
+        this.state.attRules[key] = newVal;
+        if (RULE_GENERAL_TOGGLE_KEYS.includes(key)) {
+            // General-tab anomaly toggles persist immediately.
+            this._persistRuleField(RULE_FIELD_MAP[key], newVal);
+        }
+        // Advanced-tab toggles are batched and only persisted via the explicit SAVE button.
+    }
+
+    setClockDevice(device) {
+        this.state.attRules.clockDevice = device;
+    }
+
+    onSelectGeoLocation(ev) {
+        this.state.attRules.selectedLocationId = ev.target.value ? parseInt(ev.target.value, 10) : '';
+    }
+
+    async onAddGeoLocation() {
+        const name = prompt('Enter new location name:');
+        if (!name) return;
+        const res = await this.rpc('/kredily/attendance/geo/create', { name });
+        if (res.success) {
+            this.state.attRules.geoLocations.push(res.location);
+            this.state.attRules.selectedLocationId = res.location.id;
+        } else {
+            alert(res.error || 'Failed to add location.');
+        }
+    }
+
+    onRadiusSliderChange(ev) {
+        this.state.attRules.attendanceRadius = parseInt(ev.target.value, 10);
+    }
+
+    setMapType(type) {
+        this.state.attRules.mapType = type;
+    }
+
+    get geoMapSrc() {
+        const loc = this.state.attRules.geoLocations.find(l => l.id === this.state.attRules.selectedLocationId);
+        const query = encodeURIComponent(loc ? loc.name : 'UB City, Bangalore');
+        const t = this.state.attRules.mapType === 'satellite' ? '&t=k' : '';
+        return `https://maps.google.com/maps?q=${query}&z=16${t}&output=embed`;
+    }
+
+    async onCancelAdvancedRules() {
+        if (this.state.attRules.selectedGroupId) {
+            await this.selectRuleGroup(this.state.attRules.selectedGroupId);
+        }
+        this.setRulesDetailTab('general');
+    }
+
+    async onSaveAdvancedRules() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const r = this.state.attRules;
+        const vals = {
+            clock_device: r.clockDevice,
+            overtime_enabled: r.overtimeEnabled,
+            overtime_approval_enabled: r.overtimeApprovalEnabled,
+            shift_24_hours_enabled: r.shift24HoursEnabled,
+            ip_restriction_enabled: r.ipRestrictionEnabled,
+            kredeye_enabled: r.kredEyeEnabled,
+            auto_clock_in_out_enabled: r.autoClockInOutEnabled,
+            selfie_attendance_enabled: r.selfieAttendanceEnabled,
+            geo_fencing_enabled: r.geoFencingEnabled,
+            geo_location_id: r.selectedLocationId || false,
+            attendance_radius: r.attendanceRadius,
+            map_type: r.mapType,
+            comp_off_enabled: r.compOffEnabled,
+            simple_punches_enabled: r.simplePunchesEnabled,
+        };
+        const res = await this.rpc('/kredily/attendance/rules/update', { rule_id: r.selectedGroupId, vals });
+        if (res.success) {
+            alert('Advanced attendance rules saved.');
+        } else {
+            alert(res.error || 'Failed to save advanced rules.');
+        }
+    }
+
+    async onCancelGeneralRules() {
+        this.state.attRules.editingName = false;
+        this.state.attRules.editingDescription = false;
+        if (this.state.attRules.selectedGroupId) {
+            await this.selectRuleGroup(this.state.attRules.selectedGroupId);
+        }
+    }
+
+    async onSaveGeneralRules() {
+        if (!this.state.attRules.selectedGroupId) return;
+        alert('General attendance rules saved.');
+    }
+
+    toggleAttSetting(key) {
+        this.state.attSettings[key] = !this.state.attSettings[key];
+    }
+
+    toggleLeaveSetting(key) {
+        this.state.leaveSettings[key] = !this.state.leaveSettings[key];
+    }
+
+    get filteredAuditRecords() {
+        const q = (this.state.auditSearch || '').toLowerCase();
+        if (!q) return this.auditRecords;
+        return this.auditRecords.filter(r =>
+            r.requestType.toLowerCase().includes(q) ||
+            r.actionedBy.toLowerCase().includes(q)
+        );
+    }
+
+    onAuditSearch(ev) { this.state.auditSearch = ev.target.value; }
+
+    setStatSubTab(tab) { this.state.statSubTab = tab; }
+    setF24qTab(tab) { this.state.f24qTab = tab; }
+    setF24qQuarter(id) { this.state.f24qActiveQuarter = id; }
+    setF24qChallanQuarter(id) { this.state.f24qChallanQuarter = id; }
+
+    get challanRows() { return []; }
+
+    exportChallan() {
+        const quarter = this.state.f24qTab === 'challan'
+            ? this.state.f24qChallanQuarter
+            : this.state.f24qActiveQuarter;
+        const p = new URLSearchParams({ quarter, financial_year: this.state.financialYear });
+        window.location.href = `/kredily/challan/export?${p.toString()}`;
+    }
+    saveF24qSettings() { /* state already bound via t-model */ }
+    cancelF24qSettings() {
+        this.state.f24qSettings = {
+            typeOfEmployer: '', statusOfEmployer: '',
+            tanOfEmployer: '', panOfEmployer: '', nameOfEmployer: '',
+            branchOfEmployer: '', empFlatNo: '', empPremises: '',
+            empRoad: '', empArea: '', empTown: '', empState: '',
+            empPin: '', empEmail: '', empStdCode: '', empTelephone: '',
+            empAddressChanged: false,
+            respName: '', respDesignation: '', respFlatNo: '',
+            respPremises: '', respRoad: '', respArea: '', respTown: '',
+            respState: '', respPin: '', respEmail: '', respStdCode: '',
+            respTelephone: '', respMobile: '', respPan: '',
+            respAddressChanged: false,
+        };
+    }
+    saveF16Admin() { /* state already bound via t-model */ }
+    cancelF16Admin() {
+        this.state.f16admin = { name: '', designation: '', fatherName: '', location: '', tdsAddress: '', signingDate: '', generatedDate: '' };
+    }
+    openAddChallan() { this.state.showAddChallan = true; }
+    closeAddChallan() { this.state.showAddChallan = false; }
+    saveAddChallan() { this.state.showAddChallan = false; }
+
+    get f24qMonthRows() {
+        const q = this.f24qQuarters.find(x => x.id === this.state.f24qActiveQuarter);
+        return q ? q.months : [];
+    }
+    setForm16Tab(tab) { this.state.form16InnerTab = tab; }
+    onFYChange(ev) { this.state.financialYear = ev.target.value; }
+    onForm16Search(ev) { this.state.form16Search = ev.target.value; }
+    triggerPartA() { this.__owl__.refs.filePartA.click(); }
+    triggerPartB() { this.__owl__.refs.filePartB.click(); }
+    onUploadPartA(ev) {
+        const file = ev.target.files[0];
+        if (file) this.state.partAFileName = file.name;
+    }
+    onUploadPartB(ev) {
+        const file = ev.target.files[0];
+        if (file) this.state.partBFileName = file.name;
+    }
+
+    get filteredForm16Records() {
+        const q = (this.state.form16Search || '').toLowerCase();
+        const recs = this.form16Records || [];
+        if (!q) return recs;
+        return recs.filter(r =>
+            (r.employeeName || '').toLowerCase().includes(q) ||
+            (r.panNo || '').toLowerCase().includes(q)
+        );
+    }
+
+    auditDownloadUrl(rec) {
+        const p = new URLSearchParams({
+            request_type: rec.requestType,
+            actioned_by: rec.actionedBy,
+            schedule_on: rec.scheduleOn,
+        });
+        return `/kredily/audit/download?${p.toString()}`;
+    }
+
+    // Advanced Settings methods
+    setAdvTab(tab) {
+        this.state.activeAdvTab = tab;
+        if (tab === 'component') {
+            if (this.state.activeCompTab === 'recurring') this.loadRecurringComponents();
+            if (this.state.activeCompTab === 'variable')  this.loadVariableComponents();
+        }
+        if (tab === 'payout') this.loadPayoutEmployees();
+    }
+
+    async loadPayoutEmployees() {
+        this.state.payoutEmpLoading = true;
+        try {
+            const res = await this.rpc('/kredily/payout_settings/employees', { search: this.state.payoutEmpSearch });
+            this.state.payoutEmpList = res || [];
+        } catch(e) { console.error(e); }
+        this.state.payoutEmpLoading = false;
+    }
+
+    get payoutEmpFiltered() {
+        const s = this.state.payoutEmpSearch.toLowerCase();
+        return s ? this.state.payoutEmpList.filter(e => e.name.toLowerCase().includes(s)) : this.state.payoutEmpList;
+    }
+
+    get payoutEmpPageCount() {
+        return Math.max(1, Math.ceil(this.payoutEmpFiltered.length / this.state.payoutEmpPerPage));
+    }
+
+    get payoutEmpPageList() {
+        const start = (this.state.payoutEmpPage - 1) * this.state.payoutEmpPerPage;
+        return this.payoutEmpFiltered.slice(start, start + this.state.payoutEmpPerPage);
+    }
+
+    get payoutPageNumbers() {
+        const total = this.payoutEmpPageCount;
+        return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    setPayoutPage(p) {
+        if (p >= 1 && p <= this.payoutEmpPageCount) this.state.payoutEmpPage = p;
+    }
+
+    onPayoutSearch(ev) {
+        this.state.payoutEmpSearch = ev.target.value;
+        this.state.payoutEmpPage = 1;
+    }
+
+    togglePayoutEmpCheck(id) {
+        const idx = this.state.payoutEmpSelected.indexOf(id);
+        if (idx === -1) this.state.payoutEmpSelected.push(id);
+        else this.state.payoutEmpSelected.splice(idx, 1);
+    }
+
+    togglePayoutAllCheck() {
+        this.state.payoutEmpAllChecked = !this.state.payoutEmpAllChecked;
+        this.state.payoutEmpSelected = this.state.payoutEmpAllChecked ? this.payoutEmpPageList.map(e => e.id) : [];
+    }
+
+    openPayoutEditModal(emp) {
+        this.state.payoutEditEmp = emp;
+        this.state.payoutEditForm = {
+            city: emp.city || '',
+            branch_name: emp.branch_name || '',
+            ifsc_code: emp.ifsc_code || '',
+            account_number: emp.account_number || '',
+            payment_mode: emp.payment_mode || 'Bank Transfer',
+            bank_name: emp.bank_name || '',
+            account_holder: emp.account_holder || emp.name || '',
+            effective_date: emp.effective_date || '',
+        };
+        this.state.showPayoutEditModal = true;
+    }
+
+    closePayoutEditModal() { this.state.showPayoutEditModal = false; }
+
+    async savePayoutEdit() {
+        if (!this.state.payoutEditEmp) return;
+        try {
+            await this.rpc('/kredily/payout_settings/update', {
+                emp_id: this.state.payoutEditEmp.id,
+                vals: this.state.payoutEditForm,
+            });
+            Object.assign(this.state.payoutEditEmp, this.state.payoutEditForm);
+        } catch(e) { console.error(e); }
+        this.state.showPayoutEditModal = false;
+    }
+    setPayTab(tab) { this.state.activePayTab = tab; this.state.payDropOpen = null; }
+    togglePayDrop(key) {
+        this.state.payDropOpen = this.state.payDropOpen === key ? null : key;
+        this.state.paySettingsDirty = true;
+    }
+    setPayDrop(field, val) {
+        this.state[field] = val;
+        this.state.payDropOpen = null;
+        this.state.paySettingsDirty = true;
+    }
+    togglePayroll() { this.state.payrollEnabled = !this.state.payrollEnabled; }
+    async setPFESITab(tab) {
+        this.state.activePFESITab = tab;
+        if (tab === 'overview') await this.loadPFESIOverview();
+    }
+    async loadPFESIOverview() {
+        try {
+            const res = await this.rpc('/kredily/pf_esi_overview/list', {});
+            this.state.overviewEmployees = res.rows || [];
+        } catch (e) { console.error('PF & ESI overview load error', e); }
+    }
+    async setPTTab(tab) {
+        this.state.activePTTab = tab;
+        if (tab === 'overview') await this.loadPTOverview();
+    }
+    async loadPTOverview() {
+        try {
+            const res = await this.rpc('/kredily/pt_overview/list', {});
+            this.state.ptOverviewEmployees = res.rows || [];
+        } catch (e) { console.error('PT overview load error', e); }
+    }
+    setCompTab(tab) {
+        this.state.activeCompTab = tab;
+        if (tab === 'recurring') this.loadRecurringComponents();
+        if (tab === 'variable')  this.loadVariableComponents();
+        if (tab === 'adhoc')     this.loadAdhocComponents();
+    }
+    cancelPTSettings() { this.state.ptSettingsDirty = false; }
+    savePTSettings() { this.state.ptSettingsDirty = false; }
+    cancelDeclSettings() { this.state.declEditing = false; }
+    saveDeclSettings() { this.state.declEditing = false; }
+    ordinal(n) {
+        const s = ['th','st','nd','rd'];
+        const v = n % 100;
+        return n + (s[(v-20)%10] || s[v] || s[0]);
+    }
+    cancelPaySettings() {
+        this.state.payCycleFrom = 1;
+        this.state.leaveCycleFrom = 1;
+        this.state.payoutDate = 7;
+        this.state.dojCutOff = 15;
+        this.state.decimalPayslip = false;
+        this.state.wageEsiOvertime = false;
+        this.state.enableDA = false;
+        this.state.paySettingsDirty = false;
+    }
+    togglePayDay(d) {
+        const idx = this.state.selectedPayDays.indexOf(d);
+        if (idx === -1) this.state.selectedPayDays.push(d);
+        else this.state.selectedPayDays.splice(idx, 1);
+        this.state.payDaysDirty = true;
+    }
+    savePaySettings() { this.state.paySettingsDirty = false; this.state.showSuccessModal = true; }
+    closeSuccessModal() { this.state.showSuccessModal = false; }
+    cancelPayDays() {
+        this.state.includeWeeklyOffs = false;
+        this.state.includeHolidays = false;
+        this.state.payDaysDirty = false;
+    }
+    savePayDays() { this.state.payDaysDirty = false; }
+    cancelAccessControl() {
+        this.state.showTaxProjection = false;
+        this.state.showTaxComputation = false;
+        this.state.accessControlDirty = false;
+    }
+    saveAccessControl() { this.state.accessControlDirty = false; }
+    cancelPFSettings() {
+        this.state.pfEnabled = true;
+        this.state.pfEffDate = '2026-04-01';
+        this.state.pfEffDateDisplay = 'April 1, 2026';
+        this.state.pfEmployeeContrib = 'Basic * 12%';
+        this.state.pfFixedAmount = '';
+        this.state.enableStatMinCeiling = true;
+        this.state.lopDependant = false;
+        this.state.pfInCTC = true;
+        this.state.edliInCTC = false;
+        this.state.pfSettingsDirty = false;
+    }
+    savePFSettings() { this.state.pfSettingsDirty = false; }
+    cancelESISettings() {
+        this.state.esiEnabled = true;
+        this.state.esiEffDate = '2026-04-01';
+        this.state.esiEffDateDisplay = 'April 1, 2026';
+        this.state.includeEsiInCTC = true;
+        this.state.allowIndividualOverride = true;
+        this.state.enableWageBasedESI = false;
+        this.state.esiSettingsDirty = false;
+    }
+    saveESISettings() { this.state.esiSettingsDirty = false; }
+
+    // PF Overview helpers
+    get overviewFiltered() {
+        const q = this.state.overviewSearch.toLowerCase();
+        return this.state.overviewEmployees.filter(e =>
+            e.name.toLowerCase().includes(q) || String(e.id).includes(q)
+        );
+    }
+    get overviewTotalPages() {
+        return Math.ceil(this.overviewFiltered.length / this.state.overviewPageSize);
+    }
+    get overviewPageRows() {
+        const start = (this.state.overviewPage - 1) * this.state.overviewPageSize;
+        return this.overviewFiltered.slice(start, start + this.state.overviewPageSize);
+    }
+    get overviewPageNumbers() {
+        const total = this.overviewTotalPages;
+        return Array.from({length: total}, (_, i) => i + 1);
+    }
+    overviewToggleAll() {
+        this.state.overviewSelectAll = !this.state.overviewSelectAll;
+        if (this.state.overviewSelectAll) {
+            this.state.overviewSelected = this.overviewPageRows.map(e => e.id);
+        } else {
+            this.state.overviewSelected = [];
+        }
+    }
+    overviewToggleRow(id) {
+        const idx = this.state.overviewSelected.indexOf(id);
+        if (idx === -1) this.state.overviewSelected.push(id);
+        else this.state.overviewSelected.splice(idx, 1);
+    }
+    overviewIsSelected(id) {
+        return this.state.overviewSelected.includes(id);
+    }
+
+    // PT Overview helpers
+    get ptOverviewFiltered() {
+        const q = this.state.ptOverviewSearch.toLowerCase();
+        return this.state.ptOverviewEmployees.filter(e =>
+            e.name.toLowerCase().includes(q) || String(e.id).includes(q)
+        );
+    }
+    get ptOverviewTotalPages() {
+        return Math.ceil(this.ptOverviewFiltered.length / this.state.ptOverviewPageSize);
+    }
+    get ptOverviewPageRows() {
+        const start = (this.state.ptOverviewPage - 1) * this.state.ptOverviewPageSize;
+        return this.ptOverviewFiltered.slice(start, start + this.state.ptOverviewPageSize);
+    }
+    get ptOverviewPageNumbers() {
+        return Array.from({length: this.ptOverviewTotalPages}, (_, i) => i + 1);
+    }
+    ptOverviewToggleAll() {
+        this.state.ptOverviewSelectAll = !this.state.ptOverviewSelectAll;
+        this.state.ptOverviewSelected = this.state.ptOverviewSelectAll
+            ? this.ptOverviewPageRows.map(e => e.id) : [];
+    }
+    ptOverviewToggleRow(id) {
+        const idx = this.state.ptOverviewSelected.indexOf(id);
+        if (idx === -1) this.state.ptOverviewSelected.push(id);
+        else this.state.ptOverviewSelected.splice(idx, 1);
+    }
+    ptOverviewIsSelected(id) {
+        return this.state.ptOverviewSelected.includes(id);
+    }
+
+    openIndivModal(emp) {
+        Object.assign(this.state, {
+            indivModalOpen: true,
+            indivModalEmpId: emp.id,
+            indivModalEmpName: emp.name,
+            indivPfApplicable: emp.pfApplicable !== undefined ? emp.pfApplicable : true,
+            indivPfEffDate: emp.indivPfEffDate || '',
+            indivPfNumber: emp.pfNumber || '',
+            indivPfDateJoined: emp.pfDateJoined || '',
+            indivUan: emp.uan || '',
+            indivEpsNumber: emp.epsNum || '',
+            indivVpf: emp.vpf !== undefined ? emp.vpf : 0,
+            indivPfOverride: emp.indivPfOverride || false,
+            indivPfEmployee: emp.indivPfEmployee || '',
+            indivPfEmployer: emp.indivPfEmployer || '',
+            indivExcludePfFromCTC: emp.indivExcludePfFromCTC || false,
+            indivStatutoryMinimum: emp.indivStatutoryMinimum || false,
+            indivEdliAdminCharges: emp.indivEdliAdminCharges || false,
+            indivEsiApplicable: emp.esiApplicable !== undefined ? emp.esiApplicable : true,
+            indivEsiEffDate: emp.indivEsiEffDate || '',
+            indivEsiNumber: emp.esiNumber || '',
+            indivEsiOverride: emp.indivEsiOverride || false,
+            indivEsiEmployee: emp.indivEsiEmployee || '.0075 * Gross',
+            indivEsiEmployer: emp.indivEsiEmployer || '.0325 * Gross',
+        });
+    }
+    closeIndivModal() { this.state.indivModalOpen = false; }
+    async saveIndivModal() {
+        const empId = this.state.indivModalEmpId;
+        const vals = {
+            pfApplicable: this.state.indivPfApplicable,
+            pfNumber: this.state.indivPfNumber,
+            pfDateJoined: this.state.indivPfDateJoined,
+            uan: this.state.indivUan,
+            epsNum: this.state.indivEpsNumber,
+            vpf: this.state.indivVpf,
+            pfEffDate: this.state.indivPfEffDate,
+            pfOverride: this.state.indivPfOverride,
+            pfEmployeeNote: this.state.indivPfEmployee,
+            pfEmployerNote: this.state.indivPfEmployer,
+            excludePfFromCTC: this.state.indivExcludePfFromCTC,
+            statutoryMinimum: this.state.indivStatutoryMinimum,
+            edliAdminCharges: this.state.indivEdliAdminCharges,
+            esiApplicable: this.state.indivEsiApplicable,
+            esiNumber: this.state.indivEsiNumber,
+            esiEffDate: this.state.indivEsiEffDate,
+            esiOverride: this.state.indivEsiOverride,
+            esiEmployeeNote: this.state.indivEsiEmployee,
+            esiEmployerNote: this.state.indivEsiEmployer,
+        };
+        try {
+            const updatedRow = await this.rpc('/kredily/pf_esi_overview/update_individual', { employee_id: empId, vals });
+            const idx = this.state.overviewEmployees.findIndex(e => e.id === empId);
+            if (idx !== -1 && updatedRow) this.state.overviewEmployees[idx] = updatedRow;
+        } catch (e) { console.error('Individual PF & ESI save error', e); }
+        this.state.indivModalOpen = false;
+    }
+
+    startAdvEffDateEdit() { this.state.advEditingEffDate = true; }
+    onAdvEffDateChange(ev) { this.state.advEffDate = ev.target.value; }
+    saveAdvEffDate() {
+        if (this.state.advEffDate) {
+            const d = new Date(this.state.advEffDate);
+            const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            this.state.advEffDateDisplay = `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+        }
+        this.state.advEditingEffDate = false;
+    }
+
+    // ── Setup Payroll ─────────────────────────────────────────
+
+    get payCycleDays() {
+        return Array.from({ length: 31 }, (_, i) => i + 1);
+    }
+
+    async setSetupTab(tab) {
+        this.state.activeSetupTab = tab;
+        if (tab === 'assign_structure') await this._loadAssignStructure(1);
+        if (tab === 'create_structure') await this.loadSalaryStructures();
+    }
+
+    togglePayCycleDropdown() { this.state.setupPayCycleDropdown = !this.state.setupPayCycleDropdown; }
+
+    selectPayCycleFrom(day) {
+        this.state.setupSettings.payCycleFrom = day;
+        this.state.setupPayCycleDropdown = false;
+    }
+
+    togglePF() { this.state.setupSettings.hasPF = !this.state.setupSettings.hasPF; this.state.psHasChanges = true; }
+    togglePFCeiling() { this.state.setupSettings.pfCeiling = !this.state.setupSettings.pfCeiling; this.state.psHasChanges = true; }
+    toggleESI() { this.state.setupSettings.hasESI = !this.state.setupSettings.hasESI; this.state.psHasChanges = true; }
+    togglePT() { this.state.setupSettings.hasPT = !this.state.setupSettings.hasPT; this.state.psHasChanges = true; }
+    savePayrollSettings() { this.state.psHasChanges = false; }
+
+    onContributionChange(ev) { this.state.setupSettings.employeeContribution = ev.target.value; }
+
+    // ── AI Wizard ─────────────────────────────────────────────
+
+    _wzSetFile(file) {
+        if (!file) return;
+        const allowed = ['xlsx', 'xls', 'csv'];
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!allowed.includes(ext)) {
+            alert('Please upload an Excel (.xlsx, .xls) or CSV file.');
+            return;
+        }
+        this.state.wzFileName = file.name;
+        this._wzFile = file;
+    }
+
+    onWzDragOver(ev) {
+        ev.preventDefault();
+        ev.currentTarget.classList.add('kd-wz-drag-over');
+    }
+    onWzDragLeave(ev) {
+        ev.currentTarget.classList.remove('kd-wz-drag-over');
+    }
+    onWzDrop(ev) {
+        ev.preventDefault();
+        ev.currentTarget.classList.remove('kd-wz-drag-over');
+        const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
+        this._wzSetFile(file);
+    }
+    onWzDropzoneClick() {
+        let input = document.getElementById('kd-wz-file-input');
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'file';
+            input.id = 'kd-wz-file-input';
+            input.accept = '.xlsx,.xls,.csv';
+            input.style.display = 'none';
+            document.body.appendChild(input);
+            input.addEventListener('change', () => { this._wzSetFile(input.files[0]); input.value = ''; });
+        }
+        input.click();
+    }
+    onWzBrowseClick(ev) {
+        ev.preventDefault();
+        this.onWzDropzoneClick();
+    }
+    onWzManualSetup(ev) {
+        ev.preventDefault();
+        this.state.activeSetupTab = 'payroll_settings';
+    }
+    openRulesPanel(row) {
+        this.state.raEmpName = row.name || '';
+        this.state.raRules = row.rules_applied && row.rules_applied.length
+            ? row.rules_applied
+            : ['Kredily', 'Kredily', 'Kredily', 'Kredily', 'Kredily'];
+        this.state.raOpen = true;
+    }
+    closeRulesPanel() {
+        this.state.raOpen = false;
+    }
+    onWzCancel() {
+        this.state.wzFileName = '';
+        this._wzFile = null;
+        this.state.activeMainTab = 'run';
+    }
+    onWzSave() {
+        if (!this._wzFile) {
+            alert('Please upload a file before continuing.');
+            return;
+        }
+        alert('File "' + this._wzFile.name + '" uploaded successfully!\nPayroll setup will continue.');
+        this.state.wzFileName = '';
+        this._wzFile = null;
+    }
+
+    // ─────────────────────────────────────────────────────────
+
+    async setRunSubTab(sub) {
+        this.state.activeRunSubTab = sub;
+        if (sub === 'register') await this._loadPayRegister();
+        if (sub === 'payout') await this._loadPayout();
+        if (sub === 'jv') await this._loadJvOutput();
+    }
+
+    // ── JV Output ──────────────────────────────────────────────
+
+    async _loadJvOutput() {
+        if (!this.state.payrollId) return;
+        try {
+            const r = await this.rpc('/kredily/jv_output/list', { payroll_id: this.state.payrollId });
+            this.state.jvRows = r.rows || [];
+            this.state.jvTotalDebit = r.total_debit || 0;
+            this.state.jvTotalCredit = r.total_credit || 0;
+        } catch (e) { console.error('JV output load error', e); }
+    }
+
+    jvExport() {
+        this.state.jvShowExportModal = true;
+    }
+    closeJvExportModal() {
+        this.state.jvShowExportModal = false;
+    }
+    setMode(mode) {
+        this.state.activeMode = mode;
+        if (mode === 'basic' && !['run', 'setup'].includes(this.state.activeMainTab)) {
+            this.state.activeMainTab = 'run';
+        }
+    }
+
+    async setStep(step) {
+        this.state.activeStep = step;
+        if (step === 'variable_adhoc') {
+            await this.loadAdhocData();
+        } else if (step === 'attendance') {
+            await this.loadAttendanceData();
+        } else if (step === 'salary_revision') {
+            await this._loadSalaryRevision();
+        } else if (step === 'salary_hold') {
+            await this._loadSalaryHold();
+        } else if (step === 'tax_override') {
+            await this._loadTaxOverride();
+        } else if (step === 'wage_inputs') {
+            await this._loadWageInputs();
+        }
+    }
+
+    // ── Attendance / Leave / Overtime ────────────────────────
+
+    async setAttTab(tab) {
+        this.state.activeAttTab = tab;
+        this.state.attSearch = '';
+        this.state.attEditId = null;
+        this.state.otEditId = null;
+        if (tab === 'attendance') await this._loadAtt();
+        else if (tab === 'leave') await this._loadLeave();
+        else if (tab === 'overtime') await this._loadOt();
+    }
+
+    async loadAttendanceData() {
+        await Promise.all([this._loadAtt(), this._loadLeave(), this._loadOt()]);
+    }
+
+    async _loadAtt(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.attPage;
+        try {
+            const r = await this.rpc('/kredily/attendance/list', {
+                payroll_id: this.state.payrollId, page: p, per_page: 50, search: this.state.attSearch,
+            });
+            this.state.attList = r.rows || [];
+            this.state.attTotal = r.total || 0;
+            this.state.attPage = r.page || 1;
+            this.state.attPages = r.pages || 1;
+        } catch(e) { console.error('Att load error', e); }
+    }
+
+    async _loadLeave(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.leavePage || 1;
+        try {
+            const r = await this.rpc('/kredily/leave/list', {
+                payroll_id: this.state.payrollId, page: p, per_page: 50, search: this.state.attSearch,
+            });
+            this.state.leaveList = r.rows || [];
+            this.state.leaveTotal = r.total || 0;
+            this.state.leavePage = r.page || 0;
+            this.state.leavePages = r.pages || 0;
+        } catch(e) { console.error('Leave load error', e); }
+    }
+
+    async _loadOt(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.otPage;
+        try {
+            const r = await this.rpc('/kredily/overtime/list', {
+                payroll_id: this.state.payrollId, page: p, per_page: 50, search: this.state.attSearch,
+            });
+            this.state.otList = r.rows || [];
+            this.state.otTotal = r.total || 0;
+            this.state.otPage = r.page || 1;
+            this.state.otPages = r.pages || 1;
+        } catch(e) { console.error('OT load error', e); }
+    }
+
+    onAttSearch(ev) {
+        this.state.attSearch = ev.target.value;
+        if (this.state.activeAttTab === 'attendance') this._loadAtt(1);
+        else if (this.state.activeAttTab === 'leave') this._loadLeave(1);
+        else this._loadOt(1);
+    }
+
+    toggleAllAtt(ev) {}
+
+    get attPaginationLabel() {
+        const { attTotal, attPage, attList } = this.state;
+        if (!attTotal) return '0 to 0 of 0';
+        const start = (attPage - 1) * 50 + 1;
+        const end = start + attList.length - 1;
+        return `${start} to ${end} of ${attTotal}`;
+    }
+    get leavePaginationLabel() {
+        const { leaveTotal, leavePage, leaveList } = this.state;
+        if (!leaveTotal) return '0 to 0 of 0';
+        const start = (leavePage - 1) * 50 + 1;
+        const end = start + leaveList.length - 1;
+        return `${start} to ${end} of ${leaveTotal}`;
+    }
+    get otPaginationLabel() {
+        const { otTotal, otPage, otList } = this.state;
+        if (!otTotal) return '0 to 0 of 0';
+        const start = (otPage - 1) * 50 + 1;
+        const end = start + otList.length - 1;
+        return `${start} to ${end} of ${otTotal}`;
+    }
+
+    async attGoPage(p) {
+        if (p < 1 || p > this.state.attPages) return;
+        await this._loadAtt(p);
+    }
+    async otGoPage(p) {
+        if (p < 1 || p > this.state.otPages) return;
+        await this._loadOt(p);
+    }
+
+    // Inline editing - Attendance
+    startAttEdit(row) {
+        this.state.attEditId = row.id;
+        this.state.attEditVal = String(row.total_lop);
+    }
+    onAttEditInput(ev) { this.state.attEditVal = ev.target.value; }
+    onAttEditKeydown(ev) {
+        if (ev.key === 'Enter') this.saveAttEdit(this.state.attEditId);
+        if (ev.key === 'Escape') this.state.attEditId = null;
+    }
+    async saveAttEdit(id) {
+        try {
+            const updated = await this.rpc('/kredily/attendance/update', {
+                record_id: id, total_lop: parseInt(this.state.attEditVal) || 0,
+            });
+            if (updated) {
+                const idx = this.state.attList.findIndex(r => r.id === id);
+                if (idx !== -1) this.state.attList[idx] = updated;
+            }
+        } catch(e) { console.error('Save att error', e); }
+        this.state.attEditId = null;
+    }
+
+    // Inline editing - Overtime
+    startOtEdit(row) {
+        this.state.otEditId = row.id;
+        this.state.otEditVal = String(row.overtime_pay);
+    }
+    onOtEditInput(ev) { this.state.otEditVal = ev.target.value; }
+    onOtEditKeydown(ev) {
+        if (ev.key === 'Enter') this.saveOtEdit(this.state.otEditId);
+        if (ev.key === 'Escape') this.state.otEditId = null;
+    }
+    async saveOtEdit(id) {
+        try {
+            const updated = await this.rpc('/kredily/overtime/update', {
+                record_id: id, overtime_pay: parseFloat(this.state.otEditVal) || 0,
+            });
+            if (updated) {
+                const idx = this.state.otList.findIndex(r => r.id === id);
+                if (idx !== -1) this.state.otList[idx] = updated;
+            }
+        } catch(e) { console.error('Save OT error', e); }
+        this.state.otEditId = null;
+    }
+
+    // Attendance - Add Employee dialog
+    openAddAttDialog() {
+        this.state.attAddShowDialog = true;
+        this.state.attAddEmpName = '';
+        this.state.attAddEmpId = null;
+        this.state.attAddLop = '';
+        this.state.attAddError = '';
+        this.state.attAddSuggestions = [];
+        this.state.attAddShowSuggestions = false;
+        this.state.attAddHighlightIdx = -1;
+    }
+
+    closeAddAttDialog() {
+        this.state.attAddShowDialog = false;
+        this.state.attAddShowSuggestions = false;
+    }
+
+    onAttAddEmpInput(ev) {
+        const q = ev.target.value;
+        this.state.attAddEmpName = q;
+        this.state.attAddEmpId = null;
+        if (!q.trim()) {
+            this.state.attAddSuggestions = [];
+            this.state.attAddShowSuggestions = false;
+            return;
+        }
+        const needle = q.trim().toLowerCase();
+        this.state.attAddSuggestions = this.state.attList.filter(
+            row => row.employee_name && row.employee_name.toLowerCase().includes(needle)
+        ).slice(0, 15);
+        this.state.attAddHighlightIdx = -1;
+        this.state.attAddShowSuggestions = this.state.attAddSuggestions.length > 0;
+    }
+
+    onAttAddEmpFocus() {
+        if (this.state.attAddSuggestions.length > 0) this.state.attAddShowSuggestions = true;
+    }
+
+    onAttAddEmpKeydown(ev) {
+        const list = this.state.attAddSuggestions;
+        if (!this.state.attAddShowSuggestions || !list.length) return;
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this.state.attAddHighlightIdx = Math.min(this.state.attAddHighlightIdx + 1, list.length - 1);
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this.state.attAddHighlightIdx = Math.max(this.state.attAddHighlightIdx - 1, 0);
+        } else if (ev.key === 'Enter' && this.state.attAddHighlightIdx >= 0) {
+            ev.preventDefault();
+            this.selectAttAddEmp(list[this.state.attAddHighlightIdx]);
+        } else if (ev.key === 'Escape') {
+            this.state.attAddShowSuggestions = false;
+        }
+    }
+
+    selectAttAddEmp(row) {
+        this.state.attAddEmpName = row.employee_name;
+        this.state.attAddEmpId = row.id;
+        this.state.attAddLop = String(row.total_lop || 0);
+        this.state.attAddShowSuggestions = false;
+        this.state.attAddSuggestions = [];
+        this.state.attAddHighlightIdx = -1;
+    }
+
+    onAttAddLopInput(ev) { this.state.attAddLop = ev.target.value; }
+
+    async saveAttAddDialog() {
+        if (!this.state.attAddEmpId) {
+            this.state.attAddError = 'Please select an employee.';
+            return;
+        }
+        try {
+            const updated = await this.rpc('/kredily/attendance/update', {
+                record_id: this.state.attAddEmpId,
+                total_lop: parseInt(this.state.attAddLop) || 0,
+            });
+            if (updated) {
+                const idx = this.state.attList.findIndex(r => r.id === this.state.attAddEmpId);
+                if (idx !== -1) this.state.attList[idx] = updated;
+            }
+            this.state.attAddShowDialog = false;
+        } catch (e) {
+            this.state.attAddError = 'Failed to save. Please try again.';
+            console.error('Att add dialog save error', e);
+        }
+    }
+
+    // ── Salary Revision ───────────────────────────────────────
+
+    async _loadSalaryRevision(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.srPage;
+        try {
+            const r = await this.rpc('/kredily/salary_revision/list', {
+                payroll_id: this.state.payrollId,
+                page: p,
+                per_page: this.state.srPerPage,
+                search: this.state.srSearch,
+            });
+            this.state.srList = r.rows || [];
+            this.state.srTotal = r.total || 0;
+            this.state.srPage = r.page || 1;
+            this.state.srPages = r.pages || 1;
+        } catch (e) { console.error('SR load error:', e); }
+    }
+
+    onSrSearch(ev) {
+        this.state.srSearch = ev.target.value;
+        this._loadSalaryRevision(1);
+    }
+
+    get srPaginationLabel() {
+        const { srTotal, srPage, srList, srPerPage } = this.state;
+        if (!srTotal) return '0 to 0 of 0';
+        const start = (srPage - 1) * srPerPage + 1;
+        const end = start + srList.length - 1;
+        return `${start} to ${end} of ${srTotal}`;
+    }
+
+    async srGoPage(p) {
+        if (p < 1 || p > this.state.srPages) return;
+        await this._loadSalaryRevision(p);
+    }
+
+    toggleAllSr(ev) {
+        if (ev.target.checked) {
+            this.state.srSelectedIds = this.state.srList.map(r => r.id);
+        } else {
+            this.state.srSelectedIds = [];
+        }
+    }
+
+    toggleSrRow(id) {
+        const idx = this.state.srSelectedIds.indexOf(id);
+        if (idx === -1) this.state.srSelectedIds.push(id);
+        else this.state.srSelectedIds.splice(idx, 1);
+    }
+
+    isSrSelected(id) { return this.state.srSelectedIds.includes(id); }
+
+    srExport() { /* placeholder */ }
+
+    toggleSrShowDropdown() {
+        this.state.srShowDropdown = !this.state.srShowDropdown;
+    }
+
+    async setSrPerPage(opt) {
+        this.state.srPerPage = opt === 'All' ? 9999 : opt;
+        this.state.srShowDropdown = false;
+        await this._loadSalaryRevision(1);
+    }
+
+    // ── Salary on Hold ────────────────────────────────────────
+
+    async _loadSalaryHold(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.shPage;
+        try {
+            const r = await this.rpc('/kredily/salary_hold/list', {
+                payroll_id: this.state.payrollId,
+                page: p,
+                per_page: this.state.shPerPage,
+                search: this.state.shSearch,
+            });
+            this.state.shList   = r.rows  || [];
+            this.state.shTotal  = r.total || 0;
+            this.state.shPage   = r.page  || 1;
+            this.state.shPages  = r.pages || 1;
+        } catch (e) { console.error('SH load error:', e); }
+    }
+
+    onShSearch(ev) {
+        this.state.shSearch = ev.target.value;
+        this._loadSalaryHold(1);
+    }
+
+    async shGoPage(p) {
+        if (p < 1 || p > this.state.shPages) return;
+        await this._loadSalaryHold(p);
+    }
+
+    toggleShShowDropdown() { this.state.shShowDropdown = !this.state.shShowDropdown; }
+
+    async setShPerPage(opt) {
+        this.state.shPerPage = opt === 'All' ? 9999 : opt;
+        this.state.shShowDropdown = false;
+        await this._loadSalaryHold(1);
+    }
+
+    async deleteShEntry(id) {
+        try {
+            await this.rpc('/kredily/salary_hold/delete', { record_id: id });
+            await this._loadSalaryHold();
+        } catch (e) { console.error('SH delete error:', e); }
+    }
+
+    // ── Salary on Hold dialog ─────────────────────────────────
+
+    openShDialog() {
+        this.state.shShowDialog     = true;
+        this.state.shDialogEmpName  = '';
+        this.state.shDialogEmpId    = null;
+        this.state.shDialogPayAction = 'on_hold';
+        this.state.shDialogError    = '';
+        this.state.shEmpSuggestions = [];
+        this.state.shShowEmpSuggestions = false;
+        this.state.shEmpHighlightIdx = -1;
+    }
+
+    closeShDialog() {
+        this.state.shShowDialog = false;
+        this.state.shShowEmpSuggestions = false;
+    }
+
+    async onShEmpInput(ev) {
+        const q = ev.target.value;
+        this.state.shDialogEmpName = q;
+        this.state.shDialogEmpId   = null;
+        if (!q.trim()) {
+            this.state.shEmpSuggestions = [];
+            this.state.shShowEmpSuggestions = false;
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/employees/search', { query: q, limit: 15 });
+            this.state.shEmpSuggestions     = res || [];
+            this.state.shEmpHighlightIdx    = -1;
+            this.state.shShowEmpSuggestions = this.state.shEmpSuggestions.length > 0;
+        } catch (e) { console.error('SH emp search:', e); }
+    }
+
+    onShEmpFocus() {
+        if (this.state.shEmpSuggestions.length > 0) this.state.shShowEmpSuggestions = true;
+    }
+
+    onShEmpKeydown(ev) {
+        const list = this.state.shEmpSuggestions;
+        if (!this.state.shShowEmpSuggestions || !list.length) return;
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this.state.shEmpHighlightIdx = Math.min(this.state.shEmpHighlightIdx + 1, list.length - 1);
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this.state.shEmpHighlightIdx = Math.max(this.state.shEmpHighlightIdx - 1, 0);
+        } else if (ev.key === 'Enter' && this.state.shEmpHighlightIdx >= 0) {
+            ev.preventDefault();
+            this.selectShEmp(list[this.state.shEmpHighlightIdx]);
+        } else if (ev.key === 'Escape') {
+            this.state.shShowEmpSuggestions = false;
+        }
+    }
+
+    selectShEmp(emp) {
+        this.state.shDialogEmpName      = emp.name;
+        this.state.shDialogEmpId        = emp.id;
+        this.state.shShowEmpSuggestions = false;
+        this.state.shEmpSuggestions     = [];
+        this.state.shEmpHighlightIdx    = -1;
+    }
+
+    onShPayActionChange(ev) { this.state.shDialogPayAction = ev.target.value; }
+
+    async saveShDialog() {
+        if (!this.state.shDialogEmpName.trim()) {
+            this.state.shDialogError = 'Please select an employee.';
+            return;
+        }
+        try {
+            await this.rpc('/kredily/salary_hold/create', {
+                payroll_id:    this.state.payrollId,
+                employee_id:   this.state.shDialogEmpId,
+                employee_name: this.state.shDialogEmpName,
+                pay_action:    this.state.shDialogPayAction,
+            });
+            this.state.shShowDialog = false;
+            await this._loadSalaryHold(1);
+        } catch (e) {
+            this.state.shDialogError = 'Failed to save. Please try again.';
+            console.error('SH save error:', e);
+        }
+    }
+
+    // ── Pay Register ──────────────────────────────────────────
+
+    async _loadPayRegister(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.prPage;
+        try {
+            const r = await this.rpc('/kredily/pay_register/list', {
+                payroll_id: this.state.payrollId, page: p, per_page: 100,
+                search: this.state.prSearch,
+            });
+            this.state.prList = r.rows || [];
+            this.state.prTotal = r.total || 0;
+            this.state.prPage = r.page || 1;
+            this.state.prPages = r.pages || 1;
+            this._recalcPrNetPay();
+        } catch(e) { console.error('PR load error', e); }
+    }
+
+    onPrSearch(ev) {
+        this.state.prSearch = ev.target.value;
+        this._loadPayRegister(1);
+    }
+
+    togglePrFilterDrop(ev) {
+        ev.stopPropagation();
+        this.state.prShowFilterDrop = !this.state.prShowFilterDrop;
+    }
+
+    setPrFilter(col) {
+        this.state.prFilterCol = col;
+        this.state.prShowFilterDrop = false;
+    }
+
+    get prFilterLabel() {
+        const map = {
+            dept_pan:    'Dept. / Designation / PAN',
+            pf_esic_uan: 'PF / ESIC / UAN',
+            bank:        'Bank Details',
+            payment:     'Payment / Working Days',
+            payout:      'Payout / Gross',
+        };
+        return map[this.state.prFilterCol] || 'Filter Employees';
+    }
+
+    get prPaginationLabel() {
+        const { prTotal, prPage, prList } = this.state;
+        if (!prTotal) return '0 to 0 of 0';
+        const start = (prPage - 1) * 100 + 1;
+        const end = start + prList.length - 1;
+        return `${start} to ${end} of ${prTotal}`;
+    }
+
+    async prGoPage(p) {
+        if (p < 1 || p > this.state.prPages) return;
+        await this._loadPayRegister(p);
+    }
+
+    toggleAllPr(ev) {
+        if (ev.target.checked) {
+            this.state.prSelectedIds = this.state.prList.map(r => r.id);
+        } else {
+            this.state.prSelectedIds = [];
+        }
+        this._recalcPrNetPay();
+    }
+
+    togglePrRow(id) {
+        const ids = this.state.prSelectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+        this._recalcPrNetPay();
+    }
+
+    isPrSelected(id) { return this.state.prSelectedIds.includes(id); }
+
+    _recalcPrNetPay() {
+        const selected = this.state.prList.filter(r => this.state.prSelectedIds.includes(r.id));
+        this.state.prSelectedNetPay = selected.reduce((s, r) => s + (r.net_pay || 0), 0);
+    }
+
+    startPrLop(row) { this.state.prLopEditId = row.id; this.state.prLopEditVal = String(row.lop); }
+    onPrLopInput(ev) { this.state.prLopEditVal = ev.target.value; }
+    onPrLopKeydown(ev) {
+        if (ev.key === 'Enter') this.savePrLop(this.state.prLopEditId);
+        if (ev.key === 'Escape') this.state.prLopEditId = null;
+    }
+    async savePrLop(id) {
+        try {
+            const updated = await this.rpc('/kredily/pay_register/update_lop', {
+                record_id: id, lop: parseFloat(this.state.prLopEditVal) || 0,
+            });
+            if (updated) {
+                const idx = this.state.prList.findIndex(r => r.id === id);
+                if (idx !== -1) this.state.prList[idx] = updated;
+            }
+        } catch(e) { console.error('LOP save error', e); }
+        this.state.prLopEditId = null;
+    }
+
+    prRunPayroll() {
+        if (!this.state.prSelectedIds.length) {
+            alert('Please select an employee first.');
+            return;
+        }
+        this.state.prVerifiedCheck = false;
+        this.state.prShowConfirmModal = true;
+    }
+    closePrConfirmModal() {
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
+    }
+    togglePrVerifiedCheck(ev) {
+        this.state.prVerifiedCheck = ev.target.checked;
+    }
+    async prConfirmRunPayroll() {
+        if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
+        await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId });
+        await this._loadPayRegister();
+        this.state.prSelectedIds = [];
+        this.state.prSelectedNetPay = 0;
+        document.querySelectorAll('.kd-pr-wrapper input[type=checkbox]:checked').forEach((cb) => { cb.checked = false; });
+        this.showPrSuccessToast();
+    }
+    showPrSuccessToast() {
+        this.state.prShowSuccessModal = true;
+        clearTimeout(this._prToastTimer);
+        this._prToastTimer = setTimeout(() => {
+            this.state.prShowSuccessModal = false;
+        }, 3000);
+    }
+    closePrSuccessModal() {
+        clearTimeout(this._prToastTimer);
+        this.state.prShowSuccessModal = false;
+    }
+    async prRevert() {
+        if (!this.state.payrollId) return;
+        await this.rpc('/kredily/pay_register/revert', { payroll_id: this.state.payrollId });
+        await this._loadPayRegister();
+    }
+    prCalculate() { this._loadPayRegister(); }
+    prPreviewPayslips() { /* preview logic */ }
+    prLopImport() { /* import logic */ }
+
+    get payslipEligibleRows() {
+        return this.state.prList.filter(r => r.payroll_status === 'completed');
+    }
+    get payslipRow() {
+        return this.payslipEligibleRows[this.state.prPayslipIndex] || null;
+    }
+    get payslipTotalEarnings() {
+        const r = this.payslipRow;
+        if (!r) return 0;
+        return (r.basic || 0) + (r.hra || 0) + (r.overtime || 0) + (r.petrol || 0) +
+            (r.hotel_allowance || 0) + (r.medical_allowance || 0) +
+            (r.petrol_allowance_1 || 0) + (r.special_allowance || 0);
+    }
+    get payslipTotalDeductions() {
+        const r = this.payslipRow;
+        if (!r) return 0;
+        return (r.pf_employee || 0) + (r.esi_employee || 0) + (r.pt || 0) + (r.income_tax || 0);
+    }
+    openPayslipModal(row) {
+        const idx = this.payslipEligibleRows.findIndex(r => r.id === row.id);
+        this.state.prPayslipIndex = idx === -1 ? 0 : idx;
+        this.state.prShowPayslipModal = true;
+    }
+    closePayslipModal() {
+        this.state.prShowPayslipModal = false;
+        this.state.prPayslipIndex = -1;
+    }
+    payslipPrev() {
+        if (this.state.prPayslipIndex > 0) this.state.prPayslipIndex--;
+    }
+    payslipNext() {
+        if (this.state.prPayslipIndex < this.payslipEligibleRows.length - 1) this.state.prPayslipIndex++;
+    }
+    numberToWordsIndian(num) {
+        const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+            'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+        const threeDigits = (n) => {
+            let s = '';
+            if (n >= 100) { s += ones[Math.floor(n / 100)] + ' Hundred'; n %= 100; if (n) s += ' And '; }
+            if (n >= 20) { s += tens[Math.floor(n / 10)]; if (n % 10) s += '-' + ones[n % 10]; }
+            else if (n > 0) { s += ones[n]; }
+            return s;
+        };
+        const integerToWords = (n) => {
+            if (n === 0) return 'Zero';
+            const parts = [];
+            const crore = Math.floor(n / 10000000); n %= 10000000;
+            const lakh = Math.floor(n / 100000); n %= 100000;
+            const thousand = Math.floor(n / 1000); n %= 1000;
+            const hundred = n;
+            if (crore) parts.push(threeDigits(crore) + ' Crore');
+            if (lakh) parts.push(threeDigits(lakh) + ' Lakh');
+            if (thousand) parts.push(threeDigits(thousand) + ' Thousand');
+            if (hundred) parts.push(threeDigits(hundred));
+            return parts.join(', ');
+        };
+        const val = Math.abs(Number(num) || 0);
+        const intPart = Math.floor(val);
+        const decPart = Math.round((val - intPart) * 100);
+        let words = integerToWords(intPart);
+        if (decPart > 0) {
+            const decDigits = String(decPart).padStart(2, '0').split('').map(d => ones[parseInt(d, 10)] || 'Zero');
+            words += ' Point ' + decDigits.join(' ');
+        }
+        return words + ' Only';
+    }
+
+    // ── Statutory & Reports ────────────────────────────────────
+
+    toggleSrStat(key) {
+        this.state.statOpen[key] = !this.state.statOpen[key];
+    }
+
+    srDownload(key, format) {
+        /* In production this would POST to a report endpoint.
+           For now we just log the intent. */
+        console.log(`[Statutory] download ${key} as ${format.toUpperCase()}`);
+    }
+    prExport() {
+        const list = this.state.prList;
+        if (!list.length) return;
+        const header = ['ID','Employee Name','Change','Location','LOP','Net Pay','Status'];
+        const rows = list.map(r => [r.entry_id, r.employee_name, r.change_label, r.location, r.lop, r.net_pay, r.status_label]);
+        const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        a.download = 'pay_register.csv';
+        a.click();
+    }
+
+    // ── Payout ────────────────────────────────────────────────
+
+    async _loadPayout(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.poPage;
+        const per_page = this.state.poPerPage === -1 ? 9999 : this.state.poPerPage;
+        try {
+            const r = await this.rpc('/kredily/payout/list', {
+                payroll_id: this.state.payrollId,
+                page: p, per_page, search: this.state.poSearch,
+            });
+            this.state.poList = r.rows || [];
+            this.state.poTotal = r.total || 0;
+            this.state.poPage = r.page || 1;
+            this.state.poPages = r.pages || 1;
+            this.state.poCounts = r.counts || {};
+            this._recalcPoNetPay();
+        } catch(e) { console.error('Payout load error', e); }
+    }
+
+    onPoSearch(ev) { this.state.poSearch = ev.target.value; this._loadPayout(1); }
+
+    togglePoPerPageDrop(ev) {
+        ev.stopPropagation();
+        this.state.poShowPerPageDrop = !this.state.poShowPerPageDrop;
+    }
+
+    setPoPerPage(n) {
+        this.state.poPerPage = n;
+        this.state.poShowPerPageDrop = false;
+        this._loadPayout(1);
+    }
+
+    get poPerPageLabel() { return this.state.poPerPage === -1 ? 'All' : this.state.poPerPage; }
+
+    get poPaginationInfo() {
+        const { poTotal, poPage, poList } = this.state;
+        if (!poTotal) return 'No data';
+        const per = this.state.poPerPage === -1 ? poTotal : this.state.poPerPage;
+        const start = (poPage - 1) * per + 1;
+        const end = start + poList.length - 1;
+        return `${start} – ${end} of ${poTotal}`;
+    }
+
+    async poGoPage(p) {
+        if (p < 1 || p > this.state.poPages) return;
+        await this._loadPayout(p);
+    }
+
+    toggleAllPo(ev) {
+        this.state.poSelectedIds = ev.target.checked
+            ? this.state.poList.map(r => r.id) : [];
+        this._recalcPoNetPay();
+    }
+
+    togglePoRow(id) {
+        const ids = this.state.poSelectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+        this._recalcPoNetPay();
+    }
+
+    isPoSelected(id) { return this.state.poSelectedIds.includes(id); }
+
+    _recalcPoNetPay() {
+        const sel = this.state.poList.filter(r => this.state.poSelectedIds.includes(r.id));
+        this.state.poSelectedNetPay = sel.reduce((s, r) => s + (r.net_pay || 0), 0);
+    }
+
+    openPoStatusModal(row) {
+        this.state.poStatusEditRow = row;
+        this.state.poStatusNewValue = row.payout_pay_status;
+        this.state.poStatusTransactionRef = row.payout_transaction_ref || '';
+        this.state.poStatusReason = '';
+        this.state.poShowStatusModal = true;
+    }
+    closePoStatusModal() {
+        this.state.poShowStatusModal = false;
+        this.state.poStatusEditRow = null;
+    }
+    onPoStatusNewValueChange(ev) { this.state.poStatusNewValue = ev.target.value; }
+    onPoStatusTransactionInput(ev) { this.state.poStatusTransactionRef = ev.target.value; }
+    onPoStatusReasonInput(ev) { this.state.poStatusReason = ev.target.value; }
+    async savePoStatus() {
+        const row = this.state.poStatusEditRow;
+        if (!row) return;
+        try {
+            const updated = await this.rpc('/kredily/payout/update_status', {
+                record_id: row.id,
+                new_status: this.state.poStatusNewValue,
+                transaction_ref: this.state.poStatusTransactionRef,
+                reason: this.state.poStatusReason,
+            });
+            if (updated) {
+                const idx = this.state.poList.findIndex(r => r.id === row.id);
+                if (idx !== -1) this.state.poList[idx] = updated;
+            }
+        } catch (e) { console.error('Payout status update error', e); }
+        this.closePoStatusModal();
+    }
+
+    poRunPayout() { /* initiate payout */ }
+
+    poDownloadBankFormat(bank) {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.download = `${bank}_format.xlsx`;
+        a.click();
+    }
+
+    setAdhocTab(tab) {
+        this.state.activeAdhocTab = tab;
+        this.state.variableSearch = '';
+        this.state.adhocSearch = '';
+    }
+
+    async onNext() {
+        const steps = ['overview', 'attendance', 'variable_adhoc', 'salary_revision', 'tax_override', 'salary_hold', 'wage_inputs'];
+        const idx = steps.indexOf(this.state.activeStep);
+        if (idx < steps.length - 1) {
+            await this.setStep(steps[idx + 1]);
+        }
+    }
+
+    async prevMonth() {
+        let m = this.state.currentMonth - 1;
+        let y = this.state.currentYear;
+        if (m < 1) { m = 12; y--; }
+        this.state.currentMonth = m;
+        this.state.currentYear = y;
+        await this.loadData();
+    }
+
+    async nextMonth() {
+        let m = this.state.currentMonth + 1;
+        let y = this.state.currentYear;
+        if (m > 12) { m = 1; y++; }
+        this.state.currentMonth = m;
+        this.state.currentYear = y;
+        await this.loadData();
+    }
+
+    // ── Variable tab ─────────────────────────────────────────
+
+    get filteredVariableList() {
+        const q = (this.state.variableSearch || '').toLowerCase();
+        if (!q) return this.state.variableList;
+        return this.state.variableList.filter(r =>
+            (r.employee_name || '').toLowerCase().includes(q)
+        );
+    }
+
+    onVariableSearch(ev) { this.state.variableSearch = ev.target.value; }
+
+    // ── Adhoc tab ─────────────────────────────────────────────
+
+    get filteredAdhocList() {
+        const q = (this.state.adhocSearch || '').toLowerCase();
+        if (!q) return this.state.adhocList;
+        return this.state.adhocList.filter(r =>
+            (r.employee_name || '').toLowerCase().includes(q)
+        );
+    }
+
+    onAdhocSearch(ev) { this.state.adhocSearch = ev.target.value; }
+
+    toggleSelectAll(ev) {
+        if (ev.target.checked) {
+            this.state.selectedAdhocIds = this.filteredAdhocList.map(r => r.id);
+        } else {
+            this.state.selectedAdhocIds = [];
+        }
+    }
+
+    toggleSelectRow(id) {
+        const ids = this.state.selectedAdhocIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) { ids.push(id); } else { ids.splice(idx, 1); }
+    }
+
+    isRowSelected(id) { return this.state.selectedAdhocIds.includes(id); }
+
+    async deleteAdhoc(id) {
+        try {
+            await this.rpc('/kredily/adhoc/delete', { record_id: id });
+            this.state.adhocList = this.state.adhocList.filter(r => r.id !== id);
+            this.state.selectedAdhocIds = this.state.selectedAdhocIds.filter(i => i !== id);
+        } catch (e) {
+            console.error('Delete error:', e);
+        }
+    }
+
+    async copyFromPreviousMonth() {
+        if (!this.state.payrollId) return;
+        try {
+            const ok = await this.rpc('/kredily/adhoc/copy_from_previous', { payroll_id: this.state.payrollId });
+            if (ok) await this.loadAdhocData();
+        } catch (e) {
+            console.error('Copy error:', e);
+        }
+    }
+
+    exportAdhoc() {
+        const list = this.filteredAdhocList;
+        if (!list.length) return;
+        const header = ['ID', 'Employee Name', 'Component Type', 'Component Name', 'Amount', 'Frequency'];
+        const rows = list.map(r => [r.entry_id, r.employee_name, r.component_type, r.component_name, r.amount, r.frequency]);
+        const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'adhoc_export.csv'; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ── Add/Edit Dialog ───────────────────────────────────────
+
+    get componentNames() { return COMPONENT_NAMES; }
+
+    openAddDialog() {
+        this.state.dialogMode = 'add';
+        this.state.editingId = null;
+        this.state.dialogForm = {
+            employee_name: '',
+            component_type: 'earning',
+            component_name: 'incentive',
+            amount: '',
+            frequency: 'one_time',
+            till_month: this.state.tillMonths[0] || '',
+        };
+        this.state.dialogError = '';
+        this.state.showFormulaHelp = false;
+        // Reset employee autocomplete
+        this.state.empSuggestions = [];
+        this.state.showEmpSuggestions = false;
+        this.state.empHighlightIdx = -1;
+        this.state.empSelectedId = null;
+        this.state.showDialog = true;
+    }
+
+    openEditDialog(row) {
+        this.state.dialogMode = 'edit';
+        this.state.editingId = row.id;
+        this.state.dialogForm = {
+            employee_name: row.employee_name,
+            component_type: row.component_type_key || 'earning',
+            component_name: row.component_name_key || 'incentive',
+            amount: String(row.amount),
+            frequency: row.frequency || 'one_time',
+            till_month: row.till_month || (this.state.tillMonths[0] || ''),
+        };
+        this.state.dialogError = '';
+        this.state.showFormulaHelp = false;
+        this.state.showDialog = true;
+    }
+
+    closeDialog() {
+        this.state.showDialog = false;
+        this.state.showFormulaHelp = false;
+        this.state.dialogError = '';
+        this.state.showEmpSuggestions = false;
+    }
+
+    // ── Employee autocomplete ─────────────────────────────────
+
+    async onEmpNameInput(ev) {
+        const q = ev.target.value;
+        this.state.dialogForm.employee_name = q;
+        this.state.empSelectedId = null;
+        if (!q.trim()) {
+            this.state.empSuggestions = [];
+            this.state.showEmpSuggestions = false;
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/employees/search', { query: q, limit: 15 });
+            this.state.empSuggestions = res || [];
+            this.state.empHighlightIdx = -1;
+            this.state.showEmpSuggestions = this.state.empSuggestions.length > 0;
+        } catch (e) { console.error('emp search error', e); }
+    }
+
+    onEmpNameFocus() {
+        if (this.state.empSuggestions.length > 0) {
+            this.state.showEmpSuggestions = true;
+        }
+    }
+
+    onEmpKeydown(ev) {
+        const list = this.state.empSuggestions;
+        if (!this.state.showEmpSuggestions || !list.length) return;
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this.state.empHighlightIdx = Math.min(this.state.empHighlightIdx + 1, list.length - 1);
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this.state.empHighlightIdx = Math.max(this.state.empHighlightIdx - 1, 0);
+        } else if (ev.key === 'Enter' && this.state.empHighlightIdx >= 0) {
+            ev.preventDefault();
+            this.selectEmpSuggestion(list[this.state.empHighlightIdx]);
+        } else if (ev.key === 'Escape') {
+            this.state.showEmpSuggestions = false;
+        }
+    }
+
+    selectEmpSuggestion(emp) {
+        this.state.dialogForm.employee_name = emp.name;
+        this.state.empSelectedId = emp.id;
+        this.state.showEmpSuggestions = false;
+        this.state.empSuggestions = [];
+        this.state.empHighlightIdx = -1;
+    }
+
+    // ─────────────────────────────────────────────────────────
+
+    onDialogFieldChange(field, ev) {
+        this.state.dialogForm[field] = ev.target.value;
+    }
+
+    setFrequency(freq) { this.state.dialogForm.frequency = freq; }
+
+    onAmountFocus() { this.state.showFormulaHelp = true; }
+    onAmountBlur() {
+        setTimeout(() => { this.state.showFormulaHelp = false; }, 200);
+    }
+
+    async saveDialog() {
+        const form = this.state.dialogForm;
+        if (!form.employee_name.trim()) {
+            this.state.dialogError = 'Employee name is required.';
+            return;
+        }
+        if (!form.component_name) {
+            this.state.dialogError = 'Component name is required.';
+            return;
+        }
+        const amount = safeEval(form.amount);
+        if (!amount && amount !== 0) {
+            this.state.dialogError = 'Enter a valid amount.';
+            return;
+        }
+        this.state.dialogError = '';
+
+        const vals = {
+            payroll_id: this.state.payrollId,
+            employee_name: form.employee_name.trim(),
+            component_type: form.component_type,
+            component_name: form.component_name,
+            amount,
+            frequency: form.frequency,
+            till_month: form.till_month,
+        };
+
+        try {
+            if (this.state.dialogMode === 'add') {
+                const created = await this.rpc('/kredily/adhoc/create', { vals });
+                this.state.adhocList = [...this.state.adhocList, created];
+            } else {
+                const { payroll_id, ...updateVals } = vals;
+                const updated = await this.rpc('/kredily/adhoc/update', {
+                    record_id: this.state.editingId,
+                    vals: updateVals,
+                });
+                this.state.adhocList = this.state.adhocList.map(r =>
+                    r.id === this.state.editingId ? updated : r
+                );
+            }
+            this.closeDialog();
+        } catch (e) {
+            this.state.dialogError = 'Save failed. Please try again.';
+            console.error('Save error:', e);
+        }
+    }
+
+    // ── Wage Based Inputs ─────────────────────────────────────
+
+    async _loadWageInputs(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.wgPage;
+        try {
+            const r = await this.rpc('/kredily/wage_input/list', {
+                payroll_id: this.state.payrollId,
+                tab: this.state.wgTab,
+                page: p,
+                per_page: this.state.wgPerPage,
+                search: this.state.wgSearch,
+            });
+            this.state.wgList = r.rows || [];
+            this.state.wgTotal = r.total || 0;
+            this.state.wgPage = r.page || 1;
+            this.state.wgPages = r.pages || 1;
+        } catch(e) { console.error('WG load error', e); }
+    }
+
+    async setWgTab(tab) {
+        this.state.wgTab = tab;
+        this.state.wgSearch = '';
+        await this._loadWageInputs(1);
+    }
+
+    onWgSearch(ev) {
+        this.state.wgSearch = ev.target.value;
+        this._loadWageInputs(1);
+    }
+
+    async wgGoPage(p) {
+        if (p < 1 || p > this.state.wgPages) return;
+        await this._loadWageInputs(p);
+    }
+
+    get wgPageNumbers() {
+        const total = this.state.wgPages;
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+        const cur = this.state.wgPage;
+        let start = Math.max(1, cur - 3);
+        let end = Math.min(total, start + 6);
+        if (end - start < 6) start = Math.max(1, end - 6);
+        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    }
+
+    get wgColLabel() {
+        const map = { hourly_wage: 'Hourly Wage', daily_wage: 'Daily Wage', job_based_wage: 'Wage per job' };
+        return map[this.state.wgTab] || 'Wage';
+    }
+    get wgUnitsLabel() {
+        const map = {
+            hourly_wage: 'No. of hours worked',
+            daily_wage: 'No. of days worked',
+            job_based_wage: 'No. of jobs worked',
+        };
+        return map[this.state.wgTab] || 'Units worked';
+    }
+
+    toggleAllWg(ev) {
+        this.state.wgSelectedIds = ev.target.checked
+            ? this.state.wgList.map(r => r.id)
+            : [];
+    }
+    toggleWgRow(id) {
+        const idx = this.state.wgSelectedIds.indexOf(id);
+        if (idx === -1) this.state.wgSelectedIds.push(id);
+        else this.state.wgSelectedIds.splice(idx, 1);
+    }
+    isWgSelected(id) { return this.state.wgSelectedIds.includes(id); }
+
+    toggleWgPerPageDropdown() { this.state.wgShowPerPageDropdown = !this.state.wgShowPerPageDropdown; }
+    async setWgPerPage(val) {
+        this.state.wgPerPage = val === 'All' ? 9999 : val;
+        this.state.wgShowPerPageDropdown = false;
+        await this._loadWageInputs(1);
+    }
+
+    wgExport() { this.state.wgShowExportModal = true; }
+    closeWgExportModal() { this.state.wgShowExportModal = false; }
+    wgImport() { /* placeholder */ }
+
+    startWgEdit(row) {
+        this.state.wgEditId = row.id;
+        this.state.wgEditWage = String(row.wage_amount);
+        this.state.wgEditUnits = String(row.hours_or_days);
+        this.state.wgEditOt = String(row.overtime_amount);
+        this.state.wgEditOtHrs = String(row.overtime_hours);
+    }
+    onWgEditKeydown(ev) {
+        if (ev.key === 'Escape') this.state.wgEditId = null;
+        if (ev.key === 'Enter') this.saveWgEdit(this.state.wgEditId);
+    }
+    async saveWgEdit(id) {
+        try {
+            const updated = await this.rpc('/kredily/wage_input/update', {
+                record_id: id,
+                wage_amount: parseFloat(this.state.wgEditWage) || 0,
+                hours_or_days: parseFloat(this.state.wgEditUnits) || 0,
+                overtime_amount: parseFloat(this.state.wgEditOt) || 0,
+                overtime_hours: parseFloat(this.state.wgEditOtHrs) || 0,
+            });
+            if (updated) {
+                const idx = this.state.wgList.findIndex(r => r.id === id);
+                if (idx !== -1) this.state.wgList[idx] = updated;
+            }
+        } catch(e) { console.error('WG save error', e); }
+        this.state.wgEditId = null;
+    }
+    async deleteWgEntry(id) {
+        try {
+            await this.rpc('/kredily/wage_input/delete', { record_id: id });
+            this.state.wgList = this.state.wgList.filter(r => r.id !== id);
+            this.state.wgTotal = Math.max(0, this.state.wgTotal - 1);
+        } catch(e) { console.error('WG delete error', e); }
+    }
+
+    wgCopyFromPrevious() { this.state.wgShowConfirmModal = true; }
+    closeWgConfirmModal() { this.state.wgShowConfirmModal = false; }
+    async wgConfirmCopy() {
+        this.state.wgShowConfirmModal = false;
+        if (!this.state.payrollId) return;
+        try {
+            await this.rpc('/kredily/wage_input/copy_from_previous', {
+                payroll_id: this.state.payrollId,
+                tab: this.state.wgTab,
+            });
+            await this._loadWageInputs(1);
+        } catch(e) { console.error('WG copy error', e); }
+    }
+
+    // ── Tax Override ──────────────────────────────────────────
+
+    async _loadTaxOverride(page) {
+        if (!this.state.payrollId) return;
+        const p = page || this.state.txPage;
+        try {
+            const r = await this.rpc('/kredily/tax_override/list', {
+                payroll_id: this.state.payrollId,
+                tab: this.state.txTab,
+                page: p,
+                per_page: this.state.txPerPage,
+                search: this.state.txSearch,
+            });
+            this.state.txList = r.rows || [];
+            this.state.txTotal = r.total || 0;
+            this.state.txPage = r.page || 1;
+            this.state.txPages = r.pages || 1;
+        } catch(e) { console.error('TX load error', e); }
+    }
+
+    async setTxTab(tab) {
+        this.state.txTab = tab;
+        this.state.txSearch = '';
+        this.state.txEditId = null;
+        await this._loadTaxOverride(1);
+    }
+
+    onTxSearch(ev) {
+        this.state.txSearch = ev.target.value;
+        this._loadTaxOverride(1);
+    }
+
+    async txGoPage(p) {
+        if (p < 1 || p > this.state.txPages) return;
+        await this._loadTaxOverride(p);
+    }
+
+    get txPageNumbers() {
+        const total = this.state.txPages;
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+        const cur = this.state.txPage;
+        let start = Math.max(1, cur - 3);
+        let end = Math.min(total, start + 6);
+        if (end - start < 6) start = Math.max(1, end - 6);
+        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    }
+
+    startTxEdit(row) {
+        this.state.txEditId = row.id;
+        this.state.txEditAmount = String(row.amount);
+        this.state.txEditAmountYtd = String(row.amount_ytd);
+    }
+    onTxEditAmount(ev) { this.state.txEditAmount = ev.target.value; }
+    onTxEditAmountYtd(ev) { this.state.txEditAmountYtd = ev.target.value; }
+    onTxEditKeydown(ev) {
+        if (ev.key === 'Enter') this.saveTxEdit(this.state.txEditId);
+        if (ev.key === 'Escape') this.state.txEditId = null;
+    }
+
+    async saveTxEdit(id) {
+        try {
+            const updated = await this.rpc('/kredily/tax_override/update', {
+                record_id: id,
+                amount: parseFloat(this.state.txEditAmount) || 0,
+                amount_ytd: parseFloat(this.state.txEditAmountYtd) || 0,
+            });
+            if (updated) {
+                const idx = this.state.txList.findIndex(r => r.id === id);
+                if (idx !== -1) this.state.txList[idx] = updated;
+            }
+        } catch(e) { console.error('TX save error', e); }
+        this.state.txEditId = null;
+    }
+
+    async deleteTxEntry(id) {
+        try {
+            await this.rpc('/kredily/tax_override/delete', { record_id: id });
+            this.state.txList = this.state.txList.filter(r => r.id !== id);
+            this.state.txTotal = Math.max(0, this.state.txTotal - 1);
+        } catch(e) { console.error('TX delete error', e); }
+    }
+
+    async txCopyFromPrevious() {
+        if (!this.state.payrollId) return;
+        try {
+            await this.rpc('/kredily/tax_override/copy_from_previous', {
+                payroll_id: this.state.payrollId,
+                tab: this.state.txTab,
+            });
+            await this._loadTaxOverride(1);
+        } catch(e) { console.error('TX copy error', e); }
+    }
+
+    txExport() { this.state.txShowExportModal = true; }
+    closeTxExportModal() { this.state.txShowExportModal = false; }
+
+    toggleDeclFinYear() { this.state.declFinYearOpen = !this.state.declFinYearOpen; }
+    selectDeclFinYear(yr) { this.state.declFinYear = yr; this.state.declFinYearOpen = false; }
+    toggleDeclExportPopup() { this.state.declShowExportPopup = !this.state.declShowExportPopup; }
+    closeDeclExportPopup() { this.state.declShowExportPopup = false; }
+    doDeclExport() { this.state.declShowExportPopup = false; }
+    openDeclDownloadModal() { this.state.declShowDownloadModal = true; }
+    closeDeclDownloadModal() { this.state.declShowDownloadModal = false; }
+    txImport() { /* placeholder */ }
+
+    toggleAllTx(ev) {
+        this.state.txSelectedIds = ev.target.checked
+            ? this.state.txList.map(r => r.id)
+            : [];
+    }
+    toggleTxRow(id) {
+        const idx = this.state.txSelectedIds.indexOf(id);
+        if (idx === -1) this.state.txSelectedIds.push(id);
+        else this.state.txSelectedIds.splice(idx, 1);
+    }
+    isTxSelected(id) { return this.state.txSelectedIds.includes(id); }
+
+    toggleTxPerPageDropdown() {
+        this.state.txShowPerPageDropdown = !this.state.txShowPerPageDropdown;
+    }
+    async setTxPerPage(val) {
+        this.state.txPerPage = val === 'All' ? 9999 : val;
+        this.state.txShowPerPageDropdown = false;
+        await this._loadTaxOverride(1);
+    }
+
+    // ── Assign Structure ──────────────────────────────────────
+
+    async _loadAssignStructure(page) {
+        const p = page || this.state.asPage;
+        this.state.asLoading = true;
+        try {
+            const r = await this.rpc('/kredily/assign_structure/list', {
+                page: p,
+                per_page: 100,
+                search: this.state.asSearch,
+                annual: this.state.asAnnual,
+            });
+            this.state.asRows      = r.rows  || [];
+            this.state.asTotal     = r.total || 0;
+            this.state.asPage      = r.page  || 1;
+            this.state.asPages     = r.pages || 1;
+            this.state.asSelectedIds = [];
+        } catch (e) {
+            console.error('AS load error:', e);
+        } finally {
+            this.state.asLoading = false;
+        }
+    }
+
+    toggleAsAnnual() {
+        this.state.asAnnual = !this.state.asAnnual;
+        this._loadAssignStructure(1);
+    }
+
+    setDeclPageTab(tab) {
+        this.state.declPageTab = tab;
+        this.state.declSearch = '';
+        this.state.declPage = 1;
+        this.state.declSelectedIds = [];
+        if (tab === 'deduction') this.state.dedInnerTab = 'sec80c';
+    }
+
+    setDedInnerTab(tab) {
+        this.state.dedInnerTab = tab;
+        this.state.declRows = [];
+        this.state.declSelectedIds = [];
+        this.state.declPage = 1;
+    }
+
+    declToggleAll(ev) {
+        if (ev.target.checked) {
+            this.state.declSelectedIds = this.state.declRows.map(r => r.id);
+        } else {
+            this.state.declSelectedIds = [];
+        }
+    }
+
+    declToggleRow(id) {
+        const idx = this.state.declSelectedIds.indexOf(id);
+        if (idx === -1) this.state.declSelectedIds.push(id);
+        else this.state.declSelectedIds.splice(idx, 1);
+    }
+
+    getDeclTabLabel() {
+        const map = {
+            tax_scheme: 'Tax Scheme', hra: 'HRA', deduction: 'Deduction',
+            house_property: 'Income/Loss from House Property', lta: 'LTA',
+            prev_employer: 'Income from Previous Employer',
+            reimbursements: 'Reimbursements', forms: 'Forms',
+        };
+        return map[this.state.declPageTab] || 'Tax Scheme';
+    }
+
+    declSort(col) {
+        if (this.state.declSortCol === col) {
+            this.state.declSortDir = this.state.declSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.state.declSortCol = col;
+            this.state.declSortDir = 'asc';
+        }
+        this.state.declRows = [...this.state.declRows].sort((a, b) => {
+            const av = a[col] || '';
+            const bv = b[col] || '';
+            const cmp = String(av).localeCompare(String(bv), undefined, { numeric: true });
+            return this.state.declSortDir === 'asc' ? cmp : -cmp;
+        });
+    }
+
+    asOpenExportModal() {
+        this.state.asExportModalOpen = true;
+    }
+
+    asCloseExportModal() {
+        this.state.asExportModalOpen = false;
+    }
+
+    openAsDeleteConfirm(row) {
+        this.state.asDeleteRowId = row.id;
+        this.state.asDeleteRowName = row.name;
+        this.state.asDeleteConfirmOpen = true;
+    }
+
+    closeAsDeleteConfirm() {
+        this.state.asDeleteConfirmOpen = false;
+        this.state.asDeleteRowId = null;
+        this.state.asDeleteRowName = '';
+    }
+
+    async confirmAsDelete() {
+        try {
+            await this.rpc('/kredily/assign_structure/unassign', { employee_id: this.state.asDeleteRowId });
+        } catch(e) {}
+        this.closeAsDeleteConfirm();
+        await this._loadAssignStructure(this.state.asPage);
+    }
+
+    asToggleImportModal() {
+        this.state.asImportModalOpen = !this.state.asImportModalOpen;
+        this.state.asImportMsg = '';
+    }
+
+    asSelectFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.xlsx,.csv,.xls';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.state.asImportMsg = 'File selected: ' + file.name;
+                this.state.asImportMsgType = 'kd-as-import-msg-info';
+            }
+        };
+        input.click();
+    }
+
+    asDownloadFormat() {
+        this.state.asImportMsg = 'Download started.';
+        this.state.asImportMsgType = 'kd-as-import-msg-info';
+    }
+
+    onAsSearch(ev) {
+        this.state.asSearch = ev.target.value;
+        clearTimeout(this._asSearchTimer);
+        this._asSearchTimer = setTimeout(() => this._loadAssignStructure(1), 350);
+    }
+
+    toggleAllAs(ev) {
+        this.state.asSelectedIds = ev.target.checked
+            ? this.state.asRows.map(r => r.id)
+            : [];
+    }
+
+    toggleAsRow(id) {
+        const idx = this.state.asSelectedIds.indexOf(id);
+        if (idx === -1) this.state.asSelectedIds.push(id);
+        else this.state.asSelectedIds.splice(idx, 1);
+    }
+
+    get asPaginationLabel() {
+        const { asTotal, asPage, asRows } = this.state;
+        if (!asTotal) return '0 to 0 of 0';
+        const start = (asPage - 1) * 100 + 1;
+        const end   = start + asRows.length - 1;
+        return `${start} to ${end} of ${asTotal}`;
+    }
+
+    asGoPage(p) {
+        if (p < 1 || p > this.state.asPages) return;
+        this._loadAssignStructure(p);
+    }
+
+    asFormatVal(val) {
+        if (val === null || val === undefined) return '';
+        return this.formatNumber(val);
+    }
+
+    // ── Assign Structure – Inline cell edit ───────────────────
+    startAsCellEdit(rowId, field, val) {
+        this.state.asCellEdit = { rowId, field, val: val !== null && val !== undefined ? String(val) : '' };
+    }
+    saveAsCellEdit() {
+        const { rowId, field, val } = this.state.asCellEdit;
+        if (!rowId || !field) return;
+        const row = this.state.asRows.find(r => r.id === rowId);
+        if (row) {
+            const numFields = ['ctc','overtime','basic','hra','travel','medical','esi_employer','pf_employer','special','employee_pf','employee_esi','medical_allowance','hostel_allowance','petrol_allowance'];
+            row[field] = numFields.includes(field) ? (parseFloat(val) || 0) : val;
+        }
+        this.state.asCellEdit = { rowId: null, field: null, val: '' };
+    }
+    onCellKeydown(ev) {
+        if (ev.key === 'Enter') this.saveAsCellEdit();
+        if (ev.key === 'Escape') this.cancelAsCellEdit();
+    }
+    cancelAsCellEdit() {
+        this.state.asCellEdit = { rowId: null, field: null, val: '' };
+    }
+
+    // ── Assign Structure – Edit modal ─────────────────────────
+
+    openAsEditModal(row) {
+        this.state.asCellEdit = { rowId: null, field: null, val: '' };
+        this.state.asEditEmpId          = row.id;
+        this.state.asEditEmpName        = row.name;
+        this.state.asEditEffectiveDate  = '';
+        this.state.asEditCtc            = row.ctc      !== null ? String(row.ctc)      : '';
+        this.state.asEditOvertime       = row.overtime !== null ? String(row.overtime) : '';
+        this.state.asEditBasic          = row.basic    !== null ? String(row.basic)    : '';
+        this.state.asEditHra            = row.hra      !== null ? String(row.hra)      : '';
+        this.state.asShowEditModal      = true;
+    }
+
+    closeAsEditModal() { this.state.asShowEditModal = false; }
+
+    async saveAsEdit() {
+        const annualCtc = parseFloat(this.state.asEditCtc) || 0;
+        const monthlyWage = this.state.asAnnual ? annualCtc / 12 : annualCtc;
+        try {
+            await this.rpc('/kredily/assign_structure/update', {
+                employee_id:    this.state.asEditEmpId,
+                wage:           monthlyWage,
+                effective_date: this.state.asEditEffectiveDate || null,
+            });
+            await this._loadAssignStructure(this.state.asPage);
+        } catch (e) {
+            console.error('AS update error:', e);
+            // Optimistic local update on failure
+            const idx = this.state.asRows.findIndex(r => r.id === this.state.asEditEmpId);
+            if (idx !== -1) {
+                const row = this.state.asRows[idx];
+                if (this.state.asEditCtc      !== '') row.ctc      = annualCtc;
+                if (this.state.asEditOvertime !== '') row.overtime  = parseFloat(this.state.asEditOvertime) || 0;
+                if (this.state.asEditBasic    !== '') row.basic     = parseFloat(this.state.asEditBasic)    || 0;
+                if (this.state.asEditHra      !== '') row.hra       = parseFloat(this.state.asEditHra)      || 0;
+            }
+        }
+        this.state.asShowEditModal = false;
+    }
+
+    // ── Assign Structure – Assign dialog ──────────────────────
+
+    async openAssignStructureDialog() {
+        if (!this.state.asSelectedIds.length) {
+            this.state.asPopup = { type: 'info', title: 'Info', message: 'Select at least One Employee' };
+            return;
+        }
+        this.state.asAssignStructureId   = null;
+        this.state.asAssignEffectiveDate = '';
+        this.state.asAssignError         = '';
+        try {
+            const structs = await this.rpc('/kredily/assign_structure/structures', {});
+            this.state.asStructureList = structs || [];
+        } catch (e) {
+            this.state.asStructureList = [];
+        }
+        this.state.asShowAssignDialog = true;
+    }
+
+    closeAssignStructureDialog() { this.state.asShowAssignDialog = false; }
+
+    closeAsPopup() { this.state.asPopup = null; }
+
+    onChangeAssignStructureSelect(ev) {
+        this.state.asAssignStructureId = parseInt(ev.target.value) || null;
+        this.state.asAssignError = '';
+    }
+
+    async saveAssignStructure() {
+        if (!this.state.asAssignStructureId) {
+            this.state.asAssignError = 'Please select a salary structure.';
+            return;
+        }
+        if (!this.state.asAssignEffectiveDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
+        if (!confirm('Are you sure you want to assign this structure?')) return;
+        try {
+            await this.rpc('/kredily/assign_structure/assign', {
+                employee_ids:   this.state.asSelectedIds,
+                structure_id:   this.state.asAssignStructureId,
+                effective_date: this.state.asAssignEffectiveDate || null,
+            });
+            this.state.asShowAssignDialog = false;
+            await this._loadAssignStructure(this.state.asPage);
+        } catch (e) {
+            this.state.asAssignError = 'Failed to assign structure. Please try again.';
+            console.error('AS assign error:', e);
+        }
+    }
+
+    // ── Create Structure ──────────────────────────────────────
+
+    get csSelectedStructure() {
+        if (!this.state.csSelectedId) return null;
+        return this.state.csStructures.find(s => s.id === this.state.csSelectedId) || null;
+    }
+
+    selectCsStructure(id) {
+        this.state.csSelectedId = id;
+        this.state.csShowCreateTypes = false;
+        this.state.csEditingName = false;
+    }
+
+    toggleCsCreateTypes() {
+        this.state.csShowCreateTypes = !this.state.csShowCreateTypes;
+    }
+
+    async deleteCsStructure(id) {
+        if (!confirm('Delete this salary structure?')) return;
+        try {
+            const res = await this.rpc('/kredily/salary_structure/delete', { structure_id: id });
+            if (res && res.success) {
+                await this.loadSalaryStructures();
+            } else {
+                alert((res && res.error) || 'Failed to delete structure.');
+            }
+        } catch(e) {
+            console.error('Delete structure error:', e);
+            alert('Server error: ' + (e.message || e));
+        }
+    }
+
+    async createCsStructure() {
+        const label = this.state.csCreateType === 'regular'
+            ? 'Custom Salary Structure'
+            : 'Contractor Structure';
+        try {
+            const res = await this.rpc('/kredily/salary_structure/create', { name: label, type: this.state.csCreateType });
+            if (res && res.success) {
+                this.state.csShowCreateTypes = false;
+                await this.loadSalaryStructures();
+                this.state.csSelectedId = res.id;
+            } else {
+                alert((res && res.error) || 'Failed to create structure.');
+            }
+        } catch(e) {
+            console.error('Create structure error:', e);
+            alert('Server error: ' + (e.message || e));
+        }
+    }
+
+    async setCsDefault(id) {
+        try {
+            const res = await this.rpc('/kredily/salary_structure/set_default', { structure_id: id });
+            if (res && res.success) {
+                this.state.csStructures.forEach(s => { s.isDefault = (s.id === id); });
+            }
+        } catch(e) {
+            console.error('Set default structure error:', e);
+        }
+    }
+
+    async removeCsStructure(id) {
+        await this.deleteCsStructure(id);
+    }
+
+    startCsEditName() {
+        const s = this.csSelectedStructure;
+        if (!s) return;
+        this.state.csNameInput = s.name;
+        this.state.csDescriptionInput = s.description || '';
+        this.state.csEarningsInput = JSON.parse(JSON.stringify(s.earnings || []));
+        this.state.csDeductionsInput = JSON.parse(JSON.stringify(s.deductions || []));
+        this.state.csEditingName = true;
+    }
+
+    cancelCsEdit() {
+        this.state.csEditingName = false;
+    }
+
+    async saveCsAll() {
+        const s = this.csSelectedStructure;
+        if (!s || !this.state.csNameInput.trim()) {
+            this.state.csEditingName = false;
+            return;
+        }
+        const name = this.state.csNameInput.trim();
+        const description = this.state.csDescriptionInput;
+        const earnings = this.state.csEarningsInput;
+        const deductions = this.state.csDeductionsInput;
+        try {
+            const res = await this.rpc('/kredily/salary_structure/save', {
+                structure_id: s.id,
+                name: name,
+                description: description,
+                earnings: earnings,
+                deductions: deductions
+            });
+            if (res && res.success) {
+                s.name = name;
+                s.description = description;
+                s.earnings = earnings;
+                s.deductions = deductions;
+                this.state.csEditingName = false;
+                await this.loadSalaryStructures();
+            } else {
+                alert((res && res.error) || 'Failed to save structure.');
+            }
+        } catch(e) {
+            console.error('Save structure error:', e);
+            alert('Server error: ' + (e.message || e));
+        }
+    }
+
+    removeCsEarningInputRow(idx) {
+        this.state.csEarningsInput.splice(idx, 1);
+    }
+
+    removeCsDeductionInputRow(idx) {
+        this.state.csDeductionsInput.splice(idx, 1);
+    }
+
+    addCsEarningComponent(ev) {
+        const name = ev.target.value;
+        if (!name) return;
+        this.state.csEarningsInput.push({ name: name, calc: '0' });
+        ev.target.value = "";
+    }
+
+    addCsDeductionComponent(ev) {
+        const name = ev.target.value;
+        if (!name) return;
+        this.state.csDeductionsInput.push({ name: name, calc: 'System Calculated' });
+        ev.target.value = "";
+    }
+
+    // ── Adhoc Component Methods ───────────────────────────────
+
+    async loadAdhocComponents() {
+        this.state.adhocCompLoading = true;
+        try {
+            const res = await this.rpc('/kredily/adhoc_comp/list', {});
+            this.state.adhocEarnings   = (res && res.earnings)   || [];
+            this.state.adhocDeductions = (res && res.deductions) || [];
+        } catch (e) { console.error('adhoc comp list error', e); }
+        this.state.adhocCompLoading = false;
+    }
+
+    openCreateAdhocModal(type) {
+        this.state.adhocCompModalMode = 'add';
+        this.state.adhocCompEditId = null;
+        this.state.adhocCompForm = { name: '', adhoc_type: type || 'earning', taxable: false, included_in_ctc: false };
+        this.state.adhocCompFormError = '';
+        this.state.showAdhocCompModal = true;
+    }
+
+    openEditAdhocModal(item) {
+        this.state.adhocCompModalMode = 'edit';
+        this.state.adhocCompEditId = item.id;
+        this.state.adhocCompForm = {
+            name: item.name,
+            adhoc_type: item.adhoc_type || 'earning',
+            taxable: !!item.taxable,
+            included_in_ctc: !!item.included_in_ctc,
+        };
+        this.state.adhocCompFormError = '';
+        this.state.showAdhocCompModal = true;
+    }
+
+    closeAdhocCompModal() {
+        this.state.showAdhocCompModal = false;
+        this.state.adhocCompFormError = '';
+    }
+
+    async saveAdhocComp() {
+        if (!this.state.adhocCompForm.name.trim()) {
+            this.state.adhocCompFormError = 'Component name is required.';
+            return;
+        }
+        try {
+            if (this.state.adhocCompModalMode === 'add') {
+                const res = await this.rpc('/kredily/adhoc_comp/create', { vals: this.state.adhocCompForm });
+                if (res && res.success) { this.state.showAdhocCompModal = false; await this.loadAdhocComponents(); }
+                else this.state.adhocCompFormError = (res && res.error) || 'Failed to create.';
+            } else {
+                const res = await this.rpc('/kredily/adhoc_comp/update', { rule_id: this.state.adhocCompEditId, vals: this.state.adhocCompForm });
+                if (res && res.success) { this.state.showAdhocCompModal = false; await this.loadAdhocComponents(); }
+                else this.state.adhocCompFormError = (res && res.error) || 'Failed to update.';
+            }
+        } catch (e) { this.state.adhocCompFormError = 'Server error: ' + (e.message || e); }
+    }
+
+    async deleteAdhocComp(id) {
+        if (!confirm('Delete this component?')) return;
+        try {
+            const res = await this.rpc('/kredily/adhoc_comp/delete', { rule_id: id });
+            if (res && res.success) await this.loadAdhocComponents();
+        } catch (e) { console.error('delete adhoc error', e); }
+    }
+
+    // ── Variable Component Methods ────────────────────────────
+
+    async loadVariableComponents() {
+        this.state.variableCompLoading = true;
+        try {
+            const res = await this.rpc('/kredily/variable_comp/list', { search: this.state.variableCompSearch });
+            this.state.variableCompList = res || [];
+        } catch (e) { console.error('variable comp list error', e); }
+        this.state.variableCompLoading = false;
+    }
+
+    async toggleVariableComp(comp) {
+        try {
+            const res = await this.rpc('/kredily/variable_comp/toggle', { rule_id: comp.id });
+            if (res && res.success) comp.active = res.active;
+        } catch (e) { console.error('toggle error', e); }
+    }
+
+    async deleteVariableComp(compId) {
+        if (!confirm('Delete this component?')) return;
+        try {
+            const res = await this.rpc('/kredily/variable_comp/delete', { rule_id: compId });
+            if (res && res.success) await this.loadVariableComponents();
+        } catch (e) { console.error('delete error', e); }
+    }
+
+    openCreateVarCompModal() {
+        this.state.varCompModalMode = 'add';
+        this.state.varCompEditId = null;
+        this.state.varCompForm = {
+            name: '', frequency: 'monthly', taxable: false,
+            annual_limit: '', individual_override: false,
+            esi_applicable: false, prorate: false, included_in_ctc: false,
+        };
+        this.state.varCompFormError = '';
+        this.state.showVarFormulaHelp = false;
+        this.state.showVarCompModal = true;
+    }
+
+    openEditVarCompModal(comp) {
+        this.state.varCompModalMode = 'edit';
+        this.state.varCompEditId = comp.id;
+        this.state.varCompForm = {
+            name: comp.name,
+            frequency: comp.frequency || 'monthly',
+            taxable: !!comp.taxable,
+            annual_limit: comp.annual_limit || '',
+            individual_override: !!comp.individual_override,
+            esi_applicable: !!comp.esi_applicable,
+            prorate: !!comp.prorate,
+            included_in_ctc: !!comp.included_in_ctc,
+        };
+        this.state.varCompFormError = '';
+        this.state.showVarFormulaHelp = false;
+        this.state.showVarCompModal = true;
+    }
+
+    closeVarCompModal() {
+        this.state.showVarCompModal = false;
+        this.state.varCompFormError = '';
+        this.state.showVarFormulaHelp = false;
+    }
+
+    async saveVarComp() {
+        if (!this.state.varCompForm.name.trim()) {
+            this.state.varCompFormError = 'Variable name is required.';
+            return;
+        }
+        try {
+            if (this.state.varCompModalMode === 'add') {
+                const res = await this.rpc('/kredily/variable_comp/create', { vals: this.state.varCompForm });
+                if (res && res.success) {
+                    this.state.showVarCompModal = false;
+                    await this.loadVariableComponents();
+                } else {
+                    this.state.varCompFormError = (res && res.error) || 'Failed to create.';
+                }
+            } else {
+                const res = await this.rpc('/kredily/variable_comp/update', {
+                    rule_id: this.state.varCompEditId, vals: this.state.varCompForm,
+                });
+                if (res && res.success) {
+                    this.state.showVarCompModal = false;
+                    await this.loadVariableComponents();
+                } else {
+                    this.state.varCompFormError = (res && res.error) || 'Failed to update.';
+                }
+            }
+        } catch (e) { this.state.varCompFormError = 'Server error: ' + (e.message || e); }
+    }
+
+    // ── Component Settings Methods ────────────────────────────
+
+    async loadRecurringComponents() {
+        this.state.recurringLoading = true;
+        try {
+            const res = await this.rpc('/kredily/component/list', { search: this.state.recurringSearch });
+            this.state.recurringComponents = res || [];
+        } catch (e) {
+            console.error('component list error', e);
+        }
+        this.state.recurringLoading = false;
+    }
+
+    async onRecurringSearch(ev) {
+        this.state.recurringSearch = ev.target.value;
+        await this.loadRecurringComponents();
+    }
+
+    async toggleComponentActive(comp) {
+        try {
+            const res = await this.rpc('/kredily/component/toggle', { rule_id: comp.id });
+            if (res && res.success) {
+                comp.active = res.active;
+            }
+        } catch (e) { console.error('toggle error', e); }
+    }
+
+    async deleteComponent(compId) {
+        if (!confirm('Delete this component?')) return;
+        try {
+            const res = await this.rpc('/kredily/component/delete', { rule_id: compId });
+            if (res && res.success) {
+                await this.loadRecurringComponents();
+            }
+        } catch (e) { console.error('delete error', e); }
+    }
+
+    openCreateCompModal() {
+        this.state.compModalMode = 'add';
+        this.state.compEditId = null;
+        this.state.compForm = {
+            name: '',
+            kredily_type: 'allowance',
+            taxable: false,
+            annual_limit: '',
+            individual_override: false,
+            proof_required: false,
+            esi_applicable: false,
+            included_in_ctc: false,
+            lop_dependant: false,
+            calc_type: 'flat',
+        };
+        this.state.compFormError = '';
+        this.state.showCreateCompModal = true;
+    }
+
+    openEditCompModal(comp) {
+        this.state.compModalMode = 'edit';
+        this.state.compEditId = comp.id;
+        this.state.compForm = {
+            name: comp.name,
+            kredily_type: comp.kredily_type || 'allowance',
+            taxable: !!comp.taxable,
+            annual_limit: comp.annual_limit || '',
+            individual_override: !!comp.individual_override,
+            proof_required: !!comp.proof_required,
+            esi_applicable: !!comp.esi_applicable,
+            included_in_ctc: !!comp.included_in_ctc,
+            lop_dependant: !!comp.lop_dependant,
+            calc_type: comp.calc_type || 'flat',
+        };
+        this.state.compFormError = '';
+        this.state.showCreateCompModal = true;
+    }
+
+    closeCreateCompModal() {
+        this.state.showCreateCompModal = false;
+        this.state.compFormError = '';
+        this.state.showFormulaHelp = false;
+    }
+
+    async saveComponent() {
+        if (!this.state.compForm.name.trim()) {
+            this.state.compFormError = 'Component name is required.';
+            return;
+        }
+        try {
+            if (this.state.compModalMode === 'add') {
+                const res = await this.rpc('/kredily/component/create', { vals: this.state.compForm });
+                if (res && res.success) {
+                    this.state.showCreateCompModal = false;
+                    await this.loadRecurringComponents();
+                } else {
+                    this.state.compFormError = (res && res.error) || 'Failed to create component.';
+                }
+            } else {
+                const res = await this.rpc('/kredily/component/update', {
+                    rule_id: this.state.compEditId,
+                    vals: this.state.compForm,
+                });
+                if (res && res.success) {
+                    this.state.showCreateCompModal = false;
+                    await this.loadRecurringComponents();
+                } else {
+                    this.state.compFormError = (res && res.error) || 'Failed to update component.';
+                }
+            }
+        } catch (e) {
+            this.state.compFormError = 'Server error: ' + (e.message || e);
+        }
+    }
+
+    // ── Utilities ─────────────────────────────────────────────
+
+    _formatRange(start, end) {
+        if (!start || !end) return '';
+        const s = new Date(start), e = new Date(end);
+        return `${s.getDate()} ${MONTHS[s.getMonth()].slice(0,3)} - ${e.getDate()} ${MONTHS[e.getMonth()].slice(0,3)}, ${e.getFullYear()}`;
+    }
+
+    onAddEmployee() {
+        this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Employees',
+            res_model: 'hr.employee',
+            views: [[false, 'form']],
+            target: 'current'
+        });
+    }
+
+    onDashboardSearchInput(ev) {
+        this.state.dashboardSearchTerm = ev.target.value;
+    }
+
+    onDashboardSearchKeydown(ev) {
+        if (ev.key === 'Enter') this.searchEmployees();
+    }
+
+    searchEmployees() {
+        const term = this.state.dashboardSearchTerm.trim();
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { search: term },
+        });
+    }
+
+    openSidebarModule(module) {
+        if (module === 'attendance' || module === 'payroll' || module === 'launcher' || module === 'leave' || module === 'company') {
+            this.state.activeApp = module;
+            if (module === 'attendance') {
+                this.loadAttLogs();
+            }
+            if (module === 'company') {
+                this.loadCompanyProfile();
+            }
+            return;
+        }
+        if (module === 'directory') {
+            this.action.doAction('kredily.action_kredily_directory');
+            return;
+        }
+        if (module === 'profile') {
+            this.action.doAction('kredily.action_kredily_directory', {
+                additionalContext: { open_profile: true },
+            });
+            return;
+        }
+        const routes = {
+            rewards:    '/odoo/members',
+        };
+        if (routes[module]) {
+            window.location.href = routes[module];
+        }
+    }
+
+    setCompanyProfileTab(tab) {
+        this.state.companyProfileTab = tab;
+        if (tab === 'address') {
+            this.loadCompanyAddresses();
+        }
+        if (tab === 'department') {
+            this.loadCompanyDepartments();
+        }
+        if (tab === 'announcements') {
+            this.loadAnnouncements();
+        }
+        if (tab === 'admin') {
+            this.loadAdmins();
+            this.loadFinanceAdmins();
+            this.loadHrExecutives();
+            this.loadCompanyDepartments();
+        }
+        if (tab === 'designation') {
+            this.loadCompanyList('designation');
+            this.loadCompanyList('grade');
+        }
+        if (tab === 'policies') {
+            this.loadCompanyPolicies();
+        }
+        if (tab === 'statutory') {
+            this.loadStatutoryCompanyId();
+            this.loadCompanyPersons();
+            this.loadCompanyBankAccounts();
+        }
+    }
+
+    async loadAdmins() {
+        this.state.adminsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/admin/list', {});
+            this.state.admins = res.rows;
+        } catch (e) {
+            console.error('Error loading admins:', e);
+        } finally {
+            this.state.adminsLoading = false;
+        }
+    }
+
+    async loadFinanceAdmins() {
+        this.state.financeAdminsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/finance_admin/list', {});
+            this.state.financeAdmins = res.rows;
+        } catch (e) {
+            console.error('Error loading finance admins:', e);
+        } finally {
+            this.state.financeAdminsLoading = false;
+        }
+    }
+
+    async loadHrExecutives() {
+        this.state.hrExecutivesLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/hr_executive/list', {});
+            this.state.hrExecutives = res.rows;
+        } catch (e) {
+            console.error('Error loading HR executives:', e);
+        } finally {
+            this.state.hrExecutivesLoading = false;
+        }
+    }
+
+    openAdminPicker(role) {
+        this.state.showAdminPicker = true;
+        this.state.adminPickerRole = role;
+        this.state.adminPickerSearch = '';
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    closeAdminPicker() {
+        this.state.showAdminPicker = false;
+        this.state.adminPickerRole = null;
+        this.state.adminPickerSearch = '';
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    onAdminPickerSearchInput(ev) {
+        this.state.adminPickerSearch = ev.target.value;
+        this.state.selectedAdminEmployeeId = null;
+    }
+
+    selectAdminEmployee(employeeId) {
+        this.state.selectedAdminEmployeeId = employeeId;
+    }
+
+    get filteredAdminEmployees() {
+        const config = ADMIN_ROLE_CONFIG[this.state.adminPickerRole];
+        if (!config) {
+            return [];
+        }
+        const query = this.state.adminPickerSearch.trim().toLowerCase();
+        const existingIds = new Set(this.state[config.listKey].map(a => a.id));
+        const candidates = this.state.companyEmployeesList.filter(e => !existingIds.has(e.id));
+        if (!query) {
+            return candidates;
+        }
+        return candidates.filter(e => e.name.toLowerCase().includes(query));
+    }
+
+    async confirmAddAdmin() {
+        const config = ADMIN_ROLE_CONFIG[this.state.adminPickerRole];
+        if (!this.state.selectedAdminEmployeeId || !config) {
+            return;
+        }
+        try {
+            const res = await this.rpc(config.addUrl, { employee_id: this.state.selectedAdminEmployeeId });
+            if (!this.state[config.listKey].some(a => a.id === res.record.id)) {
+                this.state[config.listKey].push(res.record);
+            }
+            this.closeAdminPicker();
+        } catch (e) {
+            console.error('Error adding admin:', e);
+        }
+    }
+
+    async removeAdminByRole(role, employeeId) {
+        const config = ADMIN_ROLE_CONFIG[role];
+        try {
+            await this.rpc(config.removeUrl, { employee_id: employeeId });
+            this.state[config.listKey] = this.state[config.listKey].filter(a => a.id !== employeeId);
+        } catch (e) {
+            console.error('Error removing admin:', e);
+        }
+    }
+
+    async loadAnnouncements() {
+        this.state.announcementsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/announcement/list', {});
+            this.state.announcements = res.rows;
+        } catch (e) {
+            console.error('Error loading announcements:', e);
+        } finally {
+            this.state.announcementsLoading = false;
+        }
+    }
+
+    onNewAnnouncementInput(ev) {
+        this.state.newAnnouncementMessage = ev.target.value;
+    }
+
+    toggleAnnouncementComposer() {
+        this.state.showAnnouncementComposer = !this.state.showAnnouncementComposer;
+        this.state.newAnnouncementMessage = '';
+    }
+
+    async postAnnouncement() {
+        const message = this.state.newAnnouncementMessage.trim();
+        if (!message) {
+            return;
+        }
+        this.state.postingAnnouncement = true;
+        try {
+            const res = await this.rpc('/kredily/company/announcement/add', { message });
+            this.state.announcements.unshift(res.record);
+            this.state.newAnnouncementMessage = '';
+            this.state.showAnnouncementComposer = false;
+        } catch (e) {
+            console.error('Error posting announcement:', e);
+            alert('Failed to post announcement.');
+        } finally {
+            this.state.postingAnnouncement = false;
+        }
+    }
+
+    async deleteAnnouncement(recordId) {
+        try {
+            await this.rpc('/kredily/company/announcement/delete', { record_id: recordId });
+            this.state.announcements = this.state.announcements.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting announcement:', e);
+        }
+    }
+
+    async loadCompanyDepartments() {
+        try {
+            const res = await this.rpc('/kredily/company/department/list', {});
+            this.state.companyDepartments = res.rows;
+            this.state.companyEmployeesList = res.employees;
+        } catch (e) {
+            console.error('Error loading departments:', e);
+        }
+    }
+
+    startEditDepartment(dept) {
+        this.state.editingDepartmentId = dept.id;
+        this.state.editDepartmentForm = {
+            name: dept.name,
+            head_id: dept.head_id || '',
+            sub_departments_text: dept.sub_departments.map(s => s.name).join(', '),
+        };
+    }
+
+    cancelEditDepartment() {
+        this.state.editingDepartmentId = null;
+        this.state.editDepartmentForm = {};
+    }
+
+    async saveEditDepartment(recordId) {
+        try {
+            const form = this.state.editDepartmentForm;
+            await this.rpc('/kredily/company/department/update', {
+                record_id: recordId,
+                vals: {
+                    name: form.name,
+                    head_id: form.head_id || null,
+                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                },
+            });
+            await this.loadCompanyDepartments();
+            this.cancelEditDepartment();
+        } catch (e) {
+            console.error('Error saving department:', e);
+            alert('Failed to save department.');
+        }
+    }
+
+    async deleteCompanyDepartment(recordId) {
+        if (!confirm('Delete this department?')) {
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/department/delete', { record_id: recordId });
+            if (!res.success) {
+                alert(res.error || 'Failed to delete department.');
+                return;
+            }
+            this.state.companyDepartments = this.state.companyDepartments.filter(d => d.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting department:', e);
+        }
+    }
+
+    startAddCompanyDepartment() {
+        this.state.addingDepartment = true;
+        this.state.newDepartmentForm = { name: '', head_id: '', sub_departments_text: '' };
+    }
+
+    cancelAddCompanyDepartment() {
+        this.state.addingDepartment = false;
+        this.state.newDepartmentForm = {};
+    }
+
+    async saveNewCompanyDepartment() {
+        if (!this.state.newDepartmentForm.name) {
+            alert('Please enter a department name.');
+            return;
+        }
+        try {
+            const form = this.state.newDepartmentForm;
+            await this.rpc('/kredily/company/department/add', {
+                vals: {
+                    name: form.name,
+                    head_id: form.head_id || null,
+                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                },
+            });
+            await this.loadCompanyDepartments();
+            this.cancelAddCompanyDepartment();
+        } catch (e) {
+            console.error('Error adding department:', e);
+            alert('Failed to add department.');
+        }
+    }
+
+    setDesignationSubTab(tab) {
+        this.state.designationSubTab = tab;
+    }
+
+    async loadCompanyList(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        try {
+            const res = await this.rpc(cfg.listUrl, {});
+            this.state[cfg.stateKey] = res.rows;
+        } catch (e) {
+            console.error(`Error loading ${kind}s:`, e);
+        }
+    }
+
+    startEditCompanyListItem(kind, row) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.editingKey] = row.id;
+        this.state[cfg.editFormKey] = { name: row.name };
+    }
+
+    cancelEditCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.editingKey] = null;
+        this.state[cfg.editFormKey] = {};
+    }
+
+    async saveEditCompanyListItem(kind, recordId) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        try {
+            const form = this.state[cfg.editFormKey];
+            await this.rpc(cfg.updateUrl, { record_id: recordId, vals: { name: form.name } });
+            await this.loadCompanyList(kind);
+            this.cancelEditCompanyListItem(kind);
+        } catch (e) {
+            console.error(`Error saving ${kind}:`, e);
+            alert(`Failed to save ${kind}.`);
+        }
+    }
+
+    async deleteCompanyListItem(kind, recordId) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        if (!confirm(cfg.deleteConfirm)) {
+            return;
+        }
+        try {
+            const res = await this.rpc(cfg.deleteUrl, { record_id: recordId });
+            if (!res.success) {
+                alert(res.error || cfg.deleteFailMsg);
+                return;
+            }
+            this.state[cfg.stateKey] = this.state[cfg.stateKey].filter(r => r.id !== recordId);
+        } catch (e) {
+            console.error(`Error deleting ${kind}:`, e);
+        }
+    }
+
+    startAddCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.addingKey] = true;
+        this.state[cfg.newFormKey] = { name: '' };
+    }
+
+    cancelAddCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        this.state[cfg.addingKey] = false;
+        this.state[cfg.newFormKey] = {};
+    }
+
+    async saveNewCompanyListItem(kind) {
+        const cfg = COMPANY_LIST_CONFIG[kind];
+        const form = this.state[cfg.newFormKey];
+        if (!form.name) {
+            alert(`Please enter a ${kind} name.`);
+            return;
+        }
+        try {
+            await this.rpc(cfg.addUrl, { vals: { name: form.name } });
+            await this.loadCompanyList(kind);
+            this.cancelAddCompanyListItem(kind);
+        } catch (e) {
+            console.error(`Error adding ${kind}:`, e);
+            alert(`Failed to add ${kind}.`);
+        }
+    }
+
+    setPoliciesSubTab(tab) {
+        this.state.policiesSubTab = tab;
+    }
+
+    async loadCompanyPolicies() {
+        try {
+            const res = await this.rpc('/kredily/company/policy/list', {});
+            this.state.companyPolicies = res.rows;
+        } catch (e) {
+            console.error('Error loading policies:', e);
+        }
+    }
+
+    togglePolicyExpand(policyId) {
+        this.state.expandedPolicyId = this.state.expandedPolicyId === policyId ? null : policyId;
+    }
+
+    openAddPolicyModal() {
+        this.state.policyModalMode = 'add';
+        this.state.policyForm = { id: null, name: '', description: '', attachment: '', attachment_filename: '' };
+        this.state.policyModalOpen = true;
+    }
+
+    openEditPolicyModal(policy) {
+        this.state.policyModalMode = 'edit';
+        this.state.policyForm = {
+            id: policy.id,
+            name: policy.name,
+            description: policy.description,
+            attachment: '',
+            attachment_filename: policy.attachment_filename || '',
+        };
+        this.state.policyModalOpen = true;
+    }
+
+    closePolicyModal() {
+        this.state.policyModalOpen = false;
+        this.state.policyForm = {};
+    }
+
+    onPolicyFileChange(ev) {
+        const file = ev.target.files[0];
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            this.state.policyForm.attachment = reader.result.split(',')[1];
+            this.state.policyForm.attachment_filename = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async savePolicy() {
+        if (!this.state.policyForm.name) {
+            alert('Please enter a title.');
+            return;
+        }
+        try {
+            if (this.state.policyModalMode === 'edit') {
+                const res = await this.rpc('/kredily/company/policy/update', {
+                    record_id: this.state.policyForm.id,
+                    vals: this.state.policyForm,
+                });
+                const idx = this.state.companyPolicies.findIndex(p => p.id === res.record.id);
+                if (idx !== -1) {
+                    this.state.companyPolicies[idx] = res.record;
+                }
+            } else {
+                const res = await this.rpc('/kredily/company/policy/add', { vals: this.state.policyForm });
+                this.state.companyPolicies.unshift(res.record);
+            }
+            this.closePolicyModal();
+        } catch (e) {
+            console.error('Error saving policy:', e);
+            alert('Failed to save policy.');
+        }
+    }
+
+    async deleteCompanyPolicy(recordId) {
+        if (!confirm('Delete this policy?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/policy/delete', { record_id: recordId });
+            this.state.companyPolicies = this.state.companyPolicies.filter(p => p.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting policy:', e);
+        }
+    }
+
+    async loadStatutoryCompanyId() {
+        try {
+            this.state.statutoryCompanyId = await this.rpc('/kredily/company/statutory', {});
+        } catch (e) {
+            console.error('Error loading statutory company ID:', e);
+        }
+    }
+
+    startEditStatutoryCompanyId() {
+        this.state.statutoryForm = { ...this.state.statutoryCompanyId };
+        this.state.statutoryEditing = true;
+    }
+
+    cancelEditStatutoryCompanyId() {
+        this.state.statutoryEditing = false;
+        this.state.statutoryForm = {};
+    }
+
+    async saveStatutoryCompanyId() {
+        try {
+            await this.rpc('/kredily/company/statutory/update', { vals: this.state.statutoryForm });
+            await this.loadStatutoryCompanyId();
+            this.state.statutoryEditing = false;
+            this.state.statutoryForm = {};
+        } catch (e) {
+            console.error('Error saving statutory company ID:', e);
+            alert('Failed to save.');
+        }
+    }
+
+    setPersonsSubTab(role) {
+        this.state.personsSubTab = role;
+        this.loadCompanyPersons();
+    }
+
+    async loadCompanyPersons() {
+        try {
+            const res = await this.rpc('/kredily/company/person/list', { role: this.state.personsSubTab });
+            this.state.companyPersons = res.rows;
+        } catch (e) {
+            console.error('Error loading persons:', e);
+        }
+    }
+
+    startAddPerson() {
+        this.state.addingPerson = true;
+        this.state.newPersonForm = { name: '', email: '', id_number: '', phone: '' };
+    }
+
+    cancelAddPerson() {
+        this.state.addingPerson = false;
+        this.state.newPersonForm = {};
+    }
+
+    async saveNewPerson() {
+        if (!this.state.newPersonForm.name) {
+            alert('Please enter a name.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/person/add', {
+                role: this.state.personsSubTab,
+                vals: this.state.newPersonForm,
+            });
+            this.state.companyPersons.unshift(res.record);
+            this.cancelAddPerson();
+        } catch (e) {
+            console.error('Error adding person:', e);
+            alert('Failed to add entry.');
+        }
+    }
+
+    startEditPerson(person) {
+        this.state.editingPersonId = person.id;
+        this.state.editPersonForm = { ...person };
+    }
+
+    cancelEditPerson() {
+        this.state.editingPersonId = null;
+        this.state.editPersonForm = {};
+    }
+
+    async saveEditPerson(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/person/update', {
+                record_id: recordId,
+                vals: this.state.editPersonForm,
+            });
+            const idx = this.state.companyPersons.findIndex(p => p.id === recordId);
+            if (idx !== -1) {
+                this.state.companyPersons[idx] = res.record;
+            }
+            this.cancelEditPerson();
+        } catch (e) {
+            console.error('Error saving person:', e);
+            alert('Failed to save entry.');
+        }
+    }
+
+    async deleteCompanyPerson(recordId) {
+        if (!confirm('Delete this entry?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/person/delete', { record_id: recordId });
+            this.state.companyPersons = this.state.companyPersons.filter(p => p.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting person:', e);
+        }
+    }
+
+    async loadCompanyBankAccounts() {
+        try {
+            const res = await this.rpc('/kredily/company/bank/list', {});
+            this.state.companyBankAccounts = res.rows;
+        } catch (e) {
+            console.error('Error loading bank accounts:', e);
+        }
+    }
+
+    startAddBankAccount() {
+        this.state.addingBank = true;
+        this.state.newBankForm = { account_title: '', bank_name: '', account_number: '', branch_name: '', city: '', ifsc_code: '', account_type: 'current', corporate_id: '' };
+    }
+
+    cancelAddBankAccount() {
+        this.state.addingBank = false;
+        this.state.newBankForm = {};
+    }
+
+    async saveNewBankAccount() {
+        if (!this.state.newBankForm.account_title) {
+            alert('Please enter an account title.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/bank/add', { vals: this.state.newBankForm });
+            this.state.companyBankAccounts.unshift(res.record);
+            this.cancelAddBankAccount();
+        } catch (e) {
+            console.error('Error adding bank account:', e);
+            alert('Failed to add bank account.');
+        }
+    }
+
+    startEditBankAccount(account) {
+        this.state.editingBankId = account.id;
+        this.state.editBankForm = { ...account };
+    }
+
+    cancelEditBankAccount() {
+        this.state.editingBankId = null;
+        this.state.editBankForm = {};
+    }
+
+    async saveEditBankAccount(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/bank/update', {
+                record_id: recordId,
+                vals: this.state.editBankForm,
+            });
+            const idx = this.state.companyBankAccounts.findIndex(a => a.id === recordId);
+            if (idx !== -1) {
+                this.state.companyBankAccounts[idx] = res.record;
+            }
+            this.cancelEditBankAccount();
+        } catch (e) {
+            console.error('Error saving bank account:', e);
+            alert('Failed to save bank account.');
+        }
+    }
+
+    async deleteCompanyBankAccount(recordId) {
+        if (!confirm('Delete this bank account?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/bank/delete', { record_id: recordId });
+            this.state.companyBankAccounts = this.state.companyBankAccounts.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting bank account:', e);
+        }
+    }
+
+    async loadCompanyAddresses() {
+        try {
+            const res = await this.rpc('/kredily/company/address/list', {});
+            this.state.companyAddresses = res.rows;
+        } catch (e) {
+            console.error('Error loading company addresses:', e);
+        }
+    }
+
+    startEditAddress(addr) {
+        this.state.editingAddressId = addr.id;
+        this.state.editAddressForm = {
+            title: addr.title,
+            address_line1: addr.address_line1,
+            address_line2: addr.address_line2,
+            city: addr.city,
+            state: addr.state,
+            country: addr.country,
+            pincode: addr.pincode,
+        };
+    }
+
+    cancelEditAddress() {
+        this.state.editingAddressId = null;
+        this.state.editAddressForm = {};
+    }
+
+    async saveEditAddress(recordId) {
+        try {
+            const res = await this.rpc('/kredily/company/address/update', {
+                record_id: recordId,
+                vals: this.state.editAddressForm,
+            });
+            const idx = this.state.companyAddresses.findIndex(a => a.id === recordId);
+            if (idx !== -1) {
+                this.state.companyAddresses[idx] = res.record;
+            }
+            this.cancelEditAddress();
+        } catch (e) {
+            console.error('Error saving address:', e);
+            alert('Failed to save address.');
+        }
+    }
+
+    async deleteCompanyAddress(recordId) {
+        if (!confirm('Delete this address?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/address/delete', { record_id: recordId });
+            this.state.companyAddresses = this.state.companyAddresses.filter(a => a.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting address:', e);
+        }
+    }
+
+    startAddCompanyAddress() {
+        this.state.addingAddress = true;
+        this.state.newAddressForm = { title: '', address_line1: '', address_line2: '', city: '', state: '', country: '', pincode: '' };
+    }
+
+    cancelAddCompanyAddress() {
+        this.state.addingAddress = false;
+        this.state.newAddressForm = {};
+    }
+
+    async saveNewCompanyAddress() {
+        if (!this.state.newAddressForm.title) {
+            alert('Please enter an address title.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/address/add', { vals: this.state.newAddressForm });
+            this.state.companyAddresses.push(res.record);
+            this.cancelAddCompanyAddress();
+        } catch (e) {
+            console.error('Error adding address:', e);
+            alert('Failed to add address.');
+        }
+    }
+
+    async loadCompanyProfile() {
+        try {
+            const res = await this.rpc('/kredily/company/profile', {});
+            this.state.companyProfile = res;
+        } catch (e) {
+            console.error('Error loading company profile:', e);
+        }
+    }
+
+    startEditCompanyProfile() {
+        this.state.companyProfileForm = { ...this.state.companyProfile };
+        this.state.companyProfileEditing = true;
+    }
+
+    cancelEditCompanyProfile() {
+        this.state.companyProfileEditing = false;
+        this.state.companyProfileForm = {};
+    }
+
+    async saveCompanyProfile() {
+        try {
+            await this.rpc('/kredily/company/profile/update', { vals: this.state.companyProfileForm });
+            await this.loadCompanyProfile();
+            this.state.companyProfileEditing = false;
+            this.state.companyProfileForm = {};
+        } catch (e) {
+            console.error('Error saving company profile:', e);
+            alert('Failed to save company profile.');
+        }
+    }
+
+    setLeaveSubTab(tab) {
+        this.state.activeLeaveSubTab = tab;
+    }
+
+    setLeaveRulesTab(tab) {
+        this.state.leaveRules.activeTab = tab;
+    }
+
+    setLeaveRuleDetailTab(tab) {
+        this.state.leaveRules.detailTab = tab;
+    }
+
+    toggleLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = !this.state.leaveRules.editingGeneral;
+    }
+
+    cancelLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = false;
+    }
+
+    saveLeaveRuleEdit() {
+        this.state.leaveRules.editingGeneral = false;
+    }
+
+    toggleLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = !this.state.leaveRules.editingAdvanced;
+    }
+
+    cancelLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = false;
+    }
+
+    saveLeaveRuleAdvancedEdit() {
+        this.state.leaveRules.editingAdvanced = false;
+    }
+
+    get filteredLeaveAssignRows() {
+        const search = (this.state.leaveRules.assign.search || '').toLowerCase();
+        const rows = this.state.leaveRules.assign.rows;
+        if (!search) return rows;
+        return rows.filter(r => r.name.toLowerCase().includes(search));
+    }
+
+    get leaveAssignTotalPages() {
+        return Math.max(1, Math.ceil(this.filteredLeaveAssignRows.length / this.state.leaveRules.assign.perPage));
+    }
+
+    get leaveAssignPageRows() {
+        const page = this.state.leaveRules.assign.page;
+        const perPage = this.state.leaveRules.assign.perPage;
+        const start = (page - 1) * perPage;
+        return this.filteredLeaveAssignRows.slice(start, start + perPage);
+    }
+
+    get leaveAssignPageNumbers() {
+        const total = this.leaveAssignTotalPages;
+        const nums = [];
+        for (let i = 1; i <= total; i++) nums.push(i);
+        return nums;
+    }
+
+    get leaveAssignSelectAll() {
+        const rows = this.leaveAssignPageRows;
+        return rows.length > 0 && rows.every(r => this.state.leaveRules.assign.selectedIds.includes(r.id));
+    }
+
+    onLeaveAssignSearch(ev) {
+        this.state.leaveRules.assign.search = ev.target.value;
+        this.state.leaveRules.assign.page = 1;
+    }
+
+    toggleSelectLeaveAssign(id) {
+        const ids = this.state.leaveRules.assign.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx >= 0) ids.splice(idx, 1);
+        else ids.push(id);
+    }
+
+    toggleSelectAllLeaveAssign() {
+        const ids = this.state.leaveRules.assign.selectedIds;
+        const pageIds = this.leaveAssignPageRows.map(r => r.id);
+        if (this.leaveAssignSelectAll) {
+            this.state.leaveRules.assign.selectedIds = ids.filter(id => !pageIds.includes(id));
+        } else {
+            pageIds.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+        }
+    }
+
+    setLeaveAssignPage(page) {
+        const total = this.leaveAssignTotalPages;
+        if (page < 1 || page > total) return;
+        this.state.leaveRules.assign.page = page;
+    }
+
+    onLeaveAssignRulesClick() {
+        if (this.state.leaveRules.assign.selectedIds.length === 0) {
+            this.state.showLeaveAssignInfoModal = true;
+            return;
+        }
+        this.state.leaveRules.assign.showAssignRuleModal = true;
+        this.state.leaveRules.assign.assignRuleSelectedIds = [];
+        this.state.leaveRules.assign.assignEffectiveDate = '';
+    }
+
+    closeLeaveAssignInfoModal() {
+        this.state.showLeaveAssignInfoModal = false;
+    }
+
+    get assignableLeaveRuleTypes() {
+        return this.state.leaveRules.types.filter(t => t.id !== 'earned');
+    }
+
+    toggleAssignRuleType(id) {
+        const ids = this.state.leaveRules.assign.assignRuleSelectedIds;
+        const idx = ids.indexOf(id);
+        if (idx >= 0) ids.splice(idx, 1);
+        else ids.push(id);
+    }
+
+    closeAssignRuleModal() {
+        this.state.leaveRules.assign.showAssignRuleModal = false;
+    }
+
+    applyAssignRule() {
+        const assign = this.state.leaveRules.assign;
+        const ruleNames = this.state.leaveRules.types
+            .filter(t => assign.assignRuleSelectedIds.includes(t.id))
+            .map(t => t.name);
+        if (ruleNames.length > 0) {
+            assign.rows.forEach(row => {
+                if (assign.selectedIds.includes(row.id)) {
+                    row.rulesApplied = ruleNames;
+                }
+            });
+        }
+        assign.showAssignRuleModal = false;
+        assign.selectedIds = [];
+        assign.assignRuleSelectedIds = [];
+        assign.assignEffectiveDate = '';
+    }
+
+    get filteredLeaveBalanceRows() {
+        const search = (this.state.leaveBalance.search || '').toLowerCase();
+        const rows = this.state.leaveBalance.rows;
+        if (!search) return rows;
+        return rows.filter(r => r.name.toLowerCase().includes(search));
+    }
+
+    get leaveBalanceTotalPages() {
+        return Math.max(1, Math.ceil(this.filteredLeaveBalanceRows.length / this.state.leaveBalance.perPage));
+    }
+
+    get leaveBalancePageRows() {
+        const page = this.state.leaveBalance.page;
+        const perPage = this.state.leaveBalance.perPage;
+        const start = (page - 1) * perPage;
+        return this.filteredLeaveBalanceRows.slice(start, start + perPage);
+    }
+
+    get leaveBalancePageNumbers() {
+        const total = this.leaveBalanceTotalPages;
+        const nums = [];
+        for (let i = 1; i <= total; i++) nums.push(i);
+        return nums;
+    }
+
+    onLeaveBalanceSearch(ev) {
+        this.state.leaveBalance.search = ev.target.value;
+        this.state.leaveBalance.page = 1;
+    }
+
+    setLeaveBalancePage(page) {
+        const total = this.leaveBalanceTotalPages;
+        if (page < 1 || page > total) return;
+        this.state.leaveBalance.page = page;
+    }
+
+    selectLeaveRule(id) {
+        this.state.leaveRules.selectedId = id;
+        this.state.leaveRules.detailTab = 'general';
+        this.state.leaveRules.editingGeneral = false;
+        this.state.leaveRules.editingAdvanced = false;
+        if (!this.state.leaveRules.details[id]) {
+            const type = this.state.leaveRules.types.find(t => t.id === id);
+            this.state.leaveRules.details[id] = {
+                name: type ? type.name : '',
+                description: 'This is a default description for the Leave Type. You can customise this.',
+                shortName: '',
+                leavesAllowed: '0.0',
+                weekendsCountAsLeave: false,
+                holidaysBetweenLeave: false,
+                accrualBasis: false,
+                presentDayBasis: false,
+                accrualFrequency: 'Monthly',
+                accrualPeriod: 'End',
+                allowedUnderProbation: false,
+                allowedUnderNotice: false,
+                leaveEncashEnabled: false,
+                carryForwardEnabled: false,
+                allRemainingLeaves: false,
+            };
+        }
+    }
+
+    get selectedLeaveRule() {
+        return this.state.leaveRules.details[this.state.leaveRules.selectedId];
+    }
+
+    get leaveRuleDayOptions() {
+        const opts = [];
+        for (let i = 0; i <= 31; i++) {
+            opts.push({ value: String(i), label: i < 10 ? '0' + i : String(i) });
+        }
+        return opts;
+    }
+
+    get leaveRuleIntegerOptions() {
+        const opts = [];
+        for (let i = 0; i <= 31; i++) {
+            opts.push({ value: String(i), label: String(i) });
+        }
+        return opts;
+    }
+
+    get leaveRuleHalfStepOptions() {
+        const opts = [];
+        for (let i = 0; i <= 62; i++) {
+            const val = i / 2;
+            const str = val % 1 === 0 ? String(val) : val.toFixed(1);
+            opts.push({ value: str, label: str });
+        }
+        return opts;
+    }
+
+    get leaveRuleLargeDayOptions() {
+        const opts = [];
+        for (let i = 0; i <= 365; i++) {
+            opts.push({ value: String(i), label: i < 10 ? '0' + i : String(i) });
+        }
+        return opts;
+    }
+
+    openAppLauncher() {
+        // Remove kredily-active so CSS reveals the navbar (navbar stays in DOM — instant)
+        document.body.classList.remove('kredily-active', 'kredily-force-fullscreen');
+        const root = document.querySelector('.kd-root');
+        if (root) root.style.display = 'none';
+        // Click the apps dropdown toggle — navbar is now visible and interactive
+        const toggler = document.querySelector('.o_navbar_apps_menu .dropdown-toggle');
+        if (toggler) toggler.click();
+    }
+
+    _hideOdooChrome() {
+        if (!document.getElementById('kd-chrome-hide-style')) {
+            const style = document.createElement('style');
+            style.id = 'kd-chrome-hide-style';
+            style.textContent = `
+                .o_main_navbar, nav.o_main_navbar,
+                .o_control_panel, .o_cp_top, .o_cp_bottom {
+                    visibility: hidden !important;
+                    pointer-events: none !important;
+                    height: 0 !important;
+                    overflow: hidden !important;
+                }
+                .o_web_client { padding-top: 0 !important; }
+                .o_action_manager, .o_action { height: 100vh !important; }
+            `;
+            document.head.appendChild(style);
+        }
+    }
+
+    _showOdooChrome() {
+        const style = document.getElementById('kd-chrome-hide-style');
+        if (style) style.remove();
+    }
+
+    toggleMenuDrawer() {
+        this.state.showMenuDrawer = !this.state.showMenuDrawer;
+    }
+
+    closeMenuDrawer() {
+        this.state.showMenuDrawer = false;
+    }
+
+    toggleMenuGroup(key) {
+        this.state.menuDrawerOpenGroups[key] = !this.state.menuDrawerOpenGroups[key];
+    }
+
+    formatNumber(val) {
+        if (val === undefined || val === null) return '0';
+        return Number(val).toLocaleString('en-IN');
+    }
+}
+
+registry.category("actions").add("kredily_dashboard", KredilyDashboard);

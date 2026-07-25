@@ -1,0 +1,3505 @@
+/* ================================================================
+   Simply Fleet — Inspection Pages Shared Styles
+   Scope: .sf-inspection-page (root class on all 4 OWL components)
+   ================================================================ */
+
+.sf-inspection-page {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    color: #112b3c;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 20px 36px 36px 36px !important;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    height: calc(100% - 56px) !important;
+    max-height: calc(100% - 56px) !important;
+    overflow: hidden;
+}
+
+/* Content-only pages (no embedded top bar of their own — they rely on the
+   persistent global sidebar/navbar injected by inspection_ui.js) don't need
+   the 56px top-bar offset the other OWL pages reserve for their own copy. */
+#sf_service_form_root.sf-inspection-page {
+    background: #f2f4f7 !important;
+}
+/* .sf-inspection-page has a margin (gap) around it, so its own background
+   doesn't cover that strip — the parent action-manager's default grey
+   (#f8f9fa) shows through there instead. Paint the parent too so the whole
+   area behind the page is a consistent color. */
+.o_action_manager:has(#sf_service_form_root) {
+    background: #f2f4f7 !important;
+}
+#sf_service_shell_root.sf-inspection-page,
+#sf_service_form_root.sf-inspection-page {
+    height: calc(100% - 20px) !important;
+    max-height: calc(100% - 20px) !important;
+}
+
+.sf-card {
+    background: #ffffff !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    border: 1px solid #e2e8f0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-grow: 1 !important;
+    overflow: hidden !important;
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+.sf-inspection-page .sf-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 8px 0 !important;
+    background: transparent !important;
+    border-bottom: none !important;
+}
+
+.sf-inspection-page .sf-title {
+    font-size: 17px;
+    font-weight: 500;
+    color: #112b3c;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.sf-inspection-page .sf-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sf-inspection-page .sf-hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sf-inspection-page .sf-explore-link {
+    color: #0d6efd;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+}
+.sf-inspection-page .sf-explore-link:hover {
+    text-decoration: underline;
+}
+
+/* ── Stat cards row ──────────────────────────────────────────── */
+.sf-inspection-page .sf-stat-row {
+    display: flex;
+    align-items: stretch;
+    padding: 10px 16px;
+    border-bottom: 1px solid #eff1f5;
+    background: #f7f8fa;
+    gap: 100px;
+}
+.sf-inspection-page .sf-stat-card {
+    flex: 0 0 auto;
+    padding: 0;
+    border-left: none;
+}
+.sf-inspection-page .sf-stat-card:first-child {
+    border-left: none;
+    padding-left: 0;
+}
+.sf-inspection-page .sf-stat-label {
+    font-size: 13px;
+    color: #000000;
+    margin-bottom: 2px;
+}
+.sf-inspection-page .sf-stat-value {
+    font-size: 16px;
+    font-weight: 300;
+    color: #000000;
+}
+
+/* Extra icon button in filter bar (e.g. columns toggle) */
+.sf-inspection-page .sf-fbar-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #495057;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+}
+.sf-inspection-page .sf-fbar-icon-btn:hover {
+    background: #f1f3f5;
+}
+
+/* ── Navigation Tabs ─────────────────────────────────────────── */
+.sf-inspection-page .sf-nav-tabs {
+    display: none !important;
+}
+
+.sf-inspection-page .sf-tab {
+    padding: 10px 18px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    background: transparent;
+    color: #6c757d;
+    font-size: 13px;
+    font-weight: 400;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+
+.sf-inspection-page .sf-tab:hover {
+    color: #1a3a6c;
+    background: #f8f9fa;
+}
+
+.sf-inspection-page .sf-tab.sf-tab-active {
+    color: #1a3a6c;
+    border-bottom-color: #1a3a6c;
+    font-weight: 600;
+}
+
+.sf-inspection-page .sf-add-btn {
+    background: #205375;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 14px;
+    height: 30px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s ease;
+    outline: none;
+    box-shadow: none;
+}
+.sf-inspection-page .sf-add-btn:hover {
+    background: #1a4560;
+}
+.sf-inspection-page .sf-add-btn:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* ── Filter bar ─────────────────────────────────────────────── */
+.sf-inspection-page .sf-fbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #f7f8fa;
+    border-top: 1px solid #edeff2;
+    border-bottom: 1px solid #edeff2;
+    flex-wrap: wrap;
+}
+
+.sf-mileage-stat-row {
+    padding: 10px 16px 6px;
+    background: #f9f9f9;
+}
+.sf-mileage-stat-label {
+    font-size: 12px;
+    color: #000000;
+    margin-bottom: 2px;
+}
+.sf-mileage-stat-value {
+    font-size: 14px;
+    color: #000000;
+    font-weight: 500;
+}
+
+.sf-inspection-page .sf-finput {
+    width: 190px;
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #112b3c;
+    outline: none;
+    background: #ffffff;
+    transition: border-color 0.15s;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+.sf-inspection-page .sf-finput:focus {
+    border-color: #86b7fe;
+    outline: none;
+}
+.sf-inspection-page .sf-finput::placeholder {
+    color: #9ca3af;
+}
+
+.sf-inspection-page .sf-fselect {
+    width: 165px;
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 24px 0 10px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    color: #333333;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 8px center / 9px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+}
+.sf-inspection-page .sf-fselect:focus {
+    border-color: #86b7fe;
+    outline: none;
+}
+
+/* ── Searchable dropdown (group/vehicle filters) ─────────────── */
+.sf-inspection-page .sf-dd-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+.sf-inspection-page .sf-dd-toggle {
+    display: inline-flex;
+    align-items: center;
+    text-align: left;
+}
+.sf-inspection-page .sf-dd-toggle span {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-inspection-page .sf-dd-panel {
+    position: absolute;
+    top: 36px;
+    left: 0;
+    width: 240px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+    z-index: 1040;
+    overflow: hidden;
+}
+.sf-inspection-page .sf-dd-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #edeff2;
+    color: #6c757d;
+}
+.sf-inspection-page .sf-dd-search svg {
+    flex: 0 0 auto;
+}
+.sf-inspection-page .sf-dd-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    font-family: inherit;
+    color: #112b3c;
+    background: transparent;
+}
+.sf-inspection-page .sf-dd-list {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px 0;
+}
+.sf-inspection-page .sf-dd-item {
+    padding: 9px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sf-inspection-page .sf-dd-item:hover {
+    background: #f1f3f5;
+}
+.sf-inspection-page .sf-dd-item-active {
+    background: #eaf1f8;
+    color: #205375;
+    font-weight: 600;
+}
+.sf-inspection-page .sf-dd-empty {
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #9ca3af;
+}
+
+/* Vehicle dropdown item: two-line name/type + status badge */
+.sf-inspection-page .sf-dd-veh-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: normal;
+}
+.sf-inspection-page .sf-dd-veh-info {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+.sf-inspection-page .sf-dd-veh-name {
+    font-weight: 600;
+    color: #112b3c;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-inspection-page .sf-dd-veh-type {
+    font-size: 11.5px;
+    color: #8a94a6;
+    margin-top: 1px;
+}
+.sf-inspection-page .sf-dd-status {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.sf-inspection-page .sf-dd-status-active {
+    background: #e3f5e9;
+    color: #1e7e42;
+}
+.sf-inspection-page .sf-dd-status-inactive {
+    background: #eceef1;
+    color: #6c757d;
+}
+.sf-inspection-page .sf-dd-status-maintenance {
+    background: #fdeaea;
+    color: #c0392b;
+}
+
+.sf-inspection-page .sf-morefilter-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    gap: 6px;
+    padding: 0 12px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #1c2b39;
+    cursor: pointer;
+    outline: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+.sf-inspection-page .sf-morefilter-btn:hover {
+    background: #f1f3f5;
+}
+
+/* Columns icon button — grouped with kebab, pushed to the far right */
+.sf-inspection-page .sf-col-menu-wrap {
+    margin-left: auto;
+}
+/* When the kebab directly follows the columns button, it shouldn't also
+   claim the auto-margin — that splits the leftover space between both
+   and pushes them apart instead of keeping them side by side. */
+.sf-inspection-page .sf-col-menu-wrap + .sf-morebtn {
+    margin-left: 0;
+}
+
+/* ⋮ kebab in filter bar */
+.sf-inspection-page .sf-morebtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    width: 30px;
+    height: 30px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    color: #495057;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+    transition: background 0.15s, border-color 0.15s;
+}
+.sf-inspection-page .sf-morebtn:hover {
+    background: #f1f3f5;
+    border-color: #c9ced6;
+    color: #212529;
+}
+
+/* ── Warning banner ─────────────────────────────────────────── */
+.sf-inspection-page .sf-warning {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #fff3cd;
+    border-bottom: 1px solid #ffc10733;
+    font-size: 13px;
+    color: #664d03;
+}
+.sf-inspection-page .sf-warning a {
+    color: #0d6efd;
+    cursor: pointer;
+    text-decoration: underline;
+    font-weight: 500;
+}
+
+/* ── Table wrapper ──────────────────────────────────────────── */
+.sf-inspection-page .sf-table-wrapper {
+    width: 100%;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d3d3 transparent;
+}
+.sf-inspection-page .sf-table-wrapper::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.sf-inspection-page .sf-table-wrapper::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sf-inspection-page .sf-table-wrapper::-webkit-scrollbar-thumb {
+    background: #d3d3d3;
+    border-radius: 4px;
+}
+.sf-inspection-page .sf-table-wrapper::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+}
+
+/* ── Table ──────────────────────────────────────────────────── */
+.sf-inspection-page .sf-tbl {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important; /* Force fixed table layout */
+    font-size: 12.5px !important;
+    background: #ffffff !important;
+    border: none !important;
+    margin: 0 !important;
+}
+
+.sf-inspection-page .sf-tbl thead {
+    display: table-header-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl thead tr {
+    display: table-row !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl tbody {
+    display: table-row-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+.sf-inspection-page .sf-tbl tr {
+    display: table-row !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+}
+.sf-inspection-page .sf-tbl th {
+    display: table-cell !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #112b3c !important;
+    background-color: #ffffff !important;
+    font-size: 14px !important;
+    font-weight: 300 !important;
+    border: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    line-height: normal !important;
+    position: static !important;
+}
+.sf-inspection-page .sf-tbl td {
+    display: table-cell !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Row 1: "Task Attributes" span */
+.sf-inspection-page .sf-attr-row th {
+    background: #ffffff !important;
+    padding: 0 !important;
+    border: none !important;
+}
+.sf-inspection-page .sf-ta-hdr {
+    text-align: center !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #6c757d !important;
+    background: #ffffff !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 6px 5px !important;
+    font-family: inherit !important;
+}
+
+/* Column header row */
+.sf-inspection-page .sf-col-row th {
+    background: #ffffff !important;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 8px 10px !important;
+    font-size: 14px !important;
+    font-weight: 300 !important;
+    color: #112b3c !important;
+    font-family: inherit !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+}
+.sf-inspection-page .sf-th-chk {
+    text-align: center !important;
+    padding: 8px 0 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-name {
+    cursor: pointer;
+    user-select: none;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-name:hover {
+    background: #f8f9fa !important;
+}
+.sf-inspection-page .sf-sort-icon {
+    margin-left: 4px;
+    font-size: 11px;
+    color: #6c757d;
+    font-style: normal;
+}
+.sf-inspection-page .sf-th-attr {
+    text-align: center !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-pf {
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-photo {
+    /* no right border, the action header gets a left border */
+}
+.sf-inspection-page .sf-th-act {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+
+/* Other headers classes */
+.sf-inspection-page .sf-th-desc {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+    text-align: left !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-count {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-form {
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+    text-align: left !important;
+    border: none !important;
+    border-left: 1px solid #eff1f5 !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-status {
+    width: 160px !important;
+    min-width: 160px !important;
+    max-width: 160px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-type {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-due {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-last {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-veh {
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-date {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-by {
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-issues {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-odo {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-station {
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: 170px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-task {
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-th-cost,
+.sf-inspection-page .sf-th-labor {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eff1f5 !important;
+}
+
+/* Data rows */
+.sf-inspection-page .sf-row {
+    background: #ffffff;
+    transition: background 0.1s ease;
+    cursor: pointer;
+}
+.sf-inspection-page .sf-row:hover {
+    background: #f8f9fa;
+}
+.sf-inspection-page .sf-row td {
+    border: none;
+    border-bottom: 1px solid #eff1f5 !important;
+    padding: 8px 10px !important;
+    font-size: 12.5px;
+    color: #000000 !important;
+    vertical-align: middle;
+    background: transparent;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400 !important;
+}
+.sf-inspection-page .sf-td-chk {
+    text-align: center !important;
+    padding: 8px 0 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+}
+.sf-inspection-page .sf-td-name {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-attr {
+    text-align: center !important;
+    padding: 8px 4px !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+}
+.sf-inspection-page .sf-td-pf {
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-photo {
+    /* no right border, the action td gets a left border */
+}
+.sf-inspection-page .sf-td-act {
+    text-align: center !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    padding: 8px 0 !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+
+/* Other td classes */
+.sf-inspection-page .sf-td-desc {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+    text-align: left !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-count {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-form {
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+    text-align: left !important;
+    border-left: 1px solid #eff1f5 !important;
+}
+.sf-inspection-page .sf-td-status {
+    width: 160px !important;
+    min-width: 160px !important;
+    max-width: 160px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-type {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-due {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-last {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-veh {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-date {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-by {
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-issues {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-odo {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-station {
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: 170px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-td-task {
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.sf-inspection-page .sf-td-cost,
+.sf-inspection-page .sf-td-labor {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    text-align: left !important;
+}
+.sf-inspection-page .sf-asset-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-inspection-page .sf-asset-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #eef1f5;
+    flex-shrink: 0;
+}
+
+/* Checkmark SVG — matching SimplyFleet gray checkmark font icons */
+.sf-inspection-page .sf-chk-svg {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    stroke: #888888 !important;
+    vertical-align: middle;
+}
+
+/* ── Empty State ─────────────────────────────────────────────── */
+.sf-inspection-page .sf-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 56px 20px;
+}
+
+.sf-inspection-page .sf-empty-svg {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 4px;
+}
+
+.sf-inspection-page .sf-empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #343a40;
+    margin: 0;
+}
+
+.sf-inspection-page .sf-empty-desc {
+    font-size: 13px;
+    color: #6c757d;
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 4px;
+}
+
+/* ── Kebab row menu ─────────────────────────────────────────── */
+.sf-inspection-page .sf-km-wrap {
+    position: relative;
+    display: inline-block;
+}
+.sf-inspection-page .sf-km-btn {
+    background: transparent;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #6c757d;
+    padding: 2px 7px;
+    line-height: 1.4;
+    user-select: none;
+    outline: none;
+    display: inline-block;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.sf-inspection-page .sf-km-btn:hover {
+    background: #f1f3f5;
+    border-color: #adb5bd;
+    color: #343a40;
+}
+.sf-inspection-page .sf-km-drop {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    z-index: 99999;
+    min-width: 110px;
+    overflow: hidden;
+}
+.sf-inspection-page .sf-km-drop.sf-km-open {
+    display: block;
+}
+.sf-inspection-page .sf-km-drop button {
+    display: block;
+    width: 100%;
+    padding: 9px 16px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #212529;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background 0.1s ease;
+}
+.sf-inspection-page .sf-km-drop button:hover {
+    background: #f8f9fa;
+}
+.sf-inspection-page .sf-del-item {
+    color: #dc3545 !important;
+}
+.sf-inspection-page .sf-del-item:hover {
+    background: #fff5f5 !important;
+}
+
+/* ── Loading / empty ────────────────────────────────────────── */
+.sf-inspection-page .sf-loading,
+.sf-inspection-page .sf-empty {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+/* ── Pagination bar ─────────────────────────────────────────── */
+.sf-inspection-page .sf-pgbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 6px 16px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #eff1f5 !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
+    color: #495057 !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+}
+.sf-inspection-page .sf-pagination {
+    display: flex !important;
+    list-style: none !important;
+    padding-left: 0 !important;
+    margin: 0 !important;
+    border-radius: 4px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item {
+    display: inline-block !important;
+}
+
+.sf-inspection-page .sf-pagination .page-link {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 26px !important;
+    height: 26px !important;
+    padding: 0 6px !important;
+    margin-left: -1px !important;
+    line-height: 1.25 !important;
+    color: #1a3a6c !important;
+    background-color: #ffffff !important;
+    border: 1px solid #dee2e6 !important;
+    cursor: pointer !important;
+    font-size: 12px !important;
+    text-decoration: none !important;
+    user-select: none !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item:first-child .page-link {
+    border-top-left-radius: 4px !important;
+    border-bottom-left-radius: 4px !important;
+    margin-left: 0 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item:last-child .page-link {
+    border-top-right-radius: 4px !important;
+    border-bottom-right-radius: 4px !important;
+}
+
+.sf-inspection-page .sf-pagination .page-link:hover {
+    z-index: 2 !important;
+    color: #112b3c !important;
+    background-color: #e9ecef !important;
+    border-color: #dee2e6 !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item.active .page-link {
+    z-index: 3 !important;
+    color: #ffffff !important;
+    background-color: #1a3a6c !important;
+    border-color: #1a3a6c !important;
+    font-weight: 600 !important;
+    cursor: default !important;
+}
+
+.sf-inspection-page .sf-pagination .page-item.disabled .page-link {
+    color: #adb5bd !important;
+    pointer-events: none !important;
+    cursor: default !important;
+    background-color: #ffffff !important;
+    border-color: #dee2e6 !important;
+}
+
+.sf-inspection-page .sf-pg-info {
+    color: #6c757d !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
+    flex-grow: 1 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    display: block !important;
+    width: auto !important;
+}
+
+.sf-inspection-page .sf-pg-sel-wrap {
+    flex-shrink: 0 !important;
+    display: inline-block !important;
+}
+
+.sf-inspection-page .sf-pg-sel {
+    padding: 4px 24px 4px 10px !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+    height: 26px !important;
+    color: #495057 !important;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 8px center / 10px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    cursor: pointer !important;
+    font-family: inherit !important;
+    outline: none !important;
+    box-shadow: none !important;
+    width: auto !important;
+    min-width: 85px !important;
+    display: inline-block !important;
+}
+
+/* ── Checkboxes ─────────────────────────────────────────────── */
+.sf-inspection-page input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #1a3a6c;
+}
+
+/* Issues badge */
+.sf-inspection-page .sf-issues-badge {
+    color: #dc3545;
+    font-weight: 500;
+}
+
+/* ── Sub-tabs for Active/Archived ───────────────────────────── */
+.sf-inspection-page .sf-sub-tabs {
+    display: none !important;
+}
+
+.sf-inspection-page .sf-sub-tab {
+    background: transparent;
+    border: none;
+    color: #6c757d;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+    outline: none;
+}
+
+.sf-inspection-page .sf-sub-tab:hover {
+    color: #1a3a6c;
+    background: #e9ecef;
+}
+
+.sf-inspection-page .sf-sub-tab.sf-sub-tab-active {
+    color: #ffffff;
+    background: #1a3a6c;
+}
+
+/* ── Status Badges ───────────────────────────────────────────── */
+.sf-inspection-page .sf-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.sf-inspection-page .sf-badge-success {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.sf-inspection-page .sf-badge-danger {
+    background-color: #f8d7da;
+    color: #842029;
+}
+
+.sf-inspection-page .sf-badge-warning {
+    background-color: #fff3cd;
+    color: #664d03;
+}
+
+.sf-inspection-page .sf-badge-secondary {
+    background-color: #e2e3e5;
+    color: #41464b;
+}
+
+.sf-inspection-page .sf-badge-info {
+    background-color: #cff4fc;
+    color: #087990;
+}
+
+/* ── Row Color Coding ───────────────────────────────────────── */
+.sf-inspection-page .sf-row-in-progress td {
+    background-color: #f0f8ff !important; /* Alice Blue */
+}
+.sf-inspection-page .sf-row-in-progress:hover td {
+    background-color: #e6f2ff !important;
+}
+
+.sf-inspection-page .sf-row-has-issues td {
+    background-color: #fff5f5 !important; /* Light Red */
+}
+.sf-inspection-page .sf-row-has-issues:hover td {
+    background-color: #ffebeb !important;
+}
+
+/* ── Left Sidebar Layout ──────────────────────────────────────── */
+.sf-inspection-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    background-color: #f4f6fa; /* Light gray background to match Simply Fleet */
+    overflow: hidden;
+}
+
+/* Trial Warning Banner styles */
+.sf-warning-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 5px 16px;
+    background-color: rgb(227, 242, 253);
+    border-bottom: 1px solid rgba(227, 242, 253, 0.8);
+    height: 40px;
+    font-size: 13.5px;
+    color: #1e293b;
+    z-index: 1001;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.sf-warning-banner strong {
+    font-weight: 600;
+}
+
+.sf-warning-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.sf-warning-close-btn:hover {
+    color: #0f172a;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.sf-main-layout {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: calc(100vh - 56px);
+    max-height: calc(100vh - 56px);
+    overflow: hidden;
+}
+
+/* Adjust layout height if banner is visible */
+.sf-inspection-container:has(.sf-warning-banner) .sf-main-layout {
+    height: calc(100vh - 96px) !important;
+    max-height: calc(100vh - 96px) !important;
+}
+
+.sf-sidebar {
+    width: 240px;
+    background-color: #1e2c40;
+    color: #aeb7c2;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 500;
+    border-right: 1px solid #1e2c40;
+    padding: 0;
+    margin: 0;
+    z-index: 10;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* Custom scrollbar styling for the left sidebar to make it sleek and unobtrusive */
+.sf-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+.sf-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sf-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+.sf-sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.sf-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #152233;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sf-side-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 12px;
+    stroke: currentColor;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.sf-sidebar-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.sf-menu-item {
+    display: block;
+}
+
+.sf-menu-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #aeb7c2 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sf-menu-link:hover {
+    background-color: #2b3e59;
+    color: #ffffff !important;
+}
+
+.sf-menu-group-title {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #aeb7c2;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sf-menu-group-title:hover {
+    background-color: #2b3e59;
+    color: #ffffff;
+}
+
+.sf-menu-arrow {
+    margin-left: auto;
+    font-size: 10px;
+    color: #6c757d;
+}
+
+.sf-sub-menu {
+    background-color: #152233;
+}
+
+.sf-sub-menu-item {
+    display: block;
+}
+
+.sf-sub-menu-item a {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px 10px 48px;
+    color: #aeb7c2 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.sf-sub-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    stroke: currentColor;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.sf-sub-menu-item a:hover {
+    color: #ffffff !important;
+}
+
+/* Active states matching Simply Fleet */
+.sf-sub-menu-active a {
+    color: #ebb56e !important; /* Yellow/Gold text */
+    font-weight: 600;
+}
+
+.sf-menu-active-item .sf-menu-link {
+    color: #ebb56e !important;
+    font-weight: 600;
+}
+
+.sf-menu-active-item .sf-menu-link .sf-side-icon {
+    color: #ebb56e;
+}
+
+.sf-menu-group-active .sf-menu-group-title {
+    color: #ffffff;
+}
+
+.sf-menu-group-active .sf-menu-group-title .sf-side-icon {
+    color: #ebb56e;
+}
+
+/* ── Main content wrapper adjustment ───────────────────────── */
+/* Handled in top definition */
+
+
+/* ── Top Bar (Simply Fleet styled) ───────────────────────────── */
+.sf-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    background-color: #f2f4f7;
+    color: #1e2c40;
+    border-bottom: 1px solid #e2e5ea;
+    padding: 0 20px;
+    box-sizing: border-box;
+    width: 100%;
+    z-index: 1000;
+    flex-shrink: 0;
+}
+
+.sf-top-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.sf-hamburger-btn {
+    background: transparent;
+    border: none;
+    color: #6c7684;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sf-hamburger-btn svg {
+    width: 20px;
+    height: 20px;
+}
+.sf-hamburger-btn:hover {
+    color: #1e2c40;
+}
+
+.sf-logo-area {
+    display: flex;
+    align-items: center;
+}
+.sf-logo-svg {
+    width: 28px;
+    height: 28px;
+}
+
+.sf-top-company {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e2c40;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: 0.5px;
+}
+
+.sf-top-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.sf-top-btn {
+    background: transparent;
+    border: none;
+    color: #6c7684;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.sf-top-btn svg {
+    width: 18px;
+    height: 18px;
+}
+.sf-top-btn:hover {
+    color: #1e2c40;
+}
+
+.sf-top-badge-btn .sf-top-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    background-color: #ff4d4f;
+    border-radius: 50%;
+}
+
+.sf-top-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: #6c7684;
+}
+.sf-top-user:hover {
+    color: #1e2c40;
+}
+
+.sf-top-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #ebb56e; /* gold badge background */
+    color: #1e2c40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.sf-top-username {
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.sf-top-chevron {
+    font-size: 10px;
+    color: #6c757d;
+}
+
+.sf-top-lang {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: #6c7684;
+}
+.sf-top-lang:hover {
+    color: #1e2c40;
+}
+.sf-globe-icon {
+    width: 16px;
+    height: 16px;
+}
+.sf-top-langname {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+/* Header background color requested by user */
+.sf-inspection-page .sf-tbl thead th {
+    background-color: #f2f4f7 !important;
+}
+
+/* Custom dropdown hover */
+.dropdown-item:hover, .dropdown-item:focus, .o_menu_item:hover {
+    background-color: #f2f4f7 !important;
+    color: #1e2c40 !important;
+}
+
+/* ================================================================
+   More Filters modal (Service Log)
+   ================================================================ */
+.sf-mf-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 43, 60, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1050;
+}
+.sf-mf-dialog {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    width: 500px;
+    height: 628px;
+    max-width: 92vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.sf-mf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-mf-close {
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    color: #6c757d;
+    cursor: pointer;
+    outline: none;
+}
+.sf-mf-close:hover {
+    color: #112b3c;
+}
+.sf-mf-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 320px;
+    overflow: hidden;
+}
+.sf-mf-nav {
+    width: 190px;
+    flex: 0 0 auto;
+    border-right: 1px solid #eff1f5;
+    overflow-y: auto;
+    background: #ffffff;
+}
+.sf-mf-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 18px;
+    font-size: 13px;
+    color: #000000;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.sf-mf-active-icon {
+    flex: 0 0 auto;
+    color: #0075ff;
+}
+.sf-mf-nav-item-active .sf-mf-active-icon {
+    color: #ffffff;
+}
+.sf-mf-nav-item:hover {
+    background: #edf1f7;
+}
+.sf-mf-nav-item-active {
+    background: #205375;
+    color: #ffffff;
+    font-weight: 500;
+    border-radius: 6px;
+    margin: 0 8px;
+}
+.sf-mf-nav-item-active:hover {
+    background: #205375;
+}
+.sf-mf-panel {
+    flex: 1 1 auto;
+    padding: 16px 20px;
+    overflow-y: auto;
+}
+.sf-mf-panel-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.sf-mf-panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #112b3c;
+}
+.sf-mf-clear-link {
+    background: transparent;
+    border: none;
+    color: #0d6efd;
+    font-size: 12.5px;
+    cursor: pointer;
+    outline: none;
+    padding: 0;
+}
+.sf-mf-clear-link:hover {
+    text-decoration: underline;
+}
+.sf-mf-select,
+.sf-mf-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #112b3c;
+    background: #ffffff;
+    box-sizing: border-box;
+    outline: none;
+    margin-bottom: 10px;
+}
+.sf-mf-select:focus,
+.sf-mf-input:focus {
+    border-color: #86b7fe;
+}
+.sf-mf-input::placeholder {
+    color: #6c757d;
+}
+.sf-mf-range-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sf-mf-range-row .sf-mf-input {
+    margin-bottom: 0;
+}
+.sf-mf-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.sf-mf-radio-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-mf-radio-row input[type="radio"] {
+    accent-color: #112b3c;
+    cursor: pointer;
+}
+.sf-mf-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.sf-mf-checkbox-row2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-mf-checkbox-row2 input[type="checkbox"] {
+    accent-color: #0075ff;
+    cursor: pointer;
+}
+.sf-task-recurring-hint {
+    font-size: 11.5px;
+    color: #6c757d;
+    margin: -8px 0 4px 24px;
+}
+.sf-task-parts-hint {
+    font-size: 11.5px;
+    color: #6c757d;
+}
+.sf-mf-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 20px;
+    border-top: 1px solid #eff1f5;
+}
+.sf-mf-apply-btn {
+    background: #112b3c;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 20px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+.sf-mf-apply-btn:hover {
+    background: #183d54;
+}
+
+/* ================================================================
+   Columns visibility dropdown (Service Log)
+   ================================================================ */
+.sf-col-menu-wrap {
+    position: relative;
+}
+.sf-col-menu {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    width: 220px;
+    max-height: 340px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+    padding: 10px;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sf-col-menu-list {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d3d3 transparent;
+}
+.sf-col-menu-list::-webkit-scrollbar {
+    width: 4px;
+}
+.sf-col-menu-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sf-col-menu-list::-webkit-scrollbar-thumb {
+    background: #d3d3d3;
+    border-radius: 4px;
+}
+.sf-col-menu-list::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+}
+.sf-col-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: default;
+    border-radius: 4px;
+    background: #ffffff;
+}
+.sf-col-menu-item.sf-col-menu-item-dragover {
+    background: #eef3f7;
+}
+.sf-col-menu-item.sf-col-menu-item-dragging {
+    opacity: 0.5;
+    background: #eef3f7;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+.sf-col-menu-item span {
+    flex: 1 1 auto;
+}
+.sf-col-menu-item input[type="checkbox"] {
+    accent-color: #205375;
+    cursor: pointer;
+}
+.sf-col-menu-item input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+.sf-col-drag-icon {
+    flex: 0 0 auto;
+    color: #adb5bd;
+    cursor: grab;
+}
+.sf-col-menu-apply {
+    flex: 0 0 auto;
+    background: #205375;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+.sf-col-menu-apply:hover {
+    background: #1a4560;
+}
+
+/* ================================================================
+   Add/Edit Service form (sf_service_form.js)
+   ================================================================ */
+.sf-cancel-btn {
+    background: #ffffff;
+    color: #495057;
+    border: 1px solid #e1e4ea;
+    border-radius: 4px;
+    padding: 0 26px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    margin-left: 8px;
+}
+.sf-cancel-btn:hover {
+    background: #f1f3f5;
+}
+.sf-save-btn {
+    background: #205375;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 28px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+.sf-save-btn:hover {
+    background: #1a4560;
+}
+
+.sf-form-card {
+    padding: 14px 18px;
+    overflow-y: auto !important;
+}
+.sf-form-card::-webkit-scrollbar {
+    width: 6px;
+}
+.sf-form-card::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sf-form-card::-webkit-scrollbar-thumb {
+    background: #d3d3d3;
+    border-radius: 3px;
+}
+.sf-form-card::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+.sf-form-panels-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.sf-form-panel {
+    margin-bottom: 0;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 0;
+}
+.sf-form-panels-row .sf-form-panel:first-child {
+    flex: 0 0 65%;
+}
+.sf-form-panels-row .sf-form-panel:last-child {
+    flex: 1 1 35%;
+}
+
+.sf-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 60px;
+    margin-bottom: 10px;
+}
+.sf-form-grid-3 {
+    grid-template-columns: 2fr 1.3fr;
+}
+/* Date/Odometer/Cost-per-Ltr... and Time/Quantity/Total-Cost... paired as a
+   real CSS grid (not two independent flex columns) so each row's height is
+   driven by its tallest cell — e.g. the "Last Odo" hint under Odometer —
+   keeping both sides aligned instead of drifting out of row-sync. */
+.sf-form-2col-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 60px;
+    row-gap: 10px;
+    align-content: start;
+}
+.sf-form-field-span2 {
+    grid-column: span 2;
+}
+/* Starting/Ending Odo row on the mileage form: the two odometer fields
+   plus the "Enter total distance driven" checkbox sit in one flex row
+   instead of the standard 2-col grid, since the checkbox needs to trail
+   past the second column rather than wrap to its own row. */
+.sf-mileage-top-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 10px;
+}
+.sf-mileage-odo-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+}
+.sf-mileage-odo-row .sf-mf-checkbox-row2 {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin-top: 30px;
+}
+.sf-mileage-odo-row .sf-form-input:disabled {
+    background: #f2f2f2;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+.sf-mileage-comments-field {
+    margin-top: 8px;
+    /* Spans exactly as wide as Starting Odo + the 24px gap + Ending Odo
+       (two .sf-form-field-vehicle columns at 25% each), so its right edge
+       lines up with Ending Odo's instead of stretching the full card. */
+    width: calc(50% + 24px);
+}
+.sf-mileage-comments-field .sf-form-textarea {
+    width: 100%;
+}
+.sf-info-icon {
+    font-size: 11px;
+    color: #9ca3af;
+}
+/* The tooltip's ::before/::after live on this wrapper span, not on the
+   <i class="fa ..."> icon itself — Font Awesome already uses ::before on
+   the icon to render its glyph, and a second ::before rule on the same
+   element would fight over that pseudo-element (silently breaking both
+   the icon glyph and the tooltip arrow depending on cascade order). */
+.sf-info-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    cursor: pointer;
+}
+.sf-info-icon-wrap:hover::after {
+    content: attr(data-sf-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 9px;
+    width: 220px;
+    padding: 8px 10px;
+    background: #b3b3ba;
+    color: #1c2b39;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    z-index: 2000;
+    pointer-events: none;
+}
+.sf-info-icon-wrap:hover::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 8px;
+    margin-bottom: 4px;
+    border: 5px solid transparent;
+    border-top-color: #b3b3ba;
+    z-index: 2000;
+    pointer-events: none;
+}
+/* Viewport-fixed variant of the .sf-info-icon-wrap tooltip, for icons that
+   sit at the top of a scroll container (position:fixed escapes that
+   container's overflow clipping entirely, unlike the ::after approach). */
+.sf-sf-tooltip-fixed {
+    position: fixed;
+    width: 220px;
+    padding: 8px 10px;
+    background: #b3b3ba;
+    color: #1c2b39;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    z-index: 3000;
+    pointer-events: none;
+}
+.sf-sf-tooltip-fixed::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 8px;
+    border: 5px solid transparent;
+    border-top-color: #b3b3ba;
+}
+.sf-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sf-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sf-required-msg {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: -2px;
+    font-family: inherit;
+}
+.sf-input-invalid {
+    border-color: #dc3545 !important;
+}
+.sf-form-field-vehicle {
+    width: 25%;
+    min-width: 220px;
+}
+.sf-form-field-vehicle .sf-dd-wrap {
+    width: 100%;
+}
+.sf-form-field-vehicle .sf-dd-toggle {
+    width: 100%;
+}
+.sf-form-label {
+    font-size: 12.5px;
+    color: #000000;
+    font-weight: 500;
+}
+.sf-form-input,
+.sf-form-select,
+.sf-form-textarea {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #112b3c;
+    background: #ffffff;
+    box-sizing: border-box;
+    outline: none;
+}
+.sf-form-select {
+    padding-right: 30px;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center / 10px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+.sf-form-input::placeholder,
+.sf-form-textarea::placeholder {
+    color: #6c757d;
+}
+.sf-input-suffix-wrap {
+    position: relative;
+    display: flex;
+}
+.sf-input-suffix-wrap .sf-form-input {
+    padding-right: 44px;
+}
+.sf-input-suffix {
+    position: absolute;
+    right: 1px;
+    top: 1px;
+    bottom: 1px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #f7f8fa;
+    border-left: 1px solid #e1e4ea;
+    border-radius: 0 5px 5px 0;
+    font-size: 12.5px;
+    color: #6c757d;
+}
+.sf-form-textarea {
+    height: 34px;
+    padding: 8px 12px;
+    resize: none;
+    overflow: hidden;
+}
+.sf-form-input:focus,
+.sf-form-select:focus,
+.sf-form-textarea:focus {
+    border-color: #86b7fe;
+}
+
+.sf-form-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #112b3c;
+    margin: 4px 0 8px 0;
+    padding-top: 8px;
+    border-top: 1px solid #eff1f5;
+}
+
+.sf-task-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0;
+}
+.sf-task-tbl th {
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #000000;
+    padding: 8px 8px;
+    background: #f2f4f7;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-task-add-row {
+    background: #f2f4f7;
+    padding: 8px;
+    margin-top: -1px;
+    margin-bottom: 0;
+}
+.sf-task-tbl td {
+    padding: 6px 8px;
+    vertical-align: top;
+}
+.sf-task-tbl tbody tr {
+    background: #f2f4f7;
+}
+.sf-task-tbl-total-row td {
+    padding: 10px 8px;
+    background: #f2f4f7;
+    border-top: 1px solid #e1e4ea;
+    font-size: 13px;
+    font-weight: 400;
+    color: #112b3c;
+}
+.sf-task-tbl .sf-form-select,
+.sf-task-tbl .sf-form-input {
+    height: 32px;
+}
+.sf-task-total {
+    font-size: 13px;
+    color: #112b3c;
+    font-weight: 500;
+    height: 32px;
+    display: flex;
+    align-items: center;
+}
+.sf-task-remove {
+    text-align: center;
+}
+.sf-task-remove-btn {
+    background: transparent;
+    border: none;
+    color: #adb5bd;
+    cursor: pointer;
+    font-size: 13px;
+    outline: none;
+}
+.sf-task-remove-btn:hover {
+    color: #dc3545;
+}
+.sf-tasks-box {
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+.sf-tasks-box .sf-form-section-title {
+    padding-top: 0;
+    border-top: none;
+    margin-top: 0;
+}
+.sf-add-task-btn {
+    background: #ffffff;
+    color: #112b3c;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    padding: 0 14px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+.sf-add-task-btn:hover {
+    background: #f1f3f5;
+}
+.sf-tasks-total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 8px;
+    margin-top: 0;
+    background: #f2f4f7;
+    border-top: 1px solid #e1e4ea;
+    font-size: 13px;
+    font-weight: 400;
+    color: #112b3c;
+}
+.sf-tasks-total-row strong {
+    font-weight: 400;
+}
+.sf-tasks-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+}
+.sf-inline-form-field {
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: flex-end;
+    width: 260px;
+    gap: 4px;
+    align-self: flex-end;
+}
+.sf-inline-form-field .sf-form-label {
+    flex: 0 0 auto;
+}
+.sf-inline-form-field .sf-input-suffix-wrap {
+    width: 150px;
+}
+.sf-tasks-grand-total {
+    width: 200px;
+    background: transparent;
+    border-top: 1px solid #eff1f5;
+    padding: 10px 0 0 0;
+    margin-top: 0;
+    font-size: 14px;
+}
+.sf-tasks-grand-total strong {
+    color: #205375;
+}
+.sf-duration-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.sf-duration-value {
+    font-size: 13px;
+    color: #112b3c;
+}
+.sf-duration-edit-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+}
+.sf-duration-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 420px;
+    max-width: 95vw;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-task-picker-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 520px;
+    max-width: 95vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-task-picker-body {
+    flex: 1 1 auto;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+}
+.sf-task-picker-body .sf-form-input {
+    height: 42px;
+    border-radius: 8px;
+    padding: 0 16px;
+    margin-bottom: 10px;
+}
+.sf-task-picker-create-row {
+    display: block;
+    background: #eaf2ff;
+    color: #0d6efd;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 16px;
+    margin: 0 0 6px 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.sf-task-picker-create-row:hover {
+    background: #dcebff;
+}
+.sf-task-picker-list {
+    overflow-y: visible;
+}
+.sf-task-picker-group-name {
+    margin-top: 6px;
+    padding: 4px 0;
+}
+
+/* ================================================================
+   Service Template selector, Create Template modal, Add Task modal
+   ================================================================ */
+.sf-tpl-select-wrap {
+    position: relative;
+    margin-bottom: 16px;
+}
+.sf-tpl-select-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+}
+.sf-tpl-dropdown {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    width: 100%;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+    z-index: 1030;
+}
+.sf-tpl-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-tpl-dropdown-item:hover {
+    background: #f1f3f5;
+}
+.sf-tpl-create-item {
+    color: #0d6efd;
+    font-weight: 500;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-dropdown-empty {
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #adb5bd;
+    text-align: center;
+}
+.sf-part-category-wrap {
+    margin-bottom: 0;
+}
+
+.sf-tpl-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 43, 60, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1060;
+}
+.sf-tpl-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 960px;
+    max-width: 95vw;
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-tpl-modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-modal-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sf-tpl-modal-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6c757d;
+    letter-spacing: 0.5px;
+}
+.sf-tpl-modal-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-tpl-modal-title-input {
+    border: none;
+    border-bottom: 2px solid transparent;
+    outline: none;
+    font-size: 16px;
+    font-weight: 600;
+    color: #112b3c;
+    padding: 0 0 3px 0;
+    min-width: 320px;
+}
+.sf-tpl-modal-title-input:focus {
+    border-bottom: 2px solid #000000;
+}
+.sf-tpl-modal-title-input::placeholder {
+    color: #adb5bd;
+    font-weight: 400;
+}
+.sf-tpl-modal-title-pencil {
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.sf-tpl-modal-body {
+    flex: 1 1 auto;
+    display: flex;
+    overflow: hidden;
+}
+.sf-tpl-lib {
+    width: 45%;
+    border-right: 1px solid #eff1f5;
+    padding: 0 14px 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+}
+.sf-tpl-seq {
+    flex: 1 1 auto;
+    padding: 0 14px 10px 14px;
+    overflow-y: auto;
+}
+.sf-tpl-col-hdr {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6c757d;
+    letter-spacing: 0.5px;
+}
+.sf-tpl-col-hdr-sep {
+    margin: 0 -14px;
+    padding: 10px 14px 6px 14px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-seq-col-hdr-sep {
+    margin: 0 -14px;
+    padding: 10px 14px 6px 14px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-seq-hdr-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.sf-tpl-seq-count-badge {
+    background: #0d6efd;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 10px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.sf-tpl-search-wrap {
+    position: relative;
+}
+.sf-tpl-search-wrap-sep {
+    margin: 0 -14px;
+    padding: 0 14px 6px 14px;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-search-icon {
+    position: absolute;
+    left: 19px;
+    top: 50%;
+    transform: translateY(-70%);
+    pointer-events: none;
+}
+.sf-tpl-search-wrap .sf-form-input {
+    padding-left: 23px;
+    border: none;
+}
+.sf-tpl-search-wrap .sf-form-input:focus {
+    border: none;
+    box-shadow: none;
+}
+.sf-tpl-new-task-link {
+    color: #000000;
+    font-size: 13px;
+    cursor: pointer;
+}
+.sf-tpl-new-task-link:hover {
+    text-decoration: underline;
+}
+.sf-tpl-new-task-link-sep {
+    margin: 0 -14px;
+    padding: 0 14px 6px 14px;
+    border-bottom: 1px solid #eff1f5;
+    color: #0d6efd;
+}
+.sf-tpl-lib-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+}
+.sf-tpl-lib-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 4px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-tpl-lib-item input[type="checkbox"] {
+    accent-color: #205375;
+    cursor: pointer;
+}
+.sf-tpl-lib-empty {
+    color: #6c757d;
+    font-size: 13px;
+    padding: 8px 4px;
+}
+.sf-tpl-lib-group-hdr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -14px;
+    padding: 5px 14px;
+    background: #f8f9fa;
+    cursor: pointer;
+    border-top: 1px solid #eff1f5;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-lib-group-hdr input[type="checkbox"] {
+    accent-color: #205375;
+    cursor: pointer;
+}
+.sf-tpl-lib-group-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #112b3c;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+.sf-tpl-lib-group-count {
+    background: #eff1f5;
+    color: #6c757d;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 10px;
+}
+.sf-tpl-lib-group-arrow {
+    margin-left: auto;
+    transition: transform 0.15s ease;
+}
+.sf-tpl-lib-group-arrow-open {
+    transform: rotate(90deg);
+}
+.sf-tpl-seq-tbl {
+    width: 100%;
+    border-collapse: collapse;
+}
+.sf-tpl-seq-tbl th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6c757d;
+    letter-spacing: 0.3px;
+    padding: 5px 6px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-seq-tbl td {
+    padding: 5px 6px;
+    font-size: 13px;
+    color: #112b3c;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-tpl-seq-empty {
+    text-align: center;
+    color: #6c757d;
+    padding: 20px 8px;
+}
+.sf-tpl-seq-row:hover {
+    background: #f8f9fa;
+}
+.sf-tpl-seq-num {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #adb5bd;
+}
+.sf-tpl-seq-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.sf-tpl-seq-icon-btn {
+    background: transparent;
+    border: none;
+    color: #6c757d;
+    cursor: pointer;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    font-size: 13px;
+}
+.sf-tpl-seq-icon-btn:hover {
+    color: #112b3c;
+}
+.sf-tpl-seq-expand-row td {
+    background: #f8f9fa;
+    padding: 12px 14px !important;
+}
+.sf-tpl-seq-expand-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6c757d;
+    letter-spacing: 0.3px;
+    margin-bottom: 2px;
+}
+.sf-tpl-seq-expand-value {
+    font-size: 13px;
+    color: #6c757d;
+    font-style: italic;
+    margin-bottom: 10px;
+}
+.sf-tpl-seq-expand-row .sf-tpl-new-task-link {
+    color: #0d6efd;
+}
+
+.sf-task-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 640px;
+    max-width: 95vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-task-modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-task-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.sf-task-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 24px;
+    border-top: 1px solid #eff1f5;
+}
+.sf-task-modal .sf-task-modal-hdr {
+    padding: 12px 24px;
+    font-size: 13px;
+}
+.sf-task-modal .sf-task-modal-body {
+    padding: 14px 24px;
+    gap: 10px;
+}
+.sf-task-modal .sf-task-modal-footer {
+    padding: 10px 24px;
+}
+.sf-task-modal .sf-form-grid {
+    margin-bottom: 0;
+}
+.sf-task-modal .sf-form-field {
+    gap: 4px;
+}
+.sf-task-modal .sf-form-col {
+    gap: 6px;
+}
+.sf-task-modal .sf-form-label,
+.sf-task-modal .sf-form-input,
+.sf-task-modal .sf-form-select,
+.sf-task-modal .sf-form-textarea,
+.sf-task-modal .sf-save-btn,
+.sf-task-modal .sf-tpl-new-task-link,
+.sf-task-modal .sf-mf-checkbox-row2,
+.sf-task-modal .sf-labor-time-row span,
+.sf-task-modal .sf-task-parts-hint,
+.sf-task-modal .sf-task-recurring-hint,
+.sf-task-modal .sf-tpl-lib-empty {
+    font-size: 12px;
+}
+.sf-task-parts-box {
+    background: #f9fafb;
+    border: 1px solid #eff1f5;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sf-task-part-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-task-part-row .sf-form-select {
+    flex: 1 1 auto;
+}
+.sf-task-part-row .sf-form-input {
+    width: 80px;
+}
+.sf-labor-time-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-labor-time-row .sf-form-select {
+    width: 90px;
+}
+.sf-labor-time-row span {
+    font-size: 13px;
+    color: #6c757d;
+}
+
+/* ================================================================
+   Service Tasks table — per-line "Parts & Notes" toggle + picker
+   ================================================================ */
+.sf-task-name-cell {
+    vertical-align: top;
+    max-width: 220px;
+}
+.sf-task-details-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-top: 4px;
+    margin-left: -8px;
+    cursor: pointer;
+    font-size: 10.5px;
+    line-height: 1.2;
+    color: #8a939c;
+    user-select: none;
+}
+.sf-task-details-toggle svg {
+    width: 6px;
+    height: 6px;
+    flex: none;
+}
+.sf-task-details-toggle:hover {
+    color: #112b3c;
+}
+.sf-task-details-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-top: 2px;
+    margin-left: -8px;
+}
+.sf-task-details-link {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+.sf-task-select-part-link {
+    color: #0d6efd;
+}
+.sf-task-line-part-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #112b3c;
+}
+.sf-task-line-part-chip .sf-task-remove-btn {
+    font-size: 10px;
+}
+.sf-task-note-textarea {
+    width: 100%;
+    min-height: 36px;
+    font-size: 10.5px;
+    padding: 4px 6px;
+}
+
+.sf-line-parts-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 990px;
+    max-width: 95vw;
+    height: 85vh;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-line-parts-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+.sf-line-parts-tbl thead tr {
+    background-color: #f8f9fa;
+}
+.sf-line-parts-tbl th {
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #000000;
+    padding: 8px 6px;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-line-parts-tbl td {
+    padding: 8px 6px;
+    font-size: 13px;
+    color: #112b3c;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-line-parts-empty {
+    text-align: center;
+    color: #6c757d;
+    padding: 32px 0 !important;
+}
+.sf-line-parts-footer {
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+.sf-task-parts-select-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 24px;
+    border-top: 1px solid #eff1f5;
+    font-size: 12.5px;
+    color: #6c757d;
+}
+.sf-task-parts-select-footer .sf-hdr-right {
+    gap: 10px;
+}
+.sf-line-parts-pager {
+    display: flex;
+    list-style: none;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+}
+.sf-line-parts-pager li {
+    font-size: 12.5px;
+    color: #0d6efd;
+    cursor: pointer;
+}
+.sf-line-parts-pager li.disabled {
+    color: #adb5bd;
+    cursor: default;
+}
+.sf-line-parts-pagination {
+    font-size: 12.5px;
+    color: #6c757d;
+    flex: 1 1 auto;
+    text-align: center;
+}
+.sf-add-part-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 720px;
+    max-width: 95vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-add-part-modal .sf-task-modal-hdr {
+    padding: 12px 24px;
+}
+.sf-add-part-modal .sf-task-modal-body {
+    padding: 14px 24px;
+    gap: 10px;
+}
+.sf-add-part-modal .sf-task-modal-footer {
+    padding: 10px 24px;
+}
+.sf-add-part-modal .sf-form-field {
+    gap: 4px;
+}
+.sf-add-part-modal .sf-task-modal-hdr span,
+.sf-add-part-modal .sf-form-label,
+.sf-add-part-modal .sf-form-input,
+.sf-add-part-modal .sf-form-select,
+.sf-add-part-modal .sf-save-btn,
+.sf-add-part-modal .sf-tpl-new-task-link {
+    font-size: 12px;
+}
+.sf-add-part-body {
+    display: flex;
+    flex-direction: row;
+    gap: 24px;
+}
+.sf-add-part-photo {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 28px;
+}
+.sf-add-part-photo-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 1.5px solid #ced4da;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #6c757d;
+    font-size: 11px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.15s ease;
+}
+.sf-add-part-photo-circle:hover {
+    background-color: #D5E3D7;
+}
+.sf-add-part-photo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.sf-add-part-photo-input {
+    display: none;
+}
+.sf-add-part-fields {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sf-add-part-batch-row {
+    padding: 0 24px 10px 0;
+}
+.sf-add-part-batch-row .sf-tpl-new-task-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #112b3c;
+}
+.sf-add-part-batch-title {
+    color: #112b3c;
+    font-weight: 500;
+}
+.sf-add-part-batch-sub {
+    color: #6c757d;
+    font-size: 11px;
+}
+.sf-add-category-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 480px;
+    max-width: 95vw;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sf-attach-label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.sf-attach-count-badge {
+    background: #7fc242;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 10px;
+}
+.sf-attach-dropzone {
+    border: 1px dashed #c8ccd4;
+    border-radius: 6px;
+    background: #f8f9fa;
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: #6c757d;
+    cursor: pointer;
+}
+.sf-attach-browse-link {
+    color: #0d6efd;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.sf-attach-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+.sf-attach-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border: 1px solid #eff1f5;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #112b3c;
+}
+.sf-attach-item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-attach-item-remove {
+    color: #6c757d;
+    cursor: pointer;
+    padding-left: 10px;
+    font-size: 12px;
+}
+.sf-attach-item-remove:hover {
+    color: #dc3545;
+}
+
+/* ── Service Log: row detail side panel ─────────────────────────── */
+.sf-log-panels-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.sf-log-table-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.sf-log-panels-row .sf-log-detail-panel {
+    flex: 0 0 34%;
+    max-width: 420px;
+}
+.sf-inspection-page .sf-row-selected,
+.sf-inspection-page .sf-row-selected:hover {
+    background: #eef1f5;
+}
+.sf-log-detail-panel {
+    overflow-y: auto;
+    padding: 16px;
+    border-left: 1px solid #e2e8f0;
+}
+.sf-log-detail-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
+}
+.sf-log-detail-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eff1f5;
+    margin-bottom: 14px;
+}
+.sf-log-detail-veh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-log-detail-avatar {
+    width: 30px;
+    height: 30px;
+}
+.sf-log-detail-veh-link {
+    color: #0d6efd;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+}
+.sf-log-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.sf-log-detail-icon-btn {
+    color: #6c757d;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-flex;
+}
+.sf-log-detail-icon-btn:hover {
+    color: #112b3c;
+}
+.sf-log-detail-icon-btn[title="Edit"]:hover {
+    color: #0d6efd;
+}
+.sf-log-detail-icon-btn[title="Delete"]:hover {
+    color: #dc3545;
+}
+.sf-log-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.sf-log-detail-row {
+    display: flex;
+    gap: 24px;
+}
+.sf-log-detail-cell {
+    flex: 1 1 0;
+}
+.sf-log-detail-label {
+    font-size: 11px;
+    color: #6c757d;
+    margin-bottom: 3px;
+}
+.sf-log-detail-value {
+    font-size: 13px;
+    color: #112b3c;
+    font-weight: 500;
+}
+.sf-log-detail-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-top: 4px;
+}
+.sf-log-detail-task-card {
+    background: #f1f1f1;
+    border: 1px solid #eff1f5;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+.sf-log-detail-task-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-bottom: 6px;
+}
+.sf-log-detail-task-costs {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.sf-log-detail-task-costs div {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #6c757d;
+}
+.sf-log-detail-totals {
+    border-top: 1px solid #eff1f5;
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sf-log-detail-kv {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #112b3c;
+}
+.sf-log-detail-grand {
+    font-weight: 700;
+    font-size: 14px;
+}
+.sf-log-detail-field {
+    border-top: 1px solid #eff1f5;
+    padding-top: 10px;
+}
+.sf-log-detail-attach-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sf-log-detail-attach-item {
+    font-size: 13px;
+    color: #0d6efd;
+    text-decoration: underline;
+}
+
+/* ── Delete confirmation modal ───────────────────────────────────── */
+.sf-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 43, 60, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+}
+.sf-confirm-dialog {
+    position: relative;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 420px;
+    max-width: 95vw;
+    padding: 24px 24px 20px 24px;
+}
+.sf-confirm-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    color: #6c757d;
+    cursor: pointer;
+    font-size: 14px;
+}
+.sf-confirm-close:hover {
+    color: #112b3c;
+}
+.sf-confirm-icon {
+    margin-bottom: 12px;
+}
+.sf-confirm-text {
+    font-size: 14px;
+    color: #112b3c;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    padding-right: 20px;
+}
+.sf-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.sf-confirm-btn-no {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    color: #112b3c;
+    border-radius: 6px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sf-confirm-btn-no:hover {
+    background: #f8f9fa;
+}
+.sf-confirm-btn-yes {
+    background: #1a3a6c;
+    border: none;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sf-confirm-btn-yes:hover {
+    background: #14305c;
+}
+
+/* ── Service Tasks: per-row kebab menu ───────────────────────────── */
+.sf-task-kebab-menu {
+    position: fixed;
+    width: 130px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+    padding: 6px;
+    z-index: 2000;
+    text-align: left;
+}
+.sf-task-kebab-item {
+    padding: 7px 10px;
+    font-size: 13px;
+    color: #112b3c;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.sf-task-kebab-item:hover {
+    background: #f1f3f6;
+}
+.sf-task-kebab-item-danger {
+    color: #dc3545;
+}
+
+/* ── Standalone Add/Edit Service Task page ───────────────────────── */
+.sf-standalone-new-badge {
+    display: inline-block;
+    background: #ffc107;
+    color: #664d03;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+.sf-standalone-task-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 8px;
+    border-top: 1px solid #eff1f5;
+    margin-top: 8px;
+}
+.sf-standalone-task-body .sf-task-recurring-hint {
+    margin: -10px 0 0 24px;
+}
+
+/* Reposition Odoo's global toast notifications to bottom-left, matching reference product */
+.o_notification_manager {
+    top: auto !important;
+    right: auto !important;
+    bottom: 24px !important;
+    left: 64px !important;
+}
+.o_notification_manager .o_notification {
+    width: 340px !important;
+    max-width: 340px !important;
+}
+
+/* Fill-ups list: keep the column header row fixed while the body scrolls.
+   Sticky is applied to the th cells themselves (not thead/tr) since that's
+   the reliable cross-browser way to get a sticky table header; the id
+   selector is needed to out-specificity the shared "position: static"
+   rule above, which other sf-inspection-page tables still rely on. */
+#sf_fillup_shell_root .sf-tbl th {
+    position: sticky !important;
+    top: 0;
+    z-index: 5;
+}

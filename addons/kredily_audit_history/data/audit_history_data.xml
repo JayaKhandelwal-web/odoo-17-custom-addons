@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="audit_1" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-12 09:55:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">BHAGWAN SINGH</field>
+        </record>
+        <record id="audit_2" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-12 09:55:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">BHAGWAN SINGH</field>
+        </record>
+        <record id="audit_3" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-12 09:55:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">BHAGWAN SINGH</field>
+        </record>
+        <record id="audit_4" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-12 09:52:00</field>
+            <field name="request_type">Employee Update</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">BHAGWAN SINGH</field>
+        </record>
+        <record id="audit_5" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-10 11:41:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">Jaya Khandelwal</field>
+        </record>
+        <record id="audit_6" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-10 11:41:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">Jaya Khandelwal</field>
+        </record>
+        <record id="audit_7" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-10 11:41:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">Jaya Khandelwal</field>
+        </record>
+        <record id="audit_8" model="payroll.audit.history">
+            <field name="schedule_on">2026-06-10 11:41:00</field>
+            <field name="request_type">Calculate Monthly Salary.</field>
+            <field name="status">completed</field>
+            <field name="outcome_pass">1</field>
+            <field name="outcome_fail">0</field>
+            <field name="actioned_by">Jaya Khandelwal</field>
+        </record>
+    </data>
+</odoo>

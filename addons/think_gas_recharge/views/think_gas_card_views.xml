@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_think_gas_card_list" model="ir.ui.view">
+        <field name="name">think.gas.card.list</field>
+        <field name="model">think.gas.card</field>
+        <field name="arch" type="xml">
+            <tree string="CNG Cards" decoration-muted="state != 'active'">
+                <field name="card_number"/>
+                <field name="vehicle_id"/>
+                <field name="vehicle_reg"/>
+                <field name="card_type"/>
+                <field name="state" widget="badge"
+                    decoration-success="state == 'active'"
+                    decoration-warning="state == 'blocked'"
+                    decoration-danger="state == 'expired'"/>
+                <field name="card_balance" string="CCMS Balance (₹)"/>
+                <field name="balance_last_updated" string="Synced At" optional="show"/>
+                <field name="txn_limit" optional="hide"/>
+                <field name="daily_limit" optional="hide"/>
+                <field name="monthly_limit" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_think_gas_card_form" model="ir.ui.view">
+        <field name="name">think.gas.card.form</field>
+        <field name="model">think.gas.card</field>
+        <field name="arch" type="xml">
+            <form string="CNG Card">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="active,blocked,expired"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Card Details">
+                            <field name="card_number"/>
+                            <field name="card_type"/>
+                            <field name="state"/>
+                        </group>
+                        <group string="Assignment">
+                            <field name="vehicle_id"/>
+                            <field name="vehicle_reg" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="CCMS Balance (Shared Pool — auto-synced every 6 hrs)">
+                        <group>
+                            <field name="card_balance" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="balance_last_updated" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Spending Limits (as configured on Think Gas portal)">
+                        <group>
+                            <field name="txn_limit"/>
+                            <field name="daily_limit"/>
+                        </group>
+                        <group>
+                            <field name="monthly_limit"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_think_gas_card_search" model="ir.ui.view">
+        <field name="name">think.gas.card.search</field>
+        <field name="model">think.gas.card</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="card_number"/>
+                <field name="vehicle_id"/>
+                <filter string="Active" name="active" domain="[('state','=','active')]"/>
+                <filter string="Blocked" name="blocked" domain="[('state','=','blocked')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Vehicle" name="grp_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_think_gas_card" model="ir.actions.act_window">
+        <field name="name">CNG Cards</field>
+        <field name="res_model">think.gas.card</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first Think Gas CNG card</p>
+            <p>Link each card to a vehicle to track CNG usage per vehicle.</p>
+        </field>
+    </record>
+
+</odoo>

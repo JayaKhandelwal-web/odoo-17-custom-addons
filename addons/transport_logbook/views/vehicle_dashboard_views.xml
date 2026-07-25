@@ -97,25 +97,20 @@
     <!-- Vehicle Dashboard Action -->
     <record id="action_transport_vehicle_dashboard" model="ir.actions.act_window">
         <field name="name">Vehicle Dashboard</field>
-        <field name="res_model">simply.fleet.vehicle</field>
-        <field name="view_mode">kanban</field>
-        <field name="view_id" ref="view_transport_vehicle_dashboard_kanban"/>
-        <field name="domain">[('logbook_entry_count', '>', 0)]</field>
-        <field name="help" type="html">
-            <div class="o_view_nocontent_smiling_face text-center" style="padding: 50px;">
-                <i class="fa fa-car" style="font-size: 48px; color: #4a148c; margin-bottom: 20px; display: block;"/>
-                <p style="font-size: 24px; color: #333; margin-bottom: 10px;">No vehicles with logbook entries yet</p>
-                <p style="color: #666;">Create logbook entries for vehicles to see them here in this beautiful dashboard.</p>
-            </div>
-        </field>
+        <field name="tag">transport_logbook.vehicle_dashboard</field>
     </record>
 
-    <!-- Action to open vehicle logbook -->
-    <record id="action_vehicle_logbook_from_kanban" model="ir.actions.act_window">
-        <field name="name">Vehicle Logbook</field>
-        <field name="res_model">transport.logbook.entry</field>
-        <field name="view_mode">tree,form</field>
-        <field name="domain">[('vehicle_id', '=', active_id)]</field>
-        <field name="context">{'default_vehicle_id': active_id, 'search_default_vehicle_id': active_id}</field>
-    </record>
+    <!-- Dashboard menu item pointing to the OWL client action -->
+    <menuitem id="menu_transport_dashboard"
+              name="Dashboard"
+              parent="menu_transport_logbook_root"
+              action="action_transport_vehicle_dashboard_client"
+              sequence="1"/>
+
+    <!-- Logbooks menu item -->
+    <menuitem id="menu_transport_logbook"
+              name="Logbooks"
+              parent="menu_transport_logbook_root"
+              action="action_transport_logbook_entry"
+              sequence="10"/>
 </odoo>

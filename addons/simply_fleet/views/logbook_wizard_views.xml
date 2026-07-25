@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ── Wizard: select vehicle + month + year ── -->
+        <record id="view_simply_fleet_logbook_wizard_form" model="ir.ui.view">
+            <field name="name">simply.fleet.logbook.wizard.form</field>
+            <field name="model">simply.fleet.logbook.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Open Vehicle Logbook">
+                    <group>
+                        <field name="vehicle_id" options="{'no_create': True}"/>
+                        <field name="month"/>
+                        <field name="year"/>
+                        <field name="detected_type" readonly="1" widget="badge"
+                               decoration-warning="detected_type == 'bus'"
+                               decoration-info="detected_type == 'car'"
+                               string="Will Open"
+                               invisible="not vehicle_id"/>
+                    </group>
+                    <footer>
+                        <button name="action_open_logbook"
+                                string="Open Logbook"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- ── Action to launch the generic wizard ── -->
+        <record id="action_simply_fleet_logbook_wizard" model="ir.actions.act_window">
+            <field name="name">Open Logbook</field>
+            <field name="res_model">simply.fleet.logbook.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             BUS LOGBOOK Wizard — dedicated form view
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_bus_logbook_wizard_form" model="ir.ui.view">
+            <field name="name">simply.fleet.bus.logbook.wizard.form</field>
+            <field name="model">simply.fleet.logbook.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Open Bus Logbook">
+                    <group>
+                        <field name="logbook_type_filter" invisible="1"/>
+                        <field name="vehicle_id" options="{'no_create': True}"
+                               domain="[('logbook_type', '=', 'bus')]"
+                               string="Bus Vehicle"/>
+                        <field name="month"/>
+                        <field name="year"/>
+                        <field name="detected_type" readonly="1" widget="badge"
+                               decoration-warning="detected_type == 'bus'"
+                               decoration-info="detected_type == 'car'"
+                               string="Will Open"
+                               invisible="not vehicle_id"/>
+                    </group>
+                    <footer>
+                        <button name="action_open_logbook"
+                                string="Open Bus Logbook"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             CAR LOGBOOK Wizard — dedicated form view
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_car_logbook_wizard_form" model="ir.ui.view">
+            <field name="name">simply.fleet.car.logbook.wizard.form</field>
+            <field name="model">simply.fleet.logbook.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Open Car Logbook">
+                    <group>
+                        <field name="logbook_type_filter" invisible="1"/>
+                        <field name="vehicle_id" options="{'no_create': True}"
+                               domain="[('logbook_type', '=', 'car')]"
+                               string="Car Vehicle"/>
+                        <field name="month"/>
+                        <field name="year"/>
+                        <field name="detected_type" readonly="1" widget="badge"
+                               decoration-warning="detected_type == 'bus'"
+                               decoration-info="detected_type == 'car'"
+                               string="Will Open"
+                               invisible="not vehicle_id"/>
+                    </group>
+                    <footer>
+                        <button name="action_open_logbook"
+                                string="Open Car Logbook"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- ── Action: Bus Logbook button ── -->
+        <record id="action_simply_fleet_bus_logbook_wizard" model="ir.actions.act_window">
+            <field name="name">Bus Logbook</field>
+            <field name="res_model">simply.fleet.logbook.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_simply_fleet_bus_logbook_wizard_form"/>
+            <field name="target">new</field>
+            <field name="context">{'default_logbook_type_filter': 'bus'}</field>
+        </record>
+
+        <!-- ── Action: Car Logbook button ── -->
+        <record id="action_simply_fleet_car_logbook_wizard" model="ir.actions.act_window">
+            <field name="name">Car Logbook</field>
+            <field name="res_model">simply.fleet.logbook.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_simply_fleet_car_logbook_wizard_form"/>
+            <field name="target">new</field>
+            <field name="context">{'default_logbook_type_filter': 'car'}</field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,612 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="think_gas_recharge.Dashboard">
+    <div class="tg_root">
+
+        <!-- ── Sidebar ──────────────────────────────────────────── -->
+        <div class="tg_sidebar">
+            <div class="tg_logo_wrap">
+                <button class="tg_apps_btn" t-on-click="goHome" title="All Odoo Modules">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+                        <rect x="0" y="0" width="5" height="5" rx="1"/>
+                        <rect x="6.5" y="0" width="5" height="5" rx="1"/>
+                        <rect x="13" y="0" width="5" height="5" rx="1"/>
+                        <rect x="0" y="6.5" width="5" height="5" rx="1"/>
+                        <rect x="6.5" y="6.5" width="5" height="5" rx="1"/>
+                        <rect x="13" y="6.5" width="5" height="5" rx="1"/>
+                        <rect x="0" y="13" width="5" height="5" rx="1"/>
+                        <rect x="6.5" y="13" width="5" height="5" rx="1"/>
+                        <rect x="13" y="13" width="5" height="5" rx="1"/>
+                    </svg>
+                </button>
+                <svg class="tg_logo_icon" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="20" cy="20" r="20" fill="#F15A24"/>
+                    <path d="M10 20 A10 10 0 0 1 30 20" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <line x1="20" y1="20" x2="28" y2="13" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="20" cy="20" r="2.5" fill="#fff"/>
+                </svg>
+                <div class="tg_logo_text">
+                    <span class="tg_logo_think">THINK</span>
+                    <span class="tg_logo_gas">GAS</span>
+                </div>
+            </div>
+
+            <nav class="tg_nav">
+                <div t-attf-class="tg_nav_item {{ state.section === 'dashboard' ? 'tg_nav_active' : '' }}"
+                     t-on-click="() => this.setSection('dashboard')">
+                    <svg class="tg_nav_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 2a10 10 0 0 0-7.07 17.07" stroke-linecap="round"/>
+                        <path d="M12 2a10 10 0 0 1 7.07 17.07" stroke-linecap="round"/>
+                        <line x1="12" y1="12" x2="17" y2="7" stroke-linecap="round"/>
+                        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+
+                <div t-attf-class="tg_nav_item {{ state.section === 'account' ? 'tg_nav_active' : '' }}"
+                     t-on-click="() => this.setSection('account')">
+                    <svg class="tg_nav_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke-linecap="round"/>
+                    </svg>
+                    <span>My Account</span>
+                </div>
+
+<div t-attf-class="tg_nav_item {{ state.section === 'fund' ? 'tg_nav_active' : '' }}"
+                     t-on-click="() => this.setSection('fund')">
+                    <svg class="tg_nav_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="6" width="18" height="13" rx="2"/>
+                        <path d="M3 10h18"/>
+                        <circle cx="7" cy="15" r="1.5" fill="currentColor" stroke="none"/>
+                        <line x1="11" y1="15" x2="17" y2="15" stroke-linecap="round"/>
+                    </svg>
+                    <span>Fund Allocate</span>
+                </div>
+
+                <div t-attf-class="tg_nav_item {{ state.section === 'report' ? 'tg_nav_active' : '' }}"
+                     t-on-click="() => this.setSection('report')">
+                    <svg class="tg_nav_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="4" y="2" width="12" height="18" rx="2"/>
+                        <line x1="8" y1="7" x2="14" y2="7" stroke-linecap="round"/>
+                        <line x1="8" y1="11" x2="14" y2="11" stroke-linecap="round"/>
+                        <line x1="8" y1="15" x2="11" y2="15" stroke-linecap="round"/>
+                        <path d="M16 14l4 4m0-4l-4 4" stroke="none"/>
+                        <circle cx="19" cy="17" r="3"/>
+                        <line x1="21.5" y1="19.5" x2="23" y2="21" stroke-linecap="round"/>
+                    </svg>
+                    <span>Report</span>
+                </div>
+            </nav>
+
+        </div>
+
+        <!-- ── Main Content ─────────────────────────────────────── -->
+        <div class="tg_main">
+
+            <!-- Loading -->
+            <div class="tg_loading" t-if="state.loading">
+                <div class="tg_spinner"/>
+                <p>Loading...</p>
+            </div>
+
+            <div t-if="!state.loading">
+
+                <!-- ════ DASHBOARD ════ -->
+                <div t-if="state.section === 'dashboard'">
+                    <div class="tg_topbar">
+                        <span class="tg_page_title">Dashboard</span>
+                        <button class="tg_refresh_btn" t-on-click="refresh">⟳ Refresh</button>
+                    </div>
+
+                    <div class="tg_section_label">Summary</div>
+                    <div class="tg_summary_row">
+                        <div class="tg_sum_box tg_box_white">
+                            <div class="tg_sum_col"><div class="tg_sum_label">Today Sale</div><div class="tg_sum_val"><t t-esc="fmt(state.today_sale)"/></div></div>
+                            <div class="tg_sum_sep"/>
+                            <div class="tg_sum_col"><div class="tg_sum_label">Today Load</div><div class="tg_sum_val"><t t-esc="fmt(state.today_load)"/></div></div>
+                        </div>
+                        <div class="tg_sum_box tg_box_white">
+                            <div class="tg_sum_col"><div class="tg_sum_label">Month Sale</div><div class="tg_sum_val"><t t-esc="fmt(state.month_sale)"/></div></div>
+                            <div class="tg_sum_sep"/>
+                            <div class="tg_sum_col"><div class="tg_sum_label">Month Load</div><div class="tg_sum_val"><t t-esc="fmt(state.month_load)"/></div></div>
+                        </div>
+                        <div class="tg_sum_box tg_box_orange">
+                            <div class="tg_sum_col"><div class="tg_sum_label">Till Now Sale</div><div class="tg_sum_val"><t t-esc="fmt(state.till_now_sale)"/></div></div>
+                            <div class="tg_sum_sep"/>
+                            <div class="tg_sum_col"><div class="tg_sum_label">Till Now Load</div><div class="tg_sum_val"><t t-esc="fmt(state.till_now_load)"/></div></div>
+                        </div>
+                        <div class="tg_sum_box tg_box_pink">
+                            <div class="tg_sum_col"><div class="tg_sum_label">CCMS Balance</div><div class="tg_sum_val"><t t-esc="fmt(state.ccms_balance)"/></div></div>
+                            <div class="tg_sum_sep"/>
+                            <div class="tg_sum_col"><div class="tg_sum_label">Card Balance</div><div class="tg_sum_val"><t t-esc="fmt(state.card_balance)"/></div></div>
+                        </div>
+                    </div>
+
+                    <div class="tg_section_label">Month Wise Comparison</div>
+                    <div class="tg_charts_row">
+                        <div class="tg_chart_box tg_chart_green">
+                            <div class="tg_chart_top"><span class="tg_chart_title">Transactions</span>
+                            <span t-attf-class="tg_chart_pct {{ isPctNegative(state.pct_txn) ? 'tg_pct_neg' : 'tg_pct_pos' }}"><t t-esc="state.pct_txn"/></span></div>
+                            <div class="tg_chart_area"><canvas t-ref="chartTxn"/></div>
+                        </div>
+                        <div class="tg_chart_box tg_chart_green">
+                            <div class="tg_chart_top"><span class="tg_chart_title">Sales Volume</span>
+                            <span t-attf-class="tg_chart_pct {{ isPctNegative(state.pct_sales) ? 'tg_pct_neg' : 'tg_pct_pos' }}"><t t-esc="state.pct_sales"/></span></div>
+                            <div class="tg_chart_area"><canvas t-ref="chartSales"/></div>
+                        </div>
+                        <div class="tg_chart_box tg_chart_yellow">
+                            <div class="tg_chart_top"><span class="tg_chart_title">Active Cards</span>
+                            <span t-attf-class="tg_chart_pct {{ isPctNegative(state.pct_cards) ? 'tg_pct_neg' : 'tg_pct_pos' }}"><t t-esc="state.pct_cards"/></span></div>
+                            <div class="tg_chart_area"><canvas t-ref="chartCards"/></div>
+                        </div>
+                        <div class="tg_chart_box tg_chart_pink">
+                            <div class="tg_chart_top"><span class="tg_chart_title">Monthly Balance</span>
+                            <span t-attf-class="tg_chart_pct {{ isPctNegative(state.pct_load) ? 'tg_pct_neg' : 'tg_pct_pos' }}"><t t-esc="state.pct_load"/></span></div>
+                            <div class="tg_chart_area"><canvas t-ref="chartBalance"/></div>
+                        </div>
+                    </div>
+
+                    <div class="tg_txn_header">
+                        <span class="tg_section_label" style="margin:0">Transaction Details</span>
+                        <select class="tg_card_select" t-on-change="onCardChange">
+                            <option value="all">Select Card</option>
+                            <t t-foreach="state.cards_list" t-as="card" t-key="card">
+                                <option t-att-value="card"><t t-esc="card"/></option>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="tg_table_wrap">
+                        <table class="tg_table">
+                            <thead><tr>
+                                <th>Card Number</th><th>Vehicle Number</th><th>Transaction Type</th>
+                                <th>Outlet Name</th><th>QTY (In Kg)</th><th>Amount</th>
+                                <th>Transaction Date</th><th>Balance</th><th>Status</th>
+                            </tr></thead>
+                            <tbody>
+                                <t t-foreach="state.transactions" t-as="txn" t-key="txn_index">
+                                    <tr>
+                                        <td><t t-esc="txn.card_number"/></td>
+                                        <td><t t-esc="txn.vehicle_reg"/></td>
+                                        <td><t t-esc="txn.transaction_type"/></td>
+                                        <td><t t-esc="txn.outlet_name"/></td>
+                                        <td><t t-esc="txn.cng_qty_kg"/></td>
+                                        <td><t t-esc="txn.amount"/></td>
+                                        <td><t t-esc="txn.transaction_date"/></td>
+                                        <td><t t-esc="txn.balance"/></td>
+                                        <td><span class="tg_badge_success">Success</span></td>
+                                    </tr>
+                                </t>
+                                <tr t-if="state.transactions.length === 0">
+                                    <td colspan="9" class="tg_no_data">No transactions found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Measure Analysis -->
+                    <div class="tg_report_chart_card" style="margin-top:20px">
+                        <div class="tg_report_chart_header">
+                            <span class="tg_section_label" style="margin:0">Measure Analysis</span>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                <span style="font-size:12px;color:#888;font-weight:600">Measure</span>
+                                <select class="tg_card_select" t-on-change="onMeasureChange" style="min-width:170px">
+                                    <option value="count">No. Of Transactions</option>
+                                    <option value="amount">Sales Amount</option>
+                                </select>
+                                <div class="tg_toggle_group">
+                                    <button t-attf-class="tg_toggle_btn {{ state.report_chart_type === 'bar' ? 'tg_toggle_active' : '' }}"
+                                            t-on-click="() => this.setReportChartType('bar')">Bar</button>
+                                    <button t-attf-class="tg_toggle_btn {{ state.report_chart_type === 'doughnut' ? 'tg_toggle_active' : '' }}"
+                                            t-on-click="() => this.setReportChartType('doughnut')">Pie</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="height:320px;position:relative;padding:10px 0">
+                            <canvas t-ref="chartMeasureDash"/>
+                        </div>
+                    </div>
+
+                    <!-- Sales Comparison -->
+                    <div class="tg_report_chart_card" style="margin-top:20px">
+                        <div class="tg_report_chart_header">
+                            <span class="tg_section_label" style="margin:0">Sales Comparison</span>
+                        </div>
+                        <div style="height:270px;position:relative;padding:10px 0">
+                            <canvas t-ref="chartSalesCompDash"/>
+                        </div>
+                    </div>
+
+                    <!-- Sales By Outlet -->
+                    <div class="tg_report_chart_card" style="margin-top:20px;margin-bottom:30px">
+                        <div class="tg_report_chart_header">
+                            <span class="tg_section_label" style="margin:0">Sales By Outlet</span>
+                        </div>
+                        <div style="height:270px;position:relative;padding:10px 0">
+                            <canvas t-ref="chartOutletDash"/>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ════ MY ACCOUNT ════ -->
+                <div t-if="state.section === 'account'">
+                    <div class="tg_account_layout">
+
+                        <!-- ── Left Panel ── -->
+                        <div class="tg_acct_left">
+
+                            <!-- User Information -->
+                            <div class="tg_acct_card">
+                                <div class="tg_acct_sec_head">
+                                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                                        <circle cx="16" cy="16" r="16" fill="#e8f4fd"/>
+                                        <circle cx="16" cy="12" r="5" fill="#1976d2"/>
+                                        <path d="M6 28c0-5.5 4.5-10 10-10s10 4.5 10 10" fill="#1976d2"/>
+                                    </svg>
+                                    <span class="tg_acct_sec_title">User Information</span>
+                                </div>
+                                <div class="tg_acct_divider_orange"/>
+
+                                <div class="tg_user_name">Annapurna Travels</div>
+                                <div class="tg_user_contact">info@annapurnatravels.co.in</div>
+                                <div class="tg_user_contact">7898620770</div>
+
+                                <div class="tg_bal_row">
+                                    <div class="tg_bal_label_val">
+                                        <span class="tg_bal_label">Card Balance</span>
+                                        <span class="tg_bal_val">₹ 0</span>
+                                    </div>
+                                    <button class="tg_reprint_btn">Re-Print Registration Form</button>
+                                </div>
+                                <div class="tg_bal_row">
+                                    <div class="tg_bal_label_val">
+                                        <span class="tg_bal_label">CCMS Balance</span>
+                                        <span class="tg_bal_val">₹ <t t-esc="fmt(state.ccms_balance)"/></span>
+                                    </div>
+                                    <div class="tg_add_money_wrap">
+                                        <input type="number" class="tg_amount_input" placeholder="Amount"/>
+                                        <button class="tg_add_money_btn" t-on-click="() => this.setSection('fund')">Add Money</button>
+                                    </div>
+                                </div>
+                                <div class="tg_bal_row">
+                                    <div class="tg_bal_label_val">
+                                        <span class="tg_bal_label">Total Balance</span>
+                                        <span class="tg_bal_val">₹ <t t-esc="fmt(state.ccms_balance)"/></span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- Transaction History -->
+                            <div class="tg_acct_card" style="margin-top:18px">
+                                <div class="tg_acct_sec_head">
+                                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                                        <circle cx="14" cy="14" r="14" fill="#e8f4fd"/>
+                                        <rect x="8" y="7" width="8" height="10" rx="1" fill="#1976d2"/>
+                                        <rect x="18" y="9" width="1.5" height="8" rx="0.75" fill="#1976d2"/>
+                                        <circle cx="14" cy="20" r="3" fill="#1976d2"/>
+                                        <line x1="12.5" y1="20" x2="14" y2="18.5" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+                                        <line x1="14" y1="18.5" x2="15.5" y2="20" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+                                    </svg>
+                                    <span class="tg_acct_sec_title">Transaction History</span>
+                                </div>
+                                <div class="tg_acct_divider_orange"/>
+
+                                <div class="tg_txn_timeline">
+                                    <t t-foreach="state.transactions" t-as="txn" t-key="txn_index">
+                                        <div class="tg_tl_item">
+                                            <div class="tg_tl_spine">
+                                                <div t-attf-class="tg_tl_dot {{ txn_index === 0 ? 'tg_tl_dot_active' : '' }}"/>
+                                                <div class="tg_tl_line" t-if="txn_index &lt; state.transactions.length - 1"/>
+                                            </div>
+                                            <div class="tg_tl_body">
+                                                <div class="tg_tl_left">
+                                                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                                                        <rect width="38" height="38" rx="6" fill="#f5f5f5"/>
+                                                        <rect x="10" y="8" width="18" height="22" rx="2" fill="#ddd"/>
+                                                        <rect x="13" y="12" width="12" height="2" rx="1" fill="#bbb"/>
+                                                        <rect x="13" y="16" width="12" height="2" rx="1" fill="#bbb"/>
+                                                        <rect x="13" y="20" width="8" height="2" rx="1" fill="#bbb"/>
+                                                        <rect x="14" y="25" width="10" height="3" rx="1" fill="#aaa"/>
+                                                    </svg>
+                                                    <div class="tg_tl_info">
+                                                        <div class="tg_tl_station"><t t-esc="txn.outlet_name"/></div>
+                                                        <div class="tg_tl_meta"><t t-esc="txn.card_number"/>, <t t-esc="txn.transaction_date"/></div>
+                                                    </div>
+                                                </div>
+                                                <div class="tg_tl_right">
+                                                    <div class="tg_tl_amt">₹ <t t-esc="txn.amount"/></div>
+                                                    <div class="tg_tl_type_badge"><t t-esc="txn.transaction_type"/></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div class="tg_txn_more_row">
+                                    <span><t t-esc="state.total_txn_count - 20"/> Transactions more</span>
+                                    <button class="tg_view_all_link" t-on-click="openTransactions">View all</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ── Right Panel ── -->
+                        <div class="tg_acct_right">
+
+                            <!-- Stored Cards -->
+                            <div class="tg_acct_card">
+                                <div class="tg_acct_sec_head">
+                                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                                        <circle cx="14" cy="14" r="14" fill="#e8f4fd"/>
+                                        <rect x="5" y="9" width="18" height="10" rx="2" fill="#1976d2"/>
+                                        <rect x="5" y="12" width="18" height="3" fill="#1565c0"/>
+                                        <rect x="7" y="15" width="4" height="2" rx="0.5" fill="#fff" opacity="0.7"/>
+                                    </svg>
+                                    <span class="tg_acct_sec_title">Stored Cards</span>
+                                </div>
+                                <div class="tg_acct_divider_blue"/>
+
+                                <t t-foreach="state.cards_list" t-as="card" t-key="card">
+                                    <div class="tg_sc_entry">
+                                        <div class="tg_sc_top">
+                                            <span class="tg_sc_label">Smart Card</span>
+                                            <span class="tg_sc_active">
+                                                <svg width="12" height="12" viewBox="0 0 12 12" fill="#f5a623"><polygon points="6,1 7.5,4.5 11,4.8 8.5,7 9.3,11 6,9 2.7,11 3.5,7 1,4.8 4.5,4.5"/></svg>
+                                                Active
+                                            </span>
+                                            <svg width="32" height="20" viewBox="0 0 40 25" fill="none">
+                                                <circle cx="14" cy="12.5" r="10" fill="#F15A24" opacity="0.9"/>
+                                                <circle cx="26" cy="12.5" r="10" fill="#2196F3" opacity="0.9"/>
+                                            </svg>
+                                        </div>
+                                        <div class="tg_sc_mid">
+                                            <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+                                                <rect width="22" height="16" rx="2" fill="#555"/>
+                                                <rect x="1" y="5" width="20" height="4" fill="#888"/>
+                                                <rect x="2" y="11" width="6" height="2" rx="0.5" fill="#aaa"/>
+                                            </svg>
+                                            <span class="tg_sc_num"><t t-esc="card"/></span>
+                                            <svg width="20" height="16" viewBox="0 0 20 16" fill="#555">
+                                                <path d="M2 8 Q4 4 6 8 Q8 12 10 8 Q12 4 14 8 Q16 12 18 8" stroke="#555" stroke-width="2" fill="none"/>
+                                                <path d="M1 13 Q10 10 19 13" stroke="#555" stroke-width="1.5" fill="none"/>
+                                            </svg>
+                                            <span style="font-size:12px;color:#555">0</span>
+                                            <span style="margin-left:auto;font-size:14px;font-weight:600;color:#333">₹ 0</span>
+                                        </div>
+                                        <div class="tg_sc_limits">
+                                            <span>₹5000 <span class="tg_sc_limit_lbl">(Txn limit)</span></span>
+                                            <span>₹5000 <span class="tg_sc_limit_lbl">(Daily limit)</span></span>
+                                            <span>₹40000 <span class="tg_sc_limit_lbl">(Monthly limit)</span></span>
+                                        </div>
+                                    </div>
+                                </t>
+
+                                <div style="text-align:center;padding:10px 0">
+                                    <span class="tg_view_all_link">View all cards</span>
+                                </div>
+                            </div>
+
+                            <!-- User Info -->
+                            <div class="tg_acct_card" style="margin-top:18px">
+                                <div class="tg_acct_sec_head">
+                                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                                        <circle cx="14" cy="14" r="14" fill="#e8f4fd"/>
+                                        <circle cx="14" cy="11" r="4" fill="#1976d2"/>
+                                        <path d="M6 24c0-4.4 3.6-8 8-8s8 3.6 8 8" fill="#1976d2"/>
+                                    </svg>
+                                    <span class="tg_acct_sec_title">User Info</span>
+                                </div>
+                                <div class="tg_acct_divider_blue"/>
+
+                                <div class="tg_ui_row"><span class="tg_ui_label">First Name</span><span class="tg_ui_val">Annapurna <span class="tg_ui_edit">✏</span></span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Last Name</span><span class="tg_ui_val">Travels <span class="tg_ui_edit">✏</span></span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Registration No</span><span class="tg_ui_val">1050000000021684</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Customer Type</span><span class="tg_ui_val">Corporate</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Joining Date</span><span class="tg_ui_val">02-02-2024</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Email</span><span class="tg_ui_val">info@annapurnatravels.co.in <span class="tg_ui_edit">✏</span></span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Mobile Number</span><span class="tg_ui_val">7898620770</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">State</span><span class="tg_ui_val">MADHYA PRADESH</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">City</span><span class="tg_ui_val">BHOPAL</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">Address</span><span class="tg_ui_val">Kalpana Nagar, Bhopal</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">PIN</span><span class="tg_ui_val">462021</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">PAN</span><span class="tg_ui_val">abxfa4396d</span></div>
+                                <div class="tg_ui_row"><span class="tg_ui_label">TIN / GST(If applicable)</span><span class="tg_ui_val">23abxfa4396d1z6</span></div>
+                                <div class="tg_ui_chk_row">
+                                    <label class="tg_ui_chk"><input type="checkbox" checked="1"/> SMS (Transaction SMS)</label>
+                                    <label class="tg_ui_chk"><input type="checkbox" checked="1"/> Email</label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ LOYALTY ════ -->
+                <div t-if="state.section === 'loyalty'">
+                    <div class="tg_topbar"><span class="tg_page_title">Loyalty</span></div>
+                    <div class="tg_empty_section">
+                        <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#ccc" stroke-width="2">
+                            <circle cx="32" cy="28" r="12"/>
+                            <path d="M16 52c0-8.8 7.2-16 16-16s16 7.2 16 16"/>
+                            <path d="M32 18v-6M38 20l4-4M42 28h6M38 36l4 4M32 38v6M26 36l-4 4M22 28h-6M26 20l-4-4"/>
+                        </svg>
+                        <p class="tg_empty_text">Loyalty points: <strong>0</strong></p>
+                        <p class="tg_empty_sub">Earn points on every CNG refill and redeem for discounts.</p>
+                    </div>
+                </div>
+
+                <!-- ════ FUND ALLOCATE ════ -->
+                <div t-if="state.section === 'fund'">
+
+                    <!-- Header -->
+                    <div class="tg_fa_header">
+                        <div class="tg_fa_title_row">
+                            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                                <circle cx="18" cy="18" r="18" fill="#e0f7f4"/>
+                                <rect x="8" y="14" width="20" height="13" rx="2" fill="#26a69a"/>
+                                <rect x="8" y="17" width="20" height="3" fill="#00897b"/>
+                                <circle cx="26" cy="23" r="3" fill="#fff" opacity="0.7"/>
+                                <path d="M12 11 Q18 7 24 11" stroke="#26a69a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                            </svg>
+                            <span class="tg_fa_title">Fund Allocation</span>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar -->
+                    <div class="tg_fa_toolbar">
+                        <span class="tg_fa_balance">CCMS Balance: <strong><t t-esc="fmt(state.ccms_balance)"/></strong></span>
+                        <input type="text" class="tg_fa_search" placeholder="Search Card Number"
+                               t-on-input="onFundSearch"/>
+                        <button class="tg_fa_allocate_btn" t-on-click="openFundLoads">Allocate Fund</button>
+                    </div>
+
+                    <!-- Cards Table -->
+                    <div class="tg_fa_table_wrap">
+                        <table class="tg_fa_table">
+                            <thead>
+                                <tr>
+                                    <th>Card Number</th>
+                                    <th>Vehicle Number</th>
+                                    <th>Card Balance</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.fund_cards_filtered" t-as="card" t-key="card">
+                                    <tr>
+                                        <td><t t-esc="card"/></td>
+                                        <td style="color:#888">0 Vehicle Mapped</td>
+                                        <td>0</td>
+                                        <td>0.00</td>
+                                    </tr>
+                                </t>
+                                <tr t-if="state.fund_cards_filtered.length === 0">
+                                    <td colspan="4" class="tg_no_data">No cards found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                <!-- ════ REPORT ════ -->
+                <div t-if="state.section === 'report'">
+
+                    <!-- Header -->
+                    <div class="tg_fa_title_row" style="margin-bottom:18px">
+                        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                            <circle cx="18" cy="18" r="18" fill="#e0f7f4"/>
+                            <rect x="10" y="8" width="16" height="20" rx="2" fill="#26a69a"/>
+                            <rect x="13" y="13" width="10" height="1.5" rx="0.75" fill="#fff"/>
+                            <rect x="13" y="17" width="10" height="1.5" rx="0.75" fill="#fff"/>
+                            <rect x="13" y="21" width="6" height="1.5" rx="0.75" fill="#fff"/>
+                            <circle cx="26" cy="27" r="5" fill="#26a69a" stroke="#fff" stroke-width="1.5"/>
+                            <line x1="24" y1="27" x2="28" y2="27" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+                            <line x1="26" y1="25" x2="26" y2="29" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                        <span class="tg_rpt_title">Transaction History</span>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="tg_rpt_filters">
+                        <div class="tg_rpt_filter_item">
+                            <label class="tg_rpt_filter_label">Card Number</label>
+                            <select class="tg_rpt_select" t-on-change="onRptCardChange">
+                                <option value="all">Select</option>
+                                <t t-foreach="state.cards_list" t-as="card" t-key="card">
+                                    <option t-att-value="card"><t t-esc="card"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="tg_rpt_filter_item">
+                            <label class="tg_rpt_filter_label">Transaction Type</label>
+                            <select class="tg_rpt_select" t-on-change="onRptTypeChange">
+                                <option value="all">Select</option>
+                                <t t-foreach="state.rpt_txn_types" t-as="tt" t-key="tt">
+                                    <option t-att-value="tt"><t t-esc="tt"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="tg_rpt_filter_item">
+                            <label class="tg_rpt_filter_label">Start Date</label>
+                            <input type="date" class="tg_rpt_date" t-att-value="state.rpt_start" t-on-change="onRptStartChange"/>
+                        </div>
+                        <div class="tg_rpt_filter_item">
+                            <label class="tg_rpt_filter_label">End Date</label>
+                            <input type="date" class="tg_rpt_date" t-att-value="state.rpt_end" t-on-change="onRptEndChange"/>
+                        </div>
+                        <button class="tg_fa_allocate_btn" t-on-click="rptSearch">Search</button>
+                    </div>
+
+                    <!-- Pagination + Export -->
+                    <div class="tg_rpt_toolbar">
+                        <div class="tg_rpt_pagination">
+                            <button class="tg_rpt_pg_btn" t-on-click="rptPrevPage"
+                                    t-att-disabled="state.rpt_page &lt;= 1">« Previous</button>
+                            <span class="tg_rpt_pg_num"><t t-esc="state.rpt_page"/></span>
+                            <button class="tg_rpt_pg_btn" t-on-click="rptNextPage"
+                                    t-att-disabled="state.rpt_page >= state.rpt_total_pages">Next »</button>
+                        </div>
+                        <div class="tg_rpt_export">
+                            <button class="tg_export_btn" t-on-click="downloadPDF">PDF</button>
+                            <button class="tg_export_btn">XLS</button>
+                        </div>
+                    </div>
+
+                    <!-- Loading -->
+                    <div class="tg_loading" t-if="state.rpt_loading" style="height:30vh">
+                        <div class="tg_spinner"/>
+                    </div>
+
+                    <!-- Timeline grouped by month -->
+                    <div t-if="!state.rpt_loading">
+                        <t t-if="state.rpt_grouped.length === 0">
+                            <div class="tg_no_data" style="padding:40px">No transactions found for the selected filters.</div>
+                        </t>
+                        <t t-foreach="state.rpt_grouped" t-as="group" t-key="group.month">
+                            <div class="tg_rpt_month_label"><t t-esc="group.month"/></div>
+                            <div class="tg_txn_timeline tg_rpt_timeline">
+                                <t t-foreach="group.txns" t-as="txn" t-key="txn_index">
+                                    <div class="tg_tl_item">
+                                        <div class="tg_tl_spine">
+                                            <div t-attf-class="tg_tl_dot {{ txn_index === 0 ? 'tg_tl_dot_active' : '' }}"/>
+                                            <div class="tg_tl_line" t-if="txn_index &lt; group.txns.length - 1"/>
+                                        </div>
+                                        <div class="tg_tl_body">
+                                            <div class="tg_tl_left">
+                                                <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+                                                    <rect width="44" height="44" rx="8" fill="#f0f0f0"/>
+                                                    <rect x="12" y="9" width="20" height="26" rx="2" fill="#d0d0d0"/>
+                                                    <rect x="15" y="14" width="14" height="2" rx="1" fill="#bbb"/>
+                                                    <rect x="15" y="18" width="14" height="2" rx="1" fill="#bbb"/>
+                                                    <rect x="15" y="22" width="9" height="2" rx="1" fill="#bbb"/>
+                                                    <rect x="17" y="28" width="10" height="4" rx="1" fill="#aaa"/>
+                                                </svg>
+                                                <div class="tg_tl_info">
+                                                    <div class="tg_tl_station"><t t-esc="txn.outlet_name"/></div>
+                                                    <div class="tg_tl_meta">
+                                                        <t t-esc="txn.txn_id"/>, <t t-esc="txn.card_number"/>, <t t-esc="txn.transaction_date"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="tg_tl_right">
+                                                <div class="tg_tl_amt">₹ <t t-esc="txn.amount"/></div>
+                                                <div t-attf-class="tg_tl_type_badge {{ txn.transaction_type.indexOf('Sale') !== -1 ? 'tg_type_sale' : 'tg_type_load' }}">
+                                                    <t t-esc="txn.transaction_type"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

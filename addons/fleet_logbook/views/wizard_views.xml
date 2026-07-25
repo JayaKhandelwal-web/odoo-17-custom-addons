@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Bus Logbook Wizard Form -->
+    <record id="view_fleet_bus_logbook_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.logbook.wizard.bus.form</field>
+        <field name="model">fleet.logbook.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Open Bus Logbook">
+                <group>
+                    <field name="vehicle_type" invisible="1"/>
+                    <field name="vehicle_id"
+                           string="Bus Vehicle"
+                           options="{'no_create': True}"
+                           domain="[('logbook_type','=','bus')]"/>
+                    <field name="month"/>
+                    <field name="year"/>
+                </group>
+                <footer>
+                    <button name="action_open_logbook"
+                            string="Open Bus Logbook"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Cab Logbook Wizard Form -->
+    <record id="view_fleet_cab_logbook_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.logbook.wizard.cab.form</field>
+        <field name="model">fleet.logbook.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Open Cab Logbook">
+                <group>
+                    <field name="vehicle_type" invisible="1"/>
+                    <field name="vehicle_id"
+                           string="Cab Vehicle"
+                           options="{'no_create': True}"
+                           domain="[('logbook_type','=','car')]"/>
+                    <field name="month"/>
+                    <field name="year"/>
+                </group>
+                <footer>
+                    <button name="action_open_logbook"
+                            string="Open Cab Logbook"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Bus Wizard Action -->
+    <record id="action_fleet_bus_logbook_wizard" model="ir.actions.act_window">
+        <field name="name">Bus Logbook</field>
+        <field name="res_model">fleet.logbook.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_fleet_bus_logbook_wizard_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_vehicle_type': 'bus'}</field>
+    </record>
+
+    <!-- Cab Wizard Action -->
+    <record id="action_fleet_cab_logbook_wizard" model="ir.actions.act_window">
+        <field name="name">Cab Logbook</field>
+        <field name="res_model">fleet.logbook.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_fleet_cab_logbook_wizard_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_vehicle_type': 'cab'}</field>
+    </record>
+
+</odoo>

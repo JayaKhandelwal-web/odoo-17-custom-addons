@@ -1,0 +1,100 @@
+from odoo import models, fields, api
+
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    kredily_invite_count = fields.Integer(string="Invite Count", default=0)
+    kredily_blood_group = fields.Selection([
+        ('a+', 'A+'), ('a-', 'A-'), ('b+', 'B+'), ('b-', 'B-'),
+        ('ab+', 'AB+'), ('ab-', 'AB-'), ('o+', 'O+'), ('o-', 'O-'),
+    ], string="Blood Group")
+    kredily_disabled = fields.Boolean(string="Is Employee Disabled", default=False)
+    kredily_card_template = fields.Char(string="Stationery Card Template")
+    kredily_card_color = fields.Char(string="Stationery Card Brand Color")
+    kredily_is_admin = fields.Boolean(string="Is CEO / HR Admin", default=False)
+    kredily_is_finance_admin = fields.Boolean(string="Is Finance Admin", default=False)
+    kredily_is_hr_executive = fields.Boolean(string="Is HR Executive", default=False)
+    kredily_grade_id = fields.Many2one('kredily.employee.grade', string="Grade")
+
+    # Current Address
+    kredily_curr_address_line1 = fields.Char(string="Current Address Line 1")
+    kredily_curr_address_line2 = fields.Char(string="Current Address Line 2")
+    kredily_curr_country = fields.Char(string="Current Address Country")
+    kredily_curr_state = fields.Char(string="Current Address State")
+    kredily_curr_city = fields.Char(string="Current Address City")
+    kredily_curr_pincode = fields.Char(string="Current Address Pincode")
+    kredily_house_type = fields.Selection([
+        ('owned', 'Owned'), ('rented', 'Rented'),
+    ], string="House Type")
+    kredily_staying_since = fields.Date(string="Staying Since")
+    kredily_living_since = fields.Date(string="Living in Current City Since")
+
+    # Permanent Address
+    kredily_perm_address_line1 = fields.Char(string="Permanent Address Line 1")
+    kredily_perm_address_line2 = fields.Char(string="Permanent Address Line 2")
+    kredily_perm_country = fields.Char(string="Permanent Address Country")
+    kredily_perm_state = fields.Char(string="Permanent Address State")
+    kredily_perm_city = fields.Char(string="Permanent Address City")
+    kredily_perm_pincode = fields.Char(string="Permanent Address Pincode")
+    kredily_same_as_current = fields.Boolean(string="Permanent address same as current")
+
+    # Work Tab - Basic Info
+    kredily_employee_code = fields.Char(string="Employee ID")
+    kredily_date_of_joining = fields.Date(string="Date of Joining")
+    kredily_probation_period = fields.Char(string="Probation Period")
+    kredily_employee_type = fields.Selection([
+        ('full_time', 'Full Time'), ('part_time', 'Part Time'),
+        ('contract', 'Contract'), ('intern', 'Intern'),
+    ], string="Employee Type")
+    kredily_probation_status = fields.Selection([
+        ('confirmed', 'Confirmed'), ('pending', 'Pending'),
+    ], string="Probation Status")
+    kredily_work_experience_years = fields.Integer(string="Work Experience (Years)")
+    kredily_work_experience_months = fields.Integer(string="Work Experience (Months)")
+    kredily_billing_status = fields.Selection([
+        ('billable', 'Billable'), ('non_billable', 'Non-Billable'),
+    ], string="Billing Status", default='non_billable')
+
+    # Work Tab - Work Info
+    kredily_job_title = fields.Char(string="Job Title")
+    kredily_sub_department = fields.Char(string="Sub Department")
+
+    # Work Tab - Resignation Info
+    kredily_resignation_status = fields.Selection([
+        ('none', 'None'), ('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'),
+    ], string="Resignation Status", default='none')
+    kredily_notice_period = fields.Char(string="Notice Period")
+    kredily_resignation_date = fields.Date(string="Resignation Date")
+    kredily_last_working_day = fields.Date(string="Last Working Day")
+
+    # Individual PF & ESI Settings
+    kredily_pf_applicable = fields.Boolean(string="PF Applicable", default=False)
+    kredily_pf_number = fields.Char(string="PF Number")
+    kredily_pf_date_joined = fields.Date(string="PF Date Joined")
+    kredily_uan = fields.Char(string="UAN")
+    kredily_eps_number = fields.Char(string="EPS Number")
+    kredily_vpf = fields.Float(string="VPF", default=0.0)
+    kredily_pf_eff_date = fields.Date(string="PF Effective Date")
+    kredily_pf_override = fields.Boolean(string="PF Override", default=False)
+    kredily_pf_employee_note = fields.Char(string="PF Employee")
+    kredily_pf_employer_note = fields.Char(string="PF Employer")
+    kredily_exclude_pf_from_ctc = fields.Boolean(string="Exclude PF from CTC", default=False)
+    kredily_statutory_minimum = fields.Boolean(string="Statutory Minimum", default=False)
+    kredily_edli_admin_charges = fields.Boolean(string="EDLI & Admin Charges", default=False)
+    kredily_esi_applicable = fields.Boolean(string="ESI Applicable", default=False)
+    kredily_esi_number = fields.Char(string="ESI Number")
+    kredily_esi_eff_date = fields.Date(string="ESI Effective Date")
+    kredily_esi_override = fields.Boolean(string="ESI Override", default=False)
+    kredily_esi_employee_note = fields.Char(string="ESI Employee", default='.0075 * Gross')
+    kredily_esi_employer_note = fields.Char(string="ESI Employer", default='.0325 * Gross')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for rec in records:
+            if not rec.kredily_employee_code:
+                existing = self.search([('kredily_employee_code', '!=', False)])
+                nums = [int(c) for c in existing.mapped('kredily_employee_code') if c.isdigit()]
+                rec.kredily_employee_code = str((max(nums) if nums else 0) + 1)
+        return records

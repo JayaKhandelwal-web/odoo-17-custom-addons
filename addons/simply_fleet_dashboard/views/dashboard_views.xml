@@ -6,7 +6,11 @@
     </record>
 
     <menuitem id="menu_simply_fleet_dashboard"
-              name="Fleet Dashboard"
+              name="Dashboard"
+              parent="simply_fleet.menu_simply_fleet_root"
               action="action_simply_fleet_dashboard"
               sequence="1"/>
+
+    <!-- Make the Dashboard the default landing page for the Simply Fleet app icon -->
+    <menuitem id="simply_fleet.menu_simply_fleet_root" name="Simply Fleet" action="action_simply_fleet_dashboard"/>
 </odoo>

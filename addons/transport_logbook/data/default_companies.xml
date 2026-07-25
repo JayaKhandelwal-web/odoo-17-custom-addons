@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="transport_company_my_company" model="transport.company">
+            <field name="name">My Company</field>
+        </record>
+    </data>
+</odoo>

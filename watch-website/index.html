@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURUM — Precision Timepieces</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.4/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.4/dist/ScrollTrigger.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8c97e;
+      --gold-dark: #8a6a1f;
+      --bg: #080808;
+      --bg2: #0f0f0f;
+      --text: #f0ece4;
+      --muted: #7a7168;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: .4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 60px;
+      mix-blend-mode: normal;
+    }
+
+    nav::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(8,8,8,.9) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: .3em;
+      color: var(--gold);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 48px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .72rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      transition: color .3s;
+    }
+
+    .nav-links a:hover { color: var(--gold-light); }
+
+    .nav-cta {
+      font-size: .72rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--gold);
+      border: none;
+      padding: 12px 28px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: background .3s, transform .2s;
+    }
+
+    .nav-cta:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #canvas-hero {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+      margin-left: 10vw;
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      font-size: .65rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.5rem, 7vw, 6rem);
+      font-weight: 300;
+      line-height: 1.0;
+      margin-bottom: 28px;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--gold-light);
+    }
+
+    .hero-sub {
+      font-size: .85rem;
+      line-height: 1.9;
+      color: var(--muted);
+      max-width: 380px;
+      margin-bottom: 48px;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: all;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: var(--bg);
+      border: none;
+      padding: 16px 40px;
+      font-family: 'Inter', sans-serif;
+      font-size: .75rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .3s;
+    }
+
+    .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(201,168,76,.3);
+      padding: 16px 40px;
+      font-family: 'Inter', sans-serif;
+      font-size: .75rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .3s;
+    }
+
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .6rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      opacity: 0;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { opacity: .3; transform: scaleY(.8); }
+      50% { opacity: 1; transform: scaleY(1); }
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      overflow: hidden;
+      border-top: 1px solid rgba(201,168,76,.12);
+      border-bottom: 1px solid rgba(201,168,76,.12);
+      padding: 18px 0;
+      background: var(--bg2);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 80px;
+      white-space: nowrap;
+      animation: marquee 22s linear infinite;
+    }
+
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      font-size: .65rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .marquee-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ── SECTION COMMON ── */
+    section { padding: 140px 0; }
+
+    .section-label {
+      font-size: .62rem;
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 300;
+      line-height: 1.1;
+    }
+
+    .section-title em { font-style: italic; color: var(--gold-light); }
+
+    .container { max-width: 1300px; margin: 0 auto; padding: 0 60px; }
+
+    /* ── STORY ── */
+    #story .story-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 100px;
+      align-items: center;
+      margin-top: 80px;
+    }
+
+    .story-visual {
+      position: relative;
+      aspect-ratio: 4/5;
+    }
+
+    .story-canvas-wrap {
+      position: absolute;
+      inset: 0;
+    }
+
+    #canvas-story {
+      width: 100%;
+      height: 100%;
+    }
+
+    .story-frame {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(201,168,76,.15);
+      pointer-events: none;
+    }
+
+    .story-frame::before, .story-frame::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--gold);
+      border-style: solid;
+    }
+
+    .story-frame::before {
+      top: -1px; left: -1px;
+      border-width: 1px 0 0 1px;
+    }
+
+    .story-frame::after {
+      bottom: -1px; right: -1px;
+      border-width: 0 1px 1px 0;
+    }
+
+    .story-text { padding: 20px 0; }
+
+    .story-text p {
+      color: var(--muted);
+      line-height: 1.9;
+      margin-bottom: 20px;
+      font-size: .9rem;
+    }
+
+    .story-stat {
+      display: flex;
+      gap: 60px;
+      margin-top: 48px;
+      padding-top: 40px;
+      border-top: 1px solid rgba(255,255,255,.06);
+    }
+
+    .stat-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3rem;
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: .65rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── FEATURES ── */
+    #features {
+      background: var(--bg2);
+    }
+
+    .features-header {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 100px;
+    }
+
+    .features-header p {
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.8;
+      margin-top: 20px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .feature-card {
+      background: var(--bg);
+      padding: 56px 48px;
+      position: relative;
+      overflow: hidden;
+      transition: background .4s;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      transform: scaleX(0);
+      transition: transform .5s ease;
+    }
+
+    .feature-card:hover::before { transform: scaleX(1); }
+    .feature-card:hover { background: #111; }
+
+    .feature-icon {
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(201,168,76,.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .feature-icon svg {
+      width: 24px;
+      height: 24px;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 1.2;
+    }
+
+    .feature-num {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: .7rem;
+      color: var(--gold-dark);
+    }
+
+    .feature-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      margin-bottom: 14px;
+    }
+
+    .feature-desc {
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.85;
+    }
+
+    /* ── SHOWCASE ── */
+    #showcase {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #canvas-showcase {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .showcase-content {
+      position: relative;
+      z-index: 2;
+      margin-left: auto;
+      margin-right: 10vw;
+      max-width: 420px;
+      text-align: right;
+    }
+
+    .showcase-content p {
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.85;
+      margin-top: 20px;
+      margin-bottom: 40px;
+    }
+
+    /* ── SPECS ── */
+    #specs { background: var(--bg2); }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      margin-top: 80px;
+    }
+
+    .spec-row {
+      background: var(--bg);
+      padding: 32px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 2px solid transparent;
+      transition: border-color .3s;
+    }
+
+    .spec-row:hover { border-color: var(--gold); }
+
+    .spec-key {
+      font-size: .7rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .spec-val {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+
+    /* ── COLLECTION ── */
+    #collection { overflow: hidden; }
+
+    .collection-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 70px;
+    }
+
+    .collection-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .coll-card {
+      position: relative;
+      background: var(--bg2);
+      padding: 48px 40px;
+      cursor: pointer;
+      transition: transform .4s ease;
+    }
+
+    .coll-card:hover { transform: translateY(-8px); }
+
+    .coll-canvas-wrap {
+      height: 280px;
+      position: relative;
+      margin-bottom: 32px;
+    }
+
+    .coll-canvas { width: 100%; height: 100%; display: block; }
+
+    .coll-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 300;
+      margin-bottom: 8px;
+    }
+
+    .coll-ref {
+      font-size: .65rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .coll-price {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      color: var(--gold);
+    }
+
+    .coll-line {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-dark));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .5s ease;
+    }
+
+    .coll-card:hover .coll-line { transform: scaleX(1); }
+
+    /* ── TESTIMONIAL ── */
+    #testimonial {
+      text-align: center;
+      background: var(--bg2);
+    }
+
+    .testimonial-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 300;
+      line-height: 1.4;
+      max-width: 860px;
+      margin: 0 auto;
+      color: var(--text);
+    }
+
+    .testimonial-quote::before {
+      content: '"';
+      color: var(--gold);
+      display: block;
+      font-size: 6rem;
+      line-height: .6;
+      margin-bottom: 20px;
+      font-style: italic;
+    }
+
+    .testimonial-author {
+      margin-top: 48px;
+      font-size: .7rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .testimonial-divider {
+      width: 40px;
+      height: 1px;
+      background: var(--gold);
+      margin: 16px auto;
+    }
+
+    /* ── CTA ── */
+    #cta {
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #canvas-cta {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cta-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .cta-content .section-title {
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      margin-bottom: 30px;
+    }
+
+    .cta-content p {
+      color: var(--muted);
+      font-size: .9rem;
+      max-width: 480px;
+      margin: 0 auto 50px;
+      line-height: 1.8;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg2);
+      padding: 80px 0 40px;
+      border-top: 1px solid rgba(255,255,255,.04);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 60px;
+      margin-bottom: 80px;
+    }
+
+    .footer-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: .3em;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 20px;
+    }
+
+    .footer-brand-text {
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.85;
+      max-width: 280px;
+    }
+
+    .footer-col h4 {
+      font-size: .65rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 24px;
+    }
+
+    .footer-col ul { list-style: none; }
+
+    .footer-col ul li {
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .82rem;
+      transition: color .3s;
+    }
+
+    .footer-col ul a:hover { color: var(--text); }
+
+    .footer-bottom {
+      padding-top: 40px;
+      border-top: 1px solid rgba(255,255,255,.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-copy {
+      font-size: .7rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+    }
+
+    /* ── CURSOR ── */
+    .cursor {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .cursor-ring {
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(201,168,76,.5);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: width .3s, height .3s, opacity .3s;
+    }
+
+    .cursor-dot {
+      width: 5px;
+      height: 5px;
+      background: var(--gold);
+      border-radius: 50%;
+      position: absolute;
+      top: 0; left: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ── SCROLL ANIMATIONS ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity .8s ease, transform .8s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ── GLOW LINE ── */
+    .glow-line {
+      width: 1px;
+      height: 80px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+      margin: 0 auto 30px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CURSOR -->
+  <div class="cursor" id="cursor">
+    <div class="cursor-ring" id="cursorRing"></div>
+    <div class="cursor-dot" id="cursorDot"></div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="#">AURUM</a>
+    <ul class="nav-links">
+      <li><a href="#story">Heritage</a></li>
+      <li><a href="#features">Craft</a></li>
+      <li><a href="#collection">Collection</a></li>
+      <li><a href="#specs">Specifications</a></li>
+    </ul>
+    <button class="nav-cta">Acquire Now</button>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <canvas id="canvas-hero"></canvas>
+    <div class="hero-content">
+      <div class="hero-tag">Édition Limitée · 2026</div>
+      <h1 class="hero-title">Time <em>Beyond</em><br/>Measure</h1>
+      <p class="hero-sub">An obsessive pursuit of horological perfection. Crafted by hand. Worn by those who understand the difference.</p>
+      <div class="hero-actions">
+        <button class="btn-primary">Explore Collection</button>
+        <button class="btn-ghost">Watch Film</button>
+      </div>
+    </div>
+    <div class="hero-scroll" id="heroScroll">
+      <div class="scroll-line"></div>
+      Scroll
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <div class="marquee-item"><div class="marquee-dot"></div>Swiss Made</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Calibre 3120</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Sapphire Crystal</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Water Resistant 300m</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>168 Hours Power Reserve</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Hand Engraved</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>18k Rose Gold</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Swiss Made</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Calibre 3120</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Sapphire Crystal</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Water Resistant 300m</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>168 Hours Power Reserve</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>Hand Engraved</div>
+      <div class="marquee-item"><div class="marquee-dot"></div>18k Rose Gold</div>
+    </div>
+  </div>
+
+  <!-- STORY -->
+  <section id="story">
+    <div class="container">
+      <div class="story-grid">
+        <div class="story-visual reveal">
+          <div class="story-canvas-wrap">
+            <canvas id="canvas-story"></canvas>
+          </div>
+          <div class="story-frame"></div>
+        </div>
+        <div class="story-text">
+          <div class="section-label reveal">Our Heritage</div>
+          <h2 class="section-title reveal">Born from<br/><em>Obsession.</em><br/>Driven by<br/>Precision.</h2>
+          <p class="reveal" style="transition-delay:.15s">Founded in the workshops of La Vallée de Joux in 1887, AURUM has spent nearly one and a half centuries pursuing a single ideal — the perfect expression of time.</p>
+          <p class="reveal" style="transition-delay:.2s">Each movement is assembled by a single master watchmaker, taking up to 400 hours to complete. No shortcuts. No compromises. Only an unwavering dedication to the art.</p>
+          <div class="story-stat reveal" style="transition-delay:.25s">
+            <div>
+              <div class="stat-num">139</div>
+              <div class="stat-label">Years of Mastery</div>
+            </div>
+            <div>
+              <div class="stat-num">47</div>
+              <div class="stat-label">Complications</div>
+            </div>
+            <div>
+              <div class="stat-num">18</div>
+              <div class="stat-label">International Awards</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="container">
+      <div class="features-header reveal">
+        <div class="section-label">Craftsmanship</div>
+        <h2 class="section-title">Where Science<br/>Meets <em>Art</em></h2>
+        <p>Every component of an AURUM timepiece is conceived, machined, finished, and tested to tolerances measured in microns.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+            <span class="feature-num">01</span>
+          </div>
+          <div class="feature-title">In-House Calibre</div>
+          <p class="feature-desc">Our proprietary Calibre 3120 movement comprises 264 individual components, each crafted and finished in-house. 36,000 vph oscillation frequency.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.1s">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="feature-num">02</span>
+          </div>
+          <div class="feature-title">Triple Sealed Case</div>
+          <p class="feature-desc">Pressure-tested to 30 ATM. Our patented triple-gasket system ensures absolute water resistance with a screw-lock crown and exhibition caseback.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.2s">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26 12,2"/></svg>
+            <span class="feature-num">03</span>
+          </div>
+          <div class="feature-title">Sapphire Crystal</div>
+          <p class="feature-desc">Double-domed sapphire crystal with 8-layer anti-reflective coating on both surfaces. Scratch-resistant to 9 Mohs. Clarity beyond comparison.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.05s">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M8.46 8.46a5 5 0 0 0 0 7.07"/></svg>
+            <span class="feature-num">04</span>
+          </div>
+          <div class="feature-title">Silicon Escapement</div>
+          <p class="feature-desc">Third-generation silicon pallet fork and escape wheel provide immunity to magnetism and eliminates the need for lubrication in the escapement.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.15s">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="feature-num">05</span>
+          </div>
+          <div class="feature-title">Integrated Bracelet</div>
+          <p class="feature-desc">Architecturally integrated 18k gold bracelet flows seamlessly from the case. Each link individually polished and bevelled by a master finisher over 12 hours.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.25s">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span class="feature-num">06</span>
+          </div>
+          <div class="feature-title">Côtes de Genève</div>
+          <p class="feature-desc">Movement plates decorated with traditional Côtes de Genève striping, perlage on wheels, and hand-beveled bridges — finishing invisible from the dial yet impossible to skip.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHOWCASE -->
+  <section id="showcase">
+    <canvas id="canvas-showcase"></canvas>
+    <div class="container" style="width:100%;max-width:100%;">
+      <div class="showcase-content">
+        <div class="section-label reveal">The Meridian</div>
+        <h2 class="section-title reveal">Perpetual<br/><em>Elegance</em></h2>
+        <p class="reveal">A watch is not merely an instrument of time. In the hands of a master, it becomes a statement — of taste, of intention, of a life lived deliberately.</p>
+        <button class="btn-primary reveal">Discover The Meridian</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section id="specs">
+    <div class="container">
+      <div class="section-label reveal">Technical</div>
+      <h2 class="section-title reveal">Full <em>Specifications</em></h2>
+      <div class="specs-grid">
+        <div class="spec-row reveal"><span class="spec-key">Movement</span><span class="spec-val">Calibre 3120, Self-Winding</span></div>
+        <div class="spec-row reveal" style="transition-delay:.05s"><span class="spec-key">Power Reserve</span><span class="spec-val">168 Hours / 7 Days</span></div>
+        <div class="spec-row reveal" style="transition-delay:.1s"><span class="spec-key">Case Material</span><span class="spec-val">18k Rose Gold</span></div>
+        <div class="spec-row reveal" style="transition-delay:.15s"><span class="spec-key">Case Diameter</span><span class="spec-val">41mm</span></div>
+        <div class="spec-row reveal" style="transition-delay:.2s"><span class="spec-key">Crystal</span><span class="spec-val">Double-Domed Sapphire</span></div>
+        <div class="spec-row reveal" style="transition-delay:.25s"><span class="spec-key">Water Resistance</span><span class="spec-val">300 Metres / 30 ATM</span></div>
+        <div class="spec-row reveal" style="transition-delay:.3s"><span class="spec-key">Oscillation</span><span class="spec-val">36,000 vph / 5 Hz</span></div>
+        <div class="spec-row reveal" style="transition-delay:.35s"><span class="spec-key">Jewels</span><span class="spec-val">32 Ruby Jewels</span></div>
+        <div class="spec-row reveal" style="transition-delay:.4s"><span class="spec-key">Dial</span><span class="spec-val">Grand Feu Enamel, Sunburst</span></div>
+        <div class="spec-row reveal" style="transition-delay:.45s"><span class="spec-key">Strap</span><span class="spec-val">Integrated 18k Gold Bracelet</span></div>
+        <div class="spec-row reveal" style="transition-delay:.5s"><span class="spec-key">Functions</span><span class="spec-val">Hours, Minutes, Seconds, Date</span></div>
+        <div class="spec-row reveal" style="transition-delay:.55s"><span class="spec-key">Limited Edition</span><span class="spec-val">250 Pieces Worldwide</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="collection">
+    <div class="container">
+      <div class="collection-header">
+        <div>
+          <div class="section-label reveal">Our Range</div>
+          <h2 class="section-title reveal">The <em>Collection</em></h2>
+        </div>
+        <button class="btn-ghost reveal">View All Models</button>
+      </div>
+      <div class="collection-cards">
+        <div class="coll-card reveal">
+          <div class="coll-canvas-wrap">
+            <canvas class="coll-canvas" id="canvas-c1"></canvas>
+          </div>
+          <div class="coll-name">The Meridian</div>
+          <div class="coll-ref">Ref. AU-3120-RG</div>
+          <div class="coll-price">CHF 48,500</div>
+          <div class="coll-line"></div>
+        </div>
+        <div class="coll-card reveal" style="transition-delay:.1s">
+          <div class="coll-canvas-wrap">
+            <canvas class="coll-canvas" id="canvas-c2"></canvas>
+          </div>
+          <div class="coll-name">The Zenith</div>
+          <div class="coll-ref">Ref. AU-3120-PT</div>
+          <div class="coll-price">CHF 72,000</div>
+          <div class="coll-line"></div>
+        </div>
+        <div class="coll-card reveal" style="transition-delay:.2s">
+          <div class="coll-canvas-wrap">
+            <canvas class="coll-canvas" id="canvas-c3"></canvas>
+          </div>
+          <div class="coll-name">The Solstice</div>
+          <div class="coll-ref">Ref. AU-3120-SS</div>
+          <div class="coll-price">CHF 32,000</div>
+          <div class="coll-line"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIAL -->
+  <section id="testimonial">
+    <div class="container">
+      <div class="glow-line"></div>
+      <blockquote class="testimonial-quote reveal">
+        There is no other timepiece in existence that communicates quite so eloquently the idea that time, properly understood, is not a resource to be managed but a gift to be savoured.
+      </blockquote>
+      <div class="testimonial-divider"></div>
+      <div class="testimonial-author reveal">— James Forsythe, Revolution Magazine</div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <canvas id="canvas-cta"></canvas>
+    <div class="container cta-content">
+      <div class="section-label reveal">Ownership</div>
+      <h2 class="section-title reveal">Begin Your<br/><em>Legacy</em></h2>
+      <p class="reveal">Request a private consultation with one of our horological advisors. Each acquisition is a personal journey.</p>
+      <div class="hero-actions" style="justify-content:center;" class="reveal">
+        <button class="btn-primary reveal">Request Consultation</button>
+        <button class="btn-ghost reveal" style="transition-delay:.1s">Download Catalogue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <span class="footer-brand">AURUM</span>
+          <p class="footer-brand-text">Born in the Vallée de Joux. Worn at the summit. Each piece is a testament to the enduring belief that perfection is not a destination but a perpetual pursuit.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Collection</h4>
+          <ul>
+            <li><a href="#">The Meridian</a></li>
+            <li><a href="#">The Zenith</a></li>
+            <li><a href="#">The Solstice</a></li>
+            <li><a href="#">Complications</a></li>
+            <li><a href="#">Limited Editions</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Maison</h4>
+          <ul>
+            <li><a href="#">Heritage</a></li>
+            <li><a href="#">Manufacture</a></li>
+            <li><a href="#">Atelier</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Press</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Services</h4>
+          <ul>
+            <li><a href="#">Private Consultation</a></li>
+            <li><a href="#">After-Sales</a></li>
+            <li><a href="#">Authentication</a></li>
+            <li><a href="#">Bespoke</a></li>
+            <li><a href="#">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="footer-copy">© 2026 AURUM Horlogerie SA. All rights reserved.</div>
+        <div class="footer-copy">Geneva · London · Tokyo · New York</div>
+      </div>
+    </div>
+  </footer>
+
+<script>
+/* ════════════════════════════════════════════════
+   CURSOR
+════════════════════════════════════════════════ */
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursorRing');
+const cursorDot = document.getElementById('cursorDot');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+(function animCursor() {
+  rx += (mx - rx) * .12;
+  ry += (my - ry) * .12;
+  cursorRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%,-50%)`;
+  cursorDot.style.transform = `translate(${mx}px, ${my}px) translate(-50%,-50%)`;
+  requestAnimationFrame(animCursor);
+})();
+
+/* ════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+const PI2 = Math.PI * 2;
+const gold = 0xc9a84c;
+const goldLight = 0xe8c97e;
+const goldDark = 0x8a6a1f;
+const darkBg = 0x080808;
+
+function makeRenderer(canvas, alpha = false) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha });
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.1;
+  if (!alpha) r.setClearColor(darkBg, 1);
+  return r;
+}
+
+function addLights(scene, intense = 1) {
+  const amb = new THREE.AmbientLight(0xffffff, 0.3 * intense);
+  scene.add(amb);
+
+  const key = new THREE.PointLight(goldLight, 2.5 * intense, 40);
+  key.position.set(6, 8, 8);
+  scene.add(key);
+
+  const fill = new THREE.PointLight(0x4466cc, 1.2 * intense, 30);
+  fill.position.set(-8, -4, 4);
+  scene.add(fill);
+
+  const rim = new THREE.DirectionalLight(0xffeedd, 0.8 * intense);
+  rim.position.set(0, 5, -10);
+  scene.add(rim);
+
+  const bot = new THREE.PointLight(goldDark, 0.6 * intense, 20);
+  bot.position.set(0, -8, 3);
+  scene.add(bot);
+}
+
+/* ════════════════════════════════════════════════
+   BUILD WATCH MODEL
+════════════════════════════════════════════════ */
+function buildWatch(scene, opts = {}) {
+  const {
+    caseColor = gold,
+    dialColor = 0x050505,
+    handColor = goldLight,
+    scale = 1,
+  } = opts;
+
+  const group = new THREE.Group();
+  group.scale.setScalar(scale);
+
+  const goldMat = new THREE.MeshStandardMaterial({ color: caseColor, metalness: .95, roughness: .12 });
+  const goldShinyMat = new THREE.MeshStandardMaterial({ color: goldLight, metalness: 1, roughness: .05 });
+  const dialMat = new THREE.MeshStandardMaterial({ color: dialColor, metalness: .1, roughness: .55 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0, roughness: 0,
+    transmission: .95, thickness: .4, transparent: true, opacity: .18,
+    ior: 1.55,
+  });
+  const handMat = new THREE.MeshStandardMaterial({ color: handColor, metalness: .9, roughness: .1 });
+  const markerMat = new THREE.MeshStandardMaterial({ color: goldLight, metalness: .8, roughness: .15, emissive: 0xc9a84c, emissiveIntensity: .08 });
+
+  /* Case */
+  const caseGeo = new THREE.CylinderGeometry(2, 2, .52, 64, 1);
+  const caseMesh = new THREE.Mesh(caseGeo, goldMat);
+  group.add(caseMesh);
+
+  /* Case edge bevel */
+  const bevelGeo = new THREE.TorusGeometry(2, .07, 16, 64);
+  const bevelTop = new THREE.Mesh(bevelGeo, goldShinyMat);
+  bevelTop.position.y = .26;
+  group.add(bevelTop);
+  const bevelBot = new THREE.Mesh(bevelGeo, goldShinyMat);
+  bevelBot.position.y = -.26;
+  group.add(bevelBot);
+
+  /* Dial */
+  const dialGeo = new THREE.CylinderGeometry(1.88, 1.88, .04, 64);
+  const dialMesh = new THREE.Mesh(dialGeo, dialMat);
+  dialMesh.position.y = .22;
+  group.add(dialMesh);
+
+  /* Dial sunburst pattern (rings) */
+  for (let r = 0; r < 6; r++) {
+    const ringGeo = new THREE.TorusGeometry(.3 + r * .27, .008, 8, 64);
+    const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: .2, roughness: .8 }));
+    ringMesh.rotation.x = Math.PI / 2;
+    ringMesh.position.y = .23;
+    group.add(ringMesh);
+  }
+
+  /* Hour markers */
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * PI2;
+    const isMain = i % 3 === 0;
+    const mGeo = new THREE.BoxGeometry(isMain ? .09 : .05, .04, isMain ? .35 : .18);
+    const mMesh = new THREE.Mesh(mGeo, markerMat);
+    mMesh.position.x = Math.sin(angle) * 1.62;
+    mMesh.position.z = Math.cos(angle) * 1.62;
+    mMesh.position.y = .245;
+    mMesh.rotation.y = -angle;
+    group.add(mMesh);
+  }
+
+  /* Minute markers */
+  for (let i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    const angle = (i / 60) * PI2;
+    const mGeo = new THREE.BoxGeometry(.03, .03, .1);
+    const mMesh = new THREE.Mesh(mGeo, new THREE.MeshStandardMaterial({ color: 0x666555, metalness: .3, roughness: .6 }));
+    mMesh.position.x = Math.sin(angle) * 1.72;
+    mMesh.position.z = Math.cos(angle) * 1.72;
+    mMesh.position.y = .245;
+    mMesh.rotation.y = -angle;
+    group.add(mMesh);
+  }
+
+  /* AURUM text placeholder (small circle) */
+  const logoGeo = new THREE.CircleGeometry(.14, 32);
+  const logoMesh = new THREE.Mesh(logoGeo, new THREE.MeshStandardMaterial({ color: goldDark, metalness: .5, roughness: .3 }));
+  logoMesh.rotation.x = -Math.PI / 2;
+  logoMesh.position.y = .251;
+  logoMesh.position.z = .55;
+  group.add(logoMesh);
+
+  /* Hands */
+  function makeHand(w, l, y, mat) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2, 0);
+    shape.lineTo(-w / 2 * .4, l);
+    shape.lineTo(w / 2 * .4, l);
+    shape.lineTo(w / 2, 0);
+    shape.lineTo(-w / 2, 0);
+    const geo = new THREE.ShapeGeometry(shape);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    const pivot = new THREE.Group();
+    pivot.add(mesh);
+    return pivot;
+  }
+
+  const hourHand = makeHand(.13, 1.05, .26, handMat);
+  hourHand.rotation.y = -0.8;
+  group.add(hourHand);
+
+  const minHand = makeHand(.09, 1.5, .27, handMat);
+  minHand.rotation.y = 1.2;
+  group.add(minHand);
+
+  const secHand = makeHand(.04, 1.65, .28, new THREE.MeshStandardMaterial({ color: 0xcc2200, metalness: .8, roughness: .1, emissive: 0xcc2200, emissiveIntensity: .3 }));
+  secHand.rotation.y = 2.5;
+  group.add(secHand);
+
+  /* Hand center cap */
+  const capGeo = new THREE.CylinderGeometry(.1, .1, .08, 32);
+  const capMesh = new THREE.Mesh(capGeo, goldShinyMat);
+  capMesh.position.y = .28;
+  group.add(capMesh);
+
+  /* Glass crystal */
+  const glassGeo = new THREE.CylinderGeometry(1.88, 1.88, .14, 64);
+  const glassMesh = new THREE.Mesh(glassGeo, glassMat);
+  glassMesh.position.y = .31;
+  group.add(glassMesh);
+
+  /* Crown */
+  const crownGeo = new THREE.CylinderGeometry(.13, .13, .45, 16);
+  const crownMesh = new THREE.Mesh(crownGeo, goldMat);
+  crownMesh.rotation.z = Math.PI / 2;
+  crownMesh.position.x = 2.16;
+  crownMesh.position.y = .04;
+  group.add(crownMesh);
+
+  const crownCapGeo = new THREE.CylinderGeometry(.14, .1, .1, 16);
+  const crownCapMesh = new THREE.Mesh(crownCapGeo, goldShinyMat);
+  crownCapMesh.rotation.z = Math.PI / 2;
+  crownCapMesh.position.x = 2.42;
+  crownCapMesh.position.y = .04;
+  group.add(crownCapMesh);
+
+  /* Lugs */
+  const lugMat = goldMat;
+  function makeLug(x, z, rz) {
+    const lugGeo = new THREE.BoxGeometry(.38, .48, .52);
+    const lug = new THREE.Mesh(lugGeo, lugMat);
+    lug.position.set(x, 0, z);
+    return lug;
+  }
+
+  group.add(makeLug(.9, 2.05)); group.add(makeLug(-.9, 2.05));
+  group.add(makeLug(.9, -2.05)); group.add(makeLug(-.9, -2.05));
+
+  /* Strap */
+  const strapMat = new THREE.MeshStandardMaterial({ color: 0x1a1008, metalness: .02, roughness: .92 });
+
+  const strapTopGeo = new THREE.BoxGeometry(1.75, .36, 1.6);
+  const strapTop = new THREE.Mesh(strapTopGeo, strapMat);
+  strapTop.position.z = 3.45;
+  group.add(strapTop);
+
+  const strapBotGeo = new THREE.BoxGeometry(1.6, .34, 1.4);
+  const strapBot = new THREE.Mesh(strapBotGeo, strapMat);
+  strapBot.position.z = -3.3;
+  group.add(strapBot);
+
+  /* Strap stitching lines */
+  [-0.65, 0.65].forEach(x => {
+    const sgeo = new THREE.BoxGeometry(.02, .01, 1.5);
+    const s = new THREE.Mesh(sgeo, new THREE.MeshStandardMaterial({ color: 0x8b7048, roughness: .95 }));
+    s.position.set(x, .185, 3.45);
+    group.add(s);
+    const s2 = s.clone();
+    s2.position.set(x, .175, -3.3);
+    group.add(s2);
+  });
+
+  /* Buckle */
+  const buckleGeo = new THREE.TorusGeometry(.55, .07, 8, 16);
+  const buckle = new THREE.Mesh(buckleGeo, goldMat);
+  buckle.position.z = -4.15;
+  group.add(buckle);
+
+  scene.add(group);
+  return { group, hourHand, minHand, secHand };
+}
+
+/* ════════════════════════════════════════════════
+   PARTICLES
+════════════════════════════════════════════════ */
+function buildParticles(scene, count = 180, radius = 12) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const theta = Math.random() * PI2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = radius * (.5 + Math.random() * .5);
+    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    pos[i * 3 + 2] = r * Math.cos(phi);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: goldLight, size: .055, sizeAttenuation: true, transparent: true, opacity: .5 });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  return pts;
+}
+
+/* ════════════════════════════════════════════════
+   HERO SCENE
+════════════════════════════════════════════════ */
+(function initHero() {
+  const canvas = document.getElementById('canvas-hero');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  camera.position.set(0, 3.5, 12);
+  camera.lookAt(0, 0, 0);
+
+  addLights(scene, 1.2);
+
+  const { group, hourHand, minHand, secHand } = buildWatch(scene, { scale: 1.1 });
+  group.rotation.x = .18;
+
+  const particles = buildParticles(scene, 220, 14);
+
+  /* Floating ring */
+  const ringGeo = new THREE.TorusGeometry(4, .012, 8, 120);
+  const ringMat = new THREE.MeshStandardMaterial({ color: goldDark, metalness: .8, roughness: .4, transparent: true, opacity: .35 });
+  const ring1 = new THREE.Mesh(ringGeo, ringMat);
+  ring1.rotation.x = Math.PI / 2 + .3;
+  scene.add(ring1);
+
+  const ring2 = ring1.clone();
+  ring2.rotation.x = Math.PI / 2 - .3;
+  ring2.rotation.y = .4;
+  scene.add(ring2);
+
+  /* Mouse parallax */
+  let tx = 0, ty = 0;
+  document.addEventListener('mousemove', e => {
+    tx = (e.clientX / window.innerWidth - .5) * 2;
+    ty = (e.clientY / window.innerHeight - .5) * 2;
+  });
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += .008;
+
+    /* Live clock hands */
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+    secHand.rotation.y = -(sec / 60) * PI2;
+    minHand.rotation.y = -(min / 60) * PI2;
+    hourHand.rotation.y = -(hr / 12) * PI2;
+
+    /* Gentle auto-rotate + mouse tilt */
+    group.rotation.y = t * .3 + tx * .25;
+    group.rotation.x = .18 + ty * .1;
+    group.position.y = Math.sin(t * .7) * .18;
+
+    ring1.rotation.z = t * .12;
+    ring2.rotation.z = -t * .09;
+
+    particles.rotation.y = t * .04;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ════════════════════════════════════════════════
+   STORY SCENE
+════════════════════════════════════════════════ */
+(function initStory() {
+  const canvas = document.getElementById('canvas-story');
+  const renderer = makeRenderer(canvas, true);
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+  camera.position.set(0, 1.5, 10);
+  camera.lookAt(0, 0, 0);
+
+  addLights(scene, 1);
+
+  const { group, hourHand, minHand, secHand } = buildWatch(scene, { scale: 1 });
+  group.rotation.x = .1;
+
+  buildParticles(scene, 60, 8);
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0, scroll = 0;
+  window.addEventListener('scroll', () => { scroll = window.scrollY; });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    t += .007;
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+    secHand.rotation.y = -(sec / 60) * PI2;
+    minHand.rotation.y = -(min / 60) * PI2;
+    hourHand.rotation.y = -(hr / 12) * PI2;
+
+    group.rotation.y = t * -.2;
+    group.rotation.x = .1 + Math.sin(t * .5) * .06;
+    group.position.y = Math.sin(t * .6) * .15;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ════════════════════════════════════════════════
+   SHOWCASE SCENE
+════════════════════════════════════════════════ */
+(function initShowcase() {
+  const canvas = document.getElementById('canvas-showcase');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(darkBg, 0.055);
+
+  const camera = new THREE.PerspectiveCamera(40, 1, .1, 100);
+  camera.position.set(-6, 4, 14);
+  camera.lookAt(-1, 0, 0);
+
+  addLights(scene, 1.4);
+
+  const extra = new THREE.PointLight(0x6688ff, 1.5, 20);
+  extra.position.set(-10, 5, 5);
+  scene.add(extra);
+
+  const { group, hourHand, minHand, secHand } = buildWatch(scene, { scale: 1.15, caseColor: 0xd4af6a });
+  group.position.x = 2;
+  group.rotation.x = -.15;
+
+  buildParticles(scene, 300, 18);
+
+  /* Reflection plane */
+  const planeGeo = new THREE.PlaneGeometry(30, 30);
+  const planeMat = new THREE.MeshStandardMaterial({ color: 0x080808, metalness: .8, roughness: .2 });
+  const plane = new THREE.Mesh(planeGeo, planeMat);
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.y = -3;
+  scene.add(plane);
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  let tx = 0;
+  document.addEventListener('mousemove', e => { tx = (e.clientX / window.innerWidth - .5); });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    t += .006;
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+    secHand.rotation.y = -(sec / 60) * PI2;
+    minHand.rotation.y = -(min / 60) * PI2;
+    hourHand.rotation.y = -(hr / 12) * PI2;
+
+    group.rotation.y = -.4 + t * .18 + tx * .2;
+    group.rotation.x = -.15 + Math.sin(t * .5) * .05;
+    group.position.y = Math.sin(t * .7) * .2;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ════════════════════════════════════════════════
+   COLLECTION CARDS
+════════════════════════════════════════════════ */
+const collConfigs = [
+  { id: 'canvas-c1', caseColor: gold,     dialColor: 0x050505 },
+  { id: 'canvas-c2', caseColor: 0xe0e0e0, dialColor: 0x0a0a14 },
+  { id: 'canvas-c3', caseColor: 0xb0b8c0, dialColor: 0x0d1008 },
+];
+
+collConfigs.forEach(cfg => {
+  const canvas = document.getElementById(cfg.id);
+  const renderer = makeRenderer(canvas, true);
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(44, 1, .1, 100);
+  camera.position.set(0, 3, 9);
+  camera.lookAt(0, 0, 0);
+
+  addLights(scene, .9);
+
+  const { group, hourHand, minHand, secHand } = buildWatch(scene, cfg);
+  group.rotation.x = .18;
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = Math.random() * 10;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += .008;
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+    secHand.rotation.y = -(sec / 60) * PI2;
+    minHand.rotation.y = -(min / 60) * PI2;
+    hourHand.rotation.y = -(hr / 12) * PI2;
+
+    group.rotation.y = t * .25;
+    group.position.y = Math.sin(t * .7) * .12;
+    renderer.render(scene, camera);
+  }
+  animate();
+});
+
+/* ════════════════════════════════════════════════
+   CTA SCENE
+════════════════════════════════════════════════ */
+(function initCta() {
+  const canvas = document.getElementById('canvas-cta');
+  const renderer = makeRenderer(canvas);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(darkBg, 0.08);
+
+  const camera = new THREE.PerspectiveCamera(50, 1, .1, 100);
+  camera.position.set(0, 8, 16);
+  camera.lookAt(0, 0, 0);
+
+  addLights(scene, 1);
+
+  const { group, hourHand, minHand, secHand } = buildWatch(scene, { scale: 1 });
+
+  /* Multiple rings floating around */
+  for (let i = 0; i < 5; i++) {
+    const rGeo = new THREE.TorusGeometry(3 + i * 1.8, .008, 8, 80);
+    const rMat = new THREE.MeshStandardMaterial({
+      color: goldDark,
+      metalness: .6, roughness: .5,
+      transparent: true, opacity: .15 - i * .02,
+    });
+    const r = new THREE.Mesh(rGeo, rMat);
+    r.rotation.x = Math.PI / 2 + i * .3;
+    r.rotation.y = i * .5;
+    scene.add(r);
+  }
+
+  buildParticles(scene, 400, 20);
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += .005;
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+    secHand.rotation.y = -(sec / 60) * PI2;
+    minHand.rotation.y = -(min / 60) * PI2;
+    hourHand.rotation.y = -(hr / 12) * PI2;
+
+    group.rotation.y = t * .15;
+    group.position.y = Math.sin(t * .5) * .3;
+    camera.position.x = Math.sin(t * .1) * 2;
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ════════════════════════════════════════════════
+   SCROLL REVEAL
+════════════════════════════════════════════════ */
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: .12 });
+
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+/* ════════════════════════════════════════════════
+   HERO ENTRANCE (GSAP)
+════════════════════════════════════════════════ */
+gsap.registerPlugin(ScrollTrigger);
+
+const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+tl.to('.hero-tag',     { opacity: 1, y: 0, duration: 1, delay: .3 })
+  .to('.hero-title',   { opacity: 1, y: 0, duration: 1.2 }, '-=.6')
+  .to('.hero-sub',     { opacity: 1, y: 0, duration: 1 }, '-=.8')
+  .to('.hero-actions', { opacity: 1, y: 0, duration: .9 }, '-=.7')
+  .to('#heroScroll',   { opacity: 1, duration: .8 }, '-=.4');
+</script>
+</body>
+</html>

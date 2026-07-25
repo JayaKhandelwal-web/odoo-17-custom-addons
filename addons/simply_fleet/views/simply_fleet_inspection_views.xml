@@ -42,9 +42,13 @@
                            statusbar_visible="draft,in_progress,completed"/>
                 </header>
                 <sheet>
-                    <!-- Title -->
-                    <div class="oe_title">
-                        <h1>Add Inspection</h1>
+                    <!-- Permanent header — title + Save/Cancel wired by JS (generic delegation) -->
+                    <div class="o_sf_form_hdr">
+                        <span class="o_sf_form_hdr_title">Add Inspection</span>
+                        <div class="o_sf_form_hdr_btns">
+                            <span class="o_sf_hdr_save_btn">Save</span>
+                            <span class="o_sf_hdr_cancel_btn">Cancel</span>
+                        </div>
                     </div>
 
                     <!-- Inspection Form at top (main field) -->
@@ -57,88 +61,51 @@
                                colspan="2"/>
                     </group>
 
-                    <!-- Main inspection details: Inspection By, Date, Times, Asset -->
-                    <group>
-                        <group>
-                            <field name="inspector_id" string="Inspection By"
-                                   readonly="state not in ('draft')"/>
-                            <field name="inspection_date"
-                                   readonly="state not in ('draft')"/>
-                            <field name="start_time"
-                                   readonly="state not in ('draft')"/>
-                        </group>
-                        <group>
-                            <field name="end_time"
-                                   readonly="state not in ('draft')"/>
-                            <field name="vehicle_id" string="Asset"
-                                   readonly="state not in ('draft')"
+                    <!-- Main inspection details: Inspection By, Date, Times, Asset —
+                         hidden until an Inspection Form is picked, like the reference -->
+                    <div class="o_sf_subform_row" invisible="not inspection_template_id">
+                        <div class="o_sf_subform_col">
+                            <div class="o_sf_subform_label">Inspection By</div>
+                            <field name="inspector_id" nolabel="1" readonly="state not in ('draft')"/>
+                        </div>
+                        <div class="o_sf_subform_col">
+                            <div class="o_sf_subform_label">Inspection Date</div>
+                            <field name="inspection_date" nolabel="1" readonly="state not in ('draft')"/>
+                        </div>
+                    </div>
+                    <div class="o_sf_subform_row" invisible="not inspection_template_id">
+                        <div class="o_sf_subform_col">
+                            <div class="o_sf_subform_label">Start Time</div>
+                            <field name="start_time" nolabel="1" readonly="state not in ('draft')"/>
+                        </div>
+                        <div class="o_sf_subform_col">
+                            <div class="o_sf_subform_label">End Time</div>
+                            <field name="end_time" nolabel="1" readonly="state not in ('draft')"/>
+                        </div>
+                    </div>
+                    <div class="o_sf_subform_row" invisible="not inspection_template_id">
+                        <div class="o_sf_subform_col">
+                            <div class="o_sf_subform_label">Asset</div>
+                            <field name="vehicle_id" nolabel="1" readonly="state not in ('draft')"
                                    options="{'no_create': True}"/>
-                        </group>
-                    </group>
+                        </div>
+                    </div>
 
                     <!-- Odometer section -->
-                    <group string="Odometer Mileage" colspan="2">
-                        <group>
-                            <field name="odometer" string="Value"
+                    <div class="o_sf_subform_section_title" invisible="not inspection_template_id">Odometer Mileage</div>
+                    <div class="o_sf_subform_odo_row" invisible="not inspection_template_id">
+                        <div class="o_sf_subform_odo_left">
+                            <field name="odometer" nolabel="1" placeholder="Value"
                                    readonly="state not in ('draft')"/>
-                            <field name="odometer_unit"
-                                   readonly="state not in ('draft')"/>
-                        </group>
-                        <group>
-                            <field name="total_issues" string="Failed Tasks" readonly="1"/>
-                        </group>
-                    </group>
-
-                    <!-- Inspection Items -->
-                    <separator string="Inspection Items" colspan="2"/>
-                    <div invisible="state not in ('draft')" style="margin-bottom: 8px;">
-                        <button name="load_template_items"
-                                string="↺ Reload Items from Form"
-                                type="object"
-                                class="btn-secondary"
-                                invisible="not inspection_template_id"/>
+                            <field name="odometer_unit" nolabel="1" invisible="1"/>
+                            <field name="notes" nolabel="1" placeholder="Comments"
+                                   readonly="state == 'completed'"/>
+                        </div>
+                        <div class="o_sf_subform_odo_right">
+                            <field name="inspection_document_ids" nolabel="1" widget="many2many_binary"/>
+                        </div>
                     </div>
-                    <field name="inspection_line_ids"
-                           readonly="state == 'completed'"
-                           mode="tree"
-                           colspan="2"
-                           nolabel="1">
-                        <tree editable="bottom" string="Inspection Items">
-                            <field name="sequence" widget="handle"/>
-                            <field name="task_id" string="Task"
-                                   readonly="1"
-                                   options="{'no_create': True}"/>
-                            <field name="task_has_pass_fail" column_invisible="1"/>
-                            <field name="task_has_info" column_invisible="1"/>
-                            <field name="task_has_photo" column_invisible="1"/>
-                            <field name="pass_fail_result"
-                                   invisible="not task_has_pass_fail"
-                                   optional="show"/>
-                            <field name="fail_reason"
-                                   invisible="pass_fail_result != 'fail'"
-                                   optional="show"/>
-                            <field name="info_value"
-                                   string="Value"
-                                   invisible="not task_has_info"
-                                   optional="show"/>
-                            <field name="notes" optional="show"/>
-                            <field name="inspection_image_ids"
-                                   widget="many2many_binary"
-                                   invisible="not task_has_photo"
-                                   options="{'accepted_file_extensions': 'image/*'}"
-                                   optional="show"/>
-                        </tree>
-                    </field>
 
-                    <!-- Tabs for Notes and Documents -->
-                    <notebook colspan="2">
-                        <page string="Notes" name="notes">
-                            <field name="notes" readonly="state == 'completed'" nolabel="1"/>
-                        </page>
-                        <page string="Documents" name="documents">
-                            <field name="inspection_document_ids" widget="many2many_binary" nolabel="1"/>
-                        </page>
-                    </notebook>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids"/>
