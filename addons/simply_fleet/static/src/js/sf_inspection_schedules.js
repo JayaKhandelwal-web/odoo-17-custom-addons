@@ -715,7 +715,7 @@ class SfInspectionSchedulesView extends Component {
         this.notification.add("Reporting dashboard is under construction.", { type: "info" });
     }
     async goToDailyMileage() {
-        this.notification.add("Daily Mileage tracking is not active in this module.", { type: "info" });
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell", name: "Daily Mileage", target: "main" });
     }
     async goToTrips() {
         this.notification.add("Trips tracking is not active in this module.", { type: "info" });

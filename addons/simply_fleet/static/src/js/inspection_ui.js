@@ -5198,6 +5198,7 @@
         'simply_fleet.menu_simply_fleet_dashboard':           'simply_fleet_dashboard.action_simply_fleet_dashboard',
         'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
+        'simply_fleet.menu_simply_fleet_daily_mileage':       'simply_fleet.action_sf_mileage_shell_client',
         'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_sf_fillup_shell_client',
         'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_sf_service_log_client',
         'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_sf_service_tasks_client',

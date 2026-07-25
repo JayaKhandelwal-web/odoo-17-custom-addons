@@ -211,6 +211,21 @@
     flex-wrap: wrap;
 }
 
+.sf-mileage-stat-row {
+    padding: 10px 16px 6px;
+    background: #f9f9f9;
+}
+.sf-mileage-stat-label {
+    font-size: 12px;
+    color: #000000;
+    margin-bottom: 2px;
+}
+.sf-mileage-stat-value {
+    font-size: 14px;
+    color: #000000;
+    font-weight: 500;
+}
+
 .sf-inspection-page .sf-finput {
     width: 190px;
     flex: 0 0 auto;
@@ -2008,6 +2023,42 @@
 .sf-form-field-span2 {
     grid-column: span 2;
 }
+/* Starting/Ending Odo row on the mileage form: the two odometer fields
+   plus the "Enter total distance driven" checkbox sit in one flex row
+   instead of the standard 2-col grid, since the checkbox needs to trail
+   past the second column rather than wrap to its own row. */
+.sf-mileage-top-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 10px;
+}
+.sf-mileage-odo-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+}
+.sf-mileage-odo-row .sf-mf-checkbox-row2 {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin-top: 30px;
+}
+.sf-mileage-odo-row .sf-form-input:disabled {
+    background: #f2f2f2;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+.sf-mileage-comments-field {
+    margin-top: 8px;
+    /* Spans exactly as wide as Starting Odo + the 24px gap + Ending Odo
+       (two .sf-form-field-vehicle columns at 25% each), so its right edge
+       lines up with Ending Odo's instead of stretching the full card. */
+    width: calc(50% + 24px);
+}
+.sf-mileage-comments-field .sf-form-textarea {
+    width: 100%;
+}
 .sf-info-icon {
     font-size: 11px;
     color: #9ca3af;
@@ -2025,7 +2076,7 @@
     cursor: pointer;
 }
 .sf-info-icon-wrap:hover::after {
-    content: attr(data-tooltip);
+    content: attr(data-sf-tooltip);
     position: absolute;
     bottom: 100%;
     left: 0;
@@ -2054,6 +2105,33 @@
     border-top-color: #b3b3ba;
     z-index: 2000;
     pointer-events: none;
+}
+/* Viewport-fixed variant of the .sf-info-icon-wrap tooltip, for icons that
+   sit at the top of a scroll container (position:fixed escapes that
+   container's overflow clipping entirely, unlike the ::after approach). */
+.sf-sf-tooltip-fixed {
+    position: fixed;
+    width: 220px;
+    padding: 8px 10px;
+    background: #b3b3ba;
+    color: #1c2b39;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    z-index: 3000;
+    pointer-events: none;
+}
+.sf-sf-tooltip-fixed::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 8px;
+    border: 5px solid transparent;
+    border-top-color: #b3b3ba;
 }
 .sf-form-col {
     display: flex;
@@ -3149,6 +3227,11 @@
     overflow-y: auto;
     padding: 16px;
     border-left: 1px solid #e2e8f0;
+}
+.sf-log-detail-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
 }
 .sf-log-detail-hdr {
     display: flex;

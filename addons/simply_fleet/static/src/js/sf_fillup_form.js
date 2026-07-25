@@ -185,7 +185,7 @@ class SfFillupFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Filled By
-                                <span class="sf-info-icon-wrap" data-tooltip="This list contains all the users assigned to this vehicle + all the admins in the organization">
+                                <span class="sf-info-icon-wrap" data-sf-tooltip="This list contains all the users assigned to this vehicle + all the admins in the organization">
                                     <i class="fa fa-info-circle sf-info-icon"/>
                                 </span>
                             </label>
