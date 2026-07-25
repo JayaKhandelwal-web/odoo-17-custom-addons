@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ─────────────────────────────────────────────────────────────────────
+         Inherit transport.vehicle form
+         Adds FleetX GPS tracker field + two smart buttons (Live GPS / Map)
+    ───────────────────────────────────────────────────────────────────────── -->
+    <record id="view_transport_vehicle_form_fleetx_inherit" model="ir.ui.view">
+        <field name="name">transport.vehicle.form.fleetx.inherit</field>
+        <field name="model">transport.vehicle</field>
+        <field name="inherit_id" ref="employee_transport.view_transport_vehicle_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Smart buttons -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_fleetx_live" type="object"
+                        class="oe_stat_button" icon="fa-satellite-dish"
+                        invisible="not fleetx_vehicle_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">FleetX Tracker</span>
+                        <span class="o_stat_value">
+                            <field name="fleetx_current_status"/>
+                        </span>
+                    </div>
+                </button>
+                <button name="action_open_live_map" type="object"
+                        class="oe_stat_button" icon="fa-map-marker"
+                        invisible="not fleetx_vehicle_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Live Map</span>
+                        <span class="o_stat_value">
+                            <field name="fleetx_speed" widget="float" digits="[6,1]"/>
+                            <span> km/h</span>
+                        </span>
+                    </div>
+                </button>
+            </xpath>
+
+            <!-- FleetX vehicle linkage field (below fleet_vehicle_id) -->
+            <xpath expr="//field[@name='fleet_vehicle_id']" position="after">
+                <field name="fleetx_vehicle_id"
+                       options="{'no_create': True}"
+                       placeholder="Link to FleetX GPS tracker…"/>
+                <field name="fleetx_fuel_pct" readonly="1" string="Fuel % (FleetX)"
+                       invisible="not fleetx_vehicle_id"/>
+                <field name="fleetx_last_updated" readonly="1"
+                       invisible="not fleetx_vehicle_id"/>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- ─────────────────────────────────────────────────────────────────────
+         Inherit transport.trip form
+         Adds "Sync GPS from FleetX" button when trip is in_progress
+    ───────────────────────────────────────────────────────────────────────── -->
+    <record id="view_transport_trip_form_fleetx_inherit" model="ir.ui.view">
+        <field name="name">transport.trip.form.fleetx.inherit</field>
+        <field name="model">transport.trip</field>
+        <field name="inherit_id" ref="employee_transport.view_transport_trip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_sos']" position="before">
+                <button name="action_sync_gps_from_fleetx" string="📡 Sync GPS"
+                        type="object" class="btn-info"
+                        invisible="state != 'in_progress'"
+                        help="Pull live GPS coordinates and speed from FleetX for this vehicle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ─────────────────────────────────────────────────────────────────────
+         Inherit fleetx.vehicle form
+         Adds Transport Trips smart button
+    ───────────────────────────────────────────────────────────────────────── -->
+    <record id="view_fleetx_vehicle_transport_inherit" model="ir.ui.view">
+        <field name="name">fleetx.vehicle.transport.inherit</field>
+        <field name="model">fleetx.vehicle</field>
+        <field name="inherit_id" ref="fleetx_integration.view_fleetx_vehicle_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_transport_trips" type="object"
+                        class="oe_stat_button" icon="fa-bus"
+                        invisible="transport_trip_count == 0">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="transport_trip_count"/>
+                        </span>
+                        <span class="o_stat_text">Transport Trips</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

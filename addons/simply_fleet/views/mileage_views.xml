@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ══════════════════════════════════════════════
+             DAILY MILEAGE — Tree (list) view
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_mileage_tree" model="ir.ui.view">
+            <field name="name">simply.fleet.mileage.tree</field>
+            <field name="model">simply.fleet.mileage</field>
+            <field name="arch" type="xml">
+                <tree string="Daily Mileage">
+                    <field name="vehicle_id"/>
+                    <field name="driver_id" string="Entered By"/>
+                    <field name="date"/>
+                    <field name="start_km" string="Starting Odo"/>
+                    <field name="end_km" string="Ending Odo"/>
+                    <field name="distance" string="Distance" sum="Distance"/>
+                    <field name="comments"/>
+                </tree>
+            </field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             DAILY MILEAGE — Form view (used as an "Add Mileage" dialog)
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_mileage_form" model="ir.ui.view">
+            <field name="name">simply.fleet.mileage.form</field>
+            <field name="model">simply.fleet.mileage</field>
+            <field name="arch" type="xml">
+                <form string="Daily Mileage">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="vehicle_id" options="{'no_create': True}"/>
+                                <field name="driver_id" string="Entered By" options="{'no_create': True}"/>
+                                <field name="date"/>
+                            </group>
+                            <group>
+                                <field name="start_km" string="Starting Odometer"/>
+                                <field name="end_km" string="Ending Odometer"/>
+                                <field name="distance" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="comments" placeholder="Comments..."/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             DAILY MILEAGE — Search view
+        ══════════════════════════════════════════════ -->
+        <record id="view_simply_fleet_mileage_search" model="ir.ui.view">
+            <field name="name">simply.fleet.mileage.search</field>
+            <field name="model">simply.fleet.mileage</field>
+            <field name="arch" type="xml">
+                <search string="Search Daily Mileage">
+                    <field name="vehicle_id"/>
+                    <field name="driver_id"/>
+                    <field name="date"/>
+                    <group expand="0" string="Group By">
+                        <filter string="Vehicle" name="group_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                        <filter string="Date" name="group_date" context="{'group_by': 'date'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- ══════════════════════════════════════════════
+             Action: Daily Mileage list (native Odoo fallback)
+        ══════════════════════════════════════════════ -->
+        <record id="action_simply_fleet_mileage" model="ir.actions.act_window">
+            <field name="name">Daily Mileage</field>
+            <field name="res_model">simply.fleet.mileage</field>
+            <field name="view_mode">tree,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">No mileage entries yet</p>
+                <p>Log a vehicle's starting and ending odometer for the day.</p>
+            </field>
+        </record>
+
+        <!-- Client action: Daily Mileage (Simply Fleet reference styled list) -->
+        <record id="action_sf_mileage_shell_client" model="ir.actions.client">
+            <field name="name">Daily Mileage</field>
+            <field name="tag">sf_mileage_shell</field>
+            <field name="target">main</field>
+        </record>
+
+    </data>
+</odoo>

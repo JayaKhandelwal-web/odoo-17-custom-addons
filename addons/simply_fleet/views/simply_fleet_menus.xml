@@ -218,6 +218,13 @@
             sequence="40"/>
 
         <menuitem
+            id="menu_simply_fleet_daily_mileage"
+            name="Daily Mileage"
+            parent="menu_simply_fleet_root"
+            action="action_sf_mileage_shell_client"
+            sequence="28"/>
+
+        <menuitem
             id="menu_simply_fleet_fuel_logs"
             name="Fuel Logs"
             parent="menu_simply_fleet_root"

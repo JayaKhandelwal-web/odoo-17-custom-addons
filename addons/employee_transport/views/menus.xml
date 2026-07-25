@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- App Root Menu -->
+    <menuitem id="menu_transport_root" name="Employee Transport" sequence="85" web_icon="employee_transport,static/description/icon.png" groups="employee_transport.group_transport_employee,employee_transport.group_transport_driver,employee_transport.group_transport_org_b,employee_transport.group_transport_org_a,employee_transport.group_transport_admin"/>
+
+    <!-- ========== Trips ========== -->
+    <menuitem id="menu_transport_trips" name="Trips" parent="menu_transport_root" sequence="10"/>
+
+    <menuitem id="menu_transport_trip_live" name="Live Trips" parent="menu_transport_trips" action="action_transport_trip_inprogress" sequence="5" groups="employee_transport.group_transport_org_a,employee_transport.group_transport_org_b,employee_transport.group_transport_admin"/>
+
+    <menuitem id="menu_transport_trip_today" name="Today's Schedule" parent="menu_transport_trips" action="action_transport_trip_today" sequence="10"/>
+
+    <menuitem id="menu_transport_trip_all" name="All Trips" parent="menu_transport_trips" action="action_transport_trip_all" sequence="20" groups="employee_transport.group_transport_org_a,employee_transport.group_transport_org_b,employee_transport.group_transport_admin"/>
+
+    <!-- ========== Bookings ========== -->
+    <menuitem id="menu_transport_bookings" name="Bookings" parent="menu_transport_root" sequence="20"/>
+
+    <menuitem id="menu_transport_booking_my" name="My Bookings" parent="menu_transport_bookings" action="action_transport_booking_my" sequence="5" groups="employee_transport.group_transport_employee"/>
+
+    <menuitem id="menu_transport_booking_all" name="All Bookings" parent="menu_transport_bookings" action="action_transport_booking_all" sequence="10" groups="employee_transport.group_transport_org_a,employee_transport.group_transport_admin"/>
+
+    <!-- ========== Reports ========== -->
+    <menuitem id="menu_transport_reports" name="Reports" parent="menu_transport_root" sequence="30" groups="employee_transport.group_transport_org_a,employee_transport.group_transport_org_b,employee_transport.group_transport_admin"/>
+
+    <menuitem id="menu_transport_report_ratings" name="Driver Performance" parent="menu_transport_reports" action="action_transport_rating_report" sequence="10"/>
+
+    <menuitem id="menu_transport_ratings" name="Trip Ratings" parent="menu_transport_reports" action="action_transport_rating" sequence="20"/>
+
+    <!-- ========== Configuration ========== -->
+    <menuitem id="menu_transport_config" name="Configuration" parent="menu_transport_root" sequence="90" groups="employee_transport.group_transport_admin,employee_transport.group_transport_org_a"/>
+
+    <menuitem id="menu_transport_config_routes" name="Routes" parent="menu_transport_config" action="action_transport_route" sequence="10"/>
+
+    <menuitem id="menu_transport_config_vehicles" name="Vehicles" parent="menu_transport_config" action="action_transport_vehicle" sequence="20"/>
+
+</odoo>

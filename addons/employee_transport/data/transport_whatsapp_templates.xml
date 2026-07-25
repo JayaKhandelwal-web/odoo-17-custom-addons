@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Default WhatsApp Templates for Employee Transport
+         NOTE: These template codes MUST be created in your Interakt
+         dashboard first and approved by Meta before they can send.
+    ═══════════════════════════════════════════════════════════════════════ -->
+
+    <!-- 1. Booking Confirmed -->
+    <record id="tmpl_transport_booking_confirmed" model="interakt.template">
+        <field name="name">transport_booking_confirmed</field>
+        <field name="display_name_field">Transport — Booking Confirmed</field>
+        <field name="template_code">transport_booking_confirmed</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">Booking Confirmed ✅</field>
+        <field name="body_text">Hello {{1}},
+
+Your transport booking is confirmed!
+
+🚌 Trip: {{2}}
+🛣️ Route: {{3}}
+📅 Date: {{4}}
+⏰ Departure: {{5}}
+📍 Pick-up Stop: {{6}}
+📍 Drop-off Stop: {{7}}
+
+Please be at your pick-up stop 5 minutes early. Your boarding OTP will be sent separately.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">7</field>
+        <field name="body_variable_names">Employee Name,Trip ID,Route,Date,Departure Time,Pick-up Stop,Drop-off Stop</field>
+        <field name="example_body_values">["Rahul Mehta", "TRIP/2026/05/0001", "City Centre → Tech Park", "2026-05-15", "09:00 AM", "Shivaji Nagar Metro", "Tech Park Campus"]</field>
+        <field name="active">True</field>
+        <field name="sequence">10</field>
+    </record>
+
+    <!-- 2. OTP for Boarding -->
+    <record id="tmpl_transport_otp_boarding" model="interakt.template">
+        <field name="name">transport_otp_boarding</field>
+        <field name="display_name_field">Transport — Boarding OTP</field>
+        <field name="template_code">transport_otp_boarding</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">🔐 Boarding OTP</field>
+        <field name="body_text">Hello {{1}},
+
+Your boarding OTP for today's trip is:
+
+*{{2}}*
+
+Trip: {{3}}
+
+Show this OTP to the driver to board. Do not share this OTP with anyone.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">3</field>
+        <field name="body_variable_names">Employee Name,OTP,Trip ID</field>
+        <field name="example_body_values">["Rahul Mehta", "4821", "TRIP/2026/05/0001"]</field>
+        <field name="active">True</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <!-- 3. Trip Started -->
+    <record id="tmpl_transport_trip_started" model="interakt.template">
+        <field name="name">transport_trip_started</field>
+        <field name="display_name_field">Transport — Trip Started</field>
+        <field name="template_code">transport_trip_started</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">🚌 Your Vehicle is On the Way!</field>
+        <field name="body_text">Hello {{1}},
+
+Your transport trip has started!
+
+🚌 Trip: {{2}}
+🛣️ Route: {{3}}
+👨‍✈️ Driver: {{4}}
+🚗 Vehicle: {{5}}
+📍 Your Pick-up Stop: {{6}}
+
+Please be ready at your stop. The driver will verify your OTP before boarding.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">6</field>
+        <field name="body_variable_names">Employee Name,Trip ID,Route,Driver Name,Vehicle,Pick-up Stop</field>
+        <field name="example_body_values">["Rahul Mehta", "TRIP/2026/05/0001", "City Centre → Tech Park", "Ramesh Kumar", "Tata Winger 01", "Shivaji Nagar Metro"]</field>
+        <field name="active">True</field>
+        <field name="sequence">30</field>
+    </record>
+
+    <!-- 4. Boarded Successfully -->
+    <record id="tmpl_transport_boarded" model="interakt.template">
+        <field name="name">transport_boarded</field>
+        <field name="display_name_field">Transport — Boarded Successfully</field>
+        <field name="template_code">transport_boarded</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">✅ Boarded Successfully</field>
+        <field name="body_text">Hello {{1}},
+
+You have successfully boarded your transport vehicle on trip {{2}}.
+
+Have a safe journey! 🙏</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">2</field>
+        <field name="body_variable_names">Employee Name,Trip ID</field>
+        <field name="example_body_values">["Rahul Mehta", "TRIP/2026/05/0001"]</field>
+        <field name="active">True</field>
+        <field name="sequence">40</field>
+    </record>
+
+    <!-- 5. Dropped / Reached Destination -->
+    <record id="tmpl_transport_dropped" model="interakt.template">
+        <field name="name">transport_dropped</field>
+        <field name="display_name_field">Transport — Dropped / Reached</field>
+        <field name="template_code">transport_dropped</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">🏁 You Have Reached!</field>
+        <field name="body_text">Hello {{1}},
+
+You have safely reached *{{2}}*.
+
+We hope you had a comfortable journey! 🙌
+
+Please rate your trip experience — open the Employee Transport app and click *Rate Trip* on your booking.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">2</field>
+        <field name="body_variable_names">Employee Name,Destination</field>
+        <field name="example_body_values">["Rahul Mehta", "Tech Park Campus"]</field>
+        <field name="active">True</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <!-- 6. Booking Cancelled -->
+    <record id="tmpl_transport_booking_cancelled" model="interakt.template">
+        <field name="name">transport_booking_cancelled</field>
+        <field name="display_name_field">Transport — Booking Cancelled</field>
+        <field name="template_code">transport_booking_cancelled</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">❌ Booking Cancelled</field>
+        <field name="body_text">Hello {{1}},
+
+Your transport booking for trip *{{2}}* has been cancelled.
+
+Reason: {{3}}
+
+Please contact your transport coordinator if you need assistance.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">3</field>
+        <field name="body_variable_names">Employee Name,Trip ID,Cancellation Reason</field>
+        <field name="example_body_values">["Rahul Mehta", "TRIP/2026/05/0001", "Trip cancelled due to vehicle breakdown"]</field>
+        <field name="active">True</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <!-- 7. No Show -->
+    <record id="tmpl_transport_no_show" model="interakt.template">
+        <field name="name">transport_no_show</field>
+        <field name="display_name_field">Transport — No Show</field>
+        <field name="template_code">transport_no_show</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">⚠️ Marked as No Show</field>
+        <field name="body_text">Hello {{1}},
+
+You have been marked as *No Show* on trip {{2}} as the vehicle could not wait any longer.
+
+If this is an error, please contact your transport coordinator immediately.</field>
+        <field name="footer_text">Employee Transport Management</field>
+        <field name="body_variable_count">2</field>
+        <field name="body_variable_names">Employee Name,Trip ID</field>
+        <field name="example_body_values">["Rahul Mehta", "TRIP/2026/05/0001"]</field>
+        <field name="active">True</field>
+        <field name="sequence">70</field>
+    </record>
+
+    <!-- 8. SOS Alert (for Admins) -->
+    <record id="tmpl_transport_sos_alert" model="interakt.template">
+        <field name="name">transport_sos_alert</field>
+        <field name="display_name_field">Transport — SOS Alert (Admin)</field>
+        <field name="template_code">transport_sos_alert</field>
+        <field name="language_code">en</field>
+        <field name="header_type">TEXT</field>
+        <field name="header_text">🚨 SOS ALERT — IMMEDIATE ACTION REQUIRED</field>
+        <field name="body_text">EMERGENCY ALERT 🚨
+
+Trip: {{1}}
+Driver: {{2}}
+Vehicle: {{3}}
+Reg No: {{4}}
+Time: {{5}}
+
+The driver has triggered an SOS panic alert. Please contact the driver immediately and dispatch emergency assistance if required.</field>
+        <field name="footer_text">Employee Transport Management — Security</field>
+        <field name="body_variable_count">5</field>
+        <field name="body_variable_names">Trip ID,Driver Name,Vehicle Name,Registration No,Alert Time</field>
+        <field name="example_body_values">["TRIP/2026/05/0001", "Ramesh Kumar", "Tata Winger 01", "MH12AB1234", "2026-05-15 09:30:00"]</field>
+        <field name="active">True</field>
+        <field name="sequence">80</field>
+    </record>
+
+</odoo>
