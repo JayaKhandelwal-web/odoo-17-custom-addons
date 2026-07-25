@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="advanced_payroll_settings.Dashboard" owl="1">
+        <div class="kredily-dashboard">
+            <div class="kredily-container">
+                <!-- Top Nav (Kredily style) -->
+                <div class="k-top-tabs">
+                    <div class="k-tab active">Payroll Settings <i class="fa fa-play-circle text-danger"/></div>
+                    <div class="k-tab">PF &amp; ESI Settings</div>
+                    <div class="k-tab">PT Settings</div>
+                    <div class="k-tab">Declaration Settings</div>
+                    <div class="k-tab">Component</div>
+                    <div class="k-tab">Payout Settings</div>
+                    <div class="k-tab">Payslip Settings</div>
+                    <div class="k-tab">Bank Integration</div>
+                    <div class="k-tab" style="margin-left: auto; color: #007bff; border-bottom: none; font-weight: normal;">Hide Advanced Settings</div>
+                </div>
+
+                <div class="k-content">
+                    <div class="k-header-row">
+                        <h3>Payroll</h3>
+                        <div class="k-header-actions">
+                            <div class="k-toggle k-top-toggle active">
+                                <div class="k-toggle-text">On</div>
+                                <div class="k-toggle-circle"></div>
+                            </div>
+                            <span style="font-size: 13px; margin-left: 10px;">Effective Date: <span style="text-decoration: underline;">01/04/2026</span> <i class="fa fa-calendar text-primary"/></span>
+                        </div>
+                    </div>
+
+                    <div class="k-sub-tabs">
+                        <div class="k-sub-tab active">Pay Settings</div>
+                        <div class="k-sub-tab">Pay Days Calculation</div>
+                        <div class="k-sub-tab">Access Control <i class="fa fa-times-circle text-warning"/></div>
+                    </div>
+                    <div style="border-top: 2px solid #00b0f0; margin-top: -1px; margin-bottom: 20px;"></div>
+
+                    <div class="k-grid">
+                        <div class="k-settings-list">
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Pay Frequency</div>
+                                <div class="k-setting-value">Monthly</div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Pay Cycle</div>
+                                <div class="k-setting-value">
+                                    From 
+                                    <select class="k-select" t-model="state.pay_cycle">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                    </select>
+                                    To 31
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Payroll Leave and Attendance Input Cycle</div>
+                                <div class="k-setting-value">
+                                    From 
+                                    <select class="k-select" t-model="state.leave_cycle">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                    </select>
+                                    To 31
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Payout Date</div>
+                                <div class="k-setting-value">
+                                    <select class="k-select" t-model="state.payout_date">
+                                        <option value="7">7</option>
+                                        <option value="8">8</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Payroll DOJ Cut Off Date for New Joinees</div>
+                                <div class="k-setting-value">
+                                    <select class="k-select" t-model="state.doj_date">
+                                        <option value="15">15</option>
+                                        <option value="16">16</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Decimal Value in Payslip</div>
+                                <div class="k-setting-value">
+                                    <div t-att-class="'k-toggle ' + (state.decimal_value ? 'active' : '')" t-on-click="() => this.toggleState('decimal_value')">
+                                        <div class="k-toggle-text"><t t-esc="state.decimal_value ? 'Yes' : 'No'"/></div>
+                                        <div class="k-toggle-circle"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Wage ESI for Overtime</div>
+                                <div class="k-setting-value">
+                                    <div t-att-class="'k-toggle ' + (state.wage_esi ? 'active' : '')" t-on-click="() => this.toggleState('wage_esi')">
+                                        <div class="k-toggle-text"><t t-esc="state.wage_esi ? 'Yes' : 'No'"/></div>
+                                        <div class="k-toggle-circle"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="k-setting-item">
+                                <div class="k-setting-label">Enable DA Payroll Calculation</div>
+                                <div class="k-setting-value">
+                                    <div t-att-class="'k-toggle ' + (state.enable_da ? 'active' : '')" t-on-click="() => this.toggleState('enable_da')">
+                                        <div class="k-toggle-text"><t t-esc="state.enable_da ? 'Yes' : 'No'"/></div>
+                                        <div class="k-toggle-circle"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="k-example-block">
+                            <div class="k-example-title">Example</div>
+                            <table class="k-example-table">
+                                <thead>
+                                    <tr>
+                                        <th>Month</th>
+                                        <th>September</th>
+                                        <th>October</th>
+                                        <th>November</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Pay Period</td>
+                                        <td>Sep 1 - Sep 30</td>
+                                        <td>Oct 1 - Oct 31</td>
+                                        <td>Nov 1 - Nov 30</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="k-footer">
+                        <button class="btn-cancel"><i class="fa fa-times"/> CANCEL</button>
+                        <button class="btn-save" t-on-click="onSave"><i class="fa fa-check"/> SAVE</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Modal -->
+            <div t-if="state.showModal" class="k-modal-overlay">
+                <div class="k-modal">
+                    <div class="k-success-icon">
+                        <svg viewBox="0 0 24 24">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                    </div>
+                    <h3>Success</h3>
+                    <button class="k-modal-btn" t-on-click="closeModal">OK</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

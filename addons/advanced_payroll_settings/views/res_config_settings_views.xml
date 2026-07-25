@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Window Action for Advanced Payroll Settings -->
+    <record id="action_advanced_payroll_settings" model="ir.actions.act_window">
+        <field name="name">Pay Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module' : 'advanced_payroll_settings'}</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_advanced_settings_root" name="Advanced Settings" sequence="100"/>
+    <menuitem id="menu_advanced_payroll_settings" name="Payroll Settings" parent="menu_advanced_settings_root" sequence="10"/>
+    <menuitem id="menu_advanced_pay_settings" name="Pay Settings" parent="menu_advanced_payroll_settings" sequence="10" action="action_advanced_payroll_settings"/>
+
+    <!-- Settings View -->
+    <record id="res_config_settings_view_form_advanced_payroll" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.advanced.payroll</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="99"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <div class="app_settings_block" data-string="Advanced Payroll" string="Pay Settings" data-key="advanced_payroll_settings">
+                    <h2>Pay Settings</h2>
+                    <div class="row mt16 o_settings_container">
+                        
+                        <!-- Pay Cycle -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Pay Cycle</span>
+                                <div class="text-muted">
+                                    Set the start and end dates for the pay cycle.
+                                </div>
+                                <div class="content-group mt16">
+                                    <div class="row">
+                                        <label for="pay_cycle_start" class="col-lg-2 o_light_label" string="From"/>
+                                        <field name="pay_cycle_start" class="col-lg-3"/>
+                                        <label for="pay_cycle_end" class="col-lg-2 o_light_label" string="To"/>
+                                        <field name="pay_cycle_end" class="col-lg-3"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payroll Leave and Attendance Input Cycle -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Payroll Leave and Attendance Input Cycle</span>
+                                <div class="text-muted">
+                                    Set the start and end dates for leave and attendance inputs.
+                                </div>
+                                <div class="content-group mt16">
+                                    <div class="row">
+                                        <label for="leave_attendance_cycle_start" class="col-lg-2 o_light_label" string="From"/>
+                                        <field name="leave_attendance_cycle_start" class="col-lg-3"/>
+                                        <label for="leave_attendance_cycle_end" class="col-lg-2 o_light_label" string="To"/>
+                                        <field name="leave_attendance_cycle_end" class="col-lg-3"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payout Date -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Payout Date</span>
+                                <div class="text-muted">
+                                    Select the default payout date.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field name="payout_date" class="o_light_label"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payroll DOJ Cut Off Date -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Payroll DOJ Cut Off Date</span>
+                                <div class="text-muted">
+                                    Select the cut off date for Date of Joining.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field name="doj_cut_off_date" class="o_light_label"/>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <h2>Additional Settings</h2>
+                    <div class="row mt16 o_settings_container">
+                        <!-- Decimal Value -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane">
+                                <field name="decimal_value" widget="boolean_toggle"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="decimal_value"/>
+                                <div class="text-muted">
+                                    Enable decimal values for payroll calculations.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Wage ESI -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane">
+                                <field name="wage_esi" widget="boolean_toggle"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="wage_esi"/>
+                                <div class="text-muted">
+                                    Enable Wage ESI calculations.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Enable DA -->
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane">
+                                <field name="enable_da" widget="boolean_toggle"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="enable_da"/>
+                                <div class="text-muted">
+                                    Enable Dearness Allowance (DA).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
