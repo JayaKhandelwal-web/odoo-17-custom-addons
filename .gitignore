@@ -35,3 +35,16 @@ Thumbs.db
 # Test files
 test_connection.txt
 .github/workflows/
+
+# Credentials / secrets — never commit
+Tempodoo_cookies.txt
+config/odoo.conf
+docker-compose.yml.bak
+
+# Stray build output copied to repo root
+/main.*.js
+/main.*.css
+
+# Scratch/backup files from editing sessions
+*.patch
+*backup*.css
