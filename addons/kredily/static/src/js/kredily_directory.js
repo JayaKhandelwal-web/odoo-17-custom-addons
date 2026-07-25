@@ -30,19 +30,23 @@ export class KredilyDirectory extends Component {
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         
-        this.companyName = session.company_name || 'Company';
+        const currentCompany = session.user_companies &&
+            session.user_companies.allowed_companies[session.user_companies.current_company];
+        this.companyName = (currentCompany && currentCompany.name.trim()) || 'Company';
 
         this.profileTabsRef = useRef('profileTabs');
         this.cardPreviewRef = useRef('cardPreview');
 
         this.state = useState({
             view: 'list',
+            notifCount: 5, // placeholder count until a real notifications feed exists
+            showMenuDrawer: false,
+            menuDrawerOpenGroups: {},
             profileEmployee: null,
             profileTab: 'personal',
             documentsSubTab: 'ids',
             leaveSubTab: 'apply',
             leaveLogs: { rows: [], loading: false },
-            leaveRuleTypes: ['Earned Leave', 'Casual Leave', 'Sick Leave', 'Maternity Leave', 'Paternity Leave', 'ON Duty Leave', 'Event Leave', 'Office Staff Leave'],
             payrollSubTab: 'payslip',
             paySlip: {
                 year: new Date().getFullYear(),
@@ -52,7 +56,10 @@ export class KredilyDirectory extends Component {
                 data: null,
             },
             salaryStructure: { loading: false, found: false, data: null },
-            incomeTax: { loading: false, found: false, data: null },
+            reviseSalaryOpen: false,
+            reviseSalaryForm: { wage: '', effective_date: '' },
+            reviseSalarySaving: false,
+            incomeTax: { loading: false, found: false, data: null, year: null, viewMode: 'projection' },
             bankAccountForm: {},
             bankAccountSaving: false,
             bankAccountEditing: false,
@@ -64,6 +71,9 @@ export class KredilyDirectory extends Component {
             editForm: {},
             documentModalOpen: false,
             documentForm: {},
+            documentErrorMessage: null,
+            onboardErrorMessage: null,
+            onboardSuccessMessage: null,
             addingFile: false,
             fileForm: {},
             tabsScrolledRight: false,
@@ -92,11 +102,28 @@ export class KredilyDirectory extends Component {
             stationeryDesign: {
                 cardType: 'id',
                 side: 'front',
-                template: 'split_pro',
+                template: 'glass_hero',
                 color: '#4f46e5',
                 saved: false,
             },
             confirmDialog: null,
+            deletionRequests: [],
+            deletionRequestsLoading: false,
+            isCeo: false,
+            settingsTab: 'employee_id',
+            empIdSettings: {
+                enabled: false,
+                prefix: '',
+                digits: '',
+                starting_from: '',
+                suggestedStart: '',
+            },
+            empIdSettingsLoading: false,
+            deletionSearch: '',
+            deletionPage: 1,
+            deletionPerPage: 10,
+            deletionSelectedIds: [],
+            deletionSelectAll: false,
             onboardTab: 'mandatory',
             preOnboarding: false,
             onboardForm: {
@@ -107,7 +134,11 @@ export class KredilyDirectory extends Component {
                 phone: '',
                 date_of_joining: ''
             },
+            onboardErrors: {},
             search: (this.props.action && this.props.action.context && this.props.action.context.search) || '',
+            topSearch: '',
+            searchDropdownResults: [],
+            searchDropdownOpen: false,
             filters: {
                 payroll: 'All',
                 manager: '',
@@ -117,6 +148,27 @@ export class KredilyDirectory extends Component {
             },
             departmentFilterOpen: false,
             pendingDepartments: [],
+            managerSearchQuery: '',
+            managerDropdownOpen: false,
+            columnPanelOpen: false,
+            visibleColumns: this.loadVisibleColumns({
+                department: true,
+                designation: true,
+                grade: true,
+                manager: true,
+                email: true,
+                phone: true,
+                signed_in: true,
+                dob: true,
+                location: true,
+                employee_type: false,
+                sub_department: false,
+                date_of_joining: false,
+                status: false,
+                probation_status: false,
+                billable: false,
+                contract_valid_upto: false,
+            }),
             filterOptions: {
                 departments: [],
                 locations: [],
@@ -223,6 +275,51 @@ export class KredilyDirectory extends Component {
         this.loadData();
     }
 
+    onTopSearch(ev) {
+        this.state.topSearch = ev.target.value;
+        this.updateSearchDropdown();
+    }
+
+    async updateSearchDropdown() {
+        const term = (this.state.topSearch || '').trim();
+        if (!term) {
+            this.state.searchDropdownResults = [];
+            this.state.searchDropdownOpen = false;
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: term,
+                filters: {},
+                page: 1,
+                per_page: 8,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            this.state.searchDropdownResults = res.rows || [];
+            this.state.searchDropdownOpen = this.state.searchDropdownResults.length > 0;
+        } catch (e) {
+            console.error('Error searching employees:', e);
+        }
+    }
+
+    onSearchFocus() {
+        if (this.state.searchDropdownResults.length > 0) {
+            this.state.searchDropdownOpen = true;
+        }
+    }
+
+    onSearchBlur() {
+        this.state.searchDropdownOpen = false;
+    }
+
+    onSearchResultClick(empId) {
+        this.state.topSearch = '';
+        this.state.searchDropdownResults = [];
+        this.state.searchDropdownOpen = false;
+        this.onEditEmployee(empId);
+    }
+
     onFilterChange(field, ev) {
         this.state.filters[field] = ev.target.value;
         this.state.page = 1;
@@ -234,6 +331,35 @@ export class KredilyDirectory extends Component {
             this.state.pendingDepartments = [...this.state.filters.department];
         }
         this.state.departmentFilterOpen = !this.state.departmentFilterOpen;
+    }
+
+    toggleColumnPanel() {
+        this.state.columnPanelOpen = !this.state.columnPanelOpen;
+    }
+
+    loadVisibleColumns(defaults) {
+        try {
+            const stored = localStorage.getItem('kredily_directory_visible_columns');
+            if (stored) {
+                return { ...defaults, ...JSON.parse(stored) };
+            }
+        } catch (e) {
+            console.error('Error loading saved column preferences:', e);
+        }
+        return defaults;
+    }
+
+    saveVisibleColumns() {
+        try {
+            localStorage.setItem('kredily_directory_visible_columns', JSON.stringify(this.state.visibleColumns));
+        } catch (e) {
+            console.error('Error saving column preferences:', e);
+        }
+    }
+
+    toggleColumn(key) {
+        this.state.visibleColumns[key] = !this.state.visibleColumns[key];
+        this.saveVisibleColumns();
     }
 
     toggleDepartmentOption(id) {
@@ -273,6 +399,16 @@ export class KredilyDirectory extends Component {
 
     get pageNumbers() {
         return Array.from({length: this.state.pages}, (_, i) => i + 1);
+    }
+
+    get userInitials() {
+        const name = (session.name || '').trim();
+        if (!name) return '?';
+        const parts = name.split(/\s+/).filter(Boolean);
+        const initials = parts.length > 1
+            ? parts[0][0] + parts[parts.length - 1][0]
+            : parts[0].slice(0, 2);
+        return initials.toUpperCase();
     }
 
     changePerPage(ev) {
@@ -559,6 +695,10 @@ export class KredilyDirectory extends Component {
         alert('PDF download is not available yet.');
     }
 
+    onDownloadTaxComputation() {
+        alert('PDF download is not available yet.');
+    }
+
     async loadSalaryStructure() {
         this.state.salaryStructure.loading = true;
         try {
@@ -574,19 +714,139 @@ export class KredilyDirectory extends Component {
         }
     }
 
+    startReviseSalary() {
+        this.state.reviseSalaryForm = { effective_date: '', ctc_amount: '', ctc_percent: '' };
+        this.state.reviseSalaryOpen = true;
+    }
+
+    cancelReviseSalary() {
+        this.state.reviseSalaryOpen = false;
+    }
+
+    formatDDMMYYYY(isoDate) {
+        if (!isoDate) return '';
+        const [y, m, d] = isoDate.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    onReviseCtcAmountChange(ev) {
+        const current = this.state.salaryStructure.data ? this.state.salaryStructure.data.ctc : 0;
+        const val = ev.target.value;
+        this.state.reviseSalaryForm.ctc_amount = val;
+        if (val === '' || !current) {
+            this.state.reviseSalaryForm.ctc_percent = '';
+        } else {
+            this.state.reviseSalaryForm.ctc_percent = (((Number(val) - current) / current) * 100).toFixed(2);
+        }
+    }
+
+    onReviseCtcPercentChange(ev) {
+        const current = this.state.salaryStructure.data ? this.state.salaryStructure.data.ctc : 0;
+        const val = ev.target.value;
+        this.state.reviseSalaryForm.ctc_percent = val;
+        if (val === '' || !current) {
+            this.state.reviseSalaryForm.ctc_amount = '';
+        } else {
+            this.state.reviseSalaryForm.ctc_amount = Math.round(current * (1 + Number(val) / 100));
+        }
+    }
+
+    get reviseSalaryPreviewRows() {
+        const d = this.state.salaryStructure.data || {};
+        const amount = this.state.reviseSalaryForm.ctc_amount;
+        const newCtc = amount !== '' && amount !== null && !isNaN(amount) ? Number(amount) : null;
+        const newMonthly = newCtc !== null ? newCtc / 12 : null;
+        const pct = (current, revised) => {
+            if (revised === null || revised === undefined || !current) return '0.00';
+            return (((revised - current) / current) * 100).toFixed(2);
+        };
+        const newPfEmployer = newMonthly !== null ? Math.round(Math.min(newMonthly, 15000) * 0.12 * 12) : null;
+        const newEsiEmployer = newMonthly !== null
+            ? (newMonthly <= 21000 ? Math.round(newMonthly * 0.0325 * 12) : null)
+            : null;
+        const rows = [
+            { label: 'Basic', current: d.basic, revised: newCtc !== null ? Math.round(newCtc) : null },
+            { label: 'HRA', current: d.hra, revised: newCtc !== null ? d.hra : null },
+            { label: 'PF Employer', current: d.pf_employer, revised: newPfEmployer },
+            { label: 'Overtime', current: d.overtime, revised: newCtc !== null ? d.overtime : null },
+            { label: 'Petrol Allowance 1', current: d.petrol_allowance_1, revised: newCtc !== null ? d.petrol_allowance_1 : null },
+            { label: 'PETROL', current: d.petrol, revised: newCtc !== null ? d.petrol : null },
+            { label: 'Hotel Allowance', current: d.hotel_allowance, revised: newCtc !== null ? d.hotel_allowance : null },
+            { label: 'Medical Allowance', current: d.medical_allowance, revised: newCtc !== null ? d.medical_allowance : null },
+            { label: 'ESI Employer', current: d.esi_employer, revised: newEsiEmployer },
+            { label: 'Special Allowances', current: d.special, revised: newCtc !== null ? d.special : null },
+        ];
+        return rows.map((r) => ({
+            label: r.label,
+            current: r.current,
+            revised_display: r.revised !== null && r.revised !== undefined ? r.revised : 0,
+            percent: pct(r.current, r.revised),
+        }));
+    }
+
+    async saveReviseSalary() {
+        this.state.reviseSalarySaving = true;
+        try {
+            const vals = { employee_id: this.state.profileEmployee.id };
+            if (this.state.reviseSalaryForm.effective_date) {
+                vals.effective_date = this.state.reviseSalaryForm.effective_date;
+            }
+            if (this.state.reviseSalaryForm.ctc_amount !== '') {
+                vals.wage = Number(this.state.reviseSalaryForm.ctc_amount) / 12;
+            }
+            const res = await this.rpc('/kredily/assign_structure/update', vals);
+            if (!res || !res.success) {
+                console.error('Error revising salary:', res && res.error);
+                alert('Failed to revise salary: ' + ((res && res.error) || 'Unknown error'));
+                return;
+            }
+            this.state.reviseSalaryOpen = false;
+            await this.loadSalaryStructure();
+        } catch (e) {
+            console.error('Error revising salary:', e);
+            alert('Failed to revise salary.');
+        } finally {
+            this.state.reviseSalarySaving = false;
+        }
+    }
+
     async loadIncomeTax() {
         this.state.incomeTax.loading = true;
         try {
             const res = await this.rpc('/kredily/directory/employee_income_tax', {
                 employee_id: this.state.profileEmployee.id,
+                year: this.state.incomeTax.year,
             });
             this.state.incomeTax.found = res.found;
             this.state.incomeTax.data = res;
+            if (res.found && !this.state.incomeTax.year) {
+                this.state.incomeTax.year = res.fy_start_year;
+            }
         } catch (e) {
             console.error('Error loading income tax:', e);
         } finally {
             this.state.incomeTax.loading = false;
         }
+    }
+
+    onIncomeTaxYearChange(ev) {
+        this.state.incomeTax.year = parseInt(ev.target.value, 10);
+        this.loadIncomeTax();
+    }
+
+    setIncomeTaxViewMode(mode) {
+        this.state.incomeTax.viewMode = mode;
+    }
+
+    get todayIsoDate() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    get incomeTaxYearOptions() {
+        const current = this.state.incomeTax.year || new Date().getFullYear();
+        const years = [];
+        for (let y = current - 2; y <= current + 2; y++) years.push(y);
+        return years;
     }
 
     async saveBankAccount() {
@@ -636,7 +896,7 @@ export class KredilyDirectory extends Component {
         }
         this.state.stationeryDesign.cardType = 'id';
         this.state.stationeryDesign.side = 'front';
-        this.state.stationeryDesign.template = emp.card_template || 'split_pro';
+        this.state.stationeryDesign.template = emp.card_template || 'glass_hero';
         this.state.stationeryDesign.color = emp.card_color || '#4f46e5';
         this.state.stationeryDesign.saved = false;
     }
@@ -1009,7 +1269,40 @@ export class KredilyDirectory extends Component {
 
     startAddReportingManager() {
         this.state.editForm = { manager_type: 'primary', manager_employee_id: '' };
+        this.state.managerSearchQuery = '';
+        this.state.managerDropdownOpen = false;
         this.state.editingSection = 'reporting_manager_add';
+    }
+
+    get filteredManagerOptions() {
+        const query = (this.state.managerSearchQuery || '').toLowerCase();
+        const options = this.state.filterOptions.managers || [];
+        if (!query) {
+            return options;
+        }
+        return options.filter((opt) => opt.name.toLowerCase().includes(query));
+    }
+
+    openManagerDropdown() {
+        this.state.managerDropdownOpen = true;
+    }
+
+    onManagerSearchInput(ev) {
+        this.state.managerSearchQuery = ev.target.value;
+        this.state.managerDropdownOpen = true;
+        this.state.editForm.manager_employee_id = '';
+    }
+
+    closeManagerDropdownDelayed() {
+        setTimeout(() => {
+            this.state.managerDropdownOpen = false;
+        }, 150);
+    }
+
+    selectManagerOption(opt) {
+        this.state.editForm.manager_employee_id = opt.id;
+        this.state.managerSearchQuery = opt.name;
+        this.state.managerDropdownOpen = false;
     }
 
     async saveReportingManager() {
@@ -1135,6 +1428,10 @@ export class KredilyDirectory extends Component {
         this.state.documentForm = {};
     }
 
+    closeDocumentErrorModal() {
+        this.state.documentErrorMessage = null;
+    }
+
     toggleDocumentProof(field) {
         this.state.documentForm[field] = !this.state.documentForm[field];
     }
@@ -1163,6 +1460,16 @@ export class KredilyDirectory extends Component {
             }
             alert(message);
             return;
+        }
+        if (this.state.documentForm.category === 'id_proof' && this.state.documentForm.doc_type === 'Rental Agreement') {
+            if (!this.state.documentForm.attachment) {
+                alert('Please select a file.');
+                return;
+            }
+            if (!this.state.documentForm.use_for_current_address) {
+                this.state.documentErrorMessage = 'No Selections have been made against the Document!';
+                return;
+            }
         }
         try {
             const res = await this.rpc('/kredily/directory/document/add', {
@@ -1240,6 +1547,32 @@ export class KredilyDirectory extends Component {
         }
     }
 
+    async approveDocument(recordId) {
+        try {
+            const res = await this.rpc('/kredily/directory/document/approve', { record_id: recordId });
+            const doc = this.state.profileEmployee.documents.find(d => d.id === recordId);
+            if (doc) {
+                doc.verification = res.verification;
+            }
+        } catch (e) {
+            console.error('Error approving document:', e);
+            alert('Failed to approve document.');
+        }
+    }
+
+    async rejectDocument(recordId) {
+        try {
+            const res = await this.rpc('/kredily/directory/document/reject', { record_id: recordId });
+            const doc = this.state.profileEmployee.documents.find(d => d.id === recordId);
+            if (doc) {
+                doc.verification = res.verification;
+            }
+        } catch (e) {
+            console.error('Error rejecting document:', e);
+            alert('Failed to reject document.');
+        }
+    }
+
     async deleteDocument(recordId) {
         try {
             await this.rpc('/kredily/directory/document/delete', { record_id: recordId });
@@ -1249,14 +1582,30 @@ export class KredilyDirectory extends Component {
         }
     }
 
+    onContactPhoneInput(ev) {
+        const digitsOnly = ev.target.value.replace(/\D/g, '').slice(0, 10);
+        this.state.editForm.work_phone = digitsOnly;
+        ev.target.value = digitsOnly;
+    }
+
+    onContactAltPhoneInput(ev) {
+        const digitsOnly = ev.target.value.replace(/\D/g, '').slice(0, 10);
+        this.state.editForm.mobile_phone = digitsOnly;
+        ev.target.value = digitsOnly;
+    }
+
     async saveEdit() {
         const section = this.state.editingSection;
         try {
-            await this.rpc('/kredily/directory/update_profile', {
+            const saveRes = await this.rpc('/kredily/directory/update_profile', {
                 employee_id: this.state.profileEmployee.id,
                 section: section,
                 vals: this.state.editForm,
             });
+            if (!saveRes || !saveRes.success) {
+                this.state.onboardErrorMessage = (saveRes && saveRes.error) || 'Failed to save changes.';
+                return;
+            }
             const res = await this.rpc('/kredily/directory/employee_profile', { employee_id: this.state.profileEmployee.id });
             this.state.profileEmployee = res;
             this.state.editingSection = null;
@@ -1296,6 +1645,7 @@ export class KredilyDirectory extends Component {
         };
         this.state.preOnboarding = false;
         this.state.onboardTab = 'mandatory';
+        this.state.onboardErrors = {};
         this.state.view = 'onboard';
     }
 
@@ -1304,6 +1654,11 @@ export class KredilyDirectory extends Component {
     }
 
     setOnboardTab(tab) {
+        if (tab === 'optional' && this.state.onboardTab === 'mandatory') {
+            if (!this.validateMandatoryOnboardFields()) {
+                return;
+            }
+        }
         this.state.onboardTab = tab;
     }
 
@@ -1323,8 +1678,43 @@ export class KredilyDirectory extends Component {
         this.state.preOnboarding = ev.target.checked;
     }
 
+    validateMandatoryOnboardFields() {
+        const f = this.state.onboardForm;
+        const errors = {};
+        if (!f.first_name || !f.first_name.trim()) errors.first_name = 'First Name is required.';
+        if (!f.last_name || !f.last_name.trim()) errors.last_name = 'Last Name is required.';
+        if (f.email && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
+            errors.email = 'Enter a valid email address.';
+        }
+        if (!f.phone || !f.phone.trim()) {
+            errors.phone = 'Phone Number is required.';
+        } else if (!/^\d{10}$/.test(f.phone.trim())) {
+            errors.phone = 'Please Enter a valid Indian Number.';
+        }
+        this.state.onboardErrors = errors;
+        return Object.keys(errors).length === 0;
+    }
+
+    clearOnboardFieldError(field) {
+        if (this.state.onboardErrors[field]) {
+            delete this.state.onboardErrors[field];
+        }
+    }
+
     async onOnboardNext() {
         if (this.state.onboardTab === 'mandatory') {
+            if (!this.validateMandatoryOnboardFields()) {
+                return;
+            }
+            const f = this.state.onboardForm;
+            const dupRes = await this.rpc('/kredily/directory/check_employee_duplicate', {
+                phone: f.phone,
+                email: f.email,
+            });
+            if (dupRes && dupRes.duplicate) {
+                this.state.onboardErrorMessage = dupRes.error;
+                return;
+            }
             this.state.onboardTab = 'optional';
             return;
         }
@@ -1335,7 +1725,7 @@ export class KredilyDirectory extends Component {
             this.state.onboardTab = 'mandatory';
             return;
         }
-        await this.rpc('/kredily/directory/add_employee', {
+        const res = await this.rpc('/kredily/directory/add_employee', {
             name: name,
             email: f.email,
             phone: f.phone,
@@ -1347,9 +1737,22 @@ export class KredilyDirectory extends Component {
             reporting_manager: f.reporting_manager,
             work_location: f.work_location,
         });
+        if (!res || !res.success) {
+            this.state.onboardErrorMessage = (res && res.error) || 'Failed to add employee.';
+            return;
+        }
         this.state.view = 'list';
         this.state.page = 1;
         await this.loadData();
+        this.state.onboardSuccessMessage = 'Employee added successfully.';
+    }
+
+    closeOnboardErrorModal() {
+        this.state.onboardErrorMessage = null;
+    }
+
+    closeOnboardSuccessModal() {
+        this.state.onboardSuccessMessage = null;
     }
 
     onBulkAction(actionType) {
@@ -1378,8 +1781,8 @@ export class KredilyDirectory extends Component {
         }
         const count = this.state.selectedIds.length;
         const msg = count === 1
-            ? "Do you want to delete this employee?"
-            : `Do you want to delete these ${count} employees?`;
+            ? "Submit a deletion request for this employee? The CEO must approve it before they are removed."
+            : `Submit a deletion request for these ${count} employees? The CEO must approve it before they are removed.`;
         this.state.confirmDialog = { message: msg, onConfirm: () => this._performDeleteEmployees() };
     }
 
@@ -1390,15 +1793,15 @@ export class KredilyDirectory extends Component {
                 employee_ids: this.state.selectedIds,
             });
             if (!res.success) {
-                alert('Could not delete: ' + (res.error || 'unknown error'));
+                alert('Could not submit deletion request: ' + (res.error || 'unknown error'));
                 return;
             }
             this.state.selectedIds = [];
             this.state.selectAll = false;
-            await this.loadData();
+            alert('Request sent to CEO. The employee(s) will stay active until the CEO approves the deletion.');
         } catch (e) {
-            console.error('Error deleting employees:', e);
-            alert('Failed to delete employee(s).');
+            console.error('Error requesting deletion:', e);
+            alert('Failed to submit deletion request.');
         }
     }
 
@@ -1452,6 +1855,23 @@ export class KredilyDirectory extends Component {
         alert(`Activation email sent to ${emp.name} (${res.email}).`);
     }
 
+    async onRolloutKredily() {
+        if (!confirm('Send Kredily activation links to every employee who has not signed in yet?')) {
+            return;
+        }
+        const res = await this.rpc('/kredily/directory/rollout_kredily', {});
+        if (!res.success) {
+            alert('Failed to roll out Kredily activation links.');
+            return;
+        }
+        let msg = `Activation links sent to ${res.invited_count} employee(s). ${res.already_active_count} already active.`;
+        if (res.failed && res.failed.length) {
+            msg += `\n\nFailed for ${res.failed.length}:\n` + res.failed.map(f => `- ${f.name}: ${f.error}`).join('\n');
+        }
+        alert(msg);
+        await this.loadData();
+    }
+
     // ── Verify tab ────────────────────────────────────────────
     openDirectoryTab() {
         this.state.view = 'list';
@@ -1460,6 +1880,201 @@ export class KredilyDirectory extends Component {
     async openVerifyTab() {
         this.state.view = 'verify';
         await this.loadVerifyData();
+    }
+
+    async openSettingsTab() {
+        this.state.view = 'settings';
+        await this.setSettingsTab(this.state.settingsTab || 'employee_id');
+    }
+
+    async setSettingsTab(tab) {
+        this.state.settingsTab = tab;
+        if (tab === 'employee_id') {
+            await this.loadEmpIdSettings();
+        } else if (tab === 'deletion') {
+            await this.loadDeletionRequests();
+        }
+    }
+
+    // ── Employee ID settings ────────────────────────────────────
+    async loadEmpIdSettings() {
+        this.state.empIdSettingsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/settings/employee_id/get', {});
+            this.state.empIdSettings = {
+                enabled: res.enabled,
+                prefix: res.prefix,
+                digits: res.digits,
+                starting_from: res.starting_from,
+                suggestedStart: res.suggestedStart,
+            };
+        } catch (e) {
+            console.error('Error loading employee ID settings:', e);
+        } finally {
+            this.state.empIdSettingsLoading = false;
+        }
+    }
+
+    startEditEmpIdSettings() {
+        this.loadEmpIdSettings();
+    }
+
+    toggleEmpIdGeneration(ev) {
+        this.state.empIdSettings.enabled = ev.target.checked;
+    }
+
+    cancelEmpIdSettings() {
+        this.loadEmpIdSettings();
+    }
+
+    async saveEmpIdSettings() {
+        const s = this.state.empIdSettings;
+        try {
+            const res = await this.rpc('/kredily/directory/settings/employee_id/save', {
+                enabled: s.enabled,
+                prefix: s.prefix,
+                digits: s.digits,
+                starting_from: s.starting_from,
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to save Employee ID settings.');
+                return;
+            }
+            this.state.empIdSettings = { ...this.state.empIdSettings, ...res.settings };
+        } catch (e) {
+            console.error('Error saving employee ID settings:', e);
+            alert('Failed to save Employee ID settings.');
+        }
+    }
+
+    get nextEmployeeIdPreview() {
+        const s = this.state.empIdSettings;
+        const digits = parseInt(s.digits, 10) || 0;
+        const start = parseInt(s.starting_from, 10) || parseInt(s.suggestedStart, 10) || 0;
+        const padded = digits > 0 ? String(start).padStart(digits, '0') : String(start);
+        return (s.prefix || '') + padded;
+    }
+
+    // ── Deletion requests (flattened per-employee rows) ─────────
+    static AVATAR_COLORS = ['#1890ff', '#f5222d', '#722ed1', '#13c2c2', '#fa8c16', '#52c41a', '#eb2f96'];
+
+    _colorForName(name) {
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) {
+            hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+        }
+        return KredilyDirectory.AVATAR_COLORS[hash % KredilyDirectory.AVATAR_COLORS.length];
+    }
+
+    get allDeletionRows() {
+        const rows = [];
+        for (const req of this.state.deletionRequests) {
+            const names = (req.employee_names || '').split(',').map((n) => n.trim()).filter(Boolean);
+            names.forEach((name, idx) => {
+                rows.push({
+                    key: `${req.id}-${idx}`,
+                    request_id: req.id,
+                    name,
+                    avatar: (name[0] || 'U').toUpperCase(),
+                    avatar_color: this._colorForName(name),
+                    requested_by: req.requested_by,
+                    request_date: req.request_date,
+                    state: req.state,
+                });
+            });
+        }
+        const search = (this.state.deletionSearch || '').toLowerCase();
+        return search ? rows.filter((r) => r.name.toLowerCase().includes(search)) : rows;
+    }
+
+    get deletionRows() {
+        const start = (this.state.deletionPage - 1) * this.state.deletionPerPage;
+        return this.allDeletionRows.slice(start, start + this.state.deletionPerPage);
+    }
+
+    onDeletionSearch(ev) {
+        this.state.deletionSearch = ev.target.value;
+        this.state.deletionPage = 1;
+    }
+
+    changeDeletionPerPage(ev) {
+        this.state.deletionPerPage = parseInt(ev.target.value, 10);
+        this.state.deletionPage = 1;
+    }
+
+    toggleDeletionSelect(key) {
+        const idx = this.state.deletionSelectedIds.indexOf(key);
+        if (idx === -1) {
+            this.state.deletionSelectedIds.push(key);
+        } else {
+            this.state.deletionSelectedIds.splice(idx, 1);
+        }
+    }
+
+    toggleDeletionSelectAll(ev) {
+        if (ev.target.checked) {
+            this.state.deletionSelectedIds = this.deletionRows.filter((r) => r.state === 'pending').map((r) => r.key);
+        } else {
+            this.state.deletionSelectedIds = [];
+        }
+    }
+
+    async bulkApproveDeletion() {
+        if (!this.state.deletionSelectedIds.length) {
+            return;
+        }
+        const requestIds = [...new Set(this.state.deletionSelectedIds.map((key) => parseInt(key.split('-')[0], 10)))];
+        try {
+            const res = await this.rpc('/kredily/directory/deletion_requests/bulk_approve', {
+                request_ids: requestIds,
+            });
+            if (!res.success) {
+                alert(res.error || 'Could not bulk-approve the selected requests.');
+                return;
+            }
+            if (res.errors && res.errors.length) {
+                alert(`${res.approved_ids.length} approved. ${res.errors.length} failed (already decided or not found).`);
+            }
+            this.state.deletionSelectedIds = [];
+            await this.loadDeletionRequests();
+            await this.loadData();
+        } catch (e) {
+            console.error('Error bulk-approving deletion requests:', e);
+            alert('Failed to bulk-approve the selected requests.');
+        }
+    }
+
+    async loadDeletionRequests() {
+        this.state.deletionRequestsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/deletion_requests', {});
+            this.state.deletionRequests = res.requests;
+            this.state.isCeo = res.is_ceo;
+        } catch (e) {
+            console.error('Error loading deletion requests:', e);
+        } finally {
+            this.state.deletionRequestsLoading = false;
+        }
+    }
+
+    async decideDeletionRequest(requestId, approve) {
+        try {
+            const res = await this.rpc('/kredily/directory/deletion_request_decide', {
+                request_id: requestId,
+                approve: approve,
+            });
+            if (!res.success) {
+                alert(res.error || 'Could not process this request.');
+                return;
+            }
+            await this.loadDeletionRequests();
+            if (approve) {
+                await this.loadData();
+            }
+        } catch (e) {
+            console.error('Error deciding deletion request:', e);
+            alert('Failed to process this request.');
+        }
     }
 
     async loadVerifyData() {
@@ -1606,6 +2221,24 @@ export class KredilyDirectory extends Component {
                 additionalContext: { open_module: module },
             });
         }
+    }
+
+    openAppLauncher() {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'launcher' },
+        });
+    }
+
+    toggleMenuDrawer() {
+        this.state.showMenuDrawer = !this.state.showMenuDrawer;
+    }
+
+    closeMenuDrawer() {
+        this.state.showMenuDrawer = false;
+    }
+
+    toggleMenuGroup(key) {
+        this.state.menuDrawerOpenGroups[key] = !this.state.menuDrawerOpenGroups[key];
     }
 
     async openMyProfile() {
