@@ -70,7 +70,16 @@
                 e.preventDefault();
                 var isOpen = drop.classList.contains('o_sf_km_open');
                 closeAll();
-                if (!isOpen) drop.classList.add('o_sf_km_open');
+                if (!isOpen) {
+                    drop.classList.add('o_sf_km_open');
+                    /* Flip upward when there isn't enough room below —
+                       it always opened downward before, which cut it off
+                       or overlapped the row(s) beneath it near the
+                       bottom of the list. */
+                    var btnRect = btn.getBoundingClientRect();
+                    var spaceBelow = window.innerHeight - btnRect.bottom;
+                    drop.classList.toggle('o_sf_km_drop_up', spaceBelow < 100);
+                }
             });
 
             /* ── Edit: open the record's form view ── */

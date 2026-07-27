@@ -312,6 +312,13 @@
     overflow: hidden;
 }
 
+/* Opens upward instead of downward when there isn't enough room below
+   (toggled by inspection_task_kebab.js based on available viewport space) */
+.o_sf_km_drop.o_sf_km_drop_up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
 .o_sf_km_drop.o_sf_km_open {
     display: block;
 }
@@ -447,8 +454,8 @@
     gap: 12px;
     align-items: stretch;
     width: 100%;
-    height: calc(100vh - 160px);
-    max-height: calc(100vh - 160px);
+    height: calc(100vh - 120px);
+    max-height: calc(100vh - 120px);
 }
 
 /* Left column: form fields + task selection */
@@ -458,12 +465,27 @@
     min-width: 0;
     border: none;
     border-radius: 8px;
-    padding: 12px;
+    padding: 12px 12px 0 12px;
     background: #ffffff;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
-/* Right column: Inspection Tasks Order — matches Simply Fleet card */
+/* Everything above the task checklist keeps its natural height —
+   only the checklist itself grows/shrinks to fill the leftover space */
+.o_sf_insp_template .o_sf_col_left > .o_sf_field_block,
+.o_sf_insp_template .o_sf_col_left > .o_sf_mandatory_settings,
+.o_sf_insp_template .o_sf_col_left > .o_sf_section_label {
+    flex: 0 0 auto;
+}
+
+/* Right column: Inspection Tasks Order — matches Simply Fleet card.
+   Flex column so the heading keeps its natural height and the task
+   list below it (o_field_widget) gets everything left over, scrolling
+   on its own once the tasks outgrow that space (see below) instead of
+   silently clipping tasks past the panel's bottom edge. */
 .o_sf_insp_template .o_sf_col_right {
     flex: 1;
     min-width: 0;
@@ -472,6 +494,9 @@
     padding: 0;
     background: #ffffff;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 /* Right column heading */
@@ -483,19 +508,93 @@
     border-bottom: 1px solid #dee2e6;
     background: #ffffff;
     margin: 0;
+    flex: 0 0 auto;
 }
 
-/* Strip all default list/tree widget styles inside right panel */
+/* Strip all default list/tree widget styles inside right panel — and
+   let this wrapper (holding the actual list renderer/table) fill and
+   scroll the remaining vertical space in the column. */
 .o_sf_insp_template .o_sf_col_right .o_field_widget {
     padding: 0 !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
 }
 
-/* Table inside right panel */
+/* Keep the column headers pinned at the top while rows scroll beneath
+   them, matching the reference behaviour. */
+.o_sf_insp_template .o_sf_col_right .o_list_table thead {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 2 !important;
+    background: #ffffff !important;
+}
+
+/* Table inside right panel — fixed layout + an explicit <colgroup>
+   (injected by pinTemplateOrderColumnWidths in inspection_ui.js) keeps
+   column widths pinned regardless of DOM mutations mid-drag; see that
+   function for why table-layout: auto caused the table to balloon in
+   width and blank out while a row was being drag-reordered. */
 .o_sf_insp_template .o_sf_col_right .o_list_table {
     border: none !important;
     width: 100% !important;
+    max-width: 100% !important;
     background: #ffffff !important;
-    table-layout: auto !important;
+    table-layout: fixed !important;
+}
+
+/* Odoo's list renderer has its own horizontal-scroll container which,
+   while a row is being drag-reordered, can briefly compute a wider
+   content width than the panel (table-layout: auto used to make this
+   worse) and pop a scrollbar + stray border inside the panel. The panel
+   itself never needs to scroll horizontally, so kill it outright. */
+.o_sf_insp_template .o_sf_col_right .o_list_renderer {
+    overflow-x: hidden !important;
+}
+
+/* ── The actively-dragged row (Odoo's useSortable, web/core/utils/
+   draggable_hook_builder.js) sets `position: fixed !important` inline
+   on the <tr> itself so it can follow the cursor. Per the CSS spec
+   (2.1 §9.7), a `display: table-row` element with fixed/absolute
+   position computes to `display: block` — which knocks the row clean
+   out of the table's column grid, so its <td>s (still `table-cell`,
+   now with no table-row parent) fall back to shrink-to-fit content
+   widths instead of our pinned colgroup widths. That's the rightward
+   shift/misalignment. Since JS pins the row's own width inline, we
+   just need to re-establish a matching internal layout via flexbox
+   (flex items get their own display blockified regardless of their
+   specified `table-cell`, so this works without fighting the cell
+   elements individually) using the same proportions as the colgroup
+   above. */
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged {
+    display: flex !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 4px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td {
+    box-sizing: border-box !important;
+    flex: none !important;
+    border-bottom: none !important;
+}
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(1) { width: 7.75% !important; }
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(2) { width: 29.5%  !important; }
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(3) { width: 16.25% !important; }
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(4) { width: 16.75% !important; }
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(5) { width: 16.75% !important; }
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_dragged > td:nth-child(6) { width: 12.9%  !important; }
+
+/* ── The placeholder left behind in the dragged row's old slot is a
+   childless clone (cloneNode(false)) with visibility: hidden — it
+   should already be invisible, but as a defensive fallback strip any
+   border/shadow from it directly by targeting the empty row. */
+.o_sf_insp_template .o_sf_col_right .o_list_table tr.o_data_row:empty {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
 }
 
 html body .o_sf_insp_template .o_sf_col_right .o_list_table,
@@ -521,6 +620,14 @@ html body .o_sf_insp_template .o_sf_col_right .o_list_table tbody tr:nth-child(o
 html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     background: #ffffff !important;
     background-color: #ffffff !important;
+}
+
+/* Row striping tint is an inset box-shadow driven by Bootstrap's
+   --bs-table-accent-bg (see .table > :not(caption) > * > * in
+   bootstrap/scss/_tables.scss) — not background-color — so it must be
+   killed directly, same as the template list view fix below. */
+html body .o_sf_insp_template .o_sf_col_right .o_list_table > tbody > tr.o_data_row > * {
+    box-shadow: none !important;
 }
 
 /* Odoo renders its default drag-handle glyph via a ::before pseudo-element,
@@ -587,14 +694,14 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     box-shadow:         none !important;
     outline:            none !important;
     cursor:             default !important;
-    accent-color:       #8d8d8d !important;
+    accent-color:       #000000 !important;
 }
 
 .o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) input[type="checkbox"]:checked,
 .o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .form-check-input:checked,
 .o_sf_insp_template .o_sf_col_right td:not(.o_list_record_selector) .o-checkbox input[type="checkbox"]:checked {
-    accent-color:         #8d8d8d !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%238d8d8d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
+    accent-color:         #000000 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") !important;
     background-repeat:   no-repeat   !important;
     background-position: center      !important;
     background-size:     14px 14px   !important;
@@ -620,7 +727,7 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     border-bottom: 1px solid #f1f3f5 !important;
     padding: 5px 10px !important;
     font-size: 12px !important;
-    color: #212529 !important;
+    color: #000000 !important;
     background: #ffffff !important;
     background-color: #ffffff !important;
 }
@@ -739,7 +846,7 @@ html body .o_sf_insp_template .o_sf_col_right .o_data_row td {
     font-size: 12px;
     font-weight: 400;
     color: #212529;
-    background-color: #fafafa;
+    background-color: #f2f2f2 !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
@@ -1218,6 +1325,15 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     padding: 0 14px !important;
     margin: -10px -20px 14px -20px !important;
     flex-shrink: 0 !important;
+    /* Stay pinned at the top while the panels/instructions below scroll,
+       instead of scrolling away with them. */
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 20 !important;
+    /* Extends the same background colour upward beyond the header's own
+       box, covering the sliver of page background that was still peeking
+       out above it once stuck to the top. */
+    box-shadow: 0 -40px 0 0 #f2f4f7 !important;
 }
 .o_sf_task_form .o_sf_task_hdr_title {
     font-size: 18px !important;
@@ -1587,14 +1703,17 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     color: #6c757d !important;
 }
 
-/* White card — internal scroll, no outer page scroll */
+/* White card — sized to its actual content, not forced to fill the
+   viewport (that previously left a large empty gap below Instructions
+   and an unnecessary scrollbar). */
 .o_sf_task_form .o_form_sheet {
     padding: 10px 20px 16px !important;
     margin-top: 0px !important;
     border: none !important;
     box-shadow: none !important;
-    height: calc(100vh - 120px) !important;
-    overflow-y: auto !important;
+    height: auto !important;
+    max-height: calc(100vh - 120px) !important;
+    overflow-y: visible !important;
     overflow-x: hidden !important;
 }
 
@@ -1610,15 +1729,25 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     border-radius: 3px;
 }
 
-/* Hide scrollbar on the outer content area */
+/* Suppress Odoo's default "Invalid fields:" danger notification toast
+   on this form (required-field validation itself still blocks saving —
+   only the popup's visibility is hidden here). */
+body:has(.o_sf_task_form) .o_notification.border-danger,
+body:has(.o_sf_insp_template) .o_notification.border-danger {
+    display: none !important;
+}
+
+/* Outer content area now just wraps the auto-height sheet above — auto
+   (not hidden) so on-the-rare-occasion-longer content still scrolls
+   instead of being clipped, but normally shows no scrollbar at all. */
 body:has(.o_sf_task_form) .o_content {
-    overflow: hidden !important;
+    overflow: auto !important;
 }
 body:has(.o_sf_task_form) .o_form_renderer {
-    overflow: hidden !important;
+    overflow: auto !important;
 }
 body:has(.o_sf_task_form) .o_form_sheet_bg {
-    overflow: hidden !important;
+    overflow: visible !important;
 }
 
 /* Hide the real "New" button — JS proxy replaces it visually */
@@ -1840,8 +1969,11 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
    Inspection Template Form — Task checkbox list scrollable
    ================================================================ */
 .o_sf_insp_template [name="task_ids"] {
-    max-height: 220px;
-    overflow-y: auto;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: scroll !important;
     border: 1px solid #ced4da;
     border-radius: 0 0 4px 4px;
     padding: 4px 10px;
@@ -1849,6 +1981,29 @@ body:has(.o_sf_inspection_tasks_tree) .o_control_panel .btn-primary {
     background: #fff;
     width: 100% !important;
     display: block !important;
+    margin-top: 6px;
+}
+.o_sf_insp_template [name="task_ids"]::-webkit-scrollbar {
+    width: 6px;
+}
+.o_sf_insp_template [name="task_ids"]::-webkit-scrollbar-track {
+    background: transparent;
+}
+.o_sf_insp_template [name="task_ids"]::-webkit-scrollbar-thumb {
+    background-color: #d3d3d3;
+    border-radius: 3px;
+}
+
+/* Same thin scrollbar for the Inspection Tasks Order panel on the right */
+.o_sf_insp_template .o_sf_col_right .o_field_widget::-webkit-scrollbar {
+    width: 6px;
+}
+.o_sf_insp_template .o_sf_col_right .o_field_widget::-webkit-scrollbar-track {
+    background: transparent;
+}
+.o_sf_insp_template .o_sf_col_right .o_field_widget::-webkit-scrollbar-thumb {
+    background-color: #d3d3d3;
+    border-radius: 3px;
 }
 
 /* Force the inner wrapper to full width so the scrollbar reaches the right edge */
@@ -1971,11 +2126,61 @@ html body .o_sf_insp_template_tree .o_list_table tbody tr td {
     background: #ffffff !important;
 }
 
+/* Row selection tint is an inset box-shadow driven by Bootstrap's
+   --bs-table-accent-bg (see .table > :not(caption) > * > * in
+   bootstrap/scss/_tables.scss) — not background-color — so it must be
+   killed directly, independent of selected/striped state. */
+html body .o_sf_insp_template_tree .o_list_table > tbody > tr.o_data_row > * {
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+}
+
+/* Remove the trailing border line under the last row — covers every
+   candidate (row cells, the row itself, the table's own bottom edge,
+   and the pager/footer area directly below it) since it wasn't clear
+   which one was actually rendering the line. */
+html body .o_sf_insp_template_tree .o_list_table > tbody > tr.o_data_row:last-child,
+html body .o_sf_insp_template_tree .o_list_table > tbody > tr.o_data_row:last-child > * {
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+html body .o_sf_insp_template_tree .o_list_table {
+    border-bottom: none !important;
+}
+html body .o_sf_insp_template_tree .o_list_renderer {
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+/* Row-selector / select-all checkboxes — native rendering (so accent-color
+   applies, incl. indeterminate) instead of Bootstrap's custom-painted
+   .form-check-input, tinted to match the brand navy used elsewhere. */
+.o_sf_insp_template_tree td.o_list_record_selector input[type="checkbox"],
+.o_sf_insp_template_tree th.o_list_record_selector input[type="checkbox"] {
+    -webkit-appearance: auto !important;
+    appearance: auto !important;
+}
+.o_sf_insp_template_tree .o_list_record_selector input[type="checkbox"],
+html body .o_sf_insp_template_tree .o_list_table tbody td.o_list_record_selector input[type="checkbox"] {
+    accent-color: #1a3a6c !important;
+}
+
+/* Hide the native "N selected" pill in the control panel */
+.o_sf_insp_template_tree .o_list_selection_box {
+    display: none !important;
+}
+
 html body .o_sf_insp_template_tree .o_list_table thead th {
     background: #ffffff !important;
     color: #1a1a1a !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     font-size: 13px !important;
+}
+/* The actual visible header text lives in a nested <span> (Odoo's own
+   list_renderer.xml markup), which has its own font-weight:400 that
+   otherwise overrides whatever the ancestor <th> inherits down. */
+html body .o_sf_insp_template_tree .o_list_table thead th span {
+    font-weight: 700 !important;
 }
 
 html body .o_sf_insp_template_tree .o_list_table tbody td {
@@ -2598,6 +2803,22 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
 /* Pass/Fail, Info, Photo panels — constrain to 80% width like Simply Fleet */
 .o_sf_task_form .o_form_sheet > div[style*="border-right: 1px solid #ebeef3"] {
     max-width: 80% !important;
+    margin-bottom: 3px !important;
+    padding: 5px 8px !important;
+}
+
+/* Tighter vertical rhythm across the whole form — overrides the inline
+   spacing baked into the view's arch, which left more gap than needed
+   between the title, section label, panels, and instructions. */
+.o_sf_task_form .o_form_sheet > div[style*="margin-top: 8px"] {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+}
+.o_sf_task_form .o_form_sheet > div[style*="margin-top: 10px"] {
+    margin-top: 6px !important;
+}
+.o_sf_task_form .oe_title {
+    margin-bottom: 2px !important;
 }
 
 /* Instructions label — match "Inspection Task" label styling */
@@ -2624,8 +2845,20 @@ body:has(.o_sf_task_form) .o_action_manager {
     background-color: #f2f4f7 !important;
 }
 
-/* Hide native Odoo control panel on task form page */
-body:has(.o_sf_task_form) .o_control_panel { display: none !important; }
+/* Hide native Odoo control panel on task form page — NOT display:none.
+   That breaks OWL's own click() handling on buttons inside it (this file
+   already documents this exact gotcha elsewhere, in buildFormHeader:
+   "hidden CP breaks click() in OWL"), which silently no-oped our
+   .o_form_button_discard click and left the record dirty, so navigating
+   away afterward triggered Odoo's own beforeLeave() auto-save. Moving it
+   off-screen instead keeps it in the layout (so click() actually works)
+   while remaining invisible. */
+body:has(.o_sf_task_form) .o_control_panel {
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    visibility: hidden !important;
+}
 body:has(.o_sf_task_form) #sf-global-discard-btn { display: none !important; }
 
 /* Allow absolute-positioned header to resolve against action manager */
@@ -2793,6 +3026,22 @@ body:has(.o_sf_task_form) .sf-row-dot-wrap { display: none !important; }
 /* Pass/Fail, Info, Photo panels — constrain to 80% width like Simply Fleet */
 .o_sf_task_form .o_form_sheet > div[style*="border-right: 1px solid #ebeef3"] {
     max-width: 80% !important;
+    margin-bottom: 3px !important;
+    padding: 5px 8px !important;
+}
+
+/* Tighter vertical rhythm across the whole form — overrides the inline
+   spacing baked into the view's arch, which left more gap than needed
+   between the title, section label, panels, and instructions. */
+.o_sf_task_form .o_form_sheet > div[style*="margin-top: 8px"] {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+}
+.o_sf_task_form .o_form_sheet > div[style*="margin-top: 10px"] {
+    margin-top: 6px !important;
+}
+.o_sf_task_form .oe_title {
+    margin-bottom: 2px !important;
 }
 
 /* Instructions label — match "Inspection Task" label styling */
@@ -2819,8 +3068,20 @@ body:has(.o_sf_task_form) .o_action_manager {
     background-color: #f2f4f7 !important;
 }
 
-/* Hide native Odoo control panel on task form page */
-body:has(.o_sf_task_form) .o_control_panel { display: none !important; }
+/* Hide native Odoo control panel on task form page — NOT display:none.
+   That breaks OWL's own click() handling on buttons inside it (this file
+   already documents this exact gotcha elsewhere, in buildFormHeader:
+   "hidden CP breaks click() in OWL"), which silently no-oped our
+   .o_form_button_discard click and left the record dirty, so navigating
+   away afterward triggered Odoo's own beforeLeave() auto-save. Moving it
+   off-screen instead keeps it in the layout (so click() actually works)
+   while remaining invisible. */
+body:has(.o_sf_task_form) .o_control_panel {
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    visibility: hidden !important;
+}
 body:has(.o_sf_task_form) #sf-global-discard-btn { display: none !important; }
 
 /* Allow absolute-positioned header to resolve against action manager */

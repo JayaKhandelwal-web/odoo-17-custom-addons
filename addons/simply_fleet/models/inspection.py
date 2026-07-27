@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 
@@ -25,11 +25,17 @@ class InspectionTask(models.Model):
     photo_mandatory = fields.Selection([
         ('optional', 'Optional'),
         ('mandatory', 'Mandatory'),
-    ], string='Photo', default='optional',
+    ], string='Photo', default='mandatory',
         help='If Mandatory, the driver/inspector must attach a photo before submitting.')
     instructions = fields.Text(string='Instructions to the Driver/Inspector',
         help='Optional instructions shown to the driver or inspector on the mobile app.')
     active = fields.Boolean(default=True)
+
+    @api.constrains('has_pass_fail', 'has_info', 'has_photo')
+    def _check_at_least_one_action(self):
+        for task in self:
+            if not (task.has_pass_fail or task.has_info or task.has_photo):
+                raise ValidationError(_('Atleast one action is required.'))
 
 
 class VehicleInspection(models.Model):
