@@ -756,60 +756,63 @@
     }
 
     /* Odoo 17's row DOM only exposes an internal datapoint key via
-       data-id (e.g. "datapoint_11") — NOT the real database id — so it
-       can't be parsed and used for a manual unlink RPC. Instead, proxy
-       through Odoo's own "Actions ▾ → Delete" menu item, which resolves
-       the real ids internally via the list's model and runs the correct
-       deleteRecords() flow. Its own native confirmation dialog is
-       auto-confirmed right away since the user already confirmed via our
-       own styled dialog one step earlier. */
+       data-id (e.g. "datapoint_11") — NOT the real database id — so
+       resolve the real ids via SF_TASK_ID_MAP (name → id, populated by
+       loadTaskIdMap) and unlink directly. This avoids proxying through
+       Odoo's own "Actions ▾ → Delete" menu, whose native confirmation
+       dialog ("Bye-bye, record!") can't be reliably suppressed — the user
+       already confirmed via our own styled dialog one step earlier. */
     function deleteSelectedTasks() {
-        var toggle = document.querySelector('.o_sf_inspection_tasks_tree .o_cp_action_menus .dropdown-toggle') ||
-                     document.querySelector('.o_cp_action_menus .dropdown-toggle');
-        if (!toggle) {
-            alert('Delete action is not available.');
-            return;
+        var rows = getSelectedTaskRows();
+        if (!rows.length) return;
+
+        function rpc(model, method, args, kwargs) {
+            return fetch('/web/dataset/call_kw', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    jsonrpc: '2.0', id: Date.now(), method: 'call',
+                    params: { model: model, method: method, args: args, kwargs: kwargs || {} },
+                }),
+            }).then(function (r) { return r.json(); });
         }
 
-        /* Suppress Odoo's own confirmation dialog visually from the very
-           first paint frame — a class toggled BEFORE anything opens,
-           rather than hiding it reactively after detection, which left a
-           visible flash of the native "Bye-bye, record!" dialog. */
-        document.body.classList.add('sf-suppress-native-dialog');
+        var names = rows.map(function (row) {
+            var nameCell = row.querySelector('td.o_data_cell');
+            return nameCell ? nameCell.textContent.trim() : '';
+        }).filter(Boolean);
 
-        toggle.click();
+        var ids = [];
+        var missing = [];
+        names.forEach(function (n) {
+            if (SF_TASK_ID_MAP[n]) ids.push(SF_TASK_ID_MAP[n]);
+            else missing.push(n);
+        });
 
-        setTimeout(function () {
-            var items = document.querySelectorAll('.o_cp_action_menus .dropdown-item.o_menu_item');
-            var deleteItem = Array.prototype.filter.call(items, function (el) {
-                return el.textContent.trim() === 'Delete';
-            })[0];
-            if (!deleteItem) {
-                document.body.classList.remove('sf-suppress-native-dialog');
-                alert('Delete action is not available.');
+        function finish() {
+            if (!ids.length) {
+                alert('Record(s) not found. Please refresh and try again.');
                 return;
             }
-            deleteItem.click();
+            rpc('simply.fleet.inspection.task', 'unlink', [ids])
+              .then(function (res) {
+                  if (res.error) {
+                      alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+                  } else {
+                      window.location.reload();
+                  }
+              })
+              .catch(function (err) { alert('Delete error: ' + err.message); });
+        }
 
-            var tries = 0;
-            var timer = setInterval(function () {
-                tries++;
-                var footer = document.querySelector('.o_dialog .modal-footer');
-                if (footer) {
-                    clearInterval(timer);
-                    var confirmBtn = Array.prototype.filter.call(footer.querySelectorAll('button'), function (b) {
-                        return b.textContent.trim() === 'Delete';
-                    })[0];
-                    if (confirmBtn) confirmBtn.click();
-                    setTimeout(function () {
-                        document.body.classList.remove('sf-suppress-native-dialog');
-                    }, 300);
-                } else if (tries > 40) {
-                    clearInterval(timer);
-                    document.body.classList.remove('sf-suppress-native-dialog');
-                }
-            }, 25);
-        }, 50);
+        if (!missing.length) { finish(); return; }
+        rpc('simply.fleet.inspection.task', 'search_read', [[['name', 'in', missing]]], { fields: ['id'] })
+          .then(function (res) {
+              (res.result || []).forEach(function (rec) { ids.push(rec.id); });
+              finish();
+          })
+          .catch(finish);
     }
 
     function filterRows(keyword) {
@@ -1558,6 +1561,15 @@
                     '.o_sf_insp_template_tree td.o_data_cell'
                 );
                 if (cell && !window._sfAllowRowOpen) {
+                    /* This runs in the capture phase, so stopPropagation()
+                       here would otherwise also block the bubble-phase
+                       "close menus on outside click" listener registered
+                       above — leaving an open ⋮ menu stuck open when the
+                       user clicks anywhere else on the list. Close menus
+                       here first. */
+                    document.querySelectorAll('.sf-row-menu, .sf-tmpl-menu, .sf-sched-menu').forEach(function (m) {
+                        m.style.display = 'none';
+                    });
                     e.stopPropagation();
                     e.preventDefault();
                 }
@@ -3514,58 +3526,77 @@
         });
     }
 
-    /* Same native "Actions ▾ → Delete" proxy technique used for Inspection
-       Tasks — resolves real record ids via Odoo's own model instead of
-       guessing from the row's data-id (which isn't the real database id),
-       and auto-confirms Odoo's own native confirmation dialog silently. */
+    /* Resolves real record ids via SF_TMPL_ID_MAP (name → id) and unlinks
+       directly, mirroring the single-row template delete above — no
+       proxying through Odoo's own "Actions ▾ → Delete" menu, whose native
+       confirmation dialog ("Bye-bye, record!") can't be reliably
+       suppressed once opened. */
     function deleteSelectedTemplates() {
-        var toggle = document.querySelector('.o_sf_insp_template_tree .o_cp_action_menus .dropdown-toggle') ||
-                     document.querySelector('.o_cp_action_menus .dropdown-toggle');
-        if (!toggle) {
-            alert('Delete action is not available.');
-            return;
-        }
-        /* Suppress Odoo's own "Bye-bye, record!" confirmation dialog
-           visually — our own styled dialog already confirmed intent, so
-           this is just auto-clicked silently in the background. If the
-           delete then actually FAILS server-side (e.g. the template is
-           still referenced by an Inspection Schedule), suppression is
-           already lifted by then so that real error stays visible — it's
-           genuinely useful information, not noise to hide. */
-        document.body.classList.add('sf-suppress-native-dialog');
-        toggle.click();
+        var rows = getSelectedTemplateRows();
+        if (!rows.length) return;
 
-        setTimeout(function () {
-            var items = document.querySelectorAll('.o_cp_action_menus .dropdown-item.o_menu_item');
-            var deleteItem = Array.prototype.filter.call(items, function (el) {
-                return el.textContent.trim() === 'Delete';
-            })[0];
-            if (!deleteItem) {
-                document.body.classList.remove('sf-suppress-native-dialog');
-                alert('Delete action is not available.');
+        function rpc(model, method, args, kwargs) {
+            return fetch('/web/dataset/call_kw', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    jsonrpc: '2.0', id: Date.now(), method: 'call',
+                    params: { model: model, method: method, args: args, kwargs: kwargs || {} },
+                }),
+            }).then(function (r) { return r.json(); });
+        }
+
+        var names = rows.map(function (row) {
+            var nameCell = row.querySelector('td[name="name"]') || row.querySelector('td.o_data_cell');
+            return nameCell ? nameCell.textContent.trim() : '';
+        }).filter(Boolean);
+
+        var ids = [];
+        var missing = [];
+        names.forEach(function (n) {
+            if (SF_TMPL_ID_MAP[n]) ids.push(SF_TMPL_ID_MAP[n]);
+            else missing.push(n);
+        });
+
+        function finish() {
+            if (!ids.length) {
+                alert('Record(s) not found. Please refresh and try again.');
                 return;
             }
-            deleteItem.click();
+            /* Any Inspection Schedule pointing at these forms must be
+               removed first, or Postgres' FK constraint blocks the delete
+               — same dependency cleanup as the single-row delete above. */
+            rpc('simply.fleet.inspection.schedule', 'search', [[['template_id', 'in', ids]]])
+              .then(function (res) {
+                  var schedIds = (res.result || []);
+                  if (!schedIds.length) return { result: true };
+                  return rpc('simply.fleet.inspection.schedule', 'unlink', [schedIds]);
+              })
+              .then(function (res) {
+                  if (res.error) throw res;
+                  return rpc('simply.fleet.inspection.template', 'unlink', [ids]);
+              })
+              .then(function (res) {
+                  if (res.error) {
+                      alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+                  } else {
+                      window.location.reload();
+                  }
+              })
+              .catch(function (err) {
+                  var msg = (err && err.error && (err.error.data && err.error.data.message || err.error.message)) || (err && err.message) || 'Unknown';
+                  alert('Delete failed: ' + msg);
+              });
+        }
 
-            var tries = 0;
-            var timer = setInterval(function () {
-                tries++;
-                var footer = document.querySelector('.o_dialog .modal-footer');
-                if (footer) {
-                    clearInterval(timer);
-                    var confirmBtn = Array.prototype.filter.call(footer.querySelectorAll('button'), function (b) {
-                        return b.textContent.trim() === 'Delete';
-                    })[0];
-                    if (confirmBtn) confirmBtn.click();
-                    setTimeout(function () {
-                        document.body.classList.remove('sf-suppress-native-dialog');
-                    }, 300);
-                } else if (tries > 40) {
-                    clearInterval(timer);
-                    document.body.classList.remove('sf-suppress-native-dialog');
-                }
-            }, 25);
-        }, 50);
+        if (!missing.length) { finish(); return; }
+        rpc('simply.fleet.inspection.template', 'search_read', [[['name', 'in', missing]]], { fields: ['id'] })
+          .then(function (res) {
+              (res.result || []).forEach(function (rec) { ids.push(rec.id); });
+              finish();
+          })
+          .catch(finish);
     }
 
     function filterTemplateListRows(keyword) {
@@ -3858,13 +3889,19 @@
             document.querySelectorAll('.' + SF_TMPL_DOT).forEach(function (w) {
                 dotsByRid[w.getAttribute('data-rid')] = w;
             });
+            var openClip = _sfTemplateDotClip();
             Array.from(document.querySelectorAll('tr.o_data_row')).forEach(function (row, idx) {
                 var rid = row.getAttribute('data-id') || ('idx-' + idx);
                 var dot = dotsByRid[rid];
                 var rect = row.getBoundingClientRect();
-                if (dot && rect.height) {
-                    dot.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+                if (!dot || !rect.height) return;
+                var rowMid = rect.top + rect.height / 2;
+                if (openClip && (rowMid < openClip.top || rowMid > openClip.bottom)) {
+                    dot.style.display = 'none';
+                    return;
                 }
+                dot.style.display = 'flex';
+                dot.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
             });
             return;
         }
@@ -3882,6 +3919,13 @@
         var rows = Array.from(document.querySelectorAll('tr.o_data_row'));
         if (!rows.length) return;
 
+        /* Clip boundary — top: bottom of thead (header row), bottom:
+           bottom of the list's own scroll box. Rows whose midpoint falls
+           outside this range (e.g. behind the pagination bar, or a
+           leftover row not actually within the visible table) get no
+           dot at all, instead of one rendered outside the box. */
+        var clip = _sfTemplateDotClip();
+
         rows.forEach(function (row, idx) {
             /* "-" for empty description */
             var descCell = row.querySelector('td[name="description"]');
@@ -3898,12 +3942,23 @@
             var rect = row.getBoundingClientRect();
             if (!rect.height) return;
 
+            var rowMid = rect.top + rect.height / 2;
+            if (clip && (rowMid < clip.top || rowMid > clip.bottom)) return;
+
             var rid = row.getAttribute('data-id') || ('idx-' + idx);
             var wrap = makeTemplateDotBtn(row, rid);
             wrap.style.top        = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
             wrap.style.display    = 'flex';
             wrap.style.alignItems = 'center';
         });
+    }
+
+    function _sfTemplateDotClip() {
+        var thead = document.querySelector('.o_sf_insp_template_tree .o_list_table thead');
+        var box   = document.querySelector('.o_sf_insp_template_tree .o_content') ||
+                    document.querySelector('.o_sf_insp_template_tree .o_list_renderer');
+        if (!thead || !box) return null;
+        return { top: thead.getBoundingClientRect().bottom, bottom: box.getBoundingClientRect().bottom };
     }
 
     function forceTemplateRowsWhite() {
@@ -5259,13 +5314,19 @@
             document.querySelectorAll('.' + SF_SCHED_DOT).forEach(function (w) {
                 dotsByRid[w.getAttribute('data-rid')] = w;
             });
+            var openClip = _sfScheduleDotClip();
             Array.from(document.querySelectorAll('.o_sf_insp_schedule_tree tr.o_data_row')).forEach(function (row, idx) {
                 var rid = row.getAttribute('data-id') || ('idx-' + idx);
                 var dot = dotsByRid[rid];
                 var rect = row.getBoundingClientRect();
-                if (dot && rect.height) {
-                    dot.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+                if (!dot || !rect.height) return;
+                var rowMid = rect.top + rect.height / 2;
+                if (openClip && (rowMid < openClip.top || rowMid > openClip.bottom)) {
+                    dot.style.display = 'none';
+                    return;
                 }
+                dot.style.display = 'flex';
+                dot.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
             });
             return;
         }
@@ -5277,15 +5338,29 @@
         var rows = Array.from(document.querySelectorAll('.o_sf_insp_schedule_tree tr.o_data_row'));
         if (!rows.length) return;
 
+        /* Clip boundary — see syncTemplateDotPositions for why rows
+           outside the visible table box shouldn't get a floating dot. */
+        var clip = _sfScheduleDotClip();
+
         rows.forEach(function (row, idx) {
             var rect = row.getBoundingClientRect();
             if (!rect.height) return;
+            var rowMid = rect.top + rect.height / 2;
+            if (clip && (rowMid < clip.top || rowMid > clip.bottom)) return;
             var rid = row.getAttribute('data-id') || ('idx-' + idx);
             var wrap = makeScheduleDotBtn(row, rid);
             wrap.style.top        = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
             wrap.style.display    = 'flex';
             wrap.style.alignItems = 'center';
         });
+    }
+
+    function _sfScheduleDotClip() {
+        var thead = document.querySelector('.o_sf_insp_schedule_tree .o_list_table thead');
+        var box   = document.querySelector('.o_sf_insp_schedule_tree .o_content') ||
+                    document.querySelector('.o_sf_insp_schedule_tree .o_list_renderer');
+        if (!thead || !box) return null;
+        return { top: thead.getBoundingClientRect().bottom, bottom: box.getBoundingClientRect().bottom };
     }
 
     /* Force header label color inline — a stylesheet rule alone kept
