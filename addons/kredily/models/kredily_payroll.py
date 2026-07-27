@@ -56,24 +56,26 @@ class KredilyPayroll(models.Model):
         ], limit=1)
 
         if not record:
-            emp_count = self.env['hr.employee'].search_count([])
             record = self.create({
                 'period_start': period_start,
                 'period_end': period_end,
                 'state': 'pending',
-                'total_employees': emp_count,
-                'new_employees': 12,
-                'payroll_completed': 87,
-                'new_payroll_completed': 44,
-                'gross_pay': 643274,
-                'net_pay': 632704,
-                'total_payout': 3,
-                'income_tax': 0,
-                'pf': 14424,
-                'esi': 17804,
-                'pt': 0,
-                'payslips_generated': 2,
             })
+
+        pay_register = self.env['kredily.pay.register']
+        pay_register._seed_data(record)
+        registers = pay_register.search([('payroll_id', '=', record.id)])
+
+        total_employees = self.env['hr.employee'].search_count([])
+        payroll_completed = len(registers.filtered(lambda r: r.payroll_status == 'completed'))
+        total_payout = len(registers.filtered(lambda r: r.payout_pay_status == 'paid'))
+        gross_pay = sum(registers.mapped('gross'))
+        net_pay = sum(registers.mapped('net_pay'))
+        income_tax = sum(registers.mapped('income_tax'))
+        pf = sum(registers.mapped('pf_employee'))
+        esi = sum(registers.mapped('esi_employee'))
+        pt = sum(registers.mapped('pt'))
+        payslips_generated = payroll_completed
 
         months = []
         for i in range(-2, 3):
@@ -98,18 +100,18 @@ class KredilyPayroll(models.Model):
             'period_end': fields.Date.to_string(period_end),
             'period_label': period_start.strftime('%B %Y'),
             'state': record.state,
-            'total_employees': record.total_employees,
+            'total_employees': total_employees,
             'new_employees': record.new_employees,
-            'payroll_completed': record.payroll_completed,
+            'payroll_completed': payroll_completed,
             'new_payroll_completed': record.new_payroll_completed,
-            'gross_pay': int(record.gross_pay),
-            'net_pay': int(record.net_pay),
-            'total_payout': record.total_payout,
-            'income_tax': int(record.income_tax),
-            'pf': int(record.pf),
-            'esi': int(record.esi),
-            'pt': int(record.pt),
-            'payslips_generated': record.payslips_generated,
+            'gross_pay': int(gross_pay),
+            'net_pay': int(net_pay),
+            'total_payout': total_payout,
+            'income_tax': int(income_tax),
+            'pf': int(pf),
+            'esi': int(esi),
+            'pt': int(pt),
+            'payslips_generated': payslips_generated,
             'months': months,
             'pending_count': 1 if record.state == 'pending' else 0,
         }

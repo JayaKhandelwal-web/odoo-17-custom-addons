@@ -348,6 +348,14 @@ class KredilyPayRegister(models.Model):
             except Exception:
                 pass
             gross = int(wage * 1.1) if wage else 0
+            pf_employee = round(min(wage, 15000) * 0.12) if wage else 0
+            pf_employer = pf_employee
+            if wage and wage <= 21000:
+                esi_employee = round(wage * 0.0075)
+                esi_employer = round(wage * 0.0325)
+            else:
+                esi_employee = 0
+                esi_employer = 0
             self.create({
                 'payroll_id': payroll.id,
                 'employee_id': emp.id,
@@ -382,10 +390,10 @@ class KredilyPayRegister(models.Model):
                 'petrol_allowance_1': 0.0,
                 'special_allowance': 0.0,
                 'income_tax': 0.0,
-                'pf_employer': 0.0,
-                'pf_employee': 0.0,
-                'esi_employee': 0.0,
-                'esi_employer': 0.0,
+                'pf_employer': pf_employer,
+                'pf_employee': pf_employee,
+                'esi_employee': esi_employee,
+                'esi_employer': esi_employer,
                 'pt': 0.0,
                 'lop': 0.0,
                 'net_pay': wage,

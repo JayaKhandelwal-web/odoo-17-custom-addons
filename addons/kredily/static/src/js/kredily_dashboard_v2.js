@@ -203,7 +203,6 @@ export class KredilyDashboard extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
-        this.menuService = useService("menu");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const companyId = session.user_companies ? session.user_companies.current_company : session.company_id;
@@ -290,9 +289,6 @@ export class KredilyDashboard extends Component {
 
         this.state = useState({
             // Navigation
-            showAppsSwitcher: false,
-            showAppLauncherMenu: false,
-            showLinkTracker: false,
             notActivatedCount: 87,
             onboardedCount: 92,
             invalidEmailCount: 1,
@@ -924,6 +920,12 @@ export class KredilyDashboard extends Component {
             asSelectedIds: [],
             asLoading: false,
             asRows: [],
+            asColumnsDropdownOpen: false,
+            asVisibleColumns: {
+                ctc: false, overtime: false, basic: false, hra: false,
+                employee_pf: false, employee_esi: false, esi_employer: false, pf_employer: false,
+                special: false, medical_allowance: false, hostel_allowance: false, petrol_allowance: false,
+            },
             // Inline cell edit
             asCellEdit: { rowId: null, field: null, val: '' },
             // Edit modal
@@ -999,6 +1001,8 @@ export class KredilyDashboard extends Component {
             raRules: [],
             raEmpName: '',
             psHasChanges: false,
+            psSaving: false,
+            setupSettingsLoaded: false,
             setupPayCycleDropdown: false,
             setupSettings: {
                 payCycleFrom: 1,
@@ -1277,7 +1281,6 @@ export class KredilyDashboard extends Component {
             this.state.attSortDropdownOpen = false;
             this.state.attShowDropdownOpen = false;
             this.state.leaveBalColumnsDropdownOpen = false;
-            this.state.showAppLauncherMenu = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -1364,6 +1367,9 @@ export class KredilyDashboard extends Component {
     setMainTab(tab) {
         if (tab === 'advanced') this.state.showExtraAdvTabs = true;
         this.state.activeMainTab = tab;
+        if (tab === 'setup' && !this.state.setupSettingsLoaded) {
+            this.loadPayrollSettings();
+        }
     }
 
     setAttSubTab(tab) {
@@ -3676,16 +3682,57 @@ export class KredilyDashboard extends Component {
 
     selectPayCycleFrom(day) {
         this.state.setupSettings.payCycleFrom = day;
+        this.state.setupSettings.payCycleTo = day === 1 ? 31 : day - 1;
         this.state.setupPayCycleDropdown = false;
+        this.state.psHasChanges = true;
     }
 
     togglePF() { this.state.setupSettings.hasPF = !this.state.setupSettings.hasPF; this.state.psHasChanges = true; }
     togglePFCeiling() { this.state.setupSettings.pfCeiling = !this.state.setupSettings.pfCeiling; this.state.psHasChanges = true; }
     toggleESI() { this.state.setupSettings.hasESI = !this.state.setupSettings.hasESI; this.state.psHasChanges = true; }
     togglePT() { this.state.setupSettings.hasPT = !this.state.setupSettings.hasPT; this.state.psHasChanges = true; }
-    savePayrollSettings() { this.state.psHasChanges = false; }
 
-    onContributionChange(ev) { this.state.setupSettings.employeeContribution = ev.target.value; }
+    async loadPayrollSettings() {
+        try {
+            const res = await this.rpc('/kredily/setup/payroll_settings/get', {});
+            this.state.setupSettings.payCycleFrom = res.pay_cycle_from;
+            this.state.setupSettings.payCycleTo = res.pay_cycle_to;
+            this.state.setupSettings.hasPF = res.has_pf;
+            this.state.setupSettings.employeeContribution = res.employee_contribution;
+            this.state.setupSettings.pfCeiling = res.pf_ceiling;
+            this.state.setupSettings.hasESI = res.has_esi;
+            this.state.setupSettings.hasPT = res.has_pt;
+            this.state.setupSettingsLoaded = true;
+        } catch (e) {
+            console.error('Error loading payroll settings:', e);
+        }
+    }
+
+    async savePayrollSettings() {
+        this.state.psSaving = true;
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: {
+                    pay_cycle_from: this.state.setupSettings.payCycleFrom,
+                    has_pf: this.state.setupSettings.hasPF,
+                    employee_contribution: this.state.setupSettings.employeeContribution,
+                    pf_ceiling: this.state.setupSettings.pfCeiling,
+                    has_esi: this.state.setupSettings.hasESI,
+                    has_pt: this.state.setupSettings.hasPT,
+                },
+            });
+            this.state.psHasChanges = false;
+        } catch (e) {
+            console.error('Error saving payroll settings:', e);
+        } finally {
+            this.state.psSaving = false;
+        }
+    }
+
+    onContributionChange(ev) {
+        this.state.setupSettings.employeeContribution = ev.target.value;
+        this.state.psHasChanges = true;
+    }
 
     // ── AI Wizard ─────────────────────────────────────────────
 
@@ -5112,7 +5159,7 @@ export class KredilyDashboard extends Component {
         try {
             const r = await this.rpc('/kredily/assign_structure/list', {
                 page: p,
-                per_page: 100,
+                per_page: 100000,
                 search: this.state.asSearch,
                 annual: this.state.asAnnual,
             });
@@ -5257,10 +5304,31 @@ export class KredilyDashboard extends Component {
         else this.state.asSelectedIds.splice(idx, 1);
     }
 
+    get asColumnDefs() {
+        return [
+            { key: 'ctc', label: 'CTC / Wage' },
+            { key: 'overtime', label: 'Overtime' },
+            { key: 'basic', label: 'Basic' },
+            { key: 'hra', label: 'HRA' },
+            { key: 'employee_pf', label: 'Employee PF' },
+            { key: 'employee_esi', label: 'Employee ESI' },
+            { key: 'esi_employer', label: 'ESI Employer' },
+            { key: 'pf_employer', label: 'PF Employer' },
+            { key: 'special', label: 'Special Allowances' },
+            { key: 'medical_allowance', label: 'Medical Allowance' },
+            { key: 'hostel_allowance', label: 'Hostel Allowance' },
+            { key: 'petrol_allowance', label: 'Petrol Allowance' },
+        ];
+    }
+
+    toggleAsColumnsDropdown() { this.state.asColumnsDropdownOpen = !this.state.asColumnsDropdownOpen; }
+
+    toggleAsColumn(key) { this.state.asVisibleColumns[key] = !this.state.asVisibleColumns[key]; }
+
     get asPaginationLabel() {
         const { asTotal, asPage, asRows } = this.state;
         if (!asTotal) return '0 to 0 of 0';
-        const start = (asPage - 1) * 100 + 1;
+        const start = (asPage - 1) * 100000 + 1;
         const end   = start + asRows.length - 1;
         return `${start} to ${end} of ${asTotal}`;
     }
@@ -7075,65 +7143,8 @@ export class KredilyDashboard extends Component {
         this.state.activeApp = 'launcher';
     }
 
-    toggleAppsSwitcher() {
-        this.state.showAppsSwitcher = !this.state.showAppsSwitcher;
-    }
-
-    closeAppsSwitcher() {
-        this.state.showAppsSwitcher = false;
-    }
-
-    get switcherApps() {
-        return this.menuService.getApps();
-    }
-
-    navigateToApp(app) {
-        const parts = [`menu_id=${app.id}`];
-        if (app.actionID) {
-            parts.push(`action=${app.actionID}`);
-        }
-        window.location.hash = parts.join('&');
-    }
-
-    getAppIconUrl(app) {
-        if (app.webIconData) {
-            return app.webIconData;
-        }
-        if (app.webIcon && app.webIcon.includes(',')) {
-            const [module, path] = app.webIcon.split(',');
-            return `/${module}/${path}`;
-        }
-        return '/base/static/description/icon.png';
-    }
-
     toggleMenuDrawer() {
         this.state.showMenuDrawer = !this.state.showMenuDrawer;
-    }
-
-    // ── App launcher menu (9-square icon on Payroll/Attendance/Leave/Company) ──
-
-    toggleAppLauncherMenu(ev) {
-        ev.stopPropagation();
-        this.state.showAppLauncherMenu = !this.state.showAppLauncherMenu;
-    }
-
-    openLinkTracker() {
-        this.state.showAppLauncherMenu = false;
-        this.state.showLinkTracker = true;
-    }
-
-    closeLinkTracker() {
-        this.state.showLinkTracker = false;
-    }
-
-    openAppsFromLauncherMenu() {
-        this.state.showAppLauncherMenu = false;
-        this.state.showAppsSwitcher = true;
-    }
-
-    openGeneralSettings() {
-        this.state.showAppLauncherMenu = false;
-        this.action.doAction('base_setup.action_general_configuration');
     }
 
     closeMenuDrawer() {

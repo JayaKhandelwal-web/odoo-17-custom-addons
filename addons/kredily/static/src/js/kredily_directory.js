@@ -56,6 +56,7 @@ export class KredilyDirectory extends Component {
                 data: null,
             },
             salaryStructure: { loading: false, found: false, data: null },
+            salaryStructureEffDateEdit: '',
             reviseSalaryOpen: false,
             reviseSalaryForm: { wage: '', effective_date: '' },
             reviseSalarySaving: false,
@@ -150,6 +151,7 @@ export class KredilyDirectory extends Component {
             pendingDepartments: [],
             managerSearchQuery: '',
             managerDropdownOpen: false,
+            managerOptions: [],
             columnPanelOpen: false,
             visibleColumns: this.loadVisibleColumns({
                 department: true,
@@ -707,6 +709,7 @@ export class KredilyDirectory extends Component {
             });
             this.state.salaryStructure.found = res.found;
             this.state.salaryStructure.data = res;
+            this.state.salaryStructureEffDateEdit = res.effective_date_iso || '';
         } catch (e) {
             console.error('Error loading salary structure:', e);
         } finally {
@@ -1271,16 +1274,12 @@ export class KredilyDirectory extends Component {
         this.state.editForm = { manager_type: 'primary', manager_employee_id: '' };
         this.state.managerSearchQuery = '';
         this.state.managerDropdownOpen = false;
+        this.state.managerOptions = [];
         this.state.editingSection = 'reporting_manager_add';
     }
 
     get filteredManagerOptions() {
-        const query = (this.state.managerSearchQuery || '').toLowerCase();
-        const options = this.state.filterOptions.managers || [];
-        if (!query) {
-            return options;
-        }
-        return options.filter((opt) => opt.name.toLowerCase().includes(query));
+        return this.state.managerOptions || [];
     }
 
     openManagerDropdown() {
@@ -1288,9 +1287,25 @@ export class KredilyDirectory extends Component {
     }
 
     onManagerSearchInput(ev) {
-        this.state.managerSearchQuery = ev.target.value;
+        const query = ev.target.value;
+        this.state.managerSearchQuery = query;
         this.state.managerDropdownOpen = true;
         this.state.editForm.manager_employee_id = '';
+
+        clearTimeout(this._managerSearchTimeout);
+        if (!query) {
+            this.state.managerOptions = [];
+            return;
+        }
+        this._managerSearchTimeout = setTimeout(async () => {
+            try {
+                const res = await this.rpc('/kredily/directory/employees/search', { query });
+                this.state.managerOptions = res;
+            } catch (e) {
+                console.error('Error searching employees:', e);
+                this.state.managerOptions = [];
+            }
+        }, 250);
     }
 
     closeManagerDropdownDelayed() {

@@ -75,7 +75,7 @@
 
             <!-- Subheader -->
             <t t-if="state.view === 'list' || state.view === 'verify' || state.view === 'settings'">
-            <div class="subheader">
+            <div class="subheader kd-dir-subheader">
                 <div class="subheader-content">
                     <div class="subheader-left">
                         <div class="title-row">
@@ -103,7 +103,7 @@
             </div>
             </t>
             <t t-elif="state.view === 'profile'">
-            <div class="subheader kp-profile-subheader">
+            <div class="subheader kp-profile-subheader" t-if="state.profileTab !== 'payroll'">
                 <div class="kp-profile-header-inner">
                     <div class="kp-profile-title-row">
                         <span class="kp-profile-back" t-on-click="onBackFromProfile"><i class="fa fa-arrow-left"></i></span>
@@ -132,7 +132,7 @@
             </t>
 
             <!-- Employee Profile -->
-            <main class="main-content kp-profile-main" t-if="state.view === 'profile'">
+            <main t-attf-class="main-content kp-profile-main {{ state.profileTab === 'payroll' ? 'kp-profile-main-full' : '' }}" t-if="state.view === 'profile'">
                 <t t-if="!state.profileEmployee">
                     <div style="padding: 20px; text-align: center;">Loading...</div>
                 </t>
@@ -1581,14 +1581,33 @@
                 </t>
 
                 <t t-elif="state.profileTab === 'payroll'">
-                    <div class="kd-att-sublevel-tabs">
-                        <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('payslip')">Pay Slip</span>
-                        <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('salary_structure')">Salary Structure</span>
-                        <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('income_tax')">Income Tax</span>
-                        <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'declaration' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('declaration')">Declaration</span>
-                        <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'bank_account' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('bank_account')">Bank Account</span>
-                    </div>
+                    <div class="kp-payroll-page">
+                        <div class="kp-payroll-header">
+                            <div class="kp-payroll-header-title">Payroll | <t t-esc="state.profileEmployee.name"/></div>
+                        </div>
+                        <div class="kd-att-sublevel-tabs kp-payroll-subtabs">
+                            <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('payslip')">Pay Slip</span>
+                            <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('salary_structure')">Salary Structure</span>
+                            <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('income_tax')">Income Tax</span>
+                            <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'declaration' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('declaration')">Declaration</span>
+                            <span t-attf-class="kd-att-sublevel-tab {{ state.payrollSubTab === 'bank_account' ? 'active' : '' }}" t-on-click="() => this.setPayrollSubTab('bank_account')">Bank Account</span>
+                        </div>
 
+                        <div class="kp-payroll-body">
+                            <div class="kp-payroll-sidebar">
+                                <div class="kp-payroll-avatar">
+                                    <img t-if="state.profileEmployee.has_photo" t-attf-src="/web/image/hr.employee/{{state.profileEmployee.id}}/image_1920" alt=""/>
+                                    <div t-else="" class="kp-payroll-avatar-fallback" t-attf-style="background:{{employeeAvatarColor(state.profileEmployee.id)}};">
+                                        <t t-esc="(state.profileEmployee.name || '?').charAt(0)"/>
+                                    </div>
+                                </div>
+                                <div class="kp-payroll-role"><t t-esc="state.profileEmployee.department || '-'"/></div>
+                                <div class="kp-payroll-designation"><t t-esc="state.profileEmployee.designation || '-'"/></div>
+                                <div class="kp-payroll-meta-row"><i class="fa fa-building-o"/> <t t-esc="state.profileEmployee.work_location || '-'"/></div>
+                                <div class="kp-payroll-meta-row"><i class="fa fa-envelope-o"/> <t t-esc="state.profileEmployee.work_email || '-'"/></div>
+                            </div>
+
+                            <div class="kp-payroll-content">
                     <div class="kp-info-card kp-docs-card">
                         <t t-if="state.payrollSubTab === 'payslip'">
                             <div class="kp-payslip-wrap">
@@ -1650,7 +1669,13 @@
                                 <div class="kd-sal-title">Salary Structure</div>
                                 <div class="kd-sal-header-row">
                                     <div class="kd-sal-header-label">Current Salary</div>
-                                    <div class="kd-sal-header-effdate">Effective Date: <strong><t t-esc="state.salaryStructure.data.effective_date || 'Not set'"/></strong></div>
+                                    <div class="kd-sal-header-effdate">Effective Date:
+                                        <div class="kd-att-date-input-wrap">
+                                            <input type="date" class="kd-att-date-input" t-model="state.salaryStructureEffDateEdit"/>
+                                            <span class="kd-att-date-display"><t t-esc="formatDDMMYYYY(state.salaryStructureEffDateEdit) || 'Not set'"/></span>
+                                        </div>
+                                        <i class="fa fa-calendar-o kd-att-cal-icon"/>
+                                    </div>
                                 </div>
                                 <table class="kp-history-table">
                                     <thead>
@@ -2032,6 +2057,9 @@
                             </div>
                         </t>
                     </div>
+                            </div>
+                        </div>
+                    </div>
                 </t>
 
                 <t t-elif="state.profileTab === 'e_exit'">
@@ -2371,7 +2399,7 @@
             </main>
 
             <!-- Main Content -->
-            <main class="main-content" t-if="state.view === 'list'">
+            <main class="main-content kd-dir-main" t-if="state.view === 'list'">
                 <div class="card">
                     <!-- Top Controls -->
                     <div class="controls-top">
@@ -2656,7 +2684,7 @@
                 </div>
             </main>
 
-            <main class="main-content" t-if="state.view === 'verify'">
+            <main class="main-content kd-dir-main" t-if="state.view === 'verify'">
                 <div class="card">
                     <!-- Action Toolbar -->
                     <div class="action-toolbar">
@@ -2784,7 +2812,7 @@
                 </div>
             </main>
 
-            <main class="main-content" t-if="state.view === 'settings'">
+            <main class="main-content kd-dir-main" t-if="state.view === 'settings'">
                 <div class="card">
                     <div class="kd-settings-tabs">
                         <div t-attf-class="kd-settings-tab {{ state.settingsTab === 'employee_id' ? 'active' : '' }}" t-on-click="() => this.setSettingsTab('employee_id')">Employee ID</div>
@@ -3002,13 +3030,17 @@
             </div>
         </t>
 
-        <div class="kd-doc-error-toast" t-if="state.documentErrorMessage" role="alert">
-            <i class="fa fa-times kd-doc-error-toast-close" t-on-click="closeDocumentErrorModal"></i>
-            <div class="kd-error-modal-icon"><i class="fa fa-times"/></div>
-            <div class="kd-error-modal-title">Error</div>
-            <div class="kd-error-modal-message"><t t-esc="state.documentErrorMessage"/></div>
-            <button class="kd-error-modal-ok-btn" t-on-click="closeDocumentErrorModal">OK</button>
-        </div>
+        <t t-if="state.documentErrorMessage" t-portal="'body'">
+            <div class="kd-doc-error-overlay" role="alert">
+                <div class="kd-doc-error-box">
+                    <i class="fa fa-times kd-doc-error-toast-close" t-on-click="closeDocumentErrorModal"></i>
+                    <div class="kd-error-modal-icon"><i class="fa fa-times"/></div>
+                    <div class="kd-error-modal-title">Error</div>
+                    <div class="kd-error-modal-message"><t t-esc="state.documentErrorMessage"/></div>
+                    <button class="kd-error-modal-ok-btn" t-on-click="closeDocumentErrorModal">OK</button>
+                </div>
+            </div>
+        </t>
 
         <t t-if="state.onboardErrorMessage" t-portal="'body'">
             <div class="kd-onboard-error-overlay">

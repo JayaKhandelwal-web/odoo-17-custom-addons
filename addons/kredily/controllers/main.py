@@ -14,6 +14,14 @@ class KredilyController(http.Controller):
     def dashboard_data(self, period_start=None):
         return request.env['kredily.payroll'].get_dashboard_data(period_start)
 
+    @http.route('/kredily/setup/payroll_settings/get', type='json', auth='user')
+    def payroll_settings_get(self):
+        return request.env['kredily.payroll.settings'].get_settings()
+
+    @http.route('/kredily/setup/payroll_settings/save', type='json', auth='user')
+    def payroll_settings_save(self, vals):
+        return request.env['kredily.payroll.settings'].save_settings(vals)
+
     # ── Adhoc ──────────────────────────────────────────────────
     @http.route('/kredily/adhoc/list', type='json', auth='user')
     def adhoc_list(self, payroll_id):
@@ -3744,6 +3752,15 @@ class KredilyController(http.Controller):
             'managers': managers,
             'designations': designations,
         }
+
+    @http.route('/kredily/directory/employees/search', type='json', auth='user')
+    def directory_employees_search(self, query='', **kwargs):
+        env = request.env
+        domain = [('active', '=', True)]
+        if query:
+            domain.append(('name', 'ilike', query))
+        employees = env['hr.employee'].search(domain, limit=20, order='name')
+        return [{'id': e.id, 'name': e.name} for e in employees]
 
     # ── Attendance Rules ───────────────────────────────────────────
     ATTENDANCE_RULE_FIELDS = [
