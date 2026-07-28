@@ -889,17 +889,27 @@ html body .o_sf_insp_template .o_sf_col_right .o_list_table > tbody > tr.o_data_
    Inspection Schedule Form — Simply Fleet Style
    ================================================================ */
 
-/* Card — flush white box on the grey page backdrop, matching Inspection Form's layout */
+/* Card — flush white box on the grey page backdrop, matching Inspection Form's layout.
+   Sized to its actual content (toggle + Asset/Form row, plus the
+   recurring/one-time fields when shown) instead of always forcing a fixed
+   near-viewport height — that forced height left a large empty gap above
+   the Odometer/Interval/Notification section once it appeared. */
 .o_sf_insp_schedule .o_sf_schedule_card {
     border: none;
     border-radius: 0;
     padding: 24px 30px;
     background: #ffffff;
     margin-top: 0;
-    height: calc(100vh - 160px);
-    max-height: calc(100vh - 160px);
     box-sizing: border-box;
-    overflow-y: auto;
+}
+/* ...but before an Asset + Inspection Form are both picked, that
+   Odometer/etc. section (.o_sf_sched_extra_wrap) doesn't exist in the DOM
+   at all yet (Odoo's invisible="" removes it, not just hides it) — so
+   there's nothing this card would otherwise leave a gap above. Fill the
+   page height in that state only, so it doesn't look like a small box
+   floating over grey background. */
+.o_sf_insp_schedule .o_form_sheet:not(:has(.o_sf_sched_extra_wrap)) .o_sf_schedule_card {
+    min-height: calc(100vh - 160px);
 }
 
 /* ── Toggle: Recurring / One Time ────────────────────────── */
@@ -1149,6 +1159,45 @@ html body .o_sf_insp_template .o_sf_col_right .o_list_table > tbody > tr.o_data_
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .oi-chevron-down,
 .o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags span.o_dropdown_button {
     display: none !important;
+}
+
+/* Selected asset — plain text like a single-value picker, not a pill tag
+   (matches the flat "no background" vehicle tag already used in the
+   Inspection Schedules list view). Delete "x" stays available on hover so
+   the tag can still be removed without cluttering the default look. */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_tag {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    color: #212529 !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_tag .o_tag_badge_text {
+    font-weight: 400 !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_tag .o_delete {
+    opacity: 0 !important;
+    margin-left: 4px !important;
+    transition: opacity 0.15s ease !important;
+}
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags .o_tag:hover .o_delete {
+    opacity: 1 !important;
+}
+
+/* Once an asset is selected (sf-asset-has-tag, toggled by JS — more
+   reliable than :has() across browsers/DOM structures here), collapse
+   the search input/"Search vehicles" placeholder permanently — including
+   while focused, since selecting a dropdown item leaves the input
+   focused and an earlier :focus-within exception kept revealing it right
+   after picking a vehicle. To pick a different one, remove the current
+   tag (hover "x") first; that clears sf-asset-has-tag and the input
+   reappears. */
+.o_sf_insp_schedule .o_sf_schedule_col .o_field_many2many_tags.sf-asset-has-tag .o-autocomplete {
+    flex: 0 !important;
+    min-width: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
 }
 
 /* Text/date/integer inputs (used for recurring/one-time date fields) */
@@ -2251,6 +2300,15 @@ body:has(.o_sf_insp_schedule) #sf-global-discard-btn {
    Inspection Schedule LIST — Simply Fleet style
    ================================================================ */
 
+/* Row selection/striping tint is an inset box-shadow driven by
+   Bootstrap's --bs-table-accent-bg (see .table > :not(caption) > * > *
+   in bootstrap/scss/_tables.scss) — not background-color — so it must
+   be killed directly, same fix as o_sf_insp_template_tree above. */
+html body .o_sf_insp_schedule_tree .o_list_table > tbody > tr.o_data_row > * {
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+}
+
 /* Column spacing — first data column (Vehicle). Shrink the column so it
    doesn't leave a big gap before Form Name (short vehicle names were
    sitting in an auto-sized, much wider column). */
@@ -2318,55 +2376,51 @@ html body .o_sf_insp_schedule_tree td[name="template_id"] {
     word-break: break-word !important;
 }
 
-/* Status column — badge styling */
-.o_sf_insp_schedule_tree td[name="status_display"] {
-    font-weight: 500;
-}
-
-/* Push Status (and everything after it) away from Form Name */
+/* Push Status (and everything after it) away from Form Name, and give it
+   more breathing room before Due On */
 html body .o_sf_insp_schedule_tree thead th[data-name="status_display"],
 html body .o_sf_insp_schedule_tree tbody td[name="status_display"] {
     padding-left: 48px !important;
-    padding-right: 48px !important;
+    padding-right: 72px !important;
 }
 
-/* Overdue rows — status text stays black, only the bar below is red */
-.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] span,
-.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] {
-    color: #000000 !important;
-    font-weight: 600;
-}
-
-/* Overdue rows — subtle red background on the whole row */
-.o_sf_insp_schedule_tree tr.text-danger td {
-    background-color: #fff5f5 !important;
-}
-
-/* Overdue rows — red progress bar above the status text, matching Simply Fleet */
-.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"] {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 4px !important;
-    padding-top: 10px !important;
-}
-.o_sf_insp_schedule_tree tr.text-danger td[name="status_display"]::before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 6px;
-    background: #D9534F;
-    border-radius: 4px;
-}
-
-/* Status pill for overdue */
+/* Status column — real data-driven progress bar (width/color set inline
+   per row by the server) + status text underneath, replacing the old
+   fixed-red ::before trick that only ever showed a full-width bar. */
 .o_sf_insp_schedule_tree td[name="status_display"] {
     white-space: nowrap;
 }
+.o_sf_sched_status_bar_track {
+    width: 140px;
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+.o_sf_sched_status_bar_fill {
+    height: 100%;
+    border-radius: 4px;
+}
+.o_sf_sched_status_text {
+    font-size: 12px;
+    color: #6c757d;
+    white-space: nowrap;
+}
 
-/* Due On and Last Inspected columns — muted date style */
+/* Due On and Last Inspected columns — Km value on top, date muted below */
 .o_sf_insp_schedule_tree td[name="due_on_display"],
 .o_sf_insp_schedule_tree td[name="last_inspected_display"] {
     color: #555;
+}
+.o_sf_sched_two_line_km {
+    font-size: 13px;
+    color: #212529;
+}
+.o_sf_sched_two_line_date {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 2px;
 }
 
 /* Hide sort/resize/dropdown controls on schedule list headers */
@@ -2395,7 +2449,7 @@ html body .o_sf_insp_schedule_tree thead th[data-name="template_id"] {
    used to actually shift the content. */
 html body .o_sf_insp_schedule_tree thead th[data-name="due_on_display"],
 html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
-    padding-left: 10px !important;
+    padding-left: 32px !important;
 }
 
 /* Shrink the Due On column so it doesn't leave a big gap before
@@ -2403,9 +2457,15 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
    short date text needs. */
 html body .o_sf_insp_schedule_tree thead th[data-name="due_on_display"],
 html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
-    width: 130px !important;
-    max-width: 130px !important;
-    padding-right: 16px !important;
+    width: 150px !important;
+    max-width: 150px !important;
+    padding-right: 32px !important;
+}
+
+/* Last Inspected column — matching left spacing after Due On */
+html body .o_sf_insp_schedule_tree thead th[data-name="last_inspected_display"],
+html body .o_sf_insp_schedule_tree tbody td[name="last_inspected_display"] {
+    padding-left: 32px !important;
 }
 
 /* Hide Scheduled Date box in One Time view */
@@ -2420,7 +2480,7 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
 
 /* Outer wrapper — flush below the card */
 .o_sf_sched_extra_wrap {
-    margin-top: 24px;
+    margin-top: 0px;
 }
 
 /* Two-column layout */
@@ -2481,6 +2541,21 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
     background: transparent !important;
 }
 
+/* Explanatory note shown when no prior completed inspection exists to
+   anchor the schedule against — muted paragraph under the odometer value */
+.o_sf_sched_odo_note .o_field_char,
+.o_sf_sched_odo_note {
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 1.5 !important;
+    color: #6c757d !important;
+    border: none !important;
+    padding: 0 !important;
+    margin-top: 8px !important;
+    background: transparent !important;
+    white-space: normal !important;
+}
+
 /* ─── Interval / Notify row ─────────────────────────────────── */
 .o_sf_sched_interval_row {
     display: flex;
@@ -2522,8 +2597,11 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
     border-radius: 6px !important;
     overflow: hidden;
     background: #ffffff;
+    height: 42px;
     min-height: 42px;
+    max-height: 42px;
     min-width: 0;
+    box-sizing: border-box;
 }
 
 /* Field widget inside the group — no border, fills remaining space */
@@ -2559,10 +2637,14 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
     font-size: 14px !important;
 }
 
-/* "Km" addon on the right side of the odometer box */
+/* "Km" addon on the right side of the odometer box — same fixed height
+   as the Days/Weeks/Months box on the duration side, so both "Inspect
+   every" boxes line up exactly. */
 .o_sf_intvl_addon {
     display: flex;
     align-items: center;
+    height: 42px;
+    box-sizing: border-box;
     padding: 0 14px;
     background: #f8f9fa;
     border-left: 1px solid #ced4da;
@@ -2573,20 +2655,30 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
     flex-shrink: 0;
 }
 
-/* Days/Weeks/Months select inside the group — right side of duration box */
+/* Days/Weeks/Months select inside the group — right side of duration box,
+   flush to the box's right edge with a divider line on its left */
 .o_sf_intvl_group .o_sf_intvl_unit {
     flex-shrink: 0 !important;
+    width: 76px !important;
+    max-width: 76px !important;
+    height: 42px !important;
+    max-height: 42px !important;
+    box-sizing: border-box !important;
+    margin-left: auto !important;
+    align-self: stretch !important;
     display: flex !important;
     align-items: center !important;
-    background: #f8f9fa;
-    border-left: 1px solid #ced4da;
+    background: #f8f9fa !important;
+    border-left: 1px solid #ced4da !important;
 }
 .o_sf_intvl_group .o_sf_intvl_unit .o_field_selection,
 .o_sf_intvl_group .o_sf_intvl_unit .o_field_widget {
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
+    margin: 0 !important;
     flex: none !important;
+    width: 100% !important;
 }
 .o_sf_intvl_group .o_sf_intvl_unit select,
 .o_sf_intvl_group .o_sf_intvl_unit .o_field_selection select {
@@ -2596,18 +2688,21 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
     /* Custom chevron arrow — replaces Bootstrap/Odoo's hidden select arrow */
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23495057' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
     background-repeat: no-repeat !important;
-    background-position: right 8px center !important;
+    background-position: right 4px center !important;
     background-size: 12px 9px !important;
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
     appearance: none !important;
-    padding: 8px 26px 8px 120px !important;
+    padding: 8px 18px 8px 8px !important;
+    margin: 0 !important;
     font-size: 14px !important;
     color: #495057 !important;
     cursor: pointer !important;
-    width: auto !important;
+    width: 100% !important;
     min-width: unset !important;
+    max-width: none !important;
     outline: none !important;
+    box-sizing: content-box !important;
 }
 
 /* ─── Notification sub-rows ─────────────────────────────────── */
@@ -2684,17 +2779,49 @@ html body .o_sf_insp_schedule_tree tbody td[name="due_on_display"] {
 }
 
 .o_sf_sched_preview_body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 100px;
 }
 
 .o_sf_sched_preview_hint {
+    display: block;
     font-size: 12px;
     color: #adb5bd;
     text-align: center;
     line-height: 1.5;
+    padding: 32px 8px;
+}
+
+/* Intro / footer copy explaining how the preview was calculated */
+.o_sf_sched_preview_intro,
+.o_sf_sched_preview_footer {
+    font-size: 12px;
+    color: #6c757d;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+.o_sf_sched_preview_footer {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+.o_sf_sched_preview_subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 8px;
+}
+
+/* Each projected "X Km or Mon DD, YYYY" line */
+.o_sf_sched_preview_row {
+    font-size: 13px;
+    color: #212529;
+    padding: 8px 10px;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    margin-bottom: 6px;
+}
+.o_sf_sched_preview_row:last-child {
+    margin-bottom: 0;
 }
 
 /* Responsive: stack columns on narrow screens */
@@ -2907,17 +3034,49 @@ body:has(.o_sf_task_form) .sf-row-dot-wrap { display: none !important; }
 }
 
 .o_sf_sched_preview_body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 100px;
 }
 
 .o_sf_sched_preview_hint {
+    display: block;
     font-size: 12px;
     color: #adb5bd;
     text-align: center;
     line-height: 1.5;
+    padding: 32px 8px;
+}
+
+/* Intro / footer copy explaining how the preview was calculated */
+.o_sf_sched_preview_intro,
+.o_sf_sched_preview_footer {
+    font-size: 12px;
+    color: #6c757d;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+.o_sf_sched_preview_footer {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+.o_sf_sched_preview_subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 8px;
+}
+
+/* Each projected "X Km or Mon DD, YYYY" line */
+.o_sf_sched_preview_row {
+    font-size: 13px;
+    color: #212529;
+    padding: 8px 10px;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    margin-bottom: 6px;
+}
+.o_sf_sched_preview_row:last-child {
+    margin-bottom: 0;
 }
 
 /* Responsive: stack columns on narrow screens */
