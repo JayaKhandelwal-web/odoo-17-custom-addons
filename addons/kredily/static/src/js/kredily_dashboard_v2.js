@@ -1138,12 +1138,14 @@ export class KredilyDashboard extends Component {
             // Component Settings
             activeCompTab: 'recurring',
             baseComponents: [
-                { id: 1, name: 'Basic',              formula: 'CTC * 0.4',              infoTip: '' },
-                { id: 2, name: 'HRA',                formula: 'BASIC * 0.2',            infoTip: 'House Rent Allowance: 20% of Basic' },
-                { id: 3, name: 'PF Employer',        formula: 'System Calculated',      infoTip: 'Employer PF contribution as per statutory rules' },
-                { id: 4, name: 'ESI Employer',       formula: 'System Calculated',      infoTip: 'Employer ESI contribution as per statutory rules' },
-                { id: 5, name: 'Special Allowances', formula: 'Balancing Amount of CTC', infoTip: '' },
+                { id: 1, name: 'Basic',              formula: 'CTC * 0.4',              infoTip: '', editable: true },
+                { id: 2, name: 'HRA',                formula: 'BASIC * 0.2',            infoTip: 'House Rent Allowance: 20% of Basic', editable: true },
+                { id: 3, name: 'PF Employer',        formula: 'System Calculated',      infoTip: 'Employer PF contribution as per statutory rules', editable: false },
+                { id: 4, name: 'ESI Employer',       formula: 'System Calculated',      infoTip: 'Employer ESI contribution as per statutory rules', editable: false },
+                { id: 5, name: 'Special Allowances', formula: 'Balancing Amount of CTC', infoTip: '', editable: true },
             ],
+            editingBaseId: null,
+            baseEditDraft: { name: '', formula: '' },
             recurringComponents: [],
             recurringLoading: false,
             recurringSearch: '',
@@ -2678,10 +2680,19 @@ export class KredilyDashboard extends Component {
     updateRosterName(value) {
         if (this.selectedRoster) this.selectedRoster.name = value;
     }
+    onRosterNameChange(ev) {
+        this.updateRosterName(ev.target.value);
+    }
 
     updateRosterShiftField(index, field, value) {
         const roster = this.selectedRoster;
         if (roster && roster.shiftRows[index]) roster.shiftRows[index][field] = value;
+    }
+    onRosterShiftFieldChange(ev) {
+        const index = parseInt(ev.target.dataset.rowIndex, 10);
+        const field = ev.target.dataset.field;
+        const value = field === 'frequencyValue' ? parseInt(ev.target.value, 10) : ev.target.value;
+        this.updateRosterShiftField(index, field, value);
     }
 
     toggleRosterShiftEdit(index) {
@@ -2716,6 +2727,9 @@ export class KredilyDashboard extends Component {
 
     updateRosterEffectiveDate(value) {
         if (this.selectedRoster) this.selectedRoster.effectiveDate = value;
+    }
+    onRosterEffectiveDateChange(ev) {
+        this.updateRosterEffectiveDate(ev.target.value);
     }
 
     get rosterAssignedVisibleEmployees() {
@@ -3091,6 +3105,15 @@ export class KredilyDashboard extends Component {
         this.state.attRules[key] = value;
         await this._persistRuleField(RULE_FIELD_MAP[key], value);
     }
+    onGeneralFieldChange(ev) {
+        this.updateGeneralField(ev.target.dataset.field, ev.target.value);
+    }
+    onManualDeductionDateChange(ev) {
+        this.updateGeneralField('manualDeductionDate', parseInt(ev.target.value, 10) || 31);
+    }
+    onMaxBreaksCountChange(ev) {
+        this.updateGeneralField('maxBreaksCount', parseInt(ev.target.value, 10) || 1);
+    }
 
     startEditRuleName() {
         this.state.attRules.editingName = true;
@@ -3222,6 +3245,12 @@ export class KredilyDashboard extends Component {
 
     toggleAttSetting(key) {
         this.state.attSettings[key] = !this.state.attSettings[key];
+    }
+    onBackdatedARDaysChange(ev) {
+        this.state.attSettings.backdatedARDays = ev.target.value;
+    }
+    onArPerMonthLimitChange(ev) {
+        this.state.attSettings.arPerMonthLimit = ev.target.value;
     }
 
     openAttCycleEdit() {
@@ -3468,6 +3497,20 @@ export class KredilyDashboard extends Component {
         if (tab === 'variable')  this.loadVariableComponents();
         if (tab === 'adhoc')     this.loadAdhocComponents();
     }
+    startEditBaseComponent(comp) {
+        this.state.editingBaseId = comp.id;
+        this.state.baseEditDraft = { name: comp.name, formula: comp.formula };
+    }
+    cancelEditBaseComponent() {
+        this.state.editingBaseId = null;
+    }
+    saveEditBaseComponent(comp) {
+        comp.name = this.state.baseEditDraft.name;
+        comp.formula = this.state.baseEditDraft.formula;
+        this.state.editingBaseId = null;
+    }
+    onBaseEditNameInput(ev) { this.state.baseEditDraft.name = ev.target.value; }
+    onBaseEditFormulaInput(ev) { this.state.baseEditDraft.formula = ev.target.value; }
     cancelPTSettings() { this.state.ptSettingsDirty = false; }
     savePTSettings() { this.state.ptSettingsDirty = false; }
     cancelDeclSettings() { this.state.declEditing = false; }
@@ -3564,6 +3607,10 @@ export class KredilyDashboard extends Component {
     }
     overviewIsSelected(id) {
         return this.state.overviewSelected.includes(id);
+    }
+    onOverviewPageSizeChange(ev) {
+        this.state.overviewPageSize = parseInt(ev.target.value);
+        this.state.overviewPage = 1;
     }
 
     // PT Overview helpers
@@ -7159,6 +7206,108 @@ export class KredilyDashboard extends Component {
         if (val === undefined || val === null) return '0';
         return Number(val).toLocaleString('en-IN');
     }
+
+    // ── Safe named handlers for native <input>/<select> t-on-change ──
+    // (inline arrow functions on these elements crash with "vNNN is not a
+    // function" in this OWL build; bare method references are the fix)
+    onAsAssignEffectiveDateChange(ev) { this.state.asAssignEffectiveDate = ev.target.value; }
+    onAsEditEffectiveDateChange(ev) { this.state.asEditEffectiveDate = ev.target.value; }
+    onAdvEffDateInputChange(ev) {
+        this.state.advEffDate = ev.target.value;
+        this.state.payrollSettingsDirty = true;
+        this.onAdvEffDateChange(ev);
+    }
+    onPfEffDateChange(ev) { this.state.pfEffDate = ev.target.value; this.state.pfSettingsDirty = true; }
+    onPfEmployeeContribChange(ev) { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }
+    onPfFixedAmountChange(ev) { this.state.pfFixedAmount = ev.target.value; this.state.pfSettingsDirty = true; }
+    onEsiEffDateChange(ev) { this.state.esiEffDate = ev.target.value; this.state.esiSettingsDirty = true; }
+    onPtEffDateChange(ev) { this.state.ptEffDate = ev.target.value; this.state.ptSettingsDirty = true; }
+    onPtOverviewPageSizeChange(ev) {
+        this.state.ptOverviewPageSize = parseInt(ev.target.value);
+        this.state.ptOverviewPage = 1;
+    }
+    onDeclMonthFromChange(ev) { this.state.declMonthFrom = ev.target.value; }
+    onDeclMonthToChange(ev) { this.state.declMonthTo = ev.target.value; }
+    onDeclCutoffMonthChange(ev) { this.state.declCutoffMonth = ev.target.value; }
+    onDeclCutoffDayChange(ev) { this.state.declCutoffDay = ev.target.value; }
+    onDeclYearlyFromChange(ev) { this.state.declYearlyFrom = ev.target.value; }
+    onDeclYearlyToChange(ev) { this.state.declYearlyTo = ev.target.value; }
+    onPayoutEmpPerPageChange(ev) {
+        this.state.payoutEmpPerPage = parseInt(ev.target.value);
+        this.state.payoutEmpPage = 1;
+    }
+    onPayoutEditEffectiveDateChange(ev) { this.state.payoutEditForm.effective_date = ev.target.value; }
+    onPayoutEditPaymentModeChange(ev) { this.state.payoutEditForm.payment_mode = ev.target.value; }
+    onDialogComponentTypeChange(ev) { this.onDialogFieldChange('component_type', ev); }
+    onDialogComponentNameChange(ev) { this.onDialogFieldChange('component_name', ev); }
+    onDialogTillMonthChange(ev) { this.onDialogFieldChange('till_month', ev); }
+    onIndivPfDateJoinedChange(ev) { this.state.indivPfDateJoined = ev.target.value; }
+    onIndivPfEffDateChange(ev) { this.state.indivPfEffDate = ev.target.value; }
+    onIndivEsiEffDateChange(ev) { this.state.indivEsiEffDate = ev.target.value; }
+    onAdhocCompAdhocTypeChange(ev) { this.state.adhocCompForm.adhoc_type = ev.target.value; }
+    onVarCompFrequencyChange(ev) { this.state.varCompForm.frequency = ev.target.value; }
+    onCompKredilyTypeChange(ev) { this.state.compForm.kredily_type = ev.target.value; }
+    onCompCalcTypeChange(ev) { this.state.compForm.calc_type = ev.target.value; }
+
+    // Generic dispatcher for checkbox/radio t-on-change: calls this[method](arg),
+    // where method/arg travel via data-* attributes instead of an inline closure
+    // (same "vNNN is not a function" issue applies to checkboxes/radios too).
+    onToggleChange(ev) {
+        const method = ev.currentTarget.dataset.method;
+        const argRaw = ev.currentTarget.dataset.arg;
+        if (argRaw === undefined) { this[method](); return; }
+        const arg = /^-?\d+$/.test(argRaw) ? parseInt(argRaw, 10) : argRaw;
+        this[method](arg);
+    }
+    onToggleSelectRosterAssign(ev) {
+        const id = parseInt(ev.currentTarget.dataset.id, 10);
+        const row = this.state.attRules.rosterAssign.rows.find((r) => r.id === id);
+        if (row) this.toggleSelectRosterAssign(row);
+    }
+    toggleAsImportCb1() { this.state.asImportCb1 = !this.state.asImportCb1; }
+    toggleAsImportCb2() { this.state.asImportCb2 = !this.state.asImportCb2; }
+    toggleAsImportCb3() { this.state.asImportCb3 = !this.state.asImportCb3; }
+    togglePtAllStates() { this.state.ptAllStates = !this.state.ptAllStates; this.state.ptSettingsDirty = true; }
+    toggleDeclApplyAll() { this.state.declApplyAll = !this.state.declApplyAll; }
+    toggleDeclExportApproved() { this.state.declExportApproved = !this.state.declExportApproved; }
+    toggleDeclExportSubmitted() { this.state.declExportSubmitted = !this.state.declExportSubmitted; }
+    setCsCreateTypeRegular() { this.state.csCreateType = 'regular'; }
+    setCsCreateTypeContractor() { this.state.csCreateType = 'contractor'; }
+
+    // Same fix, for t-on-input on native <input> elements
+    onWgEditWageInput(ev) { this.state.wgEditWage = ev.target.value; }
+    onWgEditUnitsInput(ev) { this.state.wgEditUnits = ev.target.value; }
+    onWgEditOtInput(ev) { this.state.wgEditOt = ev.target.value; }
+    onWgEditOtHrsInput(ev) { this.state.wgEditOtHrs = ev.target.value; }
+    onAsEditCtcInput(ev) { this.state.asEditCtc = ev.target.value; }
+    onAsEditOvertimeInput(ev) { this.state.asEditOvertime = ev.target.value; }
+    onAsEditBasicInput(ev) { this.state.asEditBasic = ev.target.value; }
+    onAsEditHraInput(ev) { this.state.asEditHra = ev.target.value; }
+    onOverviewSearchInput(ev) { this.state.overviewSearch = ev.target.value; this.state.overviewPage = 1; }
+    onPtStateValueInput(ev) { this.state.ptStateValue = ev.target.value; this.state.ptSettingsDirty = true; }
+    onPtOverviewSearchInput(ev) { this.state.ptOverviewSearch = ev.target.value; this.state.ptOverviewPage = 1; }
+    onDeclSelectEmployeeInput(ev) { this.state.declSelectEmployee = ev.target.value; }
+    onPayoutEditAccountHolderInput(ev) { this.state.payoutEditForm.account_holder = ev.target.value; }
+    onPayoutEditBankNameInput(ev) { this.state.payoutEditForm.bank_name = ev.target.value; }
+    onPayoutEditCityInput(ev) { this.state.payoutEditForm.city = ev.target.value; }
+    onPayoutEditBranchNameInput(ev) { this.state.payoutEditForm.branch_name = ev.target.value; }
+    onPayoutEditIfscCodeInput(ev) { this.state.payoutEditForm.ifsc_code = ev.target.value; }
+    onPayoutEditAccountNumberInput(ev) { this.state.payoutEditForm.account_number = ev.target.value; }
+    onDialogAmountInput(ev) { this.onDialogFieldChange('amount', ev); }
+    onIndivPfNumberInput(ev) { this.state.indivPfNumber = ev.target.value; }
+    onIndivUanInput(ev) { this.state.indivUan = ev.target.value; }
+    onIndivEpsNumberInput(ev) { this.state.indivEpsNumber = ev.target.value; }
+    onIndivVpfInput(ev) { this.state.indivVpf = ev.target.value; }
+    onIndivPfEmployeeInput(ev) { this.state.indivPfEmployee = ev.target.value; }
+    onIndivPfEmployerInput(ev) { this.state.indivPfEmployer = ev.target.value; }
+    onIndivEsiNumberInput(ev) { this.state.indivEsiNumber = ev.target.value; }
+    onIndivEsiEmployeeInput(ev) { this.state.indivEsiEmployee = ev.target.value; }
+    onIndivEsiEmployerInput(ev) { this.state.indivEsiEmployer = ev.target.value; }
+    onAdhocCompNameInput(ev) { this.state.adhocCompForm.name = ev.target.value; }
+    onVarCompNameInput(ev) { this.state.varCompForm.name = ev.target.value; }
+    onVarCompAnnualLimitInput(ev) { this.state.varCompForm.annual_limit = ev.target.value; }
+    onCompNameInput(ev) { this.state.compForm.name = ev.target.value; }
+    onCompAnnualLimitInput(ev) { this.state.compForm.annual_limit = ev.target.value; }
 }
 
 registry.category("actions").add("kredily_dashboard", KredilyDashboard);

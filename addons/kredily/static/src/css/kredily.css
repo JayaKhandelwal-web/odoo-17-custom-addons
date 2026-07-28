@@ -3342,7 +3342,7 @@ body:has(.kd-root) .o_action_manager {
     background: #fff;
 }
 .kd-cs-download-link {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 500;
     color: #2c7be5;
     text-decoration: none;
@@ -3407,14 +3407,14 @@ body:has(.kd-root) .o_action_manager {
     padding-right: 4px;
 }
 .kd-cs-item-name {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: #1f2937;
     word-break: break-word;
     line-height: 1.25;
 }
 .kd-cs-item-count {
-    font-size: 8px;
+    font-size: 11px;
     color: #6b7280;
     margin-top: 1px;
 }
@@ -3484,14 +3484,14 @@ body:has(.kd-root) .o_action_manager {
     background: none;
     border: none;
     color: #2c7be5;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 500;
     padding: 2px 0;
     cursor: pointer;
     text-align: left;
 }
 .kd-cs-create-btn:hover { color: #1a5fc7; }
-.kd-cs-create-icon { font-size: 13px; }
+.kd-cs-create-icon { font-size: 15px; }
 .kd-cs-create-close { font-size: 15px; color: #f59e0b; line-height: 1; }
 .kd-cs-create-close:hover { color: #b45309; }
 
@@ -3584,7 +3584,7 @@ body:has(.kd-root) .o_action_manager {
     gap: 8px;
 }
 .kd-cs-detail-title {
-    font-size: 16px;
+    font-size: 21px;
     font-weight: 700;
     color: #111827;
     flex: 1;
@@ -3605,7 +3605,7 @@ body:has(.kd-root) .o_action_manager {
     color: #374151;
     border-radius: 4px;
     padding: 4px 10px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s;
@@ -3628,7 +3628,7 @@ body:has(.kd-root) .o_action_manager {
     color: #dc2626;
     border-radius: 4px;
     padding: 4px 10px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s;
@@ -3648,7 +3648,7 @@ body:has(.kd-root) .o_action_manager {
     border-bottom: 2px solid transparent;
     margin-bottom: -2px;
     padding: 6px 4px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     color: #6b7280;
     cursor: pointer;
@@ -3677,12 +3677,12 @@ body:has(.kd-root) .o_action_manager {
     justify-content: space-between;
 }
 .kd-cs-stacked-label {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     color: #111827;
 }
 .kd-cs-stacked-value {
-    font-size: 13px;
+    font-size: 16px;
     color: #374151;
     padding: 1px 0;
 }
@@ -3727,7 +3727,7 @@ body:has(.kd-root) .o_action_manager {
 /* Salary Structure 4-column table */
 .kd-cs-rules-section { margin-top: 4px; }
 .kd-cs-rules-heading {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     color: #111827;
     margin-bottom: 6px;
@@ -3742,7 +3742,7 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-cs-th {
     background: #f9fafb;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
     color: #374151;
     padding: 5px 8px;
@@ -3758,9 +3758,10 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #e0e0e0;
     color: #374151;
     vertical-align: middle;
+    font-size: 14px;
 }
 .kd-cs-td-name  { font-weight: 500; color: #1f2937; }
-.kd-cs-td-calc  { color: #6b7280; font-size: 13px; }
+.kd-cs-td-calc  { color: #6b7280; font-size: 14px; }
 .kd-cs-td-ded   { border-left: 2px solid #d1d5db !important; }
 .kd-cs-no-components { color: #9ca3af; font-style: italic; text-align: center; }
 .kd-cs-editable {
@@ -3786,33 +3787,33 @@ body:has(.kd-root) .o_action_manager {
 /* Edit panel */
 .kd-cs-edit-panel { margin: 2px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .kd-cs-edit-field { display: flex; flex-direction: column; gap: 4px; }
-.kd-cs-edit-label { font-size: 13px; font-weight: 600; color: #374151; }
+.kd-cs-edit-label { font-size: 15px; font-weight: 600; color: #374151; }
 .kd-cs-edit-name-input {
     border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px;
-    font-size: 13px; color: #111827; outline: none; width: 60%;
+    font-size: 16px; color: #111827; outline: none; width: 60%;
 }
 .kd-cs-edit-name-input:focus { border-color: #2c7be5; box-shadow: 0 0 0 2px rgba(44,123,229,0.15); }
 .kd-cs-edit-desc {
     border: 1px solid #d1d5db; border-radius: 4px; padding: 5px 8px;
-    font-size: 13px; color: #6b7280; resize: vertical; min-height: 50px;
+    font-size: 16px; color: #6b7280; resize: vertical; min-height: 50px;
     outline: none; width: 90%;
 }
 .kd-cs-edit-desc:focus { border-color: #2c7be5; }
 .kd-cs-edit-cell-input {
     border: 1px solid #d1d5db; border-radius: 4px; padding: 3px 6px;
-    font-size: 13px; width: 90%; outline: none;
+    font-size: 14px; width: 90%; outline: none;
 }
 .kd-cs-edit-cell-input:focus { border-color: #2c7be5; }
-.kd-cs-sys-calc { color: #6b7280; font-size: 13px; }
+.kd-cs-sys-calc { color: #6b7280; font-size: 14px; }
 .kd-cs-add-comp-row { display: flex; gap: 12px; margin-top: 8px; }
 .kd-cs-add-comp-btn {
     border: 1px solid #d1d5db; background: #fff; color: #374151;
-    border-radius: 4px; padding: 4px 10px; font-size: 13px; cursor: pointer;
+    border-radius: 4px; padding: 4px 10px; font-size: 14px; cursor: pointer;
 }
 .kd-cs-add-comp-btn:hover { background: #f9fafb; }
 .kd-cs-add-comp-btn-ded { margin-left: auto; }
 .kd-cs-create-comp-link {
-    color: #2c7be5; font-size: 13px; cursor: pointer; font-weight: 500;
+    color: #2c7be5; font-size: 14px; cursor: pointer; font-weight: 500;
 }
 .kd-cs-create-comp-link:hover { text-decoration: underline; }
 .kd-cs-edit-footer {
@@ -3821,19 +3822,19 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-cs-cancel-btn {
     border: 1px solid #d1d5db; background: #fff; color: #374151;
-    border-radius: 4px; padding: 5px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+    border-radius: 4px; padding: 5px 14px; font-size: 14px; font-weight: 500; cursor: pointer;
 }
 .kd-cs-cancel-btn:hover { background: #f3f4f6; }
 .kd-cs-save-btn-main {
     background: #2c7be5; color: #fff; border: none;
-    border-radius: 4px; padding: 5px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-radius: 4px; padding: 5px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .kd-cs-save-btn-main:hover { background: #1a6acc; }
 .kd-cs-rules-table tbody tr:hover td { background: #fafbff; }
 .kd-cs-rules-table td:nth-child(4) { border-left: 2px solid #e5e7eb; }
 .kd-cs-inline-input {
     border: none; background: transparent; width: 100%;
-    font-size: 13px; font-weight: 500; color: #1f2937;
+    font-size: 14px; font-weight: 500; color: #1f2937;
     padding: 2px 4px; border-radius: 4px; outline: none;
 }
 .kd-cs-inline-input:focus { background: #f0f4ff; border: 1px solid #2c7be5; }
@@ -4219,6 +4220,8 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-day-select:focus { border-color: #2563eb; }
 .kd-lbl-link { color: #2563eb !important; }
+/* Payroll Settings > Pay Settings: these 3 labels only, override the shared blue link color */
+.kd-lbl-link.kd-pay-lbl-black { color: #000000 !important; }
 
 /* Payroll Settings status row */
 .kd-pay-status-row {
@@ -4378,11 +4381,11 @@ body:has(.kd-root) .o_action_manager {
 .kd-pf-save-btn:hover { background: #1d4ed8; }
 
 /* Example table (right column) */
-.kd-adv-example { flex: 0 0 290px; min-width: 240px; margin-left: 17.5cm; }
+.kd-adv-example { flex: 0 0 290px; min-width: 240px; margin-left: 4cm; }
 .kd-adv-example-title {
     font-size: 16px;
-    color: #64748b;
-    font-weight: 600;
+    color: #374151;
+    font-weight: 400;
     margin-bottom: 5px;
     letter-spacing: 0.3px;
 }
@@ -4390,6 +4393,7 @@ body:has(.kd-root) .o_action_manager {
     width: 100%;
     border-collapse: collapse;
     font-size: 16px;
+    color: #374151;
 }
 .kd-adv-ex-table thead tr { background: #f1f5f9; color: #374151; }
 .kd-adv-ex-table th {
@@ -4398,12 +4402,14 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #e2e8f0;
     font-weight: 600;
     font-size: 16px;
+    color: #374151;
 }
 .kd-adv-ex-table td {
     padding: 5px 8px;
     text-align: center;
     border: 1px solid #e2e8f0;
     font-size: 16px;
+    color: #374151;
 }
 .kd-adv-ex-table th:first-child,
 .kd-adv-ex-table td:first-child {
@@ -4581,13 +4587,38 @@ body:has(.kd-root) .o_action_manager {
 .kd-ov-table tbody tr:last-child { border-bottom: none; }
 .kd-ov-row-selected { background: #eff6ff !important; }
 .kd-ov-table td {
-    padding: 9px 12px;
+    padding: 0.5cm 12px;
     color: #374151;
     font-size: 16px;
     vertical-align: middle;
 }
 .kd-ov-td-check { width: 36px; }
-.kd-ov-emp-cell { display: flex; align-items: center; gap: 8px; }
+
+/* Sticky left columns: Checkbox, ID, Employee Name pinned while the middle
+   columns scroll; Action pinned to the right. Scoped to kd-ov-table only. */
+.kd-ov-sticky-left, .kd-ov-sticky-right {
+    position: sticky;
+    background: #fff;
+    z-index: 2;
+}
+.kd-ov-sticky-col-1 { left: 0; width: 36px; }
+.kd-ov-sticky-col-2 { left: 36px; width: 60px; }
+.kd-ov-sticky-col-3 { left: 96px; width: 260px; box-shadow: 2px 0 4px -2px rgba(0,0,0,0.12); }
+.kd-ov-sticky-right { right: 0; box-shadow: -2px 0 4px -2px rgba(0,0,0,0.12); }
+.kd-ov-table thead .kd-ov-sticky-left,
+.kd-ov-table thead .kd-ov-sticky-right {
+    background: #f8fafc;
+    z-index: 3;
+}
+.kd-ov-table tbody tr:hover .kd-ov-sticky-left,
+.kd-ov-table tbody tr:hover .kd-ov-sticky-right {
+    background: #f8fafc;
+}
+.kd-ov-row-selected .kd-ov-sticky-left,
+.kd-ov-row-selected .kd-ov-sticky-right {
+    background: #eff6ff;
+}
+.kd-ov-emp-cell { display: flex; align-items: center; gap: 8px; min-width: 220px; }
 .kd-ov-avatar {
     display: inline-flex;
     align-items: center;
@@ -4600,12 +4631,14 @@ body:has(.kd-root) .o_action_manager {
     font-weight: 700;
     flex-shrink: 0;
 }
-.kd-ov-emp-name { font-weight: 500; color: #1f2937; }
+.kd-ov-emp-name { font-weight: 500; color: #1f2937; white-space: nowrap; }
 .kd-ov-edit-link {
     color: #2563eb;
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 4px 6px;
+    display: inline-block;
 }
 .kd-ov-edit-link:hover { text-decoration: underline; }
 
@@ -4908,9 +4941,9 @@ body:has(.kd-root) .o_action_manager {
 .kd-indiv-modal {
     background: #fff;
     border-radius: 6px;
-    width: 560px;
-    max-width: 94vw;
-    max-height: 88vh;
+    width: 1100px;
+    max-width: 97vw;
+    max-height: 94vh;
     overflow-y: auto;
     box-shadow: 0 6px 24px rgba(0,0,0,0.22);
     display: flex;
@@ -4919,9 +4952,9 @@ body:has(.kd-root) .o_action_manager {
 .kd-indiv-header {
     background: #1e2d4e;
     color: #fff;
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 600;
-    padding: 10px 14px;
+    padding: 14px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4930,89 +4963,89 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-indiv-close {
     cursor: pointer;
-    font-size: 11px;
+    font-size: 15px;
     line-height: 1;
     opacity: 0.85;
     transition: opacity 0.15s;
 }
 .kd-indiv-close:hover { opacity: 1; }
 .kd-indiv-body {
-    padding: 10px 14px;
+    padding: 14px 18px;
     flex: 1;
 }
 .kd-indiv-simple-body {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    padding: 10px 0 20px;
+    gap: 24px;
+    padding: 14px 0 24px;
 }
 .kd-indiv-simple-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 4px;
+    padding: 0 6px;
 }
 .kd-indiv-emp-name {
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 700;
     color: #1e2d4e;
-    margin-bottom: 9px;
+    margin-bottom: 12px;
     letter-spacing: 0.3px;
 }
 .kd-indiv-section {
     display: flex;
-    gap: 16px;
+    gap: 20px;
     border: 1px solid #e5e7eb;
     border-radius: 5px;
-    padding: 9px 12px;
-    margin-bottom: 10px;
+    padding: 13px 16px;
+    margin-bottom: 13px;
 }
 .kd-indiv-esi-section { margin-bottom: 0; }
 .kd-indiv-col {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
 }
 .kd-indiv-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 22px;
+    gap: 10px;
+    min-height: 28px;
 }
 .kd-indiv-row-right {
     justify-content: flex-end;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
 }
 .kd-indiv-lbl {
-    font-size: 9px;
+    font-size: 13px;
     color: #374151;
-    min-width: 118px;
+    min-width: 150px;
     flex-shrink: 0;
     white-space: nowrap;
 }
 .kd-indiv-row-right .kd-indiv-lbl {
     min-width: auto;
     color: #6b7280;
-    font-size: 9px;
+    font-size: 13px;
 }
 .kd-indiv-input {
     flex: 1;
     border: none;
     border-bottom: 1px solid #d1d5db;
-    font-size: 11.5px;
+    font-size: 14.5px;
     color: #374151;
-    padding: 1px 3px;
+    padding: 3px 4px;
     outline: none;
     background: transparent;
     min-width: 0;
 }
 .kd-indiv-input:focus { border-bottom-color: #3b82f6; }
-.kd-indiv-input-sm { max-width: 60px; flex: none; }
+.kd-indiv-input-sm { max-width: 70px; flex: none; }
 .kd-indiv-date {
-    width: 118px;
+    width: 150px;
     flex: none;
-    font-size: 9px;
+    font-size: 13px;
 }
 /* small pill toggles in modal */
 .kd-pill-sm {
@@ -5025,12 +5058,53 @@ body:has(.kd-root) .o_action_manager {
     width: 13px !important;
     height: 13px !important;
 }
+
+/* Payroll Settings > Pay Settings: bigger, blue-when-on toggles.
+   Scoped to kd-pay-toggle-big only, so other kd-pill-toggle usages are untouched. */
+.kd-pill-toggle.kd-pay-toggle-big {
+    min-width: 68px !important;
+    height: 34px !important;
+    padding: 0 6px !important;
+    transition: background 0.25s ease !important;
+}
+.kd-pay-toggle-big .kd-pill-knob {
+    width: 26px !important;
+    height: 26px !important;
+    transition: all 0.25s ease !important;
+}
+.kd-pay-toggle-big .kd-pill-text {
+    font-size: 13px !important;
+}
+.kd-pay-toggle-big.kd-pill-on {
+    background: #2563eb !important;
+}
+
+/* Pay Days Calculation / Access Control: bigger toggles, centered in the row.
+   Scoped to kd-toggle-lg / kd-toggle-center-wrap only. */
+.kd-toggle-center-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.kd-pill-toggle.kd-toggle-lg {
+    min-width: 68px !important;
+    height: 34px !important;
+    padding: 0 6px !important;
+}
+.kd-toggle-lg .kd-pill-knob {
+    width: 26px !important;
+    height: 26px !important;
+}
+.kd-toggle-lg .kd-pill-text {
+    font-size: 13px !important;
+}
 .kd-indiv-footer {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
-    padding: 9px 14px;
+    gap: 10px;
+    padding: 13px 18px;
     border-top: 1px solid #e5e7eb;
     flex-shrink: 0;
 }
@@ -5038,9 +5112,9 @@ body:has(.kd-root) .o_action_manager {
     border: 1.5px solid #d1d5db;
     background: #fff;
     color: #374151;
-    font-size: 9px;
+    font-size: 13px;
     font-weight: 600;
-    padding: 5px 14px;
+    padding: 7px 18px;
     border-radius: 4px;
     cursor: pointer;
     letter-spacing: 0.3px;
@@ -5051,9 +5125,9 @@ body:has(.kd-root) .o_action_manager {
     background: #2563eb;
     color: #fff;
     border: none;
-    font-size: 9px;
+    font-size: 13px;
     font-weight: 600;
-    padding: 5px 14px;
+    padding: 7px 18px;
     border-radius: 4px;
     cursor: pointer;
     letter-spacing: 0.3px;
@@ -5069,13 +5143,16 @@ body:has(.kd-root) .o_action_manager {
     margin: 16px 0 10px 0;
     padding-bottom: 6px;
 }
+.kd-comp-table-wrap-base {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
 .kd-comp-table {
     width: auto;
     min-width: 400px;
     border-collapse: collapse;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    overflow: hidden;
     font-size: 16.5px;
 }
 .kd-comp-table thead tr {
@@ -5092,13 +5169,37 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-comp-table th:last-child { border-right: none; }
 .kd-comp-table td {
-    padding: 8px 20px;
+    padding: 19px 20px;
     color: #374151;
     border-bottom: 1px solid #f1f5f9;
     border-right: 1px solid #e2e8f0;
 }
 .kd-comp-table td:last-child { border-right: none; }
 .kd-comp-table tbody tr:last-child td { border-bottom: none; }
+.kd-comp-edit-icon {
+    margin-left: 10px;
+    color: #2563eb;
+    cursor: pointer;
+    font-size: 13px;
+}
+.kd-comp-edit-icon:hover { color: #1d4ed8; }
+.kd-comp-base-edit-input {
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 15px;
+    color: #374151;
+    width: 100%;
+    max-width: 220px;
+}
+.kd-comp-base-edit-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+.kd-comp-base-save-icon { color: #16a34a; cursor: pointer; }
+.kd-comp-base-cancel-icon { color: #dc2626; cursor: pointer; }
 .kd-comp-info-wrap {
     position: relative;
     display: inline-block;
@@ -5197,6 +5298,8 @@ body:has(.kd-root) .o_action_manager {
     vertical-align: middle;
 }
 .kd-comp-main-table tbody tr:hover { background: #f8fafc; }
+/* Recurring tab only: ~1cm vertical gap between component rows */
+.kd-comp-recurring-table td { padding-top: 19px; padding-bottom: 19px; }
 .kd-comp-name-link {
     color: #3b82f6;
     cursor: pointer;
@@ -5557,6 +5660,29 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-cc-btn-save:hover { background: #1d4ed8; }
 
+/* Adhoc / Variable "Create Component" modals only: bigger box + bigger fonts.
+   Scoped to kd-cc-modal-lg so the Recurring tab's Create Component modal
+   (which shares the same kd-cc-* classes) is left untouched. */
+.kd-cc-modal.kd-cc-modal-lg { width: 640px; max-width: 96vw; }
+.kd-cc-modal-lg .kd-cc-title { font-size: 16px; }
+.kd-cc-modal-lg .kd-cc-close { font-size: 18px; }
+.kd-cc-modal-lg .kd-cc-body { padding: 22px 26px 16px; gap: 14px; }
+.kd-cc-modal-lg .kd-cc-name-input { font-size: 17px; padding: 6px 0 8px; }
+.kd-cc-modal-lg .kd-cc-field-label { font-size: 14px; min-width: 150px; }
+.kd-cc-modal-lg .kd-cc-select { font-size: 15px; min-width: 150px; padding: 4px 20px 5px 0; }
+.kd-cc-modal-lg .kd-cc-toggle-label { font-size: 14px; }
+.kd-cc-modal-lg .kd-cc-pill { padding: 4px 10px; }
+.kd-cc-modal-lg .kd-cc-pill-knob { width: 12px; height: 12px; }
+.kd-cc-modal-lg .kd-cc-pill-text { font-size: 13px; }
+.kd-cc-modal-lg .kd-cc-amount-input { font-size: 15px; }
+.kd-cc-modal-lg .kd-cc-error { font-size: 13px; }
+.kd-cc-modal-lg .kd-cc-btn-cancel,
+.kd-cc-modal-lg .kd-cc-btn-save { font-size: 14px; padding: 8px 18px; }
+.kd-cc-modal-lg .kd-formula-help-header { font-size: 13px; }
+.kd-cc-modal-lg .kd-formula-col-title { font-size: 12px; }
+.kd-cc-modal-lg .kd-formula-example,
+.kd-cc-modal-lg .kd-formula-var { font-size: 12px; }
+
 /* ── Formula Help Popover ────────────────────────────────────── */
 .kd-formula-help {
     background: #fff;
@@ -5716,15 +5842,35 @@ body:has(.kd-root) .o_action_manager {
 .kd-ps-table-wrap { overflow-x: auto; }
 .kd-ps-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .kd-ps-table thead tr { background: #f7f9fc; border-bottom: 2px solid #e2e8f0; }
-.kd-ps-table th { padding: 10px 12px; text-align: left; font-weight: 600; color: #4a5568; white-space: nowrap; font-size: 13px; }
-.kd-ps-table td { padding: 10px 12px; border-bottom: 1px solid #f0f4f8; color: #333; vertical-align: middle; }
+.kd-ps-table th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; white-space: nowrap; font-size: 16px; }
+.kd-ps-table td { padding: 19px 12px; border-bottom: 1px solid #f0f4f8; color: #333; vertical-align: middle; }
 .kd-ps-table tbody tr:hover { background: #f9fbfd; }
 .kd-ps-th-check, .kd-ps-td-check { width: 36px; }
 .kd-ps-sort-icon { color: #aaa; font-size: 12px; margin-left: 3px; }
 .kd-ps-emp-cell { display: flex; align-items: center; gap: 8px; }
 .kd-ps-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
 .kd-ps-emp-name { color: #1d6fc4; font-weight: 500; font-size: 15px; }
-.kd-ps-edit-btn { background: none; border: none; color: #1d6fc4; font-size: 15px; font-weight: 600; cursor: pointer; padding: 2px 6px; }
+.kd-ps-edit-btn { background: none; border: none; color: #1d6fc4; font-size: 17px; font-weight: 700; cursor: pointer; padding: 4px 6px; }
+/* Sticky left columns: Checkbox, ID, Employee Name; sticky right: Action.
+   Scoped to kd-ps-table only. */
+.kd-ps-sticky-left, .kd-ps-sticky-right {
+    position: sticky;
+    background: #fff;
+    z-index: 2;
+}
+.kd-ps-sticky-col-1 { left: 0; width: 36px; }
+.kd-ps-sticky-col-2 { left: 36px; width: 60px; }
+.kd-ps-sticky-col-3 { left: 96px; width: 240px; box-shadow: 2px 0 4px -2px rgba(0,0,0,0.12); }
+.kd-ps-sticky-right { right: 0; box-shadow: -2px 0 4px -2px rgba(0,0,0,0.12); }
+.kd-ps-table thead .kd-ps-sticky-left,
+.kd-ps-table thead .kd-ps-sticky-right {
+    background: #f7f9fc;
+    z-index: 3;
+}
+.kd-ps-table tbody tr:hover .kd-ps-sticky-left,
+.kd-ps-table tbody tr:hover .kd-ps-sticky-right {
+    background: #f9fbfd;
+}
 .kd-ps-edit-btn:hover { text-decoration: underline; }
 .kd-ps-empty { text-align: center; color: #aaa; padding: 40px; }
 .kd-ps-loading { text-align: center; padding: 40px; color: #888; font-size: 15px; }
@@ -5752,42 +5898,42 @@ body:has(.kd-root) .o_action_manager {
 
 /* ── Payout Settings Edit Modal (Kredily-exact compact) ── */
 .kd-pse-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 9999; display: flex; align-items: center; justify-content: center; }
-.kd-pse-modal { background: #fff; border-radius: 6px; width: 440px; max-width: 96vw; box-shadow: 0 8px 32px rgba(0,0,0,.22); overflow: hidden; }
+.kd-pse-modal { background: #fff; border-radius: 6px; width: 760px; max-width: 96vw; box-shadow: 0 8px 32px rgba(0,0,0,.22); overflow: hidden; }
 
-.kd-pse-header { background: #fff; border-bottom: 1px solid #e8edf3; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; }
-.kd-pse-title { font-size: 15px; font-weight: 700; color: #1a2a4a; }
-.kd-pse-close { background: none; border: none; font-size: 15px; color: #888; cursor: pointer; padding: 0 2px; line-height: 1; }
+.kd-pse-header { background: #fff; border-bottom: 1px solid #e8edf3; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; }
+.kd-pse-title { font-size: 19px; font-weight: 700; color: #1a2a4a; }
+.kd-pse-close { background: none; border: none; font-size: 19px; color: #888; cursor: pointer; padding: 0 2px; line-height: 1; }
 .kd-pse-close:hover { color: #333; }
 
-.kd-pse-body { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.kd-pse-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 
 .kd-pse-top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; }
-.kd-pse-emp-name { font-size: 15px; font-weight: 700; color: #1a2a4a; }
+.kd-pse-emp-name { font-size: 19px; font-weight: 700; color: #1a2a4a; }
 .kd-pse-effdate { display: flex; align-items: center; gap: 5px; }
-.kd-pse-effdate-lbl { font-size: 13px; color: #555; font-weight: 500; white-space: nowrap; }
-.kd-pse-date-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 2px 0; font-size: 13px; outline: none; width: 110px; color: #333; background: transparent; }
+.kd-pse-effdate-lbl { font-size: 16px; color: #555; font-weight: 500; white-space: nowrap; }
+.kd-pse-date-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 4px 0; font-size: 16px; outline: none; width: 140px; color: #333; background: transparent; }
 .kd-pse-date-input:focus { border-bottom-color: #1d6fc4; }
 
-.kd-pse-field { display: flex; flex-direction: column; gap: 2px; }
-.kd-pse-label { font-size: 13px; color: #555; font-weight: 500; }
-.kd-pse-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 4px 0; font-size: 13px; outline: none; background: transparent; width: 100%; color: #222; }
+.kd-pse-field { display: flex; flex-direction: column; gap: 4px; }
+.kd-pse-label { font-size: 16px; color: #555; font-weight: 500; }
+.kd-pse-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 6px 0; font-size: 16px; outline: none; background: transparent; width: 100%; color: #222; }
 .kd-pse-input:focus { border-bottom-color: #1d6fc4; }
 
-.kd-pse-select-wrap { position: relative; display: inline-flex; align-items: center; border: 1px solid #d1d9e0; border-radius: 3px; background: #fff; width: 180px; }
-.kd-pse-select { border: none; outline: none; padding: 5px 26px 5px 8px; font-size: 13px; color: #222; background: transparent; cursor: pointer; width: 100%; appearance: none; }
-.kd-pse-select-caret { position: absolute; right: 8px; pointer-events: none; color: #888; font-size: 12px; }
+.kd-pse-select-wrap { position: relative; display: inline-flex; align-items: center; border: 1px solid #d1d9e0; border-radius: 3px; background: #fff; width: 220px; }
+.kd-pse-select { border: none; outline: none; padding: 7px 30px 7px 10px; font-size: 16px; color: #222; background: transparent; cursor: pointer; width: 100%; appearance: none; }
+.kd-pse-select-caret { position: absolute; right: 8px; pointer-events: none; color: #888; font-size: 14px; }
 
-.kd-pse-findbranch-row { margin: 2px 0; }
-.kd-pse-find-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.kd-pse-findbranch-row { margin: 4px 0; }
+.kd-pse-find-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 9px 18px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-find-btn:hover { background: #155fa0; }
 
-.kd-pse-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-.kd-pse-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kd-pse-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.kd-pse-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
-.kd-pse-footer { padding: 10px 16px; border-top: 1px solid #e8edf3; display: flex; justify-content: flex-end; gap: 8px; background: #fff; }
-.kd-pse-cancel-btn { background: #fff; border: 1.5px solid #d1d9e0; border-radius: 4px; padding: 6px 16px; font-size: 13px; font-weight: 600; color: #555; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.kd-pse-footer { padding: 14px 22px; border-top: 1px solid #e8edf3; display: flex; justify-content: flex-end; gap: 10px; background: #fff; }
+.kd-pse-cancel-btn { background: #fff; border: 1.5px solid #d1d9e0; border-radius: 4px; padding: 9px 20px; font-size: 16px; font-weight: 600; color: #555; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-cancel-btn:hover { border-color: #aaa; color: #333; }
-.kd-pse-save-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 6px 16px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.kd-pse-save-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 9px 20px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-save-btn:hover { background: #155fa0; }
 
 /* ── Payslip Settings ── */
@@ -7252,8 +7398,20 @@ body:has(.kd-root) .o_action_manager {
 
 /* ── Pay Settings Day Dropdowns ─────────────────────────────── */
 .kd-cycle-wrap { display: flex; align-items: center; gap: 6px; }
-.kd-cycle-label { font-size: 15px; color: #333; }
-.kd-cycle-fixed { font-size: 15px; color: #3a7bd5; font-weight: 500; }
+.kd-cycle-label { font-size: 16px; color: #374151; }
+.kd-cycle-fixed { font-size: 16px; color: #374151; font-weight: 400; }
+/* Pay Settings tab only: unify the day-picker text with the rest of the tab
+   (kd-day-select-box is shared with Attendance Settings / Pay Days, so scope this) */
+.kd-pay-uniform .kd-day-select-box {
+    font-size: 16px;
+    color: #374151;
+}
+.kd-pay-uniform .kd-day-select-box > i {
+    color: #374151;
+}
+.kd-pay-toggle-big.kd-pill-off .kd-pill-text {
+    color: #374151 !important;
+}
 .kd-day-select-box {
     position: relative; display: inline-flex; align-items: center; gap: 4px;
     border: 1px solid #ccc; border-radius: 3px; padding: 2px 6px;

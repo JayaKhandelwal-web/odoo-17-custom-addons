@@ -1304,7 +1304,7 @@
                         <div class="kd-att-columns-drop-title">Choose Columns</div>
                         <div class="kd-att-columns-drop-list">
                           <label class="kd-att-columns-drop-item" t-foreach="attColumnDefs" t-as="col" t-key="col.key">
-                            <input type="checkbox" t-att-checked="state.attLogColumns[col.key]" t-on-change="() => this.toggleAttColumn(col.key)"/>
+                            <input type="checkbox" t-att-checked="state.attLogColumns[col.key]" data-method="toggleAttColumn" t-att-data-arg="col.key" t-on-change="onToggleChange"/>
                             <span t-esc="col.label"/>
                           </label>
                         </div>
@@ -1597,7 +1597,7 @@
                   </t>
                   <t t-else="">
                     <tr t-foreach="state.myAttendanceMonthlyLog.rows" t-as="mrow" t-key="mrow_index">
-                      <td><input type="checkbox" t-att-checked="state.myAttendanceMonthlyLog.selectedIds.includes(mrow_index)" t-on-change="() => this.toggleSelectMyMonthlyRow(mrow_index)"/></td>
+                      <td><input type="checkbox" t-att-checked="state.myAttendanceMonthlyLog.selectedIds.includes(mrow_index)" data-method="toggleSelectMyMonthlyRow" t-att-data-arg="mrow_index" t-on-change="onToggleChange"/></td>
                       <td><t t-esc="mrow.date"/></td>
                       <td><t t-esc="mrow.status"/></td>
                       <td><t t-esc="mrow.in_time"/></td>
@@ -1693,7 +1693,7 @@
                   <t t-else="">
                     <tr t-foreach="penaltyPageRows" t-as="row" t-key="row.id">
                       <td class="kd-cal-fixed-col" style="left:0;">
-                        <input type="checkbox" t-att-checked="state.penaltyLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectPenalty(row.id)"/>
+                        <input type="checkbox" t-att-checked="state.penaltyLogs.selectedIds.includes(row.id)" data-method="toggleSelectPenalty" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                       </td>
                       <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.entryId"/>
                       <td class="kd-cal-fixed-col" style="left:96px;">
@@ -1759,7 +1759,7 @@
                   <t t-else="">
                     <tr t-foreach="state.compOffLogs.rows" t-as="row" t-key="row.id">
                       <td class="kd-cal-fixed-col" style="left:0;">
-                        <input type="checkbox" t-att-checked="state.compOffLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectCompOff(row.id)"/>
+                        <input type="checkbox" t-att-checked="state.compOffLogs.selectedIds.includes(row.id)" data-method="toggleSelectCompOff" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                       </td>
                       <td class="kd-cal-fixed-col" style="left:36px; width:60px;" t-esc="row.id"/>
                       <td class="kd-cal-fixed-col" style="left:96px; width:180px;">
@@ -1847,7 +1847,7 @@
                   <t t-else="">
                     <tr t-foreach="state.overtimeLogs.rows" t-as="row" t-key="row.id">
                       <td class="kd-cal-fixed-col" style="left:0;">
-                        <input type="checkbox" t-att-checked="state.overtimeLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectOvertime(row.id)"/>
+                        <input type="checkbox" t-att-checked="state.overtimeLogs.selectedIds.includes(row.id)" data-method="toggleSelectOvertime" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                       </td>
                       <td class="kd-cal-fixed-col" style="left:36px; width:60px;" t-esc="row.id"/>
                       <td class="kd-cal-fixed-col" style="left:96px; width:180px;">
@@ -2042,16 +2042,16 @@
                 <div class="kd-rules-time-field">
                   <label>In Time</label>
                   <div class="kd-rules-time-input">
-                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTime"
-                           t-on-change="(ev) => this.updateGeneralField('inTime', ev.target.value)"/>
+                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTime" data-field="inTime"
+                           t-on-change="onGeneralFieldChange"/>
                     <i class="fa fa-clock-o"/>
                   </div>
                 </div>
                 <div class="kd-rules-time-field">
                   <label>Out Time</label>
                   <div class="kd-rules-time-input">
-                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTime"
-                           t-on-change="(ev) => this.updateGeneralField('outTime', ev.target.value)"/>
+                    <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTime" data-field="outTime"
+                           t-on-change="onGeneralFieldChange"/>
                     <i class="fa fa-clock-o"/>
                   </div>
                 </div>
@@ -2069,7 +2069,7 @@
                   <div class="kd-rules-subfield">
                     <label>Manual deduction date</label>
                     <input type="number" min="1" max="31" class="kd-rules-number-input" t-att-value="state.attRules.manualDeductionDate"
-                           t-on-change="(ev) => this.updateGeneralField('manualDeductionDate', parseInt(ev.target.value, 10) || 31)"/>
+                           t-on-change="onManualDeductionDateChange"/>
                   </div>
                   <p class="kd-rules-note">* Manual deduction date has to be greater than your attendance cycle end date</p>
                   <a class="kd-appr-link" href="#">Click here</a> <span class="kd-rules-note-inline">to manually run deduction</span>
@@ -2087,85 +2087,85 @@
                   <div class="kd-rules-section-title">Anomaly Settings</div>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.inTimeEnabled" t-on-change="() => this.toggleRulesField('inTimeEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.inTimeEnabled" data-method="toggleRulesField" data-arg="inTimeEnabled" t-on-change="onToggleChange"/>
                     <label>In Time</label>
                   </div>
                   <t t-if="state.attRules.inTimeEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>In Time Grace Period</label>
                       <div class="kd-rules-time-input">
-                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTimeGrace"
-                               t-on-change="(ev) => this.updateGeneralField('inTimeGrace', ev.target.value)"/>
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTimeGrace" data-field="inTimeGrace"
+                               t-on-change="onGeneralFieldChange"/>
                         <i class="fa fa-clock-o"/>
                       </div>
                     </div>
                   </t>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.outTimeEnabled" t-on-change="() => this.toggleRulesField('outTimeEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.outTimeEnabled" data-method="toggleRulesField" data-arg="outTimeEnabled" t-on-change="onToggleChange"/>
                     <label>Out Time</label>
                   </div>
                   <t t-if="state.attRules.outTimeEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Out Time Grace Period</label>
                       <div class="kd-rules-time-input">
-                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTimeGrace"
-                               t-on-change="(ev) => this.updateGeneralField('outTimeGrace', ev.target.value)"/>
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTimeGrace" data-field="outTimeGrace"
+                               t-on-change="onGeneralFieldChange"/>
                         <i class="fa fa-clock-o"/>
                       </div>
                     </div>
                   </t>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.workDurationEnabled" t-on-change="() => this.toggleRulesField('workDurationEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.workDurationEnabled" data-method="toggleRulesField" data-arg="workDurationEnabled" t-on-change="onToggleChange"/>
                     <label>Work Duration</label>
                   </div>
                   <t t-if="state.attRules.workDurationEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Full Day</label>
                       <div class="kd-rules-time-input">
-                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.fullDayHours"
-                               t-on-change="(ev) => this.updateGeneralField('fullDayHours', ev.target.value)"/>
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.fullDayHours" data-field="fullDayHours"
+                               t-on-change="onGeneralFieldChange"/>
                         <i class="fa fa-clock-o"/>
                       </div>
                     </div>
                     <div class="kd-rules-time-field kd-rules-indent">
                       <label>Half Day</label>
                       <div class="kd-rules-time-input">
-                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.halfDayHours"
-                               t-on-change="(ev) => this.updateGeneralField('halfDayHours', ev.target.value)"/>
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.halfDayHours" data-field="halfDayHours"
+                               t-on-change="onGeneralFieldChange"/>
                         <i class="fa fa-clock-o"/>
                       </div>
                     </div>
                   </t>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreakDurationEnabled" t-on-change="() => this.toggleRulesField('maxBreakDurationEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreakDurationEnabled" data-method="toggleRulesField" data-arg="maxBreakDurationEnabled" t-on-change="onToggleChange"/>
                     <label>Maximum Total Break Duration</label>
                   </div>
                   <t t-if="state.attRules.maxBreakDurationEnabled">
                     <div class="kd-rules-time-field kd-rules-indent">
                       <div class="kd-rules-time-input">
-                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.maxBreakDuration"
-                               t-on-change="(ev) => this.updateGeneralField('maxBreakDuration', ev.target.value)"/>
+                        <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.maxBreakDuration" data-field="maxBreakDuration"
+                               t-on-change="onGeneralFieldChange"/>
                         <i class="fa fa-clock-o"/>
                       </div>
                     </div>
                   </t>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreaksEnabled" t-on-change="() => this.toggleRulesField('maxBreaksEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.maxBreaksEnabled" data-method="toggleRulesField" data-arg="maxBreaksEnabled" t-on-change="onToggleChange"/>
                     <label>Maximum No. of Breaks</label>
                   </div>
                   <t t-if="state.attRules.maxBreaksEnabled">
                     <div class="kd-rules-field-row kd-rules-indent">
                       <input type="number" min="1" class="kd-rules-number-input" t-att-value="state.attRules.maxBreaksCount"
-                             t-on-change="(ev) => this.updateGeneralField('maxBreaksCount', parseInt(ev.target.value, 10) || 1)"/>
+                             t-on-change="onMaxBreaksCountChange"/>
                     </div>
                   </t>
 
                   <div class="kd-rules-checkbox-row">
-                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.autoClockOutEnabled" t-on-change="() => this.toggleRulesField('autoClockOutEnabled')"/>
+                    <input type="checkbox" class="kd-rules-checkbox" t-att-checked="state.attRules.autoClockOutEnabled" data-method="toggleRulesField" data-arg="autoClockOutEnabled" t-on-change="onToggleChange"/>
                     <label>Auto clock-out</label>
                   </div>
                 </t>
@@ -2199,14 +2199,14 @@
                   <div class="kd-adv-toggle-row">
                     <span class="kd-rules-toggle-label">Enable Overtime</span>
                     <label class="onboard-toggle">
-                      <input type="checkbox" t-att-checked="state.attRules.overtimeEnabled" t-on-change="() => this.toggleRulesField('overtimeEnabled')"/>
+                      <input type="checkbox" t-att-checked="state.attRules.overtimeEnabled" data-method="toggleRulesField" data-arg="overtimeEnabled" t-on-change="onToggleChange"/>
                       <span class="onboard-toggle-slider"></span>
                     </label>
                   </div>
                   <div class="kd-adv-toggle-row">
                     <span class="kd-rules-toggle-label">Overtime Requires Approval</span>
                     <label class="onboard-toggle">
-                      <input type="checkbox" t-att-checked="state.attRules.overtimeApprovalEnabled" t-on-change="() => this.toggleRulesField('overtimeApprovalEnabled')"/>
+                      <input type="checkbox" t-att-checked="state.attRules.overtimeApprovalEnabled" data-method="toggleRulesField" data-arg="overtimeApprovalEnabled" t-on-change="onToggleChange"/>
                       <span class="onboard-toggle-slider"></span>
                     </label>
                   </div>
@@ -2215,7 +2215,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable 24 Hours Shift</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.shift24HoursEnabled" t-on-change="() => this.toggleRulesField('shift24HoursEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.shift24HoursEnabled" data-method="toggleRulesField" data-arg="shift24HoursEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2223,7 +2223,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable IP Restriction <i class="fa fa-info-circle kd-adv-info-icon"/></span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.ipRestrictionEnabled" t-on-change="() => this.toggleRulesField('ipRestrictionEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.ipRestrictionEnabled" data-method="toggleRulesField" data-arg="ipRestrictionEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2231,7 +2231,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable KredEYE</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.kredEyeEnabled" t-on-change="() => this.toggleRulesField('kredEyeEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.kredEyeEnabled" data-method="toggleRulesField" data-arg="kredEyeEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2239,7 +2239,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable Auto Clock IN/OUT Rule</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.autoClockInOutEnabled" t-on-change="() => this.toggleRulesField('autoClockInOutEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.autoClockInOutEnabled" data-method="toggleRulesField" data-arg="autoClockInOutEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2247,7 +2247,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable Attendance with Selfie</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.selfieAttendanceEnabled" t-on-change="() => this.toggleRulesField('selfieAttendanceEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.selfieAttendanceEnabled" data-method="toggleRulesField" data-arg="selfieAttendanceEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2255,7 +2255,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable Geo Fencing <span class="kd-adv-geo-dot"><i class="fa fa-map-marker"/></span></span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.geoFencingEnabled" t-on-change="() => this.toggleRulesField('geoFencingEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.geoFencingEnabled" data-method="toggleRulesField" data-arg="geoFencingEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2296,7 +2296,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable Comp Off</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" t-on-change="() => this.toggleRulesField('compOffEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" data-method="toggleRulesField" data-arg="compOffEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2304,7 +2304,7 @@
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable Simple Punches</span>
                   <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.simplePunchesEnabled" t-on-change="() => this.toggleRulesField('simplePunchesEnabled')"/>
+                    <input type="checkbox" t-att-checked="state.attRules.simplePunchesEnabled" data-method="toggleRulesField" data-arg="simplePunchesEnabled" t-on-change="onToggleChange"/>
                     <span class="onboard-toggle-slider"></span>
                   </label>
                 </div>
@@ -2368,7 +2368,7 @@
                   <t t-else="">
                     <tr t-foreach="assignPageRows" t-as="row" t-key="row.id">
                       <td class="kd-cal-fixed-col" style="left:0;">
-                        <input type="checkbox" t-att-checked="state.attRules.assign.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectAssign(row.id)"/>
+                        <input type="checkbox" t-att-checked="state.attRules.assign.selectedIds.includes(row.id)" data-method="toggleSelectAssign" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                       </td>
                       <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.emp_code"/>
                       <td class="kd-cal-fixed-col" style="left:96px;">
@@ -2458,7 +2458,7 @@
 
                 <div class="kd-roster-input-row">
                   <input type="text" class="kd-roster-name-input" placeholder="New Roster" t-att-value="selectedRoster.name"
-                         t-on-change="(ev) => this.updateRosterName(ev.target.value)"/>
+                         t-on-change="onRosterNameChange"/>
                   <i class="fa fa-pencil kd-roster-confirm-icon"/>
                   <button class="kd-roster-import-btn" t-on-click="onImportRoster"><i class="fa fa-arrow-down"/></button>
                   <span class="kd-roster-import-label">Import</span>
@@ -2476,7 +2476,8 @@
                             <div class="kd-roster-shift-name-field">
                               <label>Shift Name</label>
                               <input type="text" t-att-value="row.shiftName" t-att-disabled="!row.editing"
-                                     t-on-change="(ev) => this.updateRosterShiftField(row_index, 'shiftName', ev.target.value)"/>
+                                     t-att-data-row-index="row_index" data-field="shiftName"
+                                     t-on-change="onRosterShiftFieldChange"/>
                             </div>
                           </div>
                           <label class="kd-roster-freq-label">Frequency</label>
@@ -2491,21 +2492,24 @@
 
                         <div class="kd-roster-shift-row-bottom">
                           <select class="kd-roster-select" t-att-disabled="!row.editing"
-                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'attendanceRule', ev.target.value)">
+                                  t-att-data-row-index="row_index" data-field="attendanceRule"
+                                  t-on-change="onRosterShiftFieldChange">
                             <option value="" t-att-selected="!row.attendanceRule">Attendance Rule</option>
                             <option t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id"
                                     t-att-value="grp.name" t-att-selected="row.attendanceRule === grp.name" t-esc="grp.name"/>
                           </select>
 
                           <select class="kd-roster-select" t-att-disabled="!row.editing"
-                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'workWeek', ev.target.value)">
+                                  t-att-data-row-index="row_index" data-field="workWeek"
+                                  t-on-change="onRosterShiftFieldChange">
                             <option value="" t-att-selected="!row.workWeek">Work Week</option>
                             <option t-foreach="rosterWorkWeekOptions" t-as="opt" t-key="opt"
                                     t-att-value="opt" t-att-selected="row.workWeek === opt" t-esc="opt"/>
                           </select>
 
                           <select class="kd-roster-freq-select" t-att-disabled="!row.editing"
-                                  t-on-change="(ev) => this.updateRosterShiftField(row_index, 'frequencyValue', parseInt(ev.target.value, 10))">
+                                  t-att-data-row-index="row_index" data-field="frequencyValue"
+                                  t-on-change="onRosterShiftFieldChange">
                             <option t-foreach="rosterFrequencyValues" t-as="val" t-key="val"
                                     t-att-value="val" t-att-selected="row.frequencyValue === val" t-esc="val"/>
                           </select>
@@ -2542,7 +2546,7 @@
                     <div class="kd-roster-assign-eff-date">
                       <span>Effective Date</span>
                       <input type="date" t-att-value="selectedRoster.effectiveDate"
-                             t-on-change="(ev) => this.updateRosterEffectiveDate(ev.target.value)"/>
+                             t-on-change="onRosterEffectiveDateChange"/>
                     </div>
                   </div>
                   <hr class="kd-roster-shift-divider"/>
@@ -2701,7 +2705,7 @@
                         <tr t-foreach="rosterAssignPageRows" t-as="row" t-key="row.id">
                           <td class="kd-cal-fixed-col" style="left:0;">
                             <input type="checkbox" t-att-checked="state.attRules.rosterAssign.selectedIds.includes(row.id)"
-                                   t-on-change="() => this.toggleSelectRosterAssign(row)"/>
+                                   t-att-data-id="row.id" t-on-change="onToggleSelectRosterAssign"/>
                           </td>
                           <td class="kd-cal-fixed-col" style="left:36px;" t-esc="row.emp_code"/>
                           <td class="kd-cal-fixed-col" style="left:96px;">
@@ -2898,13 +2902,13 @@
                 <div class="kd-aset-sub-title">Attendance Regularization Rules</div>
 
                 <div class="kd-aset-check-row">
-                  <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitBackdatedAR" t-on-change="() => this.toggleAttSetting('limitBackdatedAR')"/>
+                  <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitBackdatedAR" data-method="toggleAttSetting" data-arg="limitBackdatedAR" t-on-change="onToggleChange"/>
                   <div class="kd-aset-label">Limit Backdated AR Applications</div>
                 </div>
                 <t t-if="state.attSettings.limitBackdatedAR">
                   <select class="kd-form-select" style="width:160px; margin:0 0 16px 25px;"
                           t-att-value="state.attSettings.backdatedARDays"
-                          t-on-change="(ev) => { this.state.attSettings.backdatedARDays = ev.target.value; }">
+                          t-on-change="onBackdatedARDaysChange">
                     <option value="">--</option>
                     <option value="1">1 Day</option>
                     <option value="3">3 Days</option>
@@ -2917,13 +2921,13 @@
                 </t>
 
                 <div class="kd-aset-check-row">
-                  <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitARPerMonth" t-on-change="() => this.toggleAttSetting('limitARPerMonth')"/>
+                  <input type="checkbox" class="kd-aset-checkbox" t-att-checked="state.attSettings.limitARPerMonth" data-method="toggleAttSetting" data-arg="limitARPerMonth" t-on-change="onToggleChange"/>
                   <div class="kd-aset-label">Limit number of AR application per month</div>
                 </div>
                 <t t-if="state.attSettings.limitARPerMonth">
                   <select class="kd-form-select" style="width:160px; margin:0 0 16px 25px;"
                           t-att-value="state.attSettings.arPerMonthLimit"
-                          t-on-change="(ev) => { this.state.attSettings.arPerMonthLimit = ev.target.value; }">
+                          t-on-change="onArPerMonthLimitChange">
                     <option value="">--</option>
                     <option value="1">1</option>
                     <option value="2">2</option>
@@ -3672,7 +3676,7 @@
               <table class="kd-table kd-lar-table">
                 <thead>
                   <tr>
-                    <th style="width:28px;"><input type="checkbox" t-att-checked="leaveAssignSelectAll" t-on-change="() => this.toggleSelectAllLeaveAssign()"/></th>
+                    <th style="width:28px;"><input type="checkbox" t-att-checked="leaveAssignSelectAll" t-on-change="toggleSelectAllLeaveAssign"/></th>
                     <th>ID</th>
                     <th>Employee Name</th>
                     <th>Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
@@ -3683,7 +3687,7 @@
                 </thead>
                 <tbody>
                   <tr t-foreach="leaveAssignPageRows" t-as="arow" t-key="arow.id">
-                    <td><input type="checkbox" t-att-checked="state.leaveRules.assign.selectedIds.includes(arow.id)" t-on-change="() => this.toggleSelectLeaveAssign(arow.id)"/></td>
+                    <td><input type="checkbox" t-att-checked="state.leaveRules.assign.selectedIds.includes(arow.id)" data-method="toggleSelectLeaveAssign" t-att-data-arg="arow.id" t-on-change="onToggleChange"/></td>
                     <td t-esc="arow.id"/>
                     <td>
                       <div class="kd-att-emp-col">
@@ -3753,7 +3757,7 @@
                 <div class="kd-att-columns-drop-title">Choose Columns</div>
                 <div class="kd-att-columns-drop-list">
                   <label class="kd-att-columns-drop-item" t-foreach="leaveBalColumnDefs" t-as="col" t-key="col.key">
-                    <input type="checkbox" t-att-checked="state.leaveBalColumns[col.key]" t-on-change="() => this.toggleLeaveBalColumn(col.key)"/>
+                    <input type="checkbox" t-att-checked="state.leaveBalColumns[col.key]" data-method="toggleLeaveBalColumn" t-att-data-arg="col.key" t-on-change="onToggleChange"/>
                     <span t-esc="col.label"/>
                   </label>
                 </div>
@@ -4738,7 +4742,7 @@
                       <t t-else="">
                         <t t-foreach="filteredAdhocList" t-as="row" t-key="row.id">
                           <tr t-att-class="isRowSelected(row.id) ? 'kd-row-selected' : ''">
-                            <td><input type="checkbox" t-att-checked="isRowSelected(row.id)" t-on-change="() => this.toggleSelectRow(row.id)"/></td>
+                            <td><input type="checkbox" t-att-checked="isRowSelected(row.id)" data-method="toggleSelectRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                             <td t-esc="row.entry_id"/>
                             <td>
                               <span class="kd-emp-avatar"><i class="fa fa-user-circle"/></span>
@@ -4834,7 +4838,7 @@
                           <td class="kd-cb-col">
                             <input type="checkbox"
                                    t-att-checked="isSrSelected(row.id)"
-                                   t-on-change="() => this.toggleSrRow(row.id)"/>
+                                   data-method="toggleSrRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                           </td>
                           <td t-esc="row.emp_code"/>
                           <td>
@@ -4952,7 +4956,7 @@
                           <td class="kd-cb-col">
                             <input type="checkbox"
                                    t-att-checked="isTxSelected(row.id)"
-                                   t-on-change="() => this.toggleTxRow(row.id)"/>
+                                   data-method="toggleTxRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                           </td>
                           <td t-esc="row.emp_code"/>
                           <td>
@@ -5277,7 +5281,7 @@
                           <td class="kd-cb-col">
                             <input type="checkbox"
                                    t-att-checked="isWgSelected(row.id)"
-                                   t-on-change="() => this.toggleWgRow(row.id)"/>
+                                   data-method="toggleWgRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                           </td>
                           <td t-esc="row.emp_code"/>
                           <td>
@@ -5293,7 +5297,7 @@
                             <t t-if="state.wgEditId === row.id">
                               <input type="number" class="kd-inline-input kd-wi-input"
                                      t-att-value="state.wgEditWage"
-                                     t-on-input="(ev) => { this.state.wgEditWage = ev.target.value; }"
+                                     t-on-input="onWgEditWageInput"
                                      t-on-keydown="onWgEditKeydown"/>
                             </t>
                             <t t-else=""><t t-esc="row.wage_amount"/></t>
@@ -5303,7 +5307,7 @@
                             <t t-if="state.wgEditId === row.id">
                               <input type="number" class="kd-inline-input kd-wi-input"
                                      t-att-value="state.wgEditUnits"
-                                     t-on-input="(ev) => { this.state.wgEditUnits = ev.target.value; }"
+                                     t-on-input="onWgEditUnitsInput"
                                      t-on-keydown="onWgEditKeydown"/>
                             </t>
                             <t t-else=""><t t-esc="row.hours_or_days"/></t>
@@ -5313,7 +5317,7 @@
                             <t t-if="state.wgEditId === row.id">
                               <input type="number" class="kd-inline-input kd-wi-input"
                                      t-att-value="state.wgEditOt"
-                                     t-on-input="(ev) => { this.state.wgEditOt = ev.target.value; }"
+                                     t-on-input="onWgEditOtInput"
                                      t-on-keydown="onWgEditKeydown"/>
                             </t>
                             <t t-else=""><t t-esc="row.overtime_amount"/></t>
@@ -5323,7 +5327,7 @@
                             <t t-if="state.wgEditId === row.id">
                               <input type="number" class="kd-inline-input kd-wi-input"
                                      t-att-value="state.wgEditOtHrs"
-                                     t-on-input="(ev) => { this.state.wgEditOtHrs = ev.target.value; }"
+                                     t-on-input="onWgEditOtHrsInput"
                                      t-on-keydown="onWgEditKeydown"/>
                             </t>
                             <t t-else=""><t t-esc="row.overtime_hours"/></t>
@@ -5512,7 +5516,7 @@
                         <td class="kd-th-cb">
                           <input type="checkbox"
                             t-att-checked="isPrSelected(row.id)"
-                            t-on-change="() => this.togglePrRow(row.id)"/>
+                            data-method="togglePrRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                         </td>
                         <td>
                           <div class="kd-pr-emp-cell kd-pr-emp-cell-clickable" t-on-click="() => this.openPrEmployeeDetail(row)">
@@ -5801,7 +5805,7 @@
                         <td class="kd-th-cb">
                           <input type="checkbox"
                             t-att-checked="isPoSelected(row.id)"
-                            t-on-change="() => this.togglePoRow(row.id)"/>
+                            data-method="togglePoRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                         </td>
                         <td t-esc="row.emp_code"/>
                         <td>
@@ -6403,15 +6407,15 @@
                         <button class="kd-as-import-select-file" t-on-click="asSelectFile">SELECT FILE</button>
                         <div class="kd-as-import-dl-label">Download format for import</div>
                         <label class="kd-as-import-cb-row">
-                          <input type="checkbox" t-att-checked="state.asImportCb1" t-on-change="() => { this.state.asImportCb1 = !this.state.asImportCb1; }"/>
+                          <input type="checkbox" t-att-checked="state.asImportCb1" t-on-change="toggleAsImportCb1"/>
                           <span>Update Only CTC</span>
                         </label>
                         <label class="kd-as-import-cb-row">
-                          <input type="checkbox" t-att-checked="state.asImportCb2" t-on-change="() => { this.state.asImportCb2 = !this.state.asImportCb2; }"/>
+                          <input type="checkbox" t-att-checked="state.asImportCb2" t-on-change="toggleAsImportCb2"/>
                           <span>Assign Salary Structure</span>
                         </label>
                         <label class="kd-as-import-cb-row">
-                          <input type="checkbox" t-att-checked="state.asImportCb3" t-on-change="() => { this.state.asImportCb3 = !this.state.asImportCb3; }"/>
+                          <input type="checkbox" t-att-checked="state.asImportCb3" t-on-change="toggleAsImportCb3"/>
                           <span>Update CTC And Components</span>
                         </label>
                         <a class="kd-as-import-dl-link" t-on-click="asDownloadFormat">Download Here</a>
@@ -6442,7 +6446,7 @@
                     <div class="kd-att-columns-drop-title">Choose Columns</div>
                     <div class="kd-att-columns-drop-list">
                       <label class="kd-att-columns-drop-item" t-foreach="asColumnDefs" t-as="col" t-key="col.key">
-                        <input type="checkbox" t-att-checked="state.asVisibleColumns[col.key]" t-on-change="() => this.toggleAsColumn(col.key)"/>
+                        <input type="checkbox" t-att-checked="state.asVisibleColumns[col.key]" data-method="toggleAsColumn" t-att-data-arg="col.key" t-on-change="onToggleChange"/>
                         <span t-esc="col.label"/>
                       </label>
                     </div>
@@ -6478,7 +6482,7 @@
                             <td class="kd-as-th-cb">
                               <input type="checkbox"
                                      t-att-checked="state.asSelectedIds.includes(row.id)"
-                                     t-on-change="() => this.toggleAsRow(row.id)"/>
+                                     data-method="toggleAsRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                             </td>
                             <td t-esc="row.emp_code"/>
                             <td>
@@ -6661,7 +6665,7 @@
                       <div class="kd-as-edit-date-field">
                         <input type="date" class="kd-as-edit-date-input kd-as-assign-date"
                                t-att-value="state.asAssignEffectiveDate"
-                               t-on-change="(ev) => { this.state.asAssignEffectiveDate = ev.target.value; }"/>
+                               t-on-change="onAsAssignEffectiveDateChange"/>
                         <i class="fa fa-calendar kd-as-cal-icon"/>
                       </div>
                     </div>
@@ -6704,7 +6708,7 @@
                         <div class="kd-as-edit-date-field">
                           <input type="date" class="kd-as-edit-date-input"
                                  t-att-value="state.asEditEffectiveDate"
-                                 t-on-change="(ev) => { this.state.asEditEffectiveDate = ev.target.value; }"/>
+                                 t-on-change="onAsEditEffectiveDateChange"/>
                           <i class="fa fa-calendar kd-as-cal-icon"/>
                         </div>
                       </div>
@@ -6715,25 +6719,25 @@
                         <label class="kd-as-edit-field-label">CTC / Wage</label>
                         <input type="number" class="kd-as-edit-field-input" placeholder="Enter Amount"
                                t-att-value="state.asEditCtc"
-                               t-on-input="(ev) => { this.state.asEditCtc = ev.target.value; }"/>
+                               t-on-input="onAsEditCtcInput"/>
                       </div>
                       <div class="kd-as-edit-field">
                         <label class="kd-as-edit-field-label">Overtime</label>
                         <input type="number" class="kd-as-edit-field-input" placeholder="Enter Amount"
                                t-att-value="state.asEditOvertime"
-                               t-on-input="(ev) => { this.state.asEditOvertime = ev.target.value; }"/>
+                               t-on-input="onAsEditOvertimeInput"/>
                       </div>
                       <div class="kd-as-edit-field">
                         <label class="kd-as-edit-field-label">Basic</label>
                         <input type="number" class="kd-as-edit-field-input" placeholder="Enter Amount"
                                t-att-value="state.asEditBasic"
-                               t-on-input="(ev) => { this.state.asEditBasic = ev.target.value; }"/>
+                               t-on-input="onAsEditBasicInput"/>
                       </div>
                       <div class="kd-as-edit-field">
                         <label class="kd-as-edit-field-label">HRA</label>
                         <input type="number" class="kd-as-edit-field-input" placeholder="Enter Amount"
                                t-att-value="state.asEditHra"
-                               t-on-input="(ev) => { this.state.asEditHra = ev.target.value; }"/>
+                               t-on-input="onAsEditHraInput"/>
                       </div>
                     </div>
                   </div>
@@ -6779,14 +6783,6 @@
                               </button>
                             </t>
                           </div>
-                          <t t-if="state.csSelectedId !== struct.id">
-                            <div class="kd-cs-item-side">
-                              <button class="kd-cs-action-btn kd-cs-close-btn" title="Remove"
-                                      t-on-click.stop="() => this.removeCsStructure(struct.id)">
-                                <i class="fa fa-times-circle"/>
-                              </button>
-                            </div>
-                          </t>
                         </div>
                       </t>
 
@@ -6806,13 +6802,13 @@
                             <label class="kd-cs-type-opt">
                               <input type="radio" name="csCreateType" value="regular"
                                      t-att-checked="state.csCreateType === 'regular'"
-                                     t-on-change="() => { this.state.csCreateType = 'regular'; }"/>
+                                     t-on-change="setCsCreateTypeRegular"/>
                               <span>Regular Structure</span>
                             </label>
                             <label class="kd-cs-type-opt">
                               <input type="radio" name="csCreateType" value="contractor"
                                      t-att-checked="state.csCreateType === 'contractor'"
-                                     t-on-change="() => { this.state.csCreateType = 'contractor'; }"/>
+                                     t-on-change="setCsCreateTypeContractor"/>
                               <span>Contractor Structure</span>
                             </label>
                             <div class="kd-cs-type-actions">
@@ -7194,7 +7190,7 @@
                         <span class="kd-pf-effdate-lbl">Effective Date :</span>
                         <input type="date" class="kd-pf-effdate-input"
                                t-att-value="state.advEffDate"
-                               t-on-change="(ev) => { this.state.advEffDate = ev.target.value; this.state.payrollSettingsDirty = true; this.onAdvEffDateChange(ev); }"/>
+                               t-on-change="onAdvEffDateInputChange"/>
                       </div>
                     </div>
                   </div>
@@ -7211,7 +7207,7 @@
 
                   <!-- Pay Settings -->
                   <t t-if="state.activePayTab === 'pay_settings'">
-                    <div class="kd-adv-two-col">
+                    <div class="kd-adv-two-col kd-pay-uniform">
                       <div class="kd-adv-fields">
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl">Pay Frequency</span>
@@ -7300,24 +7296,24 @@
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link">Decimal Value in Payslip</span>
-                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.decimalPayslip ? ' kd-pill-on' : ' kd-pill-off')"
+                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Decimal Value in Payslip</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.decimalPayslip ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.decimalPayslip = !this.state.decimalPayslip; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.decimalPayslip ? 'Yes' : 'No'"/>
                             <span class="kd-pill-knob"/>
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link">Wage ESI for Overtime</span>
-                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.wageEsiOvertime ? ' kd-pill-on' : ' kd-pill-off')"
+                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Wage ESI for Overtime</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.wageEsiOvertime ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.wageEsiOvertime = !this.state.wageEsiOvertime; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.wageEsiOvertime ? 'Yes' : 'No'"/>
                             <span class="kd-pill-knob"/>
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link">Enable DA for Payroll Calculation</span>
-                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.enableDA ? ' kd-pill-on' : ' kd-pill-off')"
+                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Enable DA for Payroll Calculation</span>
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.enableDA ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.enableDA = !this.state.enableDA; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.enableDA ? 'Yes' : 'No'"/>
                             <span class="kd-pill-knob"/>
@@ -7347,24 +7343,28 @@
                     <div class="kd-adv-fields">
                       <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Include Weekly Offs</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.includeWeeklyOffs ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.includeWeeklyOffs = !this.state.includeWeeklyOffs; this.state.payDaysDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.includeWeeklyOffs ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                        <div class="kd-toggle-center-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-toggle-lg' + (state.includeWeeklyOffs ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.includeWeeklyOffs = !this.state.includeWeeklyOffs; this.state.payDaysDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.includeWeeklyOffs ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
                       <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Include Holidays</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.includeHolidays ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.includeHolidays = !this.state.includeHolidays; this.state.payDaysDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.includeHolidays ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                        <div class="kd-toggle-center-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-toggle-lg' + (state.includeHolidays ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.includeHolidays = !this.state.includeHolidays; this.state.payDaysDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.includeHolidays ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
                       <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Fixed Paydays</span>
-                        <div class="kd-fixed-payday-wrap">
-                          <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.fixedPaydays ? ' kd-pill-on' : ' kd-pill-off')"
+                        <div class="kd-fixed-payday-wrap kd-toggle-center-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-toggle-lg' + (state.fixedPaydays ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.fixedPaydays = !this.state.fixedPaydays; this.state.payDaysDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.fixedPaydays ? 'Yes' : 'No'"/>
                             <span class="kd-pill-knob"/>
@@ -7401,18 +7401,22 @@
                     <div class="kd-adv-fields">
                       <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Show tax projection to employees</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.showTaxProjection ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.showTaxProjection = !this.state.showTaxProjection; this.state.accessControlDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.showTaxProjection ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                        <div class="kd-toggle-center-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-toggle-lg' + (state.showTaxProjection ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.showTaxProjection = !this.state.showTaxProjection; this.state.accessControlDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.showTaxProjection ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
                       <div class="kd-adv-field-row">
                         <span class="kd-adv-field-lbl">Show tax computation to employees</span>
-                        <div t-att-class="'kd-pill-toggle kd-pill-sm' + (state.showTaxComputation ? ' kd-pill-on' : ' kd-pill-off')"
-                             t-on-click="() => { this.state.showTaxComputation = !this.state.showTaxComputation; this.state.accessControlDirty = true; }">
-                          <span class="kd-pill-text" t-esc="state.showTaxComputation ? 'Yes' : 'No'"/>
-                          <span class="kd-pill-knob"/>
+                        <div class="kd-toggle-center-wrap">
+                          <div t-att-class="'kd-pill-toggle kd-pill-sm kd-toggle-lg' + (state.showTaxComputation ? ' kd-pill-on' : ' kd-pill-off')"
+                               t-on-click="() => { this.state.showTaxComputation = !this.state.showTaxComputation; this.state.accessControlDirty = true; }">
+                            <span class="kd-pill-text" t-esc="state.showTaxComputation ? 'Yes' : 'No'"/>
+                            <span class="kd-pill-knob"/>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -7453,7 +7457,7 @@
                           <span class="kd-pf-effdate-lbl">Effective Date :</span>
                           <input type="date" class="kd-pf-effdate-input"
                                  t-att-value="state.pfEffDate"
-                                 t-on-change="(ev) => { this.state.pfEffDate = ev.target.value; this.state.pfSettingsDirty = true; }"/>
+                                 t-on-change="onPfEffDateChange"/>
                         </div>
                       </div>
                     </div>
@@ -7467,7 +7471,7 @@
                           <span class="kd-adv-field-lbl kd-lbl-link">Employee PF Contribution Based On</span>
                           <select class="kd-pf-select"
                                   t-att-value="state.pfEmployeeContrib"
-                                  t-on-change="(ev) => { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }">
+                                  t-on-change="onPfEmployeeContribChange">
                             <option value="Basic * 12%">Basic * 12%</option>
                             <option value="(Basic + Special Allowances) * 12%">(Basic + Special Allowances) * 12%</option>
                             <option value="Fixed Amount">Fixed Amount</option>
@@ -7476,14 +7480,14 @@
                           <t t-if="state.pfEmployeeContrib === 'Fixed Amount'">
                             <input type="number" class="kd-pf-amount-input" placeholder="Amount"
                                    t-att-value="state.pfFixedAmount"
-                                   t-on-change="(ev) => { this.state.pfFixedAmount = ev.target.value; this.state.pfSettingsDirty = true; }"/>
+                                   t-on-change="onPfFixedAmountChange"/>
                           </t>
                         </div>
                         <div class="kd-adv-field-row">
                           <span class="kd-adv-field-lbl kd-lbl-link">Employer PF Contribution Based on</span>
                           <select class="kd-pf-select"
                                   t-att-value="state.pfEmployeeContrib"
-                                  t-on-change="(ev) => { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }">
+                                  t-on-change="onPfEmployeeContribChange">
                             <option value="Basic * 12%">Basic * 12%</option>
                             <option value="(Basic + Special Allowances) * 12%">(Basic + Special Allowances) * 12%</option>
                             <option value="Fixed Amount">Fixed Amount</option>
@@ -7492,7 +7496,7 @@
                           <t t-if="state.pfEmployeeContrib === 'Fixed Amount'">
                             <input type="number" class="kd-pf-amount-input" placeholder="Amount"
                                    t-att-value="state.pfFixedAmount"
-                                   t-on-change="(ev) => { this.state.pfFixedAmount = ev.target.value; this.state.pfSettingsDirty = true; }"/>
+                                   t-on-change="onPfFixedAmountChange"/>
                           </t>
                         </div>
                         <div class="kd-adv-field-row">
@@ -7551,7 +7555,7 @@
                           <span class="kd-pf-effdate-lbl">Effective Date :</span>
                           <input type="date" class="kd-pf-effdate-input"
                                  t-att-value="state.esiEffDate"
-                                 t-on-change="(ev) => { this.state.esiEffDate = ev.target.value; this.state.esiSettingsDirty = true; }"/>
+                                 t-on-change="onEsiEffDateChange"/>
                         </div>
                       </div>
                     </div>
@@ -7620,7 +7624,7 @@
                           <input type="text" class="kd-ov-search"
                                  placeholder="Search"
                                  t-att-value="state.overviewSearch"
-                                 t-on-input="(ev) => { this.state.overviewSearch = ev.target.value; this.state.overviewPage = 1; }"/>
+                                 t-on-input="onOverviewSearchInput"/>
                         </div>
                         <div t-att-class="'kd-ov-annual-toggle' + (state.overviewAnnual ? ' kd-ov-annual-on' : ' kd-ov-annual-off')"
                              t-on-click="() => { this.state.overviewAnnual = !this.state.overviewAnnual; }">
@@ -7635,7 +7639,7 @@
                           <span>Show</span>
                           <select class="kd-ov-show-select"
                                   t-att-value="state.overviewPageSize"
-                                  t-on-change="(ev) => { this.state.overviewPageSize = parseInt(ev.target.value); this.state.overviewPage = 1; }">
+                                  t-on-change="onOverviewPageSizeChange">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -7649,13 +7653,13 @@
                       <table class="kd-ov-table">
                         <thead>
                           <tr>
-                            <th class="kd-ov-th-check">
+                            <th class="kd-ov-th-check kd-ov-sticky-left kd-ov-sticky-col-1">
                               <input type="checkbox"
                                      t-att-checked="state.overviewSelectAll"
                                      t-on-change="overviewToggleAll"/>
                             </th>
-                            <th>ID <i class="fa fa-filter kd-ov-filter-icon"/></th>
-                            <th>Employee Name <i class="fa fa-filter kd-ov-filter-icon"/></th>
+                            <th class="kd-ov-sticky-left kd-ov-sticky-col-2">ID <i class="fa fa-filter kd-ov-filter-icon"/></th>
+                            <th class="kd-ov-sticky-left kd-ov-sticky-col-3">Employee Name <i class="fa fa-filter kd-ov-filter-icon"/></th>
                             <th>PF Applicable <i class="fa fa-filter kd-ov-filter-icon"/></th>
                             <th>PF Number</th>
                             <th>PF Date Joined</th>
@@ -7671,19 +7675,19 @@
                             <th>ESI Override <i class="fa fa-filter kd-ov-filter-icon"/></th>
                             <th>ESI Employee</th>
                             <th>ESI Employer</th>
-                            <th>Action</th>
+                            <th class="kd-ov-sticky-right">Action</th>
                           </tr>
                         </thead>
                         <tbody>
                           <t t-foreach="overviewPageRows" t-as="emp" t-key="emp.id">
                             <tr t-att-class="overviewIsSelected(emp.id) ? 'kd-ov-row-selected' : ''">
-                              <td class="kd-ov-td-check">
+                              <td class="kd-ov-td-check kd-ov-sticky-left kd-ov-sticky-col-1">
                                 <input type="checkbox"
                                        t-att-checked="overviewIsSelected(emp.id)"
-                                       t-on-change="() => this.overviewToggleRow(emp.id)"/>
+                                       data-method="overviewToggleRow" t-att-data-arg="emp.id" t-on-change="onToggleChange"/>
                               </td>
-                              <td t-esc="emp.emp_code"/>
-                              <td>
+                              <td class="kd-ov-sticky-left kd-ov-sticky-col-2" t-esc="emp.emp_code"/>
+                              <td class="kd-ov-sticky-left kd-ov-sticky-col-3">
                                 <div class="kd-ov-emp-cell">
                                   <span class="kd-ov-avatar" t-att-style="'background:' + emp.color" t-esc="emp.initials"/>
                                   <span class="kd-ov-emp-name" t-esc="emp.name"/>
@@ -7704,7 +7708,7 @@
                               <td t-esc="emp.esiOverride ? 'Yes' : 'No'"/>
                               <td t-esc="emp.esiEmployee || 0"/>
                               <td t-esc="emp.esiEmployer || 0"/>
-                              <td><span class="kd-ov-edit-link" t-on-click="() => this.openIndivModal(emp)">Edit</span></td>
+                              <td class="kd-ov-sticky-right"><span class="kd-ov-edit-link" t-on-click="() => this.openIndivModal(emp)">Edit</span></td>
                             </tr>
                           </t>
                         </tbody>
@@ -7755,7 +7759,7 @@
                       <t t-if="state.ptEnabled">
                         <span class="kd-pt-eff-label">Effective Date:</span>
                         <input class="kd-pt-eff-input" type="date" t-att-value="state.ptEffDate"
-                               t-on-change="(ev) => { this.state.ptEffDate = ev.target.value; this.state.ptSettingsDirty = true; }"/>
+                               t-on-change="onPtEffDateChange"/>
                       </t>
                     </div>
 
@@ -7771,13 +7775,13 @@
                           <label class="kd-pt-checkbox-wrap">
                             <input type="checkbox"
                                    t-att-checked="state.ptAllStates"
-                                   t-on-change="() => { this.state.ptAllStates = !this.state.ptAllStates; this.state.ptSettingsDirty = true; }"/>
+                                   t-on-change="togglePtAllStates"/>
                             <span>All States</span>
                           </label>
                           <input class="kd-pt-state-input" type="text"
                                  t-att-value="state.ptStateValue"
                                  placeholder="—"
-                                 t-on-input="(ev) => { this.state.ptStateValue = ev.target.value; this.state.ptSettingsDirty = true; }"/>
+                                 t-on-input="onPtStateValueInput"/>
                         </div>
                       </div>
 
@@ -7804,7 +7808,7 @@
                           <input type="text" class="kd-ov-search"
                                  placeholder="Search"
                                  t-att-value="state.ptOverviewSearch"
-                                 t-on-input="(ev) => { this.state.ptOverviewSearch = ev.target.value; this.state.ptOverviewPage = 1; }"/>
+                                 t-on-input="onPtOverviewSearchInput"/>
                         </div>
                         <div t-att-class="'kd-ov-annual-toggle' + (state.overviewAnnual ? ' kd-ov-annual-on' : ' kd-ov-annual-off')"
                              t-on-click="() => { this.state.overviewAnnual = !this.state.overviewAnnual; }">
@@ -7818,7 +7822,7 @@
                           <span>Show</span>
                           <select class="kd-ov-show-select"
                                   t-att-value="state.ptOverviewPageSize"
-                                  t-on-change="(ev) => { this.state.ptOverviewPageSize = parseInt(ev.target.value); this.state.ptOverviewPage = 1; }">
+                                  t-on-change="onPtOverviewPageSizeChange">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -7852,7 +7856,7 @@
                               <td class="kd-ov-td-check">
                                 <input type="checkbox"
                                        t-att-checked="ptOverviewIsSelected(emp.id)"
-                                       t-on-change="() => this.ptOverviewToggleRow(emp.id)"/>
+                                       data-method="ptOverviewToggleRow" t-att-data-arg="emp.id" t-on-change="onToggleChange"/>
                               </td>
                               <td t-esc="emp.emp_code"/>
                               <td>
@@ -7978,7 +7982,7 @@
                               <div class="kd-decl-range-row">
                                 <select class="kd-decl-select"
                                         t-att-value="state.declMonthFrom"
-                                        t-on-change="(ev) => { this.state.declMonthFrom = ev.target.value; }">
+                                        t-on-change="onDeclMonthFromChange">
                                   <t t-foreach="state.declDayOptions" t-as="d" t-key="d.val">
                                     <option t-att-value="d.val" t-att-selected="state.declMonthFrom === d.val" t-esc="d.lbl"/>
                                   </t>
@@ -7986,7 +7990,7 @@
                                 <span class="kd-decl-range-sep">to</span>
                                 <select class="kd-decl-select"
                                         t-att-value="state.declMonthTo"
-                                        t-on-change="(ev) => { this.state.declMonthTo = ev.target.value; }">
+                                        t-on-change="onDeclMonthToChange">
                                   <t t-foreach="state.declDayOptions" t-as="d" t-key="d.val">
                                     <option t-att-value="d.val" t-att-selected="state.declMonthTo === d.val" t-esc="d.lbl"/>
                                   </t>
@@ -7998,14 +8002,14 @@
                               <div class="kd-decl-range-row">
                                 <select class="kd-decl-select kd-decl-select-month"
                                         t-att-value="state.declCutoffMonth"
-                                        t-on-change="(ev) => { this.state.declCutoffMonth = ev.target.value; }">
+                                        t-on-change="onDeclCutoffMonthChange">
                                   <t t-foreach="state.declMonthOptions" t-as="m" t-key="m">
                                     <option t-att-value="m" t-att-selected="state.declCutoffMonth === m" t-esc="m"/>
                                   </t>
                                 </select>
                                 <select class="kd-decl-select"
                                         t-att-value="state.declCutoffDay"
-                                        t-on-change="(ev) => { this.state.declCutoffDay = ev.target.value; }">
+                                        t-on-change="onDeclCutoffDayChange">
                                   <t t-foreach="state.declDayOptions" t-as="d" t-key="d.val">
                                     <option t-att-value="d.val" t-att-selected="state.declCutoffDay === d.val" t-esc="d.lbl"/>
                                   </t>
@@ -8020,14 +8024,14 @@
                               <label class="kd-adv-checkbox-wrap">
                                 <input type="checkbox"
                                        t-att-checked="state.declApplyAll"
-                                       t-on-change="() => { this.state.declApplyAll = !this.state.declApplyAll; }"/> Apply to All
+                                       t-on-change="toggleDeclApplyAll"/> Apply to All
                               </label>
                               <span class="kd-adv-or-badge">OR</span>
                               <div class="kd-adv-apply-select">
                                 <span class="kd-decl-field-lbl">Apply to Select Employees</span>
                                 <input type="text" class="kd-decl-emp-input"
                                        t-att-value="state.declSelectEmployee"
-                                       t-on-input="(ev) => { this.state.declSelectEmployee = ev.target.value; }"
+                                       t-on-input="onDeclSelectEmployeeInput"
                                        placeholder=""/>
                               </div>
                             </div>
@@ -8044,13 +8048,13 @@
                                   <span class="kd-decl-yearly-lbl">From</span>
                                   <input type="date" class="kd-decl-date-input"
                                          t-att-value="state.declYearlyFrom"
-                                         t-on-change="(ev) => { this.state.declYearlyFrom = ev.target.value; }"/>
+                                         t-on-change="onDeclYearlyFromChange"/>
                                 </div>
                                 <div class="kd-decl-yearly-row">
                                   <span class="kd-decl-yearly-lbl">To</span>
                                   <input type="date" class="kd-decl-date-input"
                                          t-att-value="state.declYearlyTo"
-                                         t-on-change="(ev) => { this.state.declYearlyTo = ev.target.value; }"/>
+                                         t-on-change="onDeclYearlyToChange"/>
                                 </div>
                               </div>
                             </div>
@@ -8097,30 +8101,54 @@
                   <!-- BASE tab -->
                   <t t-if="state.activeCompTab === 'base'">
                     <div class="kd-comp-section-title">Salary Structure</div>
-                    <table class="kd-comp-table">
-                      <thead>
-                        <tr>
-                          <th>Salary Components</th>
-                          <th>Calculation (Annual)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <t t-foreach="state.baseComponents" t-as="comp" t-key="comp.id">
+                    <div class="kd-comp-table-wrap-base">
+                      <table class="kd-comp-table">
+                        <thead>
                           <tr>
-                            <td t-esc="comp.name"/>
-                            <td>
-                              <span t-esc="comp.formula"/>
-                              <t t-if="comp.infoTip">
-                                <span class="kd-comp-info-wrap">
-                                  <i class="fa fa-info-circle kd-comp-info-icon"/>
-                                  <span class="kd-comp-tooltip" t-esc="comp.infoTip"/>
-                                </span>
-                              </t>
-                            </td>
+                            <th>Salary Components</th>
+                            <th>Calculation (Annual)</th>
+                            <th>Edit</th>
                           </tr>
-                        </t>
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          <t t-foreach="state.baseComponents" t-as="comp" t-key="comp.id">
+                            <tr>
+                              <t t-if="state.editingBaseId === comp.id">
+                                <td>
+                                  <input type="text" class="kd-comp-base-edit-input" t-att-value="state.baseEditDraft.name" t-on-input="onBaseEditNameInput"/>
+                                </td>
+                                <td>
+                                  <input type="text" class="kd-comp-base-edit-input" t-att-value="state.baseEditDraft.formula" t-on-input="onBaseEditFormulaInput"/>
+                                </td>
+                                <td>
+                                  <span class="kd-comp-base-edit-actions">
+                                    <i class="fa fa-check kd-comp-base-save-icon" title="Save" t-on-click="() => this.saveEditBaseComponent(comp)"/>
+                                    <i class="fa fa-times kd-comp-base-cancel-icon" title="Cancel" t-on-click="cancelEditBaseComponent"/>
+                                  </span>
+                                </td>
+                              </t>
+                              <t t-else="">
+                                <td t-esc="comp.name"/>
+                                <td>
+                                  <span t-esc="comp.formula"/>
+                                  <t t-if="comp.infoTip">
+                                    <span class="kd-comp-info-wrap">
+                                      <i class="fa fa-info-circle kd-comp-info-icon"/>
+                                      <span class="kd-comp-tooltip" t-esc="comp.infoTip"/>
+                                    </span>
+                                  </t>
+                                </td>
+                                <td>
+                                  <t t-if="comp.editable">
+                                    <i class="fa fa-pencil kd-comp-edit-icon" title="Edit" t-on-click="() => this.startEditBaseComponent(comp)"/>
+                                  </t>
+                                </td>
+                              </t>
+                            </tr>
+                          </t>
+                        </tbody>
+                      </table>
+                    </div>
                   </t>
 
                   <!-- RECURRING tab -->
@@ -8134,7 +8162,7 @@
                       </div>
                     </div>
                     <div class="kd-comp-table-wrap">
-                      <table class="kd-comp-main-table">
+                      <table class="kd-comp-main-table kd-comp-recurring-table">
                         <thead>
                           <tr>
                             <th class="kd-comp-th-name">
@@ -8384,7 +8412,7 @@
                       <button class="kd-ps-import-btn"><i class="fa fa-arrow-circle-down"/> Import</button>
                       <button class="kd-ps-export-btn"><i class="fa fa-arrow-circle-up"/> Export</button>
                       <span class="kd-ps-show-label">Show</span>
-                      <select class="kd-ps-per-page" t-on-change="(ev) => { this.state.payoutEmpPerPage = parseInt(ev.target.value); this.state.payoutEmpPage = 1; }">
+                      <select class="kd-ps-per-page" t-on-change="onPayoutEmpPerPageChange">
                         <option value="20">20</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -8402,35 +8430,39 @@
                       <table class="kd-ps-table">
                         <thead>
                           <tr>
-                            <th class="kd-ps-th-check"><input type="checkbox" t-att-checked="state.payoutEmpAllChecked" t-on-change="() => this.togglePayoutAllCheck()"/></th>
-                            <th>ID <i class="fa fa-sort kd-ps-sort-icon"/></th>
-                            <th>Employee Name <i class="fa fa-sort kd-ps-sort-icon"/></th>
+                            <th class="kd-ps-th-check kd-ps-sticky-left kd-ps-sticky-col-1"><input type="checkbox" t-att-checked="state.payoutEmpAllChecked" t-on-change="togglePayoutAllCheck"/></th>
+                            <th class="kd-ps-sticky-left kd-ps-sticky-col-2">ID <i class="fa fa-sort kd-ps-sort-icon"/></th>
+                            <th class="kd-ps-sticky-left kd-ps-sticky-col-3">Employee Name <i class="fa fa-sort kd-ps-sort-icon"/></th>
+                            <th>Payment Mode</th>
+                            <th>Bank Name</th>
                             <th>City</th>
                             <th>Branch Name</th>
                             <th>IFSC Code</th>
                             <th>Account Number</th>
-                            <th>Action</th>
+                            <th class="kd-ps-sticky-right">Action</th>
                           </tr>
                         </thead>
                         <tbody>
                           <t t-if="payoutEmpPageList.length === 0">
-                            <tr><td colspan="8" class="kd-ps-empty">No employees found.</td></tr>
+                            <tr><td colspan="10" class="kd-ps-empty">No employees found.</td></tr>
                           </t>
                           <t t-foreach="payoutEmpPageList" t-as="emp" t-key="emp.id">
                             <tr>
-                              <td class="kd-ps-td-check"><input type="checkbox" t-att-checked="state.payoutEmpSelected.includes(emp.id)" t-on-change="() => this.togglePayoutEmpCheck(emp.id)"/></td>
-                              <td t-esc="emp.seq"/>
-                              <td>
+                              <td class="kd-ps-td-check kd-ps-sticky-left kd-ps-sticky-col-1"><input type="checkbox" t-att-checked="state.payoutEmpSelected.includes(emp.id)" data-method="togglePayoutEmpCheck" t-att-data-arg="emp.id" t-on-change="onToggleChange"/></td>
+                              <td class="kd-ps-sticky-left kd-ps-sticky-col-2" t-esc="emp.seq"/>
+                              <td class="kd-ps-sticky-left kd-ps-sticky-col-3">
                                 <div class="kd-ps-emp-cell">
                                   <span class="kd-ps-avatar" t-attf-style="background:#{emp.avatar_color}"><t t-esc="emp.initials"/></span>
                                   <span class="kd-ps-emp-name" t-esc="emp.name"/>
                                 </div>
                               </td>
+                              <td><t t-esc="emp.payment_mode || '-'"/></td>
+                              <td><t t-esc="emp.bank_name || '-'"/></td>
                               <td><t t-esc="emp.city || '-'"/></td>
                               <td><t t-esc="emp.branch_name || '-'"/></td>
                               <td><t t-esc="emp.ifsc_code || '-'"/></td>
                               <td><t t-esc="emp.account_number || '-'"/></td>
-                              <td><button class="kd-ps-edit-btn" t-on-click="() => this.openPayoutEditModal(emp)">Edit</button></td>
+                              <td class="kd-ps-sticky-right"><button class="kd-ps-edit-btn" t-on-click="() => this.openPayoutEditModal(emp)">Edit</button></td>
                             </tr>
                           </t>
                         </tbody>
@@ -8468,7 +8500,7 @@
                           <span class="kd-pse-emp-name" t-esc="state.payoutEditEmp.name"/>
                           <div class="kd-pse-effdate">
                             <span class="kd-pse-effdate-lbl">Effective Date:</span>
-                            <input type="date" class="kd-pse-date-input" t-att-value="state.payoutEditForm.effective_date" t-on-change="(ev) => this.state.payoutEditForm.effective_date = ev.target.value" placeholder="DD/MM/YYYY"/>
+                            <input type="date" class="kd-pse-date-input" t-att-value="state.payoutEditForm.effective_date" t-on-change="onPayoutEditEffectiveDateChange" placeholder="DD/MM/YYYY"/>
                           </div>
                         </div>
 
@@ -8476,7 +8508,7 @@
                         <div class="kd-pse-field">
                           <label class="kd-pse-label">Payment Mode</label>
                           <div class="kd-pse-select-wrap">
-                            <select class="kd-pse-select" t-on-change="(ev) => this.state.payoutEditForm.payment_mode = ev.target.value">
+                            <select class="kd-pse-select" t-on-change="onPayoutEditPaymentModeChange">
                               <option value="">Select</option>
                               <option value="Bank Transfer" t-att-selected="state.payoutEditForm.payment_mode === 'Bank Transfer'">Bank Transfer</option>
                               <option value="Cash" t-att-selected="state.payoutEditForm.payment_mode === 'Cash'">Cash</option>
@@ -8490,7 +8522,7 @@
                         <!-- Account Holder's Name -->
                         <div class="kd-pse-field">
                           <label class="kd-pse-label">Account Holder's Name</label>
-                          <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.account_holder" t-on-input="(ev) => this.state.payoutEditForm.account_holder = ev.target.value" placeholder="Account Holder Name"/>
+                          <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.account_holder" t-on-input="onPayoutEditAccountHolderInput" placeholder="Account Holder Name"/>
                         </div>
 
                         <!-- Find Branch button -->
@@ -8502,15 +8534,15 @@
                         <div class="kd-pse-three-col">
                           <div class="kd-pse-field">
                             <label class="kd-pse-label">Bank Name</label>
-                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.bank_name" t-on-input="(ev) => this.state.payoutEditForm.bank_name = ev.target.value" placeholder="Bank Name"/>
+                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.bank_name" t-on-input="onPayoutEditBankNameInput" placeholder="Bank Name"/>
                           </div>
                           <div class="kd-pse-field">
                             <label class="kd-pse-label">City</label>
-                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.city" t-on-input="(ev) => this.state.payoutEditForm.city = ev.target.value" placeholder="City"/>
+                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.city" t-on-input="onPayoutEditCityInput" placeholder="City"/>
                           </div>
                           <div class="kd-pse-field">
                             <label class="kd-pse-label">Branch Name</label>
-                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.branch_name" t-on-input="(ev) => this.state.payoutEditForm.branch_name = ev.target.value" placeholder="Branch Name"/>
+                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.branch_name" t-on-input="onPayoutEditBranchNameInput" placeholder="Branch Name"/>
                           </div>
                         </div>
 
@@ -8518,11 +8550,11 @@
                         <div class="kd-pse-two-col">
                           <div class="kd-pse-field">
                             <label class="kd-pse-label">IFSC Code</label>
-                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.ifsc_code" t-on-input="(ev) => this.state.payoutEditForm.ifsc_code = ev.target.value" placeholder="IFSC Code"/>
+                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.ifsc_code" t-on-input="onPayoutEditIfscCodeInput" placeholder="IFSC Code"/>
                           </div>
                           <div class="kd-pse-field">
                             <label class="kd-pse-label">Account Number</label>
-                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.account_number" t-on-input="(ev) => this.state.payoutEditForm.account_number = ev.target.value" placeholder="Account Number"/>
+                            <input type="text" class="kd-pse-input" t-att-value="state.payoutEditForm.account_number" t-on-input="onPayoutEditAccountNumberInput" placeholder="Account Number"/>
                           </div>
                         </div>
 
@@ -9605,13 +9637,13 @@
                       <label class="kd-decl-export-label">
                         <input type="checkbox"
                                t-att-checked="state.declExportApproved"
-                               t-on-change="() => { this.state.declExportApproved = !this.state.declExportApproved; }"/>
+                               t-on-change="toggleDeclExportApproved"/>
                         Approved
                       </label>
                       <label class="kd-decl-export-label">
                         <input type="checkbox"
                                t-att-checked="state.declExportSubmitted"
-                               t-on-change="() => { this.state.declExportSubmitted = !this.state.declExportSubmitted; }"/>
+                               t-on-change="toggleDeclExportSubmitted"/>
                         Submitted
                       </label>
                       <button class="kd-decl-export-do-btn" t-on-click="doDeclExport">EXPORT</button>
@@ -9690,7 +9722,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9740,7 +9772,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9784,7 +9816,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9829,7 +9861,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9876,7 +9908,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9923,7 +9955,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -9976,7 +10008,7 @@
                     </t>
                     <t t-foreach="state.declRows" t-as="row" t-key="row.id">
                       <tr>
-                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" t-on-change="() => this.declToggleRow(row.id)"/></td>
+                        <td><input type="checkbox" t-att-checked="state.declSelectedIds.includes(row.id)" data-method="declToggleRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                         <td t-esc="row.entry_id"/>
                         <td t-esc="row.name"/>
                         <td t-esc="row.location"/>
@@ -10573,14 +10605,14 @@
         <div class="kd-form-row">
           <div class="kd-form-col">
             <label class="kd-form-label">Component Type</label>
-            <select class="kd-form-select" t-on-change="(ev) => this.onDialogFieldChange('component_type', ev)">
+            <select class="kd-form-select" t-on-change="onDialogComponentTypeChange">
               <option value="earning" t-att-selected="state.dialogForm.component_type === 'earning'">Earning</option>
               <option value="deduction" t-att-selected="state.dialogForm.component_type === 'deduction'">Deduction</option>
             </select>
           </div>
           <div class="kd-form-col">
             <label class="kd-form-label">Component Name</label>
-            <select class="kd-form-select" t-on-change="(ev) => this.onDialogFieldChange('component_name', ev)">
+            <select class="kd-form-select" t-on-change="onDialogComponentNameChange">
               <t t-foreach="componentNames" t-as="cn" t-key="cn.value">
                 <option t-att-value="cn.value" t-att-selected="state.dialogForm.component_name === cn.value" t-esc="cn.label"/>
               </t>
@@ -10593,7 +10625,7 @@
             <div class="kd-amount-wrap">
               <input type="text" class="kd-form-input" placeholder="Enter Amount"
                 t-att-value="state.dialogForm.amount"
-                t-on-input="(ev) => this.onDialogFieldChange('amount', ev)"
+                t-on-input="onDialogAmountInput"
                 t-on-focus="onAmountFocus"
                 t-on-blur="onAmountBlur"/>
               <t t-if="state.showFormulaHelp">
@@ -10624,7 +10656,7 @@
             </div>
             <div class="kd-till-row">
               <span class="kd-till-label">Till</span>
-              <select class="kd-form-select kd-till-select" t-on-change="(ev) => this.onDialogFieldChange('till_month', ev)">
+              <select class="kd-form-select kd-till-select" t-on-change="onDialogTillMonthChange">
                 <t t-foreach="state.tillMonths" t-as="tm" t-key="tm">
                   <option t-att-value="tm" t-att-selected="state.dialogForm.till_month === tm" t-esc="tm"/>
                 </t>
@@ -10698,27 +10730,27 @@
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Number</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivPfNumber"
-                       t-on-input="(ev) => { this.state.indivPfNumber = ev.target.value; }"/>
+                       t-on-input="onIndivPfNumberInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Date Joined</label>
                 <input class="kd-indiv-input" type="date" t-att-value="state.indivPfDateJoined"
-                       t-on-change="(ev) => { this.state.indivPfDateJoined = ev.target.value; }"/>
+                       t-on-change="onIndivPfDateJoinedChange"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">UAN</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivUan"
-                       t-on-input="(ev) => { this.state.indivUan = ev.target.value; }"/>
+                       t-on-input="onIndivUanInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">EPS Number</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivEpsNumber"
-                       t-on-input="(ev) => { this.state.indivEpsNumber = ev.target.value; }"/>
+                       t-on-input="onIndivEpsNumberInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">VPF</label>
                 <input class="kd-indiv-input kd-indiv-input-sm" type="number" t-att-value="state.indivVpf"
-                       t-on-input="(ev) => { this.state.indivVpf = ev.target.value; }"/>
+                       t-on-input="onIndivVpfInput"/>
               </div>
             </div>
 
@@ -10727,7 +10759,7 @@
               <div class="kd-indiv-row kd-indiv-row-right">
                 <label class="kd-indiv-lbl">Effective Date:</label>
                 <input class="kd-indiv-input kd-indiv-date" type="date" t-att-value="state.indivPfEffDate"
-                       t-on-change="(ev) => { this.state.indivPfEffDate = ev.target.value; }"/>
+                       t-on-change="onIndivPfEffDateChange"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Override</label>
@@ -10740,12 +10772,12 @@
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Employee</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivPfEmployee"
-                       t-on-input="(ev) => { this.state.indivPfEmployee = ev.target.value; }"/>
+                       t-on-input="onIndivPfEmployeeInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Employer</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivPfEmployer"
-                       t-on-input="(ev) => { this.state.indivPfEmployer = ev.target.value; }"/>
+                       t-on-input="onIndivPfEmployerInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">Exclude PF from CTC</label>
@@ -10789,7 +10821,7 @@
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">ESI Number</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiNumber"
-                       t-on-input="(ev) => { this.state.indivEsiNumber = ev.target.value; }"/>
+                       t-on-input="onIndivEsiNumberInput"/>
               </div>
             </div>
 
@@ -10798,7 +10830,7 @@
               <div class="kd-indiv-row kd-indiv-row-right">
                 <label class="kd-indiv-lbl">Effective Date:</label>
                 <input class="kd-indiv-input kd-indiv-date" type="date" t-att-value="state.indivEsiEffDate"
-                       t-on-change="(ev) => { this.state.indivEsiEffDate = ev.target.value; }"/>
+                       t-on-change="onIndivEsiEffDateChange"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">ESI Override</label>
@@ -10811,12 +10843,12 @@
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">ESI Employee</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiEmployee"
-                       t-on-input="(ev) => { this.state.indivEsiEmployee = ev.target.value; }"/>
+                       t-on-input="onIndivEsiEmployeeInput"/>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">ESI Employer</label>
                 <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiEmployer"
-                       t-on-input="(ev) => { this.state.indivEsiEmployer = ev.target.value; }"/>
+                       t-on-input="onIndivEsiEmployerInput"/>
               </div>
             </div>
           </div>
@@ -10842,7 +10874,7 @@
   <!-- ══ Create / Edit Adhoc Component Modal ══ -->
   <t t-if="state.showAdhocCompModal">
     <div class="kd-cc-overlay" t-on-click="closeAdhocCompModal"/>
-    <div class="kd-cc-modal">
+    <div class="kd-cc-modal kd-cc-modal-lg">
       <div class="kd-cc-header">
         <span class="kd-cc-title" t-esc="state.adhocCompModalMode === 'add' ? 'Create Adhoc Component' : 'Edit Adhoc Component'"/>
         <button class="kd-cc-close" t-on-click="closeAdhocCompModal">✕</button>
@@ -10851,14 +10883,14 @@
         <div class="kd-cc-name-row">
           <input type="text" class="kd-cc-name-input"
                  t-att-value="state.adhocCompForm.name"
-                 t-on-input="(ev) => { state.adhocCompForm.name = ev.target.value; }"
+                 t-on-input="onAdhocCompNameInput"
                  placeholder="Component Name"/>
         </div>
         <div class="kd-cc-type-row">
           <span class="kd-cc-field-label">Type</span>
           <div class="kd-cc-select-wrap">
             <select class="kd-cc-select"
-                    t-on-change="(ev) => { state.adhocCompForm.adhoc_type = ev.target.value; }">
+                    t-on-change="onAdhocCompAdhocTypeChange">
               <option value="earning"   t-att-selected="state.adhocCompForm.adhoc_type === 'earning'">Earning</option>
               <option value="deduction" t-att-selected="state.adhocCompForm.adhoc_type === 'deduction'">Deduction</option>
             </select>
@@ -10894,7 +10926,7 @@
   <!-- ══ Create / Edit Variable Component Modal ══ -->
   <t t-if="state.showVarCompModal">
     <div class="kd-cc-overlay" t-on-click="closeVarCompModal"/>
-    <div class="kd-cc-modal">
+    <div class="kd-cc-modal kd-cc-modal-lg">
       <div class="kd-cc-header">
         <span class="kd-cc-title" t-esc="state.varCompModalMode === 'add' ? 'Create Variable Component' : 'Edit Variable Component'"/>
         <button class="kd-cc-close" t-on-click="closeVarCompModal">✕</button>
@@ -10904,7 +10936,7 @@
         <div class="kd-cc-name-row">
           <input type="text" class="kd-cc-name-input"
                  t-att-value="state.varCompForm.name"
-                 t-on-input="(ev) => { state.varCompForm.name = ev.target.value; }"
+                 t-on-input="onVarCompNameInput"
                  placeholder="Variable Name"/>
         </div>
 
@@ -10912,7 +10944,7 @@
           <span class="kd-cc-field-label">Frequency</span>
           <div class="kd-cc-select-wrap">
             <select class="kd-cc-select"
-                    t-on-change="(ev) => { state.varCompForm.frequency = ev.target.value; }">
+                    t-on-change="onVarCompFrequencyChange">
               <option value="monthly"   t-att-selected="state.varCompForm.frequency === 'monthly'">Monthly</option>
               <option value="quarterly" t-att-selected="state.varCompForm.frequency === 'quarterly'">Quarterly</option>
               <option value="annually"  t-att-selected="state.varCompForm.frequency === 'annually'">Annually</option>
@@ -10964,7 +10996,7 @@
             <span class="kd-cc-field-label">Annual Limit</span>
             <input type="text" class="kd-cc-amount-input"
                    t-att-value="state.varCompForm.annual_limit"
-                   t-on-input="(ev) => { state.varCompForm.annual_limit = ev.target.value; }"
+                   t-on-input="onVarCompAnnualLimitInput"
                    t-on-focus="() => { state.showVarFormulaHelp = true; }"
                    t-on-blur="() => { setTimeout(() => { this.state.showVarFormulaHelp = false; }, 200); }"
                    placeholder="e.g. 60000 or CTC*0.10"/>
@@ -11005,7 +11037,7 @@
   <!-- ══ Create / Edit Component Modal ══ -->
   <t t-if="state.showCreateCompModal">
     <div class="kd-cc-overlay" t-on-click="closeCreateCompModal"/>
-    <div class="kd-cc-modal">
+    <div class="kd-cc-modal kd-cc-modal-lg">
 
       <!-- Header -->
       <div class="kd-cc-header">
@@ -11020,7 +11052,7 @@
         <div class="kd-cc-name-row">
           <input type="text" class="kd-cc-name-input"
                  t-att-value="state.compForm.name"
-                 t-on-input="(ev) => { state.compForm.name = ev.target.value; }"
+                 t-on-input="onCompNameInput"
                  placeholder="Component Name"/>
         </div>
 
@@ -11029,7 +11061,7 @@
           <span class="kd-cc-field-label">Component Type</span>
           <div class="kd-cc-select-wrap">
             <select class="kd-cc-select"
-                    t-on-change="(ev) => { state.compForm.kredily_type = ev.target.value; }">
+                    t-on-change="onCompKredilyTypeChange">
               <option value="allowance"     t-att-selected="state.compForm.kredily_type === 'allowance'">Allowance</option>
               <option value="reimbursement" t-att-selected="state.compForm.kredily_type === 'reimbursement'">Reimbursement</option>
               <option value="contribution"  t-att-selected="state.compForm.kredily_type === 'contribution'">Contribution</option>
@@ -11106,18 +11138,18 @@
             <span class="kd-cc-field-label">Calculation Type</span>
             <div class="kd-cc-select-wrap kd-cc-calc-select-wrap">
               <select class="kd-cc-select"
-                      t-on-change="(ev) => { state.compForm.calc_type = ev.target.value; }">
+                      t-on-change="onCompCalcTypeChange">
                 <option value="flat"       t-att-selected="state.compForm.calc_type === 'flat'">Flat</option>
                 <option value="percentage" t-att-selected="state.compForm.calc_type === 'percentage'">Percentage</option>
                 <option value="formula"    t-att-selected="state.compForm.calc_type === 'formula'">Formula</option>
               </select>
             </div>
           </div>
-          <div class="kd-cc-calc-row kd-cc-calc-amount-row">
+          <div class="kd-cc-calc-row kd-cc-calc-amount-row" style="position:relative;">
             <span class="kd-cc-field-label">Enter Annual Amount</span>
             <input type="text" class="kd-cc-amount-input"
                    t-att-value="state.compForm.annual_limit"
-                   t-on-input="(ev) => { state.compForm.annual_limit = ev.target.value; }"
+                   t-on-input="onCompAnnualLimitInput"
                    t-on-focus="() => { state.showFormulaHelp = true; }"
                    t-on-blur="() => { setTimeout(() => { this.state.showFormulaHelp = false; }, 200); }"
                    placeholder=""/>
@@ -11192,7 +11224,7 @@
       <label class="kd-lar-assign-modal-label">Select Rule</label>
       <div class="kd-lar-assign-rule-list">
         <label class="kd-lar-assign-rule-item" t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id">
-          <input type="checkbox" t-att-checked="state.attRules.assign.pendingRuleId === grp.id" t-on-change="() => this.selectAssignRule(grp.id)"/>
+          <input type="checkbox" t-att-checked="state.attRules.assign.pendingRuleId === grp.id" data-method="selectAssignRule" t-att-data-arg="grp.id" t-on-change="onToggleChange"/>
           <span t-esc="grp.name"/>
         </label>
       </div>
@@ -11239,7 +11271,7 @@
       <label class="kd-lar-assign-modal-label">Select Rule</label>
       <div class="kd-lar-assign-rule-list">
         <label class="kd-lar-assign-rule-item" t-foreach="assignableLeaveRuleTypes" t-as="ruleType" t-key="ruleType.id">
-          <input type="checkbox" t-att-checked="state.leaveRules.assign.assignRuleSelectedIds.includes(ruleType.id)" t-on-change="() => this.toggleAssignRuleType(ruleType.id)"/>
+          <input type="checkbox" t-att-checked="state.leaveRules.assign.assignRuleSelectedIds.includes(ruleType.id)" data-method="toggleAssignRuleType" t-att-data-arg="ruleType.id" t-on-change="onToggleChange"/>
           <span t-esc="ruleType.name"/>
         </label>
       </div>
