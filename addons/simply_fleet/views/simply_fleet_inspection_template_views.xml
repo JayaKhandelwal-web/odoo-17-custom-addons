@@ -114,15 +114,14 @@
         <field name="name">simply.fleet.inspection.schedule.tree</field>
         <field name="model">simply.fleet.inspection.schedule</field>
         <field name="arch" type="xml">
-            <tree string="Inspection Schedules" class="o_sf_insp_schedule_tree"
-                  decoration-danger="overdue_days > 0">
+            <tree string="Inspection Schedules" class="o_sf_insp_schedule_tree">
                 <field name="vehicle_ids" widget="many2many_tags" string="Vehicle"
                        options="{'no_open': True}"/>
                 <field name="template_id" string="Form Name"/>
-                <field name="status_display" string="Status"/>
+                <field name="status_display" string="Status" widget="html"/>
                 <field name="overdue_days" column_invisible="1"/>
-                <field name="due_on_display" string="Due On"/>
-                <field name="last_inspected_display" string="Last Inspected"/>
+                <field name="due_on_display" string="Due On" widget="html"/>
+                <field name="last_inspected_display" string="Last Inspected" widget="html"/>
             </tree>
         </field>
     </record>
@@ -221,6 +220,9 @@
                                     <div class="o_sf_sched_section_title">Current Odometer Reading</div>
                                     <field name="current_odometer_display" nolabel="1" readonly="1"
                                            class="o_sf_sched_odo_value"/>
+                                    <field name="odometer_note" nolabel="1" readonly="1"
+                                           invisible="not odometer_note"
+                                           class="o_sf_sched_odo_note"/>
                                 </div>
 
                                 <!-- Inspection Interval -->
@@ -296,9 +298,24 @@
                                 <div class="o_sf_sched_preview_card">
                                     <div class="o_sf_sched_preview_title">Schedule Preview</div>
                                     <div class="o_sf_sched_preview_body">
-                                        <span class="o_sf_sched_preview_hint">
+                                        <span class="o_sf_sched_preview_hint" invisible="schedule_preview_html">
                                             Schedule Preview will be available once Schedule Interval is defined.
                                         </span>
+                                        <div invisible="not schedule_preview_html">
+                                            <div class="o_sf_sched_preview_intro">
+                                                Schedule is calculated based on current odometer reading and
+                                                the inspection interval. If you would like to adjust the
+                                                mileage or date in the schedule, you can do so by editing the
+                                                record below. The following intervals will be automatically
+                                                updated.
+                                            </div>
+                                            <div class="o_sf_sched_preview_subtitle">Next 5 inspections due on</div>
+                                            <field name="schedule_preview_html" nolabel="1" readonly="1"/>
+                                            <div class="o_sf_sched_preview_footer">
+                                                Inspection schedules will continue automatically beyond this,
+                                                based on the set interval.
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div><!-- /right -->

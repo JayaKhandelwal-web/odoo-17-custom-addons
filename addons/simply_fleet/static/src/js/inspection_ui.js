@@ -207,7 +207,11 @@
             'html body .o_sf_insp_template_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
             'html body .o_sf_insp_template_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
             'html body .o_sf_insp_template_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
-            'html body .o_sf_insp_template_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 400 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_template_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 700 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            /* The header label text actually lives in a nested <span> —
+               inheriting from the th rule above doesn't reach it, so it
+               must be targeted directly to guarantee it stays bold. */
+            'html body .o_sf_insp_template_tree .o_list_table thead tr th span { font-weight: 700 !important; }',
             'html body .o_sf_insp_template_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
             'html body .o_sf_insp_template_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
             'html body .o_sf_insp_template_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
@@ -231,7 +235,8 @@
             'html body .o_sf_insp_schedule_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
             'html body .o_sf_insp_schedule_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
             'html body .o_sf_insp_schedule_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
-            'html body .o_sf_insp_schedule_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 547 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 700 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_schedule_tree .o_list_table thead tr th span { font-weight: 700 !important; }',
             'html body .o_sf_insp_schedule_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 547 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
             'html body .o_sf_insp_schedule_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
             'html body .o_sf_insp_schedule_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
@@ -255,7 +260,8 @@
             'html body .o_sf_insp_sub_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
-            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 400 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 700 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr th span { font-weight: 700 !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
@@ -1543,6 +1549,7 @@
                 document.querySelectorAll('.' + SF_TMPL_DOT).forEach(function (w) {
                     w.style.zIndex = '9998';
                 });
+                closeScheduleMenuBackdrop();
             });
         }
         /* Rows must only open via the ⋮ → Edit action, not by clicking
@@ -1550,15 +1557,16 @@
            Intercept in the capture phase, before OWL's own delegated
            click handler on .o_data_cell gets a chance to open the record.
            Only lists whose own "Edit" menu item sets
-           window._sfAllowRowOpen (Tasks, Templates) are listed here —
-           adding a tree here without that bypass in its Edit handler
-           would break Edit for that list entirely. */
+           window._sfAllowRowOpen (Tasks, Templates, Schedules) are listed
+           here — adding a tree here without that bypass in its Edit
+           handler would break Edit for that list entirely. */
         if (!document._sfBlockRowOpenReady) {
             document._sfBlockRowOpenReady = true;
             document.addEventListener('click', function (e) {
                 var cell = e.target.closest(
                     '.o_sf_inspection_tasks_tree td.o_data_cell, ' +
-                    '.o_sf_insp_template_tree td.o_data_cell'
+                    '.o_sf_insp_template_tree td.o_data_cell, ' +
+                    '.o_sf_insp_schedule_tree td.o_data_cell'
                 );
                 if (cell && !window._sfAllowRowOpen) {
                     /* This runs in the capture phase, so stopPropagation()
@@ -1683,6 +1691,10 @@
 
     function syncTemplatePagination() {
         _buildPaginationBar('sf-tmpl-pgbar', '.o_sf_insp_template_tree');
+    }
+
+    function syncSchedulePagination() {
+        _buildPaginationBar('sf-sched-pgbar', '.o_sf_insp_schedule_tree');
     }
 
     /* Navigate back to the list from a form-header Save/Cancel button.
@@ -1814,9 +1826,68 @@
             cancelBtn.addEventListener('mouseenter', function () { cancelBtn.style.background = '#f1f3f5'; });
             cancelBtn.addEventListener('mouseleave', function () { cancelBtn.style.background = '#fff'; });
             cancelBtn.addEventListener('click', function () {
+                if (cancelBtn.disabled) return;
+
+                /* Build the absolute "back to list" URL NOW, synchronously,
+                   before Discard runs — not a relative "go back one step"
+                   (breadcrumb click / history.back()), which turned out
+                   fragile: for a brand-new record Odoo's own Discard can
+                   navigate away on its own, and for an EXISTING record
+                   Discard reverts the fields but leaves the form open, so
+                   guessing which case applies (and guessing breadcrumb DOM
+                   selectors) kept breaking one or the other. An absolute
+                   target hash is safe to apply either way — if Odoo
+                   already navigated elsewhere on its own, this just
+                   overrides that with the correct destination instead of
+                   risking going back too far or not at all. */
+                var hashStr = window.location.hash.replace(/^#/, '');
+                var params  = {};
+                hashStr.split('&').forEach(function (p) {
+                    var idx = p.indexOf('=');
+                    if (idx > -1) params[p.substring(0, idx)] = p.substring(idx + 1);
+                });
+                delete params.id;
+                params.view_type = 'list';
+                var targetHash = Object.keys(params).map(function (k) {
+                    return k + '=' + params[k];
+                }).join('&');
+
+                function goToList() {
+                    window.location.href = window.location.pathname + '#' + targetHash;
+                    window.location.reload();
+                }
+
                 var realDiscard = document.querySelector('.o_form_button_cancel');
-                if (realDiscard) { realDiscard.click(); }
-                _sfFormHeaderGoBack();
+                if (!realDiscard) {
+                    goToList();
+                    return;
+                }
+
+                /* Discard is an async operation too. Reloading right after
+                   clicking it (the previous behavior here) could fire
+                   before Odoo actually finished discarding — and Odoo's
+                   own "save before unload" safety net (see the Save
+                   button's handler above) would then save the still-dirty
+                   record instead of discarding it, silently creating a
+                   record the user meant to cancel. Poll for the native
+                   Discard button to disappear (record went from dirty to
+                   clean) before navigating, same as Save does. */
+                cancelBtn.disabled = true;
+                cancelBtn.style.opacity = '0.6';
+                cancelBtn.style.cursor = 'default';
+                realDiscard.click();
+
+                var elapsed = 0;
+                var pollInterval = 150;
+                var maxWait = 10000;
+                var poll = setInterval(function () {
+                    elapsed += pollInterval;
+                    var stillDirty = document.querySelector('.o_form_button_cancel');
+                    if (!stillDirty || elapsed >= maxWait) {
+                        clearInterval(poll);
+                        goToList();
+                    }
+                }, pollInterval);
             });
 
             btnsWrap.appendChild(saveBtn);
@@ -1834,7 +1905,15 @@
             var sr   = sheet.getBoundingClientRect();
             var hdrH = 52;
 
-            hdr.style.top   = Math.round(sr.top) + 'px';
+            /* sr.top tracks the sheet's position inside its scrollable
+               container, so scrolling the form down would otherwise drag
+               this position:fixed header up and under the navbar. Clamp
+               it to the navbar's own bottom edge so it settles there
+               instead of sliding past it. */
+            var navbar = document.querySelector('.o_main_navbar');
+            var minTop = navbar ? Math.round(navbar.getBoundingClientRect().bottom) : 0;
+
+            hdr.style.top   = Math.max(Math.round(sr.top), minTop) + 'px';
             hdr.style.left  = Math.round(sr.left) + 'px';
             hdr.style.width = Math.round(sr.width) + 'px';
 
@@ -4040,6 +4119,23 @@
             inp.addEventListener('blur', function () {
                 /* nothing — leave blank so placeholder stays visible */
             });
+
+            /* Odoo only recomputes onchange-dependent fields (Schedule
+               Preview, the odometer note) when this input's own "change"
+               event fires — which normally only happens on blur, so
+               typing a value and NOT clicking elsewhere left those
+               looking stale. Fire it ourselves shortly after typing
+               pauses, without requiring the field to lose focus. */
+            var liveField = inp.closest('[name="interval_odometer"], [name="interval_duration_number"]');
+            if (liveField) {
+                var debounceTimer = null;
+                inp.addEventListener('input', function () {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(function () {
+                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    }, 500);
+                });
+            }
         });
     }
 
@@ -4047,6 +4143,13 @@
         buildFormHeader('sf-sched-form-header', function (crumb) {
             return (crumb === 'New' || !crumb) ? 'Add Inspection Schedule' : 'Edit Inspection Schedule';
         }, '.o_sf_insp_schedule');
+
+        /* This form's header only — matches the light grey (#f2f4f7) used
+           as the page background elsewhere in Simply Fleet, instead of
+           buildFormHeader's shared transparent default (used by other,
+           unrelated forms too). */
+        var schedHdr = document.getElementById('sf-sched-form-header');
+        if (schedHdr) schedHdr.style.setProperty('background', '#f2f4f7', 'important');
 
         var form = document.querySelector('.o_sf_insp_schedule');
         if (!form) return;
@@ -4065,10 +4168,29 @@
             assetInput.style.setProperty('color', '#333333', 'important');
         }
 
+        /* Decorate the native autocomplete dropdown with a status badge +
+           vehicle type subtitle per row, matching the styled "Search
+           vehicles" filter dropdown on the Schedule list. */
+        _sfDecorateAssetAutocomplete(form);
+
         /* Set placeholder on Inspection Form */
         var tmplInput = form.querySelector('[name="template_id"] input');
         if (tmplInput && !tmplInput.value) {
             tmplInput.placeholder = 'Select an Inspection Form';
+        }
+
+        /* Hide "Search More..."/"Start typing..." rows Odoo adds to the
+           Inspection Form dropdown by default. */
+        if (tmplInput && document.activeElement === tmplInput) {
+            var tmplMenu = document.querySelector('.o-autocomplete--dropdown-menu');
+            if (tmplMenu) {
+                Array.prototype.forEach.call(tmplMenu.querySelectorAll('li'), function (li) {
+                    var t = (li.textContent || '').trim();
+                    if (t === 'Search More...' || t === 'Start typing...') {
+                        li.style.setProperty('display', 'none', 'important');
+                    }
+                });
+            }
         }
 
         /* ── Clear "0" / "0.00" from interval inputs so placeholder shows ── */
@@ -4086,7 +4208,8 @@
             }
 
             function syncFieldState() {
-                if (hasAsset()) {
+                var has = hasAsset();
+                if (has) {
                     tmplField.classList.remove('sf-tmpl-disabled');
                 } else {
                     tmplField.classList.add('sf-tmpl-disabled');
@@ -4094,6 +4217,11 @@
                     var inp = tmplField.querySelector('input');
                     if (inp) inp.placeholder = 'Select an Inspection Form';
                 }
+                /* Collapse the "Search vehicles" input once a tag is
+                   selected, so the field reads as a plain single value
+                   (CSS keys off this class rather than :has() for
+                   reliability). */
+                assetField.classList.toggle('sf-asset-has-tag', has);
             }
 
             syncFieldState();
@@ -4106,6 +4234,69 @@
         }
     }
 
+    /* Vehicle status badge/color used both here and in the Schedule list's
+       "Search vehicles" filter dropdown (_sfMakeVehicleItem). */
+    var SF_VEHICLE_STATUS_META = {
+        active:      { label: 'Active',        bg: '#e3f5e9', color: '#1e7e42' },
+        maintenance: { label: 'Out of Service', bg: '#fdeaea', color: '#c0392b' },
+        inactive:    { label: 'Inactive',      bg: '#eceef1', color: '#6c757d' },
+    };
+
+    /* Odoo's native many2many_tags autocomplete only renders each option's
+       plain display_name — it can't show a colored status badge or a
+       vehicle-type subtitle on its own. Rather than replace the whole
+       widget (which would mean reimplementing tag add/remove), decorate
+       each <li>'s innerHTML in place once its text matches a cached
+       vehicle name, so the native click-to-select behavior on that node
+       keeps working untouched. */
+    function _sfDecorateAssetAutocomplete(form) {
+        var input = form.querySelector('[name="vehicle_ids"] input');
+        if (!input || document.activeElement !== input) return;
+        var menu = document.querySelector('.o-autocomplete--dropdown-menu');
+        if (!menu) return;
+
+        /* Odoo sizes this dropdown to the (narrow, two-column-layout)
+           input by default, which cramps the name/badge row and clips the
+           type subtitle — widen it regardless of the input's own width. */
+        menu.style.setProperty('width', '360px', 'important');
+        menu.style.setProperty('min-width', '360px', 'important');
+        menu.style.setProperty('max-width', '360px', 'important');
+
+        function decorate(vehicles) {
+            var byName = {};
+            vehicles.forEach(function (v) { byName[v.name] = v; });
+            Array.prototype.forEach.call(menu.querySelectorAll('li'), function (li) {
+                var a = li.querySelector('a') || li;
+                var raw = a.getAttribute('data-sf-raw') || (a.textContent || '').trim();
+                if (raw === 'Search More...' || raw === 'Start typing...') {
+                    li.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+                if (!raw) return;
+                var v = byName[raw];
+                if (!v) return;
+                if (a.getAttribute('data-sf-decorated') === raw) return;
+                a.setAttribute('data-sf-raw', raw);
+                a.setAttribute('data-sf-decorated', raw);
+
+                var meta = SF_VEHICLE_STATUS_META[v.state] || SF_VEHICLE_STATUS_META.active;
+                var typeLabel = Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : '';
+                a.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                        '<span style="font-size:13px;font-family:Inter,sans-serif;font-weight:500;color:#212529;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + raw + '</span>' +
+                        '<span style="font-size:10px;font-weight:600;border-radius:8px;padding:2px 7px;flex-shrink:0;background:' + meta.bg + ';color:' + meta.color + ';">' + meta.label + '</span>' +
+                    '</div>' +
+                    (typeLabel ? '<div style="font-size:11px;color:#333333;margin-top:2px;">' + typeLabel + '</div>' : '');
+            });
+        }
+
+        if (_sfSchedVehicleCache) { decorate(_sfSchedVehicleCache); return; }
+        _sfFetch('simply.fleet.vehicle', [], ['id', 'name', 'vehicle_type_id', 'state'], function (vehicles) {
+            _sfSchedVehicleCache = vehicles;
+            decorate(vehicles);
+        }, { active_test: false });
+    }
+
     /* ═══════════════════════════════════════════════════════════════
        Inspection Schedule LIST — proxy btn + title + filter + kebab
     ═══════════════════════════════════════════════════════════════ */
@@ -4113,6 +4304,49 @@
     var SCHED_FILTER_ID = 'sf-sched-list-filter';
     var SCHED_TITLE_ID  = 'sf-sched-list-title';
     var SF_SCHED_DOT    = 'sf-sched-dot';
+
+    /* Real database ids, in the same natural order the list itself is
+       fetched in — row.getAttribute('data-id') is NOT usable for this:
+       Odoo 17's own list_renderer.xml sets it to `record.id`, which is
+       the OWL datapoint's internal key (e.g. "datapoint_23"), not the
+       res_id, so parseInt() on it silently produces NaN and unlink()
+       calls built from it fail. Index-matched against this list instead. */
+    var SF_SCHED_ID_LIST      = [];
+    var _sfSchedIdListLoading = false;
+    var _sfSchedIdListLoadedAt = 0;
+    function loadScheduleIdList() {
+        if (_sfSchedIdListLoading) return;
+        if (Date.now() - _sfSchedIdListLoadedAt < 15000) return;
+        _sfSchedIdListLoading = true;
+        fetch('/web/dataset/call_kw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'call',
+                params: {
+                    model:  'simply.fleet.inspection.schedule',
+                    method: 'search_read',
+                    args:   [[]],
+                    kwargs: { fields: ['id'], limit: 0 },
+                },
+            }),
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+              if (res.result) {
+                  SF_SCHED_ID_LIST = res.result.map(function (rec) { return rec.id; });
+              }
+          }).catch(function () {})
+          .finally(function () {
+              _sfSchedIdListLoading = false;
+              _sfSchedIdListLoadedAt = Date.now();
+          });
+    }
+    function scheduleRowRealId(row) {
+        var rows = Array.from(document.querySelectorAll('.o_sf_insp_schedule_tree tbody tr.o_data_row'));
+        var idx = rows.indexOf(row);
+        return idx !== -1 ? SF_SCHED_ID_LIST[idx] : undefined;
+    }
 
     /* ── Schedule filter state ─────────────────────────────────────────── */
     var _sfSchedFilter = { keyword: '', groupId: null, vehicleId: null, statuses: [], moreFilters: {} };
@@ -4298,13 +4532,17 @@
                     if (s === 'overdue' && sText.indexOf('overdue') !== -1) { matched = true; return; }
                     if (s === 'due_soon') {
                         if (sText.indexOf('due today') !== -1) { matched = true; return; }
-                        var m = sText.match(/due in (\d+) days?/);
-                        if (m && parseInt(m[1]) <= 7) matched = true;
+                        /* Text may now read "due in X km or Y days" (both
+                           metrics) instead of just "due in Y days" — match
+                           the day count anywhere, not only right after
+                           "due in". */
+                        var m = sText.match(/(\d+)\s*days?/);
+                        if (sText.indexOf('due in') !== -1 && m && parseInt(m[1]) <= 7) matched = true;
                     }
                     if (s === 'scheduled') {
                         if (sText === '-') { matched = true; return; }
-                        var m2 = sText.match(/due in (\d+) days?/);
-                        if (m2 && parseInt(m2[1]) > 7) matched = true;
+                        var m2 = sText.match(/(\d+)\s*days?/);
+                        if (sText.indexOf('due in') !== -1 && (!m2 || parseInt(m2[1]) > 7)) matched = true;
                     }
                 });
                 if (!matched) show = false;
@@ -4332,9 +4570,19 @@
 
                     } else if (field.ftype === 'number') {
                         if (!entry.value) return;
-                        /* extract first integer, stripping commas (e.g. "118,122 Km" → 118122) */
-                        var nm = cellTxt.replace(/,/g, '').match(/-?[\d]+/);
-                        var cellNum = nm ? parseFloat(nm[0]) : null;
+                        var nm;
+                        if (field.key === 'daysRemaining') {
+                            /* Status text can now read "Due in X Km or Y
+                               days" — the day count is the number right
+                               before "day(s)", not just the first digit
+                               sequence in the cell (that'd grab the Km
+                               figure instead). */
+                            nm = cellTxt.replace(/,/g, '').match(/(-?\d+)\s*days?/);
+                        } else {
+                            /* extract first integer, stripping commas (e.g. "118,122 Km" → 118122) */
+                            nm = cellTxt.replace(/,/g, '').match(/-?[\d]+/);
+                        }
+                        var cellNum = nm ? parseFloat(nm[1] !== undefined ? nm[1] : nm[0]) : null;
                         if (cellNum === null) { show = false; return; }
                         var ev1 = parseFloat(entry.value);
                         if (isNaN(ev1)) return;
@@ -4432,11 +4680,7 @@
         nameSpan.style.cssText = 'font-size:13px;font-family:Inter,sans-serif;font-weight:500;color:' + (isSelected ? '#205375' : '#212529') + ';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         nameRow.appendChild(nameSpan);
 
-        var statusMeta = {
-            active: { label: 'Active', bg: '#e3f5e9', color: '#1e7e42' },
-            maintenance: { label: 'Out of Service', bg: '#fdeaea', color: '#c0392b' },
-            inactive: { label: 'Inactive', bg: '#eceef1', color: '#6c757d' },
-        }[vehicle.state] || { label: 'Active', bg: '#e3f5e9', color: '#1e7e42' };
+        var statusMeta = SF_VEHICLE_STATUS_META[vehicle.state] || SF_VEHICLE_STATUS_META.active;
         var badge = document.createElement('span');
         badge.textContent = statusMeta.label;
         badge.style.cssText = 'font-size:10px;font-weight:600;border-radius:8px;padding:2px 7px;flex-shrink:0;' +
@@ -4979,10 +5223,12 @@
         kwInp.addEventListener('focus', function () { kwInp.style.borderColor = '#86b7fe'; });
         kwInp.addEventListener('blur',  function () { kwInp.style.borderColor = '#dee2e6'; });
         kwInp.addEventListener('input', function () { _sfSchedFilter.keyword = kwInp.value; applyScheduleFilters(); });
+        kwInp.classList.add('sf-sched-filter-piece');
         bar.appendChild(kwInp);
 
         /* 2. All Groups dropdown */
         var gd = _sfMakeFltBtn('All Groups');
+        gd.wrap.classList.add('sf-sched-filter-piece');
         gd.btn.addEventListener('click', function (e) {
             e.stopPropagation();
             var isOpen = gd.panel.style.display !== 'none';
@@ -5019,6 +5265,7 @@
 
         /* 3. Search vehicles dropdown */
         var vd = _sfMakeFltBtn('Search vehicles');
+        vd.wrap.classList.add('sf-sched-filter-piece');
         vd.btn.addEventListener('click', function (e) {
             e.stopPropagation();
             var isOpen = vd.panel.style.display !== 'none';
@@ -5059,6 +5306,7 @@
 
         /* 4. Status dropdown */
         var sd = _sfMakeFltBtn('Status');
+        sd.wrap.classList.add('sf-sched-filter-piece');
         var statusOptions = [
             { key: 'scheduled', label: 'Scheduled' },
             { key: 'due_soon',  label: 'Due Soon'  },
@@ -5112,7 +5360,32 @@
         moreBtn.style.cssText = 'display:flex;align-items:center;gap:5px;padding:5px 11px;background:#fff;border:1px solid #dee2e6;border-radius:4px;font-size:13px;font-family:Inter,sans-serif;color:#333;cursor:pointer;white-space:nowrap;flex-shrink:0;height:32px;';
         moreBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>More Filters</span>';
         moreBtn.addEventListener('click', function () { _sfOpenMoreFilters(sd.lbl); });
+        moreBtn.classList.add('sf-sched-filter-piece');
         bar.appendChild(moreBtn);
+
+        /* Delete Selected — swaps into the same bar in place of the
+           keyword/group/vehicle/status filters + ⋮ menu once 1+ rows
+           are checked, mirroring the Inspection Tasks/Templates lists. */
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sf-sched-list-delete-btn';
+        delBtn.textContent = 'Delete Selected';
+        Object.assign(delBtn.style, {
+            display:      'none',
+            height:       '32px',
+            padding:      '0 14px',
+            border:       '1px solid #dee2e6',
+            borderRadius: '4px',
+            background:   '#ffffff',
+            color:        '#212529',
+            fontSize:     '13px',
+            fontFamily:   'Inter, sans-serif',
+            cursor:       'pointer',
+        });
+        delBtn.addEventListener('mouseenter', function () { delBtn.style.background = '#f1f3f5'; });
+        delBtn.addEventListener('mouseleave', function () { delBtn.style.background = '#ffffff'; });
+        delBtn.addEventListener('click', onDeleteSelectedSchedulesClick);
+        bar.appendChild(delBtn);
 
         /* spacer */
         var sp = document.createElement('div');
@@ -5182,13 +5455,126 @@
         buildScheduleFilterBar(cp);
     }
 
+    /* ── Bulk "Delete Selected" for the Inspection Schedules list ─── */
+    function getSelectedScheduleRows() {
+        var all = document.querySelectorAll('.o_sf_insp_schedule_tree tbody tr.o_data_row');
+        return Array.prototype.filter.call(all, function (row) {
+            if (row.classList.contains('o_data_row_selected')) return true;
+            var cb = row.querySelector('td.o_list_record_selector input[type="checkbox"]');
+            return !!(cb && cb.checked);
+        });
+    }
+
+    function updateScheduleSelectionBar() {
+        var bar = document.getElementById(SCHED_FILTER_ID);
+        if (!bar) return;
+        var delBtn = bar.querySelector('.sf-sched-list-delete-btn');
+        if (!delBtn) return;
+
+        var hasSelection = getSelectedScheduleRows().length > 0;
+        delBtn.style.display = hasSelection ? 'inline-flex' : 'none';
+        bar.querySelectorAll('.sf-sched-filter-piece').forEach(function (el) {
+            el.style.display = hasSelection ? 'none' : '';
+        });
+
+        var headerCb = document.querySelector('.o_sf_insp_schedule_tree thead .o_checkbox input');
+        if (headerCb) {
+            var totalRows = document.querySelectorAll('.o_sf_insp_schedule_tree tbody tr.o_data_row').length;
+            var selCount  = getSelectedScheduleRows().length;
+            headerCb.indeterminate = selCount > 0 && selCount < totalRows;
+        }
+    }
+
+    function onDeleteSelectedSchedulesClick() {
+        var rows = getSelectedScheduleRows();
+        if (!rows.length) return;
+        showSfConfirmDialog('Are you sure you want to delete these records?', function () {
+            deleteSelectedSchedules();
+        });
+    }
+
+    /* row.getAttribute('data-id') is the OWL datapoint key, not the real
+       res_id (see the SF_SCHED_ID_LIST comment above) — resolve through
+       that index-matched list instead. */
+    function deleteSelectedSchedules() {
+        var rows = getSelectedScheduleRows();
+        if (!rows.length) return;
+
+        var ids = rows.map(function (row) {
+            return scheduleRowRealId(row);
+        }).filter(function (n) { return !!n; });
+
+        if (!ids.length) {
+            alert('Record(s) not found. Please refresh and try again.');
+            return;
+        }
+
+        fetch('/web/dataset/call_kw', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: Date.now(), method: 'call',
+                params: {
+                    model:  'simply.fleet.inspection.schedule',
+                    method: 'unlink',
+                    args:   [ids],
+                    kwargs: { context: {} },
+                },
+            }),
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+              if (res.error) {
+                  alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+              } else {
+                  window.location.reload();
+              }
+          })
+          .catch(function (err) { alert('Delete error: ' + err.message); });
+    }
+
+    /* Transparent full-viewport backdrop shown behind an open row menu —
+       sits above the table rows but below the menu itself, so any click
+       outside the menu (including on a row the menu happens to overlap)
+       just closes the menu instead of reaching the row underneath. */
+    function openScheduleMenuBackdrop() {
+        var bd = document.getElementById('sf-sched-menu-backdrop');
+        if (bd) return bd;
+        bd = document.createElement('div');
+        bd.id = 'sf-sched-menu-backdrop';
+        Object.assign(bd.style, {
+            position: 'fixed',
+            inset:    '0',
+            /* Must stay BELOW the kebab wrap's own z-index (9998, set in
+               makeScheduleDotBtn) — the wrap establishes its own stacking
+               context, so the menu's z-index:10000 inside it can never
+               out-rank a sibling backdrop that's already above the wrap
+               itself. A backdrop at 9999 silently ate every click meant
+               for Edit/Delete. This only needs to sit above plain table
+               rows (z-index: auto), so anything below 9998 works. */
+            zIndex:   '9990',
+            background: 'transparent',
+        });
+        bd.addEventListener('click', function (e) {
+            e.stopPropagation();
+            document.querySelectorAll('.sf-sched-menu').forEach(function (m) { m.style.display = 'none'; });
+            closeScheduleMenuBackdrop();
+        });
+        document.body.appendChild(bd);
+        return bd;
+    }
+    function closeScheduleMenuBackdrop() {
+        var bd = document.getElementById('sf-sched-menu-backdrop');
+        if (bd) bd.remove();
+    }
+
     function makeScheduleDotBtn(row, recordId) {
         var wrap = document.createElement('div');
         wrap.className = SF_SCHED_DOT;
         wrap.setAttribute('data-rid', recordId);
         Object.assign(wrap.style, {
             position: 'fixed',
-            right:    '16px',
+            right:    '60px',
             zIndex:   '9998',
             display:  'none',
         });
@@ -5197,18 +5583,18 @@
         btn.innerHTML = '&#8942;';
         btn.title = 'Actions';
         Object.assign(btn.style, {
-            background:   'none',
-            border:       'none',
+            background:   '#ffffff',
+            border:       '1px solid #b2b2b2',
             cursor:       'pointer',
-            fontSize:     '20px',
+            fontSize:     '16px',
             color:        '#333333',
-            padding:      '0 6px',
-            borderRadius: '3px',
+            padding:      '2px 8px',
+            borderRadius: '4px',
             lineHeight:   '1',
             display:      'block',
         });
-        btn.addEventListener('mouseenter', function () { btn.style.color = '#333'; });
-        btn.addEventListener('mouseleave', function () { btn.style.color = '#333333'; });
+        btn.addEventListener('mouseenter', function () { btn.style.background = '#f1f3f5'; });
+        btn.addEventListener('mouseleave', function () { btn.style.background = '#ffffff'; });
 
         var menu = document.createElement('div');
         menu.className = 'sf-sched-menu';
@@ -5245,26 +5631,50 @@
             item.addEventListener('click', function (e) {
                 e.stopPropagation();
                 menu.style.display = 'none';
+                closeScheduleMenuBackdrop();
                 if (it.label === 'Edit') {
                     var cell = row.querySelector('td.o_data_cell');
-                    if (cell) cell.click(); else row.click();
+                    if (cell) {
+                        /* Bypass the capture-phase blocker (rows should
+                           only open via this Edit action, not by clicking
+                           the row directly) just for this one synthetic
+                           click. */
+                        window._sfAllowRowOpen = true;
+                        cell.click();
+                        window._sfAllowRowOpen = false;
+                    } else {
+                        row.click();
+                    }
                 } else {
-                    if (!confirm('Delete this inspection schedule?')) return;
-                    var rid = row.getAttribute('data-id') || recordId;
-                    fetch('/web/dataset/call_kw', {
-                        method:  'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        body: JSON.stringify({
-                            jsonrpc: '2.0', id: 1, method: 'call',
-                            params: {
-                                model:  'simply.fleet.inspection.schedule',
-                                method: 'unlink',
-                                args:   [[parseInt(rid, 10)]],
-                                kwargs: { context: {} },
-                            },
-                        }),
-                    }).then(function () { window.location.reload(); });
+                    showSfConfirmDialog('Are you sure you want to delete this record?', function () {
+                        var rid = scheduleRowRealId(row);
+                        if (!rid) {
+                            alert('Record not found. Please refresh and try again.');
+                            return;
+                        }
+                        fetch('/web/dataset/call_kw', {
+                            method:  'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'include',
+                            body: JSON.stringify({
+                                jsonrpc: '2.0', id: 1, method: 'call',
+                                params: {
+                                    model:  'simply.fleet.inspection.schedule',
+                                    method: 'unlink',
+                                    args:   [[rid]],
+                                    kwargs: { context: {} },
+                                },
+                            }),
+                        }).then(function (r) { return r.json(); })
+                          .then(function (res) {
+                              if (res.error) {
+                                  alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+                              } else {
+                                  window.location.reload();
+                              }
+                          })
+                          .catch(function (err) { alert('Delete error: ' + err.message); });
+                    });
                 }
             });
             menu.appendChild(item);
@@ -5277,11 +5687,12 @@
             document.querySelectorAll('.sf-sched-menu').forEach(function (m) {
                 m.style.display = 'none';
             });
+            closeScheduleMenuBackdrop();
             menu.style.display = willOpen ? 'block' : 'none';
             if (willOpen) {
-                /* Flip upward when there isn't room below (e.g. the
-                   list's last row), so "Delete" doesn't get clipped past
-                   the visible area. */
+                /* Open below the ⋮ button by default; flip upward only
+                   when there isn't room below (e.g. the list's last row),
+                   so "Delete" doesn't get clipped past the visible area. */
                 var btnRect = btn.getBoundingClientRect();
                 var spaceBelow = window.innerHeight - btnRect.bottom;
                 if (spaceBelow < 100) {
@@ -5291,6 +5702,7 @@
                     menu.style.top = 'calc(100% + 4px)';
                     menu.style.bottom = 'auto';
                 }
+                openScheduleMenuBackdrop();
             }
         });
 
@@ -5301,12 +5713,30 @@
     }
 
     function syncScheduleDotPositions() {
-        /* Guard: if a menu is open, only reposition */
-        var anyMenuOpen = false;
-        document.querySelectorAll('.sf-sched-menu').forEach(function (m) {
-            if (m.style.display === 'block') anyMenuOpen = true;
+        /* While our own confirm dialog is open, don't touch the dots at
+           all. document.body.appendChild(overlay) in showSfConfirmDialog
+           fires the MutationObserver that drives process(), which would
+           otherwise rebuild every row's ⋮ button right here — freshly
+           re-created at z-index 9998, well above the confirm dialog's
+           z-index 1100, so a rebuilt button could land on top of and
+           swallow the click meant for the dialog's Yes button. */
+        if (document.querySelector('.sf-confirm-overlay')) {
+            document.querySelectorAll('.' + SF_SCHED_DOT).forEach(function (w) { w.style.display = 'none'; });
+            return;
+        }
+
+        /* Guard: if a menu is open, only reposition — and hide only the
+           other row(s) whose ⋮ button would actually sit behind/under
+           the open Edit/Delete box (all dots share the same right:60px
+           column as the menu, so a vertical range check is enough).
+           Every row whose dot doesn't overlap the open menu stays put
+           and stays clickable. */
+        var openWrap = null, openRid = null;
+        document.querySelectorAll('.' + SF_SCHED_DOT).forEach(function (w) {
+            var m = w.querySelector('.sf-sched-menu');
+            if (m && m.style.display === 'block') { openWrap = w; openRid = w.getAttribute('data-rid'); }
         });
-        if (anyMenuOpen) {
+        if (openRid !== null) {
             /* Match each dot to its row by the row's own stable id, not
                array index — see syncTemplateDotPositions for why
                index-matching can snap a dot to a completely wrong row. */
@@ -5315,8 +5745,24 @@
                 dotsByRid[w.getAttribute('data-rid')] = w;
             });
             var openClip = _sfScheduleDotClip();
+
+            /* Reposition the open row's own dot first, then read the
+               menu's rendered rect off it for the collision check below. */
+            var openMenuRect = null;
             Array.from(document.querySelectorAll('.o_sf_insp_schedule_tree tr.o_data_row')).forEach(function (row, idx) {
                 var rid = row.getAttribute('data-id') || ('idx-' + idx);
+                if (rid !== openRid) return;
+                var rect = row.getBoundingClientRect();
+                if (!rect.height) return;
+                openWrap.style.display = 'flex';
+                openWrap.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+            });
+            var menuEl = openWrap.querySelector('.sf-sched-menu');
+            if (menuEl) openMenuRect = menuEl.getBoundingClientRect();
+
+            Array.from(document.querySelectorAll('.o_sf_insp_schedule_tree tr.o_data_row')).forEach(function (row, idx) {
+                var rid = row.getAttribute('data-id') || ('idx-' + idx);
+                if (rid === openRid) return;
                 var dot = dotsByRid[rid];
                 var rect = row.getBoundingClientRect();
                 if (!dot || !rect.height) return;
@@ -5325,8 +5771,11 @@
                     dot.style.display = 'none';
                     return;
                 }
-                dot.style.display = 'flex';
-                dot.style.top = Math.round(rect.top + (rect.height - 24) / 2) + 'px';
+                var dotTop = Math.round(rect.top + (rect.height - 24) / 2);
+                var overlapsMenu = openMenuRect &&
+                    !(dotTop + 24 < openMenuRect.top || dotTop > openMenuRect.bottom);
+                dot.style.display = overlapsMenu ? 'none' : 'flex';
+                dot.style.top = dotTop + 'px';
             });
             return;
         }
@@ -5373,10 +5822,13 @@
     }
 
     function setupInspectionScheduleList() {
+        loadScheduleIdList();
         syncScheduleProxyButton();
         ensureScheduleListFilter();
         syncScheduleDotPositions();
         darkenScheduleHeaderText();
+        updateScheduleSelectionBar();
+        syncSchedulePagination();
     }
 
     /* ═══════════════════════════════════════════════════════════════
