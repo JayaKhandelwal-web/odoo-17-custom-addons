@@ -260,13 +260,18 @@
             'html body .o_sf_insp_sub_tree .o_list_table thead { border-bottom: none !important; border: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table thead tr th { border-bottom: none !important; border: none !important; box-shadow: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table thead tr { border-bottom: none !important; border: none !important; }',
-            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 700 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table thead tr th { background: #ffffff !important; color: #000000 !important; font-weight: 700 !important; font-size: 14px !important; font-family: Inter, sans-serif !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 10px !important; padding-right: 10px !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table thead tr th span { font-weight: 700 !important; }',
-            'html body .o_sf_insp_sub_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
+            'html body .o_sf_insp_sub_tree .o_list_table tbody td { color: #1a1a1a !important; font-weight: 400 !important; font-size: 13px !important; font-family: Inter, sans-serif !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 10px !important; padding-right: 10px !important; border-bottom: 1px solid #f8f8fa !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table tbody tr:last-child td { border-bottom: none !important; }',
             'html body .o_sf_insp_sub_tree .o_list_record_selector input[type="checkbox"] { border-color: #b2b2b2 !important; outline-color: #b2b2b2 !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table tbody tr, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(even), html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(odd), html body .o_sf_insp_sub_tree .o_data_row, html body .o_sf_insp_sub_tree .o_data_row:nth-child(even), html body .o_sf_insp_sub_tree .o_data_row:nth-child(odd) { background: #ffffff !important; background-color: #ffffff !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table tbody tr td, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(even) td, html body .o_sf_insp_sub_tree .o_list_table tbody tr:nth-child(odd) td, html body .o_sf_insp_sub_tree .o_data_row td { background: #ffffff !important; background-color: #ffffff !important; }',
+            /* Selected rows get Bootstrap's .table-info class, which paints an
+               inset box-shadow accent (via --table-accent-bg) on alternating
+               rows only — that's the stray blue tint on every other selected
+               row. Kill the box-shadow so selection stays visually flat/white. */
+            'html body .o_sf_insp_sub_tree .o_list_table > tbody > tr.o_data_row > * { box-shadow: none !important; background-color: #ffffff !important; }',
             'html body .o_sf_insp_sub_tree .o_cp_pager, html body .o_sf_insp_sub_tree .o_cp_bottom, html body .o_sf_insp_sub_tree .o_pager { border: none !important; box-shadow: none !important; }',
 
             'html body .o_sf_inspection_tasks_tree .o_list_table tbody td .o-checkbox input[type="checkbox"]:checked { accent-color: #4a4a4a !important; }',
@@ -2279,8 +2284,9 @@
             '.o_sf_insp_form .o_form_sheet > .o_group .o_td_label      { display: none !important; }',
             /* style the many2one field like Simply Fleet's select */
             '.o_sf_insp_form [name="inspection_template_id"]           { width: min(284px, 100%) !important; display: block !important; margin-left: 25px !important; }',
-            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection { display: flex !important; align-items: center !important; border: 1px solid #c4c4c4 !important; border-radius: 8px !important; background: #ffffff !important; height: 36px !important; padding: 0 12px !important; cursor: pointer !important; box-sizing: border-box !important; transition: border-color .15s, box-shadow .15s !important; }',
-            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection:hover { border-color: #a0a0a0 !important; background: #f5f5f5 !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection { display: flex !important; align-items: center !important; border: 1px solid #c4c4c4 !important; border-radius: 8px !important; background: #ffffff !important; height: 38px !important; padding: 0 12px !important; cursor: pointer !important; box-sizing: border-box !important; transition: border-color .15s, box-shadow .15s, background .15s !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection:hover { border-color: #9aa4b2 !important; background: #f8fafc !important; box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection:focus-within { border-color: #86b7fe !important; background: #ffffff !important; box-shadow: 0 0 0 3px rgba(13,110,253,0.12) !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] input     { flex: 1 !important; border: none !important; outline: none !important; font-size: 14px !important; font-family: Inter,sans-serif !important; background: transparent !important; height: 100% !important; padding: 0 !important; color: #374151 !important; cursor: pointer !important; min-width: 0 !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] input::placeholder { color: #9ca3af !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] .o_external_button    { display: none !important; }',
@@ -2288,8 +2294,18 @@
             /* hide Odoo's native dropdown button/arrow — keep only our custom ::after chevron */
             '.o_sf_insp_form [name="inspection_template_id"] .o_dropdown_button   { display: none !important; }',
             '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection button { display: none !important; }',
-            /* custom single chevron */
-            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection::after { content: "\\25BE" !important; font-size: 18px !important; color: #333333 !important; flex-shrink: 0 !important; pointer-events: none !important; margin-left: 8px !important; }',
+            /* custom single chevron — same SVG glyph as the other Simply
+               Fleet filter dropdowns (.sf-fselect etc.), instead of the
+               plain-text ▾ character, so it matches the rest of the app. */
+            '.o_sf_insp_form [name="inspection_template_id"] .o_field_many2one_selection::after { content: "" !important; width: 11px !important; height: 11px !important; background: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'11\' height=\'11\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236c757d\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E") no-repeat center / contain !important; flex-shrink: 0 !important; pointer-events: none !important; margin-left: 8px !important; }',
+            /* Dropdown list — Odoo's default many2one autocomplete is a
+               plain unstyled white box; give it the same rounded card /
+               shadow / hover-highlight treatment as the app's other custom
+               dropdowns (Search vehicles, All Groups, etc.). */
+            '.o_sf_insp_form [name="inspection_template_id"] .o-autocomplete--dropdown-menu { border: 1px solid #e1e4ea !important; border-radius: 8px !important; box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; padding: 4px !important; margin-top: 4px !important; overflow: auto !important; max-height: 260px !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o-autocomplete--dropdown-item { border-radius: 6px !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o-autocomplete--dropdown-item .dropdown-item { padding: 9px 12px !important; font-size: 13.5px !important; font-family: Inter, sans-serif !important; color: #212529 !important; border-radius: 6px !important; }',
+            '.o_sf_insp_form [name="inspection_template_id"] .o-autocomplete--dropdown-item .dropdown-item:hover, .o_sf_insp_form [name="inspection_template_id"] .o-autocomplete--dropdown-item .dropdown-item.ui-state-active { background: #eaf1f8 !important; color: #205375 !important; }',
         ].join('\n');
         if (!existing) document.head.appendChild(s);
     }
@@ -2357,7 +2373,7 @@
         var inp = form.querySelector('[name="inspection_template_id"] input');
         if (inp && !inp._sfPlaceholderSet) {
             inp._sfPlaceholderSet = true;
-            inp.setAttribute('placeholder', 'Select an inspection form');
+            inp.setAttribute('placeholder', 'Select an Inspection Form');
         }
 
         /* ── Force-remove every border/line from the group and all its children ── */
@@ -5839,6 +5855,121 @@
     var INSP_SUB_BANNER_ID = 'sf-insp-sub-banner';
     var INSP_SUB_TITLE_ID  = 'sf-insp-sub-title';
 
+    /* Real database ids, in the same natural order the list itself is
+       fetched in — see the SF_SCHED_ID_LIST comment for why row data-id
+       (an OWL datapoint key, not the res_id) can't be used directly. */
+    var SF_SUB_ID_LIST      = [];
+    var _sfSubIdListLoading = false;
+    var _sfSubIdListLoadedAt = 0;
+    function loadSubIdList() {
+        if (_sfSubIdListLoading) return;
+        if (Date.now() - _sfSubIdListLoadedAt < 15000) return;
+        _sfSubIdListLoading = true;
+        fetch('/web/dataset/call_kw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'call',
+                params: {
+                    model:  'simply.fleet.vehicle.inspection',
+                    method: 'search_read',
+                    args:   [[]],
+                    kwargs: { fields: ['id'], limit: 0 },
+                },
+            }),
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+              if (res.result) {
+                  SF_SUB_ID_LIST = res.result.map(function (rec) { return rec.id; });
+              }
+          }).catch(function () {})
+          .finally(function () {
+              _sfSubIdListLoading = false;
+              _sfSubIdListLoadedAt = Date.now();
+          });
+    }
+    function subRowRealId(row) {
+        var rows = Array.from(document.querySelectorAll('.o_sf_insp_sub_tree tbody tr.o_data_row'));
+        var idx = rows.indexOf(row);
+        return idx !== -1 ? SF_SUB_ID_LIST[idx] : undefined;
+    }
+
+    /* ── Bulk "Delete Selected" for the Inspection Submissions list ── */
+    function getSelectedSubRows() {
+        var all = document.querySelectorAll('.o_sf_insp_sub_tree tbody tr.o_data_row');
+        return Array.prototype.filter.call(all, function (row) {
+            if (row.classList.contains('o_data_row_selected')) return true;
+            var cb = row.querySelector('td.o_list_record_selector input[type="checkbox"]');
+            return !!(cb && cb.checked);
+        });
+    }
+
+    function updateSubSelectionBar() {
+        var bar = document.getElementById(INSP_SUB_FILTER_ID);
+        if (!bar) return;
+        var delBtn = bar.querySelector('.sf-sub-list-delete-btn');
+        if (!delBtn) return;
+
+        var hasSelection = getSelectedSubRows().length > 0;
+        delBtn.style.display = hasSelection ? 'inline-flex' : 'none';
+        bar.querySelectorAll('.sf-sub-filter-piece').forEach(function (el) {
+            el.style.display = hasSelection ? 'none' : '';
+        });
+
+        var headerCb = document.querySelector('.o_sf_insp_sub_tree thead .o_checkbox input');
+        if (headerCb) {
+            var totalRows = document.querySelectorAll('.o_sf_insp_sub_tree tbody tr.o_data_row').length;
+            var selCount  = getSelectedSubRows().length;
+            headerCb.indeterminate = selCount > 0 && selCount < totalRows;
+        }
+    }
+
+    function onDeleteSelectedSubsClick() {
+        var rows = getSelectedSubRows();
+        if (!rows.length) return;
+        showSfConfirmDialog('Are you sure you want to delete these records?', function () {
+            deleteSelectedSubs();
+        });
+    }
+
+    function deleteSelectedSubs() {
+        var rows = getSelectedSubRows();
+        if (!rows.length) return;
+
+        var ids = rows.map(function (row) {
+            return subRowRealId(row);
+        }).filter(function (n) { return !!n; });
+
+        if (!ids.length) {
+            alert('Record(s) not found. Please refresh and try again.');
+            return;
+        }
+
+        fetch('/web/dataset/call_kw', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: Date.now(), method: 'call',
+                params: {
+                    model:  'simply.fleet.vehicle.inspection',
+                    method: 'unlink',
+                    args:   [ids],
+                    kwargs: { context: {} },
+                },
+            }),
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+              if (res.error) {
+                  alert('Delete failed: ' + (res.error.data && res.error.data.message || res.error.message || 'Unknown'));
+              } else {
+                  window.location.reload();
+              }
+          })
+          .catch(function (err) { alert('Delete error: ' + err.message); });
+    }
+
     var _sfInspFilter = {
         keyword: '', groupId: null, vehicleId: null,
         submission: 'all',          /* 'all' | 'with_issues' | 'without_issues' */
@@ -6100,7 +6231,7 @@
 
                     var banner = document.createElement('div');
                     banner.id = INSP_SUB_BANNER_ID;
-                    banner.style.cssText = 'padding:10px 16px;background:#ffd54f;display:flex;align-items:center;gap:8px;font-size:13px;font-family:Inter,sans-serif;color:#000000;';
+                    banner.style.cssText = 'padding:3px 16px;background:#ffd54f;display:flex;align-items:center;gap:8px;font-size:13px;font-family:Inter,sans-serif;color:#000000;';
 
                     var icon = document.createElement('span');
                     icon.innerHTML = '&#9888;&#xFE0E;';
@@ -6254,6 +6385,7 @@
         kwInp.addEventListener('focus', function () { kwInp.style.borderColor = '#86b7fe'; });
         kwInp.addEventListener('blur',  function () { kwInp.style.borderColor = '#dee2e6'; });
         kwInp.addEventListener('input', function () { _sfInspFilter.keyword = kwInp.value; applyInspFilters(); });
+        kwInp.classList.add('sf-sub-filter-piece');
         bar.appendChild(kwInp);
 
         /* 2. All Groups */
@@ -6283,6 +6415,7 @@
                 _sfInspGroupCache = groups; afterGroupsLoaded(groups);
             });
         });
+        gd.wrap.classList.add('sf-sub-filter-piece');
         bar.appendChild(gd.wrap);
 
         /* 3. Search vehicles */
@@ -6318,6 +6451,7 @@
                 renderVehicles(vehicles);
             }, { active_test: false });
         });
+        vd.wrap.classList.add('sf-sub-filter-piece');
         bar.appendChild(vd.wrap);
 
         /* 4. All Submissions (issues filter) */
@@ -6341,6 +6475,7 @@
                 }));
             });
         });
+        subd.wrap.classList.add('sf-sub-filter-piece');
         bar.appendChild(subd.wrap);
 
         /* 5. Date range — two-panel dropdown */
@@ -6450,6 +6585,7 @@
             datd.panel.appendChild(dLeft);
             datd.panel.appendChild(dRight);
         });
+        datd.wrap.classList.add('sf-sub-filter-piece');
         bar.appendChild(datd.wrap);
 
         /* 6. More Filters */
@@ -6460,7 +6596,32 @@
         moreBtn.addEventListener('mouseenter', function () { moreBtn.style.background = '#f8f9fa'; });
         moreBtn.addEventListener('mouseleave', function () { moreBtn.style.background = '#fff'; });
         moreBtn.addEventListener('click', function () { _sfOpenInspMoreFilters(); });
+        moreBtn.classList.add('sf-sub-filter-piece');
         bar.appendChild(moreBtn);
+
+        /* Delete Selected — swaps into the same bar in place of the
+           keyword/group/vehicle/submission/date filters + More Filters
+           once 1+ rows are checked, mirroring the Inspection Schedules list. */
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sf-sub-list-delete-btn';
+        delBtn.textContent = 'Delete Selected';
+        Object.assign(delBtn.style, {
+            display:      'none',
+            height:       '32px',
+            padding:      '0 14px',
+            border:       '1px solid #dee2e6',
+            borderRadius: '4px',
+            background:   '#ffffff',
+            color:        '#212529',
+            fontSize:     '13px',
+            fontFamily:   'Inter, sans-serif',
+            cursor:       'pointer',
+        });
+        delBtn.addEventListener('mouseenter', function () { delBtn.style.background = '#f1f3f5'; });
+        delBtn.addEventListener('mouseleave', function () { delBtn.style.background = '#ffffff'; });
+        delBtn.addEventListener('click', onDeleteSelectedSubsClick);
+        bar.appendChild(delBtn);
 
         /* 7. ⋮ kebab */
         var kWrap = document.createElement('div');
@@ -6524,9 +6685,38 @@
         setTimeout(_sfSyncInspNoRecords, 300);
     }
 
+    /* Prefix each row's Vehicle cell with a small circular car-icon avatar,
+       matching the reference SimplyFleet SaaS design. Odoo's list renderer
+       sets the field name as the <td>'s "name" attribute, so this is safe
+       to target directly without touching the field's own text/link node —
+       the existing content is just moved inside a flex wrapper alongside
+       the new icon span. Guarded by a marker class so repeated process()
+       ticks don't re-wrap an already-decorated cell. */
+    function injectSubVehicleIcons() {
+        var cells = document.querySelectorAll('.o_sf_insp_sub_tree tbody td[name="vehicle_id"]');
+        cells.forEach(function (td) {
+            if (td.querySelector('.sf-sub-veh-avatar')) return;
+            var wrap = document.createElement('div');
+            wrap.className = 'sf-sub-veh-cell';
+            wrap.style.cssText = 'display:flex;align-items:center;gap:8px;';
+            var avatar = document.createElement('span');
+            avatar.className = 'sf-sub-veh-avatar';
+            avatar.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#d9ecfb;flex-shrink:0;';
+            avatar.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2f7dc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>';
+            wrap.appendChild(avatar);
+            while (td.firstChild) { wrap.appendChild(td.firstChild); }
+            td.appendChild(wrap);
+        });
+    }
+
     function setupInspectionSubmissionList() {
         syncInspSubProxyButton();
         ensureInspSubListFilter();
+        if (document.querySelector('.o_sf_insp_sub_tree')) {
+            loadSubIdList();
+            updateSubSelectionBar();
+            injectSubVehicleIcons();
+        }
     }
 
     /* ═══════════════════════════════════════════════════════════════
