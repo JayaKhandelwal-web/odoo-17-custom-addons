@@ -2248,8 +2248,9 @@
                                 </div>
                                 <div class="onboard-field" t-if="state.preOnboarding">
                                     <label>Date of Joining</label>
-                                    <div class="onboard-date-wrap">
-                                        <input type="date" lang="en-GB" t-model="state.onboardForm.date_of_joining"/>
+                                    <div class="onboard-date-wrap kd-dmy-date">
+                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.date_of_joining"/>
+                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.date_of_joining)"/>
                                     </div>
                                 </div>
                                 <div class="onboard-field onboard-field-placeholder" t-else=""/>
@@ -2264,8 +2265,9 @@
                             <div class="onboard-form-row">
                                 <div class="onboard-field">
                                     <label>Date of Birth</label>
-                                    <div class="onboard-date-wrap">
-                                        <input type="date" lang="en-GB" t-model="state.onboardForm.dob" t-att-max="todayIsoDate"/>
+                                    <div class="onboard-date-wrap kd-dmy-date">
+                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.dob" t-att-max="todayIsoDate"/>
+                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.dob)"/>
                                     </div>
                                 </div>
                                 <div class="onboard-field onboard-gender-field">
@@ -2331,8 +2333,9 @@
                             <div class="onboard-form-row">
                                 <div class="onboard-field">
                                     <label>Date of Joining</label>
-                                    <div class="onboard-date-wrap">
-                                        <input type="date" lang="en-GB" t-model="state.onboardForm.date_of_joining"/>
+                                    <div class="onboard-date-wrap kd-dmy-date">
+                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.date_of_joining"/>
+                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.date_of_joining)"/>
                                     </div>
                                 </div>
                                 <div class="onboard-field">

@@ -845,6 +845,17 @@ export class KredilyDirectory extends Component {
         return new Date().toISOString().slice(0, 10);
     }
 
+    // Formats an ISO (yyyy-mm-dd) date as dd/mm/yyyy for display, since Chrome's
+    // native <input type="date"> ignores the lang="en-GB" attribute and always
+    // renders using the browser's own language setting (mm/dd/yyyy on this machine).
+    formatDMY(isoDate) {
+        if (!isoDate) return '';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return '';
+        const [y, m, d] = parts;
+        return `${d}/${m}/${y}`;
+    }
+
     get incomeTaxYearOptions() {
         const current = this.state.incomeTax.year || new Date().getFullYear();
         const years = [];

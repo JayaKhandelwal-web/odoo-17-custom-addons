@@ -16,7 +16,6 @@
     'assets': {
         'web.assets_backend': [
             'kredily/static/src/css/kredily.css',
-            'kredily/static/src/css/kredily_directory.css',
             'kredily/static/src/xml/kredily_dashboard_v2.xml',
             'kredily/static/src/js/kredily_dashboard_v2.js',
             'kredily/static/src/xml/kredily_directory.xml',

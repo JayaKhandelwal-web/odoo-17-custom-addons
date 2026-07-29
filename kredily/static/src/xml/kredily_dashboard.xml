@@ -2465,68 +2465,95 @@
                       <div class="kd-adv-field-row">
                         <div class="kd-adv-field-label">Payroll Leave and Attendance Input Cycle</div>
                         <div class="kd-adv-field-val kd-adv-cycle-wrap">
-                          <span class="kd-adv-cycle-text">From</span>
-                          <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('attCycle')">
-                            <span t-esc="state.advSettings.attCycleFrom"/>
-                            <i class="fa fa-caret-down"/>
-                            <t t-if="state.advDropOpen === 'attCycle'">
-                              <div class="kd-adv-drop">
-                                <t t-foreach="advDays" t-as="d" t-key="d">
-                                  <div class="kd-adv-drop-item"
-                                       t-att-class="state.advSettings.attCycleFrom === d ? 'kd-adv-drop-item-sel' : ''"
-                                       t-on-click.stop="() => this.setAdvCycle('attCycleFrom', d)">
-                                    <t t-esc="d"/>
-                                  </div>
-                                </t>
-                              </div>
-                            </t>
+                          <div class="kd-adv-ios-toggle" t-att-class="state.advSettings.attCycleEnabled ? 'kd-adv-ios-on' : 'kd-adv-ios-off'" t-on-click="() => this.toggleAdvBool('attCycleEnabled')">
+                            <span class="kd-adv-ios-label" t-esc="state.advSettings.attCycleEnabled ? 'Yes' : 'No'"/>
+                            <span class="kd-adv-ios-knob"/>
                           </div>
-                          <span class="kd-adv-cycle-text">To</span>
-                          <span class="kd-adv-cycle-fixed" t-esc="state.advSettings.attCycleTo"/>
+                          <t t-if="state.advSettings.attCycleEnabled">
+                            <span class="kd-adv-cycle-text">Cut-off Day</span>
+                            <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('attCycle')">
+                              <span t-esc="state.advSettings.attCycleFrom"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.advDropOpen === 'attCycle'">
+                                <div class="kd-adv-drop">
+                                  <t t-foreach="advDays" t-as="d" t-key="d">
+                                    <div class="kd-adv-drop-item"
+                                         t-att-class="state.advSettings.attCycleFrom === d ? 'kd-adv-drop-item-sel' : ''"
+                                         t-on-click.stop="() => this.setAdvCycle('attCycleFrom', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                            <span class="kd-adv-default-hint">Leaves after day <t t-esc="state.advSettings.attCycleFrom"/> count in next month's salary</span>
+                          </t>
+                          <t t-else="">
+                            <span class="kd-adv-default-hint">Default: full month (1st to last day)</span>
+                          </t>
                         </div>
                       </div>
 
                       <!-- Payout Date -->
                       <div class="kd-adv-field-row">
                         <div class="kd-adv-field-label">Payout Date</div>
-                        <div class="kd-adv-field-val">
-                          <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('payoutDate')">
-                            <span t-esc="state.advSettings.payoutDate"/>
-                            <i class="fa fa-caret-down"/>
-                            <t t-if="state.advDropOpen === 'payoutDate'">
-                              <div class="kd-adv-drop">
-                                <t t-foreach="advDays" t-as="d" t-key="d">
-                                  <div class="kd-adv-drop-item"
-                                       t-att-class="state.advSettings.payoutDate === d ? 'kd-adv-drop-item-sel' : ''"
-                                       t-on-click.stop="() => this.setAdvCycle('payoutDate', d)">
-                                    <t t-esc="d"/>
-                                  </div>
-                                </t>
-                              </div>
-                            </t>
+                        <div class="kd-adv-field-val kd-adv-cycle-wrap">
+                          <div class="kd-adv-ios-toggle" t-att-class="state.advSettings.payoutDateEnabled ? 'kd-adv-ios-on' : 'kd-adv-ios-off'" t-on-click="() => this.toggleAdvBool('payoutDateEnabled')">
+                            <span class="kd-adv-ios-label" t-esc="state.advSettings.payoutDateEnabled ? 'Yes' : 'No'"/>
+                            <span class="kd-adv-ios-knob"/>
                           </div>
+                          <t t-if="state.advSettings.payoutDateEnabled">
+                            <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('payoutDate')">
+                              <span t-esc="state.advSettings.payoutDate"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.advDropOpen === 'payoutDate'">
+                                <div class="kd-adv-drop">
+                                  <t t-foreach="advDays" t-as="d" t-key="d">
+                                    <div class="kd-adv-drop-item"
+                                         t-att-class="state.advSettings.payoutDate === d ? 'kd-adv-drop-item-sel' : ''"
+                                         t-on-click.stop="() => this.setAdvCycle('payoutDate', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                          </t>
+                          <t t-else="">
+                            <span class="kd-adv-default-hint">Default: last working day of the month</span>
+                          </t>
                         </div>
                       </div>
 
                       <!-- Payroll DOJ Cut Off Date for New Joinees -->
                       <div class="kd-adv-field-row">
                         <div class="kd-adv-field-label">Payroll DOJ Cut Off Date for New Joinees</div>
-                        <div class="kd-adv-field-val">
-                          <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('dojCutOff')">
-                            <span t-esc="state.advSettings.dojCutOff"/>
-                            <i class="fa fa-caret-down"/>
-                            <t t-if="state.advDropOpen === 'dojCutOff'">
-                              <div class="kd-adv-drop">
-                                <t t-foreach="advDays" t-as="d" t-key="d">
-                                  <div class="kd-adv-drop-item"
-                                       t-att-class="state.advSettings.dojCutOff === d ? 'kd-adv-drop-item-sel' : ''"
-                                       t-on-click.stop="() => this.setAdvCycle('dojCutOff', d)">
-                                    <t t-esc="d"/>
-                                  </div>
-                                </t>
-                              </div>
-                            </t>
+                        <div class="kd-adv-field-val kd-adv-cycle-wrap">
+                          <div class="kd-adv-ios-toggle" t-att-class="state.advSettings.dojCutOffEnabled ? 'kd-adv-ios-on' : 'kd-adv-ios-off'" t-on-click="() => this.toggleAdvBool('dojCutOffEnabled')">
+                            <span class="kd-adv-ios-label" t-esc="state.advSettings.dojCutOffEnabled ? 'Yes' : 'No'"/>
+                            <span class="kd-adv-ios-knob"/>
                           </div>
+                          <t t-if="state.advSettings.dojCutOffEnabled">
+                            <div class="kd-adv-select-box" t-on-click.stop="() => this.toggleAdvDrop('dojCutOff')">
+                              <span t-esc="state.advSettings.dojCutOff"/>
+                              <i class="fa fa-caret-down"/>
+                              <t t-if="state.advDropOpen === 'dojCutOff'">
+                                <div class="kd-adv-drop">
+                                  <t t-foreach="advDays" t-as="d" t-key="d">
+                                    <div class="kd-adv-drop-item"
+                                         t-att-class="state.advSettings.dojCutOff === d ? 'kd-adv-drop-item-sel' : ''"
+                                         t-on-click.stop="() => this.setAdvCycle('dojCutOff', d)">
+                                      <t t-esc="d"/>
+                                    </div>
+                                  </t>
+                                </div>
+                              </t>
+                            </div>
+                            <span class="kd-adv-default-hint">Join on/before day <t t-esc="state.advSettings.dojCutOff"/>: paid this month. After: paid next month</span>
+                          </t>
+                          <t t-else="">
+                            <span class="kd-adv-default-hint">Default: new joinees always paid same month for days worked</span>
+                          </t>
                         </div>
                       </div>
 
@@ -2560,6 +2587,12 @@
                             <span class="kd-adv-ios-label" t-esc="state.advSettings.enableDA ? 'Yes' : 'No'"/>
                             <span class="kd-adv-ios-knob"/>
                           </div>
+                          <t t-if="state.advSettings.enableDA">
+                            <input type="number" class="kd-adv-da-pct-input" min="0" max="100" step="0.01"
+                                   t-att-value="state.advSettings.daPercentage"
+                                   t-on-change="(ev) => this.setAdvNumber('daPercentage', ev.target.value)"/>
+                            <span class="kd-adv-default-hint">% of Basic Salary</span>
+                          </t>
                         </div>
                       </div>
 
@@ -2586,6 +2619,20 @@
                           </tr>
                         </tbody>
                       </table>
+                      <div class="kd-adv-effective-summary">
+                        <div class="kd-adv-example-title">Currently Active (Saved) Configuration</div>
+                        <ul class="kd-adv-effective-list">
+                          <li>Attendance &amp; Leave Cut-off: <t t-esc="state.advSettingsSaved.attCycleEnabled ? ('Up to day ' + state.advSettingsSaved.attCycleFrom + ' — later leaves move to next month') : 'Full month (default)'"/></li>
+                          <li>Payout Date: <t t-esc="state.advSettingsSaved.payoutDateEnabled ? ('Day ' + state.advSettingsSaved.payoutDate + ' of the month') : 'Last working day of the month (default)'"/></li>
+                          <li>New Joinee Salary Cut-off: <t t-esc="state.advSettingsSaved.dojCutOffEnabled ? ('On/before day ' + state.advSettingsSaved.dojCutOff + ' → this month, after → next month') : 'Always paid same month (default)'"/></li>
+                          <li>Payslip Amount: <t t-esc="state.advSettingsSaved.decimalPayslip ? 'Shown with decimals (e.g. ₹15,432.50)' : 'Rounded to whole number (default, e.g. ₹15,433)'"/></li>
+                          <li>ESI on Overtime: <t t-esc="state.advSettingsSaved.wageESIOvertime ? 'Included — ESI on Regular + Overtime Wage' : 'Excluded — ESI on Regular Wage only (default)'"/></li>
+                          <li>DA (Dearness Allowance): <t t-esc="state.advSettingsSaved.enableDA ? ('Enabled — ' + state.advSettingsSaved.daPercentage + '% of Basic Salary, shown on payslip') : 'Disabled — hidden from payslip (default)'"/></li>
+                        </ul>
+                        <t t-if="advSettingsDirty">
+                          <div class="kd-adv-default-hint kd-adv-unsaved-hint">You have unsaved changes above — click SAVE to apply them.</div>
+                        </t>
+                      </div>
                     </div>
 
                   </div>

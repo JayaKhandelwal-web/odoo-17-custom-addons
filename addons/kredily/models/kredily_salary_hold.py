@@ -43,7 +43,7 @@ class KredilySalaryHold(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total  = self.search_count(domain)
@@ -62,6 +62,10 @@ class KredilySalaryHold(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return False
+        if employee_id:
+            employee = self.env['hr.employee'].browse(employee_id)
+            if not employee.exists() or not employee.active:
+                return False
         rec = self.create({
             'payroll_id':    payroll_id,
             'employee_id':   employee_id or False,

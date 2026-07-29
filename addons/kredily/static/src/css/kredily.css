@@ -604,7 +604,7 @@ body:has(.kd-root) .o_action_manager {
 /* =====================
    VARIABLE & ADHOC PANEL
    ===================== */
-.kd-va-panel { padding: 0; overflow: hidden; }
+.kd-va-panel { padding: 0; }
 
 .kd-va-tabs {
     display: flex;
@@ -1000,7 +1000,6 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #dde2ea;
     border-radius: 0 4px 4px 4px;
     margin: 16px 24px;
-    overflow: hidden;
 }
 /* Toolbar */
 .kd-pr-toolbar {
@@ -1010,6 +1009,16 @@ body:has(.kd-root) .o_action_manager {
     padding: 12px 16px;
     border-bottom: 1px solid #e4e9f0;
     flex-wrap: wrap;
+}
+.kd-pr-selected-badge {
+    background: #eff6ff;
+    color: #2c7be5;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 .kd-pr-warning {
     flex: 1;
@@ -1099,7 +1108,7 @@ body:has(.kd-root) .o_action_manager {
 .kd-pr-export span { color: #2c7be5; }
 
 /* Table */
-.kd-pr-table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+.kd-pr-table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
 .kd-pr-table { min-width: 3700px; }
 .kd-pr-row td { vertical-align: middle; }
 .kd-pr-completed td { background: #f0fdf4 !important; }
@@ -1183,6 +1192,7 @@ body:has(.kd-root) .o_action_manager {
     flex-wrap: wrap;
     gap: 10px;
 }
+.kd-pr-action-btns-wrap { display: flex; flex-direction: column; gap: 10px; }
 .kd-pr-action-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .kd-pr-btn {
     border: none;
@@ -1199,14 +1209,119 @@ body:has(.kd-root) .o_action_manager {
 .kd-pr-btn-revert  { background: #dc2626; }
 .kd-pr-btn-calc    { background: #ea580c; }
 .kd-pr-btn-run     { background: #16a34a; }
-.kd-pr-btn-preview { background: #2c7be5; }
+.kd-pr-btn-preview  { background: #2c7be5; }
+.kd-pr-btn-generate { background: #2c7be5; }
 .kd-pr-net-summary { font-size: 11px; color: #444; font-weight: 500; }
 .kd-pr-net-summary strong { color: #1c2a3a; }
+
+/* Scoped bump: Pay Register only.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
+   content in this panel - table, toolbar, buttons - to full, unshrunk size. */
+.kd-pr-wrapper { zoom: 1.25; }
+
+/* Pay Register: sticky columns.
+   Left: Checkbox, Employee Name, ID. Right: LOP, Net Pay, Payroll Status.
+   kd-th-cb is shared with other tables, so it's scoped under .kd-pr-table here. */
+.kd-pr-table th.kd-th-cb,
+.kd-pr-table td.kd-th-cb {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #fff;
+}
+.kd-pr-table th.kd-pr-col-name,
+.kd-pr-table td.kd-pr-col-name {
+    position: sticky;
+    left: 36px;
+    width: 220px;
+    min-width: 220px;
+    z-index: 2;
+    background: #fff;
+}
+.kd-pr-table th.kd-pr-col-id,
+.kd-pr-table td.kd-pr-col-id {
+    position: sticky;
+    left: 256px;
+    width: 90px;
+    min-width: 90px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.15);
+}
+.kd-pr-table th.kd-pr-col-lop,
+.kd-pr-table td.kd-pr-col-lop {
+    position: sticky;
+    right: 270px;
+    width: 100px;
+    min-width: 100px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.15);
+}
+.kd-pr-table th.kd-pr-col-netpay,
+.kd-pr-table td.kd-pr-col-netpay {
+    position: sticky;
+    right: 160px;
+    width: 110px;
+    min-width: 110px;
+    z-index: 2;
+    background: #fff;
+}
+.kd-pr-table th.kd-pr-col-status,
+.kd-pr-table td.kd-pr-col-status {
+    position: sticky;
+    right: 0;
+    width: 160px;
+    min-width: 160px;
+    z-index: 2;
+    background: #fff;
+}
+.kd-pr-table thead th.kd-th-cb,
+.kd-pr-table thead th.kd-pr-col-name,
+.kd-pr-table thead th.kd-pr-col-id,
+.kd-pr-table thead th.kd-pr-col-lop,
+.kd-pr-table thead th.kd-pr-col-netpay,
+.kd-pr-table thead th.kd-pr-col-status {
+    z-index: 3;
+    background: #f4f5f7;
+}
+.kd-pr-table tr:hover td.kd-th-cb,
+.kd-pr-table tr:hover td.kd-pr-col-name,
+.kd-pr-table tr:hover td.kd-pr-col-id,
+.kd-pr-table tr:hover td.kd-pr-col-lop,
+.kd-pr-table tr:hover td.kd-pr-col-netpay,
+.kd-pr-table tr:hover td.kd-pr-col-status {
+    background: #f8f9fc;
+}
+.kd-pr-table tr.kd-pr-completed td.kd-th-cb,
+.kd-pr-table tr.kd-pr-completed td.kd-pr-col-name,
+.kd-pr-table tr.kd-pr-completed td.kd-pr-col-id,
+.kd-pr-table tr.kd-pr-completed td.kd-pr-col-lop,
+.kd-pr-table tr.kd-pr-completed td.kd-pr-col-netpay,
+.kd-pr-table tr.kd-pr-completed td.kd-pr-col-status {
+    background: #f0fdf4;
+}
+.kd-pr-table tr.kd-pr-completed:hover td.kd-th-cb,
+.kd-pr-table tr.kd-pr-completed:hover td.kd-pr-col-name,
+.kd-pr-table tr.kd-pr-completed:hover td.kd-pr-col-id,
+.kd-pr-table tr.kd-pr-completed:hover td.kd-pr-col-lop,
+.kd-pr-table tr.kd-pr-completed:hover td.kd-pr-col-netpay,
+.kd-pr-table tr.kd-pr-completed:hover td.kd-pr-col-status {
+    background: #dcfce7;
+}
+.kd-pr-table tr.kd-pr-selected td.kd-th-cb,
+.kd-pr-table tr.kd-pr-selected td.kd-pr-col-name,
+.kd-pr-table tr.kd-pr-selected td.kd-pr-col-id,
+.kd-pr-table tr.kd-pr-selected td.kd-pr-col-lop,
+.kd-pr-table tr.kd-pr-selected td.kd-pr-col-netpay,
+.kd-pr-table tr.kd-pr-selected td.kd-pr-col-status {
+    background: #dbeafe;
+}
 
 /* =====================
    ATTENDANCE & LEAVE PANEL
    ===================== */
-.kd-al-panel { padding: 0; overflow-y: auto; overflow-x: hidden; }
+.kd-al-panel { padding: 0; }
 
 .kd-al-tabs {
     display: flex;
@@ -1487,10 +1602,18 @@ body:has(.kd-root) .o_action_manager {
 .kd-jv-table .kd-jv-num { text-align: center; }
 .kd-jv-total-row td { font-weight: 700; border-top: 2px solid #dde2ea; }
 
+/* JV Output: ~38px vertical gap between rows (HRA, Basic, etc.) */
+.kd-jv-table td { padding-top: 19px; padding-bottom: 19px; }
+
 /* JV Output: bump text to 12px */
 .kd-jv-wrapper .kd-data-table th,
 .kd-jv-wrapper .kd-data-table td,
 .kd-jv-wrapper .kd-jv-export-btn { font-size: 12px; }
+
+/* Scoped bump: JV Output only.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
+   content in this tab - table, Export button - to full, unshrunk size. */
+.kd-jv-wrapper { zoom: 1.25; }
 
 /* Run Payroll > Salary Revision: bump text to 12px */
 .kd-sr-wrapper .kd-sr-selected-count,
@@ -1514,7 +1637,7 @@ body:has(.kd-root) .o_action_manager {
     flex-shrink: 0;
     background: #fff; border: 1px solid #dde2ea;
     border-radius: 0 4px 4px 4px;
-    margin: 16px 24px; overflow: hidden;
+    margin: 16px 24px;
 }
 
 /* Toolbar */
@@ -1675,6 +1798,80 @@ body:has(.kd-root) .o_action_manager {
 
 .kd-po-status-clickable { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; }
 .kd-po-status-clickable:hover { opacity: 0.75; }
+
+/* Scoped bump: Payout only.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
+   content in this panel - table, toolbar, buttons - to full, unshrunk size. */
+.kd-po-wrapper { zoom: 1.25; }
+
+/* Payout: ~38px vertical gap between employee rows. */
+.kd-po-table td { padding-top: 19px; padding-bottom: 19px; }
+
+/* Payout: sticky columns.
+   Left: Checkbox, ID, Employee Name. Right: Net Pay, Status.
+   kd-th-cb and kd-pr-netpay are shared with other tables, so scoped under
+   .kd-po-table here. Employee Name also gets a bit more width so avatar + name
+   don't feel cramped. */
+.kd-po-table th.kd-th-cb,
+.kd-po-table td.kd-th-cb {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #fff;
+}
+.kd-po-table th.kd-po-col-id,
+.kd-po-table td.kd-po-col-id {
+    position: sticky;
+    left: 36px;
+    width: 90px;
+    min-width: 90px;
+    z-index: 2;
+    background: #fff;
+}
+.kd-po-table th.kd-po-col-name,
+.kd-po-table td.kd-po-col-name {
+    position: sticky;
+    left: 126px;
+    width: 210px;
+    min-width: 210px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.15);
+}
+.kd-po-table th.kd-po-col-netpay,
+.kd-po-table td.kd-po-col-netpay {
+    position: sticky;
+    right: 140px;
+    width: 110px;
+    min-width: 110px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.15);
+}
+.kd-po-table th.kd-po-col-status,
+.kd-po-table td.kd-po-col-status {
+    position: sticky;
+    right: 0;
+    width: 140px;
+    min-width: 140px;
+    z-index: 2;
+    background: #fff;
+}
+.kd-po-table thead th.kd-th-cb,
+.kd-po-table thead th.kd-po-col-id,
+.kd-po-table thead th.kd-po-col-name,
+.kd-po-table thead th.kd-po-col-netpay,
+.kd-po-table thead th.kd-po-col-status {
+    z-index: 3;
+    background: #f4f5f7;
+}
+.kd-po-table tr:hover td.kd-th-cb,
+.kd-po-table tr:hover td.kd-po-col-id,
+.kd-po-table tr:hover td.kd-po-col-name,
+.kd-po-table tr:hover td.kd-po-col-netpay,
+.kd-po-table tr:hover td.kd-po-col-status {
+    background: #f8f9fc;
+}
 
 /* Manual Status Update Modal */
 .kd-status-modal {
@@ -1840,6 +2037,12 @@ body:has(.kd-root) .o_action_manager {
 .kd-stat-wrapper .kd-stat-fmt-btn,
 .kd-stat-wrapper .kd-stat-expanded { font-size: 12px; }
 
+/* Scoped bump: Statutory and Reports only.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
+   content in this tab - section headers, card labels, format buttons, expanded
+   guide text - to full, unshrunk size. */
+.kd-stat-wrapper { zoom: 1.25; }
+
 /* Statutory and Reports: step-by-step guide panel */
 .kd-stat-expanded.kd-stat-expanded-guide {
     display: flex;
@@ -1908,7 +2111,6 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #dde2ea;
     border-radius: 0 4px 4px 4px;
     margin: 16px 24px;
-    overflow: hidden;
 }
 
 .kd-tx-header {
@@ -2173,6 +2375,7 @@ body:has(.kd-root) .o_action_manager {
     background: #eff6ff;
     color: #1d4ed8;
 }
+.kd-emp-suggestion-meta { float: right; color: #9ca3af; font-size: 9px; }
 
 /* =====================
    WAGE BASED INPUTS
@@ -2184,7 +2387,6 @@ body:has(.kd-root) .o_action_manager {
     border: 1px solid #dde2ea;
     border-radius: 0 4px 4px 4px;
     margin: 16px 24px;
-    overflow: hidden;
 }
 
 .kd-wi-header {
@@ -3321,6 +3523,26 @@ body:has(.kd-root) .o_action_manager {
 }
 .kd-as-edit-field-input::placeholder { color: #9ca3af; font-size: 11px; }
 .kd-as-edit-field-input:focus { border-bottom-color: #2c7be5; }
+
+/* Scoped bump: Assign Structure "Edit" modal only - bigger dialog, larger text
+   throughout (kd-dialog-close / kd-dialog-footer / kd-btn-cancel / kd-btn-save
+   are shared with other dialogs, so only .kd-as-edit-dialog descendants change). */
+.kd-as-edit-dialog { width: 760px; }
+.kd-as-edit-header { font-size: 16px; padding: 18px 26px; }
+.kd-as-edit-body { padding: 30px 34px 22px; }
+.kd-as-edit-emp-name { font-size: 18px; }
+.kd-as-edit-date-label { font-size: 14px; }
+.kd-as-edit-date-input { font-size: 15px; padding: 6px 30px 6px 0; }
+.kd-as-cal-icon { font-size: 14px; }
+.kd-as-edit-section-title { font-size: 14px; }
+.kd-as-edit-fields-grid { gap: 26px 40px; }
+.kd-as-edit-field-label { font-size: 15px; }
+.kd-as-edit-field-input { font-size: 16px; padding: 9px 0; }
+.kd-as-edit-field-input::placeholder { font-size: 16px; }
+.kd-as-edit-dialog .kd-dialog-close { font-size: 20px; }
+.kd-as-edit-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
+.kd-as-edit-dialog .kd-btn-cancel,
+.kd-as-edit-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
 
 /* =====================
    CREATE STRUCTURE
@@ -6793,8 +7015,15 @@ body:has(.kd-root) .o_action_manager {
     gap: 0;
     background: #fff;
     border-radius: 8px;
-    overflow: hidden;
 }
+
+/* Scoped bump: Declaration tab only, applies uniformly across ALL its sub-tabs
+   (Tax Scheme, HRA, Deduction, House Property, LTA, Previous Employer,
+   Reimbursements, Forms) since they all render inside this one wrapper.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores
+   the top bar, sub-tab labels, and every sub-tab's form fields/table content
+   to full, unshrunk size - not just the page header. */
+.kd-decl-page { zoom: 1.25; }
 
 /* Top bar */
 .kd-decl-topbar {
@@ -7014,8 +7243,9 @@ body:has(.kd-root) .o_action_manager {
     background: none;
     border: none;
     border-bottom: 3px solid transparent;
-    padding: 8px 12px;
+    padding: 10px 14px;
     font-size: 11px;
+    line-height: 1.4;
     font-weight: 600;
     color: #6b7280;
     cursor: pointer;
@@ -11838,6 +12068,33 @@ th.kd-cal-fixed-col {
     pointer-events: none;
 }
 
+/* Scoped: Add Employee wizard's Date of Birth / Date of Joining fields only.
+   Chrome's native <input type="date"> ignores lang="en-GB" and always displays
+   using the browser's own language (mm/dd/yyyy here), so the native text is
+   hidden and a dd/mm/yyyy span is overlaid on top. The native input (and its
+   calendar picker) still work exactly as before - only the visible text changes. */
+.kredily-directory-container .kd-dmy-date input[type="date"] {
+    color: transparent;
+}
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit,
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit-text,
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit-day-field,
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit-month-field,
+.kredily-directory-container .kd-dmy-date input[type="date"]::-webkit-datetime-edit-year-field {
+    color: transparent;
+}
+.kredily-directory-container .kd-dmy-display {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: #1e293b;
+    pointer-events: none;
+    background: transparent;
+}
+
 .kredily-directory-container .onboard-gender-row {
     display: flex;
     gap: 10px;
@@ -14975,4 +15232,88 @@ th.kd-cal-fixed-col {
 }
 
 .kredily-directory-container .kd-stat-action-primary:hover { background: #4338ca; }
+
+/* =====================
+   RUN PAYROLL - larger content in specific steps only
+   ===================== */
+/* Scoped bump: Run Payroll > Attendance & Leave, Variable & Adhoc, Salary Revision,
+   Tax Override, Salary on Hold, Wage Based Inputs steps only.
+   .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
+   content in these panels - text, buttons, inputs, search boxes - to full, unshrunk
+   size. No other tab, panel, or element is affected. */
+.kd-al-panel,
+.kd-va-panel,
+.kd-sr-wrapper,
+.kd-tx-wrapper,
+.kd-sh-wrapper,
+.kd-wi-wrapper {
+    zoom: 1.25;
+}
+
+/* Scoped bump: Run Payroll > Attendance & Leave > Attendance table only.
+   Adds ~38px of vertical breathing room between employee rows (kd-table td
+   normally has 9px top/bottom padding; this table gets 19px top/bottom instead). */
+.kd-al-table td {
+    padding-top: 19px;
+    padding-bottom: 19px;
+}
+
+/* Run Payroll sub-nav: "Run Payroll" pill was missing its active style, so it
+   never stayed highlighted while the user was on a child step (Attendance &
+   Leave, Variable & Adhoc, Salary Revision, etc.) even though those steps keep
+   state.activeRunSubTab = 'run_payroll'. */
+.kd-run-pill-active {
+    background: #2c7be5;
+    color: #ffffff !important;
+}
+.kd-run-pill-active .kd-tab-dot { background: #ffffff; }
+
+/* Scoped: Run Payroll > Attendance & Leave > Attendance table only.
+   Pins the "Total LOP" and "Action" columns to the right edge so they stay
+   visible while scrolling the table horizontally. */
+.kd-al-table th.kd-col-lop,
+.kd-al-table td.kd-col-lop {
+    position: sticky;
+    right: 90px;
+    width: 110px;
+    min-width: 110px;
+    background: #ffffff;
+    z-index: 1;
+}
+.kd-al-table th.kd-col-action,
+.kd-al-table td.kd-col-action {
+    position: sticky;
+    right: 0;
+    width: 90px;
+    min-width: 90px;
+    background: #ffffff;
+    z-index: 1;
+}
+.kd-al-table th.kd-col-lop,
+.kd-al-table th.kd-col-action {
+    background: #f4f5f7;
+    z-index: 2;
+}
+.kd-al-table .kd-col-lop { box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.15); }
+.kd-al-table tr:hover td.kd-col-lop,
+.kd-al-table tr:hover td.kd-col-action {
+    background: #f8f9fc;
+}
+
+/* Scoped bump: Tax Override "Add Employee" dialog only (kd-dialog / kd-sh-dialog /
+   kd-form-* / kd-btn-cancel / kd-btn-save / kd-emp-suggestion are shared with the
+   Attendance and Salary On Hold "Add Employee" dialogs, so only .kd-tx-add-dialog
+   descendants are affected here). Larger modal + larger text throughout. */
+.kd-tx-add-dialog { width: 720px; }
+.kd-tx-add-dialog .kd-dialog-header { font-size: 16px; padding: 18px 26px; }
+.kd-tx-add-dialog .kd-dialog-close { font-size: 20px; }
+.kd-tx-add-dialog .kd-dialog-body { padding: 26px 30px 12px; }
+.kd-tx-add-dialog .kd-form-label { font-size: 14px; margin-bottom: 8px; }
+.kd-tx-add-dialog .kd-form-input { font-size: 15px; padding: 12px 14px; }
+.kd-tx-add-dialog .kd-emp-suggestion { font-size: 14px; padding: 12px 16px; }
+.kd-tx-add-dialog .kd-emp-suggestion-meta { font-size: 12px; }
+.kd-tx-add-dialog .kd-form-error { font-size: 13px; }
+.kd-tx-add-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
+.kd-tx-add-dialog .kd-btn-cancel,
+.kd-tx-add-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
 

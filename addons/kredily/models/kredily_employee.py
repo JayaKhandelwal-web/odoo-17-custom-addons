@@ -55,6 +55,7 @@ class HrEmployee(models.Model):
     kredily_billing_status = fields.Selection([
         ('billable', 'Billable'), ('non_billable', 'Non-Billable'),
     ], string="Billing Status", default='non_billable')
+    kredily_contract_valid_upto = fields.Date(string="Contract Valid Upto")
 
     # Work Tab - Work Info
     kredily_job_title = fields.Char(string="Job Title")

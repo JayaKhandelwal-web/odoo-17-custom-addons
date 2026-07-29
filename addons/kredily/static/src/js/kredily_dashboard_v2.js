@@ -860,6 +860,10 @@ export class KredilyDashboard extends Component {
             txSelectedIds: [],
             txShowExportModal: false,
             txShowPerPageDropdown: false,
+            txAddShowDialog: false,
+            txAddEmpName: '', txAddEmpId: null,
+            txAddAmount: '', txAddError: '',
+            txAddSuggestions: [], txAddShowSuggestions: false, txAddHighlightIdx: -1,
 
             // Pay Register
             prList: [], prTotal: 0, prPage: 1, prPages: 1,
@@ -4317,12 +4321,16 @@ export class KredilyDashboard extends Component {
             return;
         }
         try {
-            await this.rpc('/kredily/salary_hold/create', {
+            const created = await this.rpc('/kredily/salary_hold/create', {
                 payroll_id:    this.state.payrollId,
                 employee_id:   this.state.shDialogEmpId,
                 employee_name: this.state.shDialogEmpName,
                 pay_action:    this.state.shDialogPayAction,
             });
+            if (!created) {
+                this.state.shDialogError = 'This employee is no longer active and cannot be added.';
+                return;
+            }
             this.state.shShowDialog = false;
             await this._loadSalaryHold(1);
         } catch (e) {
@@ -4449,7 +4457,10 @@ export class KredilyDashboard extends Component {
         if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
         this.state.prShowConfirmModal = false;
         this.state.prVerifiedCheck = false;
-        await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId });
+        await this.rpc('/kredily/pay_register/run', {
+            payroll_id: this.state.payrollId,
+            record_ids: this.state.prSelectedIds,
+        });
         await this._loadPayRegister();
         this.state.prSelectedIds = [];
         this.state.prSelectedNetPay = 0;
@@ -4473,7 +4484,29 @@ export class KredilyDashboard extends Component {
         await this._loadPayRegister();
     }
     prCalculate() { this._loadPayRegister(); }
-    prPreviewPayslips() { /* preview logic */ }
+
+    prPreviewPayslips() {
+        const rows = this.payslipEligibleRows;
+        if (!rows.length) {
+            alert('No payslips available yet. Run payroll for at least one employee first.');
+            return;
+        }
+        this.openPayslipModal(rows[0]);
+    }
+
+    prGeneratePayslip() {
+        if (this.state.prSelectedIds.length !== 1) {
+            alert('Please select exactly one employee to generate their payslip.');
+            return;
+        }
+        const row = this.state.prList.find(r => r.id === this.state.prSelectedIds[0]);
+        if (!row || row.payroll_status !== 'completed') {
+            alert('Run payroll for this employee before generating their payslip.');
+            return;
+        }
+        window.location.href = `/kredily/pay_register/payslip_pdf?record_id=${row.id}`;
+    }
+
     prLopImport() { /* import logic */ }
 
     get payslipEligibleRows() {
@@ -5196,6 +5229,104 @@ export class KredilyDashboard extends Component {
         this.state.txPerPage = val === 'All' ? 9999 : val;
         this.state.txShowPerPageDropdown = false;
         await this._loadTaxOverride(1);
+    }
+
+    // ── Tax Override: Add Employee dialog (Income Tax & PT) ────
+
+    openTxAddDialog() {
+        this.state.txAddEmpName = '';
+        this.state.txAddEmpId = null;
+        this.state.txAddAmount = '';
+        this.state.txAddError = '';
+        this.state.txAddSuggestions = [];
+        this.state.txAddShowSuggestions = false;
+        this.state.txAddHighlightIdx = -1;
+        this.state.txAddShowDialog = true;
+    }
+
+    closeTxAddDialog() {
+        this.state.txAddShowDialog = false;
+        this.state.txAddShowSuggestions = false;
+    }
+
+    async onTxAddEmpInput(ev) {
+        const q = ev.target.value;
+        this.state.txAddEmpName = q;
+        this.state.txAddEmpId = null;
+        if (!q.trim()) {
+            this.state.txAddSuggestions = [];
+            this.state.txAddShowSuggestions = false;
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/tax_override/employees/search', { query: q, limit: 15 });
+            this.state.txAddSuggestions = res || [];
+            this.state.txAddHighlightIdx = -1;
+            this.state.txAddShowSuggestions = this.state.txAddSuggestions.length > 0;
+        } catch (e) { console.error('TX employee search error', e); }
+    }
+
+    onTxAddEmpFocus() {
+        if (this.state.txAddSuggestions.length > 0) this.state.txAddShowSuggestions = true;
+    }
+
+    onTxAddEmpKeydown(ev) {
+        const list = this.state.txAddSuggestions;
+        if (!this.state.txAddShowSuggestions || !list.length) return;
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            this.state.txAddHighlightIdx = Math.min(this.state.txAddHighlightIdx + 1, list.length - 1);
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            this.state.txAddHighlightIdx = Math.max(this.state.txAddHighlightIdx - 1, 0);
+        } else if (ev.key === 'Enter' && this.state.txAddHighlightIdx >= 0) {
+            ev.preventDefault();
+            this.selectTxAddEmp(list[this.state.txAddHighlightIdx]);
+        } else if (ev.key === 'Escape') {
+            this.state.txAddShowSuggestions = false;
+        }
+    }
+
+    selectTxAddEmp(row) {
+        this.state.txAddEmpName = row.name;
+        this.state.txAddEmpId = row.id;
+        this.state.txAddShowSuggestions = false;
+        this.state.txAddSuggestions = [];
+        this.state.txAddHighlightIdx = -1;
+    }
+
+    onTxAddAmountInput(ev) { this.state.txAddAmount = ev.target.value; }
+
+    async saveTxAddDialog() {
+        if (!this.state.txAddEmpId) {
+            this.state.txAddError = 'Please select an employee.';
+            return;
+        }
+        this.state.txAddError = '';
+        try {
+            const created = await this.rpc('/kredily/tax_override/create', {
+                payroll_id: this.state.payrollId,
+                employee_id: this.state.txAddEmpId,
+                tab: this.state.txTab,
+                amount: parseFloat(this.state.txAddAmount) || 0,
+                amount_ytd: 0,
+            });
+            if (!created) {
+                this.state.txAddError = 'This employee is no longer active and cannot be added.';
+                return;
+            }
+            const idx = this.state.txList.findIndex(r => r.id === created.id);
+            if (idx === -1) {
+                this.state.txList = [...this.state.txList, created];
+                this.state.txTotal += 1;
+            } else {
+                this.state.txList[idx] = created;
+            }
+            this.state.txAddShowDialog = false;
+        } catch (e) {
+            console.error('TX add employee error', e);
+            this.state.txAddError = 'Failed to save. Please try again.';
+        }
     }
 
     // ── Assign Structure ──────────────────────────────────────

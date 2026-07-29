@@ -51,7 +51,6 @@
                             <div class="dir-employee-count">Number of Employees : <strong><t t-esc="state.total"/></strong></div>
                             <div class="dir-tabs">
                                 <div class="dir-tab active">Directory <div class="dir-active-line"></div></div>
-                                <div class="dir-tab">Verify <span class="dir-verify-badge"><i class="fa fa-times"></i></span></div>
                             </div>
                         </div>
                         

@@ -76,7 +76,7 @@ class KredilySalaryRevision(models.Model):
 
         self._seed_data(payroll)
 
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
 
@@ -265,7 +265,7 @@ class KredilyWageInput(models.Model):
 
     @api.model
     def get_list(self, payroll_id, tab='hourly_wage', page=1, per_page=20, search=''):
-        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab)]
+        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)

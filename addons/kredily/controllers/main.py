@@ -82,8 +82,8 @@ class KredilyController(http.Controller):
         return request.env['kredily.pay.register'].update_lop(record_id, lop)
 
     @http.route('/kredily/pay_register/run', type='json', auth='user')
-    def pay_register_run(self, payroll_id):
-        return request.env['kredily.pay.register'].run_payroll(payroll_id)
+    def pay_register_run(self, payroll_id, record_ids=None):
+        return request.env['kredily.pay.register'].run_payroll(payroll_id, record_ids=record_ids)
 
     @http.route('/kredily/pay_register/revert', type='json', auth='user')
     def pay_register_revert(self, payroll_id):
@@ -92,6 +92,22 @@ class KredilyController(http.Controller):
     @http.route('/kredily/jv_output/list', type='json', auth='user')
     def jv_output_list(self, payroll_id):
         return request.env['kredily.pay.register'].get_jv_output(payroll_id)
+
+    @http.route('/kredily/pay_register/payslip_pdf', type='http', auth='user', methods=['GET'], csrf=False)
+    def pay_register_payslip_pdf(self, record_id, **kwargs):
+        rec = request.env['kredily.pay.register'].browse(int(record_id))
+        if not rec.exists() or rec.payroll_status != 'completed':
+            return request.make_response('Payslip not available for this employee.', status=404)
+        pdf_bytes = rec._payslip_pdf()
+        safe_name = re.sub(r'[^A-Za-z0-9_-]+', '_', rec.employee_name or 'employee')
+        filename = f'Payslip_{safe_name}_{rec.entry_id or rec.id}.pdf'
+        return request.make_response(
+            pdf_bytes,
+            headers=[
+                ('Content-Type', 'application/pdf'),
+                ('Content-Disposition', f'attachment; filename="{filename}"'),
+            ]
+        )
 
     # ── Payout ─────────────────────────────────────────────────
     @http.route('/kredily/payout/list', type='json', auth='user')
@@ -119,6 +135,27 @@ class KredilyController(http.Controller):
     def tax_override_list(self, payroll_id, tab='income_tax', page=1, per_page=20, search=''):
         return request.env['kredily.tax.override'].get_list(
             payroll_id, tab=tab, page=page, per_page=per_page, search=search)
+
+    @http.route('/kredily/tax_override/create', type='json', auth='user')
+    def tax_override_create(self, payroll_id, employee_id, tab='income_tax', amount=0.0, amount_ytd=0.0):
+        return request.env['kredily.tax.override'].create_entry(
+            payroll_id, employee_id, tab=tab, amount=amount, amount_ytd=amount_ytd)
+
+    @http.route('/kredily/tax_override/employees/search', type='json', auth='user')
+    def tax_override_employees_search(self, query='', limit=15):
+        domain = [('active', '=', True)]
+        if query:
+            domain += ['|', '|',
+                ('name', 'ilike', query),
+                ('kredily_employee_code', 'ilike', query),
+                ('department_id.name', 'ilike', query)]
+        employees = request.env['hr.employee'].search(domain, limit=limit, order='name asc')
+        return [{
+            'id': e.id,
+            'name': e.name,
+            'emp_code': e.kredily_employee_code or '',
+            'department': e.department_id.name or '',
+        } for e in employees]
 
     @http.route('/kredily/tax_override/update', type='json', auth='user')
     def tax_override_update(self, record_id, amount, amount_ytd):
@@ -173,7 +210,9 @@ class KredilyController(http.Controller):
     # ── Employee Search (autocomplete) ─────────────────────────
     @http.route('/kredily/employees/search', type='json', auth='user')
     def employees_search(self, query='', limit=15):
-        domain = [('name', 'ilike', query)] if query else []
+        domain = [('active', '=', True)]
+        if query:
+            domain.append(('name', 'ilike', query))
         employees = request.env['hr.employee'].search(domain, limit=limit, order='name asc')
         return [{'id': e.id, 'name': e.name} for e in employees]
 

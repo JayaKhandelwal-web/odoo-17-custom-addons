@@ -267,13 +267,31 @@ class KredilyDashboard extends Component {
                 payCycleTo: 31,
                 attCycleFrom: 1,
                 attCycleTo: 31,
+                attCycleEnabled: false,
                 payoutDate: 7,
+                payoutDateEnabled: false,
                 dojCutOff: 15,
+                dojCutOffEnabled: false,
                 decimalPayslip: false,
                 wageESIOvertime: false,
                 enableDA: false,
+                daPercentage: 0,
             },
-            advSettingsSaved: null,
+            advSettingsSaved: {
+                payCycleFrom: 1,
+                payCycleTo: 31,
+                attCycleFrom: 1,
+                attCycleTo: 31,
+                attCycleEnabled: false,
+                payoutDate: 7,
+                payoutDateEnabled: false,
+                dojCutOff: 15,
+                dojCutOffEnabled: false,
+                decimalPayslip: false,
+                wageESIOvertime: false,
+                enableDA: false,
+                daPercentage: 0,
+            },
 
             // Setup Payroll
             activeSetupTab: 'payroll_settings',
@@ -482,6 +500,11 @@ class KredilyDashboard extends Component {
 
     get advDays() { return Array.from({ length: 31 }, (_, i) => i + 1); }
 
+    get advSettingsDirty() {
+        const a = this.state.advSettings, b = this.state.advSettingsSaved;
+        return Object.keys(a).some((k) => a[k] !== b[k]);
+    }
+
     async setAdvTab(tab) {
         this.state.activeAdvTab = tab;
         this.state.advDropOpen = null;
@@ -634,6 +657,10 @@ class KredilyDashboard extends Component {
 
     toggleAdvBool(field) {
         this.state.advSettings[field] = !this.state.advSettings[field];
+    }
+
+    setAdvNumber(field, val) {
+        this.state.advSettings[field] = parseFloat(val) || 0;
     }
 
     advSave() {

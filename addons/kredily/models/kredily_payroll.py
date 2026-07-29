@@ -64,9 +64,9 @@ class KredilyPayroll(models.Model):
 
         pay_register = self.env['kredily.pay.register']
         pay_register._seed_data(record)
-        registers = pay_register.search([('payroll_id', '=', record.id)])
+        registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
 
-        total_employees = self.env['hr.employee'].search_count([])
+        total_employees = self.env['hr.employee'].search_count([('active', '=', True)])
         payroll_completed = len(registers.filtered(lambda r: r.payroll_status == 'completed'))
         total_payout = len(registers.filtered(lambda r: r.payout_pay_status == 'paid'))
         gross_pay = sum(registers.mapped('gross'))

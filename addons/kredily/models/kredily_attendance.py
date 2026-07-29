@@ -61,7 +61,7 @@ class KredilyAttendanceEntry(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
         self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
@@ -137,7 +137,7 @@ class KredilyLeaveEntry(models.Model):
 
     @api.model
     def get_list(self, payroll_id, page=1, per_page=50, search=''):
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
@@ -191,7 +191,7 @@ class KredilyOvertimeEntry(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
         self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)

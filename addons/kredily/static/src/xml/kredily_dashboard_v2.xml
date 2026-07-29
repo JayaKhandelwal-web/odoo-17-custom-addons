@@ -4416,8 +4416,8 @@
                           <th>Absent Dates <i class="fa fa-bars kd-th-bars"/></th>
                           <th>Absent Days</th>
                           <th>Penalty Deduction</th>
-                          <th>Total LOP</th>
-                          <th>Action</th>
+                          <th class="kd-col-lop">Total LOP</th>
+                          <th class="kd-col-action">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -4432,7 +4432,7 @@
                             <td class="kd-absent-dates-cell" t-esc="row.absent_dates"/>
                             <td t-esc="row.absent_days"/>
                             <td t-esc="row.penalty_deduction"/>
-                            <td>
+                            <td class="kd-col-lop">
                               <t t-if="state.attEditId === row.id">
                                 <input type="number" class="kd-inline-input"
                                   t-att-value="state.attEditVal"
@@ -4443,7 +4443,7 @@
                                 <t t-esc="row.total_lop"/>
                               </t>
                             </td>
-                            <td>
+                            <td class="kd-col-action">
                               <t t-if="state.attEditId === row.id">
                                 <button class="kd-action-btn kd-action-save" t-on-click="() => this.saveAttEdit(row.id)" title="Save">
                                   <i class="fa fa-check" style="color:#2c7be5"/>
@@ -5011,7 +5011,7 @@
 
                 <!-- Footer: Add Employee + Numbered pagination -->
                 <div class="kd-tx-footer">
-                  <button class="kd-btn-add-emp"><i class="fa fa-plus-circle"/> Add Employee</button>
+                  <button class="kd-btn-add-emp" t-on-click="openTxAddDialog"><i class="fa fa-plus-circle"/> Add Employee</button>
                   <div class="kd-tx-pagination">
                     <button class="kd-pg-btn"
                             t-att-disabled="state.txPage &lt;= 1"
@@ -5034,6 +5034,55 @@
                 </div>
 
               </div>
+
+              <!-- Tax Override - Add Employee Dialog (shared by Income Tax and PT sub-tabs) -->
+              <t t-if="state.txAddShowDialog">
+                <div class="kd-modal-overlay" t-on-click="closeTxAddDialog"/>
+                <div class="kd-dialog kd-sh-dialog kd-tx-add-dialog">
+                  <div class="kd-dialog-header">
+                    Add Employee
+                    <button class="kd-dialog-close" t-on-click="closeTxAddDialog">✕</button>
+                  </div>
+                  <div class="kd-dialog-body">
+                    <!-- Employee autocomplete -->
+                    <div class="kd-form-row kd-form-full">
+                      <label class="kd-form-label">Employee</label>
+                      <div class="kd-emp-autocomplete">
+                        <input type="text" class="kd-form-input" placeholder="Employee name"
+                               autocomplete="off"
+                               t-att-value="state.txAddEmpName"
+                               t-on-input="onTxAddEmpInput"
+                               t-on-focus="onTxAddEmpFocus"
+                               t-on-keydown="onTxAddEmpKeydown"/>
+                        <div class="kd-emp-suggestions" t-if="state.txAddShowSuggestions &amp;&amp; state.txAddSuggestions.length > 0">
+                          <t t-foreach="state.txAddSuggestions" t-as="row" t-key="row.id">
+                            <div class="kd-emp-suggestion"
+                                 t-att-class="state.txAddHighlightIdx === row_index ? 'kd-emp-suggestion-active' : ''"
+                                 t-on-mousedown.prevent="() => this.selectTxAddEmp(row)">
+                              <t t-esc="row.name"/>
+                              <span class="kd-emp-suggestion-meta" t-if="row.department" t-esc="row.department"/>
+                            </div>
+                          </t>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Income Tax / Professional Tax amount -->
+                    <div class="kd-form-row kd-form-full" style="margin-top:14px">
+                      <label class="kd-form-label" t-esc="state.txTab === 'income_tax' ? 'Income Tax' : 'Professional Tax'"/>
+                      <input type="number" class="kd-form-input"
+                             t-att-value="state.txAddAmount"
+                             t-on-input="onTxAddAmountInput"/>
+                    </div>
+                    <t t-if="state.txAddError">
+                      <div class="kd-form-error" t-esc="state.txAddError"/>
+                    </t>
+                  </div>
+                  <div class="kd-dialog-footer">
+                    <button class="kd-btn-cancel" t-on-click="closeTxAddDialog">✕ CANCEL</button>
+                    <button class="kd-btn-save"   t-on-click="saveTxAddDialog">✓ SAVE</button>
+                  </div>
+                </div>
+              </t>
 
               <!-- Export Queued Modal -->
               <t t-if="state.txShowExportModal">
@@ -5413,6 +5462,9 @@
 
               <!-- Toolbar -->
               <div class="kd-pr-toolbar">
+                <div class="kd-pr-selected-badge">
+                  <t t-esc="state.prSelectedIds.length"/> Selected
+                </div>
                 <div class="kd-al-search-wrap">
                   <input type="text" class="kd-al-search-input" placeholder="Search..."
                     t-att-value="state.prSearch"
@@ -5469,8 +5521,8 @@
                   <thead>
                     <tr>
                       <th class="kd-th-cb"><input type="checkbox" t-on-change="toggleAllPr"/></th>
-                      <th>Employee Name</th>
-                      <th>ID</th>
+                      <th class="kd-pr-col-name">Employee Name</th>
+                      <th class="kd-pr-col-id">ID</th>
                       <th>Changes</th>
                       <th>Location</th>
                       <th>PT Location</th>
@@ -5502,9 +5554,9 @@
                       <th>ESI Employer</th>
                       <th>ESI Employee</th>
                       <th>PT</th>
-                      <th>LOP</th>
-                      <th>Net Pay</th>
-                      <th>Payroll Status</th>
+                      <th class="kd-pr-col-lop">LOP</th>
+                      <th class="kd-pr-col-netpay">Net Pay</th>
+                      <th class="kd-pr-col-status">Payroll Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -5518,7 +5570,7 @@
                             t-att-checked="isPrSelected(row.id)"
                             data-method="togglePrRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                         </td>
-                        <td>
+                        <td class="kd-pr-col-name">
                           <div class="kd-pr-emp-cell kd-pr-emp-cell-clickable" t-on-click="() => this.openPrEmployeeDetail(row)">
                             <div class="kd-pr-avatar" t-att-style="'background:' + row.avatar_color">
                               <t t-esc="row.avatar_initials"/>
@@ -5526,7 +5578,7 @@
                             <span class="kd-pr-emp-name" t-esc="row.employee_name"/>
                           </div>
                         </td>
-                        <td t-esc="row.emp_code"/>
+                        <td class="kd-pr-col-id" t-esc="row.emp_code"/>
                         <td t-esc="row.change_label + (row.change_count > 1 ? ' +' + (row.change_count - 1) : '')"/>
                         <td t-esc="row.location"/>
                         <td t-esc="row.pt_location"/>
@@ -5559,7 +5611,7 @@
                         <td t-esc="formatNumber(row.esi_employee)"/>
                         <td t-esc="formatNumber(row.pt)"/>
                         <!-- LOP (editable) -->
-                        <td>
+                        <td class="kd-pr-col-lop">
                           <div class="kd-pr-lop-cell">
                             <t t-if="state.prLopEditId === row.id">
                               <input type="number" class="kd-inline-input"
@@ -5576,8 +5628,8 @@
                             </t>
                           </div>
                         </td>
-                        <td class="kd-pr-netpay" t-esc="formatNumber(row.net_pay)"/>
-                        <td>
+                        <td class="kd-pr-netpay kd-pr-col-netpay" t-esc="formatNumber(row.net_pay)"/>
+                        <td class="kd-pr-col-status">
                           <div class="kd-pr-status-cell">
                             <span t-att-class="'kd-status-' + row.payroll_status" t-esc="row.status_label"/>
                             <t t-if="row.payroll_status === 'completed'">
@@ -5616,10 +5668,16 @@
 
               <!-- Bottom action bar -->
               <div class="kd-pr-action-bar">
-                <div class="kd-pr-action-btns">
-                  <button class="kd-pr-btn kd-pr-btn-revert" t-on-click="prRevert">REVERT</button>
-                  <button class="kd-pr-btn kd-pr-btn-calc" t-on-click="prCalculate">CALCULATE</button>
-                  <button class="kd-pr-btn kd-pr-btn-run" t-on-click="prRunPayroll">RUN PAYROLL</button>
+                <div class="kd-pr-action-btns-wrap">
+                  <div class="kd-pr-action-btns">
+                    <button class="kd-pr-btn kd-pr-btn-revert" t-on-click="prRevert">REVERT</button>
+                    <button class="kd-pr-btn kd-pr-btn-calc" t-on-click="prCalculate">CALCULATE</button>
+                    <button class="kd-pr-btn kd-pr-btn-run" t-on-click="prRunPayroll">RUN PAYROLL</button>
+                  </div>
+                  <div class="kd-pr-action-btns">
+                    <button class="kd-pr-btn kd-pr-btn-preview" t-on-click="prPreviewPayslips">PREVIEW PAYSLIPS</button>
+                    <button class="kd-pr-btn kd-pr-btn-generate" t-on-click="prGeneratePayslip">GENERATE PAYSLIP</button>
+                  </div>
                 </div>
                 <div class="kd-pr-net-summary">
                   Net Pay of Selected Employees: <strong t-esc="formatNumber(state.prSelectedNetPay)"/>
@@ -5778,8 +5836,8 @@
                   <thead>
                     <tr>
                       <th class="kd-th-cb"><input type="checkbox" t-on-change="toggleAllPo"/></th>
-                      <th>ID <i class="fa fa-caret-down kd-po-th-caret"/></th>
-                      <th>Employee Name <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th class="kd-po-col-id">ID <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th class="kd-po-col-name">Employee Name <i class="fa fa-caret-down kd-po-th-caret"/></th>
                       <th>Department <i class="fa fa-caret-down kd-po-th-caret"/></th>
                       <th>Designation <i class="fa fa-caret-down kd-po-th-caret"/></th>
                       <th>Location <i class="fa fa-caret-down kd-po-th-caret"/></th>
@@ -5790,8 +5848,8 @@
                       <th>Payout Date</th>
                       <th>UTR No.</th>
                       <th>Transaction Details</th>
-                      <th>Netpay</th>
-                      <th>Status <i class="fa fa-caret-down kd-po-th-caret"/></th>
+                      <th class="kd-po-col-netpay">Netpay</th>
+                      <th class="kd-po-col-status">Status <i class="fa fa-caret-down kd-po-th-caret"/></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -5807,8 +5865,8 @@
                             t-att-checked="isPoSelected(row.id)"
                             data-method="togglePoRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                         </td>
-                        <td t-esc="row.emp_code"/>
-                        <td>
+                        <td class="kd-po-col-id" t-esc="row.emp_code"/>
+                        <td class="kd-po-col-name">
                           <div class="kd-pr-emp-cell">
                             <div class="kd-pr-avatar" t-att-style="'background:' + row.avatar_color">
                               <t t-esc="row.avatar_initials"/>
@@ -5826,8 +5884,8 @@
                         <td t-esc="row.payout_date || '-'"/>
                         <td t-esc="row.utr_no || '-'"/>
                         <td t-esc="row.payout_transaction_ref || '-'"/>
-                        <td class="kd-pr-netpay" t-esc="formatNumber(row.net_pay)"/>
-                        <td>
+                        <td class="kd-pr-netpay kd-po-col-netpay" t-esc="formatNumber(row.net_pay)"/>
+                        <td class="kd-po-col-status">
                           <span t-att-class="'kd-po-status kd-po-status-' + row.payout_pay_status + ' kd-po-status-clickable'"
                             t-on-click="() => this.openPoStatusModal(row)"
                             t-esc="row.status_label"/>
