@@ -21,7 +21,6 @@
             'kredily/static/src/js/kredily_dashboard_v2.js',
             'kredily/static/src/xml/kredily_directory.xml',
             'kredily/static/src/js/kredily_directory.js',
-            'kredily/static/src/js/kredily_hide_systray.js',
         ],
     },
     'installable': True,
