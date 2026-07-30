@@ -1004,28 +1004,32 @@ class KredilyController(http.Controller):
                 domain.append(('parent_id', 'in', [int(m) for m in manager_vals]))
             if filters.get('gender') and filters['gender'] != 'All':
                 domain.append(('gender', '=', filters['gender'].lower()))
-            if filters.get('signed_in'):
-                if filters['signed_in'] == 'Yes':
-                    domain.append(('user_id.login_date', '!=', False))
-                else:
-                    domain += ['|', ('user_id', '=', False), ('user_id.login_date', '=', False)]
             department_vals = filters.get('department') or []
             if isinstance(department_vals, (str, int)):
                 department_vals = [department_vals]
             if department_vals:
                 domain.append(('department_id', 'in', [int(d) for d in department_vals]))
-                
+
             location_vals = filters.get('location') or []
             if isinstance(location_vals, (str, int)):
                 location_vals = [location_vals]
             if location_vals:
                 domain.append(('work_location_id', 'in', [int(l) for l in location_vals]))
-                
+
+            grade_vals = filters.get('grade') or []
+            if isinstance(grade_vals, (str, int)):
+                grade_vals = [grade_vals]
+            if grade_vals:
+                domain.append(('kredily_grade_id', 'in', [int(g) for g in grade_vals]))
+
             signed_in_vals = filters.get('signed_in') or []
             if isinstance(signed_in_vals, str):
                 signed_in_vals = [signed_in_vals]
             if signed_in_vals and len(signed_in_vals) == 1:
-                domain.append(('user_id', '!=' if signed_in_vals[0] == 'Yes' else '=', False))
+                if signed_in_vals[0] == 'Yes':
+                    domain.append(('user_id.login_date', '!=', False))
+                else:
+                    domain += ['|', ('user_id', '=', False), ('user_id.login_date', '=', False)]
         total = env['hr.employee'].search_count(domain)
 
         offset = (max(1, int(page)) - 1) * int(per_page)
@@ -3792,6 +3796,7 @@ class KredilyController(http.Controller):
         departments = [{'id': d.id, 'name': d.name} for d in env['hr.department'].search([])]
         locations = [{'id': l.id, 'name': l.name} for l in env['hr.work.location'].search([])]
         designations = [{'id': j.id, 'name': j.name} for j in env['hr.job'].search([])]
+        grades = [{'id': g.id, 'name': g.name} for g in env['kredily.employee.grade'].search([])]
 
         # Managers are employees whose designation (job position) is "Manager"
         managers_records = env['hr.employee'].search([('job_id.name', '=', 'Manager')])
@@ -3802,6 +3807,7 @@ class KredilyController(http.Controller):
             'locations': locations,
             'managers': managers,
             'designations': designations,
+            'grades': grades,
         }
 
     @http.route('/kredily/directory/employees/search', type='json', auth='user')

@@ -146,6 +146,7 @@ export class KredilyDirectory extends Component {
                 gender: 'All',
                 department: [],
                 location: [],
+                grade: [],
                 signed_in: []
             },
             departmentFilterOpen: false,
@@ -156,6 +157,8 @@ export class KredilyDirectory extends Component {
             pendingManagers: [],
             locationFilterOpen: false,
             pendingLocations: [],
+            gradeFilterOpen: false,
+            pendingGrades: [],
             managerSearchQuery: '',
             managerDropdownOpen: false,
             managerOptions: [],
@@ -182,7 +185,8 @@ export class KredilyDirectory extends Component {
                 departments: [],
                 locations: [],
                 managers: [],
-                designations: []
+                designations: [],
+                grades: []
             },
             employees: [],
             total: 0,
@@ -1864,6 +1868,10 @@ export class KredilyDirectory extends Component {
 
     resetSignedInFilter() {
         this.state.pendingSignedIn = [];
+        this.state.filters.signed_in = [];
+        this.state.signedInFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
     }
 
     applySignedInFilter() {
@@ -1888,6 +1896,10 @@ export class KredilyDirectory extends Component {
 
     resetManagerFilter() {
         this.state.pendingManagers = [];
+        this.state.filters.manager = [];
+        this.state.managerFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
     }
 
     applyManagerFilter() {
@@ -1912,11 +1924,43 @@ export class KredilyDirectory extends Component {
 
     resetLocationFilter() {
         this.state.pendingLocations = [];
+        this.state.filters.location = [];
+        this.state.locationFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
     }
 
     applyLocationFilter() {
         this.state.filters.location = [...this.state.pendingLocations];
         this.state.locationFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
+    }
+
+    toggleGradeFilter() {
+        if (!this.state.gradeFilterOpen) {
+            this.state.pendingGrades = [...this.state.filters.grade];
+        }
+        this.state.gradeFilterOpen = !this.state.gradeFilterOpen;
+    }
+
+    toggleGradeOption(id) {
+        const idx = this.state.pendingGrades.indexOf(id);
+        if (idx === -1) this.state.pendingGrades.push(id);
+        else this.state.pendingGrades.splice(idx, 1);
+    }
+
+    resetGradeFilter() {
+        this.state.pendingGrades = [];
+        this.state.filters.grade = [];
+        this.state.gradeFilterOpen = false;
+        this.state.page = 1;
+        this.loadData();
+    }
+
+    applyGradeFilter() {
+        this.state.filters.grade = [...this.state.pendingGrades];
+        this.state.gradeFilterOpen = false;
         this.state.page = 1;
         this.loadData();
     }

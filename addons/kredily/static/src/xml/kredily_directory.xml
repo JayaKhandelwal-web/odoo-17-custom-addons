@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="kredily.DirectoryDashboard" owl="1">
-        <div class="kd-dir-shell" style="display:flex; height:100vh; width:100%;">
+        <div class="kd-dir-shell" style="display:flex; height:100%; width:100%;">
 
         <!-- Menu Drawer -->
         <t t-if="state.showMenuDrawer">
@@ -2507,9 +2507,25 @@
                                     </div>
                                 </t>
                             </div>
-                            <select class="filter-select">
-                                <option value="">Grade</option>
-                            </select>
+                            <div class="grade-filter-wrap" style="position: relative; display: inline-block;">
+                                <button class="filter-select signed-in-filter-btn" t-on-click="toggleGradeFilter">
+                                    Grade <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.gradeFilterOpen">
+                                    <div class="signed-in-filter-panel grade-filter-panel">
+                                        <t t-foreach="state.filterOptions.grades" t-as="grd" t-key="grd.id">
+                                            <label class="signed-in-filter-option">
+                                                <input type="checkbox" t-att-checked="state.pendingGrades.includes(grd.id)" t-on-change="() => this.toggleGradeOption(grd.id)"/>
+                                                <span t-esc="grd.name"/>
+                                            </label>
+                                        </t>
+                                        <div class="signed-in-filter-footer">
+                                            <span class="signed-in-filter-reset" t-on-click="resetGradeFilter"><i class="fa fa-undo"></i> Reset Filters</span>
+                                            <button class="signed-in-filter-apply" t-on-click="applyGradeFilter">Apply</button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                             <div class="department-filter-wrap" style="position: relative; display: inline-block;">
                                 <button class="filter-select department-filter-btn" t-on-click="toggleDepartmentFilter">
                                     Department <i class="fa fa-caret-down"/>

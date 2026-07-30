@@ -10830,7 +10830,8 @@ th.kd-cal-fixed-col {
     background-color: #f5f6f8;
     color: #333;
     font-family: 'Inter', sans-serif;
-    min-height: 100vh;
+    height: 100%;
+    overflow-y: auto;
 }
 
 .kredily-directory-container .subheader {
@@ -11243,6 +11244,74 @@ th.kd-cal-fixed-col {
 
 .kredily-directory-container .kd-dir-filtersbar-lg .department-filter-btn {
     font-size: 15px;
+}
+
+.kredily-directory-container .signed-in-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kredily-directory-container .signed-in-filter-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    width: 150px;
+    z-index: 50;
+    padding: 10px 12px;
+}
+
+.kredily-directory-container .signed-in-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #334155;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.kredily-directory-container .manager-filter-panel {
+    width: 200px;
+}
+
+.kredily-directory-container .grade-filter-panel {
+    width: 180px;
+}
+
+.kredily-directory-container .location-filter-panel {
+    width: 220px;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.kredily-directory-container .signed-in-filter-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+.kredily-directory-container .signed-in-filter-reset {
+    font-size: 11px;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.kredily-directory-container .signed-in-filter-apply {
+    background: #0ea5e9;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
 }
 
 .kredily-directory-container .department-filter-panel {

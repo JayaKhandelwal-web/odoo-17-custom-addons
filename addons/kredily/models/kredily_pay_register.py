@@ -15,6 +15,10 @@ class KredilyPayRegister(models.Model):
     _name = 'kredily.pay.register'
     _description = 'Kredily Pay Register Entry'
     _order = 'payroll_status asc, id asc'
+    _sql_constraints = [
+        ('payroll_employee_uniq', 'unique(payroll_id, employee_id)',
+         'An employee already has a pay register entry for this payroll period.'),
+    ]
 
     entry_id = fields.Char(string='ID', readonly=True)
     payroll_id = fields.Many2one('kredily.payroll', ondelete='cascade', required=True)
@@ -526,47 +530,51 @@ class KredilyPayRegister(models.Model):
             else:
                 esi_employee = 0
                 esi_employer = 0
-            self.create({
-                'payroll_id': payroll.id,
-                'employee_id': emp.id,
-                'entry_id': f'AT{emp.id}',
-                'employee_name': emp.name or '',
-                'avatar_initials': _initials(emp.name),
-                'avatar_color': _COLORS[emp.id % len(_COLORS)],
-                'change_type': 'new',
-                'change_count': 1,
-                'location': location,
-                'pt_location': pt_location,
-                'department': department,
-                'designation': designation,
-                'pan_number': '',
-                'pf_number': '',
-                'esic_number': '',
-                'uan_number': '',
-                'bank_name': bank_name,
-                'ifsc_code': ifsc_code,
-                'bank_account': bank_account,
-                'payment_mode': 'Bank Transfer' if bank_account else '',
-                'working_days': '30/30',
-                'payout_status': 'Pay',
-                'gross': gross,
-                'pay_status': '',
-                'basic': 0.0,
-                'hra': 0.0,
-                'overtime': 0.0,
-                'hotel_allowance': 0.0,
-                'medical_allowance': 0.0,
-                'petrol': 0.0,
-                'petrol_allowance_1': 0.0,
-                'special_allowance': 0.0,
-                'income_tax': 0.0,
-                'pf_employer': pf_employer,
-                'pf_employee': pf_employee,
-                'esi_employee': esi_employee,
-                'esi_employer': esi_employer,
-                'pt': 0.0,
-                'lop': 0.0,
-                'net_pay': wage,
-                'payroll_status': 'pending',
-                'has_payment_icon': False,
-            })
+            try:
+                with self.env.cr.savepoint():
+                    self.create({
+                        'payroll_id': payroll.id,
+                        'employee_id': emp.id,
+                        'entry_id': f'AT{emp.id}',
+                        'employee_name': emp.name or '',
+                        'avatar_initials': _initials(emp.name),
+                        'avatar_color': _COLORS[emp.id % len(_COLORS)],
+                        'change_type': 'new',
+                        'change_count': 1,
+                        'location': location,
+                        'pt_location': pt_location,
+                        'department': department,
+                        'designation': designation,
+                        'pan_number': '',
+                        'pf_number': '',
+                        'esic_number': '',
+                        'uan_number': '',
+                        'bank_name': bank_name,
+                        'ifsc_code': ifsc_code,
+                        'bank_account': bank_account,
+                        'payment_mode': 'Bank Transfer' if bank_account else '',
+                        'working_days': '30/30',
+                        'payout_status': 'Pay',
+                        'gross': gross,
+                        'pay_status': '',
+                        'basic': 0.0,
+                        'hra': 0.0,
+                        'overtime': 0.0,
+                        'hotel_allowance': 0.0,
+                        'medical_allowance': 0.0,
+                        'petrol': 0.0,
+                        'petrol_allowance_1': 0.0,
+                        'special_allowance': 0.0,
+                        'income_tax': 0.0,
+                        'pf_employer': pf_employer,
+                        'pf_employee': pf_employee,
+                        'esi_employee': esi_employee,
+                        'esi_employer': esi_employer,
+                        'pt': 0.0,
+                        'lop': 0.0,
+                        'net_pay': wage,
+                        'payroll_status': 'pending',
+                        'has_payment_icon': False,
+                    })
+            except Exception:
+                continue
