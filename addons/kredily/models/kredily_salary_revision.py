@@ -47,7 +47,7 @@ class KredilySalaryRevision(models.Model):
         except Exception:
             contracts = self.env['hr.contract']
 
-        seen = set()
+        seen = set(self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids)
         for c in contracts:
             emp = c.employee_id
             if not emp or emp.id in seen:
@@ -74,12 +74,9 @@ class KredilySalaryRevision(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
 
-        # seed once per payroll period (flag with a dummy record if none found)
-        existing = self.search([('payroll_id', '=', payroll_id)], limit=1)
-        if not existing:
-            self._seed_data(payroll)
+        self._seed_data(payroll)
 
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
 
@@ -120,7 +117,10 @@ class KredilyTaxOverride(models.Model):
     amount_ytd = fields.Float(string='YTD Amount', default=0.0)
 
     def _seed_data(self, payroll, tab):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search(
+            [('payroll_id', '=', payroll.id), ('tab', '=', tab)]
+        ).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
         for emp in employees:
             self.create({
                 'payroll_id': payroll.id,
@@ -152,8 +152,7 @@ class KredilyTaxOverride(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        if not self.search([('payroll_id', '=', payroll_id), ('tab', '=', tab)], limit=1):
-            self._seed_data(payroll, tab)
+        self._seed_data(payroll, tab)
         domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab)]
         if search:
             domain += [('employee_name', 'ilike', search)]
@@ -266,7 +265,7 @@ class KredilyWageInput(models.Model):
 
     @api.model
     def get_list(self, payroll_id, tab='hourly_wage', page=1, per_page=20, search=''):
-        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab)]
+        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total = self.search_count(domain)
