@@ -1448,9 +1448,15 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
 /* Add Inspection — its sheet padding is zeroed elsewhere (flattened
    card), so the header supplies its own inset matching the group
    below it (same 30px/24px left/right used by the Inspection Form
-   selector group). */
+   selector group). Sticky so the title + Save/Cancel stay visible
+   while scrolling through the task checklist below, instead of
+   scrolling away with the rest of the card content. */
 .o_sf_insp_form .o_sf_form_hdr {
     padding: 5px 24px 20px 30px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 20 !important;
+    background: #ffffff !important;
 }
 
 /* ================================================================
@@ -1541,7 +1547,8 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
 .o_sf_insp_form .o_sf_subform_col .o_external_button,
 .o_sf_insp_form .o_sf_subform_col .o_field_many2one button,
 .o_sf_insp_form .o_sf_subform_col .o_field_many2one .o_button_icon,
-.o_sf_insp_form .o_sf_subform_col .o_field_many2one .dropdown-toggle {
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .dropdown-toggle,
+.o_sf_insp_form .o_sf_subform_col .o_field_many2one .o_dropdown_button {
     display: none !important;
 }
 
@@ -1629,8 +1636,10 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     width: 52px;
     max-height: 220px;
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
+.sf-tp-col::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .sf-tp-col + .sf-tp-col { border-left: 1px solid #eef0f2; }
 .sf-tp-item {
     padding: 8px 0;
@@ -1657,15 +1666,33 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     margin-top: 4px !important;
 }
 
+/* Odometer title — same grey block as the row below it, joined with no
+   gap so "Odometer Mileage" reads as the box's own header instead of a
+   separate floating label above it. */
+.o_sf_insp_form .o_sf_subform_odo_title {
+    background-color: #f1f1f1 !important;
+    background-image: linear-gradient(90deg, transparent 50%, #dbe1ea 50%, #dbe1ea calc(50% + 1px), transparent calc(50% + 1px)) !important;
+    background-repeat: no-repeat !important;
+    margin: 4px 24px 0 30px !important;
+    padding: 8px 12px 4px 12px !important;
+    border-radius: 6px 6px 0 0 !important;
+    position: relative !important;
+}
+
 /* Odometer row — Value + Comments stacked on the left, drag-drop on the right */
 .o_sf_insp_form .o_sf_subform_odo_row {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
+    align-items: center !important;
     gap: 0 !important;
-    margin: 0 24px 8px 30px !important;
-    background: #f1f1f1 !important;
-    padding: 4px 0 !important;
+    margin: 0 24px 4px 30px !important;
+    background-color: #f1f1f1 !important;
+    background-image: linear-gradient(90deg, transparent 50%, #dbe1ea 50%, #dbe1ea calc(50% + 1px), transparent calc(50% + 1px)) !important;
+    background-repeat: no-repeat !important;
+    padding: 4px 0 0 0 !important;
+    border-radius: 0 0 6px 6px !important;
     box-sizing: border-box !important;
+    position: relative !important;
 }
 .o_sf_insp_form .o_sf_subform_odo_left {
     display: flex !important;
@@ -1675,6 +1702,12 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     box-sizing: border-box !important;
 }
 .o_sf_insp_form .o_sf_subform_odo_left .o_field_widget { width: auto !important; }
+.o_sf_insp_form .o_sf_subform_odo_last_reading,
+.o_sf_insp_form .o_sf_subform_odo_last_reading span {
+    font-size: 12px !important;
+    color: #6c757d !important;
+    font-family: Inter, sans-serif !important;
+}
 .o_sf_insp_form .o_sf_subform_odo_left input,
 .o_sf_insp_form .o_sf_subform_odo_left textarea {
     border: 1px solid #ced4da !important;
@@ -1689,8 +1722,14 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     height: 34px !important;
 }
 .o_sf_insp_form .o_sf_subform_odo_left input:focus,
-.o_sf_insp_form .o_sf_subform_odo_left textarea:focus {
-    border-color: #86b7fe !important;
+.o_sf_insp_form .o_sf_subform_odo_left textarea:focus,
+.o_sf_insp_form .o_sf_subform_odo_left input:hover,
+.o_sf_insp_form .o_sf_subform_odo_left textarea:hover {
+    border-color: #ced4da !important;
+    border-bottom-color: #ced4da !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 /* Value — narrow fixed width; Comments — wider, single-line look
    (matches the reference: 163.51x33.99 and 353.25x33.99) */
@@ -1706,7 +1745,7 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
 .o_sf_insp_form .o_sf_subform_comments_row {
     padding: 0 24px 16px 30px !important;
     box-sizing: border-box !important;
-    max-width: 640px !important;
+    width: 100% !important;
 }
 .o_sf_insp_form .o_sf_subform_comments_row .o_field_widget { width: 100% !important; }
 .o_sf_insp_form .o_sf_subform_comments_row textarea {
@@ -1720,11 +1759,16 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     box-sizing: border-box !important;
     outline: none !important;
     font-family: Inter, sans-serif !important;
-    min-height: 60px !important;
+    height: 40px !important;
+    min-height: 40px !important;
     resize: vertical !important;
 }
-.o_sf_insp_form .o_sf_subform_comments_row textarea:focus {
-    border-color: #86b7fe !important;
+.o_sf_insp_form .o_sf_subform_comments_row textarea:focus,
+.o_sf_insp_form .o_sf_subform_comments_row textarea:hover {
+    border-color: #ced4da !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 /* Drag-drop attachment zone — Odoo's native many2many_binary widget,
@@ -1734,22 +1778,30 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
     box-sizing: border-box !important;
 }
 .o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary {
-    border: 1px dashed #ced4da !important;
+    border: none !important;
     border-radius: 8px !important;
-    min-height: 64px !important;
-    height: 100% !important;
+    min-height: 48px !important;
+    height: auto !important;
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: center !important;
-    background: #fafbfc !important;
-    padding: 8px !important;
+    background: #f1f1f1 !important;
+    padding: 6px !important;
+    margin-top: -10px !important;
     box-sizing: border-box !important;
 }
 .o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary .o_input_file_container,
 .o_sf_insp_form .o_sf_subform_odo_right .o_field_many2many_binary .btn {
     font-size: 13px !important;
     color: #6c757d !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    white-space: normal !important;
+    text-align: center !important;
+    margin-top: -4px !important;
 }
 
 /* White card — sized to its actual content, not forced to fill the
@@ -1784,6 +1836,19 @@ body:has(.o_sf_insp_template) #sf-global-discard-btn {
 body:has(.o_sf_task_form) .o_notification.border-danger,
 body:has(.o_sf_insp_template) .o_notification.border-danger {
     display: none !important;
+}
+/* Same suppression on the Add Inspection form, but WITHOUT display:none —
+   Odoo's per-field "This is required" inline message only renders once
+   this notification has actually painted/become visible, so hiding it
+   with display:none silently also killed the inline message. Moving it
+   off-screen (still a real, laid-out, visible-to-JS element) keeps that
+   inline message working while the popup itself stays invisible. */
+body:has(.o_sf_insp_form) .o_notification.border-danger {
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 /* Outer content area now just wraps the auto-height sheet above — auto
@@ -3264,6 +3329,7 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
 /* Hide table chrome — header row, borders, record-selector, handle */
 .o_sf_insp_lines_tree {
     padding: 0 24px 12px 30px !important;
+    margin-top: 8px !important;
     box-sizing: border-box !important;
 }
 .o_sf_insp_lines_tree thead { display: none !important; }
@@ -3272,21 +3338,35 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
 .o_sf_insp_lines_tree td.o_list_record_selector,
 .o_sf_insp_lines_tree th.o_list_record_selector { display: none !important; }
 
-/* Each data row becomes a flat grey block, laid out as a 2-col grid —
-   matches the exact row treatment measured on the reference's
-   Odometer Mileage row (background #f1f1f1, 4px vertical padding). */
+/* Each data row is a 3-col grid — Fail/Pass | Value | Photo — matching
+   the reference's row treatment (background #f1f1f1, 4px vertical
+   padding). Fail/Pass and Value now sit side by side on the same row
+   (not stacked), and Reason-for-failure/Comments share one slot below
+   them, toggling which is visible instead of both being separate rows. */
 .o_sf_insp_lines_tree tbody tr.o_data_row {
     display: grid !important;
-    grid-template-columns: 55% 45% !important;
+    grid-template-columns: 160px 20% calc(50% - 160px - 20%) 1fr !important;
     grid-auto-rows: auto !important;
     column-gap: 16px !important;
     row-gap: 4px !important;
     border: none !important;
-    border-radius: 4px !important;
+    border-radius: 6px !important;
     padding: 8px 12px !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 4px !important;
     background: #f1f1f1 !important;
     box-shadow: none !important;
+    position: relative !important;
+}
+/* Divider line — full card height (top surface to bottom surface),
+   independent of which rows the photo column itself spans */
+.o_sf_insp_lines_tree tbody tr.o_data_row::before {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 50% !important;
+    width: 1px !important;
+    background: #dbe1ea !important;
 }
 .o_sf_insp_lines_tree tbody tr.o_data_row td {
     border: none !important;
@@ -3295,36 +3375,36 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
 
 /* Task name — full-width heading row */
 .o_sf_insp_lines_tree td[name="task_id"] {
-    grid-column: 1 / 3 !important;
+    grid-column: 1 / 4 !important;
     grid-row: 1 !important;
     font-size: 14px !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
     color: #212529 !important;
     padding-bottom: 3px !important;
 }
 .o_sf_insp_lines_tree td[name="task_id"] .o_field_widget input,
 .o_sf_insp_lines_tree td[name="task_id"] .o_field_widget span {
     font-size: 15px !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
     color: #212529 !important;
     border: none !important;
     background: transparent !important;
     pointer-events: none !important;
 }
 
-/* Left column stack */
+/* Fail/Pass + Value — side by side on row 2; Reason-for-failure/Comments
+   share row 3 (only one of the two is ever visible at once) */
 .o_sf_insp_lines_tree td[name="pass_fail_result"] { grid-column: 1 !important; grid-row: 2 !important; }
-.o_sf_insp_lines_tree td[name="fail_reason"]      { grid-column: 1 !important; grid-row: 3 !important; }
-.o_sf_insp_lines_tree td[name="info_value"]       { grid-column: 1 !important; grid-row: 4 !important; }
-.o_sf_insp_lines_tree td[name="notes"]            { grid-column: 1 !important; grid-row: 5 !important; }
+.o_sf_insp_lines_tree td[name="info_value"]       { grid-column: 2 !important; grid-row: 2 !important; }
+.o_sf_insp_lines_tree td[name="fail_reason"]      { grid-column: 1 / 3 !important; grid-row: 3 !important; }
+.o_sf_insp_lines_tree td[name="notes"]            { grid-column: 1 / 3 !important; grid-row: 3 !important; }
 
 /* Right column — photo drop zone spans the full stack height, with a
    vertical divider matching Simply Fleet's reference */
 .o_sf_insp_lines_tree td[name="inspection_image_ids"] {
-    grid-column: 2 !important;
-    grid-row: 2 / 6 !important;
-    border-left: 1px solid #ebeef3 !important;
-    padding-left: 24px !important;
+    grid-column: 4 !important;
+    grid-row: 1 / 4 !important;
+    padding: 0 12px !important;
 }
 
 /* Fail/Pass — segmented radio buttons (same pill pattern as the
@@ -3352,6 +3432,10 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
     justify-content: center !important;
     border: none !important;
 }
+.o_sf_insp_lines_tree td[name="pass_fail_result"] .o_radio_item:first-child,
+.o_sf_insp_lines_tree td[name="pass_fail_result"] .form-check:first-child {
+    border-right: 1px solid #d5d5d5 !important;
+}
 .o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"] {
     position: absolute !important;
     opacity: 0 !important;
@@ -3377,8 +3461,14 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
     font-family: Inter, sans-serif !important;
     box-sizing: border-box !important;
 }
-.o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"]:checked ~ label {
-    background: #c6c7c8 !important;
+/* Fail selected → red; Pass selected → green (matches the reference) */
+.o_sf_insp_lines_tree td[name="pass_fail_result"] input[value="fail"]:checked ~ label {
+    background: #dc3545 !important;
+    color: #ffffff !important;
+}
+.o_sf_insp_lines_tree td[name="pass_fail_result"] input[value="pass"]:checked ~ label {
+    background: #28a745 !important;
+    color: #ffffff !important;
 }
 .o_sf_insp_lines_tree td[name="pass_fail_result"] input[type="radio"]:not(:checked) ~ label:hover {
     background: #f1f1f1 !important;
@@ -3400,11 +3490,10 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
     font-family: Inter, sans-serif !important;
     height: 34px !important;
 }
-.o_sf_insp_lines_tree td[name="info_value"] input { width: 164px !important; max-width: 100% !important; }
+.o_sf_insp_lines_tree td[name="info_value"] input { width: 85% !important; margin-left: auto !important; }
 .o_sf_insp_lines_tree td[name="notes"] textarea,
 .o_sf_insp_lines_tree td[name="fail_reason"] textarea {
-    width: 353px !important;
-    max-width: 100% !important;
+    width: 100% !important;
     resize: none !important;
     min-height: 0 !important;
 }
@@ -3416,7 +3505,7 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
 
 /* Drag-drop photo zone */
 .o_sf_insp_lines_tree td[name="inspection_image_ids"] .o_field_many2many_binary {
-    border: 1px dashed #ced4da !important;
+    border: none !important;
     border-radius: 6px !important;
     min-height: 60px !important;
     height: 100% !important;
@@ -3424,7 +3513,7 @@ body:has(.o_sf_task_form) #sf-insp-add-btn { display: none !important; }
     flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: center !important;
-    background: #fafbfc !important;
+    background: #f1f1f1 !important;
     padding: 6px !important;
     box-sizing: border-box !important;
 }
@@ -3451,6 +3540,13 @@ body:has(.o_sf_insp_form) .o_date_picker,
 body:has(.o_sf_insp_form) .o_picker_dialog,
 body:has(.o_sf_insp_form) .bootstrap-datetimepicker-widget {
     zoom: 0.8 !important;
+}
+
+/* Inspection Submissions — "Submission Details" side panel. Shrinks
+   the list's content area so the fixed-position panel (built in JS,
+   #sf-sub-detail-panel) doesn't overlap the table underneath it. */
+body.sf-sub-detail-open .o_sf_insp_sub_tree {
+    margin-right: 380px !important;
 }
 
 

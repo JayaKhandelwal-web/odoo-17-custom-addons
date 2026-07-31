@@ -79,11 +79,61 @@ class VehicleInspection(models.Model):
     notes = fields.Text(string='Additional Notes', tracking=True)
     
     # Mileage at Inspection
-    odometer = fields.Float(string='Odometer Reading', tracking=True)
+    odometer = fields.Float(string='Odometer Reading', required=True, tracking=True)
     odometer_unit = fields.Selection([
         ('kilometers', 'Kilometers'),
         ('miles', 'Miles')
     ], string='Odometer Unit', default='kilometers', tracking=True)
+    last_odometer_display = fields.Char(
+        string='Last Odometer',
+        compute='_compute_last_odometer',
+        store=False
+    )
+
+    @api.depends('vehicle_id')
+    def _compute_last_odometer(self):
+        for rec in self:
+            if rec.vehicle_id:
+                last_log = self.env['simply.fleet.fuel.log'].search([
+                    ('vehicle_id', '=', rec.vehicle_id.id)
+                ], limit=1, order='datetime desc')
+                if last_log:
+                    dt_str = last_log.datetime.strftime('%b %d, %Y')
+                    rec.last_odometer_display = f"Last Odo: {last_log.odometer:,.2f} Km (Dt: {dt_str})"
+                else:
+                    rec.last_odometer_display = ''
+            else:
+                rec.last_odometer_display = ''
+
+    @api.constrains('odometer')
+    def _check_odometer_required(self):
+        # required=True alone doesn't block a Float field left at 0 —
+        # Odoo treats 0.0 as a legitimate value, not "empty" — so this
+        # explicitly rejects it, unlike required=True on its own.
+        for rec in self:
+            if not rec.odometer or rec.odometer <= 0:
+                raise ValidationError(_('Please enter the Odometer reading before saving.'))
+
+    @api.constrains('odometer', 'vehicle_id')
+    def _check_odometer_not_lower_than_previous(self):
+        # A vehicle's odometer should only ever increase — reject a new
+        # reading that's lower than one already recorded for this vehicle
+        # in another inspection.
+        for rec in self:
+            if not rec.vehicle_id or not rec.odometer:
+                continue
+            domain = [
+                ('vehicle_id', '=', rec.vehicle_id.id),
+                ('odometer', '>', rec.odometer),
+            ]
+            if rec.id:
+                domain.append(('id', '!=', rec.id))
+            conflicting = self.search(domain, limit=1, order='odometer desc')
+            if conflicting:
+                dt_str = conflicting.create_date.strftime('%b %d, %Y, %I:%M %p')
+                raise ValidationError(_(
+                    'You cannot enter %s. A record with %s exists on %s in Inspection Submissions.'
+                ) % (rec.odometer, conflicting.odometer, dt_str))
 
     # Documents and Images
     inspection_document_ids = fields.Many2many(
