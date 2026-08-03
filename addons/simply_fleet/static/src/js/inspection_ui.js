@@ -8189,7 +8189,7 @@
         { id:'reporting',   label:'Reporting',            icon:'fi fi-rr-chart-histogram',    xmlid:'simply_fleet.menu_simply_fleet_reporting',     model:'simply.fleet.vehicle',                view:'list' },
         { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer-average', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage', model:'simply.fleet.vehicle',                view:'list' },
         { id:'fillups',     label:'Fill-ups',             icon:'fi fi-rr-gas-pump-alt',       xmlid:'simply_fleet.menu_simply_fleet_fuel_logs',     model:'simply.fleet.fuel.log',               view:'list' },
-        { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.vehicle',                view:'list' },
+        { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.trip',                   view:'list' },
         { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',      xmlid:'simply_fleet.menu_simply_fleet_timesheet',     model:'simply.fleet.vehicle',                view:'list' },
         { id:'services',    label:'Services',             icon:'fi fi-rr-car-mechanic',         expandable:true, children:[
             { id:'svc_log',   label:'Service Log',   icon:'fi fi-br-it-alt',      xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
@@ -8331,6 +8331,7 @@
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
         'simply_fleet.menu_simply_fleet_daily_mileage':       'simply_fleet.action_sf_mileage_shell_client',
         'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_sf_fillup_shell_client',
+        'simply_fleet.menu_simply_fleet_trips':               'simply_fleet.action_sf_trip_shell_client',
         'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_sf_service_log_client',
         'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_sf_service_tasks_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',

@@ -20,3 +20,4 @@ from . import ir_attachment_compress
 from . import odometer_photo_viewer
 from . import task_photo_wizard
 from . import mileage
+from . import trip
