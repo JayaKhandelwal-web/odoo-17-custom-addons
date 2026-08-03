@@ -78,3 +78,5 @@ access_simply_fleet_odometer_viewer,simply.fleet.odometer.viewer,model_simply_fl
 access_simply_fleet_task_photo_wizard,simply.fleet.task.photo.wizard,model_simply_fleet_task_photo_wizard,base.group_user,1,1,1,1
 access_simply_fleet_mileage_user,simply.fleet.mileage.user,model_simply_fleet_mileage,simply_fleet.group_simply_fleet_user,1,1,1,0
 access_simply_fleet_mileage_manager,simply.fleet.mileage.manager,model_simply_fleet_mileage,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_trip_user,simply.fleet.trip.user,model_simply_fleet_trip,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_trip_manager,simply.fleet.trip.manager,model_simply_fleet_trip,simply_fleet.group_simply_fleet_manager,1,1,1,1
