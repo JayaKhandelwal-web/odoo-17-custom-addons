@@ -11,7 +11,9 @@
         'data/kredily_sequence.xml',
         'data/kredily_departments.xml',
         'data/kredily_designations.xml',
+        'data/kredily_effective_date_cron.xml',
         'views/menu.xml',
+        'views/effective_date_log_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

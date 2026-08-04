@@ -1,5 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+
+<!-- Shared top navbar: identical across Attendance, Leave, Payroll, and
+     Company Profile (and their drill-in detail overlays). Defined once here
+     and reused via t-call so all four modules can never visually drift
+     apart again. -->
+<t t-name="kredily.TopbarHeader">
+  <header class="atb-topbar">
+    <div class="atb-logo">
+      <span style="font-weight: 800; font-size: 24px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+    </div>
+    <div class="atb-search">
+      <i class="fa fa-search atb-search-icon"/>
+      <input type="text" class="atb-search-input" placeholder="Search Employees"/>
+    </div>
+    <div class="atb-topbar-right">
+      <button class="atb-admin-toggle" t-att-class="state.attRoleView === 'user' ? 'atb-admin-toggle-user' : ''" t-on-click="toggleAttRoleView">
+        <span class="atb-admin-label" t-esc="state.attRoleView === 'admin' ? 'Admin' : 'User'"/>
+        <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
+      </button>
+      <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
+      <div class="atb-avatar">
+        <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
+        <i class="fa fa-chevron-down atb-avatar-arrow"/>
+      </div>
+    </div>
+  </header>
+</t>
+
 <t t-name="kredily.Dashboard" owl="1">
 <div class="kd-root">
 
@@ -65,27 +93,10 @@
   <!-- Main -->
   <div class="kd-main">
 
-    <!-- Topbar: Attendance + Payroll (white style) -->
-    <header class="atb-topbar" t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company'">
-      <div class="atb-logo">
-        <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
-      </div>
-      <div class="atb-search">
-        <i class="fa fa-search atb-search-icon"/>
-        <input type="text" class="atb-search-input" placeholder="Search Employees"/>
-      </div>
-      <div class="atb-topbar-right">
-        <button class="atb-admin-toggle" t-att-class="state.attRoleView === 'user' ? 'atb-admin-toggle-user' : ''" t-on-click="toggleAttRoleView">
-          <span class="atb-admin-label" t-esc="state.attRoleView === 'admin' ? 'Admin' : 'User'"/>
-          <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
-        </button>
-        <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
-        <div class="atb-avatar">
-          <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
-          <i class="fa fa-chevron-down atb-avatar-arrow"/>
-        </div>
-      </div>
-    </header>
+    <!-- Topbar: Attendance + Payroll + Leave + Company Profile (white style) -->
+    <t t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company'">
+      <t t-call="kredily.TopbarHeader"/>
+    </t>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
     <header class="kd-topbar" t-else="">
@@ -178,7 +189,6 @@
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('insurance')">
             <div class="kd-launcher-icon insurance-icon"><img src="/kredily/static/src/img/icon_insurance.png" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Insurance<br/>Management</span>
-            <span class="kd-launcher-tag new-tag">NEW</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('pms')">
             <div class="kd-launcher-icon pms-icon"><img src="/kredily/static/src/img/icon_pms.png" class="kd-launcher-img"/></div>
@@ -225,7 +235,6 @@
       <div class="kd-cp-header">
         <div class="kd-cp-title-row">
           <h1>COMPANY PROFILE</h1>
-          <button class="kd-btn-started-small"><i class="fa fa-play-circle"/> Getting Started</button>
         </div>
         <div class="kd-cp-tabs">
           <span t-foreach="['overview','address','department','designation','announcements','policies','admin','statutory','my_plan']" t-as="tab" t-key="tab"
@@ -1162,10 +1171,19 @@
           </div>
         </div>
       </div>
+
+      <div class="kd-onboard-error-overlay" t-if="state.policyErrorMessage">
+        <div class="kd-onboard-error-box">
+          <div class="kd-error-modal-icon"><i class="fa fa-times"/></div>
+          <div class="kd-error-modal-title">Error</div>
+          <div class="kd-error-modal-message"><t t-esc="state.policyErrorMessage"/></div>
+          <button class="kd-error-modal-ok-btn" t-on-click="closePolicyErrorModal">OK</button>
+        </div>
+      </div>
     </div>
 
     <!-- Attendance Module -->
-    <div class="kd-att-module" t-if="state.activeApp === 'attendance'">
+    <div class="kd-att-module kd-attendance-module" t-if="state.activeApp === 'attendance'">
       <!-- Attendance Header -->
       <div class="kd-att-header">
         <div class="kd-att-title-row">
@@ -1216,7 +1234,6 @@
               <input type="text" class="kd-att-search-input" placeholder="Search..." t-on-input="onAttLogsSearch"/>
             </div>
             <div class="kd-att-actions">
-              <button class="kd-btn-add-emp" t-on-click="openManualAttDialog"><i class="fa fa-plus-circle"/> Add Attendance</button>
               <div class="kd-att-show-wrap">
                 <div class="kd-att-show-dropdown" t-on-click.stop="toggleAttShowDropdown">
                   <span>Show</span> <t t-esc="state.attLogs.perPage"/> <i class="fa fa-caret-down"/>
@@ -1280,6 +1297,7 @@
             <table class="kd-att-table">
               <thead>
                 <tr>
+                  <th style="width:28px;"><input type="checkbox" t-att-checked="attLogsSelectAll" t-on-change="toggleAttLogSelectAll"/></th>
                   <th t-if="state.attLogColumns.id">ID</th>
                   <th t-if="state.attLogColumns.name">Employee Name</th>
                   <th t-if="state.attLogColumns.status">Status</th>
@@ -1287,7 +1305,7 @@
                   <th t-if="state.attLogColumns.out_time">Out Time</th>
                   <th t-if="state.attLogColumns.work_duration">Work Duration</th>
                   <th t-if="state.attLogColumns.location">Location</th>
-                  <th t-if="state.attLogColumns.department">Department</th>
+                  <th t-if="state.attLogColumns.department" class="kd-att-col-department">Department</th>
                   <th t-if="state.attLogColumns.grade">Grade</th>
                   <th t-if="state.attLogColumns.outstanding_anomalies">Outstanding Anomalies</th>
                   <th t-if="state.attLogColumns.late_arrived">Late Arrived</th>
@@ -1320,6 +1338,7 @@
                 </t>
                 <t t-else="">
                   <tr t-foreach="state.attLogs.rows" t-as="row" t-key="row.id">
+                    <td><input type="checkbox" t-att-checked="state.attLogs.selectedIds.includes(row.id)" data-method="toggleAttLogSelect" t-att-data-arg="row.id" t-on-change="onToggleChange"/></td>
                     <td t-if="state.attLogColumns.id" t-esc="row.emp_code"/>
                     <td t-if="state.attLogColumns.name"><div class="kd-att-emp-col"><div class="kd-att-avatar" t-attf-style="background-color: {{row.avatar_color}};" t-esc="row.avatar"/> <span t-esc="row.name"/></div></td>
                     <td t-if="state.attLogColumns.status" t-esc="row.status"/>
@@ -1327,7 +1346,7 @@
                     <td t-if="state.attLogColumns.out_time" t-esc="row.out_time"/>
                     <td t-if="state.attLogColumns.work_duration" t-esc="row.work_duration"/>
                     <td t-if="state.attLogColumns.location" t-esc="row.location"/>
-                    <td t-if="state.attLogColumns.department" t-esc="row.department"/>
+                    <td t-if="state.attLogColumns.department" class="kd-att-col-department" t-esc="row.department"/>
                     <td t-if="state.attLogColumns.grade" t-esc="row.grade"/>
                     <td t-if="state.attLogColumns.outstanding_anomalies" t-esc="row.outstanding_anomalies"/>
                     <td t-if="state.attLogColumns.late_arrived" t-esc="row.late_arrived"/>
@@ -3020,72 +3039,317 @@
     </div>
 
     <!-- Leave Module -->
-    <div class="kd-att-module" t-if="state.activeApp === 'leave'">
+    <div class="kd-att-module kd-leave-module" t-if="state.activeApp === 'leave'">
 
       <!-- My Leave (self-service, opened via Admin/User toggle) -->
       <t t-if="state.leaveEmpDetail.show">
         <div class="kd-pr-detail-overlay">
-          <header class="atb-topbar">
-            <div class="atb-logo">
-              <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
-            </div>
-            <div class="atb-search">
-              <i class="fa fa-search atb-search-icon"/>
-              <input type="text" class="atb-search-input" placeholder="Search Employees"/>
-            </div>
-            <div class="atb-topbar-right">
-              <button class="atb-admin-toggle" t-att-class="state.attRoleView === 'user' ? 'atb-admin-toggle-user' : ''" t-on-click="toggleAttRoleView">
-                <span class="atb-admin-label" t-esc="state.attRoleView === 'admin' ? 'Admin' : 'User'"/>
-                <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
-              </button>
-              <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
-              <div class="atb-avatar">
-                <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
-                <i class="fa fa-chevron-down atb-avatar-arrow"/>
-              </div>
-            </div>
-          </header>
+          <t t-call="kredily.TopbarHeader"/>
           <div class="kd-pr-detail-header">
-            <span><span class="kd-pr-detail-back" t-on-click="closeLeaveEmployeeDetail"><i class="fa fa-arrow-left"/></span> Leaves <span class="kd-pipe">|</span> <t t-esc="state.leaveEmpDetail.employeeName"/></span>
-            <div class="kd-pr-detail-subtabs">
+            <span><span class="kd-pr-detail-back" t-on-click="closeLeaveEmployeeDetail"><i class="fa fa-arrow-left"/></span> Leaves <span class="kd-pipe">|</span> <t t-esc="state.leaveEmpDetail.employeeName"/><button class="kd-lv-getting-started-btn"><i class="fa fa-play"/> Getting Started</button></span>
+            <div class="kd-pr-detail-subtabs kd-lv-detail-subtabs">
               <span t-attf-class="kp-docs-subtab {{ state.leaveEmpDetail.subTab === 'apply' ? 'active' : '' }}" t-on-click="() => this.setLeaveEmpDetailSubTab('apply')">Apply Leave</span>
               <span t-attf-class="kp-docs-subtab {{ state.leaveEmpDetail.subTab === 'logs' ? 'active' : '' }}" t-on-click="() => this.setLeaveEmpDetailSubTab('logs')">Logs</span>
               <span t-attf-class="kp-docs-subtab {{ state.leaveEmpDetail.subTab === 'rules' ? 'active' : '' }}" t-on-click="() => this.setLeaveEmpDetailSubTab('rules')">Rules</span>
             </div>
           </div>
-          <div class="kd-pr-detail-body">
+          <div class="kd-pr-detail-body kd-lv-detail-body">
             <t t-if="state.leaveEmpDetail.subTab === 'apply'">
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
-                <div class="kp-docs-section-title" style="margin-bottom:0;">Apply Leave</div>
-                <button class="kd-stat-action-btn kd-stat-action-primary" t-on-click="onApplyForLeaveClick">Apply For Leave</button>
+              <div class="kd-lv-section-header">
+                <div class="kd-lv-section-title">Apply Leave</div>
+                <button class="kd-lv-action-btn" t-on-click="onApplyForLeaveClick">Apply For Leave</button>
               </div>
-              <div class="kp-info-card-empty">No leave rules have been assigned to you</div>
+              <div class="kd-lv-content-card">
+                <table class="kp-history-table" t-if="state.leaveEmpDetail.myApplications.rows.length">
+                  <thead>
+                    <tr><th>LEAVE TYPE</th><th>START DATE</th><th>END DATE</th><th>DAYS</th><th>STATUS</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.leaveEmpDetail.myApplications.rows" t-as="arow" t-key="arow.id">
+                      <td t-esc="arow.leave_type"/>
+                      <td t-esc="arow.start_date"/>
+                      <td t-esc="arow.end_date"/>
+                      <td t-esc="arow.total_days"/>
+                      <td t-esc="arow.status"/>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="kp-info-card-empty" t-if="!state.leaveEmpDetail.myApplications.rows.length">No leave rules have been assigned to you</div>
+              </div>
+            </t>
+
+            <!-- Apply Leave Modal -->
+            <t t-if="state.leaveEmpDetail.applyModal.show">
+              <div class="kd-modal-overlay" t-on-click="closeApplyLeaveModal"/>
+              <div class="kd-dialog" style="width:400px;">
+                <div class="kd-dialog-header">
+                  Apply Leave
+                  <i class="fa fa-times kd-dialog-close" t-on-click="closeApplyLeaveModal"/>
+                </div>
+                <div class="kd-dialog-body">
+                  <div class="kd-form-row kd-form-full">
+                    <label class="kd-form-label">Leave Type</label>
+                    <select class="kd-form-select" t-model="state.leaveEmpDetail.applyModal.leaveType">
+                      <option value="">Select Leave Type</option>
+                      <option t-foreach="availableLeaveTypes" t-as="ltype" t-key="ltype.id" t-att-value="ltype.name" t-esc="ltype.name"/>
+                    </select>
+                  </div>
+                  <div class="kd-form-row">
+                    <div class="kd-form-col">
+                      <label class="kd-form-label">Start Date</label>
+                      <input type="date" class="kd-form-input" t-model="state.leaveEmpDetail.applyModal.startDate"/>
+                    </div>
+                    <div class="kd-form-col">
+                      <label class="kd-form-label">Select Half</label>
+                      <select class="kd-form-select" t-model="state.leaveEmpDetail.applyModal.startHalf">
+                        <option value="first_half">First Half</option>
+                        <option value="second_half">Second Half</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="kd-form-row">
+                    <div class="kd-form-col">
+                      <label class="kd-form-label">End Date</label>
+                      <input type="date" class="kd-form-input" t-model="state.leaveEmpDetail.applyModal.endDate"/>
+                    </div>
+                    <div class="kd-form-col">
+                      <label class="kd-form-label">Select Half</label>
+                      <select class="kd-form-select" t-model="state.leaveEmpDetail.applyModal.endHalf">
+                        <option value="first_half">First Half</option>
+                        <option value="second_half">Second Half</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="kd-form-row kd-form-full">
+                    <label class="kd-form-label">Write your Reason</label>
+                    <textarea class="kd-form-textarea" rows="3" t-model="state.leaveEmpDetail.applyModal.reason"/>
+                  </div>
+                  <div class="kd-form-error" t-if="state.leaveEmpDetail.applyModal.error" t-esc="state.leaveEmpDetail.applyModal.error"/>
+                </div>
+                <div class="kd-dialog-footer">
+                  <button class="kd-btn-cancel" t-on-click="closeApplyLeaveModal">✕ CANCEL</button>
+                  <button class="kd-btn-save" t-att-disabled="state.leaveEmpDetail.applyModal.submitting" t-on-click="submitLeaveApplication">✓ APPLY</button>
+                </div>
+              </div>
             </t>
             <t t-elif="state.leaveEmpDetail.subTab === 'logs'">
-              <div class="kp-docs-section-title">Leave Logs</div>
-              <table class="kp-history-table">
-                <thead>
-                  <tr><th>DATE</th><th>LEAVE TYPE</th><th>TOTAL DAYS</th></tr>
-                </thead>
-                <tbody>
-                  <tr t-foreach="state.leaveEmpDetail.logs.rows" t-as="lrow" t-key="lrow.id">
-                    <td t-esc="lrow.date || '-'"/>
-                    <td t-esc="lrow.leave_type || '-'"/>
-                    <td t-esc="lrow.total_days"/>
-                  </tr>
-                </tbody>
-              </table>
-              <div class="kp-info-card-empty" t-if="!state.leaveEmpDetail.logs.loading &amp;&amp; state.leaveEmpDetail.logs.rows.length === 0">No leave logs found.</div>
+              <div class="kd-lv-section-header">
+                <div class="kd-lv-section-title">Logs</div>
+              </div>
+              <div class="kd-lv-content-card">
+                <table class="kp-history-table" t-if="state.leaveEmpDetail.myApplications.rows.length">
+                  <thead>
+                    <tr><th>TYPE</th><th>START DATE</th><th>END DATE</th><th>DAYS</th><th>APPLIED ON</th><th>STATUS</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.leaveEmpDetail.myApplications.rows" t-as="lrow" t-key="lrow.id">
+                      <td t-esc="lrow.leave_type"/>
+                      <td t-esc="lrow.start_date"/>
+                      <td t-esc="lrow.end_date"/>
+                      <td t-esc="lrow.total_days"/>
+                      <td t-esc="lrow.applied_on"/>
+                      <td t-esc="lrow.status"/>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="kp-info-card-empty" t-if="!state.leaveEmpDetail.myApplications.loading &amp;&amp; !state.leaveEmpDetail.myApplications.rows.length">No leave logs found.</div>
+              </div>
             </t>
             <t t-elif="state.leaveEmpDetail.subTab === 'rules'">
-              <div class="kp-docs-section-title">Leave Types</div>
-              <table class="kp-history-table">
-                <thead><tr><th>LEAVE TYPE</th></tr></thead>
-                <tbody>
-                  <tr t-foreach="leaveEmpRuleTypes" t-as="ltype" t-key="ltype"><td t-esc="ltype"/></tr>
-                </tbody>
-              </table>
-              <div class="kp-info-card-empty">No leave rules have been assigned to you yet.</div>
+              <h2 class="kd-att-logs-title">Rule list</h2>
+              <div class="kd-lr-body" t-if="availableLeaveTypes.length">
+                <div class="kd-lr-list">
+                  <div t-foreach="availableLeaveTypes" t-as="ruleType" t-key="ruleType.id"
+                       class="kd-lr-list-item" t-att-class="state.leaveEmpDetail.selectedRuleId === ruleType.id ? 'kd-lr-list-item-active' : ''"
+                       t-on-click="() => this.selectLeaveEmpRule(ruleType.id)">
+                    <div>
+                      <div class="kd-lr-list-name" t-esc="ruleType.name"/>
+                      <div class="kd-lr-list-sub">Effective Date: <t t-esc="(state.leaveRules.details[ruleType.id] &amp;&amp; state.leaveRules.details[ruleType.id].effectiveDate) || '--'"/></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="kd-lr-detail" t-if="selectedLeaveEmpRule">
+                  <h3 class="kd-lr-detail-title" t-esc="selectedLeaveEmpRule.name"/>
+                  <div class="kd-lr-detail-tabs">
+                    <span class="kd-lr-detail-tab" t-att-class="state.leaveEmpDetail.ruleDetailTab==='general' ? 'active' : ''" t-on-click="() => this.setLeaveEmpRuleDetailTab('general')">General Settings</span>
+                    <span class="kd-lr-detail-tab" t-att-class="state.leaveEmpDetail.ruleDetailTab==='advanced' ? 'active' : ''" t-on-click="() => this.setLeaveEmpRuleDetailTab('advanced')">Advanced Settings</span>
+                  </div>
+
+                  <t t-if="state.leaveEmpDetail.ruleDetailTab === 'general'">
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-value" t-esc="selectedLeaveEmpRule.name"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Description <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-value kd-lr-display-value-muted" t-esc="selectedLeaveEmpRule.description"/>
+                    </div>
+                    <div class="kd-lr-form-row">
+                      <label class="kd-lr-form-label">Leave Short Name <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-value" t-esc="selectedLeaveEmpRule.shortName || '--'"/>
+                    </div>
+
+                    <div class="kd-lr-divider"/>
+
+                    <t t-if="selectedLeaveEmpRule.isLOP">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-label-strong">Weekends Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.weekendsCountAsLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Holidays Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.holidaysBetweenLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-display-label-strong">Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.allowedUnderProbation ? 'Yes' : 'No'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.allowedUnderNotice ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                      <div class="kd-lr-section-grid" style="margin-top:14px;">
+                        <div>
+                          <div class="kd-lr-display-label-strong">Show LOP Summary to Employee <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.lopSummaryToEmployee ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                    </t>
+
+                    <t t-else="">
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-label-strong">Leaves Allowed in a Year</div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.leavesAllowed"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Holidays Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.holidaysBetweenLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Weekends Between Leave <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.weekendsCountAsLeave ? 'Count as Leave' : 'Not Counted'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Accrual</div>
+                          <div class="kd-lr-display-label-strong">Creditable On Accrual Basis <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.accrualBasis ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Accrual Frequency <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.accrualFrequency"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Creditable On Present Day Basis <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.presentDayBasis ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:14px;">Accrual Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.accrualPeriod"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Applicability</div>
+                          <div class="kd-lr-display-label-strong">Allowed under Probation <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.allowedUnderProbation ? 'Yes' : 'No'"/>
+                        </div>
+                        <div>
+                          <div class="kd-lr-display-label-strong">Allowed under Notice Period <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.allowedUnderNotice ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+
+                      <div class="kd-lr-divider"/>
+
+                      <div class="kd-lr-section-grid">
+                        <div>
+                          <div class="kd-lr-section-title">Leave Encash</div>
+                          <div class="kd-lr-display-label-strong">Leave Encash Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.leaveEncashEnabled ? 'Yes' : 'No'"/>
+                          <t t-if="selectedLeaveEmpRule.leaveEncashEnabled">
+                            <div class="kd-lr-display-label-strong" style="margin-top:14px;">Max. Leaves Encashable <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                            <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.maxLeavesEncashable"/>
+                          </t>
+                        </div>
+                        <div>
+                          <div class="kd-lr-section-title">Carry Forward</div>
+                          <div class="kd-lr-display-label-strong">Carry Forward Enabled <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.carryForwardEnabled ? 'Yes' : 'No'"/>
+                          <div class="kd-lr-display-label-strong" style="margin-top:8px;">All Remaining Leaves <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.allRemainingLeaves ? 'Yes' : 'No'"/>
+                        </div>
+                      </div>
+                    </t>
+                  </t>
+
+                  <t t-if="state.leaveEmpDetail.ruleDetailTab === 'advanced' &amp;&amp; selectedLeaveEmpRule.futureDatedLeavesAllowed !== undefined">
+                    <t t-if="selectedLeaveEmpRule.maxLeavesAllowedInMonth !== undefined">
+                      <div class="kd-lr-adv-grid">
+                        <div class="kd-lr-adv-misc-label">Leaves Count</div>
+                        <div class="kd-lr-adv-col">
+                          <div class="kd-lr-display-label-strong">Max. Leaves Allowed in a Month <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.maxLeavesAllowedInMonth"/>
+                        </div>
+                        <div class="kd-lr-adv-col">
+                          <div class="kd-lr-display-label-strong">Continuous Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.continuousLeavesAllowed"/>
+                        </div>
+                      </div>
+                      <div class="kd-lr-divider"/>
+                      <div class="kd-lr-adv-grid">
+                        <div class="kd-lr-adv-misc-label">Applicability</div>
+                        <div class="kd-lr-adv-col">
+                          <div class="kd-lr-display-label-strong">Negative Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.negativeLeavesAllowed ? 'Yes' : 'No'"/>
+                        </div>
+                        <div class="kd-lr-adv-col" t-if="selectedLeaveEmpRule.negativeLeavesAllowed">
+                          <div class="kd-lr-display-label-strong">Negative Leaves Count <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.negativeLeavesCount"/>
+                        </div>
+                      </div>
+                      <div class="kd-lr-divider"/>
+                    </t>
+                    <div class="kd-lr-adv-grid">
+                      <div class="kd-lr-adv-misc-label">Miscellaneous</div>
+                      <div class="kd-lr-adv-col">
+                        <div class="kd-lr-display-label-strong">Future-dated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                        <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.futureDatedLeavesAllowed ? 'Yes' : 'No'"/>
+
+                        <div class="kd-lr-display-label-strong" style="margin-top:18px;">Backdated Leaves Allowed <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                        <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.backdatedLeavesAllowed ? 'Yes' : 'No'"/>
+
+                        <div class="kd-lr-display-label-strong" style="margin-top:18px;">Apply Leaves for Next Year Till <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                        <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.applyLeavesForNextYearTill"/>
+                      </div>
+                      <div class="kd-lr-adv-col">
+                        <t t-if="selectedLeaveEmpRule.futureDatedLeavesAllowed">
+                          <div class="kd-lr-display-label-strong">Future-dated Leaves Allowed After <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.futureDatedLeavesAllowedAfter + ' Days'"/>
+                        </t>
+                        <t t-if="selectedLeaveEmpRule.backdatedLeavesAllowed">
+                          <div class="kd-lr-display-label-strong" t-att-style="selectedLeaveEmpRule.futureDatedLeavesAllowed ? 'margin-top:18px;' : ''">Backdated Leaves Allowed up to <i class="fa fa-info-circle kd-lr-info-icon"/></div>
+                          <div class="kd-lr-display-value-sub" t-esc="selectedLeaveEmpRule.backdatedLeavesAllowedUpTo + ' Days'"/>
+                        </t>
+                      </div>
+                    </div>
+                  </t>
+                </div>
+              </div>
+              <div class="kp-info-card-empty" t-if="!availableLeaveTypes.length">No leave rules have been assigned to you yet.</div>
             </t>
           </div>
         </div>
@@ -3666,21 +3930,45 @@
               </div>
               <button class="kd-lar-assign-btn" t-on-click="() => this.onLeaveAssignRulesClick()"><i class="fa fa-check-circle"/> Assign Rules</button>
               <div class="kd-lar-toolbar-right">
-                <button class="kd-lar-bulk-delete-btn"><i class="fa fa-trash"/> Bulk Delete</button>
-                <button class="kd-lar-import-btn"><i class="fa fa-arrow-circle-down"/> Import</button>
-                <div class="kd-lar-show-dropdown"><span>Show</span> <t t-esc="state.leaveRules.assign.perPage"/> <i class="fa fa-caret-down"/></div>
+                <div class="kd-att-show-wrap">
+                  <div class="kd-att-show-dropdown" t-on-click.stop="toggleLeaveAssignShowDropdown">
+                    <span>Show</span> <t t-esc="state.leaveRules.assign.perPage"/> <i class="fa fa-caret-down"/>
+                  </div>
+                  <div class="kd-att-show-drop" t-if="state.leaveAssignShowDropdownOpen" t-on-click.stop="() => {}">
+                    <div class="kd-att-show-drop-item" t-foreach="[10, 20, 50, 100]" t-as="n" t-key="n"
+                         t-att-class="state.leaveRules.assign.perPage === n ? 'kd-att-show-drop-sel' : ''"
+                         t-on-click.stop="() => this.setLeaveAssignPerPage(n)">
+                      <t t-esc="n"/>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="kd-lar-table-wrap">
-              <button class="kd-lar-add-btn"><i class="fa fa-plus"/></button>
-              <table class="kd-table kd-lar-table">
+              <div class="kd-lar-columns-wrap">
+                <button class="kd-lar-add-btn" t-on-click.stop="toggleLeaveAssignColumnsDropdown"><i class="fa fa-plus"/></button>
+                <div class="kd-att-columns-drop kd-lar-columns-drop" t-if="state.leaveAssignColumnsDropdownOpen" t-on-click.stop="() => {}">
+                  <div class="kd-att-columns-drop-title">Choose Columns</div>
+                  <div class="kd-att-columns-drop-list">
+                    <label class="kd-att-columns-drop-item" t-foreach="leaveAssignColumnDefs" t-as="col" t-key="col.key">
+                      <input type="checkbox" t-att-checked="state.leaveRules.assign.columns[col.key]" data-method="toggleLeaveAssignColumn" t-att-data-arg="col.key" t-on-change="onToggleChange"/>
+                      <span t-esc="col.label"/>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <table class="kd-table kd-lar-table kd-lr-assign-table">
                 <thead>
                   <tr>
                     <th style="width:28px;"><input type="checkbox" t-att-checked="leaveAssignSelectAll" t-on-change="toggleSelectAllLeaveAssign"/></th>
                     <th>ID</th>
                     <th>Employee Name</th>
                     <th>Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
+                    <th t-if="state.leaveRules.assign.columns.sub_department">Sub Department</th>
+                    <th t-if="state.leaveRules.assign.columns.designation">Designation</th>
+                    <th t-if="state.leaveRules.assign.columns.location">Location</th>
+                    <th t-if="state.leaveRules.assign.columns.date_of_joining">Date Of Joining</th>
                     <th>Manager <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
                     <th>Type</th>
                     <th>Rules Applied</th>
@@ -3689,7 +3977,7 @@
                 <tbody>
                   <tr t-foreach="leaveAssignPageRows" t-as="arow" t-key="arow.id">
                     <td><input type="checkbox" t-att-checked="state.leaveRules.assign.selectedIds.includes(arow.id)" data-method="toggleSelectLeaveAssign" t-att-data-arg="arow.id" t-on-change="onToggleChange"/></td>
-                    <td t-esc="arow.id"/>
+                    <td t-esc="arow.empCode"/>
                     <td>
                       <div class="kd-att-emp-col">
                         <div class="kd-att-avatar" t-attf-style="background-color: {{arow.avatarColor}};" t-esc="arow.avatar"/>
@@ -3697,6 +3985,10 @@
                       </div>
                     </td>
                     <td t-esc="arow.department"/>
+                    <td t-if="state.leaveRules.assign.columns.sub_department" t-esc="arow.subDepartment"/>
+                    <td t-if="state.leaveRules.assign.columns.designation" t-esc="arow.designation"/>
+                    <td t-if="state.leaveRules.assign.columns.location" t-esc="arow.location"/>
+                    <td t-if="state.leaveRules.assign.columns.date_of_joining" t-esc="arow.dateOfJoining"/>
                     <td t-esc="arow.manager"/>
                     <td t-esc="arow.type"/>
                     <td>
@@ -3704,7 +3996,7 @@
                     </td>
                   </tr>
                   <tr t-if="leaveAssignPageRows.length === 0">
-                    <td colspan="7" class="kd-lv-empty">No data available in table</td>
+                    <td t-att-colspan="leaveAssignVisibleColCount" class="kd-lv-empty">No data available in table</td>
                   </tr>
                 </tbody>
               </table>
@@ -3741,13 +4033,24 @@
           </div>
 
           <div class="kd-lar-toolbar">
-            <div class="kd-lar-count-badge">0</div>
+            <div class="kd-lar-count-badge" t-esc="state.leaveBalance.selectedIds.length"/>
             <div class="kd-lar-search">
               <input type="text" class="kd-lar-search-input" placeholder="Search" t-on-input="onLeaveBalanceSearch"/>
               <i class="fa fa-search kd-lar-search-icon"/>
             </div>
             <div class="kd-lar-toolbar-right">
-              <div class="kd-lar-show-dropdown"><span>Show</span> <t t-esc="state.leaveBalance.perPage"/> <i class="fa fa-caret-down"/></div>
+              <div class="kd-att-show-wrap">
+                <div class="kd-att-show-dropdown" t-on-click.stop="toggleLeaveBalShowDropdown">
+                  <span>Show</span> <t t-esc="state.leaveBalance.perPage"/> <i class="fa fa-caret-down"/>
+                </div>
+                <div class="kd-att-show-drop" t-if="state.leaveBalShowDropdownOpen" t-on-click.stop="() => {}">
+                  <div class="kd-att-show-drop-item" t-foreach="[10, 20, 50, 100]" t-as="n" t-key="n"
+                       t-att-class="state.leaveBalance.perPage === n ? 'kd-att-show-drop-sel' : ''"
+                       t-on-click.stop="() => this.setLeaveBalPerPage(n)">
+                    <t t-esc="n"/>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3764,9 +4067,10 @@
                 </div>
               </div>
             </div>
-            <table class="kd-table kd-lar-table">
+            <table class="kd-table kd-lar-table kd-lv-balance-table">
               <thead>
                 <tr>
+                  <th style="width:28px;"><input type="checkbox" t-att-checked="leaveBalSelectAll" t-on-change="toggleSelectAllLeaveBal"/></th>
                   <th t-if="state.leaveBalColumns.id">ID</th>
                   <th t-if="state.leaveBalColumns.name">Employee Name</th>
                   <th t-if="state.leaveBalColumns.department">Department <i class="fa fa-long-arrow-up kd-lv-sort-icon"/></th>
@@ -3782,6 +4086,7 @@
                 </tr>
                 <t t-else="">
                   <tr t-foreach="leaveBalancePageRows" t-as="brow" t-key="brow.recId">
+                    <td><input type="checkbox" t-att-checked="state.leaveBalance.selectedIds.includes(brow.recId)" data-method="toggleSelectLeaveBal" t-att-data-arg="brow.recId" t-on-change="onToggleChange"/></td>
                     <td t-if="state.leaveBalColumns.id" t-esc="brow.id"/>
                     <td t-if="state.leaveBalColumns.name">
                       <div class="kd-att-emp-col">
@@ -3960,26 +4265,7 @@
       <!-- Employee Payroll Detail (drilled in from Pay Register) -->
       <t t-if="state.prEmpDetail.show">
         <div class="kd-pr-detail-overlay">
-          <header class="atb-topbar">
-            <div class="atb-logo">
-              <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
-            </div>
-            <div class="atb-search">
-              <i class="fa fa-search atb-search-icon"/>
-              <input type="text" class="atb-search-input" placeholder="Search Employees"/>
-            </div>
-            <div class="atb-topbar-right">
-              <button class="atb-admin-toggle" t-att-class="state.attRoleView === 'user' ? 'atb-admin-toggle-user' : ''" t-on-click="toggleAttRoleView">
-                <span class="atb-admin-label" t-esc="state.attRoleView === 'admin' ? 'Admin' : 'User'"/>
-                <span class="atb-toggle-track"><span class="atb-toggle-thumb"/></span>
-              </button>
-              <div class="atb-notif-wrapper"><i class="fa fa-bell-o atb-bell-icon"/></div>
-              <div class="atb-avatar">
-                <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="atb-avatar-img" alt="User"/>
-                <i class="fa fa-chevron-down atb-avatar-arrow"/>
-              </div>
-            </div>
-          </header>
+          <t t-call="kredily.TopbarHeader"/>
           <div class="kd-pr-detail-header">
             <span><span class="kd-pr-detail-back" t-on-click="closePrEmployeeDetail"><i class="fa fa-arrow-left"/></span> Payroll <span class="kd-pipe">|</span> <t t-esc="state.prEmpDetail.employeeName"/></span>
             <div class="kd-pr-detail-subtabs">
@@ -7247,9 +7533,12 @@
                       </div>
                       <div class="kd-pf-effdate-wrap">
                         <span class="kd-pf-effdate-lbl">Effective Date :</span>
-                        <input type="date" class="kd-pf-effdate-input"
-                               t-att-value="state.advEffDate"
-                               t-on-change="onAdvEffDateInputChange"/>
+                        <span class="kd-pf-effdate-input-wrap">
+                          <input type="date" class="kd-pf-effdate-input"
+                                 t-att-value="activeAdvEffDate"
+                                 t-on-change="onAdvEffDateInputChange"/>
+                          <span class="kd-pf-effdate-text" t-esc="this.formatDDMMYYYY(activeAdvEffDate)"/>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -7355,7 +7644,7 @@
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Decimal Value in Payslip</span>
+                          <span class="kd-adv-field-lbl">Decimal Value in Payslip</span>
                           <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.decimalPayslip ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.decimalPayslip = !this.state.decimalPayslip; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.decimalPayslip ? 'Yes' : 'No'"/>
@@ -7363,7 +7652,7 @@
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Wage ESI for Overtime</span>
+                          <span class="kd-adv-field-lbl">Wage ESI for Overtime</span>
                           <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.wageEsiOvertime ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.wageEsiOvertime = !this.state.wageEsiOvertime; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.wageEsiOvertime ? 'Yes' : 'No'"/>
@@ -7371,7 +7660,7 @@
                           </div>
                         </div>
                         <div class="kd-adv-field-row">
-                          <span class="kd-adv-field-lbl kd-lbl-link kd-pay-lbl-black">Enable DA for Payroll Calculation</span>
+                          <span class="kd-adv-field-lbl">Enable DA for Payroll Calculation</span>
                           <div t-att-class="'kd-pill-toggle kd-pill-sm kd-pay-toggle-big' + (state.enableDA ? ' kd-pill-on' : ' kd-pill-off')"
                                t-on-click="() => { this.state.enableDA = !this.state.enableDA; this.state.paySettingsDirty = true; }">
                             <span class="kd-pill-text" t-esc="state.enableDA ? 'Yes' : 'No'"/>
@@ -7514,9 +7803,12 @@
                         </div>
                         <div class="kd-pf-effdate-wrap">
                           <span class="kd-pf-effdate-lbl">Effective Date :</span>
-                          <input type="date" class="kd-pf-effdate-input"
-                                 t-att-value="state.pfEffDate"
-                                 t-on-change="onPfEffDateChange"/>
+                          <span class="kd-pf-effdate-input-wrap">
+                            <input type="date" class="kd-pf-effdate-input"
+                                   t-att-value="state.pfEffDate"
+                                   t-on-change="onPfEffDateChange"/>
+                            <span class="kd-pf-effdate-text" t-esc="this.formatDDMMYYYY(state.pfEffDate)"/>
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -7612,9 +7904,12 @@
                         </div>
                         <div class="kd-pf-effdate-wrap">
                           <span class="kd-pf-effdate-lbl">Effective Date :</span>
-                          <input type="date" class="kd-pf-effdate-input"
-                                 t-att-value="state.esiEffDate"
-                                 t-on-change="onEsiEffDateChange"/>
+                          <span class="kd-pf-effdate-input-wrap">
+                            <input type="date" class="kd-pf-effdate-input"
+                                   t-att-value="state.esiEffDate"
+                                   t-on-change="onEsiEffDateChange"/>
+                            <span class="kd-pf-effdate-text" t-esc="this.formatDDMMYYYY(state.esiEffDate)"/>
+                          </span>
                         </div>
                       </div>
                     </div>

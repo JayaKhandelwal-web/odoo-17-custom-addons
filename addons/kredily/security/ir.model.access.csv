@@ -35,3 +35,5 @@ access_kredily_attendance_rule_user,kredily.attendance.rule user,model_kredily_a
 access_kredily_attendance_geo_location_user,kredily.attendance.geo.location user,model_kredily_attendance_geo_location,base.group_user,1,1,1,1
 access_kredily_leave_rule_type_user,kredily.leave.rule.type user,model_kredily_leave_rule_type,base.group_user,1,1,1,1
 access_kredily_deletion_request_user,kredily.deletion.request user,model_kredily_deletion_request,base.group_user,1,1,1,1
+access_kredily_effective_date_log_user,kredily.effective.date.log user,model_kredily_effective_date_log,base.group_user,1,0,0,0
+access_kredily_leave_application_user,kredily.leave.application user,model_kredily_leave_application,base.group_user,1,1,1,0

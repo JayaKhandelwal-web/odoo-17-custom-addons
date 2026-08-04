@@ -2359,7 +2359,7 @@ class KredilyDashboard extends Component {
         this.state.asCellEdit = { rowId: null, field: null, val: '' };
         this.state.asEditEmpId          = row.id;
         this.state.asEditEmpName        = row.name;
-        this.state.asEditEffectiveDate  = '';
+        this.state.asEditEffectiveDate  = row.effective_date || '';
         this.state.asEditCtc            = row.ctc      !== null ? String(row.ctc)      : '';
         this.state.asEditOvertime       = row.overtime !== null ? String(row.overtime) : '';
         this.state.asEditBasic          = row.basic    !== null ? String(row.basic)    : '';

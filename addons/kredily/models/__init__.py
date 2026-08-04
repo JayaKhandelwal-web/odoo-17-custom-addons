@@ -17,6 +17,7 @@ from . import kredily_adhoc
 from . import kredily_attendance
 from . import kredily_attendance_rule
 from . import kredily_leave_rule
+from . import kredily_leave_application
 from . import kredily_pay_register
 from . import kredily_salary_revision
 from . import kredily_salary_hold
@@ -24,3 +25,5 @@ from . import kredily_tax_override
 from . import kredily_payout_settings
 from . import kredily_announcement
 from . import kredily_deletion_request
+from . import kredily_effective_date_log
+from . import hr_attendance_index

@@ -216,6 +216,23 @@ class KredilyController(http.Controller):
         employees = request.env['hr.employee'].search(domain, limit=limit, order='name asc')
         return [{'id': e.id, 'name': e.name} for e in employees]
 
+    # ── Salary on Hold: Employee Search (excludes employees whose payroll
+    # for this period is already completed) ────────────────────────────
+    @http.route('/kredily/salary_hold/employees/search', type='json', auth='user')
+    def salary_hold_employees_search(self, payroll_id=None, query='', limit=15):
+        domain = [('active', '=', True)]
+        if query:
+            domain.append(('name', 'ilike', query))
+        if payroll_id:
+            completed_emp_ids = request.env['kredily.pay.register'].search([
+                ('payroll_id', '=', int(payroll_id)),
+                ('payroll_status', '=', 'completed'),
+            ]).mapped('employee_id').ids
+            if completed_emp_ids:
+                domain.append(('id', 'not in', completed_emp_ids))
+        employees = request.env['hr.employee'].search(domain, limit=limit, order='name asc')
+        return [{'id': e.id, 'name': e.name} for e in employees]
+
     # ── Adhoc Component Settings ───────────────────────────────
 
     @http.route('/kredily/adhoc_comp/list', type='json', auth='user')
@@ -386,6 +403,7 @@ class KredilyController(http.Controller):
                 'structure_name': struct_name,
                 'structure_initial': struct_name[0].upper() if struct_name else 'S',
                 'structure_color': struct_color,
+                'effective_date': contract.date_start.strftime('%Y-%m-%d') if contract and contract.date_start else '',
                 'rules_applied': [struct_name],
                 'ctc': ctc,
                 'overtime': dummy_overtime,
@@ -1235,6 +1253,15 @@ class KredilyController(http.Controller):
             'leave_type': r.leave_type or '',
             'total_days': r.total_days,
         } for r in records]}
+
+    # ── Self-service: Apply Leave ─────────────────────────────
+    @http.route('/kredily/leave/apply', type='json', auth='user')
+    def leave_apply(self, vals):
+        return request.env['kredily.leave.application'].sudo().apply(vals)
+
+    @http.route('/kredily/leave/my_applications', type='json', auth='user')
+    def leave_my_applications(self, employee_id):
+        return {'rows': request.env['kredily.leave.application'].sudo().get_list(employee_id)}
 
     @http.route('/kredily/directory/employee_payslip', type='json', auth='user')
     def directory_employee_payslip(self, employee_id, year, month):
@@ -2689,7 +2716,7 @@ class KredilyController(http.Controller):
         return {'success': True, 'id': emp.id}
 
     @http.route('/kredily/attendance/logs', type='json', auth='user')
-    def attendance_logs(self, date=None, search='', department_id=None, location_id=None, manager_id=None, status=None, sort_by=None, sort_dir='asc', page=1, per_page=10):
+    def attendance_logs(self, date=None, search='', department_id=None, grade_id=None, location_id=None, manager_id=None, status=None, sort_by=None, sort_dir='asc', page=1, per_page=10):
         env = request.env
         import math
 
@@ -2703,6 +2730,8 @@ class KredilyController(http.Controller):
             domain += [('name', 'ilike', search)]
         if department_id:
             domain += [('department_id', '=', int(department_id))]
+        if grade_id:
+            domain += [('kredily_grade_id', '=', int(grade_id))]
         if location_id:
             domain += [('work_location_id', '=', int(location_id))]
         if manager_id:
@@ -2716,12 +2745,29 @@ class KredilyController(http.Controller):
 
         COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32', '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
 
-        def compute_row(emp):
-            attendances = env['hr.attendance'].search([
-                ('employee_id', '=', emp.id),
+        # Fetch every employee's attendance for the day in ONE query instead of
+        # one query per employee (was the main cause of the slow date filter),
+        # and only pull the fields this view actually needs.
+        has_zk_device = 'zk_device_id' in env['hr.attendance']._fields
+        att_fields = ['employee_id', 'check_in', 'check_out', 'worked_hours']
+        if has_zk_device:
+            att_fields.append('zk_device_id')
+
+        attendance_data = env['hr.attendance'].search_read(
+            [
+                ('employee_id', 'in', all_employees.ids),
                 ('check_in', '>=', day_start),
                 ('check_in', '<=', day_end),
-            ], order='check_in asc')
+            ],
+            att_fields,
+            order='check_in asc',
+        )
+        attendance_by_emp = {}
+        for att in attendance_data:
+            attendance_by_emp.setdefault(att['employee_id'][0], []).append(att)
+
+        def compute_row(emp):
+            attendances = attendance_by_emp.get(emp.id, [])
 
             parts = emp.name.strip().split()
             initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
@@ -2749,8 +2795,8 @@ class KredilyController(http.Controller):
                 return f'{h}h {m}m'
 
             def _device_name(attendance):
-                device = attendance.zk_device_id if 'zk_device_id' in attendance._fields else False
-                return device.name if device else 'Web'
+                device = attendance.get('zk_device_id') if has_zk_device else False
+                return device[1] if device else 'Web'
 
             def _numeric_sort_key(code):
                 # Numeric codes must sort as numbers (1, 2, 10), not text (1, 10, 2).
@@ -2760,8 +2806,8 @@ class KredilyController(http.Controller):
                     return (1, (code or '').lower())
 
             if attendances:
-                first_in = attendances[0].check_in
-                last_out = attendances[-1].check_out
+                first_in = attendances[0]['check_in']
+                last_out = attendances[-1]['check_out']
                 in_time = first_in.strftime('%I:%M %p') if first_in else '--'
                 in_time_raw = first_in.timestamp() if first_in else -1
                 clock_in_device = _device_name(attendances[0])
@@ -2773,8 +2819,8 @@ class KredilyController(http.Controller):
                 breaks = max(0, len(attendances) - 1)
                 if breaks:
                     break_seconds = sum(
-                        max(0.0, (attendances[i + 1].check_in - attendances[i].check_out).total_seconds())
-                        for i in range(len(attendances) - 1) if attendances[i].check_out
+                        max(0.0, (attendances[i + 1]['check_in'] - attendances[i]['check_out']).total_seconds())
+                        for i in range(len(attendances) - 1) if attendances[i]['check_out']
                     )
                     break_duration = _fmt(break_seconds)
                     break_seconds_raw = break_seconds
@@ -2782,7 +2828,7 @@ class KredilyController(http.Controller):
                     out_time = last_out.strftime('%I:%M %p')
                     out_time_raw = last_out.timestamp()
                     clock_out_device = _device_name(attendances[-1])
-                    duration_hrs = sum(a.worked_hours for a in attendances)
+                    duration_hrs = sum(a['worked_hours'] for a in attendances)
                     h = int(duration_hrs)
                     m = int(round((duration_hrs - h) * 60))
                     work_duration = f'{h}h {m}m'
@@ -3946,6 +3992,21 @@ class KredilyController(http.Controller):
         rule = request.env['kredily.leave.rule.type'].sudo().browse(int(rule_id))
         if rule.exists():
             rule.unlink()
+        return {'success': True}
+
+    # ── Effective Date Log ───────────────────────────────────────
+    # Consolidated, auto-synced (via ir.cron every 15 min) log of every
+    # effective date in the system: salary revisions, designation changes,
+    # employee lifecycle events. See models/kredily_effective_date_log.py.
+
+    @http.route('/kredily/effective_dates/list', type='json', auth='user')
+    def effective_dates_list(self, page=1, per_page=50, category=None, search=''):
+        return request.env['kredily.effective.date.log'].sudo().get_list(
+            page=page, per_page=per_page, category=category, search=search)
+
+    @http.route('/kredily/effective_dates/sync', type='json', auth='user')
+    def effective_dates_sync(self):
+        request.env['kredily.effective.date.log'].sudo().cron_sync_effective_dates()
         return {'success': True}
 
 

@@ -285,7 +285,12 @@ export class KredilyDashboard extends Component {
             { key: 'sick_leave', label: 'Sick Leave' },
         ];
 
-        this.leaveEmpRuleTypes = ['Earned Leave', 'Casual Leave', 'Sick Leave', 'Maternity Leave', 'Paternity Leave', 'ON Duty Leave', 'Event Leave', 'Office Staff Leave'];
+        this.leaveAssignColumnDefs = [
+            { key: 'sub_department', label: 'Sub Department' },
+            { key: 'designation', label: 'Designation' },
+            { key: 'location', label: 'Location' },
+            { key: 'date_of_joining', label: 'Date of Joining' },
+        ];
 
         this.state = useState({
             // Navigation
@@ -350,6 +355,7 @@ export class KredilyDashboard extends Component {
             policyModalOpen: false,
             policyModalMode: 'add',
             policyForm: {},
+            policyErrorMessage: '',
             statutoryCompanyId: {},
             statutoryEditing: false,
             statutoryForm: {},
@@ -395,6 +401,7 @@ export class KredilyDashboard extends Component {
                 loading: false,
                 loaded: false,
                 rows: [],
+                selectedIds: [],
             },
             leaveBalColumns: {
                 id: true,
@@ -406,6 +413,9 @@ export class KredilyDashboard extends Component {
                 sick_leave: true,
             },
             leaveBalColumnsDropdownOpen: false,
+            leaveAssignColumnsDropdownOpen: false,
+            leaveAssignShowDropdownOpen: false,
+            leaveBalShowDropdownOpen: false,
             leaveRules: {
                 activeTab: 'rules',
                 detailTab: 'general',
@@ -420,20 +430,24 @@ export class KredilyDashboard extends Component {
                     selectedIds: [],
                     page: 1,
                     perPage: 20,
+                    total: 0,
+                    pages: 1,
+                    loading: false,
                     showAssignRuleModal: false,
                     assignRuleSelectedIds: [],
                     assignEffectiveDate: '',
-                    rows: [
-                        { id: 88, name: 'Jaya Khandelwal', avatar: 'JK', avatarColor: '#9c27b0', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
-                        { id: 2, name: 'Vishnu Shrivasta...', avatar: 'VS', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: ['Loss of Pay'] },
-                        { id: 1, name: 'Aman Vohra', avatar: 'AV', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 31, name: 'Surendra Kol', avatar: 'SK', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 3, name: 'Sanjay Bueria', avatar: 'SB', avatarColor: '#26a69a', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 4, name: 'Ritu Jain', avatar: 'RJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 5, name: 'Atul Jain', avatar: 'AJ', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 6, name: 'Ayushi Rajput', avatar: 'AR', avatarColor: '#2c7be5', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                        { id: 17, name: 'Shaikh Habib', avatar: 'SH', avatarColor: '#5c6bc0', department: '', manager: '', type: 'Full Time', rulesApplied: [] },
-                    ],
+                    // Optional columns, toggled via the "+" Choose Columns
+                    // dropdown; hidden by default like the reference design.
+                    columns: {
+                        sub_department: false,
+                        designation: false,
+                        location: false,
+                        date_of_joining: false,
+                    },
+                    // Loaded from /kredily/directory/data (same source as the
+                    // Directory module) so only real employees that exist in
+                    // Directory appear here. See loadLeaveAssignRows().
+                    rows: [],
                 },
                 types: [
                     { id: 'earned', name: 'Earned Leave', employees: 'No Employees', disabled: false },
@@ -452,6 +466,7 @@ export class KredilyDashboard extends Component {
                 details: {
                     earned: {
                         name: 'Earned Leave',
+                        effectiveDate: '01/01/26',
                         description: 'This is a default description for the Leave Type. You can customise this.',
                         shortName: '',
                         leavesAllowed: '48.0',
@@ -507,6 +522,7 @@ export class KredilyDashboard extends Component {
                     lop: {
                         isLOP: true,
                         name: 'Loss of Pay',
+                        effectiveDate: '04/01/26',
                         description: 'This is a default description for the Leave Type. You can customise this.',
                         shortName: '--',
                         weekendsCountAsLeave: true,
@@ -534,6 +550,7 @@ export class KredilyDashboard extends Component {
                 perPage: 10,
                 total: 0,
                 rows: [],
+                selectedIds: [],
                 loading: false,
                 sortBy: 'name',
                 sortDir: 'asc',
@@ -580,7 +597,20 @@ export class KredilyDashboard extends Component {
                 employeeId: null,
                 employeeName: '',
                 subTab: 'apply',
-                logs: { loading: false, rows: [] },
+                selectedRuleId: null,
+                ruleDetailTab: 'general',
+                myApplications: { loading: false, rows: [] },
+                applyModal: {
+                    show: false,
+                    leaveType: '',
+                    startDate: '',
+                    startHalf: 'first_half',
+                    endDate: '',
+                    endHalf: 'second_half',
+                    reason: '',
+                    error: '',
+                    submitting: false,
+                },
             },
             myAttendanceLog: {
                 date: new Date().toISOString().slice(0, 10),
@@ -1041,7 +1071,12 @@ export class KredilyDashboard extends Component {
             ],
             payrollEnabled: true,
             activePayTab: 'pay_settings',
-            advEffDate: '2026-04-01',
+            advEffDate: '',
+            savedAdvEffDate: '',
+            payDaysEffDate: '',
+            savedPayDaysEffDate: '',
+            accessControlEffDate: '',
+            savedAccessControlEffDate: '',
             advEffDateDisplay: 'April 1, 2026',
             advEditingEffDate: false,
             payCycleFrom: 1,
@@ -1079,7 +1114,8 @@ export class KredilyDashboard extends Component {
             // PF & ESI Settings
             activePFESITab: 'pf_settings',
             pfEnabled: true,
-            pfEffDate: '2026-04-01',
+            pfEffDate: '',
+            savedPfEffDate: '',
             pfEffDateDisplay: 'April 1, 2026',
             pfEmployeeContrib: 'Basic * 12%',
             pfFixedAmount: '',
@@ -1090,7 +1126,8 @@ export class KredilyDashboard extends Component {
             pfSettingsDirty: false,
             esiEnabled: true,
             esiEffDateDisplay: 'April 1, 2026',
-            esiEffDate: '2026-04-01',
+            esiEffDate: '',
+            savedEsiEffDate: '',
             includeEsiInCTC: true,
             allowIndividualOverride: true,
             enableWageBasedESI: false,
@@ -1289,6 +1326,9 @@ export class KredilyDashboard extends Component {
             this.state.attSortDropdownOpen = false;
             this.state.attShowDropdownOpen = false;
             this.state.leaveBalColumnsDropdownOpen = false;
+            this.state.leaveAssignColumnsDropdownOpen = false;
+            this.state.leaveAssignShowDropdownOpen = false;
+            this.state.leaveBalShowDropdownOpen = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -1375,7 +1415,7 @@ export class KredilyDashboard extends Component {
     setMainTab(tab) {
         if (tab === 'advanced') this.state.showExtraAdvTabs = true;
         this.state.activeMainTab = tab;
-        if (tab === 'setup' && !this.state.setupSettingsLoaded) {
+        if ((tab === 'setup' || tab === 'advanced') && !this.state.setupSettingsLoaded) {
             this.loadPayrollSettings();
         }
     }
@@ -1620,6 +1660,7 @@ export class KredilyDashboard extends Component {
                 date: this.state.attLogs.date,
                 search: this.state.attLogs.search,
                 department_id: this.state.attLogs.departmentId || undefined,
+                grade_id: this.state.attLogs.gradeId || undefined,
                 location_id: this.state.attLogs.locationId || undefined,
                 manager_id: this.state.attLogs.managerId || undefined,
                 status: this.state.attLogs.status || undefined,
@@ -1712,12 +1753,65 @@ export class KredilyDashboard extends Component {
         this.state.leaveBalColumns[key] = !this.state.leaveBalColumns[key];
     }
 
+    toggleLeaveAssignColumnsDropdown() {
+        this.state.leaveAssignColumnsDropdownOpen = !this.state.leaveAssignColumnsDropdownOpen;
+    }
+
+    toggleLeaveAssignColumn(key) {
+        this.state.leaveRules.assign.columns[key] = !this.state.leaveRules.assign.columns[key];
+    }
+
+    toggleLeaveAssignShowDropdown() {
+        this.state.leaveAssignShowDropdownOpen = !this.state.leaveAssignShowDropdownOpen;
+    }
+
+    setLeaveAssignPerPage(n) {
+        this.state.leaveRules.assign.perPage = n;
+        this.state.leaveAssignShowDropdownOpen = false;
+        this.state.leaveRules.assign.page = 1;
+        this.loadLeaveAssignRows();
+    }
+
+    toggleLeaveBalShowDropdown() {
+        this.state.leaveBalShowDropdownOpen = !this.state.leaveBalShowDropdownOpen;
+    }
+
+    setLeaveBalPerPage(n) {
+        this.state.leaveBalance.perPage = n;
+        this.state.leaveBalShowDropdownOpen = false;
+        this.state.leaveBalance.page = 1;
+    }
+
     get leaveBalVisibleColCount() {
-        return Object.values(this.state.leaveBalColumns).filter(Boolean).length;
+        return Object.values(this.state.leaveBalColumns).filter(Boolean).length + 1;
+    }
+
+    get leaveAssignVisibleColCount() {
+        // Fixed columns: checkbox, ID, Employee Name, Department, Manager, Type, Rules Applied
+        return Object.values(this.state.leaveRules.assign.columns).filter(Boolean).length + 7;
     }
 
     get attVisibleColCount() {
-        return Object.values(this.state.attLogColumns).filter(Boolean).length + 1;
+        return Object.values(this.state.attLogColumns).filter(Boolean).length + 2;
+    }
+
+    get attLogsSelectAll() {
+        return this.state.attLogs.rows.length > 0 && this.state.attLogs.rows.every(r => this.state.attLogs.selectedIds.includes(r.id));
+    }
+
+    toggleAttLogSelect(id) {
+        const idx = this.state.attLogs.selectedIds.indexOf(id);
+        if (idx === -1) this.state.attLogs.selectedIds.push(id);
+        else this.state.attLogs.selectedIds.splice(idx, 1);
+    }
+
+    toggleAttLogSelectAll(ev) {
+        const pageIds = this.state.attLogs.rows.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.attLogs.selectedIds = [...new Set([...this.state.attLogs.selectedIds, ...pageIds])];
+        } else {
+            this.state.attLogs.selectedIds = this.state.attLogs.selectedIds.filter(id => !pageIds.includes(id));
+        }
     }
 
     toggleAttSortDropdown() {
@@ -1791,6 +1885,104 @@ export class KredilyDashboard extends Component {
         this.state.leaveEmpDetail.employeeId = id;
         this.state.leaveEmpDetail.employeeName = employee_name;
         this.state.leaveEmpDetail.subTab = 'apply';
+        this.state.leaveEmpDetail.myApplications.rows = [];
+        this.loadMyLeaveApplications();
+        if (!this.state.leaveRules.customTypesLoaded) {
+            this.loadCustomLeaveRuleTypes();
+        }
+        const defaultRule = this.availableLeaveTypes.find(t => t.id === 'lop') || this.availableLeaveTypes[0];
+        if (defaultRule) {
+            this.selectLeaveEmpRule(defaultRule.id);
+        }
+    }
+
+    // Read-only "Rules" sub-tab of the employee's own Leaves page (shown when
+    // the Admin/User toggle is set to User). Reuses the same
+    // state.leaveRules.types/details already loaded for the admin Leave
+    // Rules editor, just rendered without any edit affordances.
+    selectLeaveEmpRule(id) {
+        this.selectLeaveRule(id);
+        this.state.leaveEmpDetail.selectedRuleId = id;
+        this.state.leaveEmpDetail.ruleDetailTab = 'general';
+    }
+
+    setLeaveEmpRuleDetailTab(tab) {
+        this.state.leaveEmpDetail.ruleDetailTab = tab;
+    }
+
+    get selectedLeaveEmpRule() {
+        return this.state.leaveRules.details[this.state.leaveEmpDetail.selectedRuleId];
+    }
+
+    async loadMyLeaveApplications() {
+        this.state.leaveEmpDetail.myApplications.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave/my_applications', {
+                employee_id: this.state.leaveEmpDetail.employeeId,
+            });
+            this.state.leaveEmpDetail.myApplications.rows = res.rows || [];
+        } catch (e) {
+            console.error('Error loading my leave applications:', e);
+        } finally {
+            this.state.leaveEmpDetail.myApplications.loading = false;
+        }
+    }
+
+    get availableLeaveTypes() {
+        return this.state.leaveRules.types.filter(t => !t.disabled);
+    }
+
+    openApplyLeaveModal() {
+        this.state.leaveEmpDetail.applyModal = {
+            show: true,
+            leaveType: '',
+            startDate: '',
+            startHalf: 'first_half',
+            endDate: '',
+            endHalf: 'second_half',
+            reason: '',
+            error: '',
+            submitting: false,
+        };
+    }
+
+    closeApplyLeaveModal() {
+        this.state.leaveEmpDetail.applyModal.show = false;
+    }
+
+    async submitLeaveApplication() {
+        const m = this.state.leaveEmpDetail.applyModal;
+        if (!m.leaveType) { m.error = 'Please select a leave type.'; return; }
+        if (!m.startDate) { m.error = 'Please select a start date.'; return; }
+        if (!m.endDate) { m.error = 'Please select an end date.'; return; }
+        if (!m.reason || !m.reason.trim()) { m.error = 'Please write a reason.'; return; }
+        m.error = '';
+        m.submitting = true;
+        try {
+            const res = await this.rpc('/kredily/leave/apply', {
+                vals: {
+                    employee_id: this.state.leaveEmpDetail.employeeId,
+                    leave_type: m.leaveType,
+                    start_date: m.startDate,
+                    start_half: m.startHalf,
+                    end_date: m.endDate,
+                    end_half: m.endHalf,
+                    reason: m.reason,
+                },
+            });
+            if (res.success) {
+                this.state.leaveEmpDetail.applyModal.show = false;
+                await this.loadMyLeaveApplications();
+                this.state.leaveEmpDetail.subTab = 'logs';
+            } else {
+                m.error = res.error || 'Failed to submit leave application.';
+            }
+        } catch (e) {
+            m.error = 'Failed to submit leave application.';
+            console.error('Error applying for leave:', e);
+        } finally {
+            m.submitting = false;
+        }
     }
 
     closeLeaveEmployeeDetail() {
@@ -1799,27 +1991,10 @@ export class KredilyDashboard extends Component {
 
     setLeaveEmpDetailSubTab(tab) {
         this.state.leaveEmpDetail.subTab = tab;
-        if (tab === 'logs' && this.state.leaveEmpDetail.logs.rows.length === 0 && !this.state.leaveEmpDetail.logs.loading) {
-            this.loadLeaveEmpDetailLogs();
-        }
-    }
-
-    async loadLeaveEmpDetailLogs() {
-        this.state.leaveEmpDetail.logs.loading = true;
-        try {
-            const res = await this.rpc('/kredily/directory/employee_leave_logs', {
-                employee_id: this.state.leaveEmpDetail.employeeId,
-            });
-            this.state.leaveEmpDetail.logs.rows = res.rows;
-        } catch (e) {
-            console.error('Error loading leave logs:', e);
-        } finally {
-            this.state.leaveEmpDetail.logs.loading = false;
-        }
     }
 
     onApplyForLeaveClick() {
-        alert('No leave rules have been assigned to you. Contact HR/Admin to get leave rules assigned before applying.');
+        this.openApplyLeaveModal();
     }
 
     async loadMyAnomalyCount() {
@@ -3534,6 +3709,7 @@ export class KredilyDashboard extends Component {
         this.state.decimalPayslip = false;
         this.state.wageEsiOvertime = false;
         this.state.enableDA = false;
+        this.state.advEffDate = this.state.savedAdvEffDate;
         this.state.paySettingsDirty = false;
     }
     togglePayDay(d) {
@@ -3542,24 +3718,56 @@ export class KredilyDashboard extends Component {
         else this.state.selectedPayDays.splice(idx, 1);
         this.state.payDaysDirty = true;
     }
-    savePaySettings() { this.state.paySettingsDirty = false; this.state.showSuccessModal = true; }
+    async savePaySettings() {
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: { payroll_effective_date: this.state.advEffDate || false },
+            });
+            this.state.savedAdvEffDate = this.state.advEffDate;
+        } catch (e) {
+            console.error('Error saving payroll effective date:', e);
+        }
+        this.state.paySettingsDirty = false;
+        this.state.showSuccessModal = true;
+    }
     closeSuccessModal() { this.state.showSuccessModal = false; }
     cancelPayDays() {
         this.state.includeWeeklyOffs = false;
         this.state.includeHolidays = false;
+        this.state.payDaysEffDate = this.state.savedPayDaysEffDate;
         this.state.payDaysDirty = false;
     }
-    savePayDays() { this.state.payDaysDirty = false; }
+    async savePayDays() {
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: { pay_days_effective_date: this.state.payDaysEffDate || false },
+            });
+            this.state.savedPayDaysEffDate = this.state.payDaysEffDate;
+        } catch (e) {
+            console.error('Error saving pay days effective date:', e);
+        }
+        this.state.payDaysDirty = false;
+    }
     cancelAccessControl() {
         this.state.showTaxProjection = false;
         this.state.showTaxComputation = false;
+        this.state.accessControlEffDate = this.state.savedAccessControlEffDate;
         this.state.accessControlDirty = false;
     }
-    saveAccessControl() { this.state.accessControlDirty = false; }
+    async saveAccessControl() {
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: { access_control_effective_date: this.state.accessControlEffDate || false },
+            });
+            this.state.savedAccessControlEffDate = this.state.accessControlEffDate;
+        } catch (e) {
+            console.error('Error saving access control effective date:', e);
+        }
+        this.state.accessControlDirty = false;
+    }
     cancelPFSettings() {
         this.state.pfEnabled = true;
-        this.state.pfEffDate = '2026-04-01';
-        this.state.pfEffDateDisplay = 'April 1, 2026';
+        this.state.pfEffDate = this.state.savedPfEffDate;
         this.state.pfEmployeeContrib = 'Basic * 12%';
         this.state.pfFixedAmount = '';
         this.state.enableStatMinCeiling = true;
@@ -3568,17 +3776,36 @@ export class KredilyDashboard extends Component {
         this.state.edliInCTC = false;
         this.state.pfSettingsDirty = false;
     }
-    savePFSettings() { this.state.pfSettingsDirty = false; }
+    async savePFSettings() {
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: { pf_effective_date: this.state.pfEffDate || false },
+            });
+            this.state.savedPfEffDate = this.state.pfEffDate;
+        } catch (e) {
+            console.error('Error saving PF effective date:', e);
+        }
+        this.state.pfSettingsDirty = false;
+    }
     cancelESISettings() {
         this.state.esiEnabled = true;
-        this.state.esiEffDate = '2026-04-01';
-        this.state.esiEffDateDisplay = 'April 1, 2026';
+        this.state.esiEffDate = this.state.savedEsiEffDate;
         this.state.includeEsiInCTC = true;
         this.state.allowIndividualOverride = true;
         this.state.enableWageBasedESI = false;
         this.state.esiSettingsDirty = false;
     }
-    saveESISettings() { this.state.esiSettingsDirty = false; }
+    async saveESISettings() {
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', {
+                vals: { esi_effective_date: this.state.esiEffDate || false },
+            });
+            this.state.savedEsiEffDate = this.state.esiEffDate;
+        } catch (e) {
+            console.error('Error saving ESI effective date:', e);
+        }
+        this.state.esiSettingsDirty = false;
+    }
 
     // PF Overview helpers
     get overviewFiltered() {
@@ -3756,6 +3983,21 @@ export class KredilyDashboard extends Component {
             this.state.setupSettings.hasESI = res.has_esi;
             this.state.setupSettings.hasPT = res.has_pt;
             this.state.setupSettingsLoaded = true;
+            // All Effective Date fields across Payroll Settings (Pay Settings,
+            // Pay Days Calculation, Access Control) and PF & ESI Settings (PF
+            // Settings, ESI Settings) auto-populate with today's date when
+            // nothing has been configured yet, so the field is never blank
+            // and needs no manual selection.
+            this.state.advEffDate = res.payroll_effective_date || this._todayIso();
+            this.state.pfEffDate = res.pf_effective_date || this._todayIso();
+            this.state.esiEffDate = res.esi_effective_date || this._todayIso();
+            this.state.payDaysEffDate = res.pay_days_effective_date || this._todayIso();
+            this.state.accessControlEffDate = res.access_control_effective_date || this._todayIso();
+            this.state.savedAdvEffDate = this.state.advEffDate;
+            this.state.savedPfEffDate = this.state.pfEffDate;
+            this.state.savedEsiEffDate = this.state.esiEffDate;
+            this.state.savedPayDaysEffDate = this.state.payDaysEffDate;
+            this.state.savedAccessControlEffDate = this.state.accessControlEffDate;
         } catch (e) {
             console.error('Error loading payroll settings:', e);
         }
@@ -4279,7 +4521,9 @@ export class KredilyDashboard extends Component {
             return;
         }
         try {
-            const res = await this.rpc('/kredily/employees/search', { query: q, limit: 15 });
+            const res = await this.rpc('/kredily/salary_hold/employees/search', {
+                payroll_id: this.state.payrollId, query: q, limit: 15
+            });
             this.state.shEmpSuggestions     = res || [];
             this.state.shEmpHighlightIdx    = -1;
             this.state.shShowEmpSuggestions = this.state.shEmpSuggestions.length > 0;
@@ -5551,7 +5795,7 @@ export class KredilyDashboard extends Component {
         this.state.asCellEdit = { rowId: null, field: null, val: '' };
         this.state.asEditEmpId          = row.id;
         this.state.asEditEmpName        = row.name;
-        this.state.asEditEffectiveDate  = '';
+        this.state.asEditEffectiveDate  = row.effective_date || '';
         this.state.asEditCtc            = row.ctc      !== null ? String(row.ctc)      : '';
         this.state.asEditOvertime       = row.overtime !== null ? String(row.overtime) : '';
         this.state.asEditBasic          = row.basic    !== null ? String(row.basic)    : '';
@@ -6552,6 +6796,10 @@ export class KredilyDashboard extends Component {
         this.state.policyForm = {};
     }
 
+    closePolicyErrorModal() {
+        this.state.policyErrorMessage = '';
+    }
+
     onPolicyFileChange(ev) {
         const file = ev.target.files[0];
         if (!file) {
@@ -6566,8 +6814,17 @@ export class KredilyDashboard extends Component {
     }
 
     async savePolicy() {
-        if (!this.state.policyForm.name) {
-            alert('Please enter a title.');
+        const form = this.state.policyForm;
+        if (!form.name || !form.name.trim()) {
+            this.state.policyErrorMessage = 'Policy title cannot be empty.';
+            return;
+        }
+        if (!form.description || !form.description.trim()) {
+            this.state.policyErrorMessage = 'Description cannot be empty.';
+            return;
+        }
+        if (!form.attachment_filename) {
+            this.state.policyErrorMessage = 'Please select a file.';
             return;
         }
         try {
@@ -6587,7 +6844,7 @@ export class KredilyDashboard extends Component {
             this.closePolicyModal();
         } catch (e) {
             console.error('Error saving policy:', e);
-            alert('Failed to save policy.');
+            this.state.policyErrorMessage = 'Failed to save policy.';
         }
     }
 
@@ -6938,6 +7195,7 @@ export class KredilyDashboard extends Component {
     _applyLeaveRuleDetails(id, r) {
         this.state.leaveRules.details[id] = {
             name: r.name,
+            effectiveDate: r.effectiveDate,
             description: r.description,
             shortName: r.shortName,
             leavesAllowed: r.leavesAllowed,
@@ -6997,6 +7255,9 @@ export class KredilyDashboard extends Component {
 
     setLeaveRulesTab(tab) {
         this.state.leaveRules.activeTab = tab;
+        if (tab === 'assign' && this.state.leaveRules.assign.rows.length === 0) {
+            this.loadLeaveAssignRows();
+        }
     }
 
     setLeaveRuleDetailTab(tab) {
@@ -7074,22 +7335,54 @@ export class KredilyDashboard extends Component {
         this.state.leaveRules.editingAdvanced = false;
     }
 
-    get filteredLeaveAssignRows() {
-        const search = (this.state.leaveRules.assign.search || '').toLowerCase();
-        const rows = this.state.leaveRules.assign.rows;
-        if (!search) return rows;
-        return rows.filter(r => r.name.toLowerCase().includes(search));
+    // Employees for "Assign Leave Rules" are loaded from /kredily/directory/data
+    // (the same endpoint the Directory module itself uses), so only employees
+    // that exist in Directory ever show up here. Search and pagination happen
+    // server-side, mirroring Attendance's loadAssignRules().
+    async loadLeaveAssignRows() {
+        this.state.leaveRules.assign.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: this.state.leaveRules.assign.search,
+                filters: {},
+                page: this.state.leaveRules.assign.page,
+                per_page: this.state.leaveRules.assign.perPage,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            this.state.leaveRules.assign.rows = res.rows.map(r => ({
+                id: r.id,
+                // Displayed "ID" column must match Directory's own ID column
+                // exactly, which shows emp_code (not the internal record id).
+                empCode: r.emp_code || String(r.id),
+                name: r.name,
+                avatar: r.avatar,
+                avatarColor: r.avatar_color,
+                department: r.department,
+                manager: r.manager === 'No Manager' ? '' : r.manager,
+                type: r.employee_type || '',
+                rulesApplied: [],
+                subDepartment: r.sub_department || '',
+                designation: r.designation || '',
+                location: r.location || '',
+                dateOfJoining: r.date_of_joining || '',
+            }));
+            this.state.leaveRules.assign.total = res.total;
+            this.state.leaveRules.assign.pages = res.pages;
+            this.state.leaveRules.assign.page = res.page;
+        } catch (e) {
+            console.error('Error loading leave assign rules data:', e);
+        } finally {
+            this.state.leaveRules.assign.loading = false;
+        }
     }
 
     get leaveAssignTotalPages() {
-        return Math.max(1, Math.ceil(this.filteredLeaveAssignRows.length / this.state.leaveRules.assign.perPage));
+        return this.state.leaveRules.assign.pages;
     }
 
     get leaveAssignPageRows() {
-        const page = this.state.leaveRules.assign.page;
-        const perPage = this.state.leaveRules.assign.perPage;
-        const start = (page - 1) * perPage;
-        return this.filteredLeaveAssignRows.slice(start, start + perPage);
+        return this.state.leaveRules.assign.rows;
     }
 
     get leaveAssignPageNumbers() {
@@ -7107,6 +7400,7 @@ export class KredilyDashboard extends Component {
     onLeaveAssignSearch(ev) {
         this.state.leaveRules.assign.search = ev.target.value;
         this.state.leaveRules.assign.page = 1;
+        this.loadLeaveAssignRows();
     }
 
     confirmRemoveRuleApplied(rowId, rule) {
@@ -7147,6 +7441,7 @@ export class KredilyDashboard extends Component {
         const total = this.leaveAssignTotalPages;
         if (page < 1 || page > total) return;
         this.state.leaveRules.assign.page = page;
+        this.loadLeaveAssignRows();
     }
 
     onLeaveAssignRulesClick() {
@@ -7212,6 +7507,28 @@ export class KredilyDashboard extends Component {
         const perPage = this.state.leaveBalance.perPage;
         const start = (page - 1) * perPage;
         return this.filteredLeaveBalanceRows.slice(start, start + perPage);
+    }
+
+    get leaveBalSelectAll() {
+        const rows = this.leaveBalancePageRows;
+        return rows.length > 0 && rows.every(r => this.state.leaveBalance.selectedIds.includes(r.recId));
+    }
+
+    toggleSelectLeaveBal(id) {
+        const ids = this.state.leaveBalance.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx >= 0) ids.splice(idx, 1);
+        else ids.push(id);
+    }
+
+    toggleSelectAllLeaveBal() {
+        const ids = this.state.leaveBalance.selectedIds;
+        const pageIds = this.leaveBalancePageRows.map(r => r.recId);
+        if (this.leaveBalSelectAll) {
+            this.state.leaveBalance.selectedIds = ids.filter(id => !pageIds.includes(id));
+        } else {
+            pageIds.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+        }
     }
 
     get leaveBalancePageNumbers() {
@@ -7370,15 +7687,50 @@ export class KredilyDashboard extends Component {
         return Number(val).toLocaleString('en-IN');
     }
 
+    formatDDMMYYYY(isoDate) {
+        if (!isoDate) return '';
+        const parts = String(isoDate).split('-');
+        if (parts.length !== 3) return isoDate;
+        const [y, m, d] = parts;
+        return `${d}-${m}-${y}`;
+    }
+
+    _todayIso() {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${mm}-${dd}`;
+    }
+
     // ── Safe named handlers for native <input>/<select> t-on-change ──
     // (inline arrow functions on these elements crash with "vNNN is not a
     // function" in this OWL build; bare method references are the fix)
     onAsAssignEffectiveDateChange(ev) { this.state.asAssignEffectiveDate = ev.target.value; }
     onAsEditEffectiveDateChange(ev) { this.state.asEditEffectiveDate = ev.target.value; }
+    // The top-right "Effective Date" field is shared UI shown above all three
+    // Payroll Settings sub-tabs, but each sub-tab (Pay Settings, Pay Days
+    // Calculation, Access Control) has its own backend-configured date.
+    // This getter/handler pair routes the shared input to whichever date
+    // belongs to the currently active sub-tab, so switching tabs instantly
+    // shows that tab's own date with no cross-tab state conflicts.
+    get activeAdvEffDate() {
+        if (this.state.activePayTab === 'pay_days') return this.state.payDaysEffDate;
+        if (this.state.activePayTab === 'access_control') return this.state.accessControlEffDate;
+        return this.state.advEffDate;
+    }
     onAdvEffDateInputChange(ev) {
-        this.state.advEffDate = ev.target.value;
-        this.state.payrollSettingsDirty = true;
-        this.onAdvEffDateChange(ev);
+        const val = ev.target.value;
+        if (this.state.activePayTab === 'pay_days') {
+            this.state.payDaysEffDate = val;
+            this.state.payDaysDirty = true;
+        } else if (this.state.activePayTab === 'access_control') {
+            this.state.accessControlEffDate = val;
+            this.state.accessControlDirty = true;
+        } else {
+            this.state.advEffDate = val;
+            this.state.paySettingsDirty = true;
+            this.onAdvEffDateChange(ev);
+        }
     }
     onPfEffDateChange(ev) { this.state.pfEffDate = ev.target.value; this.state.pfSettingsDirty = true; }
     onPfEmployeeContribChange(ev) { this.state.pfEmployeeContrib = ev.target.value; this.state.pfSettingsDirty = true; }

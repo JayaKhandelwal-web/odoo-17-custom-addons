@@ -15,6 +15,11 @@ class KredilyPayrollSettings(models.Model):
     pf_ceiling = fields.Boolean(string='PF Ceiling at Rs. 15000', default=True)
     has_esi = fields.Boolean(string='Has ESI', default=True)
     has_pt = fields.Boolean(string='Deducts Professional Tax', default=False)
+    payroll_effective_date = fields.Date(string='Payroll Effective Date')
+    pf_effective_date = fields.Date(string='PF Effective Date')
+    esi_effective_date = fields.Date(string='ESI Effective Date')
+    pay_days_effective_date = fields.Date(string='Pay Days Calculation Effective Date')
+    access_control_effective_date = fields.Date(string='Access Control Effective Date')
 
     @api.model
     def _get_record(self):
@@ -36,6 +41,11 @@ class KredilyPayrollSettings(models.Model):
             'pf_ceiling': rec.pf_ceiling,
             'has_esi': rec.has_esi,
             'has_pt': rec.has_pt,
+            'payroll_effective_date': rec.payroll_effective_date and rec.payroll_effective_date.strftime('%Y-%m-%d') or '',
+            'pf_effective_date': rec.pf_effective_date and rec.pf_effective_date.strftime('%Y-%m-%d') or '',
+            'esi_effective_date': rec.esi_effective_date and rec.esi_effective_date.strftime('%Y-%m-%d') or '',
+            'pay_days_effective_date': rec.pay_days_effective_date and rec.pay_days_effective_date.strftime('%Y-%m-%d') or '',
+            'access_control_effective_date': rec.access_control_effective_date and rec.access_control_effective_date.strftime('%Y-%m-%d') or '',
         }
 
     @api.model
@@ -57,5 +67,15 @@ class KredilyPayrollSettings(models.Model):
             write_vals['has_esi'] = bool(vals['has_esi'])
         if 'has_pt' in vals:
             write_vals['has_pt'] = bool(vals['has_pt'])
+        if 'payroll_effective_date' in vals:
+            write_vals['payroll_effective_date'] = vals['payroll_effective_date'] or False
+        if 'pf_effective_date' in vals:
+            write_vals['pf_effective_date'] = vals['pf_effective_date'] or False
+        if 'esi_effective_date' in vals:
+            write_vals['esi_effective_date'] = vals['esi_effective_date'] or False
+        if 'pay_days_effective_date' in vals:
+            write_vals['pay_days_effective_date'] = vals['pay_days_effective_date'] or False
+        if 'access_control_effective_date' in vals:
+            write_vals['access_control_effective_date'] = vals['access_control_effective_date'] or False
         rec.write(write_vals)
         return self.get_settings()

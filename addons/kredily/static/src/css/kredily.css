@@ -229,7 +229,7 @@ body.kredily-active .o_web_client {
 .kd-pr-detail-header {
     background: #2c3e6b;
     color: #ffffff;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
     padding: 16px 24px;
     flex-shrink: 0;
@@ -268,6 +268,98 @@ body.kredily-active .o_web_client {
     border-radius: 4px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
+.kd-pr-detail-body .kp-docs-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 16px;
+}
+.kd-pr-detail-body .kp-history-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.kd-pr-detail-body .kp-history-table th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1c2a3a;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.kd-pr-detail-body .kp-history-table td {
+    text-align: left;
+    font-size: 13px;
+    color: #334155;
+    padding: 14px 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.kd-pr-detail-body .kp-history-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.kd-pr-detail-body .kp-info-card-empty {
+    font-size: 13px;
+    color: #94a3b8;
+    text-align: center;
+    padding: 20px 0;
+}
+.kd-lv-detail-subtabs {
+    justify-content: flex-start !important;
+    gap: 24px !important;
+    padding: 0 !important;
+}
+.kd-lv-getting-started-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #2c3e6b;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 14px;
+    vertical-align: middle;
+}
+.kd-lv-getting-started-btn i { color: #2563eb; font-size: 11px; }
+.kd-lv-detail-body {
+    background: transparent;
+    box-shadow: none;
+    padding: 24px 24px 0;
+    margin: 0;
+}
+.kd-lv-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.kd-lv-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #334155;
+}
+.kd-lv-action-btn {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 9px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.kd-lv-action-btn:hover { background: #1d4ed8; }
+.kd-lv-content-card {
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    padding: 20px;
+    margin-bottom: 24px;
+}
 .kd-pr-emp-cell-clickable {
     cursor: pointer;
 }
@@ -285,7 +377,7 @@ body.kredily-active .o_web_client {
 }
 .kd-payroll-title {
     color: #ffffff;
-    font-size: 21px;
+    font-size: 16px;
     font-weight: 800;
     margin: 0;
     letter-spacing: 0.5px;
@@ -541,7 +633,7 @@ body.kredily-active .o_web_client {
    OVERVIEW SECTION TITLE
    ===================== */
 .kd-section-title {
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 600;
     color: #2c7be5;
     margin-bottom: 10px;
@@ -549,7 +641,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 8px;
 }
-.kd-period-label { font-size: 14px; font-weight: 400; color: #6b7a8d; }
+.kd-period-label { font-size: 13px; font-weight: 400; color: #6b7a8d; }
 
 /* =====================
    STATS ROWS
@@ -566,15 +658,15 @@ body.kredily-active .o_web_client {
 .kd-stat-card { flex: 1; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
 .kd-stat-divider { width: 1px; background: #e4e9f0; flex-shrink: 0; margin: 6px 0; }
 .kd-stat-label {
-    font-size: 12px;
+    font-size: 13px;
     color: #6b7a8d;
     font-weight: 500;
 }
 .kd-stats-row .kd-stat-label {
-    font-size: 16px;
+    font-size: 13px;
 }
 .kd-stats-row-2 .kd-stat-label {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     color: #4a6080;
     text-transform: uppercase;
@@ -729,7 +821,7 @@ body.kredily-active .o_web_client {
     gap: 5px;
 }
 .kd-btn-import:hover { background: #cc2d2d; }
-.kd-show-label { font-size: 9px; color: #555; }
+.kd-show-label { font-size: 13px; color: #555; }
 .kd-show-select {
     border: 1.5px solid #d0d7e3;
     border-radius: 4px;
@@ -746,7 +838,7 @@ body.kredily-active .o_web_client {
 .kd-table th {
     padding: 9px 14px;
     text-align: left;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     color: #444;
     border-bottom: 1.5px solid #dde2ea;
@@ -755,7 +847,7 @@ body.kredily-active .o_web_client {
 .kd-th-filter { color: #aaa; font-size: 8px; margin-left: 4px; }
 .kd-table td {
     padding: 9px 14px;
-    font-size: 15px;
+    font-size: 13px;
     color: #333;
     border-bottom: 1px solid #f0f2f5;
     vertical-align: middle;
@@ -869,7 +961,7 @@ body.kredily-active .o_web_client {
     background: #1c2a3a;
     color: #fff;
     padding: 14px 20px;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -895,7 +987,7 @@ body.kredily-active .o_web_client {
 .kd-form-col { flex: 1; min-width: 180px; }
 .kd-form-label {
     display: block;
-    font-size: 9px;
+    font-size: 13px;
     font-weight: 600;
     color: #444;
     margin-bottom: 5px;
@@ -960,7 +1052,7 @@ body.kredily-active .o_web_client {
     font-size: 9px;
     z-index: 1100;
 }
-.kd-formula-title { font-size: 11px; font-weight: 700; margin-bottom: 10px; color: #e0e8f5; }
+.kd-formula-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: #e0e8f5; }
 .kd-formula-body { display: flex; gap: 16px; }
 .kd-formula-col { flex: 1; }
 .kd-formula-heading { font-size: 9px; font-weight: 600; color: #8aa5c0; margin-bottom: 6px; text-transform: uppercase; }
@@ -1190,7 +1282,7 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-pg-count { font-size: 9px; color: #555; white-space: nowrap; }
 .kd-pr-pg-nav { display: flex; align-items: center; gap: 4px; }
-.kd-pr-pg-label { font-size: 9px; color: #555; padding: 0 4px; }
+.kd-pr-pg-label { font-size: 13px; color: #555; padding: 0 4px; }
 
 /* Bottom action bar */
 .kd-pr-action-bar {
@@ -1443,7 +1535,7 @@ body.kredily-active .o_web_client {
 }
 .kd-pg-info { color: #444; font-weight: 500; }
 .kd-pg-nav { display: flex; align-items: center; gap: 4px; }
-.kd-pg-label { font-size: 9px; color: #555; padding: 0 6px; }
+.kd-pg-label { font-size: 13px; color: #555; padding: 0 6px; }
 .kd-pg-nav-btn {
     width: 26px; height: 26px;
     border: 1.5px solid #d0d7e3;
@@ -1507,7 +1599,7 @@ body.kredily-active .o_web_client {
     display: inline-block;
     background: #2c7be5;
     color: #fff;
-    font-size: 11px; font-weight: 600;
+    font-size: 16px; font-weight: 600;
     padding: 5px 16px;
     border-radius: 4px;
 }
@@ -1635,7 +1727,7 @@ body.kredily-active .o_web_client {
 .kd-sr-wrapper .kd-data-table th,
 .kd-sr-wrapper .kd-data-table td,
 .kd-sr-wrapper .kd-pg-info,
-.kd-sr-wrapper .kd-pg-label { font-size: 12px; }
+.kd-sr-wrapper .kd-pg-label { font-size: 13px; }
 
 .kd-filter-icon { color: #9ca3af; font-size: 9px; margin-left: 4px; cursor: pointer; }
 .kd-filter-icon:hover { color: #2c7be5; }
@@ -1801,7 +1893,7 @@ body.kredily-active .o_web_client {
 
 /* Please note */
 .kd-po-note-section { padding: 16px 20px 20px; }
-.kd-po-note-title { font-size: 12px; font-weight: 700; color: #1c2a3a; margin-bottom: 8px; }
+.kd-po-note-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 8px; }
 .kd-po-note-divider { height: 1px; background: #e4e9f0; margin-bottom: 12px; }
 .kd-po-note-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .kd-po-note-list li { font-size: 11px; color: #374151; }
@@ -1903,7 +1995,7 @@ body.kredily-active .o_web_client {
     justify-content: space-between;
     background: #1c2a44;
     color: #fff;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     padding: 14px 20px;
 }
@@ -1914,7 +2006,7 @@ body.kredily-active .o_web_client {
 .kd-status-modal-field { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; }
 .kd-status-modal-field-full { flex: 1 1 100%; }
 .kd-status-modal-field label {
-    font-size: 11px; color: #8a94a6; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+    font-size: 13px; color: #8a94a6; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
 }
 .kd-status-modal-value {
     font-size: 13px; color: #1c2a3a; font-weight: 600;
@@ -1965,7 +2057,7 @@ body.kredily-active .o_web_client {
 .kd-stat-section { display: flex; flex-direction: column; gap: 8px; }
 
 .kd-stat-section-header {
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
     color: #1c2a3a;
     padding-bottom: 4px;
@@ -1993,7 +2085,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-stat-label {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     color: #374151;
     min-width: 220px;
@@ -2232,7 +2324,7 @@ body.kredily-active .o_web_client {
     gap: 14px;
 }
 .kd-export-dialog-icon { font-size: 46px; color: #4caf50; line-height: 1; }
-.kd-export-dialog-title { font-size: 13px; font-weight: 700; color: #1c2a3a; }
+.kd-export-dialog-title { font-size: 16px; font-weight: 700; color: #1c2a3a; }
 .kd-export-dialog-msg { font-size: 11px; color: #5a6a7e; line-height: 1.6; }
 .kd-export-dialog-btns { display: flex; gap: 12px; margin-top: 6px; }
 .kd-btn-file-manager {
@@ -2264,7 +2356,7 @@ body.kredily-active .o_web_client {
 .kd-data-table th {
     padding: 9px 14px;
     text-align: left;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     color: #444;
     border-bottom: 1.5px solid #dde2ea;
@@ -2272,7 +2364,7 @@ body.kredily-active .o_web_client {
 }
 .kd-data-table td {
     padding: 9px 14px;
-    font-size: 15px;
+    font-size: 13px;
     color: #333;
     border-bottom: 1px solid #f0f2f5;
     vertical-align: middle;
@@ -2289,7 +2381,7 @@ body.kredily-active .o_web_client {
 .kd-sh-title-badge {
     display: inline-block;
     background: #2c7be5; color: #fff;
-    font-size: 11px; font-weight: 600;
+    font-size: 16px; font-weight: 600;
     padding: 5px 16px; border-radius: 4px;
 }
 
@@ -2337,7 +2429,18 @@ body.kredily-active .o_web_client {
     border-radius: 4px; padding: 8px 12px;
 }
 
-.kd-sh-dialog { min-width: 480px; }
+.kd-sh-dialog { width: 720px; min-width: 480px; }
+.kd-sh-dialog .kd-dialog-header { font-size: 16px; padding: 18px 26px; }
+.kd-sh-dialog .kd-dialog-close { font-size: 22px; }
+.kd-sh-dialog .kd-dialog-body { padding: 28px 30px 14px; }
+.kd-sh-dialog .kd-form-label { font-size: 13px; margin-bottom: 8px; }
+.kd-sh-dialog .kd-form-input,
+.kd-sh-dialog .kd-form-select { font-size: 15px; padding: 12px 14px; }
+.kd-sh-dialog .kd-emp-suggestion { font-size: 15px; padding: 10px 14px; }
+.kd-sh-dialog .kd-form-error { font-size: 12px; }
+.kd-sh-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
+.kd-sh-dialog .kd-btn-cancel,
+.kd-sh-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
 
 /* Run Payroll > Salary on Hold: bump text to 12px */
 .kd-sh-wrapper .kd-sr-selected-count,
@@ -2477,7 +2580,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-confirm-title {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     color: #1c2a3a;
     padding: 20px 24px 14px;
@@ -2618,13 +2721,13 @@ body.kredily-active .o_web_client {
 .kd-payslip-logo-img { height: 34px; max-width: 120px; object-fit: contain; }
 .kd-payslip-company-name { font-size: 18px; font-weight: 700; color: #1c2a3a; }
 .kd-payslip-company-addr { font-size: 11px; color: #5a6a7e; line-height: 1.5; margin-top: 2px; }
-.kd-payslip-month-title { text-align: center; font-size: 13px; color: #1c2a3a; margin: 14px 0; }
-.kd-payslip-emp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+.kd-payslip-month-title { text-align: center; font-size: 16px; color: #1c2a3a; margin: 14px 0; }
+.kd-payslip-emp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 14px; }
 .kd-payslip-emp-table td { padding: 4px 6px; }
 .kd-payslip-lbl { color: #5a6a7e; white-space: nowrap; width: 1%; }
 .kd-payslip-val { color: #1c2a3a; font-weight: 600; padding-right: 20px !important; }
 .kd-payslip-ed-grid { display: flex; gap: 16px; margin-bottom: 14px; }
-.kd-payslip-ed-table { flex: 1; border-collapse: collapse; font-size: 12px; border: 1px solid #e4e9f0; }
+.kd-payslip-ed-table { flex: 1; border-collapse: collapse; font-size: 13px; border: 1px solid #e4e9f0; }
 .kd-payslip-ed-table th {
     background: #f5f7fa; text-align: left; padding: 6px 10px;
     font-weight: 700; color: #1c2a3a; border-bottom: 1px solid #e4e9f0;
@@ -2718,7 +2821,7 @@ body.kredily-active .o_web_client {
 .kd-setup-label {
     flex: 0 0 280px;
     color: #374151;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 400;
     padding-right: 24px;
 }
@@ -2754,9 +2857,9 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #2c7be5;
-    color: #fff;
-    border: none;
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cdd5df;
     border-radius: 5px;
     padding: 5px 10px;
     font-size: 13.5px;
@@ -2767,13 +2870,12 @@ body.kredily-active .o_web_client {
 }
 
 .kd-cycle-check {
-    font-size: 9px;
-    color: #fff;
+    display: none;
 }
 
 .kd-cycle-arrow {
     font-size: 9px;
-    color: #fff;
+    color: #6b7280;
 }
 
 .kd-pay-cycle-menu {
@@ -2840,7 +2942,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-ps-toggle-label {
-    font-size: 9px;
+    font-size: 13px;
     font-weight: 600;
     color: #fff;
     padding: 0 8px;
@@ -2932,7 +3034,7 @@ body.kredily-active .o_web_client {
 .kd-as-count-badge {
     background: #e5e7eb;
     color: #374151;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     border-radius: 3px;
     padding: 2px 7px;
@@ -2948,7 +3050,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     padding: 4px 24px 4px 8px;
-    font-size: 9px;
+    font-size: 11px;
     outline: none;
     width: 140px;
     color: #374151;
@@ -2959,7 +3061,7 @@ body.kredily-active .o_web_client {
     position: absolute;
     right: 7px;
     color: #9ca3af;
-    font-size: 9px;
+    font-size: 11px;
     pointer-events: none;
 }
 .kd-as-assign-btn {
@@ -2969,14 +3071,14 @@ body.kredily-active .o_web_client {
     background: #2c7be5;
     border: none;
     color: #ffffff;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     padding: 4px 11px;
     border-radius: 13px;
 }
 .kd-as-assign-btn:hover { background: #1d6fd4; }
-.kd-as-assign-icon { color: #ffffff; font-size: 9px; }
+.kd-as-assign-icon { color: #ffffff; font-size: 11px; }
 
 /* Annual toggle */
 .kd-as-annual-wrap {
@@ -2986,7 +3088,7 @@ body.kredily-active .o_web_client {
     cursor: pointer;
 }
 .kd-as-annual-label {
-    font-size: 9px;
+    font-size: 15px;
     color: #374151;
     font-weight: 500;
 }
@@ -3024,7 +3126,7 @@ body.kredily-active .o_web_client {
     border: none;
     background: transparent;
     color: #777;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     padding: 4px 14px;
     border-radius: 12px;
@@ -3050,7 +3152,7 @@ body.kredily-active .o_web_client {
     cursor: pointer;
     padding: 2px 4px;
     border-radius: 5px;
-    font-size: 9px;
+    font-size: 11px;
     color: #374151;
     font-weight: 500;
 }
@@ -3063,12 +3165,12 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
     color: #fff;
-    font-size: 9px;
+    font-size: 11px;
     flex-shrink: 0;
 }
 .kd-as-io-red  { background: #c0392b; }
 .kd-as-io-blue { background: #2c7be5; }
-.kd-as-io-label { font-size: 9px; color: #374151; font-weight: 500; }
+.kd-as-io-label { font-size: 15px; color: #374151; font-weight: 500; }
 
 /* Import Modal */
 .kd-as-import-modal {
@@ -3092,7 +3194,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 5px;
     padding: 9px 0;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.5px;
     cursor: pointer;
@@ -3101,7 +3203,7 @@ body.kredily-active .o_web_client {
 }
 .kd-as-import-select-file:hover { background: #1d4ed8; }
 .kd-as-import-dl-label {
-    font-size: 12px;
+    font-size: 15px;
     color: #374151;
     font-weight: 500;
     margin-top: 2px;
@@ -3110,13 +3212,13 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: #374151;
     cursor: pointer;
 }
 .kd-as-import-cb-row input[type="checkbox"] { cursor: pointer; }
 .kd-as-import-dl-link {
-    font-size: 12px;
+    font-size: 14px;
     color: #2563eb;
     font-weight: 600;
     cursor: pointer;
@@ -3124,7 +3226,7 @@ body.kredily-active .o_web_client {
     margin-top: 2px;
 }
 .kd-as-import-dl-link:hover { text-decoration: underline; }
-.kd-as-import-msg { font-size: 11px; padding: 4px 0; }
+.kd-as-import-msg { font-size: 13px; padding: 4px 0; }
 .kd-as-import-msg-info { color: #2563eb; }
 .kd-as-import-msg-error { color: #e53935; }
 
@@ -3144,7 +3246,7 @@ body.kredily-active .o_web_client {
     background: #2c7be5;
     color: #fff;
     border: none;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 400;
     cursor: pointer;
     display: flex;
@@ -3163,7 +3265,7 @@ body.kredily-active .o_web_client {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0 1cm;
-    font-size: 9px;
+    font-size: 15px;
     background-color: #ffffff;
 }
 .kd-as-table tbody tr {
@@ -3183,7 +3285,7 @@ body.kredily-active .o_web_client {
     text-align: left;
     font-weight: 600;
     color: #374151;
-    font-size: 9px;
+    font-size: 15px;
     white-space: nowrap;
     border-bottom: 1px solid #e5e7eb;
     border-right: 1px solid #e5e7eb;
@@ -3193,7 +3295,7 @@ body.kredily-active .o_web_client {
 .kd-as-table td {
     padding: 22px 5px;
     color: #374151;
-    font-size: 9px;
+    font-size: 15px;
     border-bottom: 1px solid #f3f4f6;
     border-right: 1px solid #f0f0f0;
     white-space: nowrap;
@@ -3215,7 +3317,7 @@ body.kredily-active .o_web_client {
     right: 4px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 9px;
+    font-size: 15px;
     color: #9ca3af;
     pointer-events: none;
 }
@@ -3225,7 +3327,7 @@ body.kredily-active .o_web_client {
     border-radius: 3px;
     padding: 8px 12px;
     min-height: 38px;
-    font-size: 13px;
+    font-size: 15px;
     color: #1f2937;
     outline: none;
     background: #fff;
@@ -3261,14 +3363,14 @@ body.kredily-active .o_web_client {
     border-radius: 50%;
     background: #1565c0;
     color: #fff;
-    font-size: 7px;
+    font-size: 9px;
     font-weight: 700;
     flex-shrink: 0;
 }
 .kd-as-structure-link {
     color: #2c7be5;
     text-decoration: none;
-    font-size: 9px;
+    font-size: 11px;
     cursor: pointer;
     white-space: nowrap;
     max-width: 150px;
@@ -3283,12 +3385,12 @@ body.kredily-active .o_web_client {
     color: #2c7be5;
     font-weight: 600;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 16px;
     text-decoration: none;
 }
 .kd-as-edit-link:hover { text-decoration: underline; }
 
-.kd-as-pagination-wrap .kd-pg-label { font-size: 11px; }
+.kd-as-pagination-wrap .kd-pg-label { font-size: 15px; }
 
 /* Footer / pagination bar */
 .kd-as-footer-bar {
@@ -3298,7 +3400,7 @@ body.kredily-active .o_web_client {
     gap: 12px;
     padding: 10px 16px;
     border-top: 1px solid #e5e7eb;
-    font-size: 11px;
+    font-size: 13px;
     color: #374151;
 }
 .kd-as-pg-nav {
@@ -3310,7 +3412,7 @@ body.kredily-active .o_web_client {
 /* Effective-date notice */
 .kd-as-note {
     padding: 10px 16px 14px;
-    font-size: 11.5px;
+    font-size: 13.5px;
     color: #6b7280;
     line-height: 1.6;
     border-top: 1px solid #f3f4f6;
@@ -3338,17 +3440,17 @@ body.kredily-active .o_web_client {
     align-items: center;
     text-align: center;
 }
-.kd-as-popup-icon-error { font-size: 46px; color: #ef4444; margin-bottom: 12px; }
-.kd-as-popup-icon-info { font-size: 46px; color: #3b82f6; margin-bottom: 12px; }
-.kd-as-popup-title { font-size: 15px; font-weight: 700; color: #1f2937; margin-bottom: 6px; }
-.kd-as-popup-message { font-size: 13.5px; color: #4b5563; margin-bottom: 20px; }
+.kd-as-popup-icon-error { font-size: 48px; color: #ef4444; margin-bottom: 12px; }
+.kd-as-popup-icon-info { font-size: 48px; color: #3b82f6; margin-bottom: 12px; }
+.kd-as-popup-title { font-size: 18px; font-weight: 700; color: #1f2937; margin-bottom: 6px; }
+.kd-as-popup-message { font-size: 15.5px; color: #4b5563; margin-bottom: 20px; }
 .kd-as-popup-ok {
     background: #2c7be5;
     color: #fff;
     border: none;
     border-radius: 4px;
     padding: 7px 32px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -3364,7 +3466,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
 }
-.kd-as-spinner { font-size: 23px; color: #2c7be5; }
+.kd-as-spinner { font-size: 25px; color: #2c7be5; }
 
 /* Empty state */
 .kd-as-empty-state {
@@ -3376,8 +3478,8 @@ body.kredily-active .o_web_client {
     color: #9ca3af;
     text-align: center;
 }
-.kd-as-empty-icon { font-size: 30px; margin-bottom: 12px; }
-.kd-as-empty-state p { font-size: 13.5px; margin: 0; }
+.kd-as-empty-icon { font-size: 32px; margin-bottom: 12px; }
+.kd-as-empty-state p { font-size: 15.5px; margin: 0; }
 
 /* Assign Structure Dialog */
 .kd-as-assign-dialog {
@@ -3400,7 +3502,7 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: 15.5px;
     font-weight: 600;
     color: #1c2a4a;
     background: #eff6ff;
@@ -3409,7 +3511,7 @@ body.kredily-active .o_web_client {
     padding: 10px 14px;
     margin-bottom: 20px;
 }
-.kd-as-assign-info-icon { color: #2c7be5; font-size: 13px; }
+.kd-as-assign-info-icon { color: #2c7be5; font-size: 15px; }
 .kd-as-assign-field { display: flex; flex-direction: column; gap: 6px; }
 .kd-as-assign-field-mt { margin-top: 16px; }
 .kd-as-assign-select {
@@ -3417,7 +3519,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 5px;
     padding: 7px 10px;
-    font-size: 11px;
+    font-size: 13px;
     color: #374151;
     background: #fff;
     outline: none;
@@ -3448,7 +3550,7 @@ body.kredily-active .o_web_client {
     background: #1c2a4a;
     color: #fff;
     padding: 14px 20px;
-    font-size: 12px;
+    font-size: 18px;
     font-weight: 600;
 }
 .kd-as-edit-body {
@@ -3462,7 +3564,7 @@ body.kredily-active .o_web_client {
     gap: 16px;
 }
 .kd-as-edit-emp-name {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     color: #1c2a4a;
     margin: 0;
@@ -3474,7 +3576,7 @@ body.kredily-active .o_web_client {
     flex-shrink: 0;
 }
 .kd-as-edit-date-label {
-    font-size: 11px;
+    font-size: 15px;
     color: #374151;
     font-weight: 500;
     white-space: nowrap;
@@ -3488,7 +3590,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-bottom: 1px solid #9ca3af;
     outline: none;
-    font-size: 11px;
+    font-size: 13px;
     color: #374151;
     padding: 3px 28px 3px 0;
     background: transparent;
@@ -3498,11 +3600,11 @@ body.kredily-active .o_web_client {
     position: absolute;
     right: 0;
     color: #6b7280;
-    font-size: 11px;
+    font-size: 13px;
     pointer-events: none;
 }
 .kd-as-edit-section-title {
-    font-size: 11px;
+    font-size: 18px;
     font-weight: 700;
     color: #1c2a4a;
     margin-bottom: 18px;
@@ -3518,7 +3620,7 @@ body.kredily-active .o_web_client {
     gap: 6px;
 }
 .kd-as-edit-field-label {
-    font-size: 12.5px;
+    font-size: 15px;
     color: #374151;
     font-weight: 500;
 }
@@ -3526,34 +3628,34 @@ body.kredily-active .o_web_client {
     border: none;
     border-bottom: 1px solid #d1d5db;
     outline: none;
-    font-size: 11px;
+    font-size: 13px;
     color: #374151;
     padding: 5px 0;
     background: transparent;
     width: 100%;
 }
-.kd-as-edit-field-input::placeholder { color: #9ca3af; font-size: 11px; }
+.kd-as-edit-field-input::placeholder { color: #9ca3af; font-size: 13px; }
 .kd-as-edit-field-input:focus { border-bottom-color: #2c7be5; }
 
 /* Scoped bump: Assign Structure "Edit" modal only - bigger dialog, larger text
    throughout (kd-dialog-close / kd-dialog-footer / kd-btn-cancel / kd-btn-save
    are shared with other dialogs, so only .kd-as-edit-dialog descendants change). */
 .kd-as-edit-dialog { width: 760px; }
-.kd-as-edit-header { font-size: 16px; padding: 18px 26px; }
+.kd-as-edit-header { font-size: 18px; padding: 18px 26px; }
 .kd-as-edit-body { padding: 30px 34px 22px; }
-.kd-as-edit-emp-name { font-size: 18px; }
-.kd-as-edit-date-label { font-size: 14px; }
-.kd-as-edit-date-input { font-size: 15px; padding: 6px 30px 6px 0; }
-.kd-as-cal-icon { font-size: 14px; }
-.kd-as-edit-section-title { font-size: 14px; }
+.kd-as-edit-emp-name { font-size: 20px; }
+.kd-as-edit-date-label { font-size: 15px; }
+.kd-as-edit-date-input { font-size: 17px; padding: 6px 30px 6px 0; }
+.kd-as-cal-icon { font-size: 16px; }
+.kd-as-edit-section-title { font-size: 18px; }
 .kd-as-edit-fields-grid { gap: 26px 40px; }
 .kd-as-edit-field-label { font-size: 15px; }
-.kd-as-edit-field-input { font-size: 16px; padding: 9px 0; }
-.kd-as-edit-field-input::placeholder { font-size: 16px; }
-.kd-as-edit-dialog .kd-dialog-close { font-size: 20px; }
+.kd-as-edit-field-input { font-size: 18px; padding: 9px 0; }
+.kd-as-edit-field-input::placeholder { font-size: 18px; }
+.kd-as-edit-dialog .kd-dialog-close { font-size: 22px; }
 .kd-as-edit-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
 .kd-as-edit-dialog .kd-btn-cancel,
-.kd-as-edit-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
+.kd-as-edit-dialog .kd-btn-save { font-size: 16px; padding: 11px 26px; }
 
 /* =====================
    CREATE STRUCTURE
@@ -3817,7 +3919,7 @@ body.kredily-active .o_web_client {
     gap: 8px;
 }
 .kd-cs-detail-title {
-    font-size: 21px;
+    font-size: 16px;
     font-weight: 700;
     color: #111827;
     flex: 1;
@@ -3910,7 +4012,7 @@ body.kredily-active .o_web_client {
     justify-content: space-between;
 }
 .kd-cs-stacked-label {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 700;
     color: #111827;
 }
@@ -3975,7 +4077,7 @@ body.kredily-active .o_web_client {
 }
 .kd-cs-th {
     background: #f9fafb;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: #374151;
     padding: 5px 8px;
@@ -3991,7 +4093,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #e0e0e0;
     color: #374151;
     vertical-align: middle;
-    font-size: 14px;
+    font-size: 13px;
 }
 .kd-cs-td-name  { font-weight: 500; color: #1f2937; }
 .kd-cs-td-calc  { color: #6b7280; font-size: 14px; }
@@ -4020,7 +4122,7 @@ body.kredily-active .o_web_client {
 /* Edit panel */
 .kd-cs-edit-panel { margin: 2px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .kd-cs-edit-field { display: flex; flex-direction: column; gap: 4px; }
-.kd-cs-edit-label { font-size: 15px; font-weight: 600; color: #374151; }
+.kd-cs-edit-label { font-size: 13px; font-weight: 600; color: #374151; }
 .kd-cs-edit-name-input {
     border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px;
     font-size: 16px; color: #111827; outline: none; width: 60%;
@@ -4185,7 +4287,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 0;
 }
 .kd-adv-section-title {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     color: #1f2937;
     min-width: 100px;
@@ -4348,7 +4450,7 @@ body.kredily-active .o_web_client {
     text-align: left;
     white-space: nowrap;
 }
-.kd-adv-pt-label { font-weight: 600; font-size: 11px; }
+.kd-adv-pt-label { font-weight: 600; font-size: 13px; }
 
 /* PT Settings layout */
 .kd-pt-main-row {
@@ -4359,7 +4461,7 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #f0f0f0;
 }
 .kd-pt-main-label {
-    font-size: 16px;
+    font-size: 13px;
     font-weight: 700;
     color: #1e2d4e;
     min-width: 40px;
@@ -4522,12 +4624,29 @@ body.kredily-active .o_web_client {
     border-radius: 4px;
     padding: 3px 5px;
     font-size: 15px;
-    color: #333;
+    color: transparent;
     cursor: pointer;
     outline: none;
     width: 120px;
 }
 .kd-pf-effdate-input:focus { border-color: #2563eb; }
+
+/* Display the value as DD-MM-YYYY on top of the native (locale-formatted)
+   date input, without changing the underlying stored/edited value. */
+.kd-pf-effdate-input-wrap {
+    position: relative;
+    display: inline-block;
+}
+.kd-pf-effdate-input-wrap .kd-pf-effdate-text {
+    position: absolute;
+    left: 6px;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    overflow: hidden;
+    white-space: nowrap;
+}
 
 /* Field rows inside PF card (scoped) */
 .kd-pf-fields .kd-adv-field-row {
@@ -4625,7 +4744,7 @@ body.kredily-active .o_web_client {
 .kd-adv-ex-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 16px;
+    font-size: 13px;
     color: #374151;
 }
 .kd-adv-ex-table thead tr { background: #f1f5f9; color: #374151; }
@@ -4634,14 +4753,14 @@ body.kredily-active .o_web_client {
     text-align: center;
     border: 1px solid #e2e8f0;
     font-weight: 600;
-    font-size: 16px;
+    font-size: 13px;
     color: #374151;
 }
 .kd-adv-ex-table td {
     padding: 5px 8px;
     text-align: center;
     border: 1px solid #e2e8f0;
-    font-size: 16px;
+    font-size: 13px;
     color: #374151;
 }
 .kd-adv-ex-table th:first-child,
@@ -4796,7 +4915,7 @@ body.kredily-active .o_web_client {
     width: 100%;
     min-width: 1800px;
     border-collapse: collapse;
-    font-size: 16px;
+    font-size: 13px;
 }
 .kd-ov-table thead tr {
     background: #f8fafc;
@@ -4808,7 +4927,7 @@ body.kredily-active .o_web_client {
     font-weight: 600;
     color: #374151;
     white-space: nowrap;
-    font-size: 16px;
+    font-size: 13px;
 }
 .kd-ov-th-check { width: 36px; }
 .kd-ov-filter-icon { color: #9ca3af; margin-left: 4px; font-size: 12px; }
@@ -4822,7 +4941,7 @@ body.kredily-active .o_web_client {
 .kd-ov-table td {
     padding: 0.5cm 12px;
     color: #374151;
-    font-size: 16px;
+    font-size: 13px;
     vertical-align: middle;
 }
 .kd-ov-td-check { width: 36px; }
@@ -4925,7 +5044,7 @@ body.kredily-active .o_web_client {
 
 /* Declaration Settings */
 .kd-adv-decl-title {
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
     color: #1f2937;
     margin-bottom: 16px;
@@ -5185,7 +5304,7 @@ body.kredily-active .o_web_client {
 .kd-indiv-header {
     background: #1e2d4e;
     color: #fff;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     padding: 14px 18px;
     display: flex;
@@ -5332,6 +5451,24 @@ body.kredily-active .o_web_client {
 .kd-toggle-lg .kd-pill-text {
     font-size: 13px !important;
 }
+
+/* PF & ESI Settings small Yes/No field toggles: bigger, vertically centered
+   text. Scoped to kd-pf-fields (PF Settings + ESI Settings tabs only), so
+   other kd-pill-sm toggles elsewhere in the app are untouched. */
+.kd-pf-fields .kd-pill-toggle.kd-pill-sm {
+    min-width: 46px !important;
+    height: 22px !important;
+    align-items: center !important;
+}
+.kd-pf-fields .kd-pill-toggle.kd-pill-sm .kd-pill-text {
+    font-size: 11px !important;
+    line-height: 1 !important;
+}
+.kd-pf-fields .kd-pill-toggle.kd-pill-sm .kd-pill-knob {
+    width: 15px !important;
+    height: 15px !important;
+}
+
 .kd-indiv-footer {
     display: flex;
     align-items: center;
@@ -5370,7 +5507,7 @@ body.kredily-active .o_web_client {
 
 /* ── Component Tab ── */
 .kd-comp-section-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: #1e293b;
     margin: 16px 0 10px 0;
@@ -5386,7 +5523,7 @@ body.kredily-active .o_web_client {
     width: auto;
     min-width: 400px;
     border-collapse: collapse;
-    font-size: 16.5px;
+    font-size: 13px;
 }
 .kd-comp-table thead tr {
     background: #f8fafc;
@@ -5501,7 +5638,7 @@ body.kredily-active .o_web_client {
 .kd-comp-main-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 15px;
+    font-size: 13px;
 }
 .kd-comp-main-table thead tr {
     background: #f8fafc;
@@ -5680,7 +5817,7 @@ body.kredily-active .o_web_client {
 }
 .kd-cc-title {
     color: #fff;
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: .2px;
 }
@@ -5731,7 +5868,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 10px;
 }
 .kd-cc-field-label {
-    font-size: 9px;
+    font-size: 13px;
     color: #374151;
     font-weight: 500;
     white-space: nowrap;
@@ -5779,7 +5916,7 @@ body.kredily-active .o_web_client {
     gap: 6px;
 }
 .kd-cc-toggle-label {
-    font-size: 9px;
+    font-size: 13px;
     color: #374151;
 }
 
@@ -5901,9 +6038,9 @@ body.kredily-active .o_web_client {
 .kd-cc-modal-lg .kd-cc-close { font-size: 18px; }
 .kd-cc-modal-lg .kd-cc-body { padding: 22px 26px 16px; gap: 14px; }
 .kd-cc-modal-lg .kd-cc-name-input { font-size: 17px; padding: 6px 0 8px; }
-.kd-cc-modal-lg .kd-cc-field-label { font-size: 14px; min-width: 150px; }
+.kd-cc-modal-lg .kd-cc-field-label { font-size: 13px; min-width: 150px; }
 .kd-cc-modal-lg .kd-cc-select { font-size: 15px; min-width: 150px; padding: 4px 20px 5px 0; }
-.kd-cc-modal-lg .kd-cc-toggle-label { font-size: 14px; }
+.kd-cc-modal-lg .kd-cc-toggle-label { font-size: 13px; }
 .kd-cc-modal-lg .kd-cc-pill { padding: 4px 10px; }
 .kd-cc-modal-lg .kd-cc-pill-knob { width: 12px; height: 12px; }
 .kd-cc-modal-lg .kd-cc-pill-text { font-size: 13px; }
@@ -5911,8 +6048,8 @@ body.kredily-active .o_web_client {
 .kd-cc-modal-lg .kd-cc-error { font-size: 13px; }
 .kd-cc-modal-lg .kd-cc-btn-cancel,
 .kd-cc-modal-lg .kd-cc-btn-save { font-size: 14px; padding: 8px 18px; }
-.kd-cc-modal-lg .kd-formula-help-header { font-size: 13px; }
-.kd-cc-modal-lg .kd-formula-col-title { font-size: 12px; }
+.kd-cc-modal-lg .kd-formula-help-header { font-size: 16px; }
+.kd-cc-modal-lg .kd-formula-col-title { font-size: 16px; }
 .kd-cc-modal-lg .kd-formula-example,
 .kd-cc-modal-lg .kd-formula-var { font-size: 12px; }
 
@@ -5931,7 +6068,7 @@ body.kredily-active .o_web_client {
     background: #1a2340;
     color: #fff;
     font-weight: 600;
-    font-size: 9px;
+    font-size: 16px;
     padding: 5px 10px;
     letter-spacing: .2px;
 }
@@ -5949,7 +6086,7 @@ body.kredily-active .o_web_client {
     font-weight: 600;
     color: #1e293b;
     margin-bottom: 4px;
-    font-size: 8px;
+    font-size: 16px;
 }
 .kd-formula-example {
     color: #374151;
@@ -5983,7 +6120,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 14px;
 }
 .kd-adhoc-panel-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: #374151;
     padding: 10px 14px;
@@ -6073,9 +6210,9 @@ body.kredily-active .o_web_client {
 .kd-ps-show-caret { color: #888; font-size: 13px; }
 
 .kd-ps-table-wrap { overflow-x: auto; }
-.kd-ps-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.kd-ps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .kd-ps-table thead tr { background: #f7f9fc; border-bottom: 2px solid #e2e8f0; }
-.kd-ps-table th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; white-space: nowrap; font-size: 16px; }
+.kd-ps-table th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; white-space: nowrap; font-size: 13px; }
 .kd-ps-table td { padding: 19px 12px; border-bottom: 1px solid #f0f4f8; color: #333; vertical-align: middle; }
 .kd-ps-table tbody tr:hover { background: #f9fbfd; }
 .kd-ps-th-check, .kd-ps-td-check { width: 36px; }
@@ -6117,12 +6254,12 @@ body.kredily-active .o_web_client {
 /* Payout Edit Modal */
 .kd-ps-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 9999; display: flex; align-items: center; justify-content: center; }
 .kd-ps-modal { background: #fff; border-radius: 8px; width: 420px; max-width: 96vw; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
-.kd-ps-modal-header { background: #1a2a4a; color: #fff; padding: 14px 18px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; }
+.kd-ps-modal-header { background: #1a2a4a; color: #fff; padding: 14px 18px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; }
 .kd-ps-modal-close { background: none; border: none; color: #fff; font-size: 13px; cursor: pointer; padding: 0 4px; }
 .kd-ps-modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .kd-ps-modal-emp-name { font-weight: 700; font-size: 11px; color: #1a2a4a; margin-bottom: 4px; }
 .kd-ps-modal-row { display: flex; flex-direction: column; gap: 4px; }
-.kd-ps-modal-row label { font-size: 9px; color: #888; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+.kd-ps-modal-row label { font-size: 13px; color: #888; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
 .kd-ps-modal-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 5px 0; font-size: 11px; outline: none; width: 100%; background: transparent; }
 .kd-ps-modal-input:focus { border-bottom-color: #1d6fc4; }
 .kd-ps-modal-footer { padding: 12px 18px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e8edf3; }
@@ -6134,7 +6271,7 @@ body.kredily-active .o_web_client {
 .kd-pse-modal { background: #fff; border-radius: 6px; width: 760px; max-width: 96vw; box-shadow: 0 8px 32px rgba(0,0,0,.22); overflow: hidden; }
 
 .kd-pse-header { background: #fff; border-bottom: 1px solid #e8edf3; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; }
-.kd-pse-title { font-size: 19px; font-weight: 700; color: #1a2a4a; }
+.kd-pse-title { font-size: 16px; font-weight: 700; color: #1a2a4a; }
 .kd-pse-close { background: none; border: none; font-size: 19px; color: #888; cursor: pointer; padding: 0 2px; line-height: 1; }
 .kd-pse-close:hover { color: #333; }
 
@@ -6148,7 +6285,7 @@ body.kredily-active .o_web_client {
 .kd-pse-date-input:focus { border-bottom-color: #1d6fc4; }
 
 .kd-pse-field { display: flex; flex-direction: column; gap: 4px; }
-.kd-pse-label { font-size: 16px; color: #555; font-weight: 500; }
+.kd-pse-label { font-size: 13px; color: #555; font-weight: 500; }
 .kd-pse-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 6px 0; font-size: 16px; outline: none; background: transparent; width: 100%; color: #222; }
 .kd-pse-input:focus { border-bottom-color: #1d6fc4; }
 
@@ -6199,7 +6336,7 @@ body.kredily-active .o_web_client {
 .kd-slip-company-sub { font-size: 13px; color: #555; margin-top: 2px; }
 .kd-slip-company-cin { font-size: 13px; color: #888; margin-top: 1px; }
 
-.kd-slip-month-title { text-align: center; font-size: 15px; font-weight: 600; color: #333; margin: 12px 0 10px; }
+.kd-slip-month-title { text-align: center; font-size: 16px; font-weight: 600; color: #333; margin: 12px 0 10px; }
 
 /* Employee table */
 .kd-slip-emp-table { width: 100%; border-collapse: collapse; border: 1px solid #d1d9e0; margin-bottom: 12px; font-size: 13px; }
@@ -6247,7 +6384,7 @@ body.kredily-active .o_web_client {
 
 /* Format 12: CTC section */
 .kd-slip-ctc-section { margin-top: 10px; }
-.kd-slip-ctc-title { font-size: 13px; font-weight: 700; color: #333; padding: 5px 0; border-top: 1px solid #d1d9e0; margin-bottom: 4px; }
+.kd-slip-ctc-title { font-size: 16px; font-weight: 700; color: #333; padding: 5px 0; border-top: 1px solid #d1d9e0; margin-bottom: 4px; }
 .kd-slip-ctc-table { width: 50%; border-collapse: collapse; font-size: 13px; border: 1px solid #d1d9e0; }
 .kd-slip-ctc-table th, .kd-slip-ctc-table td { padding: 5px 10px; border: 1px solid #d1d9e0; }
 .kd-slip-ctc-table thead th { background: #f7f9fc; font-weight: 600; }
@@ -6333,7 +6470,7 @@ body.kredily-active .o_web_client {
 .kd-bank-show-sel { border: 1px solid #d1d9e0; border-radius: 4px; padding: 4px 8px; font-size: 16px; }
 
 /* Statement table */
-.kd-bank-stmt-table { width: 100%; border-collapse: collapse; font-size: 16px; border: 1px solid #e2e8f0; }
+.kd-bank-stmt-table { width: 100%; border-collapse: collapse; font-size: 13px; border: 1px solid #e2e8f0; }
 .kd-bank-stmt-table th { background: #f7f9fc; padding: 8px 12px; text-align: left; font-weight: 600; color: #555; border-bottom: 1px solid #e2e8f0; }
 .kd-bank-stmt-table td { padding: 8px 12px; border-bottom: 1px solid #f0f4f8; color: #333; }
 .kd-bank-stmt-empty { text-align: center; color: #aaa; padding: 24px !important; }
@@ -6377,7 +6514,7 @@ body.kredily-active .o_web_client {
 .kd-bank-stmt-balance { font-size: 16px; }
 .kd-bank-refresh-btn, .kd-bank-export-btn { font-size: 16px; padding: 4px 10px; }
 .kd-bank-show-lbl, .kd-bank-show-sel { font-size: 16px; }
-.kd-bank-stmt-table { font-size: 16px; }
+.kd-bank-stmt-table { font-size: 13px; }
 .kd-bank-stmt-table th { padding: 6px 10px; }
 .kd-bank-stmt-table td { padding: 6px 10px; }
 .kd-bank-pg-btn { font-size: 16px; }
@@ -6456,7 +6593,7 @@ body.kredily-active .o_web_client {
     min-height: 90px;
 }
 .kd-wz-hero-title {
-    font-size: 21px;
+    font-size: 16px;
     font-weight: 700;
     color: #1a1a2e;
     margin-bottom: 5px;
@@ -6501,7 +6638,7 @@ body.kredily-active .o_web_client {
 
 /* Section heading */
 .kd-wz-section-title {
-    font-size: 14.5px;
+    font-size: 16px;
     font-weight: 700;
     color: #1a1a2e;
     margin-bottom: 7px;
@@ -6639,45 +6776,47 @@ body.kredily-active .o_web_client {
 
 /* Payroll Settings panel */
 .kd-setup-wrapper .kd-setup-panel         { padding: 16px 28px 28px; }
-.kd-setup-wrapper .kd-setup-row           { min-height: 36px; padding: 6px 0; }
+.kd-setup-wrapper .kd-setup-row           { min-height: 36px; padding: 6px 0; margin-bottom: 0.5cm; }
+.kd-setup-wrapper .kd-setup-row:last-child { margin-bottom: 0; }
 .kd-setup-wrapper .kd-setup-label         { font-size: 16px; flex: 0 0 200px; padding-right: 16px; }
-.kd-setup-wrapper .kd-cycle-text          { font-size: 16px; }
-.kd-setup-wrapper .kd-cycle-to-val        { font-size: 16px; }
-.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: 16px; padding: 3px 8px; min-width: 44px; }
-.kd-setup-wrapper .kd-pay-cycle-option    { font-size: 16px; padding: 4px 10px; }
+.kd-setup-wrapper .kd-setup-control       { margin-left: 3cm; }
+.kd-setup-wrapper .kd-cycle-text          { font-size: 19px; }
+.kd-setup-wrapper .kd-cycle-to-val        { font-size: 19px; }
+.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: 19px; padding: 3px 8px; min-width: 44px; }
+.kd-setup-wrapper .kd-pay-cycle-option    { font-size: 19px; padding: 4px 10px; }
 .kd-setup-wrapper .kd-ps-toggle           { height: 20px; min-width: 48px; }
 .kd-setup-wrapper .kd-ps-toggle-knob      { width: 16px; height: 16px; margin: 2px; }
 .kd-setup-wrapper .kd-ps-toggle-label     { font-size: 16px; }
-.kd-setup-wrapper .kd-ps-select           { font-size: 16px; padding: 4px 24px 4px 8px; min-width: 160px; }
-.kd-setup-wrapper .kd-ps-select-arrow     { font-size: 18px; right: 8px; }
+.kd-setup-wrapper .kd-ps-select           { font-size: 19px; padding: 4px 24px 4px 8px; min-width: 160px; }
+.kd-setup-wrapper .kd-ps-select-arrow     { font-size: 21px; right: 8px; }
 
 /* Assign Structure panel */
-.kd-setup-wrapper .kd-as-count-badge      { font-size: 17px; }
-.kd-setup-wrapper .kd-as-search-input     { font-size: 17px; }
-.kd-setup-wrapper .kd-as-assign-btn       { font-size: 17px; }
-.kd-setup-wrapper .kd-as-assign-icon      { font-size: 18px; }
-.kd-setup-wrapper .kd-as-annual-label     { font-size: 17px; }
+.kd-setup-wrapper .kd-as-count-badge      { font-size: 19px; }
+.kd-setup-wrapper .kd-as-search-input     { font-size: 19px; }
+.kd-setup-wrapper .kd-as-assign-btn       { font-size: 19px; }
+.kd-setup-wrapper .kd-as-assign-icon      { font-size: 20px; }
+.kd-setup-wrapper .kd-as-annual-label     { font-size: 15px; }
 .kd-setup-wrapper .kd-as-import-btn,
-.kd-setup-wrapper .kd-as-export-btn       { font-size: 17px; }
-.kd-setup-wrapper .kd-as-io-label         { font-size: 17px; }
-.kd-setup-wrapper .kd-as-table            { font-size: 17px; }
-.kd-setup-wrapper .kd-as-table th         { font-size: 17px; padding: 6px 10px; }
-.kd-setup-wrapper .kd-as-table td         { font-size: 17px; padding: 6px 10px; }
-.kd-setup-wrapper .kd-as-pagination-wrap  { font-size: 17px; }
-.kd-setup-wrapper .kd-as-table .kd-pr-avatar { width: 28px; height: 28px; font-size: 11px; line-height: 1; overflow: hidden; }
+.kd-setup-wrapper .kd-as-export-btn       { font-size: 19px; }
+.kd-setup-wrapper .kd-as-io-label         { font-size: 15px; }
+.kd-setup-wrapper .kd-as-table            { font-size: 15px; }
+.kd-setup-wrapper .kd-as-table th         { font-size: 15px; padding: 6px 10px; }
+.kd-setup-wrapper .kd-as-table td         { font-size: 15px; padding: 6px 10px; }
+.kd-setup-wrapper .kd-as-pagination-wrap  { font-size: 19px; }
+.kd-setup-wrapper .kd-as-table .kd-pr-avatar { width: 28px; height: 28px; font-size: 15px; line-height: 1; overflow: hidden; }
 
 /* Assign-structure modal */
-.kd-setup-wrapper .kd-as-modal-header     { font-size: 13px; }
-.kd-setup-wrapper .kd-as-modal-label      { font-size: 13px; }
-.kd-setup-wrapper .kd-as-modal-input      { font-size: 13px; }
+.kd-setup-wrapper .kd-as-modal-header     { font-size: 18px; }
+.kd-setup-wrapper .kd-as-modal-label      { font-size: 15px; }
+.kd-setup-wrapper .kd-as-modal-input      { font-size: 15px; }
 .kd-setup-wrapper .kd-as-modal-cancel,
-.kd-setup-wrapper .kd-as-modal-save       { font-size: 13px; padding: 6px 14px; }
+.kd-setup-wrapper .kd-as-modal-save       { font-size: 15px; padding: 6px 14px; }
 
 /* Create Structure panel */
-.kd-setup-wrapper .kd-cs-table            { font-size: 17px; }
-.kd-setup-wrapper .kd-cs-table th         { font-size: 17px; padding: 8px 10px; }
-.kd-setup-wrapper .kd-cs-table td         { font-size: 17px; padding: 8px 10px; }
-.kd-setup-wrapper .kd-cs-label            { font-size: 17px; }
+.kd-setup-wrapper .kd-cs-table            { font-size: 13px; }
+.kd-setup-wrapper .kd-cs-table th         { font-size: 13px; padding: 8px 10px; }
+.kd-setup-wrapper .kd-cs-table td         { font-size: 13px; padding: 8px 10px; }
+.kd-setup-wrapper .kd-cs-label            { font-size: 13px; }
 .kd-setup-wrapper .kd-cs-input            { font-size: 17px; }
 .kd-setup-wrapper .kd-cs-btn              { font-size: 17px; }
 
@@ -6688,18 +6827,18 @@ body.kredily-active .o_web_client {
 .kd-setup-wrapper .kd-ps-bulk-btn         { font-size: 17px; }
 .kd-setup-wrapper .kd-ps-import-btn,
 .kd-setup-wrapper .kd-ps-export-btn       { font-size: 17px; }
-.kd-setup-wrapper .kd-ps-show-label       { font-size: 17px; }
+.kd-setup-wrapper .kd-ps-show-label       { font-size: 13px; }
 .kd-setup-wrapper .kd-ps-per-page         { font-size: 17px; }
-.kd-setup-wrapper .kd-ps-table            { font-size: 17px; }
-.kd-setup-wrapper .kd-ps-table th         { font-size: 17px; padding: 8px 10px; }
-.kd-setup-wrapper .kd-ps-table td         { font-size: 17px; padding: 8px 10px; }
+.kd-setup-wrapper .kd-ps-table            { font-size: 13px; }
+.kd-setup-wrapper .kd-ps-table th         { font-size: 13px; padding: 8px 10px; }
+.kd-setup-wrapper .kd-ps-table td         { font-size: 13px; padding: 8px 10px; }
 .kd-setup-wrapper .kd-ps-emp-name         { font-size: 17px; }
 .kd-setup-wrapper .kd-ps-edit-btn         { font-size: 17px; }
 .kd-setup-wrapper .kd-ps-pg-btn           { font-size: 17px; }
 .kd-setup-wrapper .kd-ps-pg-num           { font-size: 17px; }
-.kd-setup-wrapper .kd-ps-modal-header     { font-size: 13px; }
+.kd-setup-wrapper .kd-ps-modal-header     { font-size: 16px; }
 .kd-setup-wrapper .kd-ps-modal-emp-name   { font-size: 13px; }
-.kd-setup-wrapper .kd-ps-modal-row label  { font-size: 12px; }
+.kd-setup-wrapper .kd-ps-modal-row label  { font-size: 13px; }
 .kd-setup-wrapper .kd-ps-modal-input      { font-size: 13px; }
 .kd-setup-wrapper .kd-ps-modal-cancel,
 .kd-setup-wrapper .kd-ps-modal-save       { font-size: 13px; padding: 6px 14px; }
@@ -6707,7 +6846,7 @@ body.kredily-active .o_web_client {
 /* AI Wizard panel — compact */
 .kd-setup-wrapper .kd-wizard-root         { min-height: 320px; }
 .kd-setup-wrapper .kd-wz-hero             { padding: 12px 28px 10px; min-height: 60px; }
-.kd-setup-wrapper .kd-wz-hero-title       { font-size: 21px; margin-bottom: 3px; }
+.kd-setup-wrapper .kd-wz-hero-title       { font-size: 16px; margin-bottom: 3px; }
 .kd-setup-wrapper .kd-wz-hero-sub         { font-size: 17px; }
 .kd-setup-wrapper .kd-wz-float svg        { width: 22px !important; height: 22px !important; }
 .kd-setup-wrapper .kd-wz-f1              { top: 6px;  left: 36px; }
@@ -6716,7 +6855,7 @@ body.kredily-active .o_web_client {
 .kd-setup-wrapper .kd-wz-f4              { top: 6px;  right: 28px; }
 .kd-setup-wrapper .kd-wz-f5              { top: 28px; right: 18px; }
 .kd-setup-wrapper .kd-wz-body             { padding: 16px 24px 24px; }
-.kd-setup-wrapper .kd-wz-section-title    { font-size: 19px; margin-bottom: 4px; }
+.kd-setup-wrapper .kd-wz-section-title    { font-size: 16px; margin-bottom: 4px; }
 .kd-setup-wrapper .kd-wz-desc1            { font-size: 17px; margin-bottom: 3px; }
 .kd-setup-wrapper .kd-wz-desc2            { font-size: 17px; margin-bottom: 12px; }
 .kd-setup-wrapper .kd-wz-upload-lbl       { font-size: 17px; margin-bottom: 6px; }
@@ -6810,13 +6949,13 @@ body.kredily-active .o_web_client {
 }
 .kd-as-export-check-svg { width: 60px; height: 60px; }
 .kd-as-export-title {
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 700;
     color: #1c2a3a;
     margin-bottom: 12px;
 }
 .kd-as-export-body {
-    font-size: 13px;
+    font-size: 15px;
     color: #6b7280;
     line-height: 1.6;
     margin-bottom: 22px;
@@ -6832,7 +6971,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 5px;
     padding: 8px 22px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -6843,7 +6982,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 5px;
     padding: 8px 22px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -6864,7 +7003,7 @@ body.kredily-active .o_web_client {
     max-width: 420px;
 }
 .kd-as-delete-title {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
     color: #1e3a5f;
     margin-bottom: 14px;
@@ -6872,7 +7011,7 @@ body.kredily-active .o_web_client {
     padding-bottom: 10px;
 }
 .kd-as-delete-body {
-    font-size: 14px;
+    font-size: 16px;
     color: #374151;
     margin-bottom: 24px;
 }
@@ -6887,7 +7026,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 7px 22px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
     letter-spacing: 0.5px;
@@ -6899,7 +7038,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     padding: 7px 22px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
     letter-spacing: 0.5px;
@@ -6949,7 +7088,7 @@ body.kredily-active .o_web_client {
 
 /* "Rules Applied" heading */
 .kd-ra-header {
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 700;
     color: #1a1a2e;
     padding: 8px 14px 10px;
@@ -7052,7 +7191,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-decl-finyear-label {
-    font-size: 11px;
+    font-size: 13px;
     color: #6b7280;
 }
 
@@ -7177,12 +7316,12 @@ body.kredily-active .o_web_client {
     min-width: 185px;
 }
 .kd-decl-export-title {
-    font-size: 11px; font-weight: 700; color: #222;
+    font-size: 16px; font-weight: 700; color: #222;
     margin-bottom: 12px;
 }
 .kd-decl-export-label {
     display: flex; align-items: center; gap: 8px;
-    font-size: 11px; color: #444;
+    font-size: 13px; color: #444;
     margin-bottom: 9px; cursor: pointer;
 }
 .kd-decl-export-label input[type="checkbox"] {
@@ -7356,7 +7495,7 @@ body.kredily-active .o_web_client {
 .kd-decl-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .kd-decl-table thead {
@@ -7366,7 +7505,7 @@ body.kredily-active .o_web_client {
 .kd-decl-table th {
     text-align: left;
     padding: 7px 10px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     color: #374151;
     border-bottom: 1px solid #e5e7eb;
@@ -7388,7 +7527,7 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #f3f4f6;
     color: #374151;
     vertical-align: middle;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .kd-decl-empty-cell {
@@ -7449,12 +7588,12 @@ body.kredily-active .o_web_client {
 .kah-table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e4e4e4; }
 .kah-table th {
   background: #f9f9f9; padding: 5px 8px; text-align: left;
-  font-size: 15px; font-weight: 600; color: #333;
+  font-size: 13px; font-weight: 600; color: #333;
   border-bottom: 1px solid #e4e4e4; white-space: nowrap;
 }
 .kah-filter-icon { color: #bbb; margin-left: 2px; font-size: 14px; }
 .kah-table td {
-  padding: 5px 8px; font-size: 15px; color: #444;
+  padding: 5px 8px; font-size: 13px; color: #444;
   border-bottom: 1px solid #f0f0f0; vertical-align: middle;
 }
 .kah-table tr:last-child td { border-bottom: none; }
@@ -7497,9 +7636,9 @@ body.kredily-active .o_web_client {
 
 /* Generation header */
 .kst-gen-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
-.kst-gen-label { font-size: 17px; color: #333; }
+.kst-gen-label { font-size: 13px; color: #333; }
 .kst-fy-row { display: flex; align-items: center; gap: 6px; }
-.kst-fy-label { font-size: 17px; color: #555; }
+.kst-fy-label { font-size: 13px; color: #555; }
 .kst-fy-select { border: 1px solid #ccc; border-radius: 4px; padding: 3px 6px; font-size: 17px; color: #3a7bd5; cursor: pointer; }
 
 /* Upload buttons */
@@ -7526,9 +7665,9 @@ body.kredily-active .o_web_client {
 .kst-show-select { border: 1px solid #ccc; border-radius: 3px; padding: 2px 5px; font-size: 17px; }
 
 /* Table */
-.kst-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e4e4e4; font-size: 17px; }
-.kst-table th { background: #f9f9f9; padding: 6px 10px; text-align: left; font-size: 17px; font-weight: 600; color: #333; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
-.kst-table td { padding: 6px 10px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; font-size: 17px; }
+.kst-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e4e4e4; font-size: 13px; }
+.kst-table th { background: #f9f9f9; padding: 6px 10px; text-align: left; font-size: 13px; font-weight: 600; color: #333; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
+.kst-table td { padding: 6px 10px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; font-size: 13px; }
 .kst-table tr:last-child td { border-bottom: none; }
 .kst-table tr:hover td { background: #f5f8ff; }
 .kst-empty-row { text-align: center; color: #999; padding: 20px 0 !important; font-size: 17px; }
@@ -7572,9 +7711,9 @@ body.kredily-active .o_web_client {
 .kf24-export-btn:hover { background: #f5f5f5; }
 
 /* Table */
-.kf24-table { width: 100%; border-collapse: collapse; font-size: 17px; }
-.kf24-table th { background: #f9f9f9; padding: 6px 10px; text-align: left; font-size: 17px; font-weight: 600; color: #333; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
-.kf24-table td { padding: 7px 10px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; font-size: 17px; }
+.kf24-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.kf24-table th { background: #f9f9f9; padding: 6px 10px; text-align: left; font-size: 13px; font-weight: 600; color: #333; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
+.kf24-table td { padding: 7px 10px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; font-size: 13px; }
 .kf24-table tr:last-child td { border-bottom: none; }
 .kf24-table tr:hover td { background: #f5f8ff; }
 .kf24-mapping-link { color: #3a7bd5; cursor: pointer; font-size: 17px; }
@@ -7587,7 +7726,7 @@ body.kredily-active .o_web_client {
 .kf24s-field-right { position: relative; }
 .kf24s-status-row { display: flex; align-items: center; gap: 6px; }
 .kf24s-edit-icon { color: #3a7bd5; font-size: 17px; cursor: pointer; }
-.kf24s-section-title { font-size: 17px; font-weight: 700; color: #333; margin: 0 0 10px; border-bottom: 1px solid #e8e8e8; padding-bottom: 4px; }
+.kf24s-section-title { font-size: 16px; font-weight: 700; color: #333; margin: 0 0 10px; border-bottom: 1px solid #e8e8e8; padding-bottom: 4px; }
 .kf24s-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 24px; margin-bottom: 10px; }
 .kf24s-field { display: flex; flex-direction: column; gap: 3px; }
 .kf24s-lbl { font-size: 17px; color: #555; font-weight: 500; }
@@ -7599,7 +7738,7 @@ body.kredily-active .o_web_client {
 .kf24s-toggle { display: inline-flex; align-items: center; border-radius: 20px; padding: 2px 8px; font-size: 17px; cursor: pointer; min-width: 34px; justify-content: center; }
 .kf24s-toggle-off { background: #e0e0e0; color: #666; }
 .kf24s-toggle-on { background: #3a7bd5; color: #fff; }
-.kf24s-toggle-label { font-size: 17px; font-weight: 600; }
+.kf24s-toggle-label { font-size: 13px; font-weight: 600; }
 .kf24s-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e0e0e0; }
 .kf24s-cancel-btn { background: #fff; color: #555; border: 1px solid #ccc; border-radius: 3px; padding: 7px 20px; font-size: 17px; font-weight: 600; cursor: pointer; }
 .kf24s-cancel-btn:hover { background: #f5f5f5; }
@@ -7610,11 +7749,11 @@ body.kredily-active .o_web_client {
 .kac-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9999; display: flex; align-items: center; justify-content: center; }
 .kac-modal { background: #fff; border-radius: 5px; width: 440px; max-width: 95vw; max-height: 85vh; overflow-y: auto; box-shadow: 0 6px 24px rgba(0,0,0,0.22); display: flex; flex-direction: column; }
 .kac-header { background: #2c3e50; color: #fff; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; border-radius: 5px 5px 0 0; }
-.kac-title { font-size: 12px; font-weight: 600; }
+.kac-title { font-size: 16px; font-weight: 600; }
 .kac-close { cursor: pointer; font-size: 13px; color: #ccc; line-height: 1; }
 .kac-close:hover { color: #fff; }
 .kac-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.kac-section-title { font-size: 9px; font-weight: 700; color: #333; margin: 4px 0 1px; border-bottom: 1px solid #e0e0e0; padding-bottom: 3px; }
+.kac-section-title { font-size: 16px; font-weight: 700; color: #333; margin: 4px 0 1px; border-bottom: 1px solid #e0e0e0; padding-bottom: 3px; }
 .kac-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .kac-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 .kac-field { display: flex; flex-direction: column; gap: 3px; }
@@ -7632,14 +7771,14 @@ body.kredily-active .o_web_client {
 /* ── Form 16 Admin ─────────────────────────────────────────── */
 .kf16a-wrapper { padding: 4px 2cm 4px 2cm; max-width: none; width: 100%; box-sizing: border-box; }
 .kf16a-top-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 10px; border-bottom: 1px solid #e8e8e8; margin-bottom: 12px; }
-.kf16a-options-label { font-size: 18px; color: #333; font-weight: 500; }
-.kf16a-section-title { font-size: 18px; font-weight: 700; color: #333; margin: 0 0 10px; }
+.kf16a-options-label { font-size: 13px; color: #333; font-weight: 500; }
+.kf16a-section-title { font-size: 16px; font-weight: 700; color: #333; margin: 0 0 10px; }
 .kf16a-blue { color: #2563c7; }
 .kf16a-save-btn:hover { background: #2f63b0; }
 
 /* ── Pay Settings Day Dropdowns ─────────────────────────────── */
 .kd-cycle-wrap { display: flex; align-items: center; gap: 6px; }
-.kd-cycle-label { font-size: 16px; color: #374151; }
+.kd-cycle-label { font-size: 13px; color: #374151; }
 .kd-cycle-fixed { font-size: 16px; color: #374151; font-weight: 400; }
 /* Pay Settings tab only: unify the day-picker text with the rest of the tab
    (kd-day-select-box is shared with Attendance Settings / Pay Days, so scope this) */
@@ -7734,7 +7873,7 @@ body.kredily-active .o_web_client {
     padding: 16px 20px;
 }
 .kd-an-card-wide { grid-column: 1 / -1; }
-.kd-an-card-title { font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 14px; }
+.kd-an-card-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 14px; }
 .kd-an-donut-row { display: flex; align-items: center; gap: 30px; }
 .kd-an-donut {
     width: 150px;
@@ -7753,7 +7892,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
 }
-.kd-an-donut-avg-label { font-size: 10px; color: #8a94a6; }
+.kd-an-donut-avg-label { font-size: 13px; color: #8a94a6; }
 .kd-an-donut-avg-value { font-size: 14px; font-weight: 700; color: #1c2a3a; }
 .kd-an-legend { display: flex; flex-direction: column; gap: 10px; }
 .kd-an-legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #333; }
@@ -7778,14 +7917,14 @@ body.kredily-active .o_web_client {
     padding: 16px 20px;
 }
 .kd-aset-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.kd-aset-card-title { font-size: 11px; font-weight: 700; color: #1c2a3a; letter-spacing: 0.3px; }
+.kd-aset-card-title { font-size: 16px; font-weight: 700; color: #1c2a3a; letter-spacing: 0.3px; }
 .kd-aset-edit-icon { color: #8a94a6; cursor: pointer; font-size: 13px; }
 .kd-aset-warn-icon { color: #f5a623; font-size: 14px; }
 .kd-aset-label { font-size: 13px; font-weight: 600; color: #1c2a3a; }
 .kd-aset-label-link { color: #2563eb; }
-.kd-aset-sublabel { font-size: 11px; color: #b5651d; margin-top: 2px; }
+.kd-aset-sublabel { font-size: 13px; color: #b5651d; margin-top: 2px; }
 .kd-aset-value { font-size: 13px; color: #b5651d; font-weight: 600; margin: 4px 0 16px; }
-.kd-aset-sub-title { font-size: 12px; font-weight: 700; color: #1c2a3a; margin-bottom: 10px; }
+.kd-aset-sub-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 10px; }
 .kd-aset-check-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .kd-aset-checkbox { margin-top: 3px; cursor: pointer; }
 .kd-aset-row { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
@@ -7882,8 +8021,8 @@ body.kredily-active .o_web_client {
 .kd-lv-show-dropdown { font-size: 15px; color: #1c2a3a; font-weight: 600; cursor: pointer; }
 .kd-lv-table-wrap { overflow-x: auto; padding: 0 24px; }
 .kd-lv-table { white-space: nowrap; }
-.kd-lv-table th { font-size: 14px; padding: 12px 16px; }
-.kd-lv-table td { font-size: 14px; padding: 12px 16px; }
+.kd-lv-table th { font-size: 13px; padding: 12px 16px; }
+.kd-lv-table td { font-size: 13px; padding: 12px 16px; }
 .kd-lv-sort-icon { font-size: 12px; color: #b5bcc7; margin-left: 3px; }
 .kd-lv-empty { text-align: center; color: #e53935; padding: 16px; font-size: 14px; }
 .kd-lv-page-btn { font-size: 14px; }
@@ -7972,7 +8111,7 @@ body.kredily-active .o_web_client {
 .kd-lr-detail-tab { font-size: 13px; color: #8a94a6; font-weight: 600; padding-bottom: 8px; cursor: pointer; }
 .kd-lr-detail-tab.active { color: #2563eb; border-bottom: 2px solid #2563eb; }
 .kd-lr-form-row { margin-bottom: 16px; max-width: 480px; }
-.kd-lr-form-label { display: block; font-size: 12px; font-weight: 700; color: #1c2a3a; margin-bottom: 6px; }
+.kd-lr-form-label { display: block; font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 6px; }
 .kd-lr-info-icon { color: #b5bcc7; font-size: 11px; }
 .kd-lr-form-input, .kd-lr-form-select {
     width: 100%;
@@ -7997,7 +8136,7 @@ body.kredily-active .o_web_client {
 }
 .kd-lr-divider { border-top: 1px solid #eef1f5; margin: 18px 0; }
 .kd-lr-section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.kd-lr-section-title { font-size: 12px; font-weight: 700; color: #1c2a3a; margin-bottom: 12px; }
+.kd-lr-section-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 12px; }
 .kd-lr-checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #1c2a3a; font-weight: 600; margin-bottom: 6px; }
 .kd-lr-checkbox-sub { font-size: 11px; color: #2563eb; margin-left: 22px; }
 .kd-lr-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
@@ -8027,7 +8166,7 @@ body.kredily-active .o_web_client {
 .kd-lr-edit-pencil:hover { color: #2563eb; }
 .kd-lr-display-value { font-size: 13px; color: #1c2a3a; margin-top: 4px; }
 .kd-lr-display-value-muted { color: #b5651d; font-size: 12px; }
-.kd-lr-display-label-strong { font-size: 12px; font-weight: 700; color: #1c2a3a; }
+.kd-lr-display-label-strong { font-size: 13px; font-weight: 700; color: #1c2a3a; }
 .kd-lr-display-value-sub { font-size: 12px; color: #8a94a6; margin-top: 2px; }
 
 .kd-lr-adv-grid { display: grid; grid-template-columns: 140px 1fr 1fr; gap: 24px; padding-top: 4px; }
@@ -8050,14 +8189,29 @@ body.kredily-active .o_web_client {
 .kd-lar-columns-wrap { position: absolute; top: -10px; right: 24px; z-index: 2; }
 .kd-lar-add-btn { position: static; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #ffffff; border: none; font-size: 13px; cursor: pointer; }
 .kd-lar-columns-drop { top: auto; bottom: calc(100% + 8px); right: 0; }
-.kd-lar-table th { font-size: 14px; }
-.kd-lar-table td { font-size: 14px; padding: 12px 16px; }
-.kd-lar-table .kd-att-emp-col span { font-size: 14px; }
+/* The rule above is defeated by the later, equal-specificity .kd-att-columns-drop
+   base rule (which sets top: calc(100% + 6px)), so the panel was rendering
+   downward over the table header instead of upward as intended. This more
+   specific selector wins regardless of source order, restoring the
+   open-upward behavior for both tables that use this "+" columns dropdown. */
+.kd-lar-table-wrap .kd-att-columns-drop.kd-lar-columns-drop { top: auto; bottom: calc(100% + 8px); }
+.kd-lar-table th { font-size: 13px; }
+.kd-lar-table td { font-size: 13px; padding: 12px 16px; }
+.kd-lar-table .kd-att-emp-col span { font-size: 13px; }
 .kd-lar-table .kd-att-avatar { width: 30px; height: 30px; font-size: 13px; }
 .kd-lar-rule-chip { display: inline-flex; align-items: center; gap: 5px; background: #eef4ff; color: #2563eb; font-size: 13px; font-weight: 600; border-radius: 12px; padding: 4px 12px; }
 .kd-lar-rule-chip .fa-circle { font-size: 7px; }
 .kd-lar-chip-remove { font-size: 10px; color: #2563eb; opacity: 0.7; cursor: pointer; margin-left: 2px; }
 .kd-lar-chip-remove:hover { opacity: 1; color: #dc2626; }
+
+/* Leave Balance table only (kd-lv-balance-table is unique to this table —
+   the Assign Leave Rules table also uses kd-lar-table but not this class,
+   so it is unaffected): 1cm vertical gap between each employee row. */
+.kd-lv-balance-table { border-collapse: separate; border-spacing: 0 1cm; }
+
+/* Assign Leave Rules table only (kd-lr-assign-table is unique to this
+   table): same 1cm vertical gap between each employee row. */
+.kd-lr-assign-table { border-collapse: separate; border-spacing: 0 1cm; }
 .kd-lar-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 16px 24px; }
 .kd-lar-page-btn { background: #ffffff; border: 1px solid #d8dde4; color: #1c2a3a; border-radius: 3px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .kd-lar-page-btn:disabled { color: #b5bcc7; cursor: not-allowed; }
@@ -8117,7 +8271,7 @@ body.kredily-active .o_web_client {
 .kd-lan-donut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px; }
 .kd-lan-card { background: #ffffff; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); padding: 18px 20px; margin: 0 24px 16px; }
 .kd-lan-donut-grid .kd-lan-card { margin: 0; }
-.kd-lan-card-title { font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 14px; }
+.kd-lan-card-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 14px; }
 .kd-lan-card-caption { font-size: 12px; color: #1c2a3a; text-align: center; margin-top: 14px; }
 .kd-lan-filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .kd-lan-filter-label { font-size: 13px; font-weight: 700; color: #1c2a3a; }
@@ -8141,7 +8295,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-title {
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 600;
     margin: 0;
     color: #ffffff !important;
@@ -8169,11 +8323,11 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-title-attendance {
-    font-size: 30px;
+    font-size: 18px;
 }
 
 .kd-att-subtab-attendance {
-    font-size: 20px;
+    font-size: 22px;
 }
 
 .kd-att-content {
@@ -8326,7 +8480,7 @@ body.kredily-active .o_web_client {
 
 /* ===== Attendance Approvals ===== */
 .kd-appr-title {
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 700;
     color: #1f2937;
     margin: 0 0 16px 0;
@@ -8603,7 +8757,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-rules-section-title {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     color: #1f2937;
     margin: 20px 0 14px;
@@ -8615,7 +8769,7 @@ body.kredily-active .o_web_client {
 
 .kd-rules-time-field label {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #1f2937;
     margin-bottom: 4px;
@@ -8866,7 +9020,7 @@ body.kredily-active .o_web_client {
 
 .kd-adv-geo-label {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     color: #1f2937;
     margin-bottom: 6px;
@@ -8925,7 +9079,7 @@ body.kredily-active .o_web_client {
 .kd-adv-slider-labels {
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: 13px;
     color: #6b7280;
     margin-top: 2px;
 }
@@ -9096,7 +9250,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-roster-import-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #374151;
 }
@@ -9142,7 +9296,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-roster-shift-name-field label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #1c2a3a;
     margin-bottom: 4px;
@@ -9159,7 +9313,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-roster-freq-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #1c2a3a;
     padding-bottom: 6px;
@@ -9326,7 +9480,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-roster-assign-shift-title {
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
     color: #1c2a3a;
 }
@@ -9361,7 +9515,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-roster-assign-col-label {
-    font-size: 11px;
+    font-size: 13px;
     color: #9ca3af;
     font-weight: 600;
 }
@@ -9449,7 +9603,7 @@ body.kredily-active .o_web_client {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
 }
 
@@ -9541,7 +9695,7 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #e5e7eb;
     border-right: 1px solid #e5e7eb;
     text-align: center;
-    font-size: 12px;
+    font-size: 13px;
     white-space: nowrap;
 }
 
@@ -9675,7 +9829,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 16px;
 }
 .kd-my-att-title {
-    font-size: 22px;
+    font-size: 16px;
     font-weight: 600;
     color: #1f2937;
     margin: 0;
@@ -9694,7 +9848,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-logs-title {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
     color: #1f2937;
     margin: 0;
@@ -9989,7 +10143,7 @@ body.kredily-active .o_web_client {
     padding: 12px;
     border-bottom: 1px solid #e5e7eb;
     text-align: left;
-    font-size: 15px;
+    font-size: 13px;
     color: #374151;
 }
 
@@ -10012,6 +10166,108 @@ body.kredily-active .o_web_client {
     background: #fff !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+}
+
+/* Wider, more readable columns for the Attendance > Logs table only.
+   Scoped to .kd-att-logs-section so the shared .kd-att-table rules used by
+   the penalty/approvals/roster tables elsewhere are left untouched. */
+.kd-att-logs-section .kd-att-table {
+    min-width: 2400px;
+}
+
+.kd-att-logs-section .kd-att-table th,
+.kd-att-logs-section .kd-att-table td {
+    min-width: 150px;
+    padding: 14px 20px;
+}
+
+/* Bold, higher-contrast column headers (ID, Employee Name, Overtime Duration,
+   etc.) for the Logs table only. */
+.kd-att-logs-section .kd-att-table th {
+    font-weight: 700;
+    color: #111827;
+}
+
+/* Extra vertical breathing room between employee rows in the table body. */
+.kd-att-logs-section .kd-att-table td {
+    padding-top: 18px;
+    padding-bottom: 18px;
+}
+
+.kd-att-logs-section .kd-att-table th:first-child,
+.kd-att-logs-section .kd-att-table td:first-child,
+.kd-att-logs-section .kd-att-table th:last-child,
+.kd-att-logs-section .kd-att-table td:last-child {
+    min-width: 30px;
+    width: 30px;
+    padding: 12px 10px;
+}
+
+/* Wider Department column so names like "Engineering Test Dept" fit on one
+   line instead of wrapping. */
+.kd-att-logs-section .kd-att-table .kd-att-col-department {
+    min-width: 240px;
+}
+
+/* Freeze the first 3 columns (Checkbox, ID, Employee Name) while the table
+   scrolls horizontally. box-sizing: border-box makes each column's declared
+   width equal its true on-screen width, so the "left" offsets below stack
+   side-by-side without gaps or overlap. Backgrounds/borders are already
+   solid via the existing th/td/tbody rules above, so only position, size,
+   and stacking order need to be added here. */
+.kd-att-logs-section .kd-att-table th:nth-child(1),
+.kd-att-logs-section .kd-att-table td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    box-sizing: border-box;
+}
+
+.kd-att-logs-section .kd-att-table th:nth-child(2),
+.kd-att-logs-section .kd-att-table td:nth-child(2) {
+    position: sticky;
+    left: 44px;
+    z-index: 2;
+    width: 110px;
+    min-width: 110px;
+    max-width: 110px;
+    box-sizing: border-box;
+}
+
+.kd-att-logs-section .kd-att-table th:nth-child(3),
+.kd-att-logs-section .kd-att-table td:nth-child(3) {
+    position: sticky;
+    left: 154px;
+    z-index: 2;
+    width: 240px;
+    min-width: 240px;
+    max-width: 240px;
+    box-sizing: border-box;
+}
+
+/* Header cells sit above both the plain sticky-top header (z-index: 1) and
+   the sticky-left body cells (z-index: 2) so the frozen corner stays crisp
+   when scrolling both directions at once. */
+.kd-att-logs-section .kd-att-table th:nth-child(1),
+.kd-att-logs-section .kd-att-table th:nth-child(2),
+.kd-att-logs-section .kd-att-table th:nth-child(3) {
+    z-index: 3;
+}
+
+/* Freeze the far-right "+" (Choose Columns) column to the right edge. */
+.kd-att-logs-section .kd-att-table th:last-child,
+.kd-att-logs-section .kd-att-table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    box-sizing: border-box;
+}
+
+.kd-att-logs-section .kd-att-table th:last-child {
+    z-index: 3;
 }
 
 .kd-att-emp-col {
@@ -10072,7 +10328,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-columns-drop-title {
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 600;
     color: #374151;
     padding: 10px 12px 6px;
@@ -10214,7 +10470,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-cal-export-label {
-    font-size: 12px;
+    font-size: 13px;
     color: #374151;
     margin-right: 6px;
 }
@@ -10260,7 +10516,7 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #e5e7eb;
     border-right: 1px solid #e5e7eb;
     text-align: center;
-    font-size: 14px;
+    font-size: 13px;
     white-space: nowrap;
 }
 
@@ -10332,6 +10588,15 @@ th.kd-cal-fixed-col {
     margin: 0 auto;
 }
 
+/* Responsive reflow: cards/icons keep their exact styling, only the
+   column count changes, so nothing clips or overlaps on narrower screens. */
+@media (max-width: 700px) {
+    .kd-launcher-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+}
+@media (max-width: 420px) {
+    .kd-launcher-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+}
+
 .kd-launcher-card {
     background: transparent;
     border-radius: 10px;
@@ -10375,7 +10640,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-launcher-title {
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 600;
     color: #1c2a3a;
     line-height: 1.2;
@@ -10500,7 +10765,7 @@ th.kd-cal-fixed-col {
 .kd-menu-drawer-group-head span { flex: 1; }
 .kd-menu-drawer-chevron { color: #8a92a3; font-size: 14px; }
 .kd-btn-started-small {
-    background: #2f6fed !important; color: #fff !important; border: none; border-radius: 16px; padding: 8px 20px; font-size: 16px; font-weight: 600; cursor: pointer;
+    background: #2f6fed !important; color: #fff !important; border: none; border-radius: 16px; padding: 8px 20px; font-size: 19px; font-weight: 600; cursor: pointer;
 }
 .kd-btn-started-small i { color: #fff !important; }
 
@@ -10570,26 +10835,26 @@ th.kd-cal-fixed-col {
 .kd-facebook { background: #3b5998; }
 .kd-twitter { background: #1da1f2; }
 .kd-tasks-card { margin: 0 20px; border-radius: 6px; overflow: hidden; }
-.kd-tasks-header { background: #7b1fa2; color: #fff; padding: 8px 12px; font-size: 12px; font-weight: 700; text-align: left; }
+.kd-tasks-header { background: #7b1fa2; color: #fff; padding: 8px 12px; font-size: 16px; font-weight: 700; text-align: left; }
 .kd-activation-banner { background: #9c27b0; color: #fff; padding: 12px; border-radius: 0; margin: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 11px;}
 .kd-activation-banner strong { font-size: 14px; }
 .kd-activation-icon { font-size: 24px; opacity: 0.8; }
 
 /* Manager Card */
 .kd-manager-card { border-radius: 8px; border: 1px solid #fce4e4; }
-.kd-manager-header { background: #e91e63; color: #fff; padding: 8px; font-weight: bold; font-size: 11px; text-align: center; border-radius: 8px 8px 0 0; }
+.kd-manager-header { background: #e91e63; color: #fff; padding: 8px; font-weight: bold; font-size: 16px; text-align: center; border-radius: 8px 8px 0 0; }
 .kd-manager-body { padding: 15px; }
 .kd-plan-info { display: flex; justify-content: space-between; font-size: 11px; color: #555; }
 .kd-manager-card hr { margin: 15px 0; border: none; border-top: 1px solid #eee; }
 .kd-manager-contact { display: flex; gap: 10px; }
-.kd-manager-label { font-size: 10px; font-weight: 600; color: #777; width: 50px; }
+.kd-manager-label { font-size: 13px; font-weight: 600; color: #777; width: 50px; }
 .kd-manager-details { font-size: 11px; color: #333; line-height: 1.6; }
 .kd-manager-details i { width: 14px; text-align: center; margin-right: 4px; color: #666; }
 
 /* Demo Card */
 .kd-demo-card { background: #2196f3 !important; color: #fff; padding: 20px; border-radius: 8px; position: relative; }
 .kd-demo-tag { font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 4px; margin-bottom: 15px; }
-.kd-demo-title { font-size: 14px; font-weight: bold; margin: 0 0 5px; }
+.kd-demo-title { font-size: 16px; font-weight: bold; margin: 0 0 5px; }
 .kd-demo-desc { font-size: 10px; margin: 0 0 20px; opacity: 0.9; }
 .kd-demo-footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: bold; }
 .kd-demo-btn { background: #fff; color: #2196f3; border: none; padding: 6px 14px; border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
@@ -10706,7 +10971,7 @@ th.kd-cal-fixed-col {
     text-overflow: ellipsis;
 }
 .atb-search-icon { color: #9aa5b4; margin-right: 8px; font-size: 14px; }
-.atb-search-input { border: none; background: transparent; outline: none; font-size: 13px; color: #4a5568; width: 100%; }
+.atb-search-input { border: none; background: transparent; outline: none; font-size: 15px; color: #4a5568; width: 100%; }
 .atb-search-input::placeholder { color: #a0aec0; }
 .atb-topbar-right { display: flex; align-items: center; gap: 16px; margin-left: auto; }
 .atb-admin-toggle {
@@ -10719,7 +10984,7 @@ th.kd-cal-fixed-col {
     padding: 5px 14px 5px 10px;
     cursor: pointer;
     color: #ffffff;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
 }
 .atb-toggle-track {
@@ -10771,7 +11036,7 @@ th.kd-cal-fixed-col {
     overflow: hidden;
 }
 .kd-protect-tag { background: #1976d2; font-size: 8px; font-weight: bold; padding: 3px 6px; border-radius: 4px; }
-.kd-protect-title { font-size: 14px; margin: 8px 0 4px; }
+.kd-protect-title { font-size: 16px; margin: 8px 0 4px; }
 .kd-protect-desc { font-size: 9px; opacity: 0.9; margin-bottom: 10px; }
 .kd-protect-btn { background: #4caf50; color: #fff; border: none; padding: 6px 16px; border-radius: 4px; font-size: 9px; font-weight: bold; cursor: pointer; }
 .kd-protect-price { text-align: right; z-index: 2; }
@@ -10781,7 +11046,7 @@ th.kd-cal-fixed-col {
 
 /* Right Cards */
 .kd-announcement-card { background: #1a237e !important; color: #fff; overflow: hidden; }
-.kd-announcement-header { background: rgba(255,255,255,0.1); padding: 8px; font-weight: bold; font-size: 11px; text-align: center; }
+.kd-announcement-header { background: rgba(255,255,255,0.1); padding: 8px; font-weight: bold; font-size: 16px; text-align: center; }
 .kd-announcement-body { padding: 15px; display: flex; align-items: center; gap: 15px; }
 .kd-announce-icon { font-size: 32px; color: #ffeb3b; }
 .kd-announcement-body p { margin: 0; font-size: 10px; line-height: 1.4; }
@@ -10789,11 +11054,11 @@ th.kd-cal-fixed-col {
 .kd-referral-card { overflow: hidden; }
 .kd-referral-header { display: flex; align-items: center; gap: 15px; padding: 15px; }
 .kd-ref-horn { font-size: 32px; color: #ffeb3b; }
-.kd-referral-header h3 { margin: 0; font-size: 14px; color: #512da8; font-weight: bold; line-height: 1.2; }
+.kd-referral-header h3 { margin: 0; font-size: 16px; color: #512da8; font-weight: bold; line-height: 1.2; }
 .kd-referral-body { padding: 0 15px 15px; font-size: 10px; color: #444; }
 .kd-referral-body p { margin-bottom: 8px; font-weight: 500;}
 .kd-ref-link-box { border: 1px dashed #ccc; padding: 10px; border-radius: 6px; margin: 15px 0; }
-.kd-ref-label { font-size: 10px; color: #888; display: block; margin-bottom: 5px; }
+.kd-ref-label { font-size: 13px; color: #888; display: block; margin-bottom: 5px; }
 .kd-ref-input-group { display: flex; }
 .kd-ref-input-group input { flex-grow: 1; border: 1px solid #ddd; padding: 6px; font-size: 11px; background: #f9f9f9; border-radius: 4px 0 0 4px; }
 .kd-ref-input-group button { background: #fff; border: 1px solid #ddd; border-left: none; padding: 0 10px; cursor: pointer; border-radius: 0 4px 4px 0; }
@@ -10817,7 +11082,7 @@ th.kd-cal-fixed-col {
 
 .kd-stats-card { background: #2196f3 !important; color: #fff; padding: 15px; }
 .kd-stat-item { margin-bottom: 10px; }
-.kd-stat-label { display: block; font-size: 10px; opacity: 0.9; }
+.kd-stat-label { display: block; font-size: 13px; opacity: 0.9; }
 .kd-stat-value { font-size: 16px; font-weight: bold; }
 .kd-stats-add-btn { width: 100%; background: #fff; color: #2196f3; border: none; padding: 8px; border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; }
 
@@ -13955,7 +14220,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-error-modal-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: #1e293b;
     margin-bottom: 8px;
@@ -14226,9 +14491,9 @@ th.kd-cal-fixed-col {
 
 .kd-cp-header {
     background-color: #2c3e6b;
-    padding: 16px 24px;
-    border-radius: 8px;
-    margin-bottom: 20px;
+    padding: 20px 32px 0 32px;
+    margin: -24px -32px 24px -32px;
+    border-radius: 0;
 }
 
 .kd-cp-title-row {
@@ -14239,7 +14504,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-cp-title-row h1 {
-    font-size: 18px;
+    font-size: 23px;
     font-weight: 700;
     color: #ffffff;
     margin: 0;
@@ -14248,21 +14513,23 @@ th.kd-cal-fixed-col {
 .kd-cp-tabs {
     display: flex;
     gap: 24px;
-    border-bottom: 1px solid rgba(255,255,255,0.2);
     margin-bottom: 0;
 }
 
 .kd-cp-tab {
-    font-size: 13px;
-    color: rgba(255,255,255,0.7);
-    padding-bottom: 10px;
+    font-size: 17px;
+    font-weight: 600;
+    color: #a0aec0;
+    padding-bottom: 8px;
     cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
 }
 
 .kd-cp-tab.active {
     color: #ffffff;
     font-weight: 600;
-    border-bottom: 2px solid #ffffff;
+    border-bottom-color: #ffffff;
 }
 
 .kd-cp-body {
@@ -14285,7 +14552,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-cp-brand-name {
-    font-size: 16px;
+    font-size: 19px;
     font-weight: 700;
     color: #1c2a3a;
     margin-bottom: 10px;
@@ -14298,10 +14565,11 @@ th.kd-cal-fixed-col {
 
 .kd-cp-card {
     background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
     padding: 20px 24px;
     margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .kd-cp-card-title-row {
@@ -14312,9 +14580,9 @@ th.kd-cal-fixed-col {
 }
 
 .kd-cp-card-title {
-    font-size: 12px;
+    font-size: 17px;
     font-weight: 700;
-    color: #555;
+    color: #64748b;
     letter-spacing: 0.5px;
     margin-bottom: 18px;
 }
@@ -14325,8 +14593,9 @@ th.kd-cal-fixed-col {
 
 .kd-cp-field-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 60px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 .kd-cp-field {
@@ -14336,35 +14605,115 @@ th.kd-cal-fixed-col {
 
 .kd-cp-field label {
     display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: #333;
-    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 6px;
 }
 
-.kd-cp-field input {
+.kd-cp-field input,
+.kd-cp-field select {
     width: 100%;
-    border: none;
-    border-bottom: 1px solid #ddd;
-    padding: 4px 0;
-    font-size: 13px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 17px;
+    font-family: inherit;
+    color: #1c2a3a;
+    background-color: #ffffff;
     outline: none;
+    -webkit-appearance: auto;
+    appearance: auto;
+}
+
+.kd-cp-field input:focus,
+.kd-cp-field select:focus {
+    border-color: #1890ff;
 }
 
 .kd-cp-value {
-    font-size: 13px;
-    color: #555;
+    font-size: 17px;
+    color: #1e293b;
 }
 
 .kd-cp-value-accent {
     color: #2962ff;
+    font-weight: 600;
 }
 
 .kd-cp-card-empty {
     color: #999;
-    font-size: 13px;
+    font-size: 16px;
     text-align: center;
     padding: 20px;
+}
+
+/* Company Profile: reuse My Profile's edit icon / add link / save-cancel button styling */
+.kd-cp-module .kp-edit-icon {
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 17px;
+}
+
+.kd-cp-module .kp-edit-icon:hover {
+    color: #1890ff;
+}
+
+.kd-cp-module .kp-add-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1890ff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    padding-top: 14px;
+}
+
+.kd-cp-module .kp-add-link i {
+    font-size: 19px;
+}
+
+.kd-cp-module .kp-add-link:hover {
+    text-decoration: underline;
+}
+
+.kd-cp-module .onboard-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 24px;
+    margin-top: 20px;
+}
+
+.kd-cp-module .onboard-cancel {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kd-cp-module .onboard-next-btn {
+    background-color: #1890ff;
+    color: #ffffff;
+    border: none;
+    padding: 7px 18px;
+    border-radius: 3px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kd-cp-module .onboard-next-btn:hover {
+    background-color: #096dd9;
 }
 
 .kd-announce-post-card {
@@ -14376,7 +14725,7 @@ th.kd-cal-fixed-col {
     align-items: center;
     gap: 10px;
     padding: 16px 24px;
-    font-size: 13px;
+    font-size: 16px;
     color: #555;
     cursor: pointer;
 }
@@ -14394,7 +14743,7 @@ th.kd-cal-fixed-col {
     min-height: 80px;
     border: none;
     padding: 20px 24px 0;
-    font-size: 13px;
+    font-size: 16px;
     font-family: inherit;
     resize: vertical;
     outline: none;
@@ -14415,7 +14764,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-announce-message {
-    font-size: 13px;
+    font-size: 16px;
     color: #333;
     margin-bottom: 6px;
     white-space: pre-wrap;
@@ -14425,12 +14774,12 @@ th.kd-cal-fixed-col {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: 14px;
     color: #999;
 }
 
 .kd-admin-desc {
-    font-size: 13px;
+    font-size: 16px;
     color: #444;
     line-height: 1.6;
     margin-bottom: 20px;
@@ -14467,7 +14816,7 @@ th.kd-cal-fixed-col {
     border: 1px solid #e5e7eb;
     border-radius: 24px;
     padding: 6px 14px 6px 6px;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 600;
     color: #333;
 }
@@ -14481,7 +14830,7 @@ th.kd-cal-fixed-col {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -14493,7 +14842,7 @@ th.kd-cal-fixed-col {
 .kd-admin-pill-remove {
     color: #aaa;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 15px;
 }
 
 .kd-admin-pill-remove:hover {
@@ -14521,7 +14870,7 @@ th.kd-cal-fixed-col {
 }
 
 .kd-find-employee-title {
-    font-size: 15px;
+    font-size: 19px;
     font-weight: 700;
     color: #1e293b;
     margin-bottom: 18px;
@@ -14533,7 +14882,7 @@ th.kd-cal-fixed-col {
     border-bottom: 1px solid #e2e8f0;
     outline: none;
     padding: 6px 2px 14px;
-    font-size: 13px;
+    font-size: 16px;
     color: #333;
     background: transparent;
 }
@@ -14552,7 +14901,7 @@ th.kd-cal-fixed-col {
 
 .kd-find-employee-row {
     padding: 10px 16px;
-    font-size: 13px;
+    font-size: 16px;
     color: #333;
     cursor: pointer;
     border-bottom: 1px solid #f0f0f0;
@@ -14574,7 +14923,7 @@ th.kd-cal-fixed-col {
 
 .kd-find-employee-empty {
     padding: 12px 16px;
-    font-size: 13px;
+    font-size: 16px;
     color: #94a3b8;
 }
 
@@ -14586,18 +14935,18 @@ th.kd-cal-fixed-col {
 .kd-cp-addr-badge {
     color: #f97316;
     margin-left: 6px;
-    font-size: 11px;
+    font-size: 14px;
 }
 
 .kd-cp-addr-company {
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
     color: #1c2a3a;
     margin-bottom: 4px;
 }
 
 .kd-cp-addr-line {
-    font-size: 12px;
+    font-size: 15px;
     color: #888;
     margin-bottom: 2px;
 }
@@ -14613,7 +14962,7 @@ th.kd-cal-fixed-col {
 
 .kd-dept-table th {
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     color: #888;
     font-weight: 600;
     padding: 10px 8px;
@@ -14628,7 +14977,7 @@ th.kd-cal-fixed-col {
 .kd-dept-table td {
     padding: 12px 8px;
     border-bottom: 1px solid #f2f2f2;
-    font-size: 13px;
+    font-size: 16px;
     vertical-align: top;
 }
 
@@ -14681,7 +15030,7 @@ th.kd-cal-fixed-col {
     background: transparent;
     border: none;
     color: #1c2a3a;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
     padding: 8px 16px;
     border-radius: 4px;
@@ -14703,7 +15052,7 @@ th.kd-cal-fixed-col {
 
 .kd-policy-title {
     font-weight: 600;
-    font-size: 14px;
+    font-size: 19px;
     color: #1c2a3a;
 }
 
@@ -14716,18 +15065,18 @@ th.kd-cal-fixed-col {
 .kd-policy-chevron {
     cursor: pointer;
     color: #94a3b8;
-    font-size: 13px;
+    font-size: 16px;
 }
 
 .kd-policy-desc {
     padding: 0 8px 14px;
     color: #555;
-    font-size: 13px;
+    font-size: 16px;
 }
 
 .kd-policy-warning {
     color: #f59e0b;
-    font-size: 11px;
+    font-size: 15px;
     margin-top: 6px;
 }
 
@@ -14740,7 +15089,7 @@ th.kd-cal-fixed-col {
     border-radius: 50%;
     background: #f97316;
     color: #ffffff;
-    font-size: 9px;
+    font-size: 12px;
     margin-left: 4px;
     vertical-align: middle;
 }
@@ -14763,7 +15112,7 @@ th.kd-cal-fixed-col {
     width: 100%;
     min-width: 900px;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: 16px;
 }
 .kd-plan-header-row th {
     border-bottom: 1px solid #e5e7eb;
@@ -14777,40 +15126,40 @@ th.kd-cal-fixed-col {
 }
 .kd-plan-header-icons { display: flex; gap: 4px; margin-bottom: 8px; }
 .kd-plan-mini-cube { width: 14px; height: 14px; border-radius: 3px; }
-.kd-plan-header-label { font-size: 13px; font-weight: 700; color: #1c2a3a; }
+.kd-plan-header-label { font-size: 16px; font-weight: 700; color: #1c2a3a; }
 .kd-plan-col-current { background: #fdf1f7; }
 .kd-plan-icon-badge {
     width: 44px; height: 44px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 18px; margin: 0 auto 8px;
+    color: #fff; font-size: 21px; margin: 0 auto 8px;
 }
-.kd-plan-name { font-size: 14px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
-.kd-plan-sub { font-size: 11px; color: #6b7280; }
-.kd-plan-price { font-size: 12px; font-weight: 700; color: #1c2a3a; margin: 6px 0 2px; }
-.kd-plan-note { font-size: 10px; color: #9ca3af; margin-top: 4px; }
+.kd-plan-name { font-size: 17px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
+.kd-plan-sub { font-size: 14px; color: #6b7280; }
+.kd-plan-price { font-size: 15px; font-weight: 700; color: #1c2a3a; margin: 6px 0 2px; }
+.kd-plan-note { font-size: 13px; color: #9ca3af; margin-top: 4px; }
 .kd-plan-select-btn {
     background: #2563eb; color: #fff; border: none; border-radius: 4px;
-    padding: 7px 18px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 10px;
+    padding: 7px 18px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px;
 }
 .kd-plan-current-btn {
     background: #fff; color: #e91e8c; border: 1px solid #e91e8c; border-radius: 14px;
-    padding: 6px 16px; font-size: 11px; font-weight: 700; cursor: default; margin-top: 10px;
+    padding: 6px 16px; font-size: 14px; font-weight: 700; cursor: default; margin-top: 10px;
 }
-.kd-plan-valid { font-size: 10px; color: #e91e8c; font-weight: 600; margin-top: 6px; }
+.kd-plan-valid { font-size: 13px; color: #e91e8c; font-weight: 600; margin-top: 6px; }
 .kd-plan-category-row td {
-    background: #f8fafc; color: #2563eb; font-weight: 700; font-size: 12px;
+    background: #f8fafc; color: #2563eb; font-weight: 700; font-size: 16px;
     padding: 10px 14px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb;
 }
 .kd-plan-feature-row td { border-bottom: 1px solid #f0f1f4; padding: 10px 14px; }
 .kd-plan-feature-name { color: #1c2a3a; font-weight: 500; }
 .kd-plan-cell { text-align: center; }
-.kd-plan-check { color: #2563eb; font-size: 13px; }
-.kd-plan-cross { color: #e53935; font-size: 12px; }
+.kd-plan-check { color: #2563eb; font-size: 16px; }
+.kd-plan-cross { color: #e53935; font-size: 15px; }
 .kd-plan-text-val { color: #b5651d; font-weight: 600; }
-.kd-plan-addon { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #4b5563; cursor: pointer; }
+.kd-plan-addon { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: #4b5563; cursor: pointer; }
 
 .kd-plan-summary-title {
-    text-align: center; font-size: 14px; font-weight: 700; color: #1c2a3a;
+    text-align: center; font-size: 19px; font-weight: 700; color: #1c2a3a;
     padding: 18px 0; border-top: 1px solid #e5e7eb; margin-top: 6px;
 }
 .kd-plan-summary-grid {
@@ -14818,25 +15167,195 @@ th.kd-cal-fixed-col {
     padding: 0 24px 30px;
 }
 .kd-plan-summary-left, .kd-plan-summary-right { display: flex; flex-direction: column; gap: 10px; }
-.kd-plan-summary-plan-name { font-size: 14px; font-weight: 700; color: #1c2a3a; display: flex; align-items: center; gap: 8px; }
-.kd-plan-summary-plan-name .fa-circle { font-size: 10px; }
+.kd-plan-summary-plan-name { font-size: 17px; font-weight: 700; color: #1c2a3a; display: flex; align-items: center; gap: 8px; }
+.kd-plan-summary-plan-name .fa-circle { font-size: 13px; }
 .kd-plan-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.kd-plan-summary-row label { font-size: 12px; color: #374151; font-weight: 600; }
+.kd-plan-summary-row label { font-size: 16px; color: #374151; font-weight: 600; }
 .kd-plan-summary-select, .kd-plan-summary-input {
-    border: none; border-bottom: 1px solid #d8dde4; padding: 4px 2px; font-size: 12px;
+    border: none; border-bottom: 1px solid #d8dde4; padding: 4px 2px; font-size: 15px;
     width: 140px; text-align: right; color: #1c2a3a;
 }
-.kd-plan-billing-title { font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
+.kd-plan-billing-title { font-size: 19px; font-weight: 700; color: #1c2a3a; margin-bottom: 4px; }
 .kd-plan-summary-line {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 12px; color: #374151; padding: 4px 0;
+    font-size: 15px; color: #374151; padding: 4px 0;
 }
 .kd-plan-discount-val { color: #16a34a; }
 .kd-plan-grand-total { font-weight: 700; color: #1c2a3a; border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 4px; }
-.kd-plan-coupon-btn { background: #fff; border: 1px solid #d8dde4; border-radius: 4px; padding: 5px 14px; font-size: 11px; cursor: pointer; }
+.kd-plan-coupon-btn { background: #fff; border: 1px solid #d8dde4; border-radius: 4px; padding: 5px 14px; font-size: 14px; cursor: pointer; }
 .kd-plan-pay-btn {
     background: #4f46e5; color: #fff; border: none; border-radius: 6px;
-    padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    padding: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 10px;
+}
+
+/* Company Profile: Add/Edit Policy modal (reuses the Documents modal classes) */
+.kd-cp-module .kd-doc-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1050;
+}
+
+.kd-cp-module .kd-doc-modal-box {
+    background: #ffffff;
+    border-radius: 6px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+.kd-cp-module .kd-doc-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.kd-cp-module .kd-doc-modal-close {
+    cursor: pointer;
+    color: #64748b;
+    font-size: 18px;
+}
+
+.kd-cp-module .kd-doc-modal-close:hover {
+    color: #1e293b;
+}
+
+.kd-cp-module .kd-doc-modal-body {
+    padding: 24px;
+}
+
+.kd-cp-module .kd-doc-field {
+    margin-bottom: 20px;
+}
+
+.kd-cp-module .kd-doc-field label {
+    display: block;
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.kd-cp-module .kd-doc-field select,
+.kd-cp-module .kd-doc-field input[type="text"],
+.kd-cp-module .kd-doc-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 16px;
+    color: #1e293b;
+}
+
+.kd-cp-module .kd-doc-field textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.kd-cp-module .kd-doc-file-btn {
+    display: inline-block;
+    background: #1890ff;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px 22px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.kd-cp-module .kd-doc-file-btn:hover {
+    background: #096dd9;
+}
+
+.kd-cp-module .kd-doc-file-input {
+    display: none;
+}
+
+.kd-cp-module .kd-doc-file-name {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.kd-cp-module .kd-doc-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 24px;
+    padding: 18px 24px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.kd-cp-module .kd-doc-modal-cancel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kd-cp-module .kd-doc-modal-cancel:hover {
+    color: #1e293b;
+}
+
+.kd-cp-module .kd-doc-modal-save {
+    background: #1890ff;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 30px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kd-cp-module .kd-doc-modal-save:hover {
+    background: #096dd9;
+}
+
+/* Company Profile: policy validation error modal (scoped override — the base
+   kd-onboard-error-* / kd-error-modal-* classes are shared with other modules) */
+.kd-cp-module .kd-onboard-error-box {
+    min-width: 380px;
+    max-width: 480px;
+    padding: 40px 36px;
+}
+
+.kd-cp-module .kd-error-modal-icon {
+    width: 68px;
+    height: 68px;
+    font-size: 28px;
+    margin-bottom: 20px;
+}
+
+.kd-cp-module .kd-error-modal-title {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.kd-cp-module .kd-error-modal-message {
+    font-size: 16px;
+    margin-bottom: 28px;
+}
+
+.kd-cp-module .kd-error-modal-ok-btn {
+    font-size: 15px;
+    padding: 10px 40px;
 }
 
 /* ===== Stationery Designer (Employee Profile > Stationery tab) ===== */
@@ -15388,7 +15907,7 @@ th.kd-cal-fixed-col {
 .kd-tx-add-dialog .kd-dialog-header { font-size: 16px; padding: 18px 26px; }
 .kd-tx-add-dialog .kd-dialog-close { font-size: 20px; }
 .kd-tx-add-dialog .kd-dialog-body { padding: 26px 30px 12px; }
-.kd-tx-add-dialog .kd-form-label { font-size: 14px; margin-bottom: 8px; }
+.kd-tx-add-dialog .kd-form-label { font-size: 13px; margin-bottom: 8px; }
 .kd-tx-add-dialog .kd-form-input { font-size: 15px; padding: 12px 14px; }
 .kd-tx-add-dialog .kd-emp-suggestion { font-size: 14px; padding: 12px 16px; }
 .kd-tx-add-dialog .kd-emp-suggestion-meta { font-size: 12px; }
@@ -15396,4 +15915,128 @@ th.kd-cal-fixed-col {
 .kd-tx-add-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
 .kd-tx-add-dialog .kd-btn-cancel,
 .kd-tx-add-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
+
+/* =====================
+   LEAVE MODULE — readability font-size bump (scoped via .kd-leave-module,
+   the wrapper class added only to the Leave module's own root div).
+   Only font-size is touched; every other declared property for these
+   classes (margins, padding, line-height, colors, dimensions) is left
+   exactly as originally defined elsewhere in this file. Icon/glyph-only
+   classes (dots, arrows, pencils, avatars, circles) are intentionally
+   excluded to avoid any dimension/overflow side effects. Values are a
+   uniform +2px over each class's original size (bumped up from an
+   earlier +1px pass that read as too subtle) to keep the change purely
+   additive and avoid text overflow, wrapping, or truncation in the
+   existing fixed-width table cells, badges, and buttons.
+   ===================== */
+.kd-leave-module .kd-table th { font-size: 15px; }
+.kd-leave-module .kd-table td { font-size: 15px; }
+.kd-leave-module .kd-dialog-header { font-size: 18px; }
+.kd-leave-module .kd-btn-cancel { font-size: 11px; }
+.kd-leave-module .kd-btn-save { font-size: 11px; }
+.kd-leave-module .kd-an-view { font-size: 14px; }
+.kd-leave-module .kd-an-view-select { font-size: 14px; }
+.kd-leave-module .kd-an-range { font-size: 14px; }
+.kd-leave-module .kd-an-card-title { font-size: 18px; }
+.kd-leave-module .kd-an-donut-avg-label { font-size: 15px; }
+.kd-leave-module .kd-an-donut-avg-value { font-size: 16px; }
+.kd-leave-module .kd-an-legend-item { font-size: 14px; }
+.kd-leave-module .kd-an-wd-axis-text { font-size: 11px; }
+.kd-leave-module .kd-aset-card-title { font-size: 18px; }
+.kd-leave-module .kd-aset-label { font-size: 15px; }
+.kd-leave-module .kd-aset-sublabel { font-size: 15px; }
+.kd-leave-module .kd-aset-value { font-size: 15px; }
+.kd-leave-module .kd-aset-sub-title { font-size: 18px; }
+.kd-leave-module .kd-aset-download-btn { font-size: 13px; }
+.kd-leave-module .kd-aset-pill-text { font-size: 12px; }
+.kd-leave-module .kd-lv-year-select { font-size: 17px; }
+.kd-leave-module .kd-lv-year-dropdown { font-size: 17px; }
+.kd-leave-module .kd-lv-count-badge { font-size: 16px; }
+.kd-leave-module .kd-lv-search-input { font-size: 17px; }
+.kd-leave-module .kd-lv-bulk-approve-btn { font-size: 16px; }
+.kd-leave-module .kd-lv-export-btn { font-size: 16px; }
+.kd-leave-module .kd-lv-show-dropdown { font-size: 17px; }
+.kd-leave-module .kd-lv-table th { font-size: 15px; }
+.kd-leave-module .kd-lv-table td { font-size: 15px; }
+.kd-leave-module .kd-lv-empty { font-size: 16px; }
+.kd-leave-module .kd-lv-page-btn { font-size: 16px; }
+.kd-leave-module .kd-lv-page-btn { font-size: 13px; }
+.kd-leave-module .kd-lv-placeholder { font-size: 15px; }
+.kd-leave-module .kd-lr-subtab { font-size: 15px; }
+.kd-leave-module .kd-lr-list-name { font-size: 15px; }
+.kd-leave-module .kd-lr-list-sub { font-size: 13px; }
+.kd-leave-module .kd-lr-create-btn { font-size: 15px; }
+.kd-leave-module .kd-lr-detail-title { font-size: 18px; }
+.kd-leave-module .kd-lr-detail-tab { font-size: 15px; }
+.kd-leave-module .kd-lr-form-label { font-size: 15px; }
+.kd-leave-module .kd-lr-form-input, .kd-leave-module .kd-lr-form-select { font-size: 15px; }
+.kd-leave-module .kd-lr-form-textarea { font-size: 14px; }
+.kd-leave-module .kd-lr-section-title { font-size: 18px; }
+.kd-leave-module .kd-lr-checkbox-row { font-size: 14px; }
+.kd-leave-module .kd-lr-checkbox-sub { font-size: 13px; }
+.kd-leave-module .kd-lr-cancel-btn { font-size: 14px; }
+.kd-leave-module .kd-lr-save-btn { font-size: 14px; }
+.kd-leave-module .kd-lr-display-value { font-size: 15px; }
+.kd-leave-module .kd-lr-display-value-muted { font-size: 14px; }
+.kd-leave-module .kd-lr-display-label-strong { font-size: 15px; }
+.kd-leave-module .kd-lr-display-value-sub { font-size: 14px; }
+.kd-leave-module .kd-lr-adv-misc-label { font-size: 15px; }
+.kd-leave-module .kd-lr-adv-days-row span { font-size: 14px; }
+.kd-leave-module .kd-lar-count-badge { font-size: 14px; }
+.kd-leave-module .kd-lar-search-input { font-size: 14px; }
+.kd-leave-module .kd-lar-assign-btn { font-size: 14px; }
+.kd-leave-module .kd-lar-bulk-delete-btn, .kd-leave-module .kd-lar-import-btn { font-size: 13px; }
+.kd-leave-module .kd-lar-show-dropdown { font-size: 14px; }
+.kd-leave-module .kd-lar-add-btn { font-size: 15px; }
+.kd-leave-module .kd-lar-table th { font-size: 15px; }
+.kd-leave-module .kd-lar-table td { font-size: 15px; }
+.kd-leave-module .kd-lar-table .kd-att-emp-col span { font-size: 15px; }
+.kd-leave-module .kd-lar-rule-chip { font-size: 15px; }
+.kd-leave-module .kd-lar-chip-remove { font-size: 12px; }
+.kd-leave-module .kd-lar-page-btn { font-size: 13px; }
+.kd-leave-module .kd-lar-page-num { font-size: 14px; }
+.kd-leave-module .kd-lar-info-badge { font-size: 14px; }
+.kd-leave-module .kd-lar-info-msg { font-size: 15px; }
+.kd-leave-module .kd-lar-info-ok-btn { font-size: 15px; }
+.kd-leave-module .kd-lar-assign-modal-label { font-size: 15px; }
+.kd-leave-module .kd-lar-assign-rule-item { font-size: 15px; }
+.kd-leave-module .kd-lar-assign-date-input { font-size: 15px; }
+.kd-leave-module .kd-lar-assign-cancel-btn { font-size: 14px; }
+.kd-leave-module .kd-lar-assign-apply-btn { font-size: 14px; }
+.kd-leave-module .kd-lan-view-label { font-size: 15px; }
+.kd-leave-module .kd-lan-view-select { font-size: 14px; }
+.kd-leave-module .kd-lan-range-label { font-size: 15px; }
+.kd-leave-module .kd-lan-card-title { font-size: 18px; }
+.kd-leave-module .kd-lan-card-caption { font-size: 14px; }
+.kd-leave-module .kd-lan-filter-label { font-size: 15px; }
+.kd-leave-module .kd-lan-filter-select { font-size: 14px; }
+.kd-leave-module .kd-lan-dept-tag { font-size: 14px; }
+.kd-leave-module .kd-lan-axis-text { font-size: 12px; }
+.kd-leave-module .kd-att-title { font-size: 22px; }
+.kd-leave-module .kd-att-subtab { font-size: 19px; }
+.kd-leave-module .kd-att-logs-title { font-size: 18px; }
+.kd-leave-module .kd-att-columns-drop-title { font-size: 18px; }
+.kd-leave-module .kd-att-columns-drop-item { font-size: 14px; }
+
+/* =====================
+   ATTENDANCE MODULE — Logs tab readability font-size bump (scoped via
+   .kd-attendance-module, the wrapper class on Attendance's own root div).
+   Only font-size is touched; every other declared property (margins,
+   padding, line-height, colors, dimensions) is left exactly as originally
+   defined. Scoped to the Logs tab's toolbar/table/pagination controls
+   shown in the reported screenshot; Rules/Approvals/Analytics/Settings/
+   Roster tabs were left untouched to keep this change tightly scoped.
+   ===================== */
+.kd-attendance-module .kd-att-view-btn { font-size: 16px; }
+.kd-attendance-module .kd-att-logs-title { font-size: 20px; }
+.kd-attendance-module .kd-att-date-btn { font-size: 15px; }
+.kd-attendance-module .kd-att-date-display { font-size: 16px; }
+.kd-attendance-module .kd-att-search-input { font-size: 16px; }
+.kd-attendance-module .kd-btn-add-emp { font-size: 14px; }
+.kd-attendance-module .kd-att-show-dropdown { font-size: 16px; }
+.kd-attendance-module .kd-att-filter-btn { font-size: 15px; }
+.kd-attendance-module .kd-att-sort { font-size: 15px; }
+.kd-attendance-module .kd-att-sort-drop-item { font-size: 15px; }
+.kd-attendance-module .kd-att-table th, .kd-attendance-module .kd-att-table td { font-size: 15px; }
+.kd-attendance-module .kd-att-pagination { font-size: 15px; }
 

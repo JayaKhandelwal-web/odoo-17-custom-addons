@@ -7,6 +7,7 @@ class KredilyLeaveRuleType(models.Model):
     _order = 'id asc'
 
     name = fields.Char(required=True, default='New Leave Type')
+    effective_date = fields.Date(string='Effective Date', default=fields.Date.context_today)
     description = fields.Char(default='This is a default description for the Leave Type. You can customise this.')
     short_name = fields.Char(string='Leave Short Name')
     leaves_allowed = fields.Char(string='Leaves Allowed in a Year', default='0.0')
@@ -46,6 +47,7 @@ class KredilyLeaveRuleType(models.Model):
         return {
             'id': self.id,
             'name': self.name,
+            'effectiveDate': self.effective_date.strftime('%m/%d/%y') if self.effective_date else '',
             'description': self.description or '',
             'shortName': self.short_name or '',
             'leavesAllowed': self.leaves_allowed or '0.0',
