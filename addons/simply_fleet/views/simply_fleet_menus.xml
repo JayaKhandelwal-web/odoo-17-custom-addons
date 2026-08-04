@@ -231,6 +231,13 @@
             action="action_sf_fillup_shell_client"
             sequence="30"/>
 
+        <menuitem
+            id="menu_simply_fleet_trips"
+            name="Trips"
+            parent="menu_simply_fleet_root"
+            action="action_sf_trip_shell_client"
+            sequence="32"/>
+
         <!-- Logbook Menu -->
         <menuitem
             id="menu_simply_fleet_logbook_root"

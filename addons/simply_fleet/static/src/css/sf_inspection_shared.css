@@ -300,6 +300,10 @@
     z-index: 1040;
     overflow: hidden;
 }
+
+#sf_trip_form_root .sf-form-field-vehicle .sf-dd-panel {
+    width: 100%;
+}
 .sf-inspection-page .sf-dd-search {
     display: flex;
     align-items: center;
@@ -1963,6 +1967,8 @@
 .sf-form-card {
     padding: 14px 18px;
     overflow-y: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d3d3 transparent;
 }
 .sf-form-card::-webkit-scrollbar {
     width: 6px;
@@ -2009,17 +2015,58 @@
 .sf-form-grid-3 {
     grid-template-columns: 2fr 1.3fr;
 }
+/* Trip form: wider gap between columns and unequal column widths */
+#sf_trip_form_root .sf-form-grid {
+    gap: 0 500px !important;
+    grid-template-columns: 1fr !important;
+}
 /* Date/Odometer/Cost-per-Ltr... and Time/Quantity/Total-Cost... paired as a
    real CSS grid (not two independent flex columns) so each row's height is
    driven by its tallest cell — e.g. the "Last Odo" hint under Odometer —
    keeping both sides aligned instead of drifting out of row-sync. */
 .sf-form-2col-fields {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     column-gap: 60px;
     row-gap: 10px;
     align-content: start;
 }
+
+#sf_trip_form_root .sf-form-2col-fields .sf-form-field:not(.sf-form-field-span2) {
+    width: 45%;
+}
+
+#sf_trip_form_root .sf-form-2col-fields .sf-form-field:nth-child(2),
+#sf_trip_form_root .sf-form-2col-fields .sf-form-field:nth-child(4),
+#sf_trip_form_root .sf-form-2col-fields .sf-form-field:nth-child(6) {
+    margin-left: -398px;
+    width: auto;
+    white-space: nowrap;
+}
+
+#sf_trip_form_root .sf-form-2col-fields .sf-form-field:nth-child(9) {
+    margin-left: -398px;
+    width: auto;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.sf-distance-row-spacing {
+    padding-top: 10px;
+}
+
+.sf-distance-hr {
+    border-top: 1px solid #e2e8f0;
+    height: 0;
+    padding: 0 !important;
+    margin: 0;
+}
+
+
+
+
+
+
 .sf-form-field-span2 {
     grid-column: span 2;
 }
@@ -2149,11 +2196,131 @@
     margin-top: -2px;
     font-family: inherit;
 }
+.sf-warning-msg {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 4px;
+    font-family: inherit;
+}
+.sf-error-msg {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 4px;
+    font-family: inherit;
+}
 .sf-input-invalid {
     border-color: #dc3545 !important;
 }
+.sf-trip-mode-toggle {
+    display: flex;
+    justify-content: center;
+    padding: 14px 0 18px 0;
+}
+.sf-trip-mode-btn {
+    background: #ffffff;
+    color: #495057;
+    border: 1px solid #dee2e6;
+    padding: 0 22px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+}
+.sf-trip-mode-btn:first-child {
+    border-radius: 4px 0 0 4px;
+    border-right: none;
+}
+.sf-trip-mode-btn:last-child {
+    border-radius: 0 4px 4px 0;
+}
+.sf-trip-mode-btn.sf-trip-mode-btn-active {
+    background: #dee2e6;
+    color: #212529;
+    font-weight: 600;
+}
+.sf-trip-tabs {
+    display: flex;
+    border-bottom: 1px solid #e9ecef;
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+/* Bordered-box tab style matching the Dashboard's Total/Fuel/Service Stats
+   tabs (simply_fleet_dashboard's .sf_tabs/.sf_tab/.sf_tab_active). Each tab
+   carries its own #f0f8ff background (not the row), so the light-blue fill
+   stops after the last tab instead of stretching across the whole row. */
+#sf_trip_form_root .sf-trip-tabs {
+    border-bottom: 1px solid #eef0f2;
+    padding-left: 0;
+    padding-right: 0;
+}
+.sf-tab-error-icon {
+    color: #dc3545;
+    font-size: 13px;
+    margin-left: 6px;
+    vertical-align: middle;
+    line-height: 1;
+}
+
+#sf_trip_form_root .sf-trip-tabs .sf-tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #000000;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: #f0f8ff;
+    border-radius: 0;
+    margin-bottom: 0;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s ease;
+}
+#sf_trip_form_root .sf-trip-tabs .sf-tab:focus,
+#sf_trip_form_root .sf-trip-tabs .sf-tab:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+#sf_trip_form_root .sf-trip-tabs .sf-tab.sf-tab-active {
+    color: #000000;
+    font-weight: 700;
+    background: #ffffff;
+    border: 1px solid #dcdee0;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: -1px;
+}
+#sf_trip_form_root .sf-trip-tabs .sf-tab:first-child.sf-tab-active {
+    margin-left: 0;
+}
+
+/* #sf_trip_form_root: header/toggle/tabs stay pinned in place while only
+   the tab content beneath scrolls, instead of the whole card (incl. the
+   toggle/tabs) scrolling out of view together. */
+#sf_trip_form_root .sf-form-card {
+    overflow: hidden !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+#sf_trip_form_root .sf-trip-mode-toggle {
+    flex: 0 0 auto;
+    padding-left: 18px;
+    padding-right: 18px;
+}
+#sf_trip_form_root .sf-trip-tabs {
+    flex: 0 0 auto;
+}
+#sf_trip_form_root .sf-trip-form-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 14px 18px;
+}
+
 .sf-form-field-vehicle {
-    width: 25%;
+    width: 50%;
     min-width: 220px;
 }
 .sf-form-field-vehicle .sf-dd-wrap {
@@ -2162,6 +2329,40 @@
 .sf-form-field-vehicle .sf-dd-toggle {
     width: 100%;
 }
+
+/* Trip form: Asset box 30% width */
+#sf_trip_form_root .sf-form-field-vehicle {
+    width: 30%;
+    min-width: auto;
+}
+
+/* Trip form: Asset and Trip By in same row */
+#sf_trip_form_root .sf-trip-asset-tripby-row {
+    display: flex;
+    gap: 60px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+#sf_trip_form_root .sf-trip-asset-tripby-row .sf-form-field {
+    width: calc(45% - 100px);
+    min-width: auto;
+    flex-shrink: 0;
+}
+
+#sf_trip_form_root .sf-trip-asset-tripby-row .sf-form-field:nth-child(1) {
+    width: calc(45% - 35px);
+}
+
+#sf_trip_form_root .sf-trip-asset-tripby-row .sf-form-field:nth-child(2) {
+    margin-left: 139px;
+    width: calc(58% - 195px);
+    white-space: nowrap;
+}
+
+
 .sf-form-label {
     font-size: 12.5px;
     color: #000000;
@@ -3503,3 +3704,5 @@
     top: 0;
     z-index: 5;
 }
+
+

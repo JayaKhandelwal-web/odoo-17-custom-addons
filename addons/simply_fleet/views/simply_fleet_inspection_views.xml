@@ -76,34 +76,59 @@
                     <div class="o_sf_subform_row" invisible="not inspection_template_id">
                         <div class="o_sf_subform_col">
                             <div class="o_sf_subform_label">Start Time</div>
-                            <field name="start_time" nolabel="1" readonly="state not in ('draft')"/>
+                            <field name="start_time" nolabel="1" placeholder="Start Time" readonly="state not in ('draft')"/>
                         </div>
                         <div class="o_sf_subform_col">
                             <div class="o_sf_subform_label">End Time</div>
-                            <field name="end_time" nolabel="1" readonly="state not in ('draft')"/>
+                            <field name="end_time" nolabel="1" placeholder="End Time" readonly="state not in ('draft')"/>
                         </div>
                     </div>
                     <div class="o_sf_subform_row" invisible="not inspection_template_id">
                         <div class="o_sf_subform_col">
                             <div class="o_sf_subform_label">Asset</div>
-                            <field name="vehicle_id" nolabel="1" readonly="state not in ('draft')"
+                            <field name="vehicle_id" nolabel="1" placeholder="Search Vehicles" readonly="state not in ('draft')"
                                    options="{'no_create': True}"/>
                         </div>
                     </div>
 
                     <!-- Odometer section -->
-                    <div class="o_sf_subform_section_title" invisible="not inspection_template_id">Odometer Mileage</div>
+                    <div class="o_sf_subform_section_title o_sf_subform_odo_title" invisible="not inspection_template_id">Odometer Mileage</div>
                     <div class="o_sf_subform_odo_row" invisible="not inspection_template_id">
                         <div class="o_sf_subform_odo_left">
                             <field name="odometer" nolabel="1" placeholder="Value"
                                    readonly="state not in ('draft')"/>
                             <field name="odometer_unit" nolabel="1" invisible="1"/>
+                            <field name="last_odometer_display" nolabel="1" string=" "
+                                   class="o_sf_subform_odo_last_reading"
+                                   invisible="not last_odometer_display"/>
                             <field name="notes" nolabel="1" placeholder="Comments"
                                    readonly="state == 'completed'"/>
                         </div>
                         <div class="o_sf_subform_odo_right">
                             <field name="inspection_document_ids" nolabel="1" widget="many2many_binary"/>
                         </div>
+                    </div>
+
+                    <!-- Task checklist lives entirely outside this view — Odoo's
+                         editable list can only put ONE row in edit mode at a
+                         time, so it can't render every task as a permanently-
+                         live card (Fail/Pass + Value + Comments + photo all at
+                         once) the way the reference design needs. inspection_line_ids
+                         is deliberately NOT declared here: the model's create()/
+                         write() overrides already populate it server-side from
+                         inspection_template_id, so a plain save is enough to
+                         create real line records. The checklist itself is fully
+                         custom-rendered by JS (setupInspLineChecklist in
+                         inspection_ui.js), reading/writing each line directly via
+                         RPC — keeping it out of this view means the native Save
+                         button can never touch/overwrite those RPC-written values
+                         with stale onchange data. -->
+
+                    <!-- Final Comments — after the task checklist -->
+                    <div class="o_sf_subform_section_title" invisible="not inspection_template_id">Comments</div>
+                    <div class="o_sf_subform_comments_row" invisible="not inspection_template_id">
+                        <field name="notes" nolabel="1" placeholder="Additional comments..."
+                               readonly="state == 'completed'"/>
                     </div>
 
                 </sheet>

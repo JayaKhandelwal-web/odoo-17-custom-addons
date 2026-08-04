@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Client action: Trips (Simply Fleet reference styled list) -->
+        <record id="action_sf_trip_shell_client" model="ir.actions.client">
+            <field name="name">Trips</field>
+            <field name="tag">sf_trip_shell</field>
+            <field name="target">main</field>
+        </record>
+
+    </data>
+</odoo>
