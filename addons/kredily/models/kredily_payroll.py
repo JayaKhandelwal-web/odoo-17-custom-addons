@@ -64,6 +64,7 @@ class KredilyPayroll(models.Model):
 
         pay_register = self.env['kredily.pay.register']
         pay_register._seed_data(record)
+        pay_register._compute_payroll(record.id)
         registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
 
         total_employees = self.env['hr.employee'].search_count([('active', '=', True)])
