@@ -1,0 +1,535 @@
+/** @odoo-module **/
+
+import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/* Content-only page for Daily Timesheet.
+   The persistent sidebar + top bar are injected once, globally, by
+   inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
+   NOT render its own copy or the two collide. Only the box below the
+   Odoo navbar changes when navigating here. Kept deliberately simple
+   (keyword filter + date-range dropdown only) to match the reference
+   app's Daily Timesheet list, which has no group/vehicle/status filters. */
+
+const DATE_PRESETS = [
+    { value: "all", label: "All Time" },
+    { value: "today", label: "Today" },
+    { value: "yesterday", label: "Yesterday" },
+    { value: "last7", label: "Last 7 Days" },
+    { value: "last30", label: "Last 30 Days" },
+    { value: "last90", label: "Last 90 Days" },
+    { value: "thisMonth", label: "This Month" },
+    { value: "thisYear", label: "This Year" },
+    { value: "custom", label: "Custom" },
+];
+
+class SfTimesheetShellView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_timesheet_shell_root">
+
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
+            <span class="sf-title">Daily Timesheet</span>
+        </div>
+        <div class="sf-hdr-right">
+            <button class="sf-add-btn" t-on-click="onAddTimesheet">Add Timesheet</button>
+        </div>
+    </div>
+
+    <div class="sf-card sf-log-list-panel">
+        <div class="sf-fbar">
+            <t t-if="state.selectedIds.length">
+                <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
+            </t>
+            <t t-else="">
+            <input class="sf-finput" type="text"
+                   placeholder="Filter By Keyword"
+                   t-att-value="state.keyword"
+                   t-on-input="onFilter"/>
+            <div class="sf-dd-wrap">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleDateDropdown">
+                    <span><t t-esc="selectedDateRangeLabel"/></span>
+                </button>
+                <t t-if="state.showDateDropdown">
+                    <div class="sf-dd-panel sf-daterange-panel" t-on-click.stop="() => {}">
+                        <div class="sf-daterange-body">
+                            <div class="sf-daterange-nav">
+                                <t t-foreach="datePresets" t-as="d" t-key="d.value">
+                                    <div class="sf-daterange-nav-item" t-att-class="d.value === state.drPreset ? 'sf-daterange-nav-item-active' : ''" t-on-click="() => this.onSelectDatePreset(d.value)"><t t-esc="d.label"/></div>
+                                </t>
+                            </div>
+                            <div class="sf-daterange-fields">
+                                <div class="sf-daterange-field">
+                                    <div class="sf-daterange-field-label">from</div>
+                                    <input class="sf-mf-input" type="date" t-att-value="state.drFrom" t-on-change="onDraftFromChange"/>
+                                </div>
+                                <div class="sf-daterange-field">
+                                    <div class="sf-daterange-field-label">to</div>
+                                    <input class="sf-mf-input" type="date" t-att-value="state.drTo" t-on-change="onDraftToChange"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sf-daterange-footer">
+                            <button class="sf-daterange-apply-btn" t-on-click="onApplyDateRange">Apply</button>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morebtn">&#8942;</button>
+            </t>
+        </div>
+
+        <div class="sf-log-panels-row">
+        <div class="sf-log-table-col">
+        <t t-if="state.loading">
+            <div class="sf-loading">Loading&#8230;</div>
+        </t>
+        <t t-else="">
+            <div class="sf-table-wrapper">
+                <table class="sf-tbl">
+                    <colgroup>
+                        <col style="width:44px"/>
+                        <col style="width:200px"/>
+                        <col style="width:200px"/>
+                        <col/>
+                    </colgroup>
+                    <thead>
+                        <tr class="sf-col-row">
+                            <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
+                            <th class="sf-th-station">Name</th>
+                            <th class="sf-th-veh">Vehicle</th>
+                            <th class="sf-th-date" style="cursor:pointer;" t-on-click="onSort">
+                                Date
+                                <t t-if="state.sortAsc"> &#8743;</t>
+                                <t t-else=""> &#8744;</t>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="paged.length === 0">
+                            <tr>
+                                <td colspan="4">
+                                    <div style="text-align:center;padding:48px 0;font-weight:600;color:#333;">No Records</div>
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-foreach="paged" t-as="r" t-key="r.id">
+                            <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
+                                <td class="sf-td-chk">
+                                    <input type="checkbox" t-att-checked="isRowSelected(r.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(r.id, ev)"/>
+                                </td>
+                                <td class="sf-td-station"><t t-esc="r.employee_name"/></td>
+                                <td class="sf-td-veh">
+                                    <div class="sf-asset-cell">
+                                        <span class="sf-asset-avatar">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                                        </span>
+                                        <t t-esc="r.vehicle_name || '-'"/>
+                                    </div>
+                                </td>
+                                <td class="sf-td-date"><t t-esc="r.date_display"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <t t-if="total > 0">
+                <div class="sf-pgbar">
+                    <ul class="pagination sf-pagination">
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page - 1)"><i class="fa fa-angle-left"></i></a>
+                        </li>
+                        <t t-foreach="pageNums" t-as="n" t-key="n">
+                            <li class="page-item" t-att-class="n === state.page ? 'active' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoPage(n)"><t t-esc="n"/></a>
+                            </li>
+                        </t>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page + 1)"><i class="fa fa-angle-right"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(totalPages)"><i class="fa fa-angle-double-right"></i></a>
+                        </li>
+                    </ul>
+                    <div class="sf-pg-info">
+                        Showing <t t-esc="fromRecord"/> to <t t-esc="toRecord"/> of <t t-esc="total"/>
+                    </div>
+                    <div class="sf-pg-sel-wrap">
+                        <select class="sf-pg-sel" t-on-change="onPageSize">
+                            <t t-foreach="[10,25,50,100]" t-as="n" t-key="n">
+                                <option t-att-value="n" t-att-selected="n === state.pageSize">Show <t t-esc="n"/></option>
+                            </t>
+                        </select>
+                    </div>
+                </div>
+            </t>
+        </t>
+        </div>
+
+        <t t-if="state.detail">
+        <div class="sf-log-detail-panel">
+            <div class="sf-log-detail-hdr">
+                <span class="sf-log-detail-title">Timesheet Details</span>
+                <div class="sf-log-detail-actions">
+                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditTimesheet(state.detail.id)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
+                </div>
+            </div>
+            <div class="sf-log-detail-body">
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Name</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.employee_name"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Vehicle</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.vehicle_name"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Date</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.date_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Time</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.time_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Attachments</div>
+                    <t t-if="state.detail.attachments.length">
+                        <div class="sf-log-detail-attach-list">
+                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
+                                <a class="sf-log-detail-attach-item" t-att-href="att.url" target="_blank"><t t-esc="att.name"/></a>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-log-detail-value">-</div>
+                    </t>
+                </div>
+            </div>
+        </div>
+        </t>
+        </div>
+    </div>
+
+    <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete this timesheet record?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteDetail">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ DELETE CONFIRM MODAL (bulk) ═══════════════ -->
+    <t t-if="state.showDeleteSelectedConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete the selected timesheet records?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelected">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</div>`;
+
+    setup() {
+        this.orm    = useService("orm");
+        this.action = useService("action");
+        this.selectAllRef = useRef("selectAllChk");
+        useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        this.state = useState({
+            loading: true,
+            entries: [],
+            keyword: "",
+            showDateDropdown: false,
+            /* Committed (applied) date filter */
+            datePreset: "last7",
+            dateFrom: "",
+            dateTo: "",
+            /* Draft copy the dropdown edits; only copied into the committed
+               fields above when Apply is clicked. */
+            drPreset: "last7",
+            drFrom: "",
+            drTo: "",
+            page: 1,
+            pageSize: 10,
+            sortAsc: false,
+            selectedIds: [],
+            showDeleteSelectedConfirm: false,
+
+            detail: null,
+            detailSelectedId: false,
+            showDeleteConfirm: false,
+        });
+
+        const initRange = this._presetRange("last7");
+        this.state.dateFrom = this.state.drFrom = initRange.from;
+        this.state.dateTo = this.state.drTo = initRange.to;
+
+        onMounted(async () => { await this._load(); });
+    }
+
+    /* ── Data loading ─────────────────────────────────────────── */
+    async _load() {
+        this.state.loading = true;
+        try {
+            const records = await this.orm.searchRead(
+                "simply.fleet.daily.timesheet",
+                [],
+                ["id", "employee_id", "vehicle_id", "date", "time"],
+                { order: "date desc, id desc", limit: 0 }
+            );
+            this.state.entries = records.map(r => ({
+                ...r,
+                employee_name: Array.isArray(r.employee_id) ? r.employee_id[1] : "-",
+                vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : "-",
+                date_display: this._formatDate(r.date),
+            }));
+        } catch (e) { console.error("[SF Daily Timesheet]", e); }
+        this.state.loading = false;
+    }
+
+    _formatTime(timeStr) {
+        if (!timeStr) return "-";
+        const [h, m] = timeStr.split(":").map(Number);
+        if (isNaN(h) || isNaN(m)) return "-";
+        const d = new Date(); d.setHours(h, m, 0, 0);
+        return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+
+    _formatDate(dateStr) {
+        if (!dateStr) return "-";
+        const d = new Date(dateStr + "T00:00:00");
+        if (isNaN(d)) return dateStr;
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    /* ── Filtering ────────────────────────────────────────────── */
+    get filtered() {
+        const kw = (this.state.keyword || "").toLowerCase().trim();
+        let list = this.state.entries;
+        if (kw) {
+            list = list.filter(r =>
+                (r.employee_name || "").toLowerCase().includes(kw) ||
+                (r.vehicle_name || "").toLowerCase().includes(kw)
+            );
+        }
+        list = this._applyDateRange(list);
+        return this.state.sortAsc ? list.slice().reverse() : list;
+    }
+
+    _applyDateRange(list) {
+        const { dateFrom, dateTo } = this.state;
+        if (dateFrom) list = list.filter(r => r.date && r.date >= dateFrom);
+        if (dateTo) list = list.filter(r => r.date && r.date <= dateTo);
+        return list;
+    }
+
+    /* Inclusive day-count windows (e.g. "Last 7 Days" = today and the 6
+       days before it), matching the reference app's own date math. */
+    _presetRange(preset) {
+        const today = new Date();
+        const toIso = (d) => d.toISOString().slice(0, 10);
+        const daysAgo = (n) => { const d = new Date(today); d.setDate(today.getDate() - n); return d; };
+        if (preset === "today") return { from: toIso(today), to: toIso(today) };
+        if (preset === "yesterday") { const y = daysAgo(1); return { from: toIso(y), to: toIso(y) }; }
+        if (preset === "last7") return { from: toIso(daysAgo(6)), to: toIso(today) };
+        if (preset === "last30") return { from: toIso(daysAgo(29)), to: toIso(today) };
+        if (preset === "last90") return { from: toIso(daysAgo(89)), to: toIso(today) };
+        if (preset === "thisMonth") return { from: toIso(new Date(today.getFullYear(), today.getMonth(), 1)), to: toIso(today) };
+        if (preset === "thisYear") return { from: toIso(new Date(today.getFullYear(), 0, 1)), to: toIso(today) };
+        if (preset === "all") return { from: "", to: "" };
+        return null; // "custom" — leave from/to as the user typed them
+    }
+
+    get total()      { return this.filtered.length; }
+    get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
+    get isFirstPage(){ return this.state.page <= 1; }
+    get isLastPage() { return this.state.page >= this.totalPages; }
+    get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
+    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
+    get paged() {
+        const s = (this.state.page - 1) * this.state.pageSize;
+        return this.filtered.slice(s, s + this.state.pageSize);
+    }
+    get pageNums() {
+        const t = this.totalPages, p = this.state.page;
+        const s = Math.max(1, Math.min(p - 2, t - 4));
+        const e = Math.min(t, s + 4);
+        const a = [];
+        for (let i = s; i <= e; i++) a.push(i);
+        return a;
+    }
+
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onSort()       { this.state.sortAsc = !this.state.sortAsc; }
+    gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
+    onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Date range dropdown ─────────────────────────────────────── */
+    get datePresets() { return DATE_PRESETS; }
+    get selectedDateRangeLabel() {
+        const found = DATE_PRESETS.find(d => d.value === this.state.datePreset);
+        return found ? found.label : "Last 7 Days";
+    }
+    onToggleDateDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        if (!this.state.showDateDropdown) {
+            /* Seed the draft from the last committed filter each time it opens. */
+            this.state.drPreset = this.state.datePreset;
+            this.state.drFrom = this.state.dateFrom;
+            this.state.drTo = this.state.dateTo;
+        }
+        this.state.showDateDropdown = !this.state.showDateDropdown;
+    }
+    onSelectDatePreset(value) {
+        this.state.drPreset = value;
+        const range = this._presetRange(value);
+        if (range) {
+            this.state.drFrom = range.from;
+            this.state.drTo = range.to;
+        }
+    }
+    onDraftFromChange(ev) {
+        this.state.drFrom = ev.target.value;
+        this.state.drPreset = "custom";
+    }
+    onDraftToChange(ev) {
+        this.state.drTo = ev.target.value;
+        this.state.drPreset = "custom";
+    }
+    onApplyDateRange() {
+        this.state.datePreset = this.state.drPreset;
+        this.state.dateFrom = this.state.drFrom;
+        this.state.dateTo = this.state.drTo;
+        this.state.page = 1;
+        this.state.showDateDropdown = false;
+    }
+    onGlobalDropdownClick(ev) {
+        /* Closing without Apply discards the draft — reopening re-seeds it
+           from the committed filter, so uncommitted edits never take effect. */
+        if (!ev.target.closest(".sf-dd-wrap")) {
+            this.state.showDateDropdown = false;
+        }
+    }
+
+    /* ── Row selection / bulk delete ─────────────────────────────── */
+    get isAllPagedSelected() {
+        return this.paged.length > 0 && this.paged.every(r => this.state.selectedIds.includes(r.id));
+    }
+    isRowSelected(id) { return this.state.selectedIds.includes(id); }
+    onToggleSelectAll(ev) {
+        if (ev.target.checked) {
+            const ids = new Set(this.state.selectedIds);
+            this.paged.forEach(r => ids.add(r.id));
+            this.state.selectedIds = Array.from(ids);
+        } else {
+            const pagedIds = new Set(this.paged.map(r => r.id));
+            this.state.selectedIds = this.state.selectedIds.filter(id => !pagedIds.has(id));
+        }
+    }
+    onToggleRowSelect(id, ev) {
+        if (ev.target.checked) {
+            this.state.selectedIds = [...this.state.selectedIds, id];
+        } else {
+            this.state.selectedIds = this.state.selectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedConfirm()  { this.state.showDeleteSelectedConfirm = true; }
+    onCloseDeleteSelectedConfirm() { this.state.showDeleteSelectedConfirm = false; }
+    async onConfirmDeleteSelected() {
+        if (!this.state.selectedIds.length) { this.state.showDeleteSelectedConfirm = false; return; }
+        await this.orm.unlink("simply.fleet.daily.timesheet", this.state.selectedIds);
+        this.state.selectedIds = [];
+        this.state.showDeleteSelectedConfirm = false;
+        await this._load();
+    }
+
+    /* ── Row detail panel ────────────────────────────────────────── */
+    async onSelectRow(id) {
+        this.state.detailSelectedId = id;
+        const [rec] = await this.orm.read("simply.fleet.daily.timesheet", [id], [
+            "employee_id", "vehicle_id", "date", "time", "attachment_ids",
+        ]);
+
+        let attachments = [];
+        if (rec.attachment_ids && rec.attachment_ids.length) {
+            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            attachments = attRecs.map(a => ({ id: a.id, name: a.name, url: `/web/content/${a.id}?download=true` }));
+        }
+
+        this.state.detail = {
+            id,
+            employee_name: Array.isArray(rec.employee_id) ? rec.employee_id[1] : "-",
+            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            date_display: this._formatDate(rec.date),
+            time_display: this._formatTime(rec.time),
+            attachments,
+        };
+    }
+    onCloseDetail() {
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+    }
+    onOpenDeleteConfirm() {
+        if (!this.state.detail) return;
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteDetail() {
+        if (!this.state.detail) return;
+        await this.orm.unlink("simply.fleet.daily.timesheet", [this.state.detail.id]);
+        this.state.showDeleteConfirm = false;
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+        await this._load();
+    }
+
+    /* ── CRUD ─────────────────────────────────────────────────── */
+    async onAddTimesheet() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_timesheet_form", params: {} });
+    }
+    async onEditTimesheet(id) {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_timesheet_form", params: { resId: id } });
+    }
+}
+
+registry.category("actions").add("sf_timesheet_shell", SfTimesheetShellView);
