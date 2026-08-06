@@ -187,15 +187,17 @@ class SfTimesheetShellView extends Component {
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
                 </div>
             </div>
+            <div class="sf-log-detail-veh">
+                <span class="sf-asset-avatar sf-log-detail-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                </span>
+                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditTimesheet(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+            </div>
             <div class="sf-log-detail-body">
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Name</div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.employee_name"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Vehicle</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.vehicle_name"/></div>
                     </div>
                 </div>
                 <div class="sf-log-detail-row">
@@ -211,9 +213,9 @@ class SfTimesheetShellView extends Component {
                 <div class="sf-log-detail-field">
                     <div class="sf-log-detail-label">Attachments</div>
                     <t t-if="state.detail.attachments.length">
-                        <div class="sf-log-detail-attach-list">
+                        <div class="sf-log-detail-thumb-grid">
                             <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
-                                <a class="sf-log-detail-attach-item" t-att-href="att.url" target="_blank"><t t-esc="att.name"/></a>
+                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
                             </t>
                         </div>
                     </t>
@@ -265,6 +267,36 @@ class SfTimesheetShellView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ IMAGE VIEWER (attachment preview) ═══════════════ -->
+    <t t-if="state.imageViewer">
+        <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
+            <div class="sf-imgv-box" t-on-click.stop="() => {}">
+                <span class="sf-imgv-close" t-on-click="onCloseImageViewer">&#10005;</span>
+                <div class="sf-imgv-toolbar">
+                    <button class="sf-imgv-btn" title="Zoom In" t-on-click="onImageZoomIn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Zoom Out" t-on-click="onImageZoomOut">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Reset" t-on-click="onImageReset">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Rotate" t-on-click="onImageRotate">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Download" t-on-click="onImageDownload">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <div class="sf-imgv-frame">
+                    <img class="sf-imgv-img" t-att-src="state.imageViewer.src" t-att-alt="state.imageViewer.name"
+                         t-attf-style="transform: scale({{state.imageViewer.zoom}}) rotate({{state.imageViewer.rotate}}deg);"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
 </div>`;
 
     setup() {
@@ -296,6 +328,7 @@ class SfTimesheetShellView extends Component {
             detail: null,
             detailSelectedId: false,
             showDeleteConfirm: false,
+            imageViewer: null,
         });
 
         const initRange = this._presetRange("last7");
@@ -491,7 +524,12 @@ class SfTimesheetShellView extends Component {
         let attachments = [];
         if (rec.attachment_ids && rec.attachment_ids.length) {
             const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
-            attachments = attRecs.map(a => ({ id: a.id, name: a.name, url: `/web/content/${a.id}?download=true` }));
+            attachments = attRecs.map(a => ({
+                id: a.id,
+                name: a.name,
+                url: `/web/content/${a.id}?download=true`,
+                thumbUrl: `/web/image/${a.id}`,
+            }));
         }
 
         this.state.detail = {
@@ -502,6 +540,32 @@ class SfTimesheetShellView extends Component {
             time_display: this._formatTime(rec.time),
             attachments,
         };
+    }
+    onOpenAttachment(att) {
+        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+    }
+    onCloseImageViewer() {
+        this.state.imageViewer = null;
+    }
+    onImageZoomIn() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.min(v.zoom + 0.25, 3);
+    }
+    onImageZoomOut() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.max(v.zoom - 0.25, 0.5);
+    }
+    onImageReset() {
+        const v = this.state.imageViewer;
+        if (v) { v.zoom = 1; v.rotate = 0; }
+    }
+    onImageRotate() {
+        const v = this.state.imageViewer;
+        if (v) v.rotate = (v.rotate + 90) % 360;
+    }
+    onImageDownload() {
+        const v = this.state.imageViewer;
+        if (v) window.open(v.downloadUrl, "_blank");
     }
     onCloseDetail() {
         this.state.detail = null;

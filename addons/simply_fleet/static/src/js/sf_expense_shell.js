@@ -3,7 +3,6 @@
 import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { useFileViewer } from "@web/core/file_viewer/file_viewer_hook";
 
 /* Content-only page for Other Expenses > Expense Log.
    The persistent sidebar + top bar are injected once, globally, by
@@ -284,13 +283,16 @@ class SfExpenseShellView extends Component {
             <div class="sf-log-detail-hdr">
                 <span class="sf-log-detail-title">Expense Details</span>
                 <div class="sf-log-detail-actions">
+                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditExpense(state.detail.id)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
                     <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
                 </div>
             </div>
-            <div class="sf-log-detail-veh" style="margin-bottom:14px;">
+            <div class="sf-log-detail-veh">
                 <span class="sf-asset-avatar sf-log-detail-avatar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
                 </span>
@@ -379,7 +381,7 @@ class SfExpenseShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete this expense record?
+                    Are you sure you want to delete this expense record? Deleting this record will not impact any reminders linked to associated expense tasks
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
@@ -398,7 +400,7 @@ class SfExpenseShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete the selected expense records?
+                    Are you sure you want to delete these expense records? Deleting these records will not impact any reminders linked to associated expense tasks
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
@@ -564,12 +566,41 @@ class SfExpenseShellView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ IMAGE VIEWER (attachment preview) ═══════════════ -->
+    <t t-if="state.imageViewer">
+        <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
+            <div class="sf-imgv-box" t-on-click.stop="() => {}">
+                <span class="sf-imgv-close" t-on-click="onCloseImageViewer">&#10005;</span>
+                <div class="sf-imgv-toolbar">
+                    <button class="sf-imgv-btn" title="Zoom In" t-on-click="onImageZoomIn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Zoom Out" t-on-click="onImageZoomOut">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Reset" t-on-click="onImageReset">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Rotate" t-on-click="onImageRotate">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Download" t-on-click="onImageDownload">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <div class="sf-imgv-frame">
+                    <img class="sf-imgv-img" t-att-src="state.imageViewer.src" t-att-alt="state.imageViewer.name"
+                         t-attf-style="transform: scale({{state.imageViewer.zoom}}) rotate({{state.imageViewer.rotate}}deg);"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
 </div>`;
 
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
-        this.fileViewer = useFileViewer();
         this.selectAllRef = useRef("selectAllChk");
         this.colMenuListRef = useRef("colMenuList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
@@ -591,6 +622,7 @@ class SfExpenseShellView extends Component {
             detail: null,
             detailSelectedId: false,
             showDeleteConfirm: false,
+            imageViewer: null,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -1138,15 +1170,30 @@ class SfExpenseShellView extends Component {
         };
     }
     onOpenAttachment(att) {
-        const files = this.state.detail.attachments.map(a => ({
-            displayName: a.name,
-            downloadUrl: a.url,
-            defaultSource: a.thumbUrl,
-            isImage: true,
-            isViewable: true,
-        }));
-        const idx = this.state.detail.attachments.findIndex(a => a.id === att.id);
-        this.fileViewer.open(files[idx], files);
+        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+    }
+    onCloseImageViewer() {
+        this.state.imageViewer = null;
+    }
+    onImageZoomIn() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.min(v.zoom + 0.25, 3);
+    }
+    onImageZoomOut() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.max(v.zoom - 0.25, 0.5);
+    }
+    onImageReset() {
+        const v = this.state.imageViewer;
+        if (v) { v.zoom = 1; v.rotate = 0; }
+    }
+    onImageRotate() {
+        const v = this.state.imageViewer;
+        if (v) v.rotate = (v.rotate + 90) % 360;
+    }
+    onImageDownload() {
+        const v = this.state.imageViewer;
+        if (v) window.open(v.downloadUrl, "_blank");
     }
     onCloseDetail() {
         this.state.detail = null;
