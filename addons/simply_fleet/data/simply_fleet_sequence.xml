@@ -145,6 +145,30 @@
             <field name="number_next" eval="1"/>
         </record>
 
+        <!-- Daily Timesheet Sequence -->
+        <record id="seq_simply_fleet_daily_timesheet" model="ir.sequence">
+            <field name="name">Daily Timesheet Sequence</field>
+            <field name="code">simply.fleet.daily.timesheet</field>
+            <field name="prefix">TS/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+            <field name="implementation">standard</field>
+            <field name="number_increment" eval="1"/>
+            <field name="number_next" eval="1"/>
+        </record>
+
+        <!-- Expense Log Sequence -->
+        <record id="seq_simply_fleet_expense_log" model="ir.sequence">
+            <field name="name">Expense Log Sequence</field>
+            <field name="code">simply.fleet.expense.log</field>
+            <field name="prefix">EXP/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+            <field name="implementation">standard</field>
+            <field name="number_increment" eval="1"/>
+            <field name="number_next" eval="1"/>
+        </record>
+
         <!-- Scheduled Job for Inspection Generation -->
         <record id="ir_cron_generate_inspections" model="ir.cron">
             <field name="name">Generate Scheduled Vehicle Inspections</field>

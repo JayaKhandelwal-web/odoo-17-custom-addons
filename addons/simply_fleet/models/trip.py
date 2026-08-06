@@ -55,6 +55,18 @@ class SimplyFleetTrip(models.Model):
     notes = fields.Text(string='Comments')
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
 
+    NOTIFICATION_OPTIONS = [
+        ('not_set', 'Not Set'),
+        ('at_time', 'At time of trip'),
+        ('15_min', '15 minutes before'),
+        ('30_min', '30 minutes before'),
+        ('1_hour', '1 hour before'),
+        ('1_day', '1 day before'),
+    ]
+    first_notification = fields.Selection(NOTIFICATION_OPTIONS, string='First Notification', default='not_set')
+    second_notification = fields.Selection(NOTIFICATION_OPTIONS, string='Second Notification', default='not_set')
+    trip_instructions = fields.Text(string='Trip Instructions')
+
     @api.depends('start_odo', 'end_odo')
     def _compute_trip_distance(self):
         for rec in self:
