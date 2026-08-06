@@ -11,6 +11,14 @@ const TRANSACTION_TYPES = [
     { value: "check", label: "Check" },
 ];
 
+/* Vehicle status badge shown in the vehicle dropdown — driven by
+   simply.fleet.vehicle.state, not the archive (active) flag. */
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
+
 let _lineSeq = 1;
 let _attachSeq = 1;
 
@@ -137,14 +145,35 @@ class SfServiceFormView extends Component {
         <div class="sf-card sf-form-card sf-form-panel">
             <div class="sf-form-grid">
                 <div class="sf-form-col">
-                    <div class="sf-form-field">
+                    <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Asset</label>
-                        <select class="sf-form-select" t-on-change="onVehicleChange">
-                            <option value="">Search assets</option>
-                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
-                                <option t-att-value="v.id" t-att-selected="this.isSel(v.id, state.form.vehicle_id)"><t t-esc="v.name"/></option>
+                        <div class="sf-dd-wrap">
+                            <button type="button" class="sf-form-select sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                                <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search assets'"/></span>
+                            </button>
+                            <t t-if="state.showVehicleDropdown">
+                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-search">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    </div>
+                                    <div class="sf-dd-list">
+                                        <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+                                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                                                <div class="sf-dd-veh-info">
+                                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                                    <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                                </div>
+                                                <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                            </div>
+                                        </t>
+                                        <t t-if="filteredVehicles.length === 0">
+                                            <div class="sf-dd-empty">No matches</div>
+                                        </t>
+                                    </div>
+                                </div>
                             </t>
-                        </select>
+                        </div>
                     </div>
                     <t t-if="state.form.vehicle_id">
                     <div class="sf-form-field">
@@ -884,6 +913,8 @@ class SfServiceFormView extends Component {
             vehicles: [],
             tasks: [],
             users: [],
+            showVehicleDropdown: false,
+            vehicleSearchText: "",
             form: {
                 vehicle_id: "",
                 service_date: new Date().toISOString().slice(0, 10),
@@ -982,13 +1013,19 @@ class SfServiceFormView extends Component {
 
     async _load() {
         const [vehicles, tasks, users, templates, categories] = await Promise.all([
-            this.orm.searchRead("simply.fleet.vehicle", [["active", "=", true]], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead(
+                "simply.fleet.vehicle", [], ["id", "name", "vehicle_type_id", "state"],
+                { limit: 0, context: { active_test: false } }
+            ),
             this.orm.searchRead("simply.fleet.service.task", [], ["id", "name", "category_id"], { limit: 0 }),
             this.orm.searchRead("res.users", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.template", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 0 }),
         ]);
-        this.state.vehicles = vehicles;
+        this.state.vehicles = vehicles.map(v => ({
+            ...v,
+            type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+        }));
         this.state.tasks = tasks.map(t => ({
             ...t,
             category_name: Array.isArray(t.category_id) ? t.category_id[1].toUpperCase() : "",
@@ -1055,6 +1092,9 @@ class SfServiceFormView extends Component {
             this.state.showAssignedAssetsDropdown = false;
             this.state.showTaskCategoryDropdown = false;
         }
+        if (!ev.target.closest(".sf-dd-wrap")) {
+            this.state.showVehicleDropdown = false;
+        }
     }
 
     get transactionTypes() { return TRANSACTION_TYPES; }
@@ -1075,7 +1115,26 @@ class SfServiceFormView extends Component {
     }
 
     onField(key, value) { this.state.form[key] = value; }
-    onVehicleChange(ev) { this.state.form.vehicle_id = ev.target.value; }
+
+    get selectedVehicle() {
+        return this.state.vehicles.find(v => this.isSel(v.id, this.state.form.vehicle_id));
+    }
+    get filteredVehicles() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.vehicles;
+        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+    }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
+    }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onSelectVehicleFromDropdown(id) {
+        this.state.form.vehicle_id = id;
+        this.state.showVehicleDropdown = false;
+    }
 
     get durationDisplay() {
         const hrs = parseFloat(this.state.form.total_duration) || 0;

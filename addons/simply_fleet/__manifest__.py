@@ -116,6 +116,7 @@
             '/simply_fleet/static/src/js/sf_expense_shell.js',
             '/simply_fleet/static/src/js/sf_expense_form.js',
             '/simply_fleet/static/src/js/sf_expense_tasks_shell.js',
+            '/simply_fleet/static/src/js/sf_expense_task_form.js',
         ],
     },
     'demo': [],
