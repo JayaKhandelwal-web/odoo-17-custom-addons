@@ -1,6 +1,7 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_kredily_payroll_user,kredily.payroll user,model_kredily_payroll,base.group_user,1,1,1,0
 access_kredily_payroll_manager,kredily.payroll manager,model_kredily_payroll,base.group_system,1,1,1,1
+access_kredily_payroll_settings_user,kredily.payroll.settings user,model_kredily_payroll_settings,base.group_user,1,1,1,0
 access_kredily_adhoc_user,kredily.adhoc user,model_kredily_adhoc,base.group_user,1,1,1,1
 access_kredily_adhoc_manager,kredily.adhoc manager,model_kredily_adhoc,base.group_system,1,1,1,1
 access_kredily_attendance_user,kredily.attendance.entry user,model_kredily_attendance_entry,base.group_user,1,1,1,1
@@ -30,3 +31,9 @@ access_kredily_employee_grade_user,kredily.employee.grade user,model_kredily_emp
 access_kredily_company_policy_user,kredily.company.policy user,model_kredily_company_policy,base.group_user,1,1,1,1
 access_kredily_company_person_user,kredily.company.person user,model_kredily_company_person,base.group_user,1,1,1,1
 access_kredily_company_bank_account_user,kredily.company.bank.account user,model_kredily_company_bank_account,base.group_user,1,1,1,1
+access_kredily_attendance_rule_user,kredily.attendance.rule user,model_kredily_attendance_rule,base.group_user,1,1,1,1
+access_kredily_attendance_geo_location_user,kredily.attendance.geo.location user,model_kredily_attendance_geo_location,base.group_user,1,1,1,1
+access_kredily_leave_rule_type_user,kredily.leave.rule.type user,model_kredily_leave_rule_type,base.group_user,1,1,1,1
+access_kredily_deletion_request_user,kredily.deletion.request user,model_kredily_deletion_request,base.group_user,1,1,1,1
+access_kredily_effective_date_log_user,kredily.effective.date.log user,model_kredily_effective_date_log,base.group_user,1,0,0,0
+access_kredily_leave_application_user,kredily.leave.application user,model_kredily_leave_application,base.group_user,1,1,1,0

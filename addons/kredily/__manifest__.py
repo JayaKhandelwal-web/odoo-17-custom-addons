@@ -11,12 +11,14 @@
         'data/kredily_sequence.xml',
         'data/kredily_departments.xml',
         'data/kredily_designations.xml',
+        'data/kredily_effective_date_cron.xml',
         'views/menu.xml',
+        'views/effective_date_log_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
             'kredily/static/src/css/kredily.css',
-            'kredily/static/src/css/kredily_directory.css',
+            'kredily/static/src/css/kredily_dashboard_v2.css',
             'kredily/static/src/xml/kredily_dashboard_v2.xml',
             'kredily/static/src/js/kredily_dashboard_v2.js',
             'kredily/static/src/xml/kredily_directory.xml',

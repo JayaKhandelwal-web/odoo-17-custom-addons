@@ -1,0 +1,768 @@
+/** @odoo-module **/
+
+import { Component, useState, useRef, onWillStart, useExternalListener, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/* Custom-styled Add/Edit Expense page (Simply Fleet reference look).
+   Replaces the native ir.actions.act_window form for
+   simply.fleet.expense.log create/edit. Mirrors the "Trip Expenses" tab
+   in sf_trip_form.js (same line-items box, task picker modal, tax/discount/
+   grand total block, attachments dropzone) but as its own standalone page
+   with an editable Vehicle field, since there's no parent trip here. The
+   task picker draws from simply.fleet.service.task — same catalog Trip
+   Expenses uses — rather than the separate (and empty) expense.task model,
+   so it's populated with the same real task list already in use. */
+
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
+
+let _attachSeq = 1;
+let _lineSeq = 1;
+
+class SfExpenseFormView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_expense_form_root">
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
+            <span class="sf-title"><t t-esc="state.resId ? 'Edit Expense' : 'Add Expense'"/></span>
+        </div>
+        <div class="sf-hdr-right">
+            <button class="sf-save-btn" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
+        </div>
+    </div>
+
+    <t t-if="state.loading">
+        <div class="sf-card sf-form-card">
+            <div class="sf-loading">Loading&#8230;</div>
+        </div>
+    </t>
+    <t t-else="">
+        <div class="sf-card sf-form-card">
+            <div class="sf-mileage-odo-row">
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Vehicle</label>
+                    <div class="sf-dd-wrap">
+                        <button type="button" class="sf-form-select sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                            <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search vehicles'"/></span>
+                        </button>
+                        <t t-if="state.showVehicleDropdown">
+                            <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                <div class="sf-dd-search">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                    <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                </div>
+                                <div class="sf-dd-list">
+                                    <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+                                        <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                                            <div class="sf-dd-veh-info">
+                                                <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                                <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                            </div>
+                                            <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                        </div>
+                                    </t>
+                                    <t t-if="filteredVehicles.length === 0">
+                                        <div class="sf-dd-empty">No matches</div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    <t t-if="state.attemptedSave and !state.form.vehicle_id">
+                        <div class="sf-required-msg">This is required</div>
+                    </t>
+                </div>
+
+                <t t-if="state.form.vehicle_id">
+                    <div class="sf-form-field sf-form-field-vehicle">
+                        <label class="sf-form-label">Odometer <span style="color:#dc3545;">*</span></label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.no_mileage and !state.form.odometer) or odometerConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
+                            <span class="sf-input-suffix">Km</span>
+                        </div>
+                        <t t-if="!state.form.no_mileage">
+                            <div class="sf-task-recurring-hint" style="margin-left:0;">
+                                <t t-if="state.form.previous_odometer">
+                                    Last Odo: <t t-esc="state.form.previous_odometer"/> Km
+                                    <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
+                                </t>
+                                <t t-else="">No previous fill-up recorded for this vehicle.</t>
+                            </div>
+                        </t>
+                        <t t-if="showHighOdometerWarning">
+                            <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                        </t>
+                        <t t-if="state.attemptedSave and !state.form.no_mileage and !state.form.odometer">
+                            <div class="sf-required-msg">This is required</div>
+                        </t>
+                        <t t-if="odometerConflictMessage">
+                            <div class="sf-required-msg"><t t-esc="odometerConflictMessage"/></div>
+                        </t>
+                    </div>
+                    <label class="sf-mf-checkbox-row2">
+                        <input type="checkbox" t-att-checked="state.form.no_mileage" t-on-change="(ev) => this.onField('no_mileage', ev.target.checked)"/>
+                        I don't want to enter the mileage
+                    </label>
+                </t>
+            </div>
+
+            <t t-if="state.form.vehicle_id">
+            <div class="sf-mileage-top-row">
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Date</label>
+                    <input class="sf-form-input" type="date" t-att-value="dateValue" t-on-change="onDateChange"/>
+                </div>
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Time</label>
+                    <input class="sf-form-input" type="time" t-att-value="timeValue" t-on-change="onTimeChange"/>
+                </div>
+            </div>
+
+            <div class="sf-mileage-top-row">
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Expense By</label>
+                    <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
+                        <option value="">Select...</option>
+                        <t t-foreach="state.employees" t-as="e" t-key="e.id">
+                            <option t-att-value="e.id" t-att-selected="this.isSel(e.id, state.form.driver_id)"><t t-esc="e.name"/></option>
+                        </t>
+                    </select>
+                </div>
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Vendor</label>
+                    <input class="sf-form-input" type="text" placeholder="Vendor" t-att-value="state.form.vendor" t-on-input="(ev) => this.onField('vendor', ev.target.value)"/>
+                </div>
+            </div>
+
+            <div class="sf-form-field sf-form-field-span2">
+                <label class="sf-form-label">Expenses <span style="color:#dc3545;">*</span></label>
+                <div class="sf-expense-lines-box">
+                    <div class="sf-expense-lines-hdr">
+                        <span>Task Name</span>
+                        <span>Total (INR)</span>
+                    </div>
+                    <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
+                        <div class="sf-expense-line-row">
+                            <span class="sf-expense-line-name"><t t-esc="line.task_name"/></span>
+                            <input class="sf-form-input" type="number" placeholder="0" t-att-value="line.total" t-on-input="(ev) => this.onLineField(line.key, 'total', ev.target.value)"/>
+                            <span class="sf-expense-line-remove" t-on-click="() => this.onRemoveLine(line.key)">&#10005;</span>
+                        </div>
+                    </t>
+                    <button type="button" class="sf-expense-add-line-btn" t-on-click="onOpenTaskPicker">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add
+                    </button>
+                    <div class="sf-expense-lines-total">
+                        <span>Total</span>
+                        <span><t t-esc="linesTotal.toFixed(2)"/></span>
+                    </div>
+                </div>
+                <t t-if="state.attemptedSave and state.form.lines.length === 0">
+                    <div class="sf-required-msg">At least one expense task needs to be selected</div>
+                </t>
+            </div>
+
+            <div class="sf-form-field sf-form-field-span2">
+                <div class="sf-expense-totals-block">
+                    <div class="sf-expense-totals-row">
+                        <label class="sf-form-label">Tax</label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" type="number" placeholder="" t-att-value="state.form.tax" t-on-input="(ev) => this.onField('tax', ev.target.value)"/>
+                            <span class="sf-input-suffix">INR</span>
+                        </div>
+                    </div>
+                    <div class="sf-expense-totals-row">
+                        <label class="sf-form-label">Discount</label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" type="number" placeholder="" t-att-value="state.form.discount" t-on-input="(ev) => this.onField('discount', ev.target.value)"/>
+                            <span class="sf-input-suffix">INR</span>
+                        </div>
+                    </div>
+                    <div class="sf-expense-totals-row sf-expense-grand-total">
+                        <span>Grand Total</span>
+                        <span><t t-esc="grandTotal.toFixed(2)"/> INR</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sf-mileage-top-row">
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label">Transaction Type</label>
+                    <select class="sf-form-select" t-on-change="onTransactionTypeChange">
+                        <t t-foreach="state.transactionTypes" t-as="tt" t-key="tt.id">
+                            <option t-att-value="tt.id" t-att-selected="this.isSel(tt.id, state.form.transaction_type_id)"><t t-esc="tt.name"/></option>
+                        </t>
+                    </select>
+                </div>
+                <div class="sf-form-field sf-form-field-vehicle">
+                    <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
+                    <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-att-disabled="cardNumberMeta.disabled" t-on-input="onCardNumberInput"/>
+                </div>
+            </div>
+
+            <div class="sf-form-field sf-mileage-comments-field">
+                <label class="sf-form-label">Comments</label>
+                <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+            </div>
+
+            <div class="sf-form-field sf-form-field-span2">
+                <div class="sf-attach-label-row">
+                    <label class="sf-form-label">Attachments</label>
+                    <t t-if="state.form.attachments.length">
+                        <span class="sf-attach-count-badge"><t t-esc="state.form.attachments.length"/></span>
+                    </t>
+                </div>
+                <div class="sf-attach-dropzone"
+                     t-on-dragover.prevent="() => {}"
+                     t-on-drop.prevent="onAttachmentDrop"
+                     t-on-click="onClickAttachmentZone">
+                    <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
+                </div>
+                <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                <t t-if="state.form.attachments.length">
+                    <div class="sf-attach-list">
+                        <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                            <div class="sf-attach-item">
+                                <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- ═══════════════ TASK PICKER MODAL ═══════════════ -->
+    <t t-if="state.showTaskPicker">
+        <div class="sf-tpl-modal-overlay" t-on-click="onCloseTaskPicker">
+            <div class="sf-task-modal" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span></span>
+                    <button class="sf-mf-close" t-on-click="onCloseTaskPicker">&#10005;</button>
+                </div>
+                <div class="sf-task-picker-body">
+                    <input class="sf-form-input" placeholder="Select or Create an Expense Task"
+                           t-att-value="state.taskPickerSearch" t-on-input="(ev) => state.taskPickerSearch = ev.target.value"/>
+                    <a class="sf-task-picker-create-row" t-on-click="onCreateNewTask">Create a new Expense Task</a>
+                    <div class="sf-tpl-lib-list sf-task-picker-list">
+                        <t t-if="filteredTasks.length === 0">
+                            <div class="sf-tpl-lib-empty">No tasks found.</div>
+                        </t>
+                        <t t-foreach="filteredTasks" t-as="tk" t-key="tk.id">
+                            <label class="sf-tpl-lib-item">
+                                <input type="checkbox" t-att-checked="state.taskPickerSelected.includes(tk.id)" t-on-change="() => this.onToggleTaskPickerSelect(tk.id)"/>
+                                <span><t t-esc="tk.name"/></span>
+                            </label>
+                        </t>
+                    </div>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onConfirmTaskPicker">Ok</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ CREATE NEW EXPENSE TASK MODAL ═══════════════ -->
+    <t t-if="state.showAddTaskModal">
+        <div class="sf-tpl-modal-overlay" t-on-click="onCloseAddTaskModal">
+            <div class="sf-task-modal" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Add Expense Task</span>
+                    <button class="sf-mf-close" t-on-click="onCloseAddTaskModal">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Expense task name</label>
+                        <input class="sf-form-input" t-att-class="state.taskAttemptedSave and !state.newTask.name ? 'sf-input-invalid' : ''" type="text" placeholder="Expense task name" t-att-value="state.newTask.name" t-on-input="(ev) => this.onNewTaskField('name', ev.target.value)"/>
+                        <t t-if="state.taskAttemptedSave and !state.newTask.name">
+                            <div class="sf-required-msg">This is required</div>
+                        </t>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Comments</label>
+                        <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => this.onNewTaskField('comments', ev.target.value)"/>
+                    </div>
+
+                    <label class="sf-mf-checkbox-row2">
+                        <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => this.onNewTaskField('is_recurring', ev.target.checked)"/>
+                        Recurring task
+                    </label>
+                    <div class="sf-task-recurring-hint">Recurring reminders can only be set for recurring expense tasks</div>
+
+                    <label class="sf-mf-checkbox-row2">
+                        <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => this.onNewTaskField('apply_to_all', ev.target.checked)"/>
+                        Apply to all assets
+                    </label>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onSaveNewTask">Save</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</div>`;
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.notification = useService("notification");
+        this.attachmentInputRef = useRef("attachmentInput");
+        useExternalListener(window, "click", (ev) => {
+            if (!ev.target.closest(".sf-dd-wrap")) {
+                this.state.showVehicleDropdown = false;
+            }
+        });
+
+        const params = this.props.action && this.props.action.params || {};
+        this.state = useState({
+            loading: true,
+            saving: false,
+            resId: params.resId || false,
+            vehicles: [],
+            employees: [],
+            transactionTypes: [],
+            expenseTasks: [],
+            showVehicleDropdown: false,
+            vehicleSearchText: "",
+            attemptedSave: false,
+            form: this._blankForm(),
+
+            showTaskPicker: false,
+            taskPickerSearch: "",
+            taskPickerSelected: [],
+            showAddTaskModal: false,
+            taskAttemptedSave: false,
+            newTask: { name: "", comments: "", is_recurring: false, apply_to_all: true },
+        });
+
+        onWillStart(async () => { await this._load(); });
+    }
+
+    _blankForm() {
+        return {
+            vehicle_id: "",
+            datetime: this._nowLocal(),
+            odometer: "",
+            no_mileage: false,
+            previous_odometer: 0,
+            previous_odometer_date: "",
+            previous_odometer_datetime: "",
+            driver_id: "",
+            vendor: "",
+            lines: [],
+            tax: "",
+            discount: "",
+            transaction_type_id: "",
+            card_number: "",
+            notes: "",
+            attachments: [],
+        };
+    }
+
+    _nowLocal() {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+    }
+    _toLocalInput(serverDatetime) {
+        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+    }
+    _formatDate(dateStr) {
+        if (!dateStr) return "";
+        const d = new Date(dateStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "";
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+    _formatDateTime(dtStr) {
+        if (!dtStr) return "";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "";
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        return datePart + ", " + timePart;
+    }
+
+    async _load() {
+        const [vehicles, employees, transactionTypes] = await Promise.all([
+            this.orm.searchRead(
+                "simply.fleet.vehicle",
+                [],
+                ["id", "name", "vehicle_type_id", "state"],
+                { limit: 0, context: { active_test: false } }
+            ),
+            this.orm.searchRead("hr.employee", [], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
+        ]);
+        this.state.vehicles = vehicles.map(v => ({
+            ...v,
+            type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+        }));
+        this.state.employees = employees;
+        this.state.transactionTypes = transactionTypes;
+
+        if (this.state.resId) {
+            const [rec] = await this.orm.read("simply.fleet.expense.log", [this.state.resId], [
+                "vehicle_id", "datetime", "odometer", "no_mileage", "driver_id", "vendor",
+                "tax", "discount", "transaction_type_id", "card_number", "notes", "attachment_ids", "line_ids",
+            ]);
+            Object.assign(this.state.form, {
+                vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
+                datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
+                odometer: rec.odometer || "",
+                no_mileage: rec.no_mileage || false,
+                driver_id: Array.isArray(rec.driver_id) ? rec.driver_id[0] : "",
+                vendor: rec.vendor || "",
+                tax: rec.tax || "",
+                discount: rec.discount || "",
+                transaction_type_id: Array.isArray(rec.transaction_type_id) ? rec.transaction_type_id[0] : "",
+                card_number: rec.card_number || "",
+                notes: rec.notes || "",
+            });
+            if (rec.line_ids && rec.line_ids.length) {
+                const lines = await this.orm.read("simply.fleet.expense.log.line", rec.line_ids, ["task_name", "total"]);
+                this.state.form.lines = lines.map(l => ({
+                    key: "l" + (_lineSeq++),
+                    id: l.id,
+                    task_name: l.task_name || "",
+                    total: l.total || "",
+                }));
+            }
+            if (rec.attachment_ids && rec.attachment_ids.length) {
+                const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+                this.state.form.attachments = attRecs.map(a => ({
+                    key: "a" + (_attachSeq++),
+                    id: a.id,
+                    name: a.name,
+                    isNew: false,
+                }));
+            }
+            await this._recomputePreviousOdometer();
+        } else {
+            const creditCard = transactionTypes.find(tt => (tt.name || "").toLowerCase() === "credit card");
+            if (creditCard) this.state.form.transaction_type_id = creditCard.id;
+        }
+
+        this.state.loading = false;
+    }
+
+    isSel(id, formVal) { return String(id) === String(formVal); }
+
+    get selectedVehicle() {
+        return this.state.vehicles.find(v => this.isSel(v.id, this.state.form.vehicle_id));
+    }
+    get filteredVehicles() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.vehicles;
+        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+    }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+
+    onField(key, value) { this.state.form[key] = value; }
+
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
+    }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    async onSelectVehicleFromDropdown(id) {
+        this.state.form.vehicle_id = id;
+        this.state.showVehicleDropdown = false;
+        await this._recomputePreviousOdometer();
+    }
+
+    get dateValue() { return (this.state.form.datetime || "").slice(0, 10); }
+    get timeValue() { return (this.state.form.datetime || "").slice(11, 16); }
+    async onDateChange(ev) {
+        this.state.form.datetime = ev.target.value + "T" + (this.timeValue || "00:00");
+        await this._recomputePreviousOdometer();
+    }
+    async onTimeChange(ev) {
+        this.state.form.datetime = (this.dateValue || this._nowLocal().slice(0, 10)) + "T" + ev.target.value;
+        await this._recomputePreviousOdometer();
+    }
+
+    /* Mirrors the fill-up form's "Last Odo" hint — most recent fuel log
+       reading for this vehicle, as a reference point for the expense's
+       own odometer entry. */
+    async _recomputePreviousOdometer() {
+        const f = this.state.form;
+        if (!f.vehicle_id || !f.datetime) {
+            f.previous_odometer = 0;
+            f.previous_odometer_date = "";
+            f.previous_odometer_datetime = "";
+            return;
+        }
+        const serverDatetime = f.datetime.replace("T", " ") + ":00";
+        const prevLogs = await this.orm.searchRead(
+            "simply.fleet.fuel.log",
+            [["vehicle_id", "=", parseInt(f.vehicle_id)], ["datetime", "<", serverDatetime], ["odometer", ">", 0]],
+            ["odometer", "datetime"],
+            { order: "datetime desc, id desc", limit: 1 }
+        );
+        f.previous_odometer = prevLogs.length ? prevLogs[0].odometer : 0;
+        f.previous_odometer_date = prevLogs.length ? this._formatDate(prevLogs[0].datetime) : "";
+        f.previous_odometer_datetime = prevLogs.length ? this._formatDateTime(prevLogs[0].datetime) : "";
+    }
+
+    /* Non-blocking heads-up when Odometer is entered above the last known
+       reading at all — asks the user to double-check before saving. */
+    get showHighOdometerWarning() {
+        if (!this.state.form.previous_odometer) return false;
+        if (this.state.form.odometer === "") return false;
+        const odo = parseFloat(this.state.form.odometer) || 0;
+        return odo > this.state.form.previous_odometer;
+    }
+    /* Odometer must not go behind the vehicle's last known reading —
+       mirrors the same "can't enter a lower value" check on the Daily
+       Mileage / Fill-up forms. Blocks Save. */
+    get odometerConflictMessage() {
+        if (!this.state.form.previous_odometer) return "";
+        if (this.state.form.odometer === "") return "";
+        const odo = parseFloat(this.state.form.odometer) || 0;
+        if (odo >= this.state.form.previous_odometer) return "";
+        const val = this.state.form.previous_odometer.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return "You cannot enter " + Math.round(odo) + ". A record with " +
+            val + " exists on " + this.state.form.previous_odometer_datetime + " in Expense Log.";
+    }
+
+    onTransactionTypeChange(ev) {
+        this.state.form.transaction_type_id = ev.target.value;
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, ev.target.value));
+        const name = (tt && tt.name || "").trim().toLowerCase();
+        if (name === "cash") this.state.form.card_number = "";
+    }
+    onCardNumberInput(ev) {
+        let value = ev.target.value;
+        if (this.cardNumberMeta.placeholder === "Last 4 digits") {
+            value = value.replace(/\D/g, "").slice(0, 4);
+            ev.target.value = value;
+        }
+        this.state.form.card_number = value;
+    }
+    get cardNumberMeta() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        const name = (tt && tt.name || "").trim().toLowerCase();
+        if (name === "cash") return { label: "Card Number", placeholder: "Last 4 digits", disabled: true };
+        if (name === "check") return { label: "Check Number", placeholder: "Check Number", disabled: false };
+        if (name === "fuel card") return { label: "Card Number", placeholder: "Fuel card number", disabled: false };
+        if (name === "debit card") return { label: "Card Number", placeholder: "Last 4 digits", disabled: false };
+        if (name === "credit card") return { label: "Card Number", placeholder: "Last 4 digits", disabled: false };
+        return { label: "Card Number", placeholder: "Card Number", disabled: false };
+    }
+
+    /* ── Expense line items / task picker ────────────────────────── */
+    async _ensureExpenseTasksLoaded() {
+        if (!this.state.expenseTasks.length) {
+            this.state.expenseTasks = await this.orm.searchRead(
+                "simply.fleet.service.task", [], ["id", "name"], { limit: 0 }
+            );
+        }
+    }
+    async onOpenTaskPicker() {
+        await this._ensureExpenseTasksLoaded();
+        this.state.taskPickerSearch = "";
+        this.state.taskPickerSelected = [];
+        this.state.showTaskPicker = true;
+    }
+    onCloseTaskPicker() { this.state.showTaskPicker = false; }
+    onToggleTaskPickerSelect(taskId) {
+        const ids = this.state.taskPickerSelected;
+        const idx = ids.indexOf(taskId);
+        if (idx === -1) ids.push(taskId); else ids.splice(idx, 1);
+    }
+    onCreateNewTask() {
+        this.state.taskAttemptedSave = false;
+        this.state.newTask = {
+            name: this.state.taskPickerSearch || "",
+            comments: "",
+            is_recurring: false,
+            apply_to_all: true,
+        };
+        this.state.showAddTaskModal = true;
+    }
+    onCloseAddTaskModal() { this.state.showAddTaskModal = false; }
+    onNewTaskField(key, value) { this.state.newTask[key] = value; }
+    async onSaveNewTask() {
+        this.state.taskAttemptedSave = true;
+        const name = (this.state.newTask.name || "").trim();
+        if (!name) return;
+        const vals = {
+            name,
+            comments: this.state.newTask.comments || false,
+            is_recurring: this.state.newTask.is_recurring,
+            apply_to_all: this.state.newTask.apply_to_all,
+        };
+        const created = await this.orm.create("simply.fleet.service.task", [vals]);
+        this.state.expenseTasks.push({ id: created[0], name });
+        this.state.taskPickerSelected.push(created[0]);
+        this.state.taskPickerSearch = "";
+        this.state.showAddTaskModal = false;
+    }
+    onConfirmTaskPicker() {
+        const existingNames = this.state.form.lines.map(l => l.task_name);
+        this.state.taskPickerSelected.forEach(taskId => {
+            const task = this.state.expenseTasks.find(t => t.id === taskId);
+            if (task && !existingNames.includes(task.name)) {
+                this.state.form.lines.push({ key: "l" + (_lineSeq++), id: false, task_name: task.name, total: "" });
+            }
+        });
+        this.state.showTaskPicker = false;
+    }
+    get filteredTasks() {
+        const kw = (this.state.taskPickerSearch || "").toLowerCase().trim();
+        if (!kw) return this.state.expenseTasks;
+        return this.state.expenseTasks.filter(t => (t.name || "").toLowerCase().includes(kw));
+    }
+    onLineField(key, field, value) {
+        const line = this.state.form.lines.find(l => l.key === key);
+        if (line) line[field] = value;
+    }
+    onRemoveLine(key) {
+        const idx = this.state.form.lines.findIndex(l => l.key === key);
+        if (idx !== -1) this.state.form.lines.splice(idx, 1);
+    }
+    get linesTotal() {
+        return this.state.form.lines.reduce((sum, l) => sum + (parseFloat(l.total) || 0), 0);
+    }
+    get grandTotal() {
+        const tax = parseFloat(this.state.form.tax) || 0;
+        const discount = parseFloat(this.state.form.discount) || 0;
+        return this.linesTotal + tax - discount;
+    }
+
+    /* ── Attachments ──────────────────────────────────────────── */
+    onClickAttachmentZone() {
+        if (this.attachmentInputRef.el) this.attachmentInputRef.el.click();
+    }
+    onAttachmentDrop(ev) {
+        const files = ev.dataTransfer && ev.dataTransfer.files;
+        if (files && files.length) this._addAttachmentFiles(files);
+    }
+    onAttachmentFileChange(ev) {
+        const files = ev.target.files;
+        if (files && files.length) this._addAttachmentFiles(files);
+        ev.target.value = "";
+    }
+    _addAttachmentFiles(fileList) {
+        Array.from(fileList).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                this.state.form.attachments.push({
+                    key: "a" + (_attachSeq++),
+                    id: false,
+                    name: file.name,
+                    data: reader.result,
+                    isNew: true,
+                });
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    onRemoveAttachment(key) {
+        const idx = this.state.form.attachments.findIndex(a => a.key === key);
+        if (idx !== -1) this.state.form.attachments.splice(idx, 1);
+    }
+
+    async onCancel() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_shell" });
+    }
+
+    async onSave() {
+        if (this.state.saving) return;
+        this.state.attemptedSave = true;
+        const f = this.state.form;
+        if (!f.vehicle_id) return;
+        if (!f.no_mileage && !f.odometer) return;
+        if (this.odometerConflictMessage) return;
+        if (f.lines.length === 0) return;
+
+        this.state.saving = true;
+        try {
+            const vals = {
+                vehicle_id: parseInt(f.vehicle_id),
+                datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
+                odometer: parseFloat(f.odometer) || 0,
+                no_mileage: f.no_mileage,
+                driver_id: f.driver_id ? parseInt(f.driver_id) : false,
+                vendor: f.vendor || false,
+                tax: parseFloat(f.tax) || 0,
+                discount: parseFloat(f.discount) || 0,
+                transaction_type_id: f.transaction_type_id ? parseInt(f.transaction_type_id) : false,
+                card_number: f.card_number || false,
+                notes: f.notes || false,
+            };
+
+            let resId = this.state.resId;
+            const isNew = !resId;
+            if (resId) {
+                await this.orm.write("simply.fleet.expense.log", [resId], vals);
+                const existingLineIds = f.lines.filter(l => l.id).map(l => l.id);
+                const currentLines = await this.orm.searchRead(
+                    "simply.fleet.expense.log.line", [["expense_id", "=", resId]], ["id"], { limit: 0 }
+                );
+                const toRemove = currentLines.map(l => l.id).filter(id => !existingLineIds.includes(id));
+                if (toRemove.length) await this.orm.unlink("simply.fleet.expense.log.line", toRemove);
+            } else {
+                const created = await this.orm.create("simply.fleet.expense.log", [vals]);
+                resId = created[0];
+            }
+
+            for (const line of f.lines) {
+                if (!line.task_name && !line.total) continue;
+                const lineVals = { expense_id: resId, task_name: line.task_name || "", total: parseFloat(line.total) || 0 };
+                if (line.id) {
+                    await this.orm.write("simply.fleet.expense.log.line", [line.id], lineVals);
+                } else {
+                    await this.orm.create("simply.fleet.expense.log.line", [lineVals]);
+                }
+            }
+
+            const newFiles = f.attachments.filter(a => a.isNew);
+            const existingIds = f.attachments.filter(a => !a.isNew).map(a => a.id);
+            if (newFiles.length || this.state.resId) {
+                const newIds = [];
+                for (const att of newFiles) {
+                    const createdAtt = await this.orm.create("ir.attachment", [{
+                        name: att.name,
+                        datas: att.data.split(",")[1],
+                        res_model: "simply.fleet.expense.log",
+                        res_id: resId,
+                    }]);
+                    newIds.push(createdAtt[0]);
+                }
+                await this.orm.write("simply.fleet.expense.log", [resId], {
+                    attachment_ids: [[6, 0, existingIds.concat(newIds)]],
+                });
+            }
+
+            const closeNotif = this.notification.add(
+                isNew ? "Expense added successfully" : "Expense updated successfully",
+                { type: "success", sticky: false }
+            );
+            setTimeout(() => {
+                try {
+                    if (typeof closeNotif === "function") closeNotif();
+                    else if (closeNotif && typeof closeNotif.close === "function") closeNotif.close();
+                } catch (e) { /* no-op */ }
+            }, 2000);
+            await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_shell" });
+        } finally {
+            this.state.saving = false;
+        }
+    }
+}
+
+registry.category("actions").add("sf_expense_form", SfExpenseFormView);

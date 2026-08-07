@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 
@@ -25,11 +25,17 @@ class InspectionTask(models.Model):
     photo_mandatory = fields.Selection([
         ('optional', 'Optional'),
         ('mandatory', 'Mandatory'),
-    ], string='Photo', default='optional',
+    ], string='Photo', default='mandatory',
         help='If Mandatory, the driver/inspector must attach a photo before submitting.')
     instructions = fields.Text(string='Instructions to the Driver/Inspector',
         help='Optional instructions shown to the driver or inspector on the mobile app.')
     active = fields.Boolean(default=True)
+
+    @api.constrains('has_pass_fail', 'has_info', 'has_photo')
+    def _check_at_least_one_action(self):
+        for task in self:
+            if not (task.has_pass_fail or task.has_info or task.has_photo):
+                raise ValidationError(_('Atleast one action is required.'))
 
 
 class VehicleInspection(models.Model):
@@ -73,11 +79,61 @@ class VehicleInspection(models.Model):
     notes = fields.Text(string='Additional Notes', tracking=True)
     
     # Mileage at Inspection
-    odometer = fields.Float(string='Odometer Reading', tracking=True)
+    odometer = fields.Float(string='Odometer Reading', required=True, tracking=True)
     odometer_unit = fields.Selection([
         ('kilometers', 'Kilometers'),
         ('miles', 'Miles')
     ], string='Odometer Unit', default='kilometers', tracking=True)
+    last_odometer_display = fields.Char(
+        string='Last Odometer',
+        compute='_compute_last_odometer',
+        store=False
+    )
+
+    @api.depends('vehicle_id')
+    def _compute_last_odometer(self):
+        for rec in self:
+            if rec.vehicle_id:
+                last_log = self.env['simply.fleet.fuel.log'].search([
+                    ('vehicle_id', '=', rec.vehicle_id.id)
+                ], limit=1, order='datetime desc')
+                if last_log:
+                    dt_str = last_log.datetime.strftime('%b %d, %Y')
+                    rec.last_odometer_display = f"Last Odo: {last_log.odometer:,.2f} Km (Dt: {dt_str})"
+                else:
+                    rec.last_odometer_display = ''
+            else:
+                rec.last_odometer_display = ''
+
+    @api.constrains('odometer')
+    def _check_odometer_required(self):
+        # required=True alone doesn't block a Float field left at 0 —
+        # Odoo treats 0.0 as a legitimate value, not "empty" — so this
+        # explicitly rejects it, unlike required=True on its own.
+        for rec in self:
+            if not rec.odometer or rec.odometer <= 0:
+                raise ValidationError(_('Please enter the Odometer reading before saving.'))
+
+    @api.constrains('odometer', 'vehicle_id')
+    def _check_odometer_not_lower_than_previous(self):
+        # A vehicle's odometer should only ever increase — reject a new
+        # reading that's lower than one already recorded for this vehicle
+        # in another inspection.
+        for rec in self:
+            if not rec.vehicle_id or not rec.odometer:
+                continue
+            domain = [
+                ('vehicle_id', '=', rec.vehicle_id.id),
+                ('odometer', '>', rec.odometer),
+            ]
+            if rec.id:
+                domain.append(('id', '!=', rec.id))
+            conflicting = self.search(domain, limit=1, order='odometer desc')
+            if conflicting:
+                dt_str = conflicting.create_date.strftime('%b %d, %Y, %I:%M %p')
+                raise ValidationError(_(
+                    'You cannot enter %s. A record with %s exists on %s in Inspection Submissions.'
+                ) % (rec.odometer, conflicting.odometer, dt_str))
 
     # Documents and Images
     inspection_document_ids = fields.Many2many(
@@ -413,6 +469,13 @@ class VehicleInspectionSchedule(models.Model):
     ], string='Interval Unit', default='months', tracking=True)
     next_execution_date = fields.Date(string='Next Scheduled Date', tracking=True)
     last_execution_date = fields.Date(string='Last Execution Date', tracking=True)
+    # Odometer counterparts to the two fields above — without these, "due
+    # odometer" would have to be computed live as "current + interval",
+    # which can never actually be exceeded, making km-based overdue/progress
+    # detection impossible. These persist the reading from when the
+    # schedule last actually ran, exactly like the date fields already do.
+    next_execution_odometer = fields.Float(string='Next Scheduled Odometer', tracking=True)
+    last_execution_odometer = fields.Float(string='Last Execution Odometer', tracking=True)
 
     # One Time fields
     scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
@@ -471,9 +534,14 @@ class VehicleInspectionSchedule(models.Model):
                 record.current_odometer_display = False
                 continue
             vehicle = record.vehicle_ids[0]
+            # On an unsaved record (e.g. while filling in "Add Inspection
+            # Schedule"), vehicle.id is a virtual NewId wrapper, not the
+            # real database id — searching on it silently matches nothing.
+            # _origin.id resolves to the real id in both contexts.
+            vehicle_id = vehicle._origin.id or vehicle.id
             # Try the latest fuel log first
             latest_log = self.env['simply.fleet.fuel.log'].search([
-                ('vehicle_id', '=', vehicle.id),
+                ('vehicle_id', '=', vehicle_id),
                 ('odometer', '>', 0),
             ], limit=1, order='date desc, id desc')
             if latest_log and latest_log.odometer:
@@ -485,69 +553,229 @@ class VehicleInspectionSchedule(models.Model):
             else:
                 record.current_odometer_display = '0 Km'
 
+    # ── Odometer note — explains the baseline the schedule was generated
+    # against when there's no completed inspection to anchor it to ────────
+    odometer_note = fields.Char(
+        string='Odometer Note',
+        compute='_compute_odometer_note',
+        store=False,
+    )
+
+    @api.depends('vehicle_ids', 'template_id')
+    def _compute_odometer_note(self):
+        for record in self:
+            if not record.vehicle_ids or not record.template_id:
+                record.odometer_note = False
+                continue
+            vehicle = record.vehicle_ids[0]
+            vehicle_id = vehicle._origin.id or vehicle.id
+            prior = self.env['simply.fleet.vehicle.inspection'].search([
+                ('vehicle_id', '=', vehicle_id),
+                ('inspection_template_id', '=', record.template_id.id),
+                ('state', '=', 'completed'),
+            ], limit=1)
+            if prior:
+                record.odometer_note = False
+            else:
+                record.odometer_note = (
+                    "We found no inspection record for this inspection form. As a "
+                    "result, the inspection schedule has been generated assuming "
+                    "that no previous inspection has been performed for this "
+                    "form. If you would like to adjust the mileage or date in "
+                    "the schedule, you can do so in the Schedule Preview."
+                )
+
+    # ── Schedule Preview — next 5 inspections projected from the current
+    # odometer/today's date using the Inspection Interval fields ───────────
+    schedule_preview_html = fields.Html(
+        string='Schedule Preview',
+        compute='_compute_schedule_preview_html',
+        sanitize=False,
+    )
+
+    @api.depends('vehicle_ids', 'template_id', 'interval_odometer',
+                 'interval_duration_number', 'interval_duration_unit')
+    def _compute_schedule_preview_html(self):
+        for record in self:
+            if not record.vehicle_ids or not record.template_id or (
+                not record.interval_odometer and not record.interval_duration_number
+            ):
+                record.schedule_preview_html = False
+                continue
+
+            vehicle = record.vehicle_ids[0]
+            vehicle_id = vehicle._origin.id or vehicle.id
+            latest_log = self.env['simply.fleet.fuel.log'].search([
+                ('vehicle_id', '=', vehicle_id),
+                ('odometer', '>', 0),
+            ], limit=1, order='date desc, id desc')
+            base_odo = latest_log.odometer if latest_log and latest_log.odometer \
+                else (vehicle.initial_odometer or 0.0)
+            base_date = fields.Date.today()
+            unit = record.interval_duration_unit or 'days'
+
+            rows = []
+            for i in range(1, 6):
+                parts = []
+                if record.interval_odometer:
+                    odo_i = int(base_odo + i * record.interval_odometer)
+                    parts.append('%s Km' % '{:,}'.format(odo_i))
+                if record.interval_duration_number:
+                    date_i = base_date + relativedelta(**{unit: i * record.interval_duration_number})
+                    parts.append(date_i.strftime('%b %d, %Y'))
+                rows.append(' or '.join(parts))
+
+            record.schedule_preview_html = ''.join(
+                '<div class="o_sf_sched_preview_row">%s</div>' % row for row in rows
+            )
+
     # ── List-view display fields (computed, not stored) ──────────────────────
     overdue_days = fields.Integer(
         string='Overdue Days',
         compute='_compute_list_fields',
         store=False,
     )
-    status_display = fields.Char(
+    status_display = fields.Html(
         string='Status',
         compute='_compute_list_fields',
         store=False,
+        sanitize=False,
     )
-    due_on_display = fields.Char(
+    due_on_display = fields.Html(
         string='Due On',
         compute='_compute_list_fields',
         store=False,
+        sanitize=False,
     )
-    last_inspected_display = fields.Char(
+    last_inspected_display = fields.Html(
         string='Last Inspected',
         compute='_compute_list_fields',
         store=False,
+        sanitize=False,
     )
+
+    # Rough day-equivalents used only to size the progress bar — exact
+    # calendar math (relativedelta) isn't needed for a visual estimate.
+    _INTERVAL_UNIT_DAYS = {'days': 1, 'weeks': 7, 'months': 30, 'years': 365}
 
     @api.depends(
         'schedule_type', 'next_execution_date', 'scheduled_date',
-        'last_execution_date', 'vehicle_ids', 'active',
-        'interval_odometer', 'interval_duration_number',
+        'last_execution_date', 'next_execution_odometer', 'last_execution_odometer',
+        'vehicle_ids', 'active',
+        'interval_odometer', 'interval_duration_number', 'interval_duration_unit',
     )
     def _compute_list_fields(self):
         today = fields.Date.today()
         for record in self:
-            # ── Due On ──────────────────────────────────────────────
-            if record.schedule_type == 'recurring':
-                due_date = record.next_execution_date
-            else:
-                due_date = record.scheduled_date
+            vehicle = record.vehicle_ids[:1]
+            base_odo = 0.0
+            if vehicle:
+                vehicle_id = vehicle._origin.id or vehicle.id
+                latest_log = self.env['simply.fleet.fuel.log'].search([
+                    ('vehicle_id', '=', vehicle_id),
+                    ('odometer', '>', 0),
+                ], limit=1, order='date desc, id desc')
+                base_odo = latest_log.odometer if latest_log and latest_log.odometer \
+                    else (vehicle.initial_odometer or 0.0)
 
-            record.due_on_display = (
-                due_date.strftime('%b %d, %Y') if due_date else '-'
-            )
+            # ── Due On — a real persisted threshold once the schedule has
+            # actually run; only projected live from the current reading as
+            # a preview before that first run (so it isn't just blank). ──
+            due_date = record.next_execution_date if record.schedule_type == 'recurring' \
+                else record.scheduled_date
+            if not due_date and record.interval_duration_number:
+                due_date = today + relativedelta(
+                    **{record.interval_duration_unit or 'days': record.interval_duration_number})
+            due_odo = record.next_execution_odometer or \
+                ((base_odo + record.interval_odometer) if record.interval_odometer else False)
 
-            # ── Status / Overdue ────────────────────────────────────
-            if due_date:
-                delta = (today - due_date).days
-                if delta > 0:
-                    record.overdue_days = delta
-                    record.status_display = 'Overdue by %d days' % delta
-                elif delta == 0:
-                    record.overdue_days = 0
-                    record.status_display = 'Due today'
+            record.due_on_display = self._sf_two_line_html(due_odo, due_date)
+
+            # ── Last Inspected — only real once it has actually executed ─
+            record.last_inspected_display = self._sf_two_line_html(
+                record.last_execution_odometer or False, record.last_execution_date)
+
+            # ── Status: overdue/remaining Km and days, whichever set ────
+            remaining_km = (due_odo - base_odo) if due_odo else None
+            remaining_days = (due_date - today).days if due_date else None
+
+            is_overdue = (remaining_km is not None and remaining_km < 0) or \
+                         (remaining_days is not None and remaining_days < 0)
+
+            # Progress bar % — measured against the REAL span between the
+            # last run and the next due point once that's known; falls
+            # back to the Inspection Interval fields' own estimate only
+            # before the schedule has ever executed.
+            pct = 0
+            if due_odo and remaining_km is not None:
+                total_km = (due_odo - record.last_execution_odometer) \
+                    if record.last_execution_odometer else record.interval_odometer
+                if total_km:
+                    pct = max(pct, min(100, round((1 - remaining_km / total_km) * 100)))
+            if due_date and remaining_days is not None:
+                if record.last_execution_date:
+                    total_days = (due_date - record.last_execution_date).days
+                elif record.interval_duration_number:
+                    total_days = record.interval_duration_number * self._INTERVAL_UNIT_DAYS.get(
+                        record.interval_duration_unit or 'days', 1)
                 else:
-                    record.overdue_days = 0
-                    record.status_display = 'Due in %d days' % abs(delta)
+                    total_days = None
+                if total_days:
+                    pct = max(pct, min(100, round((1 - remaining_days / total_days) * 100)))
+            pct = max(0, pct)
+
+            # A schedule that's due but has never actually executed has no
+            # real "last run" baseline to measure elapsed progress from, so
+            # the math above legitimately comes out to 0% — which then
+            # renders as an empty-looking bar with no color at all. Give
+            # the "on track" state a small visible sliver instead, purely
+            # so the status color always reads at a glance; only overdue
+            # rows (pct already clamped to 100 above) are meant to look
+            # genuinely full.
+            if not is_overdue and (remaining_km is not None or remaining_days is not None) and pct < 8:
+                pct = 8
+
+            if is_overdue:
+                record.overdue_days = -remaining_days if remaining_days is not None and remaining_days < 0 else 0
+                if remaining_km is not None and remaining_km < 0:
+                    text = 'Overdue by %s Km' % '{:,.2f}'.format(-remaining_km)
+                elif remaining_days is not None and remaining_days < 0:
+                    text = 'Overdue by %d days' % -remaining_days
+                else:
+                    text = 'Overdue'
+                color = '#dc3545'
+            elif remaining_km is not None or remaining_days is not None:
+                record.overdue_days = 0
+                parts = []
+                if remaining_km is not None:
+                    parts.append('%s Km' % '{:,.2f}'.format(remaining_km))
+                if remaining_days is not None:
+                    parts.append('%d days' % remaining_days)
+                text = 'Due in %s' % ' or '.join(parts)
+                color = '#28a745'
             else:
                 record.overdue_days = 0
-                record.status_display = '-'
+                text = '-'
+                color = None
 
-            # ── Last Inspected ──────────────────────────────────────
-            if record.last_execution_date:
-                record.last_inspected_display = (
-                    record.last_execution_date.strftime('%b %d, %Y')
-                )
+            if color:
+                record.status_display = (
+                    '<div class="o_sf_sched_status_bar_track">'
+                    '<div class="o_sf_sched_status_bar_fill" '
+                    'style="width:%d%%;background:%s;"></div></div>'
+                    '<div class="o_sf_sched_status_text">%s</div>'
+                ) % (pct, color, text)
             else:
-                record.last_inspected_display = '-'
+                record.status_display = '<div class="o_sf_sched_status_text">-</div>'
+
+    @staticmethod
+    def _sf_two_line_html(km_value, date_value):
+        km_line = '%s Km' % '{:,.0f}'.format(km_value) if km_value else '-'
+        date_line = date_value.strftime('%b %d, %Y') if date_value else '-'
+        return (
+            '<div class="o_sf_sched_two_line_km">%s</div>'
+            '<div class="o_sf_sched_two_line_date">%s</div>'
+        ) % (km_line, date_line)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -594,10 +822,19 @@ class VehicleInspectionSchedule(models.Model):
                     vehicle.id,
                     fields.Datetime.now()
                 )
+                latest_log = self.env['simply.fleet.fuel.log'].search([
+                    ('vehicle_id', '=', vehicle.id),
+                    ('odometer', '>', 0),
+                ], limit=1, order='date desc, id desc')
+                current_odo = latest_log.odometer if latest_log and latest_log.odometer \
+                    else (vehicle.initial_odometer or 0.0)
                 self.write({
                     'last_execution_date': today,
+                    'last_execution_odometer': current_odo,
                     'next_execution_date': self._calculate_next_date()
                     if self.schedule_type == 'recurring' else False,
+                    'next_execution_odometer': (current_odo + self.interval_odometer)
+                    if (self.schedule_type == 'recurring' and self.interval_odometer) else False,
                 })
 
     def _calculate_next_date(self):

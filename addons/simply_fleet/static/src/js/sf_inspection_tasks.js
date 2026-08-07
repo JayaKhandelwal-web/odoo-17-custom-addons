@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, onWillUnmount, xml } from "@odoo/owl";
+import { Component, useState, useRef, onMounted, onPatched, onWillUnmount, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -400,11 +400,16 @@ class SfInspectionTasksView extends Component {
         <div class="sf-card">
             <!-- Filter bar -->
             <div class="sf-fbar">
-                <input class="sf-finput" type="text"
-                       placeholder="Filter By Keyword"
-                       t-att-value="state.keyword"
-                       t-on-input="onFilter"/>
-                <button class="sf-morebtn" t-on-click.stop="toggleMore">&#8942;</button>
+                <t t-if="hasSelection">
+                    <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
+                </t>
+                <t t-else="">
+                    <input class="sf-finput" type="text"
+                           placeholder="Filter By Keyword"
+                           t-att-value="state.keyword"
+                           t-on-input="onFilter"/>
+                    <button class="sf-morebtn" t-on-click.stop="toggleMore">&#8942;</button>
+                </t>
             </div>
 
             <!-- Loading -->
@@ -434,7 +439,7 @@ class SfInspectionTasksView extends Component {
                             </tr>
                             <!-- Row 2 -->
                             <tr class="sf-col-row">
-                                <th class="sf-th-chk"><input type="checkbox"/></th>
+                                <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
                                 <th class="sf-th-name" t-on-click="onSort">
                                     Inspection Task
                                     <span class="sf-sort-icon">
@@ -470,9 +475,9 @@ class SfInspectionTasksView extends Component {
                                 </tr>
                             </t>
                             <t t-foreach="paged" t-as="task" t-key="task.id">
-                                <tr class="sf-row" t-on-click="(ev) => this.onEdit(task.id, ev)">
+                                <tr class="sf-row">
                                     <td class="sf-td-chk">
-                                        <input type="checkbox" t-on-click.stop="() => {}"/>
+                                        <input type="checkbox" t-att-checked="isRowSelected(task.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(task.id, ev)"/>
                                     </td>
                                     <td class="sf-td-name">
                                         <t t-esc="task.name"/>
@@ -573,12 +578,31 @@ class SfInspectionTasksView extends Component {
 
     </div>
 
+    <t t-if="state.showDeleteSelectedConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete these records?
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelected">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
 </div>`;
 
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.selectAllRef = useRef("selectAllChk");
         this.state = useState({
             showWarning: true,
             tasks:    [],
@@ -588,6 +612,8 @@ class SfInspectionTasksView extends Component {
             pageSize: 10,
             sortAsc:  true,
             openId:   null,
+            selectedIds: [],
+            showDeleteSelectedConfirm: false,
             activeTab: 'active',
             activeTabName: 'tasks',
             expandedGroups: {
@@ -603,11 +629,21 @@ class SfInspectionTasksView extends Component {
         this._closeAll = () => { this.state.openId = null; };
         onMounted(async () => {
             document.addEventListener("click", this._closeAll);
+            this._syncSelectAllIndeterminate();
             await this._load();
         });
+        onPatched(() => this._syncSelectAllIndeterminate());
         onWillUnmount(() => {
             document.removeEventListener("click", this._closeAll);
         });
+    }
+
+    _syncSelectAllIndeterminate() {
+        const el = this.selectAllRef.el;
+        if (!el) return;
+        const total = this.paged.length;
+        const selectedCount = this.paged.filter(t => this.state.selectedIds.includes(t.id)).length;
+        el.indeterminate = selectedCount > 0 && selectedCount < total;
     }
 
     async _load() {
@@ -660,6 +696,46 @@ class SfInspectionTasksView extends Component {
     onKebab(id, ev) {
         ev.stopPropagation();
         this.state.openId = this.state.openId === id ? null : id;
+    }
+
+    /* ── Row selection ────────────────────────────────────────── */
+    get hasSelection() { return this.state.selectedIds.length > 0; }
+    get isAllPagedSelected() {
+        return this.paged.length > 0 && this.paged.every(t => this.state.selectedIds.includes(t.id));
+    }
+    isRowSelected(id) { return this.state.selectedIds.includes(id); }
+    onToggleSelectAll(ev) {
+        const checked = ev.target.checked;
+        const pagedIds = this.paged.map(t => t.id);
+        if (checked) {
+            const ids = new Set(this.state.selectedIds);
+            pagedIds.forEach(id => ids.add(id));
+            this.state.selectedIds = Array.from(ids);
+        } else {
+            const pagedSet = new Set(pagedIds);
+            this.state.selectedIds = this.state.selectedIds.filter(id => !pagedSet.has(id));
+        }
+    }
+    onToggleRowSelect(id, ev) {
+        const checked = ev.target.checked;
+        if (checked) {
+            if (!this.state.selectedIds.includes(id)) this.state.selectedIds.push(id);
+        } else {
+            this.state.selectedIds = this.state.selectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedConfirm()  { this.state.showDeleteSelectedConfirm = true; }
+    onCloseDeleteSelectedConfirm() { this.state.showDeleteSelectedConfirm = false; }
+    async onConfirmDeleteSelected() {
+        if (!this.state.selectedIds.length) { this.state.showDeleteSelectedConfirm = false; return; }
+        try {
+            await this.orm.unlink("simply.fleet.inspection.task", this.state.selectedIds);
+            this.state.tasks = this.state.tasks.filter(t => !this.state.selectedIds.includes(t.id));
+        } catch (e) {
+            alert("Delete failed: " + (e.data?.message || e.message || "Error"));
+        }
+        this.state.selectedIds = [];
+        this.state.showDeleteSelectedConfirm = false;
     }
 
     toggleGroup(group) {

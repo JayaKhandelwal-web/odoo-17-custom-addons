@@ -10,6 +10,8 @@ class HrEmployeePayoutKredily(models.Model):
     _inherit = 'hr.employee'
 
     kredily_payment_mode = fields.Char(string='Payment Mode', default='')
+    kredily_bank_account_holder_name = fields.Char(string="Account Holder's Name", default='')
+    kredily_bank_effective_date = fields.Date(string='Bank Account Effective Date')
     kredily_bank_name = fields.Char(string='Bank Name', default='')
     kredily_city = fields.Char(string='City (Bank)', default='')
     kredily_branch_name = fields.Char(string='Branch Name', default='')
@@ -47,6 +49,8 @@ class HrEmployeePayoutKredily(models.Model):
         write_vals = {}
         field_map = {
             'payment_mode': 'kredily_payment_mode',
+            'account_holder_name': 'kredily_bank_account_holder_name',
+            'effective_date': 'kredily_bank_effective_date',
             'bank_name': 'kredily_bank_name',
             'city': 'kredily_city',
             'branch_name': 'kredily_branch_name',
@@ -55,6 +59,6 @@ class HrEmployeePayoutKredily(models.Model):
         }
         for k, v in vals.items():
             if k in field_map:
-                write_vals[field_map[k]] = v
+                write_vals[field_map[k]] = v or False
         emp.write(write_vals)
         return {'success': True}

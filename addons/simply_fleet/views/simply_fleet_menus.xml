@@ -231,6 +231,41 @@
             action="action_sf_fillup_shell_client"
             sequence="30"/>
 
+        <menuitem
+            id="menu_simply_fleet_trips"
+            name="Trips"
+            parent="menu_simply_fleet_root"
+            action="action_sf_trip_shell_client"
+            sequence="32"/>
+
+        <menuitem
+            id="menu_simply_fleet_timesheet"
+            name="Daily Timesheet"
+            parent="menu_simply_fleet_root"
+            action="action_sf_timesheet_shell_client"
+            sequence="33"/>
+
+        <!-- Other Expenses Menu Group -->
+        <menuitem
+            id="menu_simply_fleet_expenses"
+            name="Other Expenses"
+            parent="menu_simply_fleet_root"
+            sequence="34"/>
+
+        <menuitem
+            id="menu_simply_fleet_expense_log"
+            name="Expense Log"
+            parent="menu_simply_fleet_expenses"
+            action="action_sf_expense_log_client"
+            sequence="10"/>
+
+        <menuitem
+            id="menu_simply_fleet_expense_tasks"
+            name="Expense Tasks"
+            parent="menu_simply_fleet_expenses"
+            action="action_sf_expense_tasks_client"
+            sequence="20"/>
+
         <!-- Logbook Menu -->
         <menuitem
             id="menu_simply_fleet_logbook_root"

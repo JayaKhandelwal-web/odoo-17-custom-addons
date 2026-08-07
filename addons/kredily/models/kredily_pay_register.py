@@ -15,6 +15,10 @@ class KredilyPayRegister(models.Model):
     _name = 'kredily.pay.register'
     _description = 'Kredily Pay Register Entry'
     _order = 'payroll_status asc, id asc'
+    _sql_constraints = [
+        ('payroll_employee_uniq', 'unique(payroll_id, employee_id)',
+         'An employee already has a pay register entry for this payroll period.'),
+    ]
 
     entry_id = fields.Char(string='ID', readonly=True)
     payroll_id = fields.Many2one('kredily.payroll', ondelete='cascade', required=True)
@@ -141,9 +145,8 @@ class KredilyPayRegister(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1, 'net_pay_total': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id)]
+        self._seed_data(payroll)
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
         if status_filter:
@@ -197,9 +200,9 @@ class KredilyPayRegister(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1,
                     'counts': {}, 'net_pay_total': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
-        domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed')]
+        self._seed_data(payroll)
+        domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed'),
+                  ('employee_id.active', '=', True)]
         if search:
             domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
         total = self.search_count(domain)
@@ -232,9 +235,8 @@ class KredilyPayRegister(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total_debit': 0, 'total_credit': 0}
-        if not self.search([('payroll_id', '=', payroll_id)], limit=1):
-            self._seed_data(payroll)
-        records = self.search([('payroll_id', '=', payroll_id)])
+        self._seed_data(payroll)
+        records = self.search([('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)])
         count = len(records)
 
         def total(fname):
@@ -301,20 +303,190 @@ class KredilyPayRegister(models.Model):
             return record._to_payout_dict()
         return False
 
+    def _number_to_words_indian(self, num):
+        ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+                'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
+                'Eighteen', 'Nineteen']
+        tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+
+        def three_digits(n):
+            s = ''
+            if n >= 100:
+                s += ones[n // 100] + ' Hundred'
+                n %= 100
+                if n:
+                    s += ' And '
+            if n >= 20:
+                s += tens[n // 10]
+                if n % 10:
+                    s += '-' + ones[n % 10]
+            elif n > 0:
+                s += ones[n]
+            return s
+
+        def integer_to_words(n):
+            if n == 0:
+                return 'Zero'
+            parts = []
+            crore, n = divmod(n, 10000000)
+            lakh, n = divmod(n, 100000)
+            thousand, n = divmod(n, 1000)
+            hundred = n
+            if crore:
+                parts.append(three_digits(crore) + ' Crore')
+            if lakh:
+                parts.append(three_digits(lakh) + ' Lakh')
+            if thousand:
+                parts.append(three_digits(thousand) + ' Thousand')
+            if hundred:
+                parts.append(three_digits(hundred))
+            return ', '.join(parts)
+
+        val = abs(num or 0)
+        formatted = '{:.1f}'.format(val)
+        int_str, dec_str = formatted.split('.')
+        int_part = int(int_str)
+        dec_digit = int(dec_str)
+        words = integer_to_words(int_part)
+        if dec_digit > 0:
+            words += ' Point ' + (ones[dec_digit] or 'Zero')
+        return words + ' Only'
+
+    def _payslip_pdf(self):
+        import io
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.units import mm
+        from reportlab.lib import colors
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.enums import TA_CENTER
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+
+        payroll = self.payroll_id
+        month_name = payroll.period_start.strftime('%B') if payroll and payroll.period_start else ''
+        year = payroll.period_start.year if payroll and payroll.period_start else ''
+        company = self.env.company
+
+        def fmt(v):
+            return '{:.1f}'.format(v or 0)
+
+        earnings = [
+            ('Basic', self.basic), ('HRA', self.hra), ('Overtime', self.overtime),
+            ('PETROL', self.petrol), ('Hotel Allowance', self.hotel_allowance),
+            ('Medical Allowance', self.medical_allowance),
+            ('Petrol Allowance 1', self.petrol_allowance_1),
+            ('Special Allowances', self.special_allowance),
+        ]
+        earnings = [(l, v) for l, v in earnings if v]
+        total_earnings = sum(v for _, v in earnings)
+
+        deductions = [
+            ('PF Employee', self.pf_employee), ('ESI Employee', self.esi_employee),
+            ('PT', self.pt), ('Income Tax', self.income_tax),
+        ]
+        deductions = [(l, v) for l, v in deductions if v]
+        total_deductions = sum(v for _, v in deductions)
+
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle('title', parent=styles['Heading1'], alignment=TA_CENTER, fontSize=15)
+        addr_style = ParagraphStyle('addr', parent=styles['Normal'], alignment=TA_CENTER, fontSize=8, textColor=colors.HexColor('#555555'))
+        month_style = ParagraphStyle('month', parent=styles['Heading2'], alignment=TA_CENTER, fontSize=11)
+        note_style = ParagraphStyle('note', parent=styles['Normal'], alignment=TA_CENTER, fontSize=8, textColor=colors.HexColor('#888888'))
+
+        buf = io.BytesIO()
+        doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=18 * mm, bottomMargin=18 * mm,
+                                 leftMargin=16 * mm, rightMargin=16 * mm)
+        elements = [
+            Paragraph(company.name or 'Company', title_style),
+        ]
+        addr_bits = [company.street, company.city, company.state_id.name if company.state_id else '', company.zip]
+        addr = ', '.join(b for b in addr_bits if b)
+        if addr:
+            elements.append(Paragraph(addr, addr_style))
+        elements.append(Spacer(1, 8))
+        elements.append(Paragraph(f'Payslip for the Month of {month_name}, {year}', month_style))
+        elements.append(Spacer(1, 10))
+
+        emp_code = self.employee_id.kredily_employee_code if self.employee_id else ''
+        emp_rows = [
+            ['Name:', self.employee_name or '', 'Employee ID:', emp_code or ''],
+            ['Designation:', self.designation or '', 'Bank Name:', self.bank_name or ''],
+            ['Department:', self.department or '', 'Bank Account No.:', self.bank_account or ''],
+            ['Location:', self.location or '', 'PAN No.:', self.pan_number or ''],
+            ['Effective Work Days:', self.working_days or '', '', ''],
+            ['LOP:', str(self.lop or 0), '', ''],
+        ]
+        emp_table = Table(emp_rows, colWidths=[38 * mm, 52 * mm, 38 * mm, 52 * mm])
+        emp_table.setStyle(TableStyle([
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
+            ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#333333')),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#333333')),
+        ]))
+        elements.append(emp_table)
+        elements.append(Spacer(1, 12))
+
+        def ed_table(title, rows, total_label, total_val):
+            data = [[title, 'Amount']] + [[l, fmt(v)] for l, v in rows] + [[total_label, fmt(total_val)]]
+            t = Table(data, colWidths=[55 * mm, 30 * mm])
+            t.setStyle(TableStyle([
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f4f5f7')),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+                ('LINEABOVE', (0, -1), (-1, -1), 0.75, colors.HexColor('#333333')),
+                ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+                ('GRID', (0, 0), (-1, -1), 0.4, colors.HexColor('#dde2ea')),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ]))
+            return t
+
+        ed_wrap = Table([[
+            ed_table('Earnings', earnings, 'Total Earnings (Rs)', total_earnings),
+            ed_table('Deductions', deductions, 'Total Deductions (Rs)', total_deductions),
+        ]], colWidths=[87 * mm, 87 * mm])
+        ed_wrap.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+        elements.append(ed_wrap)
+        elements.append(Spacer(1, 14))
+
+        net_table = Table([['Net Pay For The Month:', fmt(self.net_pay)]], colWidths=[100 * mm, 74 * mm])
+        net_table.setStyle(TableStyle([
+            ('FONTSIZE', (0, 0), (-1, -1), 11),
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+            ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#1c1c1c')),
+        ]))
+        elements.append(net_table)
+        elements.append(Spacer(1, 6))
+        elements.append(Paragraph(f'(Rupees {self._number_to_words_indian(self.net_pay)})', styles['Normal']))
+        elements.append(Spacer(1, 16))
+        elements.append(Paragraph('This is a system generated payslip and does not require signature.', note_style))
+
+        doc.build(elements)
+        return buf.getvalue()
+
     @api.model
-    def run_payroll(self, payroll_id):
-        self.search([('payroll_id', '=', payroll_id), ('payroll_status', '=', 'pending')]).write(
-            {'payroll_status': 'completed'})
+    def run_payroll(self, payroll_id, record_ids=None):
+        domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'pending'),
+                  ('employee_id.active', '=', True)]
+        if record_ids:
+            domain.append(('id', 'in', record_ids))
+        self.search(domain).write({'payroll_status': 'completed'})
         return True
 
     @api.model
     def revert_payroll(self, payroll_id):
-        self.search([('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed')]).write(
+        self.search([('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed'),
+                     ('employee_id.active', '=', True)]).write(
             {'payroll_status': 'pending'})
         return True
 
     def _seed_data(self, payroll):
-        employees = self.env['hr.employee'].search([], order='id asc')
+        existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
+        employees = self.env['hr.employee'].search([('id', 'not in', existing_emp_ids)], order='id asc')
         for emp in employees:
             wage = 0
             try:
@@ -350,47 +522,59 @@ class KredilyPayRegister(models.Model):
             except Exception:
                 pass
             gross = int(wage * 1.1) if wage else 0
-            self.create({
-                'payroll_id': payroll.id,
-                'employee_id': emp.id,
-                'entry_id': f'AT{emp.id}',
-                'employee_name': emp.name or '',
-                'avatar_initials': _initials(emp.name),
-                'avatar_color': _COLORS[emp.id % len(_COLORS)],
-                'change_type': 'new',
-                'change_count': 1,
-                'location': location,
-                'pt_location': pt_location,
-                'department': department,
-                'designation': designation,
-                'pan_number': '',
-                'pf_number': '',
-                'esic_number': '',
-                'uan_number': '',
-                'bank_name': bank_name,
-                'ifsc_code': ifsc_code,
-                'bank_account': bank_account,
-                'payment_mode': 'Bank Transfer' if bank_account else '',
-                'working_days': '30/30',
-                'payout_status': 'Pay',
-                'gross': gross,
-                'pay_status': '',
-                'basic': 0.0,
-                'hra': 0.0,
-                'overtime': 0.0,
-                'hotel_allowance': 0.0,
-                'medical_allowance': 0.0,
-                'petrol': 0.0,
-                'petrol_allowance_1': 0.0,
-                'special_allowance': 0.0,
-                'income_tax': 0.0,
-                'pf_employer': 0.0,
-                'pf_employee': 0.0,
-                'esi_employee': 0.0,
-                'esi_employer': 0.0,
-                'pt': 0.0,
-                'lop': 0.0,
-                'net_pay': wage,
-                'payroll_status': 'pending',
-                'has_payment_icon': False,
-            })
+            pf_employee = round(min(wage, 15000) * 0.12) if wage else 0
+            pf_employer = pf_employee
+            if wage and wage <= 21000:
+                esi_employee = round(wage * 0.0075)
+                esi_employer = round(wage * 0.0325)
+            else:
+                esi_employee = 0
+                esi_employer = 0
+            try:
+                with self.env.cr.savepoint():
+                    self.create({
+                        'payroll_id': payroll.id,
+                        'employee_id': emp.id,
+                        'entry_id': f'AT{emp.id}',
+                        'employee_name': emp.name or '',
+                        'avatar_initials': _initials(emp.name),
+                        'avatar_color': _COLORS[emp.id % len(_COLORS)],
+                        'change_type': 'new',
+                        'change_count': 1,
+                        'location': location,
+                        'pt_location': pt_location,
+                        'department': department,
+                        'designation': designation,
+                        'pan_number': '',
+                        'pf_number': '',
+                        'esic_number': '',
+                        'uan_number': '',
+                        'bank_name': bank_name,
+                        'ifsc_code': ifsc_code,
+                        'bank_account': bank_account,
+                        'payment_mode': 'Bank Transfer' if bank_account else '',
+                        'working_days': '30/30',
+                        'payout_status': 'Pay',
+                        'gross': gross,
+                        'pay_status': '',
+                        'basic': 0.0,
+                        'hra': 0.0,
+                        'overtime': 0.0,
+                        'hotel_allowance': 0.0,
+                        'medical_allowance': 0.0,
+                        'petrol': 0.0,
+                        'petrol_allowance_1': 0.0,
+                        'special_allowance': 0.0,
+                        'income_tax': 0.0,
+                        'pf_employer': pf_employer,
+                        'pf_employee': pf_employee,
+                        'esi_employee': esi_employee,
+                        'esi_employer': esi_employer,
+                        'pt': 0.0,
+                        'lop': 0.0,
+                        'net_pay': wage,
+                        'payroll_status': 'pending',
+                        'has_payment_icon': False,
+                    })
+            except Exception:
+                continue
