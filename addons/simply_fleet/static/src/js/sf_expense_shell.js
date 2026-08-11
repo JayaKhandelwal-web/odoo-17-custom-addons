@@ -13,6 +13,13 @@ import { useService } from "@web/core/utils/hooks";
    plus a simple show/hide column picker (visibility only, no drag
    reordering) matching the reference app's Expense Log list. */
 
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
 const MORE_FILTER_CATEGORIES = [
     "Date", "Odo", "Vendor", "Expense Task", "Total Cost", "Transaction Type",
     "Card Number", "Expense By", "Comments",
@@ -443,8 +450,86 @@ class SfExpenseShellView extends Component {
                                     <option t-att-value="p" t-att-selected="p === state.mfDraft.dateAllTime"><t t-esc="p"/></option>
                                 </t>
                             </select>
-                            <input class="sf-mf-input" type="date" t-att-value="state.mfDraft.dateFrom" t-on-change="onMfDateFrom"/>
-                            <input class="sf-mf-input" type="date" t-att-value="state.mfDraft.dateTo" t-on-change="onMfDateTo"/>
+                            <div class="sf-mf-cal-row">
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateFrom', ev)">
+                                        <span t-att-class="state.mfDraft.dateFrom ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateFrom') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateFrom'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mfDraft.dateFrom ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateFrom', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateTo', ev)">
+                                        <span t-att-class="state.mfDraft.dateTo ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateTo') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateTo'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mfDraft.dateTo ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateTo', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
                         </t>
 
                         <t t-if="state.moreFilterCategory === 'Odo'">
@@ -607,6 +692,8 @@ class SfExpenseShellView extends Component {
 
         this.state = useState({
             loading: true,
+            openCalendarField: null,
+            filterCalendarMonth: new Date(),
             entries: [],
             groups: [],
             vehicles: [],
@@ -1008,6 +1095,9 @@ class SfExpenseShellView extends Component {
             this.state.showVehicleDropdown = false;
             this.state.showColumnsMenu = false;
         }
+        if (!ev.target.closest(".sf-cal-wrap")) {
+            this.state.openCalendarField = null;
+        }
     }
 
     /* ── More filters modal ──────────────────────────────────────── */
@@ -1119,6 +1209,78 @@ class SfExpenseShellView extends Component {
     onMfDateFrom(ev) { this.state.mfDraft.dateFrom = ev.target.value; this.state.mfDraft.dateAllTime = ""; }
     onMfDateTo(ev)   { this.state.mfDraft.dateTo = ev.target.value; this.state.mfDraft.dateAllTime = ""; }
     onMfField(key, val) { this.state.mfDraft[key] = val; }
+
+    /* Custom calendar dropdown reused for every "More Filters" date field —
+       native <input type="date"> had a click-to-select reliability issue.
+       fieldKey is the mfDraft property being edited (e.g. "dateFrom"). */
+    filterDateDisplay(fieldKey) {
+        const v = this.state.mfDraft[fieldKey];
+        if (!v) return "";
+        const d = new Date(v + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get filterCalendarLabel() {
+        return this.state.filterCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get filterCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get filterCalendarYearOptions() {
+        return sfCalYearOptions(this.state.filterCalendarMonth.getFullYear());
+    }
+    onFilterCalendarMonthSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFilterCalendarYearSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get filterCalendarDays() {
+        const view = this.state.filterCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFilterCalendar(fieldKey, ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.openCalendarField === fieldKey) {
+            this.state.openCalendarField = null;
+            return;
+        }
+        const current = this.state.mfDraft[fieldKey];
+        const base = current ? new Date(current + "T00:00:00") : new Date();
+        this.state.filterCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.openCalendarField = fieldKey;
+    }
+    onFilterCalendarPrevMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+    }
+    onFilterCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectFilterDate(fieldKey, iso) {
+        if (!iso) return;
+        this.state.mfDraft[fieldKey] = iso;
+        this.state.mfDraft.dateAllTime = "";
+        this.state.openCalendarField = null;
+    }
 
     /* ── Row detail panel ────────────────────────────────────────── */
     async onSelectRow(id) {

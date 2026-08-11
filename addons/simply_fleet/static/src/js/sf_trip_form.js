@@ -29,6 +29,13 @@ const FUEL_TYPES = [
 ];
 const FUEL_TO_STATION = { diesel: "petrol_pump", petrol: "petrol_pump" };
 
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
 let _attachSeq = 1;
 let _expenseLineSeq = 1;
 
@@ -488,7 +495,45 @@ class SfTripFormView extends Component {
                         <div class="sf-fillup-modal-fields">
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Date</label>
-                                <input class="sf-form-input" type="date" t-att-value="fillupDateValue" t-on-change="onFillupDateChange"/>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleFillupDateCalendar">
+                                        <span t-att-class="fillupDateValue ? '' : 'sf-cal-placeholder'"><t t-esc="fillupDateCalendarDisplay || 'Date'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.showFillupDateCalendar">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="fillupDateCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFillupDateCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFillupDateCalendarMonthSelect">
+                                                    <t t-foreach="fillupDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.fillupDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFillupDateCalendarYearSelect">
+                                                    <t t-foreach="fillupDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.fillupDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="fillupDateCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === fillupDateValue ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFillupDate(c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
                             </div>
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Time</label>
@@ -696,7 +741,45 @@ class SfTripFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Date</label>
-                            <input class="sf-form-input" type="date" t-att-value="expenseDateValue" t-on-change="onExpenseDateChange"/>
+                            <div class="sf-cal-wrap">
+                                <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleExpenseDateCalendar2">
+                                    <span t-att-class="expenseDateValue ? '' : 'sf-cal-placeholder'"><t t-esc="expenseDateCalendarDisplay2 || 'Date'"/></span>
+                                    <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </button>
+                                <t t-if="state.showExpenseDateCalendar2">
+                                    <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                        <div class="sf-cal-header">
+                                            <span class="sf-cal-title"><t t-esc="expenseDateCalendarLabel2"/></span>
+                                            <button type="button" class="sf-cal-nav" t-on-click="onExpenseDateCalendarNextMonth2">&#8250;</button>
+                                        </div>
+                                        <div class="sf-cal-dropdown-row">
+                                            <select class="sf-cal-select" t-on-change="onExpenseDateCalendarMonthSelect2">
+                                                <t t-foreach="expenseDateCalendarMonthOptions2" t-as="mo" t-key="mo.value">
+                                                    <option t-att-value="mo.value" t-att-selected="mo.value === state.expenseDateCalendarMonth2.getMonth()"><t t-esc="mo.label"/></option>
+                                                </t>
+                                            </select>
+                                            <select class="sf-cal-select" t-on-change="onExpenseDateCalendarYearSelect2">
+                                                <t t-foreach="expenseDateCalendarYearOptions2" t-as="yr" t-key="yr">
+                                                    <option t-att-value="yr" t-att-selected="yr === state.expenseDateCalendarMonth2.getFullYear()"><t t-esc="yr"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="sf-cal-weekdays">
+                                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                        </div>
+                                        <div class="sf-cal-grid">
+                                            <t t-foreach="expenseDateCalendarDays2" t-as="c" t-key="c_index">
+                                                <button type="button"
+                                                        t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === expenseDateValue ? ' sf-cal-day-selected' : '')"
+                                                        t-att-disabled="c.muted"
+                                                        t-on-click="() => this.onSelectExpenseDate2(c.iso)">
+                                                    <t t-esc="c.day"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Time</label>
@@ -913,7 +996,45 @@ class SfTripFormView extends Component {
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Date</label>
-                            <input class="sf-form-input" type="date" t-att-value="state.incomeForm.date" t-on-change="(ev) => this.onIncomeField('date', ev.target.value)"/>
+                            <div class="sf-cal-wrap">
+                                <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleIncomeDateCalendar">
+                                    <span t-att-class="state.incomeForm.date ? '' : 'sf-cal-placeholder'"><t t-esc="incomeDateCalendarDisplay || 'Date'"/></span>
+                                    <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </button>
+                                <t t-if="state.showIncomeDateCalendar">
+                                    <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                        <div class="sf-cal-header">
+                                            <span class="sf-cal-title"><t t-esc="incomeDateCalendarLabel"/></span>
+                                            <button type="button" class="sf-cal-nav" t-on-click="onIncomeDateCalendarNextMonth">&#8250;</button>
+                                        </div>
+                                        <div class="sf-cal-dropdown-row">
+                                            <select class="sf-cal-select" t-on-change="onIncomeDateCalendarMonthSelect">
+                                                <t t-foreach="incomeDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                    <option t-att-value="mo.value" t-att-selected="mo.value === state.incomeDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                </t>
+                                            </select>
+                                            <select class="sf-cal-select" t-on-change="onIncomeDateCalendarYearSelect">
+                                                <t t-foreach="incomeDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                    <option t-att-value="yr" t-att-selected="yr === state.incomeDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="sf-cal-weekdays">
+                                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                        </div>
+                                        <div class="sf-cal-grid">
+                                            <t t-foreach="incomeDateCalendarDays" t-as="c" t-key="c_index">
+                                                <button type="button"
+                                                        t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.incomeForm.date ? ' sf-cal-day-selected' : '')"
+                                                        t-att-disabled="c.muted"
+                                                        t-on-click="() => this.onSelectIncomeDate(c.iso)">
+                                                    <t t-esc="c.day"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                         </div>
 
                         <div class="sf-form-field">
@@ -1004,6 +1125,11 @@ class SfTripFormView extends Component {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.showVehicleDropdown = false;
             }
+            if (!ev.target.closest(".sf-cal-wrap")) {
+                this.state.showFillupDateCalendar = false;
+                this.state.showExpenseDateCalendar2 = false;
+                this.state.showIncomeDateCalendar = false;
+            }
         });
 
         const params = this.props.action && this.props.action.params || {};
@@ -1017,6 +1143,12 @@ class SfTripFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             attemptedSave: false,
+            showFillupDateCalendar: false,
+            fillupDateCalendarMonth: new Date(),
+            showExpenseDateCalendar2: false,
+            expenseDateCalendarMonth2: new Date(),
+            showIncomeDateCalendar: false,
+            incomeDateCalendarMonth: new Date(),
             startOdoConflict: null,
             tooltipVisible: false,
             tooltipTop: 0,
@@ -1600,6 +1732,68 @@ class SfTripFormView extends Component {
         await this._recomputeFillupPreviousOdometer();
     }
 
+    /* Custom calendar dropdown for the Fill-up modal's Date (native
+       <input type="date"> replaced with the reference dropdown pattern
+       used across the module). */
+    get fillupDateCalendarDisplay() {
+        if (!this.fillupDateValue) return "";
+        const d = new Date(this.fillupDateValue + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get fillupDateCalendarLabel() {
+        return this.state.fillupDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get fillupDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get fillupDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.fillupDateCalendarMonth.getFullYear());
+    }
+    onFillupDateCalendarMonthSelect(ev) {
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFillupDateCalendarYearSelect(ev) {
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get fillupDateCalendarDays() {
+        const view = this.state.fillupDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFillupDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showFillupDateCalendar) { this.state.showFillupDateCalendar = false; return; }
+        const base = this.fillupDateValue ? new Date(this.fillupDateValue + "T00:00:00") : new Date();
+        this.state.fillupDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showFillupDateCalendar = true;
+    }
+    onFillupDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    async onSelectFillupDate(iso) {
+        if (!iso) return;
+        this.state.fillupForm.datetime = iso + "T" + (this.fillupTimeValue || "00:00");
+        await this._recomputeFillupPreviousOdometer();
+        this.state.showFillupDateCalendar = false;
+    }
+
     onFillupFuelTypeChange(ev) {
         this.state.fillupForm.fuel_type = ev.target.value;
         this.state.fillupForm.station_type = FUEL_TO_STATION[this.state.fillupForm.fuel_type] || this.state.fillupForm.station_type;
@@ -2032,6 +2226,69 @@ class SfTripFormView extends Component {
         await this._recomputeExpensePreviousOdometer();
     }
 
+    /* Custom calendar dropdown for the Expense modal's Date — separate
+       instance from the Fill-up modal's calendar above, distinct
+       state/getter/method names ("...2" suffix) since both live in this
+       same file. */
+    get expenseDateCalendarDisplay2() {
+        if (!this.expenseDateValue) return "";
+        const d = new Date(this.expenseDateValue + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get expenseDateCalendarLabel2() {
+        return this.state.expenseDateCalendarMonth2.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get expenseDateCalendarMonthOptions2() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get expenseDateCalendarYearOptions2() {
+        return sfCalYearOptions(this.state.expenseDateCalendarMonth2.getFullYear());
+    }
+    onExpenseDateCalendarMonthSelect2(ev) {
+        const m = this.state.expenseDateCalendarMonth2;
+        this.state.expenseDateCalendarMonth2 = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onExpenseDateCalendarYearSelect2(ev) {
+        const m = this.state.expenseDateCalendarMonth2;
+        this.state.expenseDateCalendarMonth2 = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get expenseDateCalendarDays2() {
+        const view = this.state.expenseDateCalendarMonth2;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleExpenseDateCalendar2(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showExpenseDateCalendar2) { this.state.showExpenseDateCalendar2 = false; return; }
+        const base = this.expenseDateValue ? new Date(this.expenseDateValue + "T00:00:00") : new Date();
+        this.state.expenseDateCalendarMonth2 = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showExpenseDateCalendar2 = true;
+    }
+    onExpenseDateCalendarNextMonth2(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.expenseDateCalendarMonth2;
+        this.state.expenseDateCalendarMonth2 = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    async onSelectExpenseDate2(iso) {
+        if (!iso) return;
+        this.state.expenseForm.datetime = iso + "T" + (this.expenseTimeValue || "00:00");
+        await this._recomputeExpensePreviousOdometer();
+        this.state.showExpenseDateCalendar2 = false;
+    }
+
     onExpenseTransactionTypeChange(ev) {
         this.state.expenseForm.transaction_type_id = ev.target.value;
         const tt = this.state.transactionTypes.find(t => this.isSel(t.id, ev.target.value));
@@ -2247,6 +2504,67 @@ class SfTripFormView extends Component {
         this.state.showIncomeModal = false;
     }
     onIncomeField(key, value) { this.state.incomeForm[key] = value; }
+
+    /* Custom calendar dropdown for the Income modal's Date — third
+       independent calendar instance in this file, distinct
+       state/getter/method names from the Fill-up and Expense ones above. */
+    get incomeDateCalendarDisplay() {
+        if (!this.state.incomeForm.date) return "";
+        const d = new Date(this.state.incomeForm.date + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get incomeDateCalendarLabel() {
+        return this.state.incomeDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get incomeDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get incomeDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.incomeDateCalendarMonth.getFullYear());
+    }
+    onIncomeDateCalendarMonthSelect(ev) {
+        const m = this.state.incomeDateCalendarMonth;
+        this.state.incomeDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onIncomeDateCalendarYearSelect(ev) {
+        const m = this.state.incomeDateCalendarMonth;
+        this.state.incomeDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get incomeDateCalendarDays() {
+        const view = this.state.incomeDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleIncomeDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showIncomeDateCalendar) { this.state.showIncomeDateCalendar = false; return; }
+        const base = this.state.incomeForm.date ? new Date(this.state.incomeForm.date + "T00:00:00") : new Date();
+        this.state.incomeDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showIncomeDateCalendar = true;
+    }
+    onIncomeDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.incomeDateCalendarMonth;
+        this.state.incomeDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectIncomeDate(iso) {
+        if (!iso) return;
+        this.onIncomeField("date", iso);
+        this.state.showIncomeDateCalendar = false;
+    }
 
     onDeleteIncomeRow(id) {
         this.state.deleteIncomeId = id;
