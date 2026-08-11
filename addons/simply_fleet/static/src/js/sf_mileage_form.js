@@ -14,6 +14,13 @@ const VEHICLE_STATUS_META = {
     inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
 };
 
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
 class SfMileageFormView extends Component {
     static components = {};
 
@@ -94,7 +101,45 @@ class SfMileageFormView extends Component {
             <t t-if="state.form.vehicle_id">
                 <div class="sf-form-field sf-form-field-vehicle">
                     <label class="sf-form-label">Date</label>
-                    <input class="sf-form-input" type="date" t-att-value="state.form.date" t-on-change="(ev) => this.onField('date', ev.target.value)"/>
+                    <div class="sf-cal-wrap">
+                        <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleMileageDateCalendar">
+                            <span t-att-class="state.form.date ? '' : 'sf-cal-placeholder'"><t t-esc="mileageDateCalendarDisplay || 'Date'"/></span>
+                            <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </button>
+                        <t t-if="state.showMileageDateCalendar">
+                            <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                <div class="sf-cal-header">
+                                    <span class="sf-cal-title"><t t-esc="mileageDateCalendarLabel"/></span>
+                                    <button type="button" class="sf-cal-nav" t-on-click="onMileageDateCalendarNextMonth">&#8250;</button>
+                                </div>
+                                <div class="sf-cal-dropdown-row">
+                                    <select class="sf-cal-select" t-on-change="onMileageDateCalendarMonthSelect">
+                                        <t t-foreach="mileageDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                            <option t-att-value="mo.value" t-att-selected="mo.value === state.mileageDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                        </t>
+                                    </select>
+                                    <select class="sf-cal-select" t-on-change="onMileageDateCalendarYearSelect">
+                                        <t t-foreach="mileageDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                            <option t-att-value="yr" t-att-selected="yr === state.mileageDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="sf-cal-weekdays">
+                                    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                </div>
+                                <div class="sf-cal-grid">
+                                    <t t-foreach="mileageDateCalendarDays" t-as="c" t-key="c_index">
+                                        <button type="button"
+                                                t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.form.date ? ' sf-cal-day-selected' : '')"
+                                                t-att-disabled="c.muted"
+                                                t-on-click="() => this.onSelectMileageDate(c.iso)">
+                                            <t t-esc="c.day"/>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
                 </div>
 
                 <div class="sf-mileage-odo-row">
@@ -174,6 +219,7 @@ class SfMileageFormView extends Component {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.showVehicleDropdown = false;
             }
+            if (!ev.target.closest(".sf-cal-wrap")) this.state.showMileageDateCalendar = false;
         });
 
         const params = this.props.action && this.props.action.params || {};
@@ -185,6 +231,8 @@ class SfMileageFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             attemptedSave: false,
+            showMileageDateCalendar: false,
+            mileageDateCalendarMonth: new Date(),
             tooltipVisible: false,
             tooltipTop: 0,
             tooltipLeft: 0,
@@ -293,6 +341,66 @@ class SfMileageFormView extends Component {
     }
 
     onField(key, value) { this.state.form[key] = value; }
+
+    /* Custom calendar dropdown for Date (native <input type="date"> replaced
+       with the reference dropdown pattern used across the module). */
+    get mileageDateCalendarDisplay() {
+        if (!this.state.form.date) return "";
+        const d = new Date(this.state.form.date + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get mileageDateCalendarLabel() {
+        return this.state.mileageDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get mileageDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get mileageDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.mileageDateCalendarMonth.getFullYear());
+    }
+    onMileageDateCalendarMonthSelect(ev) {
+        const m = this.state.mileageDateCalendarMonth;
+        this.state.mileageDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onMileageDateCalendarYearSelect(ev) {
+        const m = this.state.mileageDateCalendarMonth;
+        this.state.mileageDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get mileageDateCalendarDays() {
+        const view = this.state.mileageDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleMileageDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showMileageDateCalendar) { this.state.showMileageDateCalendar = false; return; }
+        const base = this.state.form.date ? new Date(this.state.form.date + "T00:00:00") : new Date();
+        this.state.mileageDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showMileageDateCalendar = true;
+    }
+    onMileageDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.mileageDateCalendarMonth;
+        this.state.mileageDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectMileageDate(iso) {
+        if (!iso) return;
+        this.onField("date", iso);
+        this.state.showMileageDateCalendar = false;
+    }
 
     /* "Enter total distance driven" toggle: freezes Starting/Ending Odo
        empty and disabled (submitted as start_km=0, end_km=distance on

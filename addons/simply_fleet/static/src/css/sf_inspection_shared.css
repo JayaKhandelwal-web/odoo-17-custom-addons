@@ -55,7 +55,10 @@
 #sf_mileage_shell_root.sf-inspection-page,
 #sf_fillup_shell_root.sf-inspection-page,
 #sf_timesheet_shell_root.sf-inspection-page,
-#sf_expense_tasks_shell_root.sf-inspection-page {
+#sf_expense_tasks_shell_root.sf-inspection-page,
+#sf_maintenance_reminders_shell_root.sf-inspection-page,
+#sf_vehicle_renewals_shell_root.sf-inspection-page,
+#sf_user_renewals_shell_root.sf-inspection-page {
     margin: 20px 12px 10px 12px !important;
     height: calc(100% - 30px) !important;
     max-height: calc(100% - 30px) !important;
@@ -1869,6 +1872,17 @@
 .sf-mf-range-row .sf-mf-input {
     margin-bottom: 0;
 }
+.sf-mf-cal-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sf-mf-cal-row .sf-cal-wrap {
+    width: 100%;
+}
+.sf-mf-cal-row .sf-mf-input {
+    margin-bottom: 0;
+}
 .sf-mf-radio-group {
     display: flex;
     flex-direction: column;
@@ -2619,6 +2633,11 @@
 .sf-form-input::placeholder,
 .sf-form-textarea::placeholder {
     color: #6c757d;
+}
+.sf-form-input:disabled {
+    background: #f2f4f7;
+    color: #9ca3af;
+    cursor: not-allowed;
 }
 .sf-input-suffix-wrap {
     position: relative;
@@ -3487,6 +3506,10 @@
 }
 .sf-labor-time-row .sf-form-select {
     width: 90px;
+    color: #000000;
+}
+.sf-labor-time-row .sf-form-select option {
+    color: #000000;
 }
 .sf-labor-time-row span {
     font-size: 13px;
@@ -3549,6 +3572,43 @@
 }
 .sf-task-line-part-chip .sf-task-remove-btn {
     font-size: 10px;
+}
+.sf-task-parts-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+}
+.sf-task-parts-table thead th {
+    background: #f7f8fa;
+    border: 1px solid #eff1f5;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: #98a2b3;
+    padding: 8px 12px;
+}
+.sf-task-parts-table tbody td {
+    border: 1px solid #eff1f5;
+    border-top: none;
+    font-size: 12px;
+    color: #112b3c;
+    padding: 8px 12px;
+    background: #ffffff;
+}
+.sf-task-parts-table-code {
+    color: #98a2b3;
+}
+.sf-task-parts-table-remove {
+    width: 32px;
+    text-align: center;
+}
+.sf-task-parts-table-remove .sf-task-remove-btn {
+    color: #98a2b3;
+    font-size: 12px;
+}
+.sf-task-parts-table-remove .sf-task-remove-btn:hover {
+    color: #dc3545;
 }
 .sf-task-note-textarea {
     width: 100%;
@@ -3731,6 +3791,76 @@
     color: #6c757d;
     font-size: 11px;
 }
+#sf_maintenance_reminder_form_root .sf-add-part-batch-row,
+#sf_service_form_root .sf-add-part-batch-row {
+    padding: 0;
+}
+.sf-add-part-batch-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.sf-add-part-batch-hint {
+    background: #f7f8fa;
+    border: 1px solid #eff1f5;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #6c757d;
+    line-height: 1.5;
+}
+.sf-batch-row {
+    display: flex;
+    gap: 16px;
+}
+.sf-batch-row .sf-form-field {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.sf-batch-row-stacked {
+    justify-content: flex-end;
+}
+.sf-batch-row-stacked .sf-form-field {
+    flex: 0 1 auto;
+    width: calc((100% - 32px) / 3);
+}
+.sf-batch-grand-total {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+}
+.sf-add-fields-btn {
+    align-self: flex-start;
+    width: fit-content;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+.sf-custom-field-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+.sf-custom-field-row .sf-form-field {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.sf-custom-field-remove {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 14px;
+}
+.sf-custom-field-remove:hover {
+    color: #dc3545;
+}
 .sf-add-category-modal {
     background: #ffffff;
     border-radius: 8px;
@@ -3740,6 +3870,35 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+.sf-add-expense-task-modal {
+    min-height: 560px;
+    max-height: 90vh;
+}
+
+/* Add/Edit User Renewal: the reference design opens this as a large modal
+   dialog over the list instead of navigating to a separate page (unlike
+   Vehicle Renewals/Maintenance Reminders), so give it its own big
+   dialog-shell chrome — everything inside still uses the same
+   #sf_user_renewal_form_root-scoped rules as the other two forms. */
+.sf-user-renewal-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 1000px;
+    max-width: 92vw;
+    height: 85vh;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.sf-user-renewal-modal-body {
+    padding: 20px 24px;
+}
+.sf-user-renewal-modal .sf-loading {
+    padding: 40px 0;
+    text-align: center;
 }
 
 .sf-attach-label-row {
@@ -4285,7 +4444,7 @@
     border-radius: 8px;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
     padding: 6px;
-    z-index: 2000;
+    z-index: 1055;
     text-align: left;
 }
 .sf-task-kebab-item {
@@ -4300,6 +4459,12 @@
 }
 .sf-task-kebab-item-danger {
     color: #dc3545;
+}
+#sf_user_renewals_shell_root .sf-task-kebab-menu {
+    width: 170px;
+}
+#sf_user_renewals_shell_root .sf-task-kebab-item {
+    white-space: nowrap;
 }
 
 /* ── Standalone Add/Edit Service Task page ───────────────────────── */
@@ -4365,6 +4530,911 @@
 #sf_timesheet_shell_root .sf-th-chk input[type="checkbox"] {
     position: relative;
     left: 18px;
+}
+
+/* Checkbox-style dropdown list item (e.g. multi-select Status filter). */
+.sf-inspection-page .sf-dd-check-item {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+.sf-inspection-page .sf-dd-check-item input[type="checkbox"] {
+    accent-color: #0075ff;
+    cursor: pointer;
+}
+
+/* Add Service Task modal (from Add Reminder): bigger box so the Suggested
+   Parts + Est. Labor Time section fits without heavy internal scrolling. */
+#sf_maintenance_reminder_form_root .sf-task-modal {
+    width: 760px;
+    max-height: 88vh;
+}
+
+/* Service Task Category: searchable input (with clear "x" + chevron)
+   instead of a plain button, plus a pencil-edit icon per dropdown row. */
+.sf-cat-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.sf-cat-search-input {
+    width: 100%;
+    padding-right: 52px;
+}
+.sf-cat-clear-btn {
+    position: absolute;
+    right: 26px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    font-size: 12px;
+    cursor: pointer;
+    line-height: 1;
+}
+.sf-cat-clear-btn:hover {
+    color: #112b3c;
+}
+.sf-cat-chevron {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    pointer-events: none;
+}
+.sf-dd-item-edit-icon {
+    flex-shrink: 0;
+    cursor: pointer;
+    color: #6c757d;
+}
+.sf-dd-item-edit-icon:hover {
+    color: #0d6efd;
+}
+.sf-edit-category-footer {
+    justify-content: space-between !important;
+}
+.sf-delete-btn {
+    background: #dc3545;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 20px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+.sf-delete-btn:hover {
+    background: #c82333;
+}
+.sf-inline-delete-confirm {
+    background: #fdecea;
+    border: 1px solid #f5c2c0;
+    border-radius: 6px;
+    padding: 14px;
+}
+.sf-inline-delete-confirm-text {
+    color: #dc3545;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+.sf-inline-delete-confirm-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* Add/Edit Maintenance Reminder: Recurring / One Time segmented toggle.
+   Sits in a row matching the Asset/Service Task grid columns so it can be
+   centered exactly on the boundary between the two fields below it,
+   regardless of the card's overall width. */
+#sf_maintenance_reminder_form_root .sf-mr-type-toggle-row,
+#sf_vehicle_renewal_form_root .sf-mr-type-toggle-row,
+#sf_user_renewal_form_root .sf-mr-type-toggle-row {
+    display: grid;
+    grid-template-columns: 340px 340px;
+    justify-content: flex-start;
+    gap: 0 24px;
+    margin-bottom: 24px;
+}
+.sf-mr-type-toggle-row .sf-mr-type-toggle {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+.sf-mr-type-toggle {
+    display: inline-flex;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    overflow: hidden;
+}
+/* Asset / Service Task fields: fixed compact width instead of stretching
+   to fill the whole card, matching the reference layout. */
+#sf_maintenance_reminder_form_root .sf-form-grid,
+#sf_vehicle_renewal_form_root .sf-form-grid,
+#sf_user_renewal_form_root .sf-form-grid {
+    grid-template-columns: 340px 340px;
+    justify-content: flex-start;
+    gap: 0 24px;
+}
+/* Widen just the Asset dropdown itself (not its grid column) so the
+   Service Task field's position is unaffected. */
+#sf_maintenance_reminder_form_root .sf-form-field-vehicle .sf-dd-wrap,
+#sf_maintenance_reminder_form_root .sf-form-field-vehicle .sf-dd-toggle,
+#sf_maintenance_reminder_form_root .sf-form-field-vehicle .sf-dd-panel,
+#sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-wrap,
+#sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-toggle,
+#sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-panel,
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-wrap,
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-toggle,
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-panel {
+    width: 335px;
+}
+/* User Renewal is a 1000px-wide modal (not a full page like the other two
+   forms), so the shared 340px+340px grid and 335px dropdown overflow past
+   the Reminder Preview panel — size these to the column instead. */
+#sf_user_renewal_form_root .sf-form-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* .sf-form-field-vehicle is a generic class shared with other pages that
+   shrinks it to 50% width — override that here so User matches Document's
+   full column width. */
+#sf_user_renewal_form_root .sf-form-field-vehicle {
+    width: 100%;
+    min-width: 0;
+}
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-wrap,
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-toggle,
+#sf_user_renewal_form_root .sf-form-field-vehicle .sf-dd-panel {
+    width: 100%;
+}
+/* Removing the bordered card box also removed its scroll container — restore
+   just the scrolling behavior (no border/shadow) so content below
+   Notification Email Preview stays reachable. */
+#sf_user_renewal_form_root .sf-mr-form-main {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d3d3 transparent;
+}
+#sf_user_renewal_form_root .sf-mr-form-main::-webkit-scrollbar {
+    width: 6px;
+}
+#sf_user_renewal_form_root .sf-mr-form-main::-webkit-scrollbar-track {
+    background: transparent;
+}
+#sf_user_renewal_form_root .sf-mr-form-main::-webkit-scrollbar-thumb {
+    background: #d3d3d3;
+    border-radius: 3px;
+}
+
+/* Service Task stays locked until an Asset is picked. */
+#sf_maintenance_reminder_form_root .sf-tpl-select-btn:disabled,
+#sf_vehicle_renewal_form_root .sf-tpl-select-btn:disabled,
+#sf_user_renewal_form_root .sf-tpl-select-btn:disabled {
+    background: #f2f4f7;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+.sf-mr-type-btn {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+}
+.sf-mr-type-btn + .sf-mr-type-btn {
+    border-left: 1px solid #d0d5dd;
+}
+.sf-mr-type-btn-active {
+    background: #c6c7c8;
+    color: #000000;
+}
+
+/* Maintenance Reminders: extra gap between the Due On Odo / Due On Date /
+   Last Serviced columns. */
+#sf_maintenance_reminders_shell_root .sf-th-cost,
+#sf_maintenance_reminders_shell_root .sf-td-cost,
+#sf_maintenance_reminders_shell_root .sf-th-date,
+#sf_maintenance_reminders_shell_root .sf-td-date,
+#sf_maintenance_reminders_shell_root .sf-th-lastserv,
+#sf_maintenance_reminders_shell_root .sf-td-lastserv {
+    padding-left: 40px !important;
+}
+/* .sf-row td has a generic overflow:hidden/text-overflow:ellipsis rule that
+   clips every cell, and .sf-tbl forces table-layout:fixed which proportionally
+   shrinks all columns to fit the viewport on narrow screens — together those
+   silently cut off large odometer/date values. Force this table to size
+   columns by content instead, and let these two cells render without clipping. */
+#sf_maintenance_reminders_shell_root .sf-tbl {
+    table-layout: auto !important;
+}
+#sf_maintenance_reminders_shell_root .sf-th-cost,
+#sf_maintenance_reminders_shell_root .sf-td-cost,
+#sf_maintenance_reminders_shell_root .sf-th-date,
+#sf_maintenance_reminders_shell_root .sf-td-date {
+    overflow: visible !important;
+    text-overflow: unset !important;
+}
+#sf_maintenance_reminders_shell_root .sf-th-cost,
+#sf_maintenance_reminders_shell_root .sf-td-cost {
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding-right: 10px !important;
+}
+#sf_maintenance_reminders_shell_root .sf-th-date,
+#sf_maintenance_reminders_shell_root .sf-td-date {
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding-left: 80px !important;
+    padding-right: 10px !important;
+}
+#sf_maintenance_reminders_shell_root .sf-th-lastserv,
+#sf_maintenance_reminders_shell_root .sf-td-lastserv {
+    padding-left: 80px !important;
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: 170px !important;
+    overflow: hidden !important;
+}
+
+/* Vehicle Renewals: same column-width/clipping fixes as Maintenance Reminders
+   above, applied to the sibling shell backed by simply.fleet.document. */
+#sf_vehicle_renewals_shell_root .sf-th-cost,
+#sf_vehicle_renewals_shell_root .sf-td-cost,
+#sf_vehicle_renewals_shell_root .sf-th-date,
+#sf_vehicle_renewals_shell_root .sf-td-date,
+#sf_vehicle_renewals_shell_root .sf-th-lastserv,
+#sf_vehicle_renewals_shell_root .sf-td-lastserv {
+    padding-left: 40px !important;
+}
+#sf_vehicle_renewals_shell_root .sf-tbl {
+    table-layout: auto !important;
+}
+#sf_vehicle_renewals_shell_root .sf-th-cost,
+#sf_vehicle_renewals_shell_root .sf-td-cost,
+#sf_vehicle_renewals_shell_root .sf-th-date,
+#sf_vehicle_renewals_shell_root .sf-td-date {
+    overflow: visible !important;
+    text-overflow: unset !important;
+}
+#sf_vehicle_renewals_shell_root .sf-th-cost,
+#sf_vehicle_renewals_shell_root .sf-td-cost {
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding-right: 10px !important;
+}
+#sf_vehicle_renewals_shell_root .sf-th-date,
+#sf_vehicle_renewals_shell_root .sf-td-date {
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding-left: 40px !important;
+    padding-right: 10px !important;
+}
+#sf_vehicle_renewals_shell_root .sf-th-lastserv,
+#sf_vehicle_renewals_shell_root .sf-td-lastserv {
+    padding-left: 40px !important;
+    width: 170px !important;
+    min-width: 170px !important;
+    max-width: 170px !important;
+    overflow: hidden !important;
+}
+
+/* Vehicle Renewals: Last Expense column — odometer on its own line, date below.
+   Each line truncates with an ellipsis on its own rather than letting an
+   oversized value overflow the cell and overlap the kebab-menu column. */
+.sf-mr-lastserv-odo,
+.sf-mr-lastserv-date {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-mr-lastserv-odo {
+    color: #112b3c;
+}
+.sf-mr-lastserv-date {
+    color: #6c757d;
+    margin-top: 2px;
+}
+
+/* Maintenance Reminders: due/overdue status bar + label. */
+.sf-mr-status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sf-mr-bar-track {
+    height: 4px;
+    width: 140px;
+    border-radius: 2px;
+    background: #e4e7ec;
+    overflow: hidden;
+}
+.sf-mr-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+}
+.sf-mr-bar-overdue {
+    background: #dc3545;
+}
+.sf-mr-bar-ok {
+    background: #28a745;
+}
+.sf-mr-overdue-text {
+    font-size: 11px;
+    color: #112b3c;
+}
+.sf-mr-ok-text {
+    font-size: 11px;
+    color: #112b3c;
+}
+
+/* Add Reminder: two-column layout with Schedule Preview side panel */
+#sf_maintenance_reminder_form_root .sf-mr-form-layout,
+#sf_vehicle_renewal_form_root .sf-mr-form-layout,
+#sf_user_renewal_form_root .sf-mr-form-layout {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+#sf_maintenance_reminder_form_root .sf-mr-form-main,
+#sf_vehicle_renewal_form_root .sf-mr-form-main,
+#sf_user_renewal_form_root .sf-mr-form-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#sf_maintenance_reminder_form_root .sf-mr-schedule-preview,
+#sf_vehicle_renewal_form_root .sf-mr-schedule-preview,
+#sf_user_renewal_form_root .sf-mr-schedule-preview {
+    flex: 0 0 300px;
+    background: #ffffff;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+    padding: 16px 18px;
+    align-self: stretch;
+}
+.sf-mr-schedule-preview-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-bottom: 8px;
+}
+.sf-mr-schedule-preview-hint {
+    font-size: 12px;
+    color: #98a2b3;
+    line-height: 1.5;
+}
+.sf-mr-schedule-preview-subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+.sf-mr-schedule-list {
+    display: flex;
+    flex-direction: column;
+}
+.sf-mr-schedule-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #eff1f5;
+    font-size: 13px;
+    color: #112b3c;
+}
+.sf-mr-schedule-item:last-child {
+    border-bottom: none;
+}
+.sf-mr-schedule-edit-icon {
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+.sf-mr-schedule-edit-icon:hover {
+    stroke: #112b3c;
+}
+.sf-mr-schedule-preview-footnote {
+    font-size: 11.5px;
+    color: #98a2b3;
+    line-height: 1.5;
+    margin-top: 10px;
+}
+.sf-schedule-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sf-schedule-edit-row .sf-input-suffix-wrap {
+    flex: 2 1 0;
+}
+.sf-schedule-edit-row .sf-form-input {
+    width: 100%;
+}
+.sf-schedule-edit-row input[type="date"].sf-form-input {
+    flex: 1 1 0;
+    width: auto;
+}
+
+.sf-mr-current-odo {
+    margin-bottom: 12px;
+}
+.sf-mr-current-odo-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-top: 2px;
+}
+.sf-mr-schedule-hint {
+    font-size: 12px;
+    color: #6c757d;
+    line-height: 1.5;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-mr-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-bottom: 12px;
+}
+.sf-mr-section-title-with-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid #e1e4ea;
+}
+.sf-mr-info-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #28a745;
+    color: #ffffff;
+    font-size: 10px;
+    font-style: italic;
+    font-weight: 700;
+}
+.sf-mr-interval-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.sf-mr-interval-row-onetime {
+    align-items: flex-start;
+}
+.sf-mr-interval-row-onetime > .sf-mr-interval-or,
+.sf-mr-interval-row-onetime > .sf-mr-interval-whichever {
+    padding-top: 8px;
+}
+.sf-mr-field-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sf-mr-interval-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sf-mr-interval-field .sf-form-input {
+    width: 230px;
+    padding-right: 36px;
+}
+.sf-mr-interval-field .sf-form-input[type="number"]::-webkit-outer-spin-button,
+.sf-mr-interval-field .sf-form-input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.sf-mr-interval-field .sf-form-input[type="number"] {
+    -moz-appearance: textfield;
+}
+.sf-mr-interval-suffix {
+    position: absolute;
+    right: 1px;
+    top: 1px;
+    bottom: 1px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #f2f4f7;
+    border-left: 1px solid #e1e4ea;
+    border-radius: 0 5px 5px 0;
+    font-size: 12px;
+    color: #98a2b3;
+    pointer-events: none;
+}
+.sf-mr-onetime-date-field {
+    width: 230px;
+}
+.sf-mr-onetime-date-field .sf-form-input {
+    width: 100%;
+}
+/* Custom calendar dropdown (replaces native <input type="date"> which had a
+   reliability issue with click-to-select not committing). */
+.sf-cal-wrap {
+    position: relative;
+}
+.sf-cal-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    cursor: pointer;
+    text-align: left;
+}
+.sf-cal-placeholder {
+    color: #6c757d;
+}
+.sf-cal-icon {
+    flex: 0 0 auto;
+    margin-left: 8px;
+}
+.sf-cal-icon-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+.sf-cal-icon-group .sf-cal-icon {
+    margin-left: 0;
+}
+.sf-cal-panel {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    z-index: 50;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    padding: 12px;
+    width: 260px;
+}
+.sf-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #112b3c;
+}
+.sf-cal-nav {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    color: #6c757d;
+    padding: 2px 8px;
+}
+.sf-cal-nav:hover {
+    color: #112b3c;
+}
+.sf-cal-dropdown-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.sf-cal-select {
+    flex: 1 1 0;
+    padding: 5px 6px;
+    font-size: 12.5px;
+    color: #112b3c;
+    background: #ffffff;
+    border: 1px solid #d7dbe0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.sf-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    font-size: 11px;
+    color: #98a2b3;
+    text-align: center;
+    margin-bottom: 4px;
+}
+.sf-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+.sf-cal-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: none;
+    padding: 0;
+    font-size: 12.5px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: #112b3c;
+}
+.sf-cal-day:hover:not(:disabled) {
+    background: #f2f4f7;
+}
+.sf-cal-day-muted {
+    color: transparent;
+    cursor: default;
+    pointer-events: none;
+}
+.sf-cal-day-selected {
+    background: #0d6efd;
+    color: #ffffff;
+}
+.sf-mr-duration-field {
+    width: 250px;
+}
+.sf-mr-duration-field .sf-form-input {
+    width: 100%;
+}
+.sf-mr-duration-select {
+    width: 78px;
+    font-size: 11.5px;
+    background-color: #f2f4f7;
+}
+.sf-mr-interval-or {
+    font-size: 12px;
+    color: #6c757d;
+}
+.sf-mr-interval-whichever {
+    font-size: 12px;
+    color: #6c757d;
+}
+.sf-mr-checkbox-row {
+    margin-bottom: 16px;
+}
+.sf-mr-auto-expense-row {
+    border-top: 1px solid #e1e4ea;
+    padding-top: 16px;
+    margin-top: 16px;
+    margin-bottom: 4px;
+}
+.sf-mr-auto-expense-row .sf-mf-checkbox-row2 {
+    margin-bottom: 6px;
+}
+.sf-mr-expense-config-hint {
+    font-size: 12px;
+    color: #112b3c;
+    line-height: 1.5;
+    margin: 0 0 8px 0;
+}
+.sf-mr-email-preview {
+    min-height: 70px;
+    resize: vertical;
+    font-family: inherit;
+    padding-top: 4px;
+    background-color: #f2f4f7;
+}
+.sf-mr-wo-field {
+    margin-bottom: 6px;
+}
+.sf-mr-technician-btn {
+    align-self: flex-start;
+    background: #ffffff;
+    color: #495057;
+    border: 1px solid #e1e4ea;
+    border-radius: 4px;
+    padding: 0 18px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+.sf-mr-technician-btn:hover {
+    background: #f1f3f5;
+}
+.sf-mr-priority-select {
+    width: 260px;
+}
+.sf-technician-modal {
+    width: 700px;
+    height: auto;
+    max-height: 80vh;
+}
+.sf-technician-modal .sf-line-parts-tbl tbody tr {
+    cursor: pointer;
+}
+.sf-technician-modal .sf-line-parts-tbl tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.sf-tech-row-selected {
+    background-color: #eef4ff;
+}
+.sf-technician-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 12px 24px;
+    border-top: 1px solid #eff1f5;
+}
+
+/* Mark Document as Renewed modal (User Renewals kebab action) */
+.sf-mark-renewed-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 440px;
+    max-width: 95vw;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+.sf-mark-renewed-modal .sf-task-modal-body {
+    overflow: visible;
+}
+.sf-mark-renewed-subtitle {
+    font-size: 13px;
+    color: #6c757d;
+    margin-top: -4px;
+}
+.sf-mark-renewed-footer {
+    justify-content: space-between;
+}
+.sf-mark-renewed-footer .sf-save-btn {
+    background: #1a9c4a;
+}
+.sf-mark-renewed-footer .sf-save-btn:hover {
+    background: #157d3b;
+}
+.sf-mark-renewed-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.sf-choose-file-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 7px 14px;
+    background: #ffffff;
+    border: 1px solid #d7dbe0;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #374151;
+    cursor: pointer;
+}
+.sf-choose-file-btn:hover {
+    background: #f8f9fa;
+}
+.sf-choose-file-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #495057;
+}
+.sf-choose-file-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #98a2b3;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+}
+.sf-choose-file-remove:hover {
+    color: #dc3545;
+}
+.sf-mark-renewed-preview {
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    padding: 10px;
+}
+.sf-mark-renewed-preview-title {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6c757d;
+    margin-bottom: 8px;
+}
+.sf-mark-renewed-preview-img {
+    display: block;
+    max-width: 100%;
+    max-height: 160px;
+    margin: 0 auto;
+    border-radius: 4px;
+}
+.sf-cal-toggle .sf-cal-check-icon {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    color: #ffffff;
+    background: #0d6efd;
+    border-radius: 50%;
+    padding: 2px;
+}
+
+/* Renewal Status + Document Preview (User Renewal edit form) */
+.sf-renewal-status-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    background: #fff8e6;
+    border: 1px solid #f5deb3;
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #8a6d1a;
+}
+.sf-renewal-status-overdue {
+    background: #fdecea;
+    border-color: #f3c1bc;
+    color: #b3261e;
+}
+.sf-renewal-status-btn {
+    background: #1a9c4a;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 0 20px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.sf-renewal-status-btn:hover {
+    background: #157d3b;
+}
+.sf-document-preview-title {
+    margin-top: 20px;
+}
+.sf-document-preview-card {
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+}
+.sf-document-preview-img {
+    display: block;
+    max-width: 100%;
+    max-height: 150px;
+    margin: 0 auto 8px;
+    border-radius: 4px;
+}
+.sf-document-preview-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+}
+.sf-document-preview-expiry {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 2px;
 }
 
 

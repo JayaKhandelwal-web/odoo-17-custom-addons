@@ -26,3 +26,6 @@ from . import trip_income
 from . import timesheet
 from . import expense_task
 from . import expense_log
+from . import maintenance_reminder
+from . import vehicle_renewal
+from . import user_renewal
