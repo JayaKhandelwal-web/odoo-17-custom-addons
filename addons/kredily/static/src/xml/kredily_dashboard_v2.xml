@@ -117,8 +117,19 @@
           <input type="text" class="kd-search-input" placeholder="Search Employees"
                  t-att-value="state.dashboardSearchTerm"
                  t-on-input="onDashboardSearchInput"
-                 t-on-keydown="onDashboardSearchKeydown"/>
+                 t-on-keydown="onDashboardSearchKeydown"
+                 t-on-focus="onDashboardSearchFocus"
+                 t-on-blur="onDashboardSearchBlur"/>
           <button type="button" class="kd-search-btn" t-on-click="searchEmployees"><i class="fa fa-search"/></button>
+          <div class="atb-search-dropdown" t-if="state.dashboardSearchDropdownOpen">
+              <div class="atb-search-dropdown-item" t-foreach="state.dashboardSearchDropdownResults" t-as="sr" t-key="sr.id" t-on-mousedown="() => this.onDashboardSearchResultClick(sr.id)">
+                  <span class="atb-search-dropdown-avatar" t-att-style="'background:' + (sr.avatar_color || '#4f46e5')" t-esc="sr.avatar"/>
+                  <div class="atb-search-dropdown-info">
+                      <div class="atb-search-dropdown-name" t-esc="sr.name"/>
+                      <div class="atb-search-dropdown-sub" t-esc="sr.designation || sr.department || ''"/>
+                  </div>
+              </div>
+          </div>
         </div>
       </div>
 

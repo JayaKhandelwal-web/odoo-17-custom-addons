@@ -227,6 +227,8 @@ export class KredilyDirectory extends Component {
             const ctx = this.props.action && this.props.action.context;
             if (ctx && ctx.open_profile) {
                 await this.openMyProfile();
+            } else if (ctx && ctx.employee_id) {
+                await this.onEditEmployee(ctx.employee_id);
             }
         });
 

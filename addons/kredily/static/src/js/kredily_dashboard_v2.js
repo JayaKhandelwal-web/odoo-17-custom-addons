@@ -303,6 +303,8 @@ export class KredilyDashboard extends Component {
             activeApp: 'launcher',
 
             dashboardSearchTerm: '',
+            dashboardSearchDropdownResults: [],
+            dashboardSearchDropdownOpen: false,
             companyProfileTab: 'overview',
             companyProfile: null,
             companyProfileEditing: false,
@@ -6305,14 +6307,58 @@ export class KredilyDashboard extends Component {
 
     onDashboardSearchInput(ev) {
         this.state.dashboardSearchTerm = ev.target.value;
+        this.updateDashboardSearchDropdown();
     }
 
     onDashboardSearchKeydown(ev) {
         if (ev.key === 'Enter') this.searchEmployees();
     }
 
+    onDashboardSearchFocus() {
+        if (this.state.dashboardSearchDropdownResults.length > 0) {
+            this.state.dashboardSearchDropdownOpen = true;
+        }
+    }
+
+    onDashboardSearchBlur() {
+        this.state.dashboardSearchDropdownOpen = false;
+    }
+
+    async updateDashboardSearchDropdown() {
+        const term = this.state.dashboardSearchTerm.trim();
+        if (!term) {
+            this.state.dashboardSearchDropdownResults = [];
+            this.state.dashboardSearchDropdownOpen = false;
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: term,
+                filters: {},
+                page: 1,
+                per_page: 8,
+                sort_by: 'name',
+                sort_dir: 'asc',
+            });
+            this.state.dashboardSearchDropdownResults = res.rows || [];
+            this.state.dashboardSearchDropdownOpen = this.state.dashboardSearchDropdownResults.length > 0;
+        } catch (e) {
+            console.error('Error searching employees:', e);
+        }
+    }
+
+    onDashboardSearchResultClick(empId) {
+        this.state.dashboardSearchTerm = '';
+        this.state.dashboardSearchDropdownResults = [];
+        this.state.dashboardSearchDropdownOpen = false;
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { employee_id: empId },
+        });
+    }
+
     searchEmployees() {
         const term = this.state.dashboardSearchTerm.trim();
+        this.state.dashboardSearchDropdownOpen = false;
         this.action.doAction('kredily.action_kredily_directory', {
             additionalContext: { search: term },
         });
