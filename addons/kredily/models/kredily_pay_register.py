@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+import calendar
 
 _COLORS = [
     '#4f46e5', '#16a34a', '#dc2626', '#2563eb', '#0891b2',
@@ -146,6 +147,7 @@ class KredilyPayRegister(models.Model):
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1, 'net_pay_total': 0}
         self._seed_data(payroll)
+        self._compute_payroll(payroll_id)
         domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
@@ -285,8 +287,106 @@ class KredilyPayRegister(models.Model):
         record = self.browse(record_id)
         if record.exists():
             record.write({'lop': lop})
+            self._compute_payroll(record.payroll_id.id, employee_ids=[record.employee_id.id])
             return record._to_dict()
         return False
+
+    def _compute_payroll(self, payroll_id, employee_ids=None, record_ids=None):
+        """Recompute gross/lop/overtime/PF/ESI/net_pay for pending rows of this
+        payroll from Attendance LOP, Overtime, Adhoc earnings/deductions, Tax
+        Overrides and Salary Hold. Completed rows are left untouched (locked
+        history) so Run Payroll acts as a real finalize/lock step."""
+        payroll = self.env['kredily.payroll'].browse(payroll_id)
+        if not payroll.exists() or not payroll.period_start:
+            return
+        ps = payroll.period_start
+        days_in_month = calendar.monthrange(ps.year, ps.month)[1]
+
+        settings = self.env['kredily.payroll.settings'].get_settings()
+
+        domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'pending')]
+        if employee_ids:
+            domain.append(('employee_id', 'in', employee_ids))
+        if record_ids:
+            domain.append(('id', 'in', record_ids))
+        rows = self.search(domain)
+        if not rows:
+            return
+        emp_ids = rows.mapped('employee_id').ids
+
+        revisions = self.env['kredily.salary.revision'].search([
+            ('payroll_id', '=', payroll_id), ('employee_id', 'in', emp_ids)])
+        revision_by_emp = {r.employee_id.id: r.new_ctc for r in revisions if r.employee_id and r.new_ctc}
+
+        attendance = self.env['kredily.attendance.entry'].search([
+            ('payroll_id', '=', payroll_id), ('employee_id', 'in', emp_ids)])
+        lop_days_by_emp = {a.employee_id.id: a.total_lop for a in attendance if a.employee_id}
+
+        overtime = self.env['kredily.overtime.entry'].search([
+            ('payroll_id', '=', payroll_id), ('employee_id', 'in', emp_ids)])
+        overtime_by_emp = {o.employee_id.id: o.overtime_pay for o in overtime if o.employee_id}
+
+        adhoc = self.env['kredily.adhoc'].search([('payroll_id', '=', payroll_id)])
+        adhoc_earn_by_name = {}
+        adhoc_deduct_by_name = {}
+        for a in adhoc:
+            target = adhoc_earn_by_name if a.component_type == 'earning' else adhoc_deduct_by_name
+            target[a.employee_name] = target.get(a.employee_name, 0.0) + a.amount
+
+        overrides = self.env['kredily.tax.override'].search([
+            ('payroll_id', '=', payroll_id), ('employee_id', 'in', emp_ids),
+            ('tab', 'in', ('pt', 'income_tax'))])
+        override_by_emp_tab = {(o.employee_id.id, o.tab): o.amount for o in overrides if o.employee_id}
+
+        holds = self.env['kredily.salary.hold'].search([
+            ('payroll_id', '=', payroll_id), ('employee_id', 'in', emp_ids)])
+        hold_by_emp = {h.employee_id.id: h.pay_action for h in holds if h.employee_id}
+
+        for row in rows:
+            emp = row.employee_id
+            gross = revision_by_emp.get(emp.id, row.gross) if emp else row.gross
+
+            if emp and hold_by_emp.get(emp.id) == 'on_hold':
+                row.write({'gross': gross, 'lop': 0.0, 'overtime': 0.0, 'net_pay': 0.0, 'pay_status': 'On Hold'})
+                continue
+
+            lop_days = lop_days_by_emp.get(emp.id, 0) if emp else 0
+            per_day = (gross / days_in_month) if days_in_month else 0.0
+            lop_amount = per_day * lop_days
+
+            overtime_pay = overtime_by_emp.get(emp.id, 0.0) if emp else 0.0
+            adhoc_earn = adhoc_earn_by_name.get(row.employee_name, 0.0)
+            adhoc_deduct = adhoc_deduct_by_name.get(row.employee_name, 0.0)
+
+            pf_wage = min(gross, 15000) if settings.get('pf_ceiling', True) else gross
+            pf_employee = round(pf_wage * 0.12, 2) if settings.get('has_pf', True) else 0.0
+            pf_employer = pf_employee
+            if settings.get('has_esi', True) and gross and gross <= 21000:
+                esi_employee = round(gross * 0.0075, 2)
+                esi_employer = round(gross * 0.0325, 2)
+            else:
+                esi_employee = 0.0
+                esi_employer = 0.0
+
+            pt = override_by_emp_tab.get((emp.id, 'pt'), 0.0) if (emp and settings.get('has_pt', False)) else 0.0
+            income_tax = override_by_emp_tab.get((emp.id, 'income_tax'), 0.0) if emp else 0.0
+
+            net_pay = (gross - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
+                       - pf_employee - esi_employee - pt - income_tax)
+
+            row.write({
+                'gross': gross,
+                'lop': lop_amount,
+                'overtime': overtime_pay,
+                'pf_employee': pf_employee,
+                'pf_employer': pf_employer,
+                'esi_employee': esi_employee,
+                'esi_employer': esi_employer,
+                'pt': pt,
+                'income_tax': income_tax,
+                'net_pay': net_pay,
+                'pay_status': '',
+            })
 
     @api.model
     def update_payout_status(self, record_id, new_status, transaction_ref='', reason=''):
@@ -470,6 +570,7 @@ class KredilyPayRegister(models.Model):
 
     @api.model
     def run_payroll(self, payroll_id, record_ids=None):
+        self._compute_payroll(payroll_id, record_ids=record_ids)
         domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'pending'),
                   ('employee_id.active', '=', True)]
         if record_ids:

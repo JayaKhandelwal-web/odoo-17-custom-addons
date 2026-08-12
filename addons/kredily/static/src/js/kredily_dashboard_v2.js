@@ -115,7 +115,24 @@ const RULE_FIELD_MAP = {
     kredEyeEnabled: 'kredeye_enabled', autoClockInOutEnabled: 'auto_clock_in_out_enabled',
     selfieAttendanceEnabled: 'selfie_attendance_enabled', geoFencingEnabled: 'geo_fencing_enabled',
     attendanceRadius: 'attendance_radius', mapType: 'map_type',
-    compOffEnabled: 'comp_off_enabled', simplePunchesEnabled: 'simple_punches_enabled',
+    compOffEnabled: 'comp_off_enabled', compOffAutoApproveEnabled: 'comp_off_auto_approve_enabled',
+    simplePunchesEnabled: 'simple_punches_enabled', penaltyRulesEnabled: 'penalty_rules_enabled',
+    penaltyInTimeEnabled: 'pen_in_time_enabled', penaltyInTimeHourlyEnabled: 'pen_in_time_hourly_enabled',
+    penaltyInTimeAllowed: 'pen_in_time_allowed', penaltyInTimeInterval: 'pen_in_time_interval', penaltyInTimePenalty: 'pen_in_time_penalty',
+    penaltyOutTimeEnabled: 'pen_out_time_enabled', penaltyOutTimeHourlyEnabled: 'pen_out_time_hourly_enabled',
+    penaltyOutTimeAllowed: 'pen_out_time_allowed', penaltyOutTimeInterval: 'pen_out_time_interval', penaltyOutTimePenalty: 'pen_out_time_penalty',
+    penaltyWorkDurationEnabled: 'pen_work_duration_enabled', penaltyWorkDurationHourlyEnabled: 'pen_work_duration_hourly_enabled',
+    penaltyWorkDurationHalfDayBasedEnabled: 'pen_work_duration_half_day_based_enabled',
+    penaltyWorkDurationAllowed: 'pen_work_duration_allowed', penaltyWorkDurationInterval: 'pen_work_duration_interval',
+    penaltyWorkDurationPenalty: 'pen_work_duration_penalty',
+};
+
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => i);
+
+const PENALTY_DEDUCTION_LABELS = {
+    casual_leave: 'Casual Leave',
+    earned_leave: 'Earned Leave',
+    loss_of_pay: 'Loss of Pay',
 };
 
 const RULE_GENERAL_TOGGLE_KEYS = [
@@ -217,6 +234,9 @@ export class KredilyDashboard extends Component {
         this.userInitials = (nameParts[0] ? nameParts[0][0] : '') + (nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : '');
         this.userInitials = this.userInitials.toUpperCase() || 'U';
         const now = new Date();
+
+        this.minuteOptions = MINUTE_OPTIONS;
+        this.penaltyDeductionLabels = PENALTY_DEDUCTION_LABELS;
 
         this.form16Records = [];
 
@@ -542,16 +562,18 @@ export class KredilyDashboard extends Component {
             attLogs: {
                 date: new Date().toISOString().slice(0, 10),
                 search: '',
-                departmentId: '',
-                gradeId: '',
-                locationId: '',
-                managerId: '',
-                status: '',
+                departmentIds: [],
+                gradeIds: [],
+                locationIds: [],
+                managerIds: [],
+                statusIds: [],
+                filterDraft: { department: [], grade: [], location: [], manager: [], status: [] },
                 page: 1,
                 pages: 1,
                 perPage: 10,
                 total: 0,
                 rows: [],
+                summary: { present: 0, absent: 0, leave: 0, anomaly: 0 },
                 selectedIds: [],
                 loading: false,
                 sortBy: 'name',
@@ -590,6 +612,7 @@ export class KredilyDashboard extends Component {
             attColumnsDropdownOpen: false,
             attSortDropdownOpen: false,
             attShowDropdownOpen: false,
+            attFilterDropdownOpen: null,
             attRoleView: 'admin',
             myEmployeeId: null,
             myEmployeeName: '',
@@ -745,9 +768,23 @@ export class KredilyDashboard extends Component {
                 maxBreaksEnabled: false,
                 maxBreaksCount: 2,
                 autoClockOutEnabled: true,
+                timePickerField: null,
+                timePickerHour: 12,
+                timePickerMinute: 0,
+                timePickerMeridiem: null,
                 clockDevice: 'mobile',
                 overtimeEnabled: false,
                 overtimeApprovalEnabled: false,
+                overtimeBasis: 'shift_hours',
+                overtimeMinWorkHours: 7.0,
+                overtimeBeforeShiftEnabled: false,
+                overtimeAfterShiftEnabled: false,
+                overtimeBreakImpact: 'excluding',
+                overtimeRoundUpFrom: 31,
+                overtimeIgnoreUpTill: 15,
+                overtimeRoundUpDropOpen: false,
+                overtimeIgnoreTillDropOpen: false,
+                rulesErrorMessage: '',
                 shift24HoursEnabled: false,
                 ipRestrictionEnabled: false,
                 kredEyeEnabled: false,
@@ -759,7 +796,28 @@ export class KredilyDashboard extends Component {
                 attendanceRadius: 50,
                 mapType: 'roadmap',
                 compOffEnabled: false,
+                compOffAutoApproveEnabled: false,
                 simplePunchesEnabled: false,
+                penaltyRulesEnabled: false,
+                penaltyInTimeEnabled: true,
+                penaltyInTimeHourlyEnabled: false,
+                penaltyInTimeAllowed: 4,
+                penaltyInTimeInterval: 3,
+                penaltyInTimePenalty: 'half_day',
+                penaltyInTimeDeduction: ['casual_leave', 'earned_leave', 'loss_of_pay'],
+                penaltyOutTimeEnabled: true,
+                penaltyOutTimeHourlyEnabled: false,
+                penaltyOutTimeAllowed: 4,
+                penaltyOutTimeInterval: 3,
+                penaltyOutTimePenalty: 'half_day',
+                penaltyOutTimeDeduction: ['casual_leave', 'earned_leave', 'loss_of_pay'],
+                penaltyWorkDurationEnabled: true,
+                penaltyWorkDurationHourlyEnabled: false,
+                penaltyWorkDurationHalfDayBasedEnabled: false,
+                penaltyWorkDurationAllowed: 4,
+                penaltyWorkDurationInterval: 3,
+                penaltyWorkDurationPenalty: 'half_day',
+                penaltyWorkDurationDeduction: ['casual_leave', 'earned_leave', 'loss_of_pay'],
                 isDefault: false,
                 assign: {
                     rows: [],
@@ -809,6 +867,7 @@ export class KredilyDashboard extends Component {
             partAFileName: '',
             partBFileName: '',
             f16admin: { name: '', designation: '', fatherName: '', location: '', tdsAddress: '', signingDate: '', generatedDate: '' },
+            f16adminEditMode: false,
             f24qTab: 'overview',
             f24qActiveQuarter: 'q1',
             f24qChallanQuarter: 'q4',
@@ -1327,10 +1386,14 @@ export class KredilyDashboard extends Component {
             this.state.attColumnsDropdownOpen = false;
             this.state.attSortDropdownOpen = false;
             this.state.attShowDropdownOpen = false;
+            this.state.attFilterDropdownOpen = null;
             this.state.leaveBalColumnsDropdownOpen = false;
             this.state.leaveAssignColumnsDropdownOpen = false;
             this.state.leaveAssignShowDropdownOpen = false;
             this.state.leaveBalShowDropdownOpen = false;
+            this.state.attRules.timePickerField = null;
+            this.state.attRules.overtimeRoundUpDropOpen = false;
+            this.state.attRules.overtimeIgnoreTillDropOpen = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -1661,11 +1724,11 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/attendance/logs', {
                 date: this.state.attLogs.date,
                 search: this.state.attLogs.search,
-                department_id: this.state.attLogs.departmentId || undefined,
-                grade_id: this.state.attLogs.gradeId || undefined,
-                location_id: this.state.attLogs.locationId || undefined,
-                manager_id: this.state.attLogs.managerId || undefined,
-                status: this.state.attLogs.status || undefined,
+                department_ids: this.state.attLogs.departmentIds,
+                grade_ids: this.state.attLogs.gradeIds,
+                location_ids: this.state.attLogs.locationIds,
+                manager_ids: this.state.attLogs.managerIds,
+                statuses: this.state.attLogs.statusIds,
                 sort_by: this.state.attLogs.sortBy,
                 sort_dir: this.state.attLogs.sortDir,
                 page: this.state.attLogs.page,
@@ -1675,6 +1738,7 @@ export class KredilyDashboard extends Component {
             this.state.attLogs.total = res.total;
             this.state.attLogs.pages = res.pages;
             this.state.attLogs.page = res.page;
+            this.state.attLogs.summary = res.summary || { present: 0, absent: 0, leave: 0, anomaly: 0 };
         } catch (e) {
             console.error('Error loading attendance logs:', e);
         } finally {
@@ -1702,32 +1766,47 @@ export class KredilyDashboard extends Component {
         this.loadAttLogs();
     }
 
-    setAttDeptFilter(ev) {
-        this.state.attLogs.departmentId = ev.target.value;
+    get attLogFilterDefs() {
+        return [
+            { key: 'department', label: 'Department', options: this.state.attDepartments },
+            { key: 'grade', label: 'Grade', options: this.state.attGrades },
+            { key: 'location', label: 'Location', options: this.state.attLocations },
+            { key: 'manager', label: 'Manager Name', options: this.state.attManagers },
+            { key: 'status', label: 'Status', options: [
+                { id: 'P', name: 'Present' },
+                { id: 'A', name: 'Absent' },
+                { id: 'WO', name: 'Weekly Off' },
+                { id: 'AC', name: 'Auto Clock-out' },
+            ] },
+        ];
+    }
+
+    toggleAttFilterDropdown(key) {
+        if (this.state.attFilterDropdownOpen === key) {
+            this.state.attFilterDropdownOpen = null;
+            return;
+        }
+        this.state.attLogs.filterDraft[key] = [...this.state.attLogs[key + 'Ids']];
+        this.state.attFilterDropdownOpen = key;
+    }
+
+    toggleAttFilterDraftItem(key, id) {
+        const draft = this.state.attLogs.filterDraft[key];
+        const idx = draft.indexOf(id);
+        if (idx === -1) draft.push(id); else draft.splice(idx, 1);
+    }
+
+    applyAttFilter(key) {
+        this.state.attLogs[key + 'Ids'] = [...this.state.attLogs.filterDraft[key]];
+        this.state.attFilterDropdownOpen = null;
         this.state.attLogs.page = 1;
         this.loadAttLogs();
     }
 
-    setAttGradeFilter(ev) {
-        this.state.attLogs.gradeId = ev.target.value;
-        this.state.attLogs.page = 1;
-        this.loadAttLogs();
-    }
-
-    setAttLocationFilter(ev) {
-        this.state.attLogs.locationId = ev.target.value;
-        this.state.attLogs.page = 1;
-        this.loadAttLogs();
-    }
-
-    setAttManagerFilter(ev) {
-        this.state.attLogs.managerId = ev.target.value;
-        this.state.attLogs.page = 1;
-        this.loadAttLogs();
-    }
-
-    setAttStatusFilter(ev) {
-        this.state.attLogs.status = ev.target.value;
+    resetAttFilter(key) {
+        this.state.attLogs.filterDraft[key] = [];
+        this.state.attLogs[key + 'Ids'] = [];
+        this.state.attFilterDropdownOpen = null;
         this.state.attLogs.page = 1;
         this.loadAttLogs();
     }
@@ -1859,6 +1938,9 @@ export class KredilyDashboard extends Component {
     async toggleAttRoleView() {
         this.state.attRoleView = this.state.attRoleView === 'admin' ? 'user' : 'admin';
         if (this.state.attRoleView === 'user') {
+            if (this.state.prEmpDetail.show && this.state.prEmpDetail.subTab === 'income_tax') {
+                this.setEmpPayrollSubTab('payslip');
+            }
             if (!this.state.myEmployeeId) {
                 const res = await this.rpc('/kredily/my_employee_id', {});
                 this.state.myEmployeeId = (res && res.employee_id) || null;
@@ -3224,6 +3306,13 @@ export class KredilyDashboard extends Component {
         r.clockDevice = rule.clock_device;
         r.overtimeEnabled = rule.overtime_enabled;
         r.overtimeApprovalEnabled = rule.overtime_approval_enabled;
+        r.overtimeBasis = rule.overtime_basis;
+        r.overtimeMinWorkHours = rule.overtime_min_work_hours;
+        r.overtimeBeforeShiftEnabled = rule.overtime_before_shift_enabled;
+        r.overtimeAfterShiftEnabled = rule.overtime_after_shift_enabled;
+        r.overtimeBreakImpact = rule.overtime_break_impact;
+        r.overtimeRoundUpFrom = rule.overtime_round_up_from;
+        r.overtimeIgnoreUpTill = rule.overtime_ignore_up_till;
         r.shift24HoursEnabled = rule.shift_24_hours_enabled;
         r.ipRestrictionEnabled = rule.ip_restriction_enabled;
         r.kredEyeEnabled = rule.kredeye_enabled;
@@ -3234,7 +3323,28 @@ export class KredilyDashboard extends Component {
         r.attendanceRadius = rule.attendance_radius;
         r.mapType = rule.map_type;
         r.compOffEnabled = rule.comp_off_enabled;
+        r.compOffAutoApproveEnabled = rule.comp_off_auto_approve_enabled;
         r.simplePunchesEnabled = rule.simple_punches_enabled;
+        r.penaltyRulesEnabled = rule.penalty_rules_enabled;
+        r.penaltyInTimeEnabled = rule.pen_in_time_enabled;
+        r.penaltyInTimeHourlyEnabled = rule.pen_in_time_hourly_enabled;
+        r.penaltyInTimeAllowed = rule.pen_in_time_allowed;
+        r.penaltyInTimeInterval = rule.pen_in_time_interval;
+        r.penaltyInTimePenalty = rule.pen_in_time_penalty;
+        r.penaltyInTimeDeduction = (rule.pen_in_time_deduction || '').split(',').filter(Boolean);
+        r.penaltyOutTimeEnabled = rule.pen_out_time_enabled;
+        r.penaltyOutTimeHourlyEnabled = rule.pen_out_time_hourly_enabled;
+        r.penaltyOutTimeAllowed = rule.pen_out_time_allowed;
+        r.penaltyOutTimeInterval = rule.pen_out_time_interval;
+        r.penaltyOutTimePenalty = rule.pen_out_time_penalty;
+        r.penaltyOutTimeDeduction = (rule.pen_out_time_deduction || '').split(',').filter(Boolean);
+        r.penaltyWorkDurationEnabled = rule.pen_work_duration_enabled;
+        r.penaltyWorkDurationHourlyEnabled = rule.pen_work_duration_hourly_enabled;
+        r.penaltyWorkDurationHalfDayBasedEnabled = rule.pen_work_duration_half_day_based_enabled;
+        r.penaltyWorkDurationAllowed = rule.pen_work_duration_allowed;
+        r.penaltyWorkDurationInterval = rule.pen_work_duration_interval;
+        r.penaltyWorkDurationPenalty = rule.pen_work_duration_penalty;
+        r.penaltyWorkDurationDeduction = (rule.pen_work_duration_deduction || '').split(',').filter(Boolean);
         r.editingName = false;
         r.editingDescription = false;
     }
@@ -3298,6 +3408,66 @@ export class KredilyDashboard extends Component {
         this.updateGeneralField('maxBreaksCount', parseInt(ev.target.value, 10) || 1);
     }
 
+    // ── Rules tab: time-picker popover (In/Out Time + duration fields) ──
+    pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    _timePickerIsClockField(field) {
+        return field === 'inTime' || field === 'outTime';
+    }
+
+    openTimePicker(field) {
+        const raw = (this.state.attRules[field] || '').trim();
+        if (this._timePickerIsClockField(field)) {
+            const m = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec(raw);
+            this.state.attRules.timePickerHour = m ? (parseInt(m[1], 10) || 12) : 12;
+            this.state.attRules.timePickerMinute = m ? (parseInt(m[2], 10) || 0) : 0;
+            this.state.attRules.timePickerMeridiem = m && m[3] ? m[3].toUpperCase() : 'AM';
+        } else {
+            const m = /^(\d{1,2}):(\d{2})$/.exec(raw);
+            this.state.attRules.timePickerHour = m ? (parseInt(m[1], 10) || 0) : 0;
+            this.state.attRules.timePickerMinute = m ? (parseInt(m[2], 10) || 0) : 0;
+            this.state.attRules.timePickerMeridiem = null;
+        }
+        this.state.attRules.timePickerField = field;
+    }
+
+    _applyTimePickerValue() {
+        const field = this.state.attRules.timePickerField;
+        if (!field) return;
+        const hh = String(this.state.attRules.timePickerHour).padStart(2, '0');
+        const mm = String(this.state.attRules.timePickerMinute).padStart(2, '0');
+        const value = this._timePickerIsClockField(field)
+            ? `${hh}:${mm} ${this.state.attRules.timePickerMeridiem}`
+            : `${hh}:${mm}`;
+        this.updateGeneralField(field, value);
+    }
+
+    incTimePickerHour(delta) {
+        const isClock = this._timePickerIsClockField(this.state.attRules.timePickerField);
+        const min = isClock ? 1 : 0;
+        const max = isClock ? 12 : 23;
+        let h = this.state.attRules.timePickerHour + delta;
+        if (h > max) h = min;
+        if (h < min) h = max;
+        this.state.attRules.timePickerHour = h;
+        this._applyTimePickerValue();
+    }
+
+    incTimePickerMinute(delta) {
+        let mnt = this.state.attRules.timePickerMinute + delta;
+        if (mnt > 59) mnt = 0;
+        if (mnt < 0) mnt = 59;
+        this.state.attRules.timePickerMinute = mnt;
+        this._applyTimePickerValue();
+    }
+
+    toggleTimePickerMeridiem() {
+        this.state.attRules.timePickerMeridiem = this.state.attRules.timePickerMeridiem === 'AM' ? 'PM' : 'AM';
+        this._applyTimePickerValue();
+    }
+
     startEditRuleName() {
         this.state.attRules.editingName = true;
     }
@@ -3334,8 +3504,28 @@ export class KredilyDashboard extends Component {
         this.updateGeneralField('anomalyTracking', ev.target.checked);
     }
 
+    _parseClockTimeToMinutes(value) {
+        const m = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec((value || '').trim());
+        if (!m) return null;
+        let h = parseInt(m[1], 10) % 12;
+        const mins = parseInt(m[2], 10) || 0;
+        if ((m[3] || '').toUpperCase() === 'PM') h += 12;
+        return h * 60 + mins;
+    }
+
     toggleRulesField(key) {
         const newVal = !this.state.attRules[key];
+        if (key === 'shift24HoursEnabled' && newVal) {
+            const inMin = this._parseClockTimeToMinutes(this.state.attRules.inTime);
+            const outMin = this._parseClockTimeToMinutes(this.state.attRules.outTime);
+            if (inMin !== null && outMin !== null) {
+                const duration = ((outMin - inMin) + 1440) % 1440 || 1440;
+                if (duration < 720) {
+                    this.state.attRules.rulesErrorMessage = 'For 24 Hours Shift, the difference between In Time and Out Time should be at least 12 hours.';
+                    return;
+                }
+            }
+        }
         this.state.attRules[key] = newVal;
         if (RULE_GENERAL_TOGGLE_KEYS.includes(key)) {
             // General-tab anomaly toggles persist immediately.
@@ -3344,8 +3534,54 @@ export class KredilyDashboard extends Component {
         // Advanced-tab toggles are batched and only persisted via the explicit SAVE button.
     }
 
+    closeRulesErrorModal() {
+        this.state.attRules.rulesErrorMessage = '';
+    }
+
     setClockDevice(device) {
         this.state.attRules.clockDevice = device;
+    }
+
+    setOvertimeBasis(basis) {
+        this.state.attRules.overtimeBasis = basis;
+    }
+
+    onOvertimeMinWorkHoursChange(ev) {
+        this.state.attRules.overtimeMinWorkHours = parseFloat(ev.target.value) || 0;
+    }
+
+    onPenaltyFieldChange(ev) {
+        const field = ev.target.dataset.field;
+        this.state.attRules[field] = ev.target.type === 'number' ? (parseInt(ev.target.value, 10) || 0) : ev.target.value;
+    }
+
+    removePenaltyDeduction(panelPrefix, code) {
+        const key = panelPrefix + 'Deduction';
+        this.state.attRules[key] = this.state.attRules[key].filter(c => c !== code);
+    }
+
+    setOvertimeBreakImpact(val) {
+        this.state.attRules.overtimeBreakImpact = val;
+    }
+
+    toggleOvertimeRoundUpDrop() {
+        this.state.attRules.overtimeRoundUpDropOpen = !this.state.attRules.overtimeRoundUpDropOpen;
+        this.state.attRules.overtimeIgnoreTillDropOpen = false;
+    }
+
+    setOvertimeRoundUpFrom(v) {
+        this.state.attRules.overtimeRoundUpFrom = v;
+        this.state.attRules.overtimeRoundUpDropOpen = false;
+    }
+
+    toggleOvertimeIgnoreTillDrop() {
+        this.state.attRules.overtimeIgnoreTillDropOpen = !this.state.attRules.overtimeIgnoreTillDropOpen;
+        this.state.attRules.overtimeRoundUpDropOpen = false;
+    }
+
+    setOvertimeIgnoreUpTill(v) {
+        this.state.attRules.overtimeIgnoreUpTill = v;
+        this.state.attRules.overtimeIgnoreTillDropOpen = false;
     }
 
     onSelectGeoLocation(ev) {
@@ -3393,6 +3629,13 @@ export class KredilyDashboard extends Component {
             clock_device: r.clockDevice,
             overtime_enabled: r.overtimeEnabled,
             overtime_approval_enabled: r.overtimeApprovalEnabled,
+            overtime_basis: r.overtimeBasis,
+            overtime_min_work_hours: r.overtimeMinWorkHours,
+            overtime_before_shift_enabled: r.overtimeBeforeShiftEnabled,
+            overtime_after_shift_enabled: r.overtimeAfterShiftEnabled,
+            overtime_break_impact: r.overtimeBreakImpact,
+            overtime_round_up_from: r.overtimeRoundUpFrom,
+            overtime_ignore_up_till: r.overtimeIgnoreUpTill,
             shift_24_hours_enabled: r.shift24HoursEnabled,
             ip_restriction_enabled: r.ipRestrictionEnabled,
             kredeye_enabled: r.kredEyeEnabled,
@@ -3403,7 +3646,28 @@ export class KredilyDashboard extends Component {
             attendance_radius: r.attendanceRadius,
             map_type: r.mapType,
             comp_off_enabled: r.compOffEnabled,
+            comp_off_auto_approve_enabled: r.compOffAutoApproveEnabled,
             simple_punches_enabled: r.simplePunchesEnabled,
+            penalty_rules_enabled: r.penaltyRulesEnabled,
+            pen_in_time_enabled: r.penaltyInTimeEnabled,
+            pen_in_time_hourly_enabled: r.penaltyInTimeHourlyEnabled,
+            pen_in_time_allowed: r.penaltyInTimeAllowed,
+            pen_in_time_interval: r.penaltyInTimeInterval,
+            pen_in_time_penalty: r.penaltyInTimePenalty,
+            pen_in_time_deduction: (r.penaltyInTimeDeduction || []).join(','),
+            pen_out_time_enabled: r.penaltyOutTimeEnabled,
+            pen_out_time_hourly_enabled: r.penaltyOutTimeHourlyEnabled,
+            pen_out_time_allowed: r.penaltyOutTimeAllowed,
+            pen_out_time_interval: r.penaltyOutTimeInterval,
+            pen_out_time_penalty: r.penaltyOutTimePenalty,
+            pen_out_time_deduction: (r.penaltyOutTimeDeduction || []).join(','),
+            pen_work_duration_enabled: r.penaltyWorkDurationEnabled,
+            pen_work_duration_hourly_enabled: r.penaltyWorkDurationHourlyEnabled,
+            pen_work_duration_half_day_based_enabled: r.penaltyWorkDurationHalfDayBasedEnabled,
+            pen_work_duration_allowed: r.penaltyWorkDurationAllowed,
+            pen_work_duration_interval: r.penaltyWorkDurationInterval,
+            pen_work_duration_penalty: r.penaltyWorkDurationPenalty,
+            pen_work_duration_deduction: (r.penaltyWorkDurationDeduction || []).join(','),
         };
         const res = await this.rpc('/kredily/attendance/rules/update', { rule_id: r.selectedGroupId, vals });
         if (res.success) {
@@ -3512,13 +3776,31 @@ export class KredilyDashboard extends Component {
             respAddressChanged: false,
         };
     }
-    saveF16Admin() { /* state already bound via t-model */ }
+    openF16AdminEdit() { this.state.f16adminEditMode = true; }
+    saveF16Admin() { this.state.f16adminEditMode = false; }
     cancelF16Admin() {
         this.state.f16admin = { name: '', designation: '', fatherName: '', location: '', tdsAddress: '', signingDate: '', generatedDate: '' };
+        this.state.f16adminEditMode = false;
     }
     openAddChallan() { this.state.showAddChallan = true; }
     closeAddChallan() { this.state.showAddChallan = false; }
     saveAddChallan() { this.state.showAddChallan = false; }
+
+    get wzHeaderDateTime() {
+        const now = new Date();
+        const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        let h = now.getHours();
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        const m = String(now.getMinutes()).padStart(2, '0');
+        return `${now.getDate()} ${months[now.getMonth()]}, ${now.getFullYear()}  ${h}:${m} ${ampm}`;
+    }
+
+    get isSetupWizardFullscreen() {
+        return this.state.activeApp === 'payroll'
+            && this.state.activeMainTab === 'setup'
+            && this.state.activeSetupTab === 'ai_wizard';
+    }
 
     get f24qMonthRows() {
         const q = this.f24qQuarters.find(x => x.id === this.state.f24qActiveQuarter);
@@ -3800,7 +4082,10 @@ export class KredilyDashboard extends Component {
     async saveESISettings() {
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
-                vals: { esi_effective_date: this.state.esiEffDate || false },
+                vals: {
+                    esi_effective_date: this.state.esiEffDate || false,
+                    allow_individual_pf_esi_override: this.state.allowIndividualOverride,
+                },
             });
             this.state.savedEsiEffDate = this.state.esiEffDate;
         } catch (e) {
@@ -3984,6 +4269,7 @@ export class KredilyDashboard extends Component {
             this.state.setupSettings.pfCeiling = res.pf_ceiling;
             this.state.setupSettings.hasESI = res.has_esi;
             this.state.setupSettings.hasPT = res.has_pt;
+            this.state.allowIndividualOverride = res.allow_individual_pf_esi_override;
             this.state.setupSettingsLoaded = true;
             // All Effective Date fields across Payroll Settings (Pay Settings,
             // Pay Days Calculation, Access Control) and PF & ESI Settings (PF
@@ -4774,6 +5060,22 @@ export class KredilyDashboard extends Component {
         const r = this.payslipRow;
         if (!r) return 0;
         return (r.pf_employee || 0) + (r.esi_employee || 0) + (r.pt || 0) + (r.income_tax || 0);
+    }
+    get empPaySlipTotalEarnings() {
+        const r = this.state.prEmpDetail.paySlip.data;
+        if (!r) return 0;
+        return (r.basic || 0) + (r.hra || 0) + (r.overtime || 0) + (r.petrol || 0) +
+            (r.hotel_allowance || 0) + (r.medical_allowance || 0) +
+            (r.petrol_allowance_1 || 0) + (r.special_allowance || 0);
+    }
+    get empPaySlipTotalDeductions() {
+        const r = this.state.prEmpDetail.paySlip.data;
+        if (!r) return 0;
+        return (r.pf_employee || 0) + (r.esi_employee || 0) + (r.pt || 0) + (r.income_tax || 0);
+    }
+    get empPaySlipMonthName() {
+        const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        return names[(this.state.prEmpDetail.paySlip.month || 1) - 1] || '';
     }
     openPayslipModal(row) {
         const idx = this.payslipEligibleRows.findIndex(r => r.id === row.id);
