@@ -1,6 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class VehicleWorkOrder(models.Model):
         copy=True
     )
     
-    technician_id = fields.Many2one('res.users', string='Assigned Technician', 
+    technician_id = fields.Many2one('simply.fleet.technician', string='Lead Technician',
                                    tracking=True)
     
     labor_cost = fields.Float(string='Labor Cost', tracking=True)
@@ -79,11 +79,68 @@ class VehicleWorkOrder(models.Model):
 
     parts_transferred = fields.Boolean(string='Parts Transferred', default=False, tracking=True)
     parts_transfer_picking_ids = fields.Many2many(
-        'stock.picking', 
-        'work_order_parts_picking_rel', 
-        'work_order_id', 
-        'picking_id', 
+        'stock.picking',
+        'work_order_parts_picking_rel',
+        'work_order_id',
+        'picking_id',
         string='Parts Transfer Pickings'
+    )
+
+    # ── Custom "Add Work Order" page fields (Simply Fleet reference look) ──
+    purchase_order_number = fields.Char(string='Purchase Order #')
+    repair_reason = fields.Selection([
+        ('breakdown', 'Breakdown'),
+        ('scheduled_maintenance', 'Scheduled Maintenance'),
+        ('accident', 'Accident'),
+        ('inspection_failure', 'Inspection Failure'),
+        ('recall', 'Recall'),
+        ('other', 'Other'),
+    ], string='Repair Reason')
+    repair_class = fields.Selection([
+        ('preventive', 'Preventive'),
+        ('corrective', 'Corrective'),
+        ('emergency', 'Emergency'),
+    ], string='Repair Class')
+    repair_site_id = fields.Many2one('simply.fleet.service.station', string='Repair Site')
+    due_in = fields.Selection([
+        ('1', '1 Day'),
+        ('3', '3 Days'),
+        ('7', '1 Week'),
+        ('14', '2 Weeks'),
+        ('30', '1 Month'),
+    ], string='Due In')
+    due_on = fields.Date(string='Due On', compute='_compute_due_on', store=True)
+    issue_ids = fields.Many2many(
+        'simply.fleet.issue',
+        'simply_fleet_work_order_issue_rel',
+        'work_order_id',
+        'issue_id',
+        string='Issues'
+    )
+    invoice_number = fields.Char(string='Invoice #')
+
+    template_id = fields.Many2one(
+        'simply.fleet.service.template',
+        string='Apply or Create a Template',
+        store=False
+    )
+    currency_id = fields.Many2one(
+        'res.currency',
+        default=lambda self: self.env.company.currency_id
+    )
+    task_parts_total = fields.Monetary(
+        string='Parts Total', compute='_compute_task_totals', store=True, currency_field='currency_id'
+    )
+    task_labor_total = fields.Monetary(
+        string='Labor Total', compute='_compute_task_totals', store=True, currency_field='currency_id'
+    )
+    task_subtotal = fields.Monetary(
+        string='Subtotal', compute='_compute_task_totals', store=True, currency_field='currency_id'
+    )
+    discount = fields.Monetary(string='Discount', currency_field='currency_id')
+    tax_amount = fields.Monetary(string='Tax', currency_field='currency_id')
+    grand_total = fields.Monetary(
+        string='Grand Total', compute='_compute_task_totals', store=True, currency_field='currency_id'
     )
 
     @api.model
@@ -103,6 +160,40 @@ class VehicleWorkOrder(models.Model):
     def _compute_total_cost(self):
         for order in self:
             order.total_cost = order.labor_cost + order.parts_cost
+
+    @api.depends('date', 'due_in')
+    def _compute_due_on(self):
+        for order in self:
+            if order.date and order.due_in:
+                order.due_on = order.date + timedelta(days=int(order.due_in))
+            else:
+                order.due_on = False
+
+    @api.depends(
+        'work_order_line_ids.parts_cost',
+        'work_order_line_ids.labor_cost',
+        'work_order_line_ids.total_cost',
+        'discount', 'tax_amount'
+    )
+    def _compute_task_totals(self):
+        for order in self:
+            order.task_parts_total = sum(order.work_order_line_ids.mapped('parts_cost'))
+            order.task_labor_total = sum(order.work_order_line_ids.mapped('labor_cost'))
+            order.task_subtotal = order.task_parts_total + order.task_labor_total
+            order.grand_total = order.task_subtotal - order.discount + order.tax_amount
+
+    @api.onchange('template_id')
+    def _onchange_template_id(self):
+        if self.template_id:
+            new_lines = []
+            for line in self.template_id.task_line_ids.sorted('sequence'):
+                new_lines.append((0, 0, {
+                    'name': line.task_id.name,
+                    'parts_cost': 0.0,
+                    'labor_cost': 0.0,
+                }))
+            self.work_order_line_ids = [(5, 0, 0)] + new_lines
+            self.template_id = False
 
     def _get_internal_picking_type(self):
         """Find or create an internal transfer picking type"""
@@ -479,14 +570,26 @@ class VehicleWorkOrderLine(models.Model):
     
     estimated_cost = fields.Float(string='Estimated Cost')
     actual_cost = fields.Float(string='Actual Cost')
-    
+
+    currency_id = fields.Many2one(related='work_order_id.currency_id', store=True)
+    parts_cost = fields.Monetary(string='Parts', currency_field='currency_id')
+    labor_cost = fields.Monetary(string='Labor', currency_field='currency_id')
+    total_cost = fields.Monetary(
+        string='Total', compute='_compute_total_cost', store=True, currency_field='currency_id'
+    )
+
+    @api.depends('parts_cost', 'labor_cost')
+    def _compute_total_cost(self):
+        for line in self:
+            line.total_cost = line.parts_cost + line.labor_cost
+
     state = fields.Selection([
         ('pending', 'Pending'),
         ('in_progress', 'In Progress'),
         ('done', 'Completed'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='pending')
-    
+
     completion_date = fields.Date(string='Completion Date')
     technician_notes = fields.Text(string='Technician Notes')
 

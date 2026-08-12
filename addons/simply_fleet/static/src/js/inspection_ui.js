@@ -8346,6 +8346,7 @@
         'simply_fleet.menu_simply_fleet_maintenance_reminder':'simply_fleet.action_sf_maintenance_reminders_client',
         'simply_fleet.menu_simply_fleet_vehicle_renewal':     'simply_fleet.action_sf_vehicle_renewals_client',
         'simply_fleet.menu_simply_fleet_user_renewal':        'simply_fleet.action_sf_user_renewals_client',
+        'simply_fleet.menu_simply_fleet_issues':               'simply_fleet.action_sf_issue_shell_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
         'simply_fleet.menu_simply_fleet_inspection_template': 'simply_fleet.action_simply_fleet_inspection_template',
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
