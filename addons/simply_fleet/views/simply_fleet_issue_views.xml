@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Issue Tree View -->
+        <record id="view_simply_fleet_issue_tree" model="ir.ui.view">
+            <field name="name">simply.fleet.issue.tree</field>
+            <field name="model">simply.fleet.issue</field>
+            <field name="arch" type="xml">
+                <tree string="Issues" default_order="reported_date desc">
+                    <field name="vehicle_id" string="Asset"/>
+                    <field name="name" string="Issue"/>
+                    <field name="description"/>
+                    <field name="status" widget="badge"
+                           decoration-info="status=='open'"
+                           decoration-warning="status=='in_progress'"
+                           decoration-success="status=='closed'"/>
+                    <field name="priority"/>
+                    <field name="reported_date"/>
+                    <field name="reported_by_id" string="Reported By"/>
+                </tree>
+            </field>
+        </record>
+
+        <!-- Issue Form View -->
+        <record id="view_simply_fleet_issue_form" model="ir.ui.view">
+            <field name="name">simply.fleet.issue.form</field>
+            <field name="model">simply.fleet.issue</field>
+            <field name="arch" type="xml">
+                <form string="Issue">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="vehicle_id"/>
+                                <field name="name"/>
+                                <field name="status"/>
+                                <field name="priority"/>
+                            </group>
+                            <group>
+                                <field name="reported_date"/>
+                                <field name="reported_time"/>
+                                <field name="reported_by_id"/>
+                                <field name="odometer"/>
+                                <field name="close_date"/>
+                                <field name="out_of_service"/>
+                            </group>
+                        </group>
+                        <group string="Description">
+                            <field name="description" nolabel="1"/>
+                        </group>
+                        <group string="Comments">
+                            <field name="comments" nolabel="1"/>
+                        </group>
+                        <group string="Attachments">
+                            <field name="attachment_ids" widget="many2many_binary" nolabel="1"/>
+                        </group>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <!-- Issue Search View -->
+        <record id="view_simply_fleet_issue_search" model="ir.ui.view">
+            <field name="name">simply.fleet.issue.search</field>
+            <field name="model">simply.fleet.issue</field>
+            <field name="arch" type="xml">
+                <search string="Search Issues">
+                    <field name="name" string="Issue"/>
+                    <field name="vehicle_id" string="Asset"/>
+                    <field name="description"/>
+                    <field name="reported_by_id"/>
+                    <filter string="Open" name="filter_open" domain="[('status', '=', 'open')]"/>
+                    <filter string="In Progress" name="filter_in_progress" domain="[('status', '=', 'in_progress')]"/>
+                    <filter string="Closed" name="filter_closed" domain="[('status', '=', 'closed')]"/>
+                    <separator/>
+                    <filter string="High Priority" name="filter_high_priority" domain="[('priority', '=', 'high')]"/>
+                    <group expand="0" string="Group By">
+                        <filter string="Asset" name="group_by_asset" context="{'group_by': 'vehicle_id'}"/>
+                        <filter string="Status" name="group_by_status" context="{'group_by': 'status'}"/>
+                        <filter string="Priority" name="group_by_priority" context="{'group_by': 'priority'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Issue Action (native backend fallback: technical/admin access) -->
+        <record id="action_simply_fleet_issue" model="ir.actions.act_window">
+            <field name="name">Issues</field>
+            <field name="res_model">simply.fleet.issue</field>
+            <field name="view_mode">tree,form</field>
+            <field name="search_view_id" ref="view_simply_fleet_issue_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Report your first vehicle issue
+                </p>
+            </field>
+        </record>
+
+        <!-- Client action: Issues (Simply Fleet reference styled list) -->
+        <record id="action_sf_issue_shell_client" model="ir.actions.client">
+            <field name="name">Issues</field>
+            <field name="tag">sf_issue_shell</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Issues Menu Item (real xmlid; the visible sidebar entry is
+             rendered by inspection_ui.js's SF_SB_ITEMS/_sfMenuActionMap,
+             which routes clicks to action_sf_issue_shell_client) -->
+        <menuitem
+            id="menu_simply_fleet_issues"
+            name="Issues"
+            parent="menu_simply_fleet_root"
+            action="action_sf_issue_shell_client"
+            sequence="26"/>
+    </data>
+</odoo>

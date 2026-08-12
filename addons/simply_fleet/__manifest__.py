@@ -84,6 +84,7 @@
         'views/simply_fleet_menus.xml',
         'views/simply_fleet_work_order_views.xml',
         'views/simply_fleet_work_order_menus.xml',
+        'views/simply_fleet_issue_views.xml',
         'views/barcode_wizard_views.xml',
     ],
     # Assets Configuration
@@ -124,6 +125,9 @@
             '/simply_fleet/static/src/js/sf_vehicle_renewal_form.js',
             '/simply_fleet/static/src/js/sf_user_renewals_shell.js',
             '/simply_fleet/static/src/js/sf_user_renewal_form.js',
+            '/simply_fleet/static/src/js/sf_issue_shell.js',
+            '/simply_fleet/static/src/js/sf_issue_form.js',
+            '/simply_fleet/static/src/js/sf_work_order_form.js',
         ],
     },
     'demo': [],

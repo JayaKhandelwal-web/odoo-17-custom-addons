@@ -58,7 +58,9 @@
 #sf_expense_tasks_shell_root.sf-inspection-page,
 #sf_maintenance_reminders_shell_root.sf-inspection-page,
 #sf_vehicle_renewals_shell_root.sf-inspection-page,
-#sf_user_renewals_shell_root.sf-inspection-page {
+#sf_user_renewals_shell_root.sf-inspection-page,
+#sf_issue_shell_root.sf-inspection-page,
+#sf_issue_form_root.sf-inspection-page {
     margin: 20px 12px 10px 12px !important;
     height: calc(100% - 30px) !important;
     max-height: calc(100% - 30px) !important;
@@ -364,7 +366,8 @@
     overflow: hidden;
 }
 
-#sf_trip_form_root .sf-form-field-vehicle .sf-dd-panel {
+#sf_trip_form_root .sf-form-field-vehicle .sf-dd-panel,
+#sf_issue_form_root .sf-form-field-vehicle .sf-dd-panel {
     width: 100%;
 }
 .sf-inspection-page .sf-dd-search {
@@ -1331,6 +1334,24 @@
     color: #087990;
 }
 
+/* ── Issues list: Description column truncation ────────────── */
+.sf-inspection-page .sf-td-description {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Issues list: narrower filter-bar controls so Keyword/Groups/
+   Assets/Status/Priority/More Filters + the columns/kebab icons all fit
+   on one row without wrapping ─────────────────────────────────── */
+#sf_issue_shell_root .sf-finput {
+    width: 150px;
+}
+#sf_issue_shell_root .sf-fselect {
+    width: 130px;
+}
+
 /* ── Row Color Coding ───────────────────────────────────────── */
 .sf-inspection-page .sf-row-in-progress td {
     background-color: #f0f8ff !important; /* Alice Blue */
@@ -2224,6 +2245,130 @@
 #sf_expense_form_root.sf-inspection-page .sf-mileage-comments-field {
     max-width: 504px;
     width: 504px;
+}
+
+/* Add/Edit Issue: same narrower field boxes as Expense, so the main
+   column clusters to the left instead of spreading across the card. */
+#sf_issue_form_root.sf-inspection-page .sf-form-field-vehicle {
+    width: 240px;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+#sf_issue_form_root.sf-inspection-page .sf-mileage-comments-field {
+    max-width: 504px;
+    width: 504px;
+}
+
+/* Add Work Order: left (fields) and right (Service Tasks/Attachments)
+   columns scroll independently instead of one shared page scroll, with
+   a vertical divider between them. */
+#sf_work_order_form_root .sf-form-card {
+    overflow: hidden !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+#sf_work_order_form_root .sf-wo-form-row {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0;
+}
+#sf_work_order_form_root .sf-wo-form-col-left,
+#sf_work_order_form_root .sf-wo-form-col-right {
+    flex: 1 1 50%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d3d3 transparent;
+}
+#sf_work_order_form_root .sf-wo-form-col-left::-webkit-scrollbar,
+#sf_work_order_form_root .sf-wo-form-col-right::-webkit-scrollbar {
+    width: 6px;
+}
+#sf_work_order_form_root .sf-wo-form-col-left::-webkit-scrollbar-thumb,
+#sf_work_order_form_root .sf-wo-form-col-right::-webkit-scrollbar-thumb {
+    background: #d3d3d3;
+    border-radius: 3px;
+}
+#sf_work_order_form_root .sf-wo-form-col-right {
+    border-left: 1px solid #e2e8f0;
+}
+
+/* Add Work Order: "Lead Technician" plain Select button + its modal picker */
+.sf-select-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0 16px;
+    background: #e9ecef;
+    color: #495057;
+    border: none;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+}
+.sf-select-btn:hover {
+    background: #dde1e5;
+}
+/* Add Work Order: single-field rows (e.g. Repair Reason) stretch to the
+   full row width instead of the default 50% form-field-vehicle width. */
+.sf-wo-form-field-full {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+/* Add Work Order: "Issues associated with this work order" table — flat
+   white rows (no gray Service-Tasks-style box) with a thin divider.
+   Compound selectors (.sf-task-tbl.sf-linked-issues-tbl) so this beats
+   the plain .sf-task-tbl rules declared later in this file. */
+.sf-task-tbl.sf-linked-issues-tbl th,
+.sf-task-tbl.sf-linked-issues-tbl tbody tr {
+    background: #ffffff !important;
+}
+.sf-task-tbl.sf-linked-issues-tbl th {
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+.sf-task-tbl.sf-linked-issues-tbl td {
+    border-bottom: 1px solid #f0f2f5;
+}
+.sf-task-tbl.sf-linked-issues-tbl .sf-task-remove {
+    text-align: right;
+}
+.sf-tech-picker-dialog {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    width: 700px;
+    max-width: 92vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+.sf-tech-picker-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+}
+.sf-tech-picker-row {
+    cursor: pointer;
+}
+.sf-tech-picker-row:hover td {
+    background-color: #f7f8fa;
+}
+.sf-tech-picker-row-active td {
+    background-color: #eef2f7;
+}
+.sf-empty-table-row {
+    text-align: center;
+    color: #6c757d;
+    padding: 24px !important;
 }
 
 .sf-form-panels-row {

@@ -100,3 +100,7 @@ access_simply_fleet_vehicle_renewal_user,simply.fleet.vehicle.renewal.user,model
 access_simply_fleet_vehicle_renewal_manager,simply.fleet.vehicle.renewal.manager,model_simply_fleet_vehicle_renewal,simply_fleet.group_simply_fleet_manager,1,1,1,1
 access_simply_fleet_user_renewal_user,simply.fleet.user.renewal.user,model_simply_fleet_user_renewal,simply_fleet.group_simply_fleet_user,1,1,1,0
 access_simply_fleet_user_renewal_manager,simply.fleet.user.renewal.manager,model_simply_fleet_user_renewal,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_issue_user,simply.fleet.issue.user,model_simply_fleet_issue,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_issue_manager,simply.fleet.issue.manager,model_simply_fleet_issue,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_technician_user,simply.fleet.technician.user,model_simply_fleet_technician,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_technician_manager,simply.fleet.technician.manager,model_simply_fleet_technician,simply_fleet.group_simply_fleet_manager,1,1,1,1
