@@ -28,6 +28,116 @@
   </header>
 </t>
 
+<!-- Reusable floating time-picker popover: hour/minute steppers with
+     up/down chevrons, plus an AM/PM toggle for clock-time fields
+     (inTime/outTime). Duration fields (grace periods, work-duration
+     thresholds) omit the AM/PM segment. Opened via openTimePicker(field)
+     and rendered next to the triggering clock icon by t-call'ing this
+     template with `pickerField` set to that field's key. -->
+<t t-name="kredily.TimePickerPopover">
+  <t t-if="state.attRules.timePickerField === pickerField">
+    <div class="kd-tp-popover" t-on-click.stop="() => {}">
+      <div class="kd-tp-body">
+        <div class="kd-tp-col">
+          <i class="fa fa-chevron-up kd-tp-chevron" t-on-click.stop="() => this.incTimePickerHour(1)"/>
+          <div class="kd-tp-value" t-esc="pad2(state.attRules.timePickerHour)"/>
+          <i class="fa fa-chevron-down kd-tp-chevron" t-on-click.stop="() => this.incTimePickerHour(-1)"/>
+        </div>
+        <div class="kd-tp-colon">:</div>
+        <div class="kd-tp-col">
+          <i class="fa fa-chevron-up kd-tp-chevron" t-on-click.stop="() => this.incTimePickerMinute(1)"/>
+          <div class="kd-tp-value" t-esc="pad2(state.attRules.timePickerMinute)"/>
+          <i class="fa fa-chevron-down kd-tp-chevron" t-on-click.stop="() => this.incTimePickerMinute(-1)"/>
+        </div>
+        <button t-if="state.attRules.timePickerMeridiem" class="kd-tp-meridiem-btn"
+                t-on-click.stop="toggleTimePickerMeridiem" t-esc="state.attRules.timePickerMeridiem"/>
+      </div>
+    </div>
+  </t>
+</t>
+
+<!-- Reusable Penalty Rules sub-panel (In Time / Out Time / Work Duration).
+     `panelPrefix` selects the state.attRules.<prefix>* fields to read/write
+     (e.g. 'penaltyInTime'), `panelLabel`/`allowedLabel` are the two labels
+     that differ per panel, `helpParas` is an array of paragraph strings,
+     and `showHalfDayToggle` adds the Work-Duration-only extra toggle. -->
+<t t-name="kredily.PenaltyPanel">
+  <div class="kd-pen-panel">
+    <div class="kd-pen-panel-header">
+      <span class="kd-pen-panel-title" t-esc="panelLabel"/>
+      <label class="onboard-toggle kd-pen-header-toggle">
+        <input type="checkbox" t-att-checked="state.attRules[panelPrefix + 'Enabled']"
+               data-method="toggleRulesField" t-attf-data-arg="{{panelPrefix}}Enabled" t-on-change="onToggleChange"/>
+        <span class="onboard-toggle-slider"></span>
+      </label>
+
+      <t t-if="state.attRules[panelPrefix + 'Enabled']">
+        <span class="kd-pen-hourly-label">Enable Hourly Penalty <i class="fa fa-info-circle kd-adv-info-icon"/></span>
+        <label class="onboard-toggle kd-pen-header-toggle">
+          <input type="checkbox" t-att-checked="state.attRules[panelPrefix + 'HourlyEnabled']"
+                 data-method="toggleRulesField" t-attf-data-arg="{{panelPrefix}}HourlyEnabled" t-on-change="onToggleChange"/>
+          <span class="onboard-toggle-slider"></span>
+        </label>
+
+        <t t-if="showHalfDayToggle">
+          <span class="kd-pen-hourly-label">Half Day Based on Work Duration <i class="fa fa-info-circle kd-adv-info-icon"/></span>
+          <label class="onboard-toggle kd-pen-header-toggle">
+            <input type="checkbox" t-att-checked="state.attRules.penaltyWorkDurationHalfDayBasedEnabled"
+                   data-method="toggleRulesField" data-arg="penaltyWorkDurationHalfDayBasedEnabled" t-on-change="onToggleChange"/>
+            <span class="onboard-toggle-slider"></span>
+          </label>
+        </t>
+      </t>
+    </div>
+
+    <t t-if="state.attRules[panelPrefix + 'Enabled']">
+      <div class="kd-pen-panel-body">
+        <div class="kd-pen-fields-row">
+          <t t-if="!state.attRules[panelPrefix + 'HourlyEnabled']">
+            <div class="kd-pen-field-col">
+              <div class="kd-pen-field-label"><t t-esc="allowedLabel"/> <i class="fa fa-info-circle kd-adv-info-icon"/></div>
+              <input type="number" min="0" class="kd-pen-number-input" t-att-value="state.attRules[panelPrefix + 'Allowed']"
+                     t-attf-data-field="{{panelPrefix}}Allowed" t-on-change="onPenaltyFieldChange"/>
+            </div>
+            <div class="kd-pen-field-col">
+              <div class="kd-pen-field-label">Penalty Interval <i class="fa fa-info-circle kd-adv-info-icon"/></div>
+              <input type="number" min="1" class="kd-pen-number-input" t-att-value="state.attRules[panelPrefix + 'Interval']"
+                     t-attf-data-field="{{panelPrefix}}Interval" t-on-change="onPenaltyFieldChange"/>
+            </div>
+            <div class="kd-pen-field-col">
+              <div class="kd-pen-field-label">Penalty <i class="fa fa-info-circle kd-adv-info-icon"/></div>
+              <select class="kd-pen-select" t-att-value="state.attRules[panelPrefix + 'Penalty']"
+                      t-attf-data-field="{{panelPrefix}}Penalty" t-on-change="onPenaltyFieldChange">
+                <option value="half_day">Half Day</option>
+                <option value="full_day">Full Day</option>
+              </select>
+            </div>
+          </t>
+          <div class="kd-pen-deduction-col">
+            <div class="kd-pen-field-label">Leave Deduction <i class="fa fa-info-circle kd-adv-info-icon"/></div>
+            <div class="kd-pen-deduction-pills">
+              <t t-foreach="state.attRules[panelPrefix + 'Deduction']" t-as="code" t-key="code">
+                <span class="kd-pen-deduction-pill">
+                  <span class="kd-pen-deduction-num" t-esc="code_index + 1"/>
+                  <span class="kd-pen-deduction-label" t-esc="penaltyDeductionLabels[code]"/>
+                  <i class="fa fa-times-circle kd-pen-deduction-remove" t-on-click="() => this.removePenaltyDeduction(panelPrefix, code)"/>
+                </span>
+              </t>
+            </div>
+          </div>
+        </div>
+
+        <t t-if="!state.attRules[panelPrefix + 'HourlyEnabled']">
+          <p class="kd-pen-help-text" t-foreach="helpParas" t-as="para" t-key="para_index" t-esc="para"/>
+        </t>
+        <t t-else="">
+          <p class="kd-pen-help-text">Hourly Penalty calculates deductions based on actual late hours, early logout, or short work duration. Grace hours can be configured, after which every penalty interval triggers a deduction. Deductions are applied on pro-rata salary or converted into half/full day equivalents, and leave balance is adjusted before LOP.</p>
+        </t>
+      </div>
+    </t>
+  </div>
+</t>
+
 <t t-name="kredily.Dashboard" owl="1">
 <div class="kd-root">
 
@@ -76,7 +186,7 @@
   </t>
 
   <!-- Sidebar (Attendance + Payroll + Leave modules) -->
-  <nav class="kd-sidebar" t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company'">
+  <nav class="kd-sidebar" t-if="(state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company') &amp;&amp; !isSetupWizardFullscreen">
     <div class="kd-sidebar-home" t-on-click="openAppLauncher">
       <i class="fa fa-home kd-sidebar-home-icon"/>
       <span class="kd-sidebar-home-label">Home</span>
@@ -92,6 +202,9 @@
 
   <!-- Main -->
   <div class="kd-main">
+
+    <!-- Hidden entirely during the AI Payroll Setup Wizard's fullscreen mode -->
+    <t t-if="!isSetupWizardFullscreen">
 
     <!-- Topbar: Attendance + Payroll + Leave + Company Profile (white style) -->
     <t t-if="state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company'">
@@ -131,6 +244,8 @@
         </div>
       </div>
     </header>
+
+    </t>
 
     <!-- App Launcher Module -->
     <!-- Home Dashboard Module -->
@@ -1252,29 +1367,26 @@
           <!-- Filters -->
           <div class="kd-att-filters">
             <div class="kd-att-filter-group">
-              <select class="kd-att-filter-btn" t-on-change="setAttDeptFilter">
-                <option value="">Department</option>
-                <option t-foreach="state.attDepartments" t-as="dept" t-key="dept.id" t-att-value="dept.id" t-esc="dept.name"/>
-              </select>
-              <select class="kd-att-filter-btn" t-on-change="setAttGradeFilter">
-                <option value="">Grade</option>
-                <option t-foreach="state.attGrades" t-as="grade" t-key="grade.id" t-att-value="grade.id" t-esc="grade.name"/>
-              </select>
-              <select class="kd-att-filter-btn" t-on-change="setAttLocationFilter">
-                <option value="">Location</option>
-                <option t-foreach="state.attLocations" t-as="loc" t-key="loc.id" t-att-value="loc.id" t-esc="loc.name"/>
-              </select>
-              <select class="kd-att-filter-btn" t-on-change="setAttManagerFilter">
-                <option value="">Manager Name</option>
-                <option t-foreach="state.attManagers" t-as="mgr" t-key="mgr.id" t-att-value="mgr.id" t-esc="mgr.name"/>
-              </select>
-              <select class="kd-att-filter-btn" t-on-change="setAttStatusFilter">
-                <option value="">Status</option>
-                <option value="P">Present</option>
-                <option value="A">Absent</option>
-                <option value="WO">Weekly Off</option>
-                <option value="AC">Auto Clock-out</option>
-              </select>
+              <div class="kd-att-filter-dd" t-foreach="attLogFilterDefs" t-as="filt" t-key="filt.key">
+                <button type="button" class="kd-att-filter-btn kd-att-filter-btn-multi" t-on-click.stop="() => this.toggleAttFilterDropdown(filt.key)">
+                  <span t-esc="filt.label"/>
+                  <span class="kd-att-filter-count" t-if="state.attLogs[filt.key + 'Ids'].length" t-esc="state.attLogs[filt.key + 'Ids'].length"/>
+                  <i class="fa fa-caret-down"/>
+                </button>
+                <div class="kd-att-filter-drop" t-if="state.attFilterDropdownOpen === filt.key" t-on-click.stop="() => {}">
+                  <div class="kd-att-filter-drop-list">
+                    <label class="kd-att-filter-drop-item" t-foreach="filt.options" t-as="opt" t-key="opt.id">
+                      <input type="checkbox" t-att-checked="state.attLogs.filterDraft[filt.key].includes(opt.id)" t-on-change="() => this.toggleAttFilterDraftItem(filt.key, opt.id)"/>
+                      <span t-esc="opt.name"/>
+                    </label>
+                    <div class="kd-att-filter-drop-empty" t-if="!filt.options.length">No options available</div>
+                  </div>
+                  <div class="kd-att-filter-drop-actions">
+                    <a href="#" class="kd-att-filter-reset" t-on-click.prevent="() => this.resetAttFilter(filt.key)"><i class="fa fa-refresh"/> Reset Filters</a>
+                    <button type="button" class="kd-att-filter-apply" t-on-click="() => this.applyAttFilter(filt.key)">Apply</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="kd-att-sort-wrap">
               <div class="kd-att-sort" t-on-click.stop="toggleAttSortDropdown">
@@ -1378,6 +1490,33 @@
               <span>Page <t t-esc="state.attLogs.page"/> of <t t-esc="state.attLogs.pages"/></span>
               <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attLogs.page === state.attLogs.pages ? 'disabled' : ''" t-on-click="() => this.setAttPage(state.attLogs.page + 1)"/>
               <i class="fa fa-step-forward kd-att-page-icon" t-att-class="state.attLogs.page === state.attLogs.pages ? 'disabled' : ''" t-on-click="() => this.setAttPage(state.attLogs.pages)"/>
+            </div>
+          </div>
+
+          <div class="kd-att-status-legend">
+            <strong>* Status Legend:</strong><br/>
+            P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work From Home,
+            <span style="color:#e53935;">AN: Anomaly, AC: Auto Clock-out</span>
+            <br/>
+            Out time will be the same as the last punch time in cases of Auto Clock-out and odd number of punch timings
+          </div>
+
+          <div class="kd-att-summary-cards">
+            <div class="kd-att-summary-card kd-att-summary-present">
+              <span>Present</span>
+              <span class="kd-att-summary-count" t-esc="state.attLogs.summary.present"/>
+            </div>
+            <div class="kd-att-summary-card kd-att-summary-absent">
+              <span>Absent</span>
+              <span class="kd-att-summary-count" t-esc="state.attLogs.summary.absent"/>
+            </div>
+            <div class="kd-att-summary-card kd-att-summary-leave">
+              <span>Leave</span>
+              <span class="kd-att-summary-count" t-esc="state.attLogs.summary.leave"/>
+            </div>
+            <div class="kd-att-summary-card kd-att-summary-anomaly">
+              <span>Anomaly</span>
+              <span class="kd-att-summary-count" t-esc="state.attLogs.summary.anomaly"/>
             </div>
           </div>
 
@@ -1555,7 +1694,7 @@
             <div class="kd-att-legend">
               <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-normal"/> No Anomalies</span>
               <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-mismatch"/> Clockin-Clockout IP Mismatch</span>
-              <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-anomaly"/> Auto Clocked Out</span>
+              <span class="kd-att-legend-item"><span class="kd-att-legend-dot kd-att-dot-anomaly"/> Auto Logged Out</span>
             </div>
 
             <table class="kp-history-table">
@@ -1653,7 +1792,7 @@
             </div>
 
             <div class="kd-att-status-legend">
-              <strong>Status legend:</strong>
+              * <strong>Status legend:</strong>
               P: Present, A: Absent, L: Leave, WO: Weekly off, H: Holiday, HL: Half day leave, WFH: Work from home,
               <span style="color:#e53935;">AN: Anomaly</span>, <span style="color:#e53935;">AC: Auto Clock-out</span>
               <br/>
@@ -1679,9 +1818,6 @@
                 <i class="fa fa-search kd-att-search-icon"/>
               </div>
               <div class="kd-auto-toolbar-right">
-                <button class="kd-auto-bulk-revert-btn" t-on-click="onBulkRevertPenalty">BULK REVERT</button>
-                <button class="kd-cal-export-btn"><i class="fa fa-arrow-circle-up"/></button>
-                <span class="kd-cal-export-label">Export</span>
                 <div class="kd-att-show-dropdown">
                   <span>Show</span> <t t-esc="state.penaltyLogs.perPage"/> <i class="fa fa-caret-down"/>
                 </div>
@@ -1926,8 +2062,6 @@
               <label class="kd-appr-closed-anomalies">
                 <input type="checkbox" t-model="state.attendanceApprovals.closedAnomalies"/> Closed Anomalies
               </label>
-              <button class="kd-appr-bulk-approve-btn">BULK APPROVE</button>
-              <button class="kd-appr-bulk-reject-btn">BULK REJECT</button>
               <a class="kd-appr-link" href="#" t-on-click.prevent="() => this.setAttSubTab('automation')">View More Logs</a>
               <a class="kd-appr-link" href="#" t-on-click.prevent="resetApprovalFilters">Reset Filter</a>
               <div class="kd-auto-toolbar-right">
@@ -2064,7 +2198,8 @@
                   <div class="kd-rules-time-input">
                     <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTime" data-field="inTime"
                            t-on-change="onGeneralFieldChange"/>
-                    <i class="fa fa-clock-o"/>
+                    <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('inTime')"/>
+                    <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'inTime'"/></t>
                   </div>
                 </div>
                 <div class="kd-rules-time-field">
@@ -2072,7 +2207,8 @@
                   <div class="kd-rules-time-input">
                     <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTime" data-field="outTime"
                            t-on-change="onGeneralFieldChange"/>
-                    <i class="fa fa-clock-o"/>
+                    <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('outTime')"/>
+                    <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'outTime'"/></t>
                   </div>
                 </div>
 
@@ -2116,7 +2252,8 @@
                       <div class="kd-rules-time-input">
                         <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.inTimeGrace" data-field="inTimeGrace"
                                t-on-change="onGeneralFieldChange"/>
-                        <i class="fa fa-clock-o"/>
+                        <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('inTimeGrace')"/>
+                        <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'inTimeGrace'"/></t>
                       </div>
                     </div>
                   </t>
@@ -2131,7 +2268,8 @@
                       <div class="kd-rules-time-input">
                         <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.outTimeGrace" data-field="outTimeGrace"
                                t-on-change="onGeneralFieldChange"/>
-                        <i class="fa fa-clock-o"/>
+                        <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('outTimeGrace')"/>
+                        <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'outTimeGrace'"/></t>
                       </div>
                     </div>
                   </t>
@@ -2146,7 +2284,8 @@
                       <div class="kd-rules-time-input">
                         <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.fullDayHours" data-field="fullDayHours"
                                t-on-change="onGeneralFieldChange"/>
-                        <i class="fa fa-clock-o"/>
+                        <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('fullDayHours')"/>
+                        <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'fullDayHours'"/></t>
                       </div>
                     </div>
                     <div class="kd-rules-time-field kd-rules-indent">
@@ -2154,7 +2293,8 @@
                       <div class="kd-rules-time-input">
                         <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.halfDayHours" data-field="halfDayHours"
                                t-on-change="onGeneralFieldChange"/>
-                        <i class="fa fa-clock-o"/>
+                        <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('halfDayHours')"/>
+                        <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'halfDayHours'"/></t>
                       </div>
                     </div>
                   </t>
@@ -2168,7 +2308,8 @@
                       <div class="kd-rules-time-input">
                         <input type="text" class="kd-rules-time-text-input" t-att-value="state.attRules.maxBreakDuration" data-field="maxBreakDuration"
                                t-on-change="onGeneralFieldChange"/>
-                        <i class="fa fa-clock-o"/>
+                        <i class="fa fa-clock-o kd-rules-clock-icon" t-on-click.stop="() => this.openTimePicker('maxBreakDuration')"/>
+                        <t t-call="kredily.TimePickerPopover"><t t-set="pickerField" t-value="'maxBreakDuration'"/></t>
                       </div>
                     </div>
                   </t>
@@ -2231,6 +2372,119 @@
                     </label>
                   </div>
                 </div>
+
+                <t t-if="state.attRules.overtimeEnabled">
+                  <div class="kd-adv-overtime-panel">
+                    <div class="kd-rules-section-title">Overtime by Minimum Work Duration</div>
+
+                    <div class="kd-ot-basis-row">
+                      <label class="kd-ot-radio">
+                        <input type="radio" name="overtime_basis"
+                               t-att-checked="state.attRules.overtimeBasis === 'min_work_hours'"
+                               t-on-change="() => this.setOvertimeBasis('min_work_hours')"/>
+                        <span>Based on Minimum Work Hours</span>
+                      </label>
+                      <input type="number" step="0.5" min="0" class="kd-ot-hours-input"
+                             t-att-value="state.attRules.overtimeMinWorkHours"
+                             t-att-disabled="state.attRules.overtimeBasis !== 'min_work_hours'"
+                             t-on-change="onOvertimeMinWorkHoursChange"/>
+                      <span class="kd-ot-hours-suffix">H</span>
+                    </div>
+                    <p class="kd-ot-help-text">*Only hours worked beyond the shift, excluding breaks, count as overtime. Example: Shift from 9 AM to 6 PM with a 1-hour break, worked until 7:30 PM results in 1.5 hours of overtime.</p>
+
+                    <div class="kd-ot-basis-row">
+                      <label class="kd-ot-radio">
+                        <input type="radio" name="overtime_basis"
+                               t-att-checked="state.attRules.overtimeBasis === 'shift_hours'"
+                               t-on-change="() => this.setOvertimeBasis('shift_hours')"/>
+                        <span>Based on Shift Hours</span>
+                      </label>
+                    </div>
+
+                    <t t-if="state.attRules.overtimeBasis === 'shift_hours'">
+                      <p class="kd-ot-help-text">*Overtime is calculated when total work exceeds the minimum required hours, independent of shift timings.</p>
+                      <div class="kd-ot-shift-toggles">
+                        <div class="kd-ot-shift-toggle-item">
+                          <span class="kd-rules-toggle-label">Enable Before Shift</span>
+                          <label class="onboard-toggle">
+                            <input type="checkbox" t-att-checked="state.attRules.overtimeBeforeShiftEnabled" data-method="toggleRulesField" data-arg="overtimeBeforeShiftEnabled" t-on-change="onToggleChange"/>
+                            <span class="onboard-toggle-slider"></span>
+                          </label>
+                        </div>
+                        <div class="kd-ot-shift-toggle-item">
+                          <span class="kd-rules-toggle-label">Enable After Shift</span>
+                          <label class="onboard-toggle">
+                            <input type="checkbox" t-att-checked="state.attRules.overtimeAfterShiftEnabled" data-method="toggleRulesField" data-arg="overtimeAfterShiftEnabled" t-on-change="onToggleChange"/>
+                            <span class="onboard-toggle-slider"></span>
+                          </label>
+                        </div>
+                      </div>
+                      <p class="kd-ot-warning" t-if="!state.attRules.overtimeBeforeShiftEnabled &amp;&amp; !state.attRules.overtimeAfterShiftEnabled">
+                        Please enable either "Enable Before Shift" or "Enable After Shift" to use this.
+                      </p>
+                    </t>
+
+                    <div class="kd-rules-section-title kd-ot-section-title-spaced">Break Impact on Overtime Calculation</div>
+                    <div class="kd-ot-break-row">
+                      <label class="kd-ot-radio">
+                        <input type="radio" name="overtime_break_impact"
+                               t-att-checked="state.attRules.overtimeBreakImpact === 'including'"
+                               t-on-change="() => this.setOvertimeBreakImpact('including')"/>
+                        <span>Including Break</span>
+                      </label>
+                      <label class="kd-ot-radio">
+                        <input type="radio" name="overtime_break_impact"
+                               t-att-checked="state.attRules.overtimeBreakImpact === 'excluding'"
+                               t-on-change="() => this.setOvertimeBreakImpact('excluding')"/>
+                        <span>Excluding Break</span>
+                      </label>
+                    </div>
+                    <div class="kd-ot-break-help-row">
+                      <p class="kd-ot-help-text kd-ot-break-help-col">Overtime includes break time, with breaks deducted during OT calculation.</p>
+                      <p class="kd-ot-help-text kd-ot-break-help-col">Option to exclude break time, so only login/logout time counts toward overtime.</p>
+                    </div>
+
+                    <div class="kd-rules-section-title kd-ot-section-title-spaced">Rounding Cut-off Adjustment</div>
+                    <div class="kd-ot-round-row">
+                      <div class="kd-ot-round-col">
+                        <div class="kd-ot-round-label">Round Up From (In Minutes)</div>
+                        <div class="kd-day-select-box" t-on-click.stop="toggleOvertimeRoundUpDrop">
+                          <span t-esc="state.attRules.overtimeRoundUpFrom"/>
+                          <i class="fa fa-caret-down"/>
+                          <t t-if="state.attRules.overtimeRoundUpDropOpen">
+                            <div class="kd-day-drop kd-ot-minute-drop">
+                              <t t-foreach="minuteOptions" t-as="m" t-key="m">
+                                <div class="kd-day-drop-item" t-att-class="state.attRules.overtimeRoundUpFrom === m ? 'kd-day-drop-sel' : ''"
+                                     t-on-click.stop="() => this.setOvertimeRoundUpFrom(m)">
+                                  <t t-esc="m"/>
+                                </div>
+                              </t>
+                            </div>
+                          </t>
+                        </div>
+                        <p class="kd-ot-help-text kd-ot-round-help">*Overtime is now rounded up if it exceeds number of minutes.</p>
+                      </div>
+                      <div class="kd-ot-round-col">
+                        <div class="kd-ot-round-label">Ignore up Till (In Minutes)</div>
+                        <div class="kd-day-select-box" t-on-click.stop="toggleOvertimeIgnoreTillDrop">
+                          <span t-esc="state.attRules.overtimeIgnoreUpTill"/>
+                          <i class="fa fa-caret-down"/>
+                          <t t-if="state.attRules.overtimeIgnoreTillDropOpen">
+                            <div class="kd-day-drop kd-ot-minute-drop">
+                              <t t-foreach="minuteOptions" t-as="m" t-key="m">
+                                <div class="kd-day-drop-item" t-att-class="state.attRules.overtimeIgnoreUpTill === m ? 'kd-day-drop-sel' : ''"
+                                     t-on-click.stop="() => this.setOvertimeIgnoreUpTill(m)">
+                                  <t t-esc="m"/>
+                                </div>
+                              </t>
+                            </div>
+                          </t>
+                        </div>
+                        <p class="kd-ot-help-text kd-ot-round-help">*Overtime is now rounded down if it is less than number of minutes.</p>
+                      </div>
+                    </div>
+                  </div>
+                </t>
 
                 <div class="kd-adv-toggle-row kd-adv-full-row">
                   <span class="kd-rules-toggle-label">Enable 24 Hours Shift</span>
@@ -2313,12 +2567,21 @@
                   </div>
                 </t>
 
-                <div class="kd-adv-toggle-row kd-adv-full-row">
-                  <span class="kd-rules-toggle-label">Enable Comp Off</span>
-                  <label class="onboard-toggle">
-                    <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" data-method="toggleRulesField" data-arg="compOffEnabled" t-on-change="onToggleChange"/>
-                    <span class="onboard-toggle-slider"></span>
-                  </label>
+                <div class="kd-adv-toggle-pair">
+                  <div class="kd-adv-toggle-row">
+                    <span class="kd-rules-toggle-label">Enable Comp Off</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.compOffEnabled" data-method="toggleRulesField" data-arg="compOffEnabled" t-on-change="onToggleChange"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="kd-adv-toggle-row">
+                    <span class="kd-rules-toggle-label">Auto Approve</span>
+                    <label class="onboard-toggle">
+                      <input type="checkbox" t-att-checked="state.attRules.compOffAutoApproveEnabled" data-method="toggleRulesField" data-arg="compOffAutoApproveEnabled" t-on-change="onToggleChange"/>
+                      <span class="onboard-toggle-slider"></span>
+                    </label>
+                  </div>
                 </div>
 
                 <div class="kd-adv-toggle-row kd-adv-full-row">
@@ -2329,11 +2592,66 @@
                   </label>
                 </div>
 
+                <div class="kd-adv-toggle-row kd-adv-full-row">
+                  <span class="kd-rules-toggle-label">Enable Penalty Rules</span>
+                  <label class="onboard-toggle">
+                    <input type="checkbox" t-att-checked="state.attRules.penaltyRulesEnabled" data-method="toggleRulesField" data-arg="penaltyRulesEnabled" t-on-change="onToggleChange"/>
+                    <span class="onboard-toggle-slider"></span>
+                  </label>
+                </div>
+
+                <t t-if="state.attRules.penaltyRulesEnabled">
+                  <t t-call="kredily.PenaltyPanel">
+                    <t t-set="panelPrefix" t-value="'penaltyInTime'"/>
+                    <t t-set="panelLabel" t-value="'In Time'"/>
+                    <t t-set="allowedLabel" t-value="'Late Coming Allowed'"/>
+                    <t t-set="showHalfDayToggle" t-value="false"/>
+                    <t t-set="helpParas" t-value="[
+                      '*If an employee is coming late for 10 days in a month and if they are not regularizing their attendance and the outstanding anomaly at the end of the month is 10 then the penalty rule will work as follows:',
+                      'First 4 late coming is allowed and after that for every 3 days of late coming, half day Loss of Pay will be deducted. You can set this up as follows: Late Coming Allowed: 4, Penalty Interval: 3, Penalty: Half Day, Leave Deduction: Loss of Pay',
+                      'At the end of the month, for the 5th day of late coming 1 half day will be deducted. After that for every 3 days 1 half day will be deducted. Therefore, for the above case, with this setting, total penalty will be 2 days of half day LOP for 10 days of late coming.',
+                    ]"/>
+                  </t>
+
+                  <t t-call="kredily.PenaltyPanel">
+                    <t t-set="panelPrefix" t-value="'penaltyOutTime'"/>
+                    <t t-set="panelLabel" t-value="'Out Time'"/>
+                    <t t-set="allowedLabel" t-value="'Early Leaving Allowed'"/>
+                    <t t-set="showHalfDayToggle" t-value="false"/>
+                    <t t-set="helpParas" t-value="[
+                      '*If an employee is leaving early for 10 days in a month and if they are not regularizing their attendance and the outstanding anomaly for early leaving at the end of the month is 10 then the penalty rule will work as follows:',
+                      'First 4 early leaving is allowed and after that for every 2 days of leaving early, half day Loss of Pay will be deducted. You can set this up as follows: Early Leaving Allowed: 4, Penalty Interval: 3, Penalty: Half Day, Leave Deduction: Loss of Pay',
+                      'At the end of the month, for the 5th day of early leaving 1 half day will be deducted. After that for every 3 days 1 half day will be deducted. Therefore, for the above case, with this setting, total penalty will be 2 days of half day LOP for 10 days of late coming.',
+                    ]"/>
+                  </t>
+
+                  <t t-call="kredily.PenaltyPanel">
+                    <t t-set="panelPrefix" t-value="'penaltyWorkDuration'"/>
+                    <t t-set="panelLabel" t-value="'Work Duration'"/>
+                    <t t-set="allowedLabel" t-value="'Shortfall in WD Allowed'"/>
+                    <t t-set="showHalfDayToggle" t-value="true"/>
+                    <t t-set="helpParas" t-value="[
+                      '*If an employee does not meet their minimum work duration for 10 days in a month and are not regularizing their attendance and the outstanding anomaly for shortfall of work duration at the end of the month is 10 then the penalty rule will work as follows:',
+                      'First 4 shortfalls is allowed and after that for every 3 days of shortfall, half day Loss of Pay will be deducted. You can set this up as follows: Shortfall in work duration Allowed: 4, Penalty Interval: 3, Penalty: Half Day, Leave Deduction: Loss of Pay',
+                      'At the end of the month, for the 5th day of shortfall 1 half day will be deducted. After that for every 3 days 1 half day will be deducted. Therefore, for the above case, with this setting, total penalty will be 2 days of half day LOP for 10 days of late coming.',
+                    ]"/>
+                  </t>
+                </t>
+
                 <div class="kd-adv-footer-actions">
                   <span class="kd-appr-link" t-on-click="onCancelAdvancedRules"><i class="fa fa-times"/> CANCEL</span>
                   <button class="kd-rules-default-btn" t-on-click="onSaveAdvancedRules"><i class="fa fa-check"/> SAVE</button>
                 </div>
               </t>
+
+              <div class="kd-onboard-error-overlay" t-if="state.attRules.rulesErrorMessage">
+                <div class="kd-onboard-error-box">
+                  <div class="kd-error-modal-icon"><i class="fa fa-times"/></div>
+                  <div class="kd-error-modal-title">Error</div>
+                  <div class="kd-error-modal-message"><t t-esc="state.attRules.rulesErrorMessage"/></div>
+                  <button class="kd-error-modal-ok-btn" t-on-click="closeRulesErrorModal">OK</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2663,7 +2981,7 @@
             <!-- Create Roster Confirmation Modal -->
             <t t-if="state.attRules.rosterShowConfirmModal">
               <div class="kd-modal-overlay" t-on-click="closeRosterConfirmModal"/>
-              <div class="kd-confirm-dialog">
+              <div class="kd-confirm-dialog kd-att-roster-confirm-dialog">
                 <div class="kd-confirm-title">Create new Roster</div>
                 <div class="kd-confirm-divider"/>
                 <div class="kd-confirm-body">This will add a new Roster, Please Confirm.</div>
@@ -3467,7 +3785,10 @@
                       <div class="kd-lr-display-value" t-esc="selectedLeaveRule.name"/>
                     </div>
                     <div class="kd-lr-form-row">
-                      <label class="kd-lr-form-label">Description <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                      <div class="kd-lr-display-label-row">
+                        <label class="kd-lr-form-label">Description <i class="fa fa-info-circle kd-lr-info-icon"/></label>
+                        <i class="fa fa-pencil kd-lr-edit-pencil" t-on-click="() => this.toggleLeaveRuleEdit()"/>
+                      </div>
                       <div class="kd-lr-display-value kd-lr-display-value-muted" t-esc="selectedLeaveRule.description"/>
                     </div>
                     <div class="kd-lr-form-row">
@@ -4055,7 +4376,7 @@
           </div>
 
           <div class="kd-lar-table-wrap">
-            <div class="kd-lar-columns-wrap">
+            <div class="kd-lar-columns-wrap kd-lv-balance-columns-wrap">
               <button class="kd-lar-add-btn" t-on-click.stop="toggleLeaveBalColumnsDropdown"><i class="fa fa-plus"/></button>
               <div class="kd-att-columns-drop kd-lar-columns-drop" t-if="state.leaveBalColumnsDropdownOpen" t-on-click.stop="() => {}">
                 <div class="kd-att-columns-drop-title">Choose Columns</div>
@@ -4271,12 +4592,21 @@
             <div class="kd-pr-detail-subtabs">
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('payslip')">Pay Slip</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('salary_structure')">Salary Structure</span>
-              <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('income_tax')">Income Tax</span>
+              <span t-if="state.attRoleView !== 'user'" t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('income_tax')">Income Tax</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'declaration' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('declaration')">Declaration</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'bank_account' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('bank_account')">Bank Account</span>
             </div>
           </div>
 
+          <div class="kd-pr-detail-content-row">
+          <div class="kd-pr-detail-sidebar">
+            <img class="kd-pr-detail-avatar" t-attf-src="/web/image/hr.employee/{{state.prEmpDetail.employeeId}}/avatar_1024" alt="Photo"/>
+            <div class="kd-pr-detail-sb-name" t-esc="(state.prEmpDetail.profile &amp;&amp; state.prEmpDetail.profile.name) || state.prEmpDetail.employeeName"/>
+            <div class="kd-pr-detail-sb-designation" t-if="state.prEmpDetail.profile &amp;&amp; state.prEmpDetail.profile.designation" t-esc="state.prEmpDetail.profile.designation"/>
+            <div class="kd-pr-detail-sb-email" t-if="state.prEmpDetail.profile &amp;&amp; state.prEmpDetail.profile.work_email">
+              <i class="fa fa-envelope"/> <t t-esc="state.prEmpDetail.profile.work_email"/>
+            </div>
+          </div>
           <div class="kd-pr-detail-body">
             <t t-if="state.prEmpDetail.subTab === 'payslip'">
               <div class="kp-payslip-wrap">
@@ -4308,17 +4638,54 @@
                   <div class="kp-payslip-placeholder-bar"/>
                 </t>
                 <t t-else="">
-                  <table class="kp-history-table">
-                    <tbody>
-                      <tr><td>Payroll Period</td><td><t t-esc="state.prEmpDetail.paySlip.data.payroll_name"/></td></tr>
-                      <tr><td>Gross Pay</td><td><t t-esc="state.prEmpDetail.paySlip.data.gross"/></td></tr>
-                      <tr><td>Net Pay</td><td><t t-esc="state.prEmpDetail.paySlip.data.net_pay"/></td></tr>
-                      <tr><td>Working Days</td><td><t t-esc="state.prEmpDetail.paySlip.data.working_days"/></td></tr>
-                      <tr><td>LOP</td><td><t t-esc="state.prEmpDetail.paySlip.data.lop"/></td></tr>
-                      <tr><td>Payment Mode</td><td><t t-esc="state.prEmpDetail.paySlip.data.payment_mode || '-'"/></td></tr>
-                      <tr><td>Payout Status</td><td><t t-esc="state.prEmpDetail.paySlip.data.payout_pay_status || '-'"/></td></tr>
-                    </tbody>
-                  </table>
+                  <div class="kd-payslip-card kp-payslip-card-inline">
+                    <div class="kd-payslip-company-header">
+                      <div class="kd-payslip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-payslip-logo-img" alt="Logo"/></div>
+                      <div class="kd-payslip-company-name">Annapurna Travels</div>
+                      <div class="kd-payslip-company-addr">OFFICE NO. 26 , SAHAKARI PARISAR, KALPANA NAGAR , RAISEN ROAD ,, BHOPAL, Madhya Pradesh, 462022</div>
+                    </div>
+                    <div class="kd-payslip-month-title">Payslip for the Month of <t t-esc="empPaySlipMonthName"/>, <t t-esc="state.prEmpDetail.paySlip.year"/></div>
+                    <table class="kd-payslip-emp-table"><tbody>
+                      <tr><td class="kd-payslip-lbl">Name:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.employee_name"/><td class="kd-payslip-lbl">Employee ID:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.emp_code"/></tr>
+                      <tr><td class="kd-payslip-lbl">Designation:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.designation"/><td class="kd-payslip-lbl">Bank Name:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.bank_name"/></tr>
+                      <tr><td class="kd-payslip-lbl">Department:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.department"/><td class="kd-payslip-lbl">Bank Account No.:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.bank_account"/></tr>
+                      <tr><td class="kd-payslip-lbl">Location:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.location"/><td class="kd-payslip-lbl">PAN No.:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.pan_number"/></tr>
+                      <tr><td class="kd-payslip-lbl">Effective Work Days:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.working_days"/><td/><td/></tr>
+                      <tr><td class="kd-payslip-lbl">LOP:</td><td class="kd-payslip-val" t-esc="state.prEmpDetail.paySlip.data.lop"/><td/><td/></tr>
+                    </tbody></table>
+                    <div class="kd-payslip-ed-grid">
+                      <table class="kd-payslip-ed-table">
+                        <thead><tr><th>Earnings</th><th class="kd-payslip-ed-amt">Amount</th></tr></thead>
+                        <tbody>
+                          <tr t-if="state.prEmpDetail.paySlip.data.basic"><td>Basic</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.basic)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.hra"><td>HRA</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.hra)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.overtime"><td>Overtime</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.overtime)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.petrol"><td>PETROL</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.petrol)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.hotel_allowance"><td>Hotel Allowance</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.hotel_allowance)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.medical_allowance"><td>Medical Allowance</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.medical_allowance)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.petrol_allowance_1"><td>Petrol Allowance 1</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.petrol_allowance_1)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.special_allowance"><td>Special Allowances</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.special_allowance)"/></tr>
+                        </tbody>
+                        <tfoot><tr class="kd-payslip-ed-total"><td>Total Earnings (Rs)</td><td t-esc="formatNumber(empPaySlipTotalEarnings)"/></tr></tfoot>
+                      </table>
+                      <table class="kd-payslip-ed-table">
+                        <thead><tr><th>Deductions</th><th class="kd-payslip-ed-amt">Amount</th></tr></thead>
+                        <tbody>
+                          <tr t-if="state.prEmpDetail.paySlip.data.pf_employee"><td>PF Employee</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.pf_employee)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.esi_employee"><td>ESI Employee</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.esi_employee)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.pt"><td>PT</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.pt)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.income_tax"><td>Income Tax</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.income_tax)"/></tr>
+                        </tbody>
+                        <tfoot><tr class="kd-payslip-ed-total"><td>Total Deductions (Rs)</td><td t-esc="formatNumber(empPaySlipTotalDeductions)"/></tr></tfoot>
+                      </table>
+                    </div>
+                    <div class="kd-payslip-netpay-row">
+                      <span class="kd-payslip-netpay-lbl">Net Pay For The Month:</span>
+                      <span class="kd-payslip-netpay-val" t-esc="formatNumber(state.prEmpDetail.paySlip.data.net_pay)"/>
+                    </div>
+                    <div class="kd-payslip-words">(Rupees <t t-esc="numberToWordsIndian(state.prEmpDetail.paySlip.data.net_pay)"/>)</div>
+                    <div class="kd-payslip-footer-note">This is a system generated payslip and does not require signature.</div>
+                  </div>
                 </t>
 
                 <div class="kp-payslip-download-row">
@@ -4336,23 +4703,35 @@
               </t>
               <t t-else="">
                 <div class="kp-salstruct-wrap">
-                  <div class="kp-docs-section-title"><t t-esc="state.prEmpDetail.salaryStructure.data.structure_name"/></div>
+                  <div class="kp-docs-section-title">Salary Structure</div>
+                  <div class="kd-salstruct-row-head">
+                    <span class="kd-salstruct-current-lbl">Current Salary</span>
+                    <span class="kd-salstruct-eff-lbl">Effective Date: <t t-esc="state.prEmpDetail.salaryStructure.data.effective_date"/></span>
+                  </div>
                   <table class="kp-history-table kp-salstruct-table">
                     <thead>
-                      <tr><th>COMPONENT</th><th>ANNUAL AMOUNT</th></tr>
+                      <tr><th>Components</th><th class="kd-salstruct-amt">Monthly</th><th class="kd-salstruct-amt">Annual</th></tr>
                     </thead>
                     <tbody>
-                      <tr><td>Basic</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.basic"/></td></tr>
-                      <tr><td>HRA</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.hra"/></td></tr>
-                      <tr><td>Special Allowance</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.special"/></td></tr>
-                      <tr><td>Employee PF</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.employee_pf"/></td></tr>
-                      <tr><td>Employer PF</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.pf_employer"/></td></tr>
-                      <tr t-if="state.prEmpDetail.salaryStructure.data.employee_esi !== null"><td>Employee ESI</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.employee_esi"/></td></tr>
-                      <tr t-if="state.prEmpDetail.salaryStructure.data.esi_employer !== null"><td>Employer ESI</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.esi_employer"/></td></tr>
-                      <tr><td>Overtime (Monthly)</td><td><t t-esc="state.prEmpDetail.salaryStructure.data.overtime"/></td></tr>
-                      <tr><td><strong>Total CTC</strong></td><td><strong><t t-esc="state.prEmpDetail.salaryStructure.data.ctc"/></strong></td></tr>
+                      <tr><td>Basic</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_basic"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.basic"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.hra"><td>HRA</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_hra"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.hra"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.special"><td>Special Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_special"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.special"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.hotel_allowance"><td>Hotel Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_hotel_allowance"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.hotel_allowance"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.medical_allowance"><td>Medical Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_medical_allowance"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.medical_allowance"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.petrol"><td>PETROL</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_petrol"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.petrol"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.petrol_allowance_1"><td>Petrol Allowance 1</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_petrol_allowance_1"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.petrol_allowance_1"/></tr>
+                      <tr><td>Employee PF</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_pf_employee"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.employee_pf"/></tr>
+                      <tr><td>Employer PF</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_pf_employer"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.pf_employer"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.employee_esi !== null"><td>Employee ESI</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_esi_employee"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.employee_esi"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.esi_employer !== null"><td>Employer ESI</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_esi_employer"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.esi_employer"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.overtime"><td>Overtime</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.overtime"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.overtime"/></tr>
+                      <tr><td><strong>Total CTC</strong></td><td class="kd-salstruct-amt"><strong><t t-esc="state.prEmpDetail.salaryStructure.data.monthly_ctc"/></strong></td><td class="kd-salstruct-amt"><strong><t t-esc="state.prEmpDetail.salaryStructure.data.ctc"/></strong></td></tr>
                     </tbody>
                   </table>
+                  <div class="kd-salstruct-revise-row">
+                    <button class="kd-salstruct-revise-btn">Revise Salary</button>
+                  </div>
+                  <div class="kd-salstruct-footnote">* The effective date is the effective date of the most recent change in the CTC/Gross or the structure breakup.</div>
                 </div>
               </t>
             </t>
@@ -4446,6 +4825,14 @@
                       <tr><td>₹20,00,001 - ₹24,00,000</td><td>25%</td></tr>
                       <tr><td>₹24,00,001 and Above</td><td>30%</td></tr>
                     </table>
+                  </div>
+                </div>
+
+                <div class="kd-decl-disclaimer">
+                  <i class="fa fa-exclamation-triangle kd-decl-disclaimer-icon"/>
+                  <div>
+                    <div class="kd-decl-disclaimer-title">Disclaimer</div>
+                    <div class="kd-decl-disclaimer-text">This recommendation does not include any investments or deductions. Please review both tax regimes and choose the one that best suits your financial situation.</div>
                   </div>
                 </div>
               </div>
@@ -4544,11 +4931,13 @@
               </t>
             </t>
           </div>
+          </div>
         </div>
       </t>
 
-      <!-- Sticky nav: header + main tabs stay pinned while payroll content scrolls -->
-      <div class="kd-payroll-nav" t-ref="payrollNavRef">
+      <!-- Sticky nav: header + main tabs stay pinned while payroll content scrolls.
+           Hidden entirely during the AI Payroll Setup Wizard's fullscreen mode. -->
+      <div class="kd-payroll-nav" t-ref="payrollNavRef" t-if="!isSetupWizardFullscreen">
 
         <!-- Payroll Header -->
         <div class="kd-payroll-header">
@@ -4636,7 +5025,7 @@
 
             <!-- Overview -->
             <t t-if="state.activeStep === 'overview'">
-              <div class="kd-panel">
+              <div class="kd-panel kd-ov-wrapper">
                 <div class="kd-section-title">Current Payroll <span class="kd-period-label" t-esc="state.periodRange"/></div>
                 <div class="kd-stats-row">
                   <div class="kd-stat-card"><div class="kd-stat-label">Total Employees</div><div class="kd-stat-value"><t t-esc="state.data.total_employees"/></div></div>
@@ -4682,12 +5071,6 @@
                       t-att-value="state.attSearch"
                       t-on-input="onAttSearch"/>
                     <i class="fa fa-search kd-al-search-icon"/>
-                  </div>
-                  <div class="kd-al-toolbar-right">
-                    <t t-if="state.activeAttTab !== 'leave'">
-                      <button class="kd-btn-import"><i class="fa fa-download"/> Import</button>
-                    </t>
-                    <button class="kd-btn-export"><i class="fa fa-upload"/> Export</button>
                   </div>
                 </div>
 
@@ -6726,26 +7109,14 @@
                     <button t-att-class="'kd-as-assign-btn ' + (state.asSelectedIds.length ? 'kd-as-assign-btn-active' : '')"
                             t-on-click="openAssignStructureDialog"
                             t-att-title="state.asSelectedIds.length ? 'Assign structure to ' + state.asSelectedIds.length + ' employee(s)' : 'Select employees first'">
-                      <i class="fa fa-check-square kd-as-assign-icon"/> Assign Structure
+                      <i class="fa fa-check kd-as-assign-icon"/> Assign Structure
                     </button>
-                    <div class="kd-as-annual-wrap" t-on-click="toggleAsAnnual">
-                      <span t-att-class="'kd-as-annual-label ' + (!state.asAnnual ? '' : 'kd-as-annual-label-inactive')">Monthly</span>
-                      <div t-att-class="'kd-as-toggle-track ' + (state.asAnnual ? 'kd-as-toggle-on' : 'kd-as-toggle-off')">
-                        <div class="kd-as-toggle-knob"/>
-                      </div>
-                      <span t-att-class="'kd-as-annual-label ' + (state.asAnnual ? '' : 'kd-as-annual-label-inactive')">Annual</span>
+                    <div t-att-class="'kd-as-period-toggle ' + (state.asAnnual ? 'kd-as-period-on' : 'kd-as-period-off')" t-on-click="toggleAsAnnual">
+                      <span class="kd-as-period-text" t-esc="state.asAnnual ? 'Annual' : 'Monthly'"/>
+                      <span class="kd-as-period-knob"/>
                     </div>
                   </div>
                   <div class="kd-as-toolbar-right" style="position:relative;">
-                    <button class="kd-as-import-btn" t-on-click="asToggleImportModal">
-                      <span class="kd-as-io-circle kd-as-io-red"><i class="fa fa-arrow-down"/></span>
-                      <span class="kd-as-io-label">Import</span>
-                    </button>
-                    <button class="kd-as-export-btn" t-on-click="asOpenExportModal">
-                      <span class="kd-as-io-circle kd-as-io-blue"><i class="fa fa-arrow-up"/></span>
-                      <span class="kd-as-io-label">Export</span>
-                    </button>
-
                     <!-- Import Modal -->
                     <t t-if="state.asImportModalOpen">
                       <div class="kd-as-import-modal">
@@ -7399,7 +7770,14 @@
 
             <!-- AI Payroll Setup Wizard tab -->
             <t t-if="state.activeSetupTab === 'ai_wizard'">
-              <div class="kd-wizard-root">
+              <div class="kd-wizard-root kd-wz-fullscreen">
+
+                <!-- Standalone header: logo + date/time (the wizard hides the
+                     app's normal topbar/sidebar, so it needs its own) -->
+                <div class="kd-wz-topbar">
+                  <div class="kd-wz-logo">K<span class="kd-wz-logo-accent">R</span>EDILY</div>
+                  <div class="kd-wz-datetime" t-esc="wzHeaderDateTime"/>
+                </div>
 
                 <!-- Hero Banner -->
                 <div class="kd-wz-hero">
@@ -10509,7 +10887,6 @@
                     <input type="text" placeholder="Search" class="kst-search-input" t-on-input="onForm16Search"/>
                     <i class="fa fa-search kst-search-icon"/>
                   </div>
-                  <button class="kst-bulk-btn">BULK DOWNLOAD</button>
                   <div class="kst-show-row">
                     Show <select class="kst-show-select"><option>20</option><option>50</option><option>100</option></select>
                   </div>
@@ -10568,24 +10945,27 @@
                     </div>
                   </div>
 
-                  <div class="kf16a-section-title kf16a-blue">Particulars of the person responsible for Form 16</div>
+                  <div class="kf16a-section-title kf16a-blue">
+                    Particulars of the person responsible for Form 16
+                    <i class="fa fa-pencil kf16a-edit-icon" t-on-click="openF16AdminEdit"/>
+                  </div>
 
                   <div class="kf16a-grid2">
                     <div class="kf16a-field">
                       <span class="kf16a-lbl">Name</span>
-                      <input class="kf16a-input" type="text" t-model="state.f16admin.name" placeholder="-"/>
+                      <input class="kf16a-input" type="text" t-model="state.f16admin.name" placeholder="-" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                     <div class="kf16a-field">
                       <span class="kf16a-lbl">Designation</span>
-                      <input class="kf16a-input" type="text" t-model="state.f16admin.designation" placeholder="-"/>
+                      <input class="kf16a-input" type="text" t-model="state.f16admin.designation" placeholder="-" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                     <div class="kf16a-field">
                       <span class="kf16a-lbl">Father's Name</span>
-                      <input class="kf16a-input" type="text" t-model="state.f16admin.fatherName" placeholder="-"/>
+                      <input class="kf16a-input" type="text" t-model="state.f16admin.fatherName" placeholder="-" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                     <div class="kf16a-field">
                       <span class="kf16a-lbl">Location</span>
-                      <input class="kf16a-input" type="text" t-model="state.f16admin.location" placeholder="-"/>
+                      <input class="kf16a-input" type="text" t-model="state.f16admin.location" placeholder="-" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                   </div>
 
@@ -10594,22 +10974,24 @@
                   <div class="kf16a-grid3">
                     <div class="kf16a-field">
                       <span class="kf16a-lbl kf16a-lbl-blue">TDS circle Address</span>
-                      <input class="kf16a-input" type="text" t-model="state.f16admin.tdsAddress" placeholder="-"/>
+                      <input class="kf16a-input" type="text" t-model="state.f16admin.tdsAddress" placeholder="-" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                     <div class="kf16a-field">
                       <span class="kf16a-lbl kf16a-lbl-blue">Signing Date</span>
-                      <input class="kf16a-input" type="date" t-model="state.f16admin.signingDate"/>
+                      <input class="kf16a-input" type="date" t-model="state.f16admin.signingDate" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                     <div class="kf16a-field">
                       <span class="kf16a-lbl kf16a-lbl-blue">Generated Date</span>
-                      <input class="kf16a-input" type="date" t-model="state.f16admin.generatedDate"/>
+                      <input class="kf16a-input" type="date" t-model="state.f16admin.generatedDate" t-att-disabled="!state.f16adminEditMode"/>
                     </div>
                   </div>
 
-                  <div class="kf16a-footer">
-                    <button class="kf16a-cancel-btn" t-on-click="cancelF16Admin">Cancel</button>
-                    <button class="kf16a-save-btn" t-on-click="saveF16Admin">Save</button>
-                  </div>
+                  <t t-if="state.f16adminEditMode">
+                    <div class="kf16a-footer">
+                      <button class="kf16a-cancel-btn" t-on-click="cancelF16Admin">Cancel</button>
+                      <button class="kf16a-save-btn" t-on-click="saveF16Admin">Save</button>
+                    </div>
+                  </t>
                 </div>
               </t>
             </t>
@@ -10653,7 +11035,6 @@
                     <div class="kf24-detail">
                       <div class="kf24-detail-toolbar">
                         <button class="kf24-add-challan-btn" t-on-click="openAddChallan">+ Add Challan</button>
-                        <button class="kf24-export-btn" t-on-click="exportChallan">Export</button>
                       </div>
                       <table class="kf24-table">
                         <thead>
@@ -10698,7 +11079,6 @@
                     <div class="kf24-detail">
                       <div class="kf24-detail-toolbar">
                         <button class="kf24-add-challan-btn" t-on-click="openAddChallan">+ Add Challan</button>
-                        <button class="kf24-export-btn" t-on-click="exportChallan">Export</button>
                       </div>
                       <table class="kf24-table">
                         <thead>
@@ -11574,7 +11954,7 @@
   <!-- Attendance: Select Rule Modal -->
   <t t-if="state.attRules.assign.showSelectRuleModal">
     <div class="kd-modal-overlay" t-on-click="closeSelectRuleModal"/>
-    <div class="kd-lar-assign-modal">
+    <div class="kd-lar-assign-modal kd-att-select-rule-modal">
       <label class="kd-lar-assign-modal-label">Select Rule</label>
       <div class="kd-lar-assign-rule-list">
         <label class="kd-lar-assign-rule-item" t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id">
@@ -11621,7 +12001,7 @@
   <!-- Assign Rule Modal -->
   <t t-if="state.leaveRules.assign.showAssignRuleModal">
     <div class="kd-modal-overlay" t-on-click="closeAssignRuleModal"/>
-    <div class="kd-lar-assign-modal">
+    <div class="kd-lar-assign-modal kd-lv-assign-rule-modal">
       <label class="kd-lar-assign-modal-label">Select Rule</label>
       <div class="kd-lar-assign-rule-list">
         <label class="kd-lar-assign-rule-item" t-foreach="assignableLeaveRuleTypes" t-as="ruleType" t-key="ruleType.id">
