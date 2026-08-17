@@ -1194,7 +1194,7 @@ class SfServiceFormView extends Component {
             showPurchaseDateCalendar: false,
             purchaseDateCalendarMonth: new Date(),
             form: {
-                vehicle_id: "",
+                vehicle_id: params.vehicleId || "",
                 service_date: new Date().toISOString().slice(0, 10),
                 service_time: new Date().toTimeString().slice(0, 5),
                 serviced_by_id: "",

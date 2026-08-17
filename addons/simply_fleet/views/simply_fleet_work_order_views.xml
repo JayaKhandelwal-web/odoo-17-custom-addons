@@ -11,7 +11,7 @@
                 <field name="date"/>
                 <field name="scheduled_date"/>
                 <field name="technician_id"/>
-                <field name="priority" widget="priority"/>
+                <field name="priority"/>
                 <field name="total_cost" sum="Total"/>
                 <field name="state" widget="badge" 
                        decoration-info="state in ('draft','confirmed')" 
@@ -56,7 +56,7 @@
                             <field name="vehicle_id" readonly="state != 'draft'"/>
                             <field name="inspection_id" readonly="state != 'draft'"/>
                             <field name="technician_id"/>
-                            <field name="priority" widget="priority"/>
+                            <field name="priority"/>
                         </group>
                         <group>
                             <field name="date"/>
@@ -75,7 +75,7 @@
                                     <field name="name"/>
                                     <field name="description"/>
                                     <field name="recommended_action"/>
-                                    <field name="priority" widget="priority"/>
+                                    <field name="priority"/>
                                     <field name="estimated_cost"/>
                                     <field name="actual_cost"/>
                                     <field name="state"/>
@@ -232,7 +232,7 @@
                 <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
                 <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
                 <separator/>
-                <filter string="High Priority" name="high_priority" domain="[('priority', 'in', ['2', '3'])]"/>
+                <filter string="High Priority" name="high_priority" domain="[('priority', '=', 'high')]"/>
                 <group expand="0" string="Group By">
                     <filter string="Vehicle" name="group_vehicle" context="{'group_by': 'vehicle_id'}"/>
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>

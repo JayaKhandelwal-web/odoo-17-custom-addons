@@ -26,16 +26,17 @@ class VehicleWorkOrder(models.Model):
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('in_progress', 'In Progress'),
-        ('done', 'Completed'),
+        ('paused', 'Paused'),
+        ('done', 'Closed'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True)
-    
+
     priority = fields.Selection([
-        ('0', 'Low'),
-        ('1', 'Normal'),
-        ('2', 'High'),
-        ('3', 'Critical')
-    ], string='Priority', default='1', tracking=True)
+        ('not_set', 'Not Set'),
+        ('low', 'Low'),
+        ('medium', 'Medium'),
+        ('high', 'High'),
+    ], string='Priority', default='not_set', tracking=True)
     
     work_order_line_ids = fields.One2many(
         'simply.vehicle.work.order.line',
@@ -88,6 +89,7 @@ class VehicleWorkOrder(models.Model):
 
     # ── Custom "Add Work Order" page fields (Simply Fleet reference look) ──
     purchase_order_number = fields.Char(string='Purchase Order #')
+    odometer = fields.Float(string='Odometer')
     repair_reason = fields.Selection([
         ('breakdown', 'Breakdown'),
         ('scheduled_maintenance', 'Scheduled Maintenance'),
@@ -535,7 +537,7 @@ class VehicleWorkOrder(models.Model):
             )
             if issue_lines:
                 max_priority = max(issue_lines.mapped('priority'))
-                self.priority = max_priority
+                self.priority = {'0': 'low', '1': 'medium', '2': 'high', '3': 'high'}.get(max_priority, 'not_set')
             
             lines = []
             for insp_line in issue_lines:
@@ -592,6 +594,23 @@ class VehicleWorkOrderLine(models.Model):
 
     completion_date = fields.Date(string='Completion Date')
     technician_notes = fields.Text(string='Technician Notes')
+
+
+class VehicleWorkOrderNote(models.Model):
+    _name = 'simply.vehicle.work.order.note'
+    _description = 'Vehicle Work Order Note / Progress Update'
+    _order = 'create_date desc'
+
+    work_order_id = fields.Many2one('simply.vehicle.work.order', string='Work Order',
+                                   required=True, ondelete='cascade')
+    note = fields.Text(string='Note', required=True)
+    issue_ids = fields.Many2many(
+        'simply.fleet.issue',
+        'simply_fleet_work_order_note_issue_rel',
+        'note_id',
+        'issue_id',
+        string='Relevant Issues'
+    )
 
 
 class VehicleWorkOrderPartLine(models.Model):

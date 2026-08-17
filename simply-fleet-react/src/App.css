@@ -419,6 +419,17 @@
   color: #e27225;
 }
 
+/* Top-level active sidebar item (e.g. Issues) */
+.sidebar-menu > li.active-item > .sidebar-link {
+  color: #e27225;
+  font-weight: 500;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.sidebar-menu > li.active-item > .sidebar-link i {
+  color: #e27225;
+}
+
 .setup-badge {
   font-size: 8px;
   background-color: #ef4444;
@@ -440,6 +451,36 @@
   gap: 16px;
 }
 
+/* Stats Row (Issues page) */
+.stats-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
 /* Page Header & Title */
 .page-header {
   display: flex;
@@ -449,11 +490,27 @@
   gap: 12px;
 }
 
+.page-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
 .page-title {
   font-size: 20px;
   font-weight: 500;
   color: #0f172a;
   margin: 0;
+}
+
+.explore-link {
+  font-size: 13px;
+  color: #1f4d7b;
+  text-decoration: none;
+}
+
+.explore-link:hover {
+  text-decoration: underline;
 }
 
 .add-task-btn {
@@ -523,6 +580,80 @@
 }
 
 .kebab-options-btn:hover {
+  background-color: #e9ecef;
+  border-color: #adb5bd;
+  color: #212529;
+}
+
+/* Issues filter bar: keyword + multiple select filters */
+.issues-filter-bar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.issues-filter-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filter-select {
+  height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #495057;
+  background-color: #ffffff;
+  outline: none;
+  cursor: pointer;
+}
+
+.filter-select:disabled {
+  color: #adb5bd;
+  cursor: not-allowed;
+  background-color: #f8f9fa;
+}
+
+.more-filters-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background-color: #ffffff;
+  font-size: 13px;
+  color: #495057;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.more-filters-btn:hover {
+  background-color: #f1f3f5;
+}
+
+.filter-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-toggle-btn {
+  background-color: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #6c757d;
+  padding: 4px 10px;
+  height: 34px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.view-toggle-btn:hover {
   background-color: #e9ecef;
   border-color: #adb5bd;
   color: #212529;
@@ -687,6 +818,63 @@
   padding: 36px !important;
   color: #64748b;
   font-size: 14px;
+}
+
+/* Issues table: Asset & Description columns */
+.th-asset {
+  min-width: 140px;
+}
+
+.td-asset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.asset-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #eef2f7;
+  color: #64748b;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.td-description {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Status badges */
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-badge.status-open {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge.status-closed {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge.status-in-progress {
+  background-color: #fef3c7;
+  color: #a16207;
 }
 
 /* Kebab Actions Menu */

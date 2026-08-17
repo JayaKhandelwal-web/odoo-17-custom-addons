@@ -1284,6 +1284,10 @@ class SfExpenseShellView extends Component {
 
     /* ── Row detail panel ────────────────────────────────────────── */
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.expense.log", [id], [
             "vehicle_id", "datetime", "odometer", "vendor", "line_ids", "tax", "discount", "grand_total",

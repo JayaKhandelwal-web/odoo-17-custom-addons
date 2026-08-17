@@ -668,6 +668,10 @@ class SfTimesheetShellView extends Component {
 
     /* ── Row detail panel ────────────────────────────────────────── */
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.daily.timesheet", [id], [
             "employee_id", "vehicle_id", "date", "time", "attachment_ids",

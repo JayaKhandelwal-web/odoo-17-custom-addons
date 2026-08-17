@@ -128,6 +128,7 @@
             '/simply_fleet/static/src/js/sf_issue_shell.js',
             '/simply_fleet/static/src/js/sf_issue_form.js',
             '/simply_fleet/static/src/js/sf_work_order_form.js',
+            '/simply_fleet/static/src/js/sf_work_order_shell.js',
         ],
     },
     'demo': [],

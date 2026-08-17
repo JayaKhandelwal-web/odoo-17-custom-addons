@@ -42,6 +42,21 @@ class SfIssueFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Issue' : 'Add Issue'"/></span>
         </div>
         <div class="sf-hdr-right">
+            <t t-if="state.resId">
+                <div class="sf-hdr-dd-wrap">
+                    <button class="sf-cancel-btn sf-hdr-dd-btn" t-on-click.stop="onToggleCloseMenu">
+                        Close Issue
+                        <svg class="sf-cat-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <t t-if="state.showCloseMenu">
+                        <div class="sf-log-detail-more-menu sf-hdr-dd-menu" t-on-click.stop="() => {}">
+                            <div class="sf-log-detail-more-item" t-on-click="onCloseIssueOnly">Close Issue</div>
+                            <div class="sf-log-detail-more-item" t-on-click="onCloseWithServiceEntry">Close with Service Entry</div>
+                        </div>
+                    </t>
+                </div>
+                <button class="sf-cancel-btn" t-on-click="onHeaderCreateWorkOrder">Create Work Order</button>
+            </t>
             <button class="sf-save-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
@@ -272,6 +287,9 @@ class SfIssueFormView extends Component {
             if (!ev.target.closest(".sf-cal-wrap")) {
                 this.state.showReportedDateCalendar = false;
             }
+            if (!ev.target.closest(".sf-hdr-dd-wrap")) {
+                this.state.showCloseMenu = false;
+            }
         });
 
         const params = this.props.action && this.props.action.params || {};
@@ -285,6 +303,7 @@ class SfIssueFormView extends Component {
             showReportedDateCalendar: false,
             reportedDateCalendarMonth: new Date(),
             attemptedSave: false,
+            showCloseMenu: false,
             form: {
                 vehicle_id: "",
                 name: "",
@@ -549,6 +568,33 @@ class SfIssueFormView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_issue_shell" });
     }
 
+    onToggleCloseMenu() { this.state.showCloseMenu = !this.state.showCloseMenu; }
+
+    onCloseIssueOnly() {
+        this.state.showCloseMenu = false;
+        if (!this.state.resId) return;
+        this.state.form.status = "closed";
+    }
+
+    onCloseWithServiceEntry() {
+        this.state.showCloseMenu = false;
+        if (!this.state.resId) return;
+        this.state.form.status = "closed";
+    }
+
+    async onHeaderCreateWorkOrder() {
+        if (!this.state.resId) return;
+        await this.action.doAction({
+            type: "ir.actions.client",
+            tag: "sf_work_order_form",
+            params: {
+                vehicleId: parseInt(this.state.form.vehicle_id),
+                issueIds: [this.state.resId],
+                notes: "Created for Issue " + this.state.form.name,
+            },
+        });
+    }
+
     async onSave() {
         this.state.attemptedSave = true;
         const f = this.state.form;
@@ -576,6 +622,7 @@ class SfIssueFormView extends Component {
         const vals = {
             vehicle_id: parseInt(f.vehicle_id),
             name: f.name,
+            status: f.status || undefined,
             description: f.description || false,
             priority: f.priority || "not_set",
             reported_date: f.reported_date || false,
