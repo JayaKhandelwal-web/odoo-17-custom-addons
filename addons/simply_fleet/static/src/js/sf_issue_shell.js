@@ -332,6 +332,18 @@ class SfIssueShellView extends Component {
                     <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
+                    <div class="sf-log-detail-more-wrap">
+                        <span class="sf-log-detail-icon-btn" title="More" t-on-click.stop="onToggleDetailMoreMenu">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+                        </span>
+                        <t t-if="state.showDetailMoreMenu">
+                            <div class="sf-log-detail-more-menu" t-on-click.stop="() => {}">
+                                <div class="sf-log-detail-more-item" t-on-click="onDetailCreateWorkOrder">Create Work Order Entry</div>
+                                <div class="sf-log-detail-more-item" t-on-click="onDetailCloseWithService">Close with Service Entry</div>
+                                <div class="sf-log-detail-more-item" t-on-click="onDetailCloseIssue">Close Issue</div>
+                            </div>
+                        </t>
+                    </div>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
                 </div>
             </div>
@@ -339,15 +351,14 @@ class SfIssueShellView extends Component {
                 <span class="sf-asset-avatar sf-log-detail-avatar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
                 </span>
-                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditIssue(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                <div>
+                    <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditIssue(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                    <t t-if="state.detail.out_of_service">
+                        <div class="sf-log-detail-oos">Out of Service</div>
+                    </t>
+                </div>
             </div>
             <div class="sf-log-detail-body">
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Issue</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.name"/></div>
-                    </div>
-                </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Status</div>
@@ -360,8 +371,22 @@ class SfIssueShellView extends Component {
                 </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Reported Date</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.reported_date_display"/></div>
+                        <div class="sf-log-detail-label">Issue</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.name"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Odometer</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.odometer"/> Km</div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Issue Description</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.description || '-'"/></div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Reported At</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.reported_at_display"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Reported By</div>
@@ -369,8 +394,8 @@ class SfIssueShellView extends Component {
                     </div>
                 </div>
                 <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Description</div>
-                    <div class="sf-log-detail-value"><t t-esc="state.detail.description || '-'"/></div>
+                    <div class="sf-log-detail-label">Source</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.source_label"/></div>
                 </div>
             </div>
         </div>
@@ -764,6 +789,7 @@ class SfIssueShellView extends Component {
             showDeleteSelectedConfirm: false,
             showMultiVehicleWarning: false,
             showCreateWorkOrderConfirm: false,
+            createWorkOrderFromDetail: false,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -796,6 +822,7 @@ class SfIssueShellView extends Component {
             detail: null,
             detailSelectedId: false,
             showDeleteConfirm: false,
+            showDetailMoreMenu: false,
         });
 
         onMounted(async () => { await this._load(); });
@@ -1053,6 +1080,9 @@ class SfIssueShellView extends Component {
         }
         if (!ev.target.closest(".sf-cal-wrap")) {
             this.state.openCalendarField = null;
+        }
+        if (!ev.target.closest(".sf-log-detail-more-wrap")) {
+            this.state.showDetailMoreMenu = false;
         }
     }
 
@@ -1361,10 +1391,17 @@ class SfIssueShellView extends Component {
         }
         this.state.showCreateWorkOrderConfirm = true;
     }
-    onCloseCreateWorkOrderConfirm() { this.state.showCreateWorkOrderConfirm = false; }
+    onCloseCreateWorkOrderConfirm() {
+        this.state.showCreateWorkOrderConfirm = false;
+        if (this.state.createWorkOrderFromDetail) {
+            this.state.createWorkOrderFromDetail = false;
+            this.state.selectedIds = [];
+        }
+    }
 
     async onConfirmCreateWorkOrder() {
         this.state.showCreateWorkOrderConfirm = false;
+        this.state.createWorkOrderFromDetail = false;
         const selected = this.state.entries.filter(r => this.state.selectedIds.includes(r.id));
         if (!selected.length) return;
 
@@ -1386,10 +1423,16 @@ class SfIssueShellView extends Component {
 
     /* ── Row detail panel ────────────────────────────────────────── */
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.issue", [id], [
-            "vehicle_id", "name", "description", "status", "priority", "reported_date", "reported_by_id",
+            "vehicle_id", "name", "description", "status", "priority", "reported_date", "reported_time",
+            "reported_by_id", "odometer", "out_of_service",
         ]);
+        const reportedByName = Array.isArray(rec.reported_by_id) ? rec.reported_by_id[1] : "-";
         this.state.detail = {
             id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
@@ -1397,9 +1440,20 @@ class SfIssueShellView extends Component {
             description: rec.description,
             status: rec.status,
             priority: rec.priority,
-            reported_date_display: this._formatDate(rec.reported_date),
-            reported_by_name: Array.isArray(rec.reported_by_id) ? rec.reported_by_id[1] : "-",
+            odometer: rec.odometer,
+            out_of_service: rec.out_of_service,
+            reported_at_display: this._formatDate(rec.reported_date) + (rec.reported_time ? ", " + this._formatTimeDisplay(rec.reported_time) : ""),
+            reported_by_name: reportedByName,
+            source_label: "Added via website by " + reportedByName,
         };
+    }
+    _formatTimeDisplay(t) {
+        if (!t) return "";
+        const [h, m] = t.split(":").map(x => parseInt(x));
+        if (isNaN(h)) return t;
+        const ampm = h >= 12 ? "PM" : "AM";
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:${String(m || 0).padStart(2, "0")} ${ampm}`;
     }
     onCloseDetail() {
         this.state.detail = null;
@@ -1408,6 +1462,27 @@ class SfIssueShellView extends Component {
     onOpenDeleteConfirm() {
         if (!this.state.detail) return;
         this.state.showDeleteConfirm = true;
+    }
+    onToggleDetailMoreMenu() { this.state.showDetailMoreMenu = !this.state.showDetailMoreMenu; }
+    onDetailCreateWorkOrder() {
+        this.state.showDetailMoreMenu = false;
+        const iss = this.state.detail;
+        if (!iss) return;
+        this.state.createWorkOrderFromDetail = true;
+        this.state.selectedIds = [iss.id];
+        this.state.showCreateWorkOrderConfirm = true;
+    }
+    async onDetailCloseWithService() {
+        this.state.showDetailMoreMenu = false;
+        const iss = this.state.detail;
+        if (!iss) return;
+        await this.onEditIssue(iss.id);
+    }
+    async onDetailCloseIssue() {
+        this.state.showDetailMoreMenu = false;
+        const iss = this.state.detail;
+        if (!iss) return;
+        await this.onEditIssue(iss.id);
     }
     onCloseDeleteConfirm() {
         this.state.showDeleteConfirm = false;

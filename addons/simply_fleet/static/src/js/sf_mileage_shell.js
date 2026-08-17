@@ -986,6 +986,10 @@ class SfMileageShellView extends Component {
 
     /* ── Row detail panel ────────────────────────────────────────── */
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.mileage", [id], [
             "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments",

@@ -1642,6 +1642,10 @@ class SfServiceShellView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { resId: id } });
     }
     async onSelectLogRow(id) {
+        if (this.state.logSelectedId === id) {
+            this.onCloseLogDetail();
+            return;
+        }
         this.state.logSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.vehicle.service", [id], [
             "vehicle_id", "service_date", "service_time", "odometer_at_service",

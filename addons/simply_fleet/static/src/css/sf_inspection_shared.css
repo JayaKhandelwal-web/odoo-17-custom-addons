@@ -10,20 +10,24 @@
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    margin: 20px 36px 36px 36px !important;
+    /* Universal tight margin/height for every Simply Fleet custom page
+       (shell and form alike) — applies automatically to any current or
+       future .sf-inspection-page component without needing a per-page
+       ID override added here. */
+    margin: 20px 12px 10px 12px !important;
     padding: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     flex-grow: 1;
-    height: calc(100% - 56px) !important;
-    max-height: calc(100% - 56px) !important;
+    height: calc(100% - 30px) !important;
+    max-height: calc(100% - 30px) !important;
     overflow: hidden;
 }
 
 /* Content-only pages (no embedded top bar of their own — they rely on the
    persistent global sidebar/navbar injected by inspection_ui.js) don't need
-   the 56px top-bar offset the other OWL pages reserve for their own copy. */
+   the standard top-bar offset the other OWL pages reserve for their own copy. */
 #sf_service_form_root.sf-inspection-page {
     background: #f2f4f7 !important;
 }
@@ -38,36 +42,6 @@
 #sf_service_form_root.sf-inspection-page {
     height: calc(100% - 20px) !important;
     max-height: calc(100% - 20px) !important;
-}
-
-#sf_trip_shell_root.sf-inspection-page {
-    margin: 20px 12px 10px 12px !important;
-    height: calc(100% - 30px) !important;
-    max-height: calc(100% - 30px) !important;
-}
-
-#sf_expense_shell_root.sf-inspection-page {
-    margin: 20px 12px 10px 12px !important;
-    height: calc(100% - 30px) !important;
-    max-height: calc(100% - 30px) !important;
-}
-
-#sf_mileage_shell_root.sf-inspection-page,
-#sf_fillup_shell_root.sf-inspection-page,
-#sf_timesheet_shell_root.sf-inspection-page,
-#sf_expense_tasks_shell_root.sf-inspection-page,
-#sf_maintenance_reminders_shell_root.sf-inspection-page,
-#sf_vehicle_renewals_shell_root.sf-inspection-page,
-#sf_user_renewals_shell_root.sf-inspection-page,
-#sf_issue_shell_root.sf-inspection-page,
-#sf_issue_form_root.sf-inspection-page {
-    margin: 20px 12px 10px 12px !important;
-    height: calc(100% - 30px) !important;
-    max-height: calc(100% - 30px) !important;
-}
-
-#sf_service_shell_root.sf-inspection-page {
-    margin: 20px 12px 10px 12px !important;
 }
 
 .sf-card {
@@ -109,6 +83,21 @@
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.sf-hdr-dd-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.sf-hdr-dd-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.sf-hdr-dd-menu {
+    top: 38px;
+    left: 0;
+    right: auto;
 }
 
 .sf-inspection-page .sf-explore-link {
@@ -1351,6 +1340,12 @@
 #sf_issue_shell_root .sf-fselect {
     width: 130px;
 }
+#sf_work_order_shell_root .sf-finput {
+    width: 150px;
+}
+#sf_work_order_shell_root .sf-fselect {
+    width: 130px;
+}
 
 /* ── Row Color Coding ───────────────────────────────────────── */
 .sf-inspection-page .sf-row-in-progress td {
@@ -2297,6 +2292,13 @@
     border-left: 1px solid #e2e8f0;
 }
 
+/* Add Work Order: Attachments + Invoice # in the right column should span
+   the full column width, not the narrower Comments-field default. */
+#sf_work_order_form_root .sf-wo-form-col-right .sf-mileage-comments-field {
+    width: 100%;
+    max-width: 100%;
+}
+
 /* Add Work Order: "Lead Technician" plain Select button + its modal picker */
 .sf-select-btn {
     display: inline-flex;
@@ -2323,6 +2325,19 @@
     width: 100%;
     min-width: 0;
     flex: 1 1 auto;
+}
+/* Add Work Order: thin section dividers above Lead Technician, Repair
+   Reason, Work Order Priority, Issues associated, and Comments. */
+.sf-wo-divider-row {
+    box-sizing: border-box;
+    width: calc(100% + 48px) !important;
+    border-top: 1px solid #e9ecef;
+    padding-top: 16px;
+    padding-left: 24px;
+    padding-right: 24px;
+    margin-top: 16px;
+    margin-left: -24px;
+    margin-right: -24px;
 }
 /* Add Work Order: "Issues associated with this work order" table — flat
    white rows (no gray Service-Tasks-style box) with a thin divider.
@@ -2369,6 +2384,238 @@
     text-align: center;
     color: #6c757d;
     padding: 24px !important;
+}
+
+/* Add Work Order: "Issues associated with this work order" picker modal —
+   tag-style search bar (selected chips + free-text filter) over a
+   checkbox multi-select list, with a quick "Create a new Issue" row. */
+.sf-issue-picker-dialog {
+    position: relative;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    width: 460px;
+    max-width: 92vw;
+    min-height: min(500px, 70vh);
+    max-height: min(620px, 85vh);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Add Work Order: "Notes / Progress Updates" modal */
+.sf-notes-modal {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 660px;
+    max-width: 92vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+.sf-notes-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 20px 24px;
+    min-height: 140px;
+}
+.sf-notes-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 140px;
+    color: #6c757d;
+    font-size: 13px;
+}
+.sf-note-item {
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    background: #f2f3f5;
+    border-radius: 6px;
+}
+.sf-note-item:last-child {
+    margin-bottom: 0;
+}
+.sf-note-item-meta {
+    font-size: 12px;
+    font-style: italic;
+    color: #6c757d;
+    margin-bottom: 4px;
+}
+.sf-note-item-text {
+    font-size: 13px;
+    color: #112b3c;
+    white-space: pre-wrap;
+}
+.sf-note-item-issues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+.sf-notes-modal-composer {
+    padding: 0 24px 14px 24px;
+    border-top: 1px solid #eff1f5;
+    padding-top: 14px;
+}
+.sf-notes-textarea {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 13px;
+}
+.sf-notes-issues-label {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 12px;
+    margin-bottom: 8px;
+}
+.sf-note-issue-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sf-note-issue-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 14px;
+    border: 1px solid #d0d5dd;
+    border-radius: 16px;
+    font-size: 12px;
+    color: #495057;
+    cursor: pointer;
+    background: #ffffff;
+    user-select: none;
+}
+.sf-note-issue-chip:hover {
+    background: #f7f8fa;
+}
+.sf-wo-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.sf-wo-chip-row .sf-note-issue-chip-static {
+    padding: 2px 10px;
+    font-size: 11px;
+}
+.sf-note-issue-chip-active {
+    background: #205375;
+    border-color: #205375;
+    color: #ffffff;
+}
+.sf-note-issue-chip-static {
+    cursor: default;
+    background: #f7f8fa;
+}
+.sf-note-issue-chip-static:hover {
+    background: #f7f8fa;
+}
+.sf-issue-picker-tagbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 40px 10px 14px;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-issue-picker-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fbe2e2;
+    color: #112b3c;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+}
+.sf-issue-picker-chip-remove {
+    cursor: pointer;
+    color: #d9534f;
+    font-size: 11px;
+    font-weight: 700;
+}
+.sf-issue-picker-chip-remove:hover {
+    color: #a52a2a;
+}
+.sf-issue-picker-search {
+    flex: 1 1 auto;
+    min-width: 100px;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    font-family: inherit;
+    padding: 4px 2px;
+}
+.sf-issue-picker-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    cursor: pointer;
+    color: #6c757d;
+    font-size: 13px;
+    padding: 4px;
+}
+.sf-issue-picker-close:hover {
+    color: #112b3c;
+}
+.sf-issue-picker-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 0;
+    overflow-y: auto;
+}
+.sf-issue-picker-create-row {
+    padding: 12px 14px;
+    background: #eaf1fb;
+    color: #1a5fb4;
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+}
+.sf-issue-picker-create-row:hover {
+    background: #dde9f8;
+}
+.sf-issue-picker-quickadd-row {
+    display: flex;
+    gap: 8px;
+    padding: 8px 14px;
+    align-items: center;
+}
+.sf-issue-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-issue-picker-item:hover {
+    background: #f7f8fa;
+}
+
+/* "Create a new Issue" nested modal, launched from the Issue picker */
+.sf-quickissue-dialog {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    width: 900px;
+    max-width: 94vw;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.sf-quickissue-hdr {
+    padding: 16px 24px !important;
+    border-bottom: 1px solid #eff1f5;
+}
+.sf-quickissue-body {
+    padding: 16px 24px;
+    overflow-y: auto;
 }
 
 .sf-form-panels-row {
@@ -2936,6 +3183,13 @@
     font-family: inherit;
     cursor: pointer;
     outline: none;
+}
+/* Add Work Order: "Issues associated with this work order" +Add button —
+   smaller than the Service Tasks "+ Add Task" button. */
+.sf-wo-issues-add-btn {
+    width: 20%;
+    padding: 0 8px;
+    margin-top: 10px;
 }
 .sf-add-task-btn:hover {
     background: #f1f3f5;
@@ -3937,7 +4191,8 @@
     font-size: 11px;
 }
 #sf_maintenance_reminder_form_root .sf-add-part-batch-row,
-#sf_service_form_root .sf-add-part-batch-row {
+#sf_service_form_root .sf-add-part-batch-row,
+#sf_work_order_form_root .sf-add-part-batch-row {
     padding: 0;
 }
 .sf-add-part-batch-body {
@@ -4240,8 +4495,8 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 16px;
-    border-left: 1px solid #e2e8f0;
+    padding: 16px 16px 16px 20px;
+    border-left: 4px double #ccd2da;
 }
 .sf-log-detail-title {
     font-size: 15px;
@@ -4274,6 +4529,12 @@
     font-size: 14px;
     cursor: pointer;
 }
+.sf-log-detail-oos {
+    color: #dc3545;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 2px;
+}
 .sf-log-detail-actions {
     display: flex;
     align-items: center;
@@ -4293,6 +4554,31 @@
 }
 .sf-log-detail-icon-btn[title="Delete"]:hover {
     color: #dc3545;
+}
+.sf-log-detail-more-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.sf-log-detail-more-menu {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    width: 220px;
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+    z-index: 1030;
+    overflow: hidden;
+}
+.sf-log-detail-more-item {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-log-detail-more-item:hover {
+    background: #f2f3f5;
 }
 .sf-log-detail-body {
     display: flex;

@@ -33,6 +33,59 @@ const INITIAL_TASKS = [
   }))
 ];
 
+// Mock Issues data (to support pagination "Showing 1 to 10 of 152")
+const ISSUE_ASSETS = ['MP04YE9779', 'MP04ZG3522', 'MP09AB1234', 'MP07CD5678', 'MP11EF4321'];
+const ISSUE_STATUSES = ['Open', 'In Progress', 'Closed'];
+const ISSUE_REPORTERS = ['Tanishka', 'naman7077', 'RajaKumar829891', 'Rituraj200221'];
+const ISSUE_TITLES = [
+  'Stepney / Spare Tyre', 'Rear Tyres', 'Front Tyres', 'Air filter Cleaning',
+  'Clutch Play', 'Brake Noise', 'AC Not Cooling', 'Engine Warning Light',
+  'Battery Drain', 'Suspension Noise', 'TV and Entertainment', 'Front LH Tyre',
+];
+
+const formatIssueDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const HAND_PICKED_ISSUES = [
+  { asset: 'MP04YE9779', title: 'Stepney / Spare Tyre', description: 'gfgfyuiiuioipoopoo', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 30), reportedBy: 'Tanishka' },
+  { asset: 'MP04YE9779', title: 'Rear Tyres', description: 'ijihuygyftdsss', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 30), reportedBy: 'Tanishka' },
+  { asset: 'MP04YE9779', title: 'Front Tyres', description: 'uygygyugggguftftyy', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 30), reportedBy: 'Tanishka' },
+  { asset: 'MP04ZG3522', title: 'Stepney / Spare Tyre', description: 'kuhughiliypyfydyoduduy', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 28), reportedBy: 'Tanishka' },
+  { asset: 'MP04ZG3522', title: 'Front LH Tyre', description: 'hgjghjghhhhvghvgvgh', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 28), reportedBy: 'Tanishka' },
+  { asset: 'MP04ZG3522', title: 'Air filter Cleaning', description: '113332,,,jjjkhjgff', status: 'Open', priority: 'Not Set', date: new Date(2026, 6, 28), reportedBy: 'Tanishka' },
+  { asset: 'MP04YE9779', title: 'TV and Entertainment', description: 'Tgetyyrrtyyytrrrrrrr', status: 'Closed', priority: 'Not Set', date: new Date(2026, 2, 1), reportedBy: 'naman7077' },
+  { asset: 'MP04YE9779', title: 'Clutch Play', description: 'Hardculfidtidudutdhfugigjgguff', status: 'In Progress', priority: 'Not Set', date: new Date(2026, 2, 1), reportedBy: 'naman7077' },
+];
+
+const INITIAL_ISSUES = [
+  ...HAND_PICKED_ISSUES.map((issue, i) => ({
+    id: i + 1,
+    asset: issue.asset,
+    title: issue.title,
+    description: issue.description,
+    status: issue.status,
+    priority: issue.priority,
+    reportedDate: formatIssueDate(issue.date),
+    dateTs: issue.date.getTime(),
+    reportedBy: issue.reportedBy,
+  })),
+  ...Array.from({ length: 144 }, (_, i) => {
+    const id = HAND_PICKED_ISSUES.length + i + 1;
+    const date = new Date(2026, 1, 1);
+    date.setDate(date.getDate() - i * 2);
+    return {
+      id,
+      asset: ISSUE_ASSETS[i % ISSUE_ASSETS.length],
+      title: ISSUE_TITLES[i % ISSUE_TITLES.length],
+      description: `Reported issue details #${id}`,
+      status: ISSUE_STATUSES[i % ISSUE_STATUSES.length],
+      priority: 'Not Set',
+      reportedDate: formatIssueDate(date),
+      dateTs: date.getTime(),
+      reportedBy: ISSUE_REPORTERS[i % ISSUE_REPORTERS.length],
+    };
+  }),
+];
+
 function App() {
   const [tasks, setTasks] = useState(INITIAL_TASKS);
   const [keyword, setKeyword] = useState('');
@@ -45,6 +98,19 @@ function App() {
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Which top-level page is showing in the content area
+  const [activePage, setActivePage] = useState('inspectionTasks');
+
+  // Issues page state
+  const [issues, setIssues] = useState(INITIAL_ISSUES);
+  const [issueKeyword, setIssueKeyword] = useState('');
+  const [issueStatusFilter, setIssueStatusFilter] = useState('');
+  const [issuePriorityFilter, setIssuePriorityFilter] = useState('');
+  const [issueCurrentPage, setIssueCurrentPage] = useState(1);
+  const [issuePageSize, setIssuePageSize] = useState(10);
+  const [issueSelectedIds, setIssueSelectedIds] = useState(new Set());
+  const [issueSortAsc, setIssueSortAsc] = useState(false);
 
   // Close dropdowns on outer clicks
   useEffect(() => {
@@ -133,6 +199,69 @@ function App() {
         return next;
       });
     }
+  };
+
+  // ── Issues page: filter, sort, paginate ──────────────────────────────────
+  const filteredIssues = issues.filter(issue => {
+    const keyword = issueKeyword.toLowerCase();
+    const matchesKeyword = !keyword ||
+      issue.asset.toLowerCase().includes(keyword) ||
+      issue.title.toLowerCase().includes(keyword) ||
+      issue.description.toLowerCase().includes(keyword);
+    const matchesStatus = !issueStatusFilter || issue.status === issueStatusFilter;
+    const matchesPriority = !issuePriorityFilter || issue.priority === issuePriorityFilter;
+    return matchesKeyword && matchesStatus && matchesPriority;
+  });
+
+  const sortedIssues = [...filteredIssues].sort((a, b) =>
+    issueSortAsc ? a.dateTs - b.dateTs : b.dateTs - a.dateTs
+  );
+
+  const issueTotalItems = sortedIssues.length;
+  const issueTotalPages = Math.ceil(issueTotalItems / issuePageSize) || 1;
+  const issueStartIndex = (issueCurrentPage - 1) * issuePageSize;
+  const paginatedIssues = sortedIssues.slice(issueStartIndex, issueStartIndex + issuePageSize);
+
+  useEffect(() => {
+    if (issueCurrentPage > issueTotalPages) {
+      setIssueCurrentPage(issueTotalPages);
+    }
+  }, [issueKeyword, issueStatusFilter, issuePriorityFilter, issuePageSize, issueTotalPages]);
+
+  const handleSelectAllIssues = (e) => {
+    const pageIds = paginatedIssues.map(i => i.id);
+    if (e.target.checked) {
+      setIssueSelectedIds(prev => new Set([...prev, ...pageIds]));
+    } else {
+      setIssueSelectedIds(prev => {
+        const next = new Set(prev);
+        pageIds.forEach(id => next.delete(id));
+        return next;
+      });
+    }
+  };
+
+  const handleSelectRowIssue = (id) => {
+    setIssueSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const isAllIssuePageSelected = () => {
+    if (paginatedIssues.length === 0) return false;
+    return paginatedIssues.every(i => issueSelectedIds.has(i.id));
+  };
+
+  const statusBadgeClass = (status) => {
+    if (status === 'Open') return 'status-open';
+    if (status === 'Closed') return 'status-closed';
+    return 'status-in-progress';
   };
 
   return (
@@ -338,8 +467,12 @@ function App() {
                 <span className="fi fi-rr-angle-down group-arrow"></span>
               </button>
               <ul className="sidebar-submenu">
-                <li className="active-item">
-                  <a href="#inspectiontasks" className="sidebar-link">
+                <li className={activePage === 'inspectionTasks' ? 'active-item' : ''}>
+                  <a
+                    href="#inspectiontasks"
+                    className="sidebar-link"
+                    onClick={(e) => { e.preventDefault(); setActivePage('inspectionTasks'); }}
+                  >
                     <i className="fi fi-rr-list-check"></i>
                     <span>Inspection Tasks</span>
                   </a>
@@ -365,8 +498,12 @@ function App() {
               </ul>
             </li>
 
-            <li id="issues">
-              <a href="#issues" className="sidebar-link">
+            <li id="issues" className={activePage === 'issues' ? 'active-item' : ''}>
+              <a
+                href="#issues"
+                className="sidebar-link"
+                onClick={(e) => { e.preventDefault(); setActivePage('issues'); }}
+              >
                 <i className="fi fi-rr-engine-warning"></i>
                 <span>Issues</span>
               </a>
@@ -436,6 +573,247 @@ function App() {
 
         {/* Content Container */}
         <main className="content-container">
+          {activePage === 'issues' ? (
+          <>
+          {/* Stats Row */}
+          <div className="stats-row">
+            <div className="stat-card">
+              <span className="stat-value">2</span>
+              <span className="stat-label">Open High Priority Issues</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value">133</span>
+              <span className="stat-label">New Issues</span>
+            </div>
+          </div>
+
+          {/* Header section of page */}
+          <div className="page-header">
+            <div className="page-title-group">
+              <h4 className="page-title">Issues</h4>
+              <a href="#explore" onClick={(e) => e.preventDefault()} className="explore-link">Explore</a>
+            </div>
+            <a href="#addnew" onClick={(e) => e.preventDefault()}>
+              <button id="add-issue-btn" className="add-task-btn">
+                Add Issue
+              </button>
+            </a>
+          </div>
+
+          {/* Table Card */}
+          <div className="table-card">
+            {/* Filter Bar */}
+            <div className="filter-bar issues-filter-bar">
+              <div className="filter-left issues-filter-left">
+                <input
+                  type="search"
+                  placeholder="Filter By Keyword"
+                  className="search-input"
+                  value={issueKeyword}
+                  onChange={(e) => { setIssueKeyword(e.target.value); setIssueCurrentPage(1); }}
+                />
+                <select className="filter-select" disabled title="Coming soon">
+                  <option>All Groups</option>
+                </select>
+                <select className="filter-select" disabled title="Coming soon">
+                  <option>Search assets</option>
+                </select>
+                <select
+                  className="filter-select"
+                  value={issueStatusFilter}
+                  onChange={(e) => { setIssueStatusFilter(e.target.value); setIssueCurrentPage(1); }}
+                >
+                  <option value="">Status</option>
+                  <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Closed">Closed</option>
+                </select>
+                <select
+                  className="filter-select"
+                  value={issuePriorityFilter}
+                  onChange={(e) => { setIssuePriorityFilter(e.target.value); setIssueCurrentPage(1); }}
+                >
+                  <option value="">Priority</option>
+                  <option value="Not Set">Not Set</option>
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                </select>
+                <button type="button" className="more-filters-btn">
+                  <i className="fi fi-rr-filter"></i>
+                  <span>More Filters</span>
+                </button>
+              </div>
+              <div className="filter-right">
+                <button type="button" className="view-toggle-btn" title="Toggle View">
+                  <i className="fi fi-rr-apps"></i>
+                </button>
+                <button className="kebab-options-btn" onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveKebabId(activeKebabId === 'issues-filter-bar' ? null : 'issues-filter-bar');
+                }}>
+                  <i className="fi fi-rr-menu-dots-vertical"></i>
+                </button>
+              </div>
+            </div>
+
+            {/* Table wrapper for sticky header */}
+            <div className="table-responsive">
+              <table id="issues-table" className="custom-table">
+                <thead>
+                  <tr className="column-header-row">
+                    <th className="th-checkbox">
+                      <input
+                        type="checkbox"
+                        title="Toggle All Rows Selected"
+                        checked={isAllIssuePageSelected()}
+                        onChange={handleSelectAllIssues}
+                      />
+                    </th>
+                    <th className="th-asset">Asset</th>
+                    <th>Issue</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th className="th-name clickable" onClick={() => setIssueSortAsc(!issueSortAsc)}>
+                      <div className="sort-header-content">
+                        <span>Reported Date</span>
+                        <span className={`sort-icon ${issueSortAsc ? 'asc' : 'desc'}`}>
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                            <path d="M18,15.5a1,1,0,0,1-.71-.29l-4.58-4.59a1,1,0,0,0-1.42,0L6.71,15.21a1,1,0,0,1-1.42-1.42L9.88,9.21a3.06,3.06,0,0,1,4.24,0l4.59,4.58a1,1,0,0,1,0,1.42A1,1,0,0,1,18,15.5Z"></path>
+                          </svg>
+                        </span>
+                      </div>
+                    </th>
+                    <th>Reported By</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {paginatedIssues.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" className="empty-table-cell">
+                        No issues found.
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedIssues.map((issue) => (
+                      <tr key={issue.id} className="table-row">
+                        <td className="td-checkbox">
+                          <input
+                            type="checkbox"
+                            title="Toggle Row Selected"
+                            checked={issueSelectedIds.has(issue.id)}
+                            onChange={() => handleSelectRowIssue(issue.id)}
+                          />
+                        </td>
+                        <td className="td-asset">
+                          <span className="asset-icon"><i className="fi fi-rr-car-side"></i></span>
+                          <span>{issue.asset}</span>
+                        </td>
+                        <td className="td-name">
+                          <span title={issue.title}>{issue.title}</span>
+                        </td>
+                        <td className="td-description">
+                          <span title={issue.description}>{issue.description}</span>
+                        </td>
+                        <td>
+                          <span className={`status-badge ${statusBadgeClass(issue.status)}`}>{issue.status}</span>
+                        </td>
+                        <td>{issue.priority}</td>
+                        <td>{issue.reportedDate}</td>
+                        <td>{issue.reportedBy}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="pagination-bar">
+              <div className="pagination-left">
+                <ul className="pagination-list">
+                  <li className={`pagination-item ${issueCurrentPage === 1 ? 'disabled' : ''}`}>
+                    <button
+                      onClick={() => setIssueCurrentPage(1)}
+                      disabled={issueCurrentPage === 1}
+                      title="First"
+                    >
+                      <i className="fi fi-rr-angle-double-small-left"></i>
+                    </button>
+                  </li>
+                  <li className={`pagination-item ${issueCurrentPage === 1 ? 'disabled' : ''}`}>
+                    <button
+                      onClick={() => setIssueCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={issueCurrentPage === 1}
+                      title="Previous"
+                    >
+                      <i className="fi fi-rr-angle-small-left"></i>
+                    </button>
+                  </li>
+
+                  {Array.from({ length: issueTotalPages }, (_, idx) => idx + 1)
+                    .filter(p => Math.abs(p - issueCurrentPage) <= 1 || p === 1 || p === issueTotalPages)
+                    .map((p, index, array) => {
+                      const showDots = index > 0 && p - array[index - 1] > 1;
+                      return (
+                        <React.Fragment key={p}>
+                          {showDots && <li className="pagination-dots">...</li>}
+                          <li className={`pagination-item ${issueCurrentPage === p ? 'active' : ''}`}>
+                            <button onClick={() => setIssueCurrentPage(p)}>
+                              {p}
+                            </button>
+                          </li>
+                        </React.Fragment>
+                      );
+                    })}
+
+                  <li className={`pagination-item ${issueCurrentPage === issueTotalPages ? 'disabled' : ''}`}>
+                    <button
+                      onClick={() => setIssueCurrentPage(prev => Math.min(issueTotalPages, prev + 1))}
+                      disabled={issueCurrentPage === issueTotalPages}
+                      title="Next"
+                    >
+                      <i className="fi fi-rr-angle-small-right"></i>
+                    </button>
+                  </li>
+                  <li className={`pagination-item ${issueCurrentPage === issueTotalPages ? 'disabled' : ''}`}>
+                    <button
+                      onClick={() => setIssueCurrentPage(issueTotalPages)}
+                      disabled={issueCurrentPage === issueTotalPages}
+                      title="Last"
+                    >
+                      <i className="fi fi-rr-angle-double-small-right"></i>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pagination-middle">
+                Showing {issueTotalItems === 0 ? 0 : issueStartIndex + 1} to {Math.min(issueStartIndex + issuePageSize, issueTotalItems)} of {issueTotalItems}
+              </div>
+
+              <div className="pagination-right">
+                <select
+                  className="page-size-select"
+                  value={issuePageSize}
+                  onChange={(e) => {
+                    setIssuePageSize(Number(e.target.value));
+                    setIssueCurrentPage(1);
+                  }}
+                >
+                  <option value={10}>Show 10</option>
+                  <option value={25}>Show 25</option>
+                  <option value={50}>Show 50</option>
+                  <option value={100}>Show 100</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          </>
+          ) : (
+          <>
           {/* Header section of page */}
           <div className="page-header">
             <h4 className="page-title">Inspection Tasks</h4>
@@ -670,6 +1048,8 @@ function App() {
               </div>
             </div>
           </div>
+          </>
+          )}
         </main>
       </div>
 

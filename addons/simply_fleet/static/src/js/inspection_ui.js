@@ -8211,7 +8211,7 @@
             { id:'insp_sub',   label:'Inspection Submissions', icon:'fi fi-rr-calendar-check',  xmlid:'simply_fleet.menu_simply_fleet_vehicle_inspection',   model:'simply.fleet.vehicle.inspection',  view:'list' },
         ]},
         { id:'issues',      label:'Issues',               icon:'fi fi-rr-engine-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues',    model:'simply.fleet.vehicle', view:'list' },
-        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'menu_simply_fleet_work_orders',             model:'simply.fleet.vehicle', view:'list' },
+        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'simply_fleet.menu_simply_fleet_work_orders', model:'simply.fleet.vehicle', view:'list' },
         { id:'inventory',   label:'Inventory',            icon:'fi fi-rr-warehouse-alt',   expandable:true, children:[
             { id:'parts',  label:'Parts', icon:'fi fi-rr-supplier-alt',    xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
             { id:'usage',  label:'Usage', icon:'fi fi-rr-priority-arrows', xmlid:'simply_fleet.menu_simply_fleet_usage', model:'simply.fleet.vehicle', view:'list' },
@@ -8347,6 +8347,7 @@
         'simply_fleet.menu_simply_fleet_vehicle_renewal':     'simply_fleet.action_sf_vehicle_renewals_client',
         'simply_fleet.menu_simply_fleet_user_renewal':        'simply_fleet.action_sf_user_renewals_client',
         'simply_fleet.menu_simply_fleet_issues':               'simply_fleet.action_sf_issue_shell_client',
+        'simply_fleet.menu_simply_fleet_work_orders':          'simply_fleet.action_sf_work_order_shell_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
         'simply_fleet.menu_simply_fleet_inspection_template': 'simply_fleet.action_simply_fleet_inspection_template',
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',

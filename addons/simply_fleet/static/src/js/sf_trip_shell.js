@@ -1322,6 +1322,10 @@ class SfTripShellView extends Component {
     }
 
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.trip", [id], [
             "vehicle_id", "status", "departure_datetime", "departure_location",

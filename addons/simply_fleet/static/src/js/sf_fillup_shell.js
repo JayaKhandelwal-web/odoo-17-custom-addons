@@ -1431,6 +1431,10 @@ class SfFillupShellView extends Component {
     }
 
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
             "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
