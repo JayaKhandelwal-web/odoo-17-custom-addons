@@ -106,3 +106,9 @@ access_simply_fleet_issue_user,simply.fleet.issue.user,model_simply_fleet_issue,
 access_simply_fleet_issue_manager,simply.fleet.issue.manager,model_simply_fleet_issue,simply_fleet.group_simply_fleet_manager,1,1,1,1
 access_simply_fleet_technician_user,simply.fleet.technician.user,model_simply_fleet_technician,simply_fleet.group_simply_fleet_user,1,1,1,0
 access_simply_fleet_technician_manager,simply.fleet.technician.manager,model_simply_fleet_technician,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_part_batch_user,simply.fleet.part.batch.user,model_simply_fleet_part_batch,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_part_batch_manager,simply.fleet.part.batch.manager,model_simply_fleet_part_batch,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_part_batch_field_user,simply.fleet.part.batch.field.user,model_simply_fleet_part_batch_field,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_part_batch_field_manager,simply.fleet.part.batch.field.manager,model_simply_fleet_part_batch_field,simply_fleet.group_simply_fleet_manager,1,1,1,1
+access_simply_fleet_part_qty_txn_user,simply.fleet.part.qty.txn.user,model_simply_fleet_part_qty_txn,simply_fleet.group_simply_fleet_user,1,1,1,0
+access_simply_fleet_part_qty_txn_manager,simply.fleet.part.qty.txn.manager,model_simply_fleet_part_qty_txn,simply_fleet.group_simply_fleet_manager,1,1,1,1

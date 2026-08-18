@@ -354,6 +354,9 @@
     z-index: 1040;
     overflow: hidden;
 }
+.sf-inspection-page .sf-dd-panel-narrow {
+    width: 180px;
+}
 
 #sf_trip_form_root .sf-form-field-vehicle .sf-dd-panel,
 #sf_issue_form_root .sf-form-field-vehicle .sf-dd-panel {
@@ -2079,7 +2082,7 @@
     top: 40px;
     right: 0;
     width: 220px;
-    max-height: 570px;
+    max-height: 300px;
     background: #ffffff;
     border: 1px solid #e1e4ea;
     border-radius: 8px;
@@ -4546,6 +4549,18 @@
     font-size: 14px;
     display: inline-flex;
 }
+.sf-icon-btn-boxed {
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    background: #f7f8fa;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+}
+.sf-icon-btn-boxed:hover {
+    background: #eef1f5;
+}
 .sf-log-detail-icon-btn:hover {
     color: #112b3c;
 }
@@ -5260,6 +5275,23 @@
     min-width: 170px !important;
     max-width: 170px !important;
     overflow: hidden !important;
+}
+
+/* Parts: same fix as Maintenance Reminders/Vehicle Renewals above — with the
+   Part Details side panel open, .sf-log-table-col narrows and .sf-tbl's
+   table-layout:fixed proportionally squeezes every column into illegible
+   slivers. Size columns by content instead and let .sf-table-wrapper's
+   existing overflow-x:auto scroll horizontally rather than squeeze. */
+#sf_parts_shell_root .sf-tbl {
+    table-layout: auto !important;
+}
+#sf_parts_shell_root .sf-tbl th,
+#sf_parts_shell_root .sf-tbl td {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 
 /* Vehicle Renewals: Last Expense column — odometer on its own line, date below.

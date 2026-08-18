@@ -86,6 +86,7 @@
         'views/simply_fleet_work_order_menus.xml',
         'views/simply_fleet_issue_views.xml',
         'views/barcode_wizard_views.xml',
+        'views/simply_fleet_parts_menus.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -129,6 +130,7 @@
             '/simply_fleet/static/src/js/sf_issue_form.js',
             '/simply_fleet/static/src/js/sf_work_order_form.js',
             '/simply_fleet/static/src/js/sf_work_order_shell.js',
+            '/simply_fleet/static/src/js/sf_parts_shell.js',
         ],
     },
     'demo': [],
