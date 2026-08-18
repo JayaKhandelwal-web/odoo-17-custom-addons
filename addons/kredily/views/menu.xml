@@ -13,6 +13,18 @@
         <field name="target">current</field>
     </record>
 
+    <record id="action_kredily_holiday" model="ir.actions.client">
+        <field name="name">Holiday Calendar</field>
+        <field name="tag">kredily_holiday_dashboard</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_kredily_letter" model="ir.actions.client">
+        <field name="name">Letter Management</field>
+        <field name="tag">kredily_letter_dashboard</field>
+        <field name="target">current</field>
+    </record>
+
     <menuitem
         id="menu_kredily_root"
         name="Kredily"

@@ -358,10 +358,18 @@ class KredilyPayRegister(models.Model):
             adhoc_earn = adhoc_earn_by_name.get(row.employee_name, 0.0)
             adhoc_deduct = adhoc_deduct_by_name.get(row.employee_name, 0.0)
 
+            allow_override = settings.get('allow_individual_pf_esi_override', True)
+            pf_has = settings.get('has_pf', True)
+            if allow_override and emp and (not emp.kredily_pf_applicable or emp.kredily_pf_override):
+                pf_has = False
+            esi_has = bool(settings.get('has_esi', True) and gross and gross <= 21000)
+            if allow_override and emp and (not emp.kredily_esi_applicable or emp.kredily_esi_override):
+                esi_has = False
+
             pf_wage = min(gross, 15000) if settings.get('pf_ceiling', True) else gross
-            pf_employee = round(pf_wage * 0.12, 2) if settings.get('has_pf', True) else 0.0
+            pf_employee = round(pf_wage * 0.12, 2) if pf_has else 0.0
             pf_employer = pf_employee
-            if settings.get('has_esi', True) and gross and gross <= 21000:
+            if esi_has:
                 esi_employee = round(gross * 0.0075, 2)
                 esi_employer = round(gross * 0.0325, 2)
             else:
@@ -371,11 +379,16 @@ class KredilyPayRegister(models.Model):
             pt = override_by_emp_tab.get((emp.id, 'pt'), 0.0) if (emp and settings.get('has_pt', False)) else 0.0
             income_tax = override_by_emp_tab.get((emp.id, 'income_tax'), 0.0) if emp else 0.0
 
+            basic = round(gross * 0.5, 2) if gross else 0.0
+            special_allowance = round(gross - basic, 2) if gross else 0.0
+
             net_pay = (gross - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
                        - pf_employee - esi_employee - pt - income_tax)
 
             row.write({
                 'gross': gross,
+                'basic': basic,
+                'special_allowance': special_allowance,
                 'lop': lop_amount,
                 'overtime': overtime_pay,
                 'pf_employee': pf_employee,
@@ -622,12 +635,14 @@ class KredilyPayRegister(models.Model):
                         ifsc_code = bank.bank_id.bic or ''
             except Exception:
                 pass
-            gross = int(wage * 1.1) if wage else 0
-            pf_employee = round(min(wage, 15000) * 0.12) if wage else 0
+            gross = round(wage * 1.1, 2) if wage else 0
+            basic = round(gross * 0.5, 2) if gross else 0
+            special_allowance = round(gross - basic, 2) if gross else 0
+            pf_employee = round(min(wage, 15000) * 0.12, 2) if wage else 0
             pf_employer = pf_employee
             if wage and wage <= 21000:
-                esi_employee = round(wage * 0.0075)
-                esi_employer = round(wage * 0.0325)
+                esi_employee = round(wage * 0.0075, 2)
+                esi_employer = round(wage * 0.0325, 2)
             else:
                 esi_employee = 0
                 esi_employer = 0
@@ -658,14 +673,14 @@ class KredilyPayRegister(models.Model):
                         'payout_status': 'Pay',
                         'gross': gross,
                         'pay_status': '',
-                        'basic': 0.0,
+                        'basic': basic,
                         'hra': 0.0,
                         'overtime': 0.0,
                         'hotel_allowance': 0.0,
                         'medical_allowance': 0.0,
                         'petrol': 0.0,
                         'petrol_allowance_1': 0.0,
-                        'special_allowance': 0.0,
+                        'special_allowance': special_allowance,
                         'income_tax': 0.0,
                         'pf_employer': pf_employer,
                         'pf_employee': pf_employee,

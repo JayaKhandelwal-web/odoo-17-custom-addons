@@ -46,6 +46,17 @@ class KredilyAttendanceRule(models.Model):
     ], string="Clock In/Out Device", default='mobile')
     overtime_enabled = fields.Boolean(string="Enable Overtime", default=False)
     overtime_approval_enabled = fields.Boolean(string="Overtime Requires Approval", default=False)
+    overtime_basis = fields.Selection([
+        ('min_work_hours', 'Based on Minimum Work Hours'), ('shift_hours', 'Based on Shift Hours'),
+    ], string="Overtime by Minimum Work Duration", default='shift_hours')
+    overtime_min_work_hours = fields.Float(string="Minimum Work Hours", default=7.0)
+    overtime_before_shift_enabled = fields.Boolean(string="Enable Before Shift", default=False)
+    overtime_after_shift_enabled = fields.Boolean(string="Enable After Shift", default=False)
+    overtime_break_impact = fields.Selection([
+        ('including', 'Including Break'), ('excluding', 'Excluding Break'),
+    ], string="Break Impact on Overtime Calculation", default='excluding')
+    overtime_round_up_from = fields.Integer(string="Round Up From (In Minutes)", default=31)
+    overtime_ignore_up_till = fields.Integer(string="Ignore up Till (In Minutes)", default=15)
     shift_24_hours_enabled = fields.Boolean(string="Enable 24 Hours Shift", default=False)
     ip_restriction_enabled = fields.Boolean(string="Enable IP Restriction", default=False)
     kredeye_enabled = fields.Boolean(string="Enable KredEYE", default=False)
@@ -58,7 +69,33 @@ class KredilyAttendanceRule(models.Model):
         ('roadmap', 'Roadmap'), ('satellite', 'Satellite'),
     ], string="Map Type", default='roadmap')
     comp_off_enabled = fields.Boolean(string="Enable Comp Off", default=False)
+    comp_off_auto_approve_enabled = fields.Boolean(string="Auto Approve", default=False)
     simple_punches_enabled = fields.Boolean(string="Enable Simple Punches", default=False)
+    penalty_rules_enabled = fields.Boolean(string="Enable Penalty Rules", default=False)
+
+    PENALTY_SELECTION = [('half_day', 'Half Day'), ('full_day', 'Full Day')]
+
+    pen_in_time_enabled = fields.Boolean(string="In Time Penalty", default=True)
+    pen_in_time_hourly_enabled = fields.Boolean(string="In Time: Enable Hourly Penalty", default=False)
+    pen_in_time_allowed = fields.Integer(string="Late Coming Allowed", default=4)
+    pen_in_time_interval = fields.Integer(string="In Time: Penalty Interval", default=3)
+    pen_in_time_penalty = fields.Selection(PENALTY_SELECTION, string="In Time: Penalty", default='half_day')
+    pen_in_time_deduction = fields.Char(string="In Time: Leave Deduction Order", default='casual_leave,earned_leave,loss_of_pay')
+
+    pen_out_time_enabled = fields.Boolean(string="Out Time Penalty", default=True)
+    pen_out_time_hourly_enabled = fields.Boolean(string="Out Time: Enable Hourly Penalty", default=False)
+    pen_out_time_allowed = fields.Integer(string="Early Leaving Allowed", default=4)
+    pen_out_time_interval = fields.Integer(string="Out Time: Penalty Interval", default=3)
+    pen_out_time_penalty = fields.Selection(PENALTY_SELECTION, string="Out Time: Penalty", default='half_day')
+    pen_out_time_deduction = fields.Char(string="Out Time: Leave Deduction Order", default='casual_leave,earned_leave,loss_of_pay')
+
+    pen_work_duration_enabled = fields.Boolean(string="Work Duration Penalty", default=True)
+    pen_work_duration_hourly_enabled = fields.Boolean(string="Work Duration: Enable Hourly Penalty", default=False)
+    pen_work_duration_half_day_based_enabled = fields.Boolean(string="Half Day Based on Work Duration", default=False)
+    pen_work_duration_allowed = fields.Integer(string="Shortfall in WD Allowed", default=4)
+    pen_work_duration_interval = fields.Integer(string="Work Duration: Penalty Interval", default=3)
+    pen_work_duration_penalty = fields.Selection(PENALTY_SELECTION, string="Work Duration: Penalty", default='half_day')
+    pen_work_duration_deduction = fields.Char(string="Work Duration: Leave Deduction Order", default='casual_leave,earned_leave,loss_of_pay')
 
     employee_ids = fields.One2many('hr.employee', 'kredily_attendance_rule_id', string="Assigned Employees")
     employee_count = fields.Integer(compute='_compute_employee_count')
@@ -95,6 +132,13 @@ class KredilyAttendanceRule(models.Model):
             'clock_device': self.clock_device,
             'overtime_enabled': self.overtime_enabled,
             'overtime_approval_enabled': self.overtime_approval_enabled,
+            'overtime_basis': self.overtime_basis,
+            'overtime_min_work_hours': self.overtime_min_work_hours,
+            'overtime_before_shift_enabled': self.overtime_before_shift_enabled,
+            'overtime_after_shift_enabled': self.overtime_after_shift_enabled,
+            'overtime_break_impact': self.overtime_break_impact,
+            'overtime_round_up_from': self.overtime_round_up_from,
+            'overtime_ignore_up_till': self.overtime_ignore_up_till,
             'shift_24_hours_enabled': self.shift_24_hours_enabled,
             'ip_restriction_enabled': self.ip_restriction_enabled,
             'kredeye_enabled': self.kredeye_enabled,
@@ -105,5 +149,26 @@ class KredilyAttendanceRule(models.Model):
             'attendance_radius': self.attendance_radius,
             'map_type': self.map_type,
             'comp_off_enabled': self.comp_off_enabled,
+            'comp_off_auto_approve_enabled': self.comp_off_auto_approve_enabled,
             'simple_punches_enabled': self.simple_punches_enabled,
+            'penalty_rules_enabled': self.penalty_rules_enabled,
+            'pen_in_time_enabled': self.pen_in_time_enabled,
+            'pen_in_time_hourly_enabled': self.pen_in_time_hourly_enabled,
+            'pen_in_time_allowed': self.pen_in_time_allowed,
+            'pen_in_time_interval': self.pen_in_time_interval,
+            'pen_in_time_penalty': self.pen_in_time_penalty,
+            'pen_in_time_deduction': self.pen_in_time_deduction or '',
+            'pen_out_time_enabled': self.pen_out_time_enabled,
+            'pen_out_time_hourly_enabled': self.pen_out_time_hourly_enabled,
+            'pen_out_time_allowed': self.pen_out_time_allowed,
+            'pen_out_time_interval': self.pen_out_time_interval,
+            'pen_out_time_penalty': self.pen_out_time_penalty,
+            'pen_out_time_deduction': self.pen_out_time_deduction or '',
+            'pen_work_duration_enabled': self.pen_work_duration_enabled,
+            'pen_work_duration_hourly_enabled': self.pen_work_duration_hourly_enabled,
+            'pen_work_duration_half_day_based_enabled': self.pen_work_duration_half_day_based_enabled,
+            'pen_work_duration_allowed': self.pen_work_duration_allowed,
+            'pen_work_duration_interval': self.pen_work_duration_interval,
+            'pen_work_duration_penalty': self.pen_work_duration_penalty,
+            'pen_work_duration_deduction': self.pen_work_duration_deduction or '',
         }

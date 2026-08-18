@@ -70,7 +70,7 @@ class HrEmployee(models.Model):
     kredily_last_working_day = fields.Date(string="Last Working Day")
 
     # Individual PF & ESI Settings
-    kredily_pf_applicable = fields.Boolean(string="PF Applicable", default=False)
+    kredily_pf_applicable = fields.Boolean(string="PF Applicable", default=True)
     kredily_pf_number = fields.Char(string="PF Number")
     kredily_pf_date_joined = fields.Date(string="PF Date Joined")
     kredily_uan = fields.Char(string="UAN")
@@ -83,7 +83,7 @@ class HrEmployee(models.Model):
     kredily_exclude_pf_from_ctc = fields.Boolean(string="Exclude PF from CTC", default=False)
     kredily_statutory_minimum = fields.Boolean(string="Statutory Minimum", default=False)
     kredily_edli_admin_charges = fields.Boolean(string="EDLI & Admin Charges", default=False)
-    kredily_esi_applicable = fields.Boolean(string="ESI Applicable", default=False)
+    kredily_esi_applicable = fields.Boolean(string="ESI Applicable", default=True)
     kredily_esi_number = fields.Char(string="ESI Number")
     kredily_esi_eff_date = fields.Date(string="ESI Effective Date")
     kredily_esi_override = fields.Boolean(string="ESI Override", default=False)

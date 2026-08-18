@@ -37,3 +37,6 @@ access_kredily_leave_rule_type_user,kredily.leave.rule.type user,model_kredily_l
 access_kredily_deletion_request_user,kredily.deletion.request user,model_kredily_deletion_request,base.group_user,1,1,1,1
 access_kredily_effective_date_log_user,kredily.effective.date.log user,model_kredily_effective_date_log,base.group_user,1,0,0,0
 access_kredily_leave_application_user,kredily.leave.application user,model_kredily_leave_application,base.group_user,1,1,1,0
+access_kredily_holiday_user,kredily.holiday user,model_kredily_holiday,base.group_user,1,1,1,1
+access_kredily_letter_template_user,kredily.letter.template user,model_kredily_letter_template,base.group_user,1,1,1,1
+access_kredily_letter_request_user,kredily.letter.request user,model_kredily_letter_request,base.group_user,1,1,1,1

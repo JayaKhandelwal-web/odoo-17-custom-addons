@@ -1,3 +1,4 @@
+import base64
 import io
 import logging
 import datetime
@@ -6,6 +7,9 @@ from odoo import http, fields
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
+
+IFSC_RE = re.compile(r'^[A-Z]{4}0[A-Z0-9]{6}$')
+ACCOUNT_NUMBER_RE = re.compile(r'^\d{9,18}$')
 
 
 class KredilyController(http.Controller):
@@ -43,11 +47,129 @@ class KredilyController(http.Controller):
     def adhoc_copy_from_previous(self, payroll_id):
         return request.env['kredily.adhoc'].copy_from_previous_month(payroll_id)
 
+    # ── Holiday ────────────────────────────────────────────────
+    @http.route('/kredily/holiday/list', type='json', auth='user')
+    def holiday_list(self):
+        return request.env['kredily.holiday'].get_holiday_list()
+
+    @http.route('/kredily/holiday/create', type='json', auth='user')
+    def holiday_create(self, vals):
+        return request.env['kredily.holiday'].create_holiday(vals)
+
+    @http.route('/kredily/holiday/update', type='json', auth='user')
+    def holiday_update(self, record_id, vals):
+        return request.env['kredily.holiday'].update_holiday(record_id, vals)
+
+    @http.route('/kredily/holiday/delete', type='json', auth='user')
+    def holiday_delete(self, record_id):
+        return request.env['kredily.holiday'].delete_holiday(record_id)
+
+    # ── Letter AI ──────────────────────────────────────────────
+    @http.route('/kredily/letter/types', type='json', auth='user')
+    def letter_types(self):
+        return request.env['kredily.letter.template'].get_letter_types()
+
+    @http.route('/kredily/letter/templates/list', type='json', auth='user')
+    def letter_templates_list(self, letter_type=None):
+        return request.env['kredily.letter.template'].get_templates(letter_type)
+
+    @http.route('/kredily/letter/templates/create', type='json', auth='user')
+    def letter_templates_create(self, vals):
+        return request.env['kredily.letter.template'].create_template(vals)
+
+    @http.route('/kredily/letter/templates/update', type='json', auth='user')
+    def letter_templates_update(self, record_id, vals):
+        return request.env['kredily.letter.template'].update_template(record_id, vals)
+
+    @http.route('/kredily/letter/templates/delete', type='json', auth='user')
+    def letter_templates_delete(self, record_id):
+        return request.env['kredily.letter.template'].delete_template(record_id)
+
+    @http.route('/kredily/letter/generate', type='json', auth='user')
+    def letter_generate(self, vals):
+        return request.env['kredily.letter.request'].generate_letters(vals)
+
+    @http.route('/kredily/letter/preview_pdf', type='json', auth='user')
+    def letter_preview_pdf(self, body_html, employee_id=None):
+        env = request.env
+        employee = env['hr.employee'].browse(int(employee_id)) if employee_id else env['hr.employee']
+        if not employee.exists():
+            employee = env['hr.employee'].search([], limit=1)
+        if not employee:
+            return {'error': 'No employees exist to preview with.'}
+        Request = env['kredily.letter.request']
+        rendered = Request._render(body_html, employee)
+        # A .new() record is in-memory only (never written to the DB) but
+        # still resolves relations like employee_id/company_id normally, so
+        # the existing PDF builder can be reused as-is for a pure preview.
+        preview_rec = Request.new({'employee_id': employee.id})
+        pdf_bytes = preview_rec._generate_pdf(rendered)
+        return {'pdf_data': base64.b64encode(pdf_bytes).decode('ascii')}
+
+    @http.route('/kredily/letter/requests/list', type='json', auth='user')
+    def letter_requests_list(self):
+        return request.env['kredily.letter.request'].get_letter_requests()
+
+    @http.route('/kredily/letter/requests/delete', type='json', auth='user')
+    def letter_requests_delete(self, record_id):
+        return request.env['kredily.letter.request'].delete_letter_request(record_id)
+
+    @http.route('/kredily/letter/requests/release', type='json', auth='user')
+    def letter_requests_release(self, record_id):
+        return request.env['kredily.letter.request'].release_letter_request(record_id)
+
+    @http.route('/kredily/letter/pdf', type='http', auth='user', methods=['GET'], csrf=False)
+    def letter_pdf(self, record_id, inline=None, **kwargs):
+        rec = request.env['kredily.letter.request'].browse(int(record_id))
+        if not rec.exists() or not rec.pdf_data:
+            return request.make_response('Letter not available.', status=404)
+        pdf_bytes = base64.b64decode(rec.pdf_data)
+        filename = rec.pdf_filename or f'Letter_{rec.id}.pdf'
+        disposition = 'inline' if inline else 'attachment'
+        return request.make_response(
+            pdf_bytes,
+            headers=[
+                ('Content-Type', 'application/pdf'),
+                ('Content-Disposition', f'{disposition}; filename="{filename}"'),
+            ]
+        )
+
     @http.route('/kredily/variable/list', type='json', auth='user')
     def variable_list(self, payroll_id):
         return []
 
     # ── Attendance / Leave / Overtime ──────────────────────────
+    @http.route('/kredily/attendance/clock_status', type='json', auth='user')
+    def attendance_clock_status(self):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        open_att = request.env['hr.attendance'].search([
+            ('employee_id', '=', employee.id), ('check_out', '=', False),
+        ], limit=1)
+        return {'checked_in': bool(open_att)}
+
+    @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
+    def attendance_clock_toggle(self, photo=None):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        Attendance = request.env['hr.attendance']
+        open_att = Attendance.search([
+            ('employee_id', '=', employee.id), ('check_out', '=', False),
+        ], limit=1)
+        if open_att:
+            vals = {'check_out': fields.Datetime.now()}
+            if photo:
+                vals['kredily_check_out_selfie'] = photo
+            open_att.write(vals)
+            return {'checked_in': False, 'time': fields.Datetime.context_timestamp(open_att, open_att.check_out).strftime('%I:%M %p')}
+        vals = {'employee_id': employee.id, 'check_in': fields.Datetime.now()}
+        if photo:
+            vals['kredily_check_in_selfie'] = photo
+        new_att = Attendance.create(vals)
+        return {'checked_in': True, 'time': fields.Datetime.context_timestamp(new_att, new_att.check_in).strftime('%I:%M %p')}
+
     @http.route('/kredily/attendance/list', type='json', auth='user')
     def attendance_list(self, payroll_id, page=1, per_page=50, search=''):
         return request.env['kredily.attendance.entry'].get_list(
@@ -429,14 +551,24 @@ class KredilyController(http.Controller):
         COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32',
                   '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
 
+        settings = env['kredily.payroll.settings'].get_settings()
+        allow_override = settings.get('allow_individual_pf_esi_override', True)
+
+        pf_has = settings.get('has_pf', True)
+        if allow_override and (not emp.kredily_pf_applicable or emp.kredily_pf_override):
+            pf_has = False
+
         contract = env['hr.contract'].search(
             [('employee_id', '=', emp.id), ('state', 'not in', ['cancel'])],
             order='date_start desc', limit=1)
         monthly = float(contract.wage) if contract and contract.wage else 0.0
-        pf_monthly = round(min(monthly, 15000) * 0.12) if monthly > 0 else 0
-        esi_computed_applicable = bool(monthly) and monthly <= 21000
-        esi_employee = round(monthly * 0.0075) if esi_computed_applicable else 0
-        esi_employer = round(monthly * 0.0325) if esi_computed_applicable else 0
+        pf_monthly = round(min(monthly, 15000) * 0.12) if monthly > 0 and pf_has else 0
+
+        esi_has = bool(settings.get('has_esi', True) and monthly and monthly <= 21000)
+        if allow_override and (not emp.kredily_esi_applicable or emp.kredily_esi_override):
+            esi_has = False
+        esi_employee = round(monthly * 0.0075) if esi_has else 0
+        esi_employer = round(monthly * 0.0325) if esi_has else 0
 
         parts = emp.name.strip().split()
         initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper() if parts else 'U'
@@ -607,14 +739,27 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/assign_structure/assign', type='json', auth='user')
     def assign_structure_assign(self, employee_ids, structure_id, effective_date=None):
+        passed = []
+        failed = []
         try:
             for emp_id in employee_ids:
+                emp = request.env['hr.employee'].browse(int(emp_id))
+                emp_name = emp.name or f'Employee {emp_id}'
                 contract = request.env['hr.contract'].search(
                     [('employee_id', '=', int(emp_id)),
                      ('state', 'not in', ['cancel'])],
                     order='date_start desc', limit=1)
                 if not contract:
-                    continue
+                    contract = request.env['hr.contract'].create({
+                        'name': f'Contract - {emp_name}',
+                        'employee_id': emp.id,
+                        'company_id': (emp.company_id.id or request.env.company.id),
+                        'resource_calendar_id': (emp.resource_calendar_id.id
+                                                  or request.env.company.resource_calendar_id.id),
+                        'wage': 0,
+                        'date_start': fields.Date.context_today(request.env['hr.contract']),
+                        'state': 'open',
+                    })
                 vals = {}
                 try:
                     if request.env['hr.payroll.structure'].browse(int(structure_id)).exists():
@@ -623,9 +768,38 @@ class KredilyController(http.Controller):
                     pass
                 if vals:
                     contract.write(vals)
-            return {'success': True}
+                    passed.append(emp_name)
+                else:
+                    failed.append(emp_name)
+            request.env['payroll.audit.history'].sudo().create({
+                'schedule_on': fields.Datetime.now(),
+                'request_type': 'Assign Salary Structure',
+                'status': 'completed' if not failed else ('failed' if not passed else 'completed'),
+                'outcome_pass': len(passed),
+                'outcome_fail': len(failed),
+                'actioned_by': request.env.user.name,
+            })
+            return {'success': True, 'passed': passed, 'failed': failed}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': str(e), 'passed': passed, 'failed': failed}
+
+    # ── Audit History List ───────────────────────────────────────
+    @http.route('/kredily/audit/list', type='json', auth='user')
+    def audit_list(self):
+        records = request.env['payroll.audit.history'].sudo().search([], order='schedule_on desc', limit=200)
+        rows = []
+        for rec in records:
+            rows.append({
+                'id': rec.id,
+                'scheduleOn': rec.schedule_on.strftime('%B %d, %Y, %I:%M %p') if rec.schedule_on else '',
+                'requestType': rec.request_type,
+                'status': rec.status,
+                'pass': rec.outcome_pass,
+                'fail': rec.outcome_fail,
+                'actionedBy': rec.actioned_by or '',
+                'isLink': False,
+            })
+        return {'rows': rows}
 
     # ── Audit History Download ─────────────────────────────────
     @http.route('/kredily/audit/download', type='http', auth='user', methods=['GET'], csrf=False)
@@ -1282,6 +1456,14 @@ class KredilyController(http.Controller):
         return {
             'found': True,
             'payroll_name': payroll.name,
+            'employee_name': reg.employee_name or '',
+            'emp_code': reg.employee_id.kredily_employee_code if reg.employee_id else '',
+            'designation': reg.designation or '',
+            'department': reg.department or '',
+            'location': reg.location or '',
+            'bank_name': reg.bank_name or '',
+            'bank_account': reg.bank_account or '',
+            'pan_number': reg.pan_number or '',
             'gross': reg.gross,
             'net_pay': reg.net_pay,
             'lop': reg.lop,
@@ -1289,6 +1471,18 @@ class KredilyController(http.Controller):
             'payment_mode': reg.payment_mode or '',
             'payout_pay_status': reg.payout_pay_status or '',
             'payroll_status': reg.payroll_status or '',
+            'basic': reg.basic,
+            'hra': reg.hra,
+            'overtime': reg.overtime,
+            'petrol': reg.petrol,
+            'hotel_allowance': reg.hotel_allowance,
+            'medical_allowance': reg.medical_allowance,
+            'petrol_allowance_1': reg.petrol_allowance_1,
+            'special_allowance': reg.special_allowance,
+            'pf_employee': reg.pf_employee,
+            'esi_employee': reg.esi_employee,
+            'pt': reg.pt,
+            'income_tax': reg.income_tax,
         }
 
     @http.route('/kredily/directory/employee_salary_structure', type='json', auth='user')
@@ -2664,10 +2858,37 @@ class KredilyController(http.Controller):
             return {'duplicate': True, 'error': ' '.join(dup_messages)}
         return {'duplicate': False}
 
+    def _bank_account_duplicate_error(self, env, ifsc_code, account_number, exclude_id=None):
+        ifsc_clean = (ifsc_code or '').strip().upper()
+        account_clean = (account_number or '').strip()
+        if not ifsc_clean or not account_clean:
+            return None
+        domain = [
+            ('active', '=', True),
+            ('kredily_ifsc_code', '=', ifsc_clean),
+            ('kredily_account_number', '=', account_clean),
+        ]
+        if exclude_id:
+            domain.append(('id', '!=', exclude_id))
+        if env['hr.employee'].sudo().search_count(domain):
+            return 'This Account Number and IFSC Code combination is already assigned to another active employee.'
+        return None
+
+    @http.route('/kredily/directory/check_bank_duplicate', type='json', auth='user')
+    def directory_check_bank_duplicate(self, ifsc_code='', account_number='', employee_id=None):
+        exclude_id = int(employee_id) if employee_id else None
+        error = self._bank_account_duplicate_error(request.env, ifsc_code, account_number, exclude_id=exclude_id)
+        if error:
+            return {'duplicate': True, 'error': error}
+        return {'duplicate': False}
+
     @http.route('/kredily/directory/add_employee', type='json', auth='user')
     def directory_add_employee(self, name, email='', phone='', pre_onboarding=False,
                                 dob=None, gender=None, department=None, designation=None,
-                                reporting_manager=None, work_location=None):
+                                reporting_manager=None, work_location=None,
+                                billing_status=None, ctc=None, payment_mode=None,
+                                account_holder_name=None, bank_name=None, city=None,
+                                branch_name=None, ifsc_code=None, account_number=None):
         env = request.env
 
         dup_messages = self._employee_duplicate_messages(env, phone, email)
@@ -2678,6 +2899,20 @@ class KredilyController(http.Controller):
             age_error = self._employee_age_error(dob)
             if age_error:
                 return {'success': False, 'error': age_error}
+
+        payment_mode_clean = (payment_mode or '').strip()
+        ifsc_clean = (ifsc_code or '').strip().upper()
+        account_number_clean = (account_number or '').strip()
+
+        if ifsc_clean and not IFSC_RE.match(ifsc_clean):
+            return {'success': False, 'error': 'Enter a valid 11-character IFSC Code (e.g. SBIN0001234).'}
+        if account_number_clean and not ACCOUNT_NUMBER_RE.match(account_number_clean):
+            return {'success': False, 'error': 'Account Number must contain only digits and be 9 to 18 digits long.'}
+        if payment_mode_clean == 'Bank Transfer' and (not ifsc_clean or not account_number_clean):
+            return {'success': False, 'error': 'IFSC Code and Account Number are required when Payment Mode is Bank Transfer.'}
+        bank_dup_error = self._bank_account_duplicate_error(env, ifsc_clean, account_number_clean)
+        if bank_dup_error:
+            return {'success': False, 'error': bank_dup_error}
 
         vals = {
             'name': name,
@@ -2713,10 +2948,46 @@ class KredilyController(http.Controller):
         emp = env['hr.employee'].create(vals)
         if 'approval_state' in emp._fields and emp.approval_state == 'pending':
             emp.action_approve()
+
+        bank_vals = {}
+        if billing_status:
+            bank_vals['kredily_billing_status'] = billing_status
+        if payment_mode_clean:
+            bank_vals['kredily_payment_mode'] = payment_mode_clean
+        if account_holder_name:
+            bank_vals['kredily_bank_account_holder_name'] = account_holder_name
+        if bank_name:
+            bank_vals['kredily_bank_name'] = bank_name
+        if city:
+            bank_vals['kredily_city'] = city
+        if branch_name:
+            bank_vals['kredily_branch_name'] = branch_name
+        if ifsc_clean:
+            bank_vals['kredily_ifsc_code'] = ifsc_clean
+        if account_number_clean:
+            bank_vals['kredily_account_number'] = account_number_clean
+        if bank_vals:
+            emp.write(bank_vals)
+
+        if ctc:
+            try:
+                wage_val = float(ctc)
+                calendar = emp.resource_calendar_id or env.company.resource_calendar_id
+                env['hr.contract'].create({
+                    'name': 'Contract - {}'.format(emp.name),
+                    'employee_id': emp.id,
+                    'wage': wage_val,
+                    'state': 'open',
+                    'date_start': datetime.date.today(),
+                    'resource_calendar_id': calendar.id if calendar else False,
+                })
+            except (ValueError, TypeError):
+                pass
+
         return {'success': True, 'id': emp.id}
 
     @http.route('/kredily/attendance/logs', type='json', auth='user')
-    def attendance_logs(self, date=None, search='', department_id=None, grade_id=None, location_id=None, manager_id=None, status=None, sort_by=None, sort_dir='asc', page=1, per_page=10):
+    def attendance_logs(self, date=None, search='', department_ids=None, grade_ids=None, location_ids=None, manager_ids=None, statuses=None, sort_by=None, sort_dir='asc', page=1, per_page=10):
         env = request.env
         import math
 
@@ -2728,14 +2999,14 @@ class KredilyController(http.Controller):
         domain = []
         if search:
             domain += [('name', 'ilike', search)]
-        if department_id:
-            domain += [('department_id', '=', int(department_id))]
-        if grade_id:
-            domain += [('kredily_grade_id', '=', int(grade_id))]
-        if location_id:
-            domain += [('work_location_id', '=', int(location_id))]
-        if manager_id:
-            domain += [('parent_id', '=', int(manager_id))]
+        if department_ids:
+            domain += [('department_id', 'in', [int(i) for i in department_ids])]
+        if grade_ids:
+            domain += [('kredily_grade_id', 'in', [int(i) for i in grade_ids])]
+        if location_ids:
+            domain += [('work_location_id', 'in', [int(i) for i in location_ids])]
+        if manager_ids:
+            domain += [('parent_id', 'in', [int(i) for i in manager_ids])]
 
         all_employees = env['hr.employee'].search(domain, order='name asc')
 
@@ -2893,9 +3164,20 @@ class KredilyController(http.Controller):
                 },
             }
 
-        rows = [compute_row(e) for e in all_employees]
-        if status:
-            rows = [r for r in rows if r['status'] == status]
+        all_rows = [compute_row(e) for e in all_employees]
+
+        # Summary counts reflect every employee for the day, not just the
+        # current page, so they stay stable while paging/sorting.
+        summary = {
+            'present': sum(1 for r in all_rows if r['status'] == 'P'),
+            'absent': sum(1 for r in all_rows if r['status'] == 'A'),
+            'leave': sum(1 for r in all_rows if r['status'] == 'L'),
+            'anomaly': sum(1 for r in all_rows if r['outstanding_anomalies'] == 'Yes'),
+        }
+
+        rows = all_rows
+        if statuses:
+            rows = [r for r in rows if r['status'] in statuses]
 
         sort_key = sort_by if sort_by in (rows[0]['_sort'] if rows else {}) else 'name'
         rows.sort(key=lambda r: r['_sort'][sort_key], reverse=(sort_dir == 'desc'))
@@ -2913,6 +3195,7 @@ class KredilyController(http.Controller):
             'page': int(page),
             'pages': pages,
             'date': sel_date.isoformat(),
+            'summary': summary,
         }
 
     @http.route('/kredily/attendance/manual/create', type='json', auth='user')
@@ -3231,10 +3514,8 @@ class KredilyController(http.Controller):
                 ('check_in', '<=', day_end),
             ], order='check_in asc')
 
-            if dt.weekday() == 6:
-                status = 'WO'
-            elif not attendances:
-                status = 'NA'
+            if not attendances:
+                status = 'WO' if dt.weekday() == 6 else 'NA'
             elif any(not a.check_out for a in attendances):
                 status = 'AN'
             else:
@@ -3871,9 +4152,18 @@ class KredilyController(http.Controller):
         'anomaly_tracking', 'in_time_enabled', 'in_time_grace', 'out_time_enabled', 'out_time_grace',
         'work_duration_enabled', 'full_day_hours', 'half_day_hours', 'max_break_duration_enabled',
         'max_break_duration', 'max_breaks_enabled', 'max_breaks_count', 'auto_clock_out_enabled', 'clock_device', 'overtime_enabled',
-        'overtime_approval_enabled', 'shift_24_hours_enabled', 'ip_restriction_enabled', 'kredeye_enabled',
+        'overtime_approval_enabled', 'overtime_basis', 'overtime_min_work_hours', 'overtime_before_shift_enabled',
+        'overtime_after_shift_enabled', 'overtime_break_impact', 'overtime_round_up_from', 'overtime_ignore_up_till',
+        'shift_24_hours_enabled', 'ip_restriction_enabled', 'kredeye_enabled',
         'auto_clock_in_out_enabled', 'selfie_attendance_enabled', 'geo_fencing_enabled', 'geo_location_id',
-        'attendance_radius', 'map_type', 'comp_off_enabled', 'simple_punches_enabled',
+        'attendance_radius', 'map_type', 'comp_off_enabled', 'comp_off_auto_approve_enabled',
+        'simple_punches_enabled', 'penalty_rules_enabled',
+        'pen_in_time_enabled', 'pen_in_time_hourly_enabled', 'pen_in_time_allowed', 'pen_in_time_interval', 'pen_in_time_penalty',
+        'pen_in_time_deduction',
+        'pen_out_time_enabled', 'pen_out_time_hourly_enabled', 'pen_out_time_allowed', 'pen_out_time_interval', 'pen_out_time_penalty',
+        'pen_out_time_deduction',
+        'pen_work_duration_enabled', 'pen_work_duration_hourly_enabled', 'pen_work_duration_half_day_based_enabled',
+        'pen_work_duration_allowed', 'pen_work_duration_interval', 'pen_work_duration_penalty', 'pen_work_duration_deduction',
     ]
 
     @http.route('/kredily/attendance/rules/list', type='json', auth='user')

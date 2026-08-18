@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.LetterDashboard" owl="1">
+        <div class="kd-dir-shell" style="display:flex; height:100%; width:100%;">
+
+        <!-- Menu Drawer -->
+        <t t-if="state.showMenuDrawer">
+            <div class="kd-menu-drawer-overlay" t-on-click="closeMenuDrawer"/>
+            <nav class="kd-menu-drawer">
+                <div class="kd-menu-drawer-header">
+                    MENU
+                    <i class="fa fa-times kd-menu-drawer-close" t-on-click="closeMenuDrawer"/>
+                </div>
+                <div class="kd-menu-drawer-body">
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openAppLauncher(); this.closeMenuDrawer(); }"><i class="fa fa-home kd-menu-drawer-icon"/><span>Home</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('company'); this.closeMenuDrawer(); }"><i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('profile'); this.closeMenuDrawer(); }"><i class="fa fa-user-o kd-menu-drawer-icon"/><span>My Profile</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('attendance'); this.closeMenuDrawer(); }"><i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('leave'); this.closeMenuDrawer(); }"><i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('payroll'); this.closeMenuDrawer(); }"><i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('holiday'); this.closeMenuDrawer(); }"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-item-active" t-on-click="closeMenuDrawer"><i class="fa fa-magic kd-menu-drawer-icon"/><span>Letter Generation - AI</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('rewards'); this.closeMenuDrawer(); }"><i class="fa fa-gift kd-menu-drawer-icon"/><span>Rewards</span></div>
+                    <div class="kd-menu-drawer-item"><i class="fa fa-cog kd-menu-drawer-icon"/><span>Settings</span></div>
+                </div>
+            </nav>
+        </t>
+
+        <div class="kd-ltr-shell" style="flex:1; height:100%; min-width:0; display:flex; flex-direction:column;">
+            <!-- Topbar -->
+            <header class="atb-topbar">
+              <div style="display: flex; align-items: center;">
+                <i class="fa fa-bars atb-hamburger-icon" t-on-click="toggleMenuDrawer"/>
+              </div>
+              <div class="atb-logo">
+                <svg class="atb-logo-svg-sm" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
+                  <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
+                </svg>
+              </div>
+              <div class="atb-search atb-search-sm">
+                <i class="fa fa-search atb-search-icon"/>
+                <input type="text" class="atb-search-input" placeholder="Search"/>
+              </div>
+              <div class="atb-topbar-right">
+                <div class="kd-ltr-datetime" t-esc="nowLabel"/>
+                <div class="kd-ltr-admin-pill"><span>Admin</span><span class="kd-ltr-admin-pill-thumb"/></div>
+                <div class="atb-avatar">
+                  <span class="atb-avatar-initials" t-esc="userInitials"/>
+                  <i class="fa fa-chevron-down atb-avatar-arrow"/>
+                </div>
+              </div>
+            </header>
+
+            <div class="kd-ltr-body">
+                <!-- Sidebar -->
+                <nav class="kd-ltr-sidebar">
+                    <div class="kd-ltr-sidebar-title">Menu</div>
+                    <div class="kd-ltr-nav-item" t-on-click="() => this.openSidebarModule('company')">
+                        <span>Company Profile</span><i class="fa fa-chevron-right"/>
+                    </div>
+                    <div class="kd-ltr-nav-item" t-on-click="() => this.openSidebarModule('profile')">
+                        <span>My Profile</span><i class="fa fa-chevron-right"/>
+                    </div>
+                    <div class="kd-ltr-section-label">HR Space</div>
+                    <div class="kd-ltr-nav-item" t-on-click="() => this.openSidebarModule('attendance')">
+                        <span>Attendance</span><i class="fa fa-chevron-right"/>
+                    </div>
+                    <div class="kd-ltr-nav-item" t-on-click="() => this.openSidebarModule('leave')">
+                        <span>Leave</span><i class="fa fa-chevron-right"/>
+                    </div>
+                    <div class="kd-ltr-section-label">Others</div>
+                    <div class="kd-ltr-group">
+                        <div class="kd-ltr-group-header">
+                            <span>Letter</span><i class="fa fa-chevron-down"/>
+                        </div>
+                        <div t-attf-class="kd-ltr-subitem {{ state.tab === 'generate' ? 'active' : '' }}" t-on-click="() => this.setTab('generate')">Generate Letter</div>
+                        <div t-attf-class="kd-ltr-subitem {{ state.tab === 'requests' ? 'active' : '' }}" t-on-click="() => this.setTab('requests')">Letter Requests</div>
+                        <div t-attf-class="kd-ltr-subitem {{ state.tab === 'settings' ? 'active' : '' }}" t-on-click="() => this.setTab('settings')">Settings</div>
+                    </div>
+                </nav>
+
+                <!-- Main -->
+                <main class="kd-ltr-main">
+                    <div class="kd-ltr-breadcrumb">
+                        Letter Management <i class="fa fa-angle-right"/>
+                        <t t-if="showManualEditor">
+                            <span class="kd-ltr-breadcrumb-link" t-on-click="backToForm">Generate Letter</span> <i class="fa fa-angle-right"/>
+                            <span class="kd-ltr-breadcrumb-active">Manual Letter</span>
+                        </t>
+                        <t t-else="">
+                            <span class="kd-ltr-breadcrumb-active" t-esc="breadcrumbLabel"/>
+                        </t>
+                    </div>
+                    <h1 class="kd-ltr-heading">Letter Management</h1>
+                    <div class="kd-ltr-subtitle">Effortlessly generate and oversee all employee letters, with manual workflows</div>
+
+                    <!-- GENERATE LETTER: STEP 1 (FORM) -->
+                    <div class="kd-ltr-card" t-if="state.tab === 'generate' and state.generateStep === 'form'">
+                        <div class="kd-ltr-welcome">
+                            <div class="kd-ltr-welcome-title">Welcome, <t t-esc="firstName"/> !</div>
+                            <div class="kd-ltr-welcome-sub">Streamline letter generation for employees through manual processes</div>
+                        </div>
+
+                        <div class="kd-ltr-success" t-if="state.generateSuccessMsg" t-esc="state.generateSuccessMsg"/>
+
+                        <div class="kd-ltr-form">
+                            <div class="kd-ltr-field">
+                                <label>Letter Type</label>
+                                <select t-att-value="state.generateForm.letter_type" t-on-change="onLetterTypeChange">
+                                    <option value="">Select...</option>
+                                    <option t-foreach="state.letterTypes" t-as="ltype" t-key="ltype.value" t-att-value="ltype.value" t-esc="ltype.label"/>
+                                </select>
+                            </div>
+                            <div class="kd-ltr-field">
+                                <label>Template</label>
+                                <select t-att-value="state.generateForm.template_id" t-on-change="onTemplateChange" t-att-disabled="!state.generateForm.letter_type">
+                                    <option value="">Select...</option>
+                                    <option t-foreach="state.templatesForType" t-as="tpl" t-key="tpl.id" t-att-value="tpl.id" t-esc="tpl.name"/>
+                                </select>
+                            </div>
+                            <div class="kd-ltr-field kd-ltr-emp-field">
+                                <label>Select Employees</label>
+                                <div class="kd-ltr-employee-chips" t-if="state.selectedEmployees.length">
+                                    <span class="kd-ltr-employee-chip" t-foreach="state.selectedEmployees" t-as="emp" t-key="emp.id">
+                                        <t t-esc="emp.name"/>
+                                        <i class="fa fa-times" t-on-click="() => this.removeSelectedEmployee(emp.id)"/>
+                                    </span>
+                                </div>
+                                <input type="text" placeholder="Search employees..." t-att-value="state.employeeSearch" t-on-input="onEmployeeSearchInput" t-on-focus="openEmployeeDropdown" t-on-blur="closeEmployeeDropdownDelayed"/>
+                                <div class="kd-ltr-emp-dropdown" t-if="state.employeeDropdownOpen">
+                                    <t t-if="state.employeeSearchLoading">
+                                        <div class="kd-ltr-emp-empty">Loading...</div>
+                                    </t>
+                                    <t t-elif="state.employeeOptions.length">
+                                        <div t-foreach="state.employeeOptions" t-as="opt" t-key="opt.id" class="kd-ltr-emp-option" t-on-click="() => this.selectEmployeeOption(opt)">
+                                            <t t-esc="opt.name"/>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="kd-ltr-emp-empty">No employees found.</div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="kd-ltr-create-row">
+                                <button class="kd-ltr-create-btn" t-on-click="onCreateClick">Create</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GENERATE LETTER: STEP 2 (MANUAL LETTER EDITOR) -->
+                    <div class="kd-ltr-card kd-ltr-editor-card" t-if="showManualEditor">
+                        <div class="kd-ltr-editor-header">
+                            <div class="kd-ltr-editor-icons">
+                                <i class="fa fa-clone kd-ltr-editor-icon" title="Copy letter text" t-on-click="copyLetterText"/>
+                                <i class="fa fa-eye kd-ltr-editor-icon" title="Preview" t-on-click="togglePreview"/>
+                                <div class="kd-ltr-savetpl-wrap">
+                                    <button class="kd-ltr-savetpl-btn" t-on-click="toggleSaveTemplateMenu">Save Template <i class="fa fa-chevron-down"/></button>
+                                    <div class="kd-ltr-savetpl-menu" t-if="state.saveTemplateMenuOpen">
+                                        <div class="kd-ltr-savetpl-option" t-on-click="updateExistingTemplate">Update Existing Template</div>
+                                        <div class="kd-ltr-savetpl-option" t-on-click="saveAsNewTemplate">Save as New Template</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="kd-ltr-create-btn kd-ltr-generate-btn" t-on-click="onGenerateLetterClick" t-att-disabled="state.generating">
+                                <t t-esc="state.generating ? 'Generating...' : 'Generate Letter'"/>
+                            </button>
+                        </div>
+
+                        <div class="kd-ltr-editor-toolbar">
+                            <div class="kd-ltr-tb-row">
+                                <i class="fa fa-undo kd-ltr-tb-icon" title="Undo" t-on-mousedown.prevent="() => this.applyCommand('undo')"/>
+                                <i class="fa fa-repeat kd-ltr-tb-icon" title="Redo" t-on-mousedown.prevent="() => this.applyCommand('redo')"/>
+                                <span class="kd-ltr-tb-sep"/>
+                                <i class="fa fa-eraser kd-ltr-tb-icon" title="Clear formatting" t-on-mousedown.prevent="() => this.applyCommand('removeFormat')"/>
+                                <span class="kd-ltr-tb-sep"/>
+                                <select class="kd-ltr-tb-select" t-on-mousedown="saveSelection" t-on-change="onFormatBlockChange">
+                                    <option t-foreach="formatBlockOptions" t-as="fb" t-key="fb.value" t-att-value="fb.value" t-esc="fb.label"/>
+                                </select>
+                                <select class="kd-ltr-tb-select" t-on-mousedown="saveSelection" t-on-change="onFontNameChange">
+                                    <option t-foreach="fontNameOptions" t-as="fn" t-key="fn.value" t-att-value="fn.value" t-esc="fn.label"/>
+                                </select>
+                                <span class="kd-ltr-tb-sep"/>
+                                <i class="fa fa-bold kd-ltr-tb-icon" title="Bold" t-on-mousedown.prevent="() => this.applyCommand('bold')"/>
+                                <i class="fa fa-italic kd-ltr-tb-icon" title="Italic" t-on-mousedown.prevent="() => this.applyCommand('italic')"/>
+                                <i class="fa fa-underline kd-ltr-tb-icon" title="Underline" t-on-mousedown.prevent="() => this.applyCommand('underline')"/>
+                                <i class="fa fa-strikethrough kd-ltr-tb-icon" title="Strikethrough" t-on-mousedown.prevent="() => this.applyCommand('strikeThrough')"/>
+                                <i class="fa fa-link kd-ltr-tb-icon" title="Insert link" t-on-mousedown.prevent="applyLink"/>
+                                <span class="kd-ltr-tb-sep"/>
+                                <input type="color" class="kd-ltr-tb-color" title="Text color" t-on-mousedown="saveSelection" t-on-input="onTextColorChange"/>
+                                <input type="color" class="kd-ltr-tb-color" title="Highlight color" t-on-mousedown="saveSelection" t-on-input="onHighlightColorChange"/>
+                                <i class="fa fa-list-ul kd-ltr-tb-icon" title="Bullet list" t-on-mousedown.prevent="() => this.applyCommand('insertUnorderedList')"/>
+                                <i class="fa fa-list-ol kd-ltr-tb-icon" title="Numbered list" t-on-mousedown.prevent="() => this.applyCommand('insertOrderedList')"/>
+                                <span class="kd-ltr-tb-sep"/>
+                                <div class="kd-ltr-mergefield-wrap">
+                                    <i class="fa fa-code kd-ltr-tb-icon" title="Insert merge field" t-on-mousedown.prevent="toggleMergeFieldMenu"/>
+                                    <div class="kd-ltr-mergefield-menu" t-if="state.mergeFieldMenuOpen">
+                                        <div class="kd-ltr-mergefield-option" t-foreach="mergeFields" t-as="mf" t-key="mf.token" t-on-mousedown.prevent="() => this.insertMergeField(mf.token)">
+                                            <t t-esc="mf.label"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="kd-ltr-tb-sep"/>
+                                <i class="fa fa-align-left kd-ltr-tb-icon" title="Align left" t-on-mousedown.prevent="() => this.applyCommand('justifyLeft')"/>
+                                <i class="fa fa-align-center kd-ltr-tb-icon" title="Align center" t-on-mousedown.prevent="() => this.applyCommand('justifyCenter')"/>
+                                <i class="fa fa-align-right kd-ltr-tb-icon" title="Align right" t-on-mousedown.prevent="() => this.applyCommand('justifyRight')"/>
+                                <select class="kd-ltr-tb-select" title="Font size" t-on-mousedown="saveSelection" t-on-change="onFontSizeChange">
+                                    <option t-foreach="fontSizeOptions" t-as="fs" t-key="fs.value" t-att-value="fs.value" t-esc="fs.label"/>
+                                </select>
+                                <select class="kd-ltr-tb-select" title="Line height" t-on-mousedown="saveSelection" t-on-change="onLineHeightChange">
+                                    <option t-foreach="lineHeightOptions" t-as="lh" t-key="lh.value" t-att-value="lh.value" t-esc="lh.label"/>
+                                </select>
+                            </div>
+                            <div class="kd-ltr-tb-row">
+                                <i class="fa fa-minus kd-ltr-tb-icon" title="Horizontal rule" t-on-mousedown.prevent="() => this.applyCommand('insertHorizontalRule')"/>
+                                <i class="fa fa-indent kd-ltr-tb-icon" title="Indent" t-on-mousedown.prevent="() => this.applyCommand('indent')"/>
+                                <i class="fa fa-outdent kd-ltr-tb-icon" title="Outdent" t-on-mousedown.prevent="() => this.applyCommand('outdent')"/>
+                            </div>
+                        </div>
+
+                        <div class="kd-ltr-editor-body" contenteditable="true" t-ref="editorBody" t-on-input="onEditorInput" t-on-mouseup="saveSelection" t-on-keyup="saveSelection"/>
+                    </div>
+
+                    <!-- LETTER REQUESTS -->
+                    <div class="kd-ltr-card" t-if="state.tab === 'requests'">
+                        <div class="kd-ltr-success" t-if="state.generateSuccessMsg" t-esc="state.generateSuccessMsg"/>
+                        <div class="kd-ltr-table-wrap">
+                            <table class="kd-ltr-table">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Letter Type</th>
+                                        <th>Letter Request Date</th>
+                                        <th>Letter Release Date</th>
+                                        <th>Request By</th>
+                                        <th>Status</th>
+                                        <th class="kd-ltr-action-col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.requests" t-as="r" t-key="r.id">
+                                        <td>
+                                            <div class="kd-ltr-req-emp">
+                                                <img t-attf-src="/web/image/hr.employee/{{r.employee_id}}/image_128" class="kd-ltr-req-avatar" alt=""/>
+                                                <div class="kd-ltr-req-emp-info">
+                                                    <div class="kd-ltr-req-emp-code" t-esc="r.employee_code"/>
+                                                    <div class="kd-ltr-req-emp-name" t-esc="r.employee_name"/>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td t-esc="r.letter_type_label"/>
+                                        <td t-esc="r.generated_date_display"/>
+                                        <td t-esc="r.release_date_display || '-'"/>
+                                        <td t-esc="r.requested_by_name || '-'"/>
+                                        <td>
+                                            <button t-if="r.released" class="kd-ltr-status-pill kd-ltr-status-released" disabled="disabled">Released</button>
+                                            <button t-else="" class="kd-ltr-status-pill kd-ltr-status-release" t-on-click="() => this.releaseRequest(r.id)">Release</button>
+                                        </td>
+                                        <td class="kd-ltr-action-col">
+                                            <i class="fa fa-eye kd-hol-action-icon" t-on-click="() => this.viewRequest(r.id)"/>
+                                            <i class="fa fa-trash-o kd-hol-action-icon" t-on-click="() => this.askDeleteRequest(r.id)"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="!state.requests.length">
+                                        <td colspan="7" class="kd-hol-empty-row">No letters generated yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- SETTINGS -->
+                    <div class="kd-ltr-card" t-if="state.tab === 'settings'">
+                        <div class="kd-ltr-settings-toolbar">
+                            <button class="kd-ltr-create-btn" t-on-click="openAddTemplateModal"><i class="fa fa-plus"/> ADD TEMPLATE</button>
+                        </div>
+                        <div class="kd-ltr-table-wrap">
+                            <table class="kd-ltr-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Letter Type</th>
+                                        <th class="kd-ltr-action-col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.settingsTemplates" t-as="tpl" t-key="tpl.id">
+                                        <td t-esc="tpl.name"/>
+                                        <td t-esc="tpl.letter_type_label"/>
+                                        <td class="kd-ltr-action-col">
+                                            <i class="fa fa-pencil kd-hol-action-icon" t-on-click="() => this.openEditTemplateModal(tpl)"/>
+                                            <i class="fa fa-trash-o kd-hol-action-icon" t-on-click="() => this.askDeleteTemplate(tpl.id)"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="!state.settingsTemplates.length">
+                                        <td colspan="3" class="kd-hol-empty-row">No templates yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- Add/Edit Template Modal -->
+        <t t-if="state.templateModalOpen">
+            <div class="kd-hol-modal-overlay" t-on-click="closeTemplateModal">
+                <div class="kd-hol-modal" t-on-click.stop="">
+                    <div class="kd-hol-modal-header">
+                        <span t-esc="state.templateModalMode === 'add' ? 'Add Template' : 'Edit Template'"/>
+                        <i class="fa fa-times" t-on-click="closeTemplateModal"/>
+                    </div>
+                    <div class="kd-hol-modal-body">
+                        <div class="kd-hol-field">
+                            <label>Template Name</label>
+                            <input type="text" t-model="state.templateForm.name"/>
+                        </div>
+                        <div class="kd-hol-field">
+                            <label>Letter Type</label>
+                            <select t-model="state.templateForm.letter_type">
+                                <option t-foreach="state.letterTypes" t-as="ltype" t-key="ltype.value" t-att-value="ltype.value" t-esc="ltype.label"/>
+                            </select>
+                        </div>
+                        <div class="kd-hol-field">
+                            <label>Body (use {{employee_name}}, {{designation}}, {{department}}, {{date_of_joining}}, {{company_name}}, {{manager_name}}, {{employee_code}}, {{today}})</label>
+                            <textarea rows="8" t-model="state.templateForm.body"/>
+                        </div>
+                    </div>
+                    <div class="kd-hol-modal-actions">
+                        <span class="kd-hol-modal-cancel" t-on-click="closeTemplateModal">CANCEL</span>
+                        <button class="kd-hol-modal-save" t-on-click="saveTemplateModal" t-att-disabled="state.templateSaving">SAVE</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <!-- Delete Template Confirm -->
+        <t t-if="state.deleteTemplateConfirmId">
+            <div class="kd-hol-modal-overlay" t-on-click="cancelDeleteTemplate">
+                <div class="kd-hol-confirm-modal" t-on-click.stop="">
+                    <div class="kd-hol-confirm-text">Are you sure you want to delete this template?</div>
+                    <div class="kd-hol-modal-actions">
+                        <span class="kd-hol-modal-cancel" t-on-click="cancelDeleteTemplate">CANCEL</span>
+                        <button class="kd-hol-modal-save kd-hol-modal-delete" t-on-click="confirmDeleteTemplate">DELETE</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+        <!-- Letter Preview -->
+        <t t-if="state.previewOpen">
+            <div class="kd-hol-modal-overlay" t-on-click="togglePreview">
+                <div class="kd-ltr-preview-modal" t-on-click.stop="">
+                    <div class="kd-hol-modal-header">
+                        <span>Preview</span>
+                        <i class="fa fa-times" t-on-click="togglePreview"/>
+                    </div>
+                    <div class="kd-ltr-preview-body">
+                        <div class="kd-ltr-preview-loading" t-if="state.previewLoading">Generating preview...</div>
+                        <iframe t-elif="state.previewPdfUrl" class="kd-ltr-preview-iframe" t-att-src="state.previewPdfUrl"/>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <!-- Delete Request Confirm -->
+        <t t-if="state.deleteRequestConfirmId">
+            <div class="kd-hol-modal-overlay" t-on-click="cancelDeleteRequest">
+                <div class="kd-hol-confirm-modal" t-on-click.stop="">
+                    <div class="kd-hol-confirm-text">Are you sure you want to delete this letter request?</div>
+                    <div class="kd-hol-modal-actions">
+                        <span class="kd-hol-modal-cancel" t-on-click="cancelDeleteRequest">CANCEL</span>
+                        <button class="kd-hol-modal-save kd-hol-modal-delete" t-on-click="confirmDeleteRequest">DELETE</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        </div>
+    </t>
+</templates>

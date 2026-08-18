@@ -68,7 +68,13 @@ class KredilyPayroll(models.Model):
         registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
 
         total_employees = self.env['hr.employee'].search_count([('active', '=', True)])
+        active_employees = self.env['hr.employee'].search([('active', '=', True)])
+        signed_in_count = len(active_employees.filtered(lambda e: bool(e.user_id)))
+        not_activated_count = total_employees - signed_in_count
+        invalid_email_count = len(active_employees.filtered(lambda e: not e.work_email))
+        mobile_not_verified_count = len(active_employees.filtered(lambda e: not getattr(e, 'mobile_phone', False)))
         payroll_completed = len(registers.filtered(lambda r: r.payroll_status == 'completed'))
+        pending_count = len(registers.filtered(lambda r: r.payroll_status == 'pending'))
         total_payout = len(registers.filtered(lambda r: r.payout_pay_status == 'paid'))
         gross_pay = sum(registers.mapped('gross'))
         net_pay = sum(registers.mapped('net_pay'))
@@ -102,6 +108,9 @@ class KredilyPayroll(models.Model):
             'period_label': period_start.strftime('%B %Y'),
             'state': record.state,
             'total_employees': total_employees,
+            'not_activated_count': not_activated_count,
+            'invalid_email_count': invalid_email_count,
+            'mobile_not_verified_count': mobile_not_verified_count,
             'new_employees': record.new_employees,
             'payroll_completed': payroll_completed,
             'new_payroll_completed': record.new_payroll_completed,
@@ -114,5 +123,5 @@ class KredilyPayroll(models.Model):
             'pt': int(pt),
             'payslips_generated': payslips_generated,
             'months': months,
-            'pending_count': 1 if record.state == 'pending' else 0,
+            'pending_count': pending_count,
         }
