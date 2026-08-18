@@ -31,7 +31,7 @@
 
                     <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
                     <div class="kd-menu-drawer-item"><i class="fa fa-sitemap kd-menu-drawer-icon"/><span>Organization Chart</span></div>
-                    <div class="kd-menu-drawer-item"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
+                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('holiday'); this.closeMenuDrawer(); }"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
                     <div class="kd-menu-drawer-item"><i class="fa fa-wifi kd-menu-drawer-icon"/><span>Konnect</span></div>
                     <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('rewards'); this.closeMenuDrawer(); }"><i class="fa fa-gift kd-menu-drawer-icon"/><span>Rewards</span></div>
                     <div class="kd-menu-drawer-item"><i class="fa fa-cog kd-menu-drawer-icon"/><span>Settings</span></div>
@@ -46,9 +46,11 @@
                 <i class="fa fa-bars atb-hamburger-icon" t-on-click="toggleMenuDrawer"/>
               </div>
               <div class="atb-logo">
-                <span style="font-weight: 800; font-size: 20px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+                <svg class="atb-logo-svg-sm" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
+                  <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
+                </svg>
               </div>
-              <div class="atb-search">
+              <div class="atb-search atb-search-sm">
                 <i class="fa fa-search atb-search-icon"/>
                 <input type="text" class="atb-search-input" placeholder="Search Employees" t-att-value="state.topSearch" t-on-input="onTopSearch" t-on-focus="onSearchFocus" t-on-blur="onSearchBlur"/>
                 <div class="atb-search-dropdown" t-if="state.searchDropdownOpen">
@@ -2249,8 +2251,9 @@
                                 <div class="onboard-field" t-if="state.preOnboarding">
                                     <label>Date of Joining</label>
                                     <div class="onboard-date-wrap kd-dmy-date">
-                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.date_of_joining"/>
-                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.date_of_joining)"/>
+                                        <input type="text" class="kd-dmy-text" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10" t-att-value="state.onboardForm.date_of_joining_text" t-on-input="(ev) => this.onOnboardDateTextInput(ev, 'date_of_joining')"/>
+                                        <input type="date" class="kd-dmy-picker" lang="en-GB" autocomplete="off" t-att-value="state.onboardForm.date_of_joining" t-on-change="(ev) => this.onOnboardDatePickerChange(ev, 'date_of_joining')"/>
+                                        <i class="fa fa-calendar kd-dmy-icon"></i>
                                     </div>
                                 </div>
                                 <div class="onboard-field onboard-field-placeholder" t-else=""/>
@@ -2266,8 +2269,9 @@
                                 <div class="onboard-field">
                                     <label>Date of Birth</label>
                                     <div class="onboard-date-wrap kd-dmy-date">
-                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.dob" t-att-max="todayIsoDate"/>
-                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.dob)"/>
+                                        <input type="text" class="kd-dmy-text" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10" t-att-value="state.onboardForm.dob_text" t-on-input="(ev) => this.onOnboardDateTextInput(ev, 'dob')"/>
+                                        <input type="date" class="kd-dmy-picker" lang="en-GB" autocomplete="off" t-att-value="state.onboardForm.dob" t-att-max="todayIsoDate" t-on-change="(ev) => this.onOnboardDatePickerChange(ev, 'dob')"/>
+                                        <i class="fa fa-calendar kd-dmy-icon"></i>
                                     </div>
                                 </div>
                                 <div class="onboard-field onboard-gender-field">
@@ -2334,8 +2338,9 @@
                                 <div class="onboard-field">
                                     <label>Date of Joining</label>
                                     <div class="onboard-date-wrap kd-dmy-date">
-                                        <input type="date" lang="en-GB" autocomplete="off" t-model="state.onboardForm.date_of_joining"/>
-                                        <span class="kd-dmy-display" t-esc="formatDMY(state.onboardForm.date_of_joining)"/>
+                                        <input type="text" class="kd-dmy-text" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10" t-att-value="state.onboardForm.date_of_joining_text" t-on-input="(ev) => this.onOnboardDateTextInput(ev, 'date_of_joining')"/>
+                                        <input type="date" class="kd-dmy-picker" lang="en-GB" autocomplete="off" t-att-value="state.onboardForm.date_of_joining" t-on-change="(ev) => this.onOnboardDatePickerChange(ev, 'date_of_joining')"/>
+                                        <i class="fa fa-calendar kd-dmy-icon"></i>
                                     </div>
                                 </div>
                                 <div class="onboard-field">
@@ -2353,6 +2358,16 @@
                                 <div class="onboard-field">
                                     <label>CTC</label>
                                     <input type="text" t-model="state.onboardForm.ctc"/>
+                                </div>
+                                <div class="onboard-field">
+                                    <label>Payment Mode</label>
+                                    <select t-model="state.onboardForm.payment_mode">
+                                        <option value="">Select</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Cheque">Cheque</option>
+                                        <option value="NEFT">NEFT</option>
+                                    </select>
                                 </div>
                             </div>
                             <div class="onboard-form-row">
@@ -2377,13 +2392,15 @@
                                 </div>
                             </div>
                             <div class="onboard-form-row">
-                                <div class="onboard-field">
+                                <div t-attf-class="onboard-field {{ state.onboardErrors.ifsc_code ? 'onboard-field-error' : '' }}">
                                     <label>IFSC Code</label>
-                                    <input type="text" t-model="state.onboardForm.ifsc_code"/>
+                                    <input type="text" t-att-value="state.onboardForm.ifsc_code" t-on-input="onOnboardIfscInput" maxlength="11" placeholder="e.g. SBIN0001234"/>
+                                    <span class="onboard-error-text" t-if="state.onboardErrors.ifsc_code" t-esc="state.onboardErrors.ifsc_code"/>
                                 </div>
-                                <div class="onboard-field">
+                                <div t-attf-class="onboard-field {{ state.onboardErrors.account_number ? 'onboard-field-error' : '' }}">
                                     <label>Account Number</label>
-                                    <input type="text" t-model="state.onboardForm.account_number"/>
+                                    <input type="text" t-att-value="state.onboardForm.account_number" t-on-input="onOnboardAccountNumberInput" maxlength="18" inputmode="numeric"/>
+                                    <span class="onboard-error-text" t-if="state.onboardErrors.account_number" t-esc="state.onboardErrors.account_number"/>
                                 </div>
                             </div>
                         </t>

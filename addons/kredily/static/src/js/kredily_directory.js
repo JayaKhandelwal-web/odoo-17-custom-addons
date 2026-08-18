@@ -5,6 +5,19 @@ import { Component, useState, useRef, onWillStart, onMounted, onWillUnmount } fr
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+// The Kredily wordmark uses Open Sans, which Odoo only bundles for its
+// print/report assets, not the backend UI this app runs in - load it
+// ourselves so the inline SVG logo can actually render in it.
+function _ensureKredilyFont() {
+    if (!document.getElementById('kd-font-open-sans')) {
+        const link = document.createElement('link');
+        link.id = 'kd-font-open-sans';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap';
+        document.head.appendChild(link);
+    }
+}
+
 export const VERIFY_COLUMNS = [
     { field: 'email', label: 'Official Email', type: 'text', width: 180 },
     { field: 'phone', label: 'Phone Number', type: 'text', width: 140 },
@@ -24,6 +37,7 @@ export const VERIFY_COLUMNS = [
 
 export class KredilyDirectory extends Component {
     setup() {
+        _ensureKredilyFont();
         this.rpc = useService("rpc");
         this.action = useService("action");
         this.verifyColumns = VERIFY_COLUMNS;
@@ -869,6 +883,40 @@ export class KredilyDirectory extends Component {
         return `${d}/${m}/${y}`;
     }
 
+    formatDateMaskInput(rawValue) {
+        const digits = rawValue.replace(/\D/g, '').slice(0, 8);
+        let out = digits.slice(0, 2);
+        if (digits.length > 2) out += '/' + digits.slice(2, 4);
+        if (digits.length > 4) out += '/' + digits.slice(4, 8);
+        return out;
+    }
+
+    parseDMYToIso(text) {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+        if (!m) return '';
+        const day = parseInt(m[1], 10);
+        const month = parseInt(m[2], 10);
+        const year = parseInt(m[3], 10);
+        if (month < 1 || month > 12 || year < 1900 || year > 2100) return '';
+        const daysInMonth = new Date(year, month, 0).getDate();
+        if (day < 1 || day > daysInMonth) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${year}-${pad(month)}-${pad(day)}`;
+    }
+
+    onOnboardDateTextInput(ev, field) {
+        const masked = this.formatDateMaskInput(ev.target.value);
+        ev.target.value = masked;
+        this.state.onboardForm[field + '_text'] = masked;
+        this.state.onboardForm[field] = this.parseDMYToIso(masked);
+    }
+
+    onOnboardDatePickerChange(ev, field) {
+        const iso = ev.target.value;
+        this.state.onboardForm[field] = iso;
+        this.state.onboardForm[field + '_text'] = this.formatDMY(iso);
+    }
+
     get incomeTaxYearOptions() {
         const current = this.state.incomeTax.year || new Date().getFullYear();
         const years = [];
@@ -1664,7 +1712,9 @@ export class KredilyDirectory extends Component {
             email: '',
             phone: '',
             date_of_joining: '',
+            date_of_joining_text: '',
             dob: '',
+            dob_text: '',
             gender: '',
             employee_id: '',
             department: '',
@@ -1675,6 +1725,7 @@ export class KredilyDirectory extends Component {
             probation_period: '',
             billing_status: '',
             ctc: '',
+            payment_mode: '',
             account_holder_name: '',
             bank_name: '',
             city: '',
@@ -1713,6 +1764,20 @@ export class KredilyDirectory extends Component {
         alert('Branch lookup is not available yet. Please fill in Bank Name, City and Branch Name manually.');
     }
 
+    onOnboardIfscInput(ev) {
+        const cleaned = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
+        this.state.onboardForm.ifsc_code = cleaned;
+        ev.target.value = cleaned;
+        this.clearOnboardFieldError('ifsc_code');
+    }
+
+    onOnboardAccountNumberInput(ev) {
+        const digitsOnly = ev.target.value.replace(/\D/g, '').slice(0, 18);
+        this.state.onboardForm.account_number = digitsOnly;
+        ev.target.value = digitsOnly;
+        this.clearOnboardFieldError('account_number');
+    }
+
     togglePreOnboarding(ev) {
         this.state.preOnboarding = ev.target.checked;
     }
@@ -1730,6 +1795,29 @@ export class KredilyDirectory extends Component {
         } else if (!/^\d{10}$/.test(f.phone.trim())) {
             errors.phone = 'Please Enter a valid Indian Number.';
         }
+        this.state.onboardErrors = errors;
+        return Object.keys(errors).length === 0;
+    }
+
+    validateOptionalOnboardFields() {
+        const f = this.state.onboardForm;
+        const errors = {};
+        const ifsc = (f.ifsc_code || '').trim().toUpperCase();
+        const accountNumber = (f.account_number || '').trim();
+        const isBankTransfer = f.payment_mode === 'Bank Transfer';
+
+        if (isBankTransfer && !ifsc) {
+            errors.ifsc_code = 'IFSC Code is required when Payment Mode is Bank Transfer.';
+        } else if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+            errors.ifsc_code = 'Enter a valid 11-character IFSC Code (e.g. SBIN0001234).';
+        }
+
+        if (isBankTransfer && !accountNumber) {
+            errors.account_number = 'Account Number is required when Payment Mode is Bank Transfer.';
+        } else if (accountNumber && !/^\d{9,18}$/.test(accountNumber)) {
+            errors.account_number = 'Account Number must contain only digits and be 9 to 18 digits long.';
+        }
+
         this.state.onboardErrors = errors;
         return Object.keys(errors).length === 0;
     }
@@ -1764,6 +1852,21 @@ export class KredilyDirectory extends Component {
             this.state.onboardTab = 'mandatory';
             return;
         }
+        if (!this.validateOptionalOnboardFields()) {
+            return;
+        }
+        const ifscClean = (f.ifsc_code || '').trim().toUpperCase();
+        const accountNumberClean = (f.account_number || '').trim();
+        if (ifscClean && accountNumberClean) {
+            const bankDupRes = await this.rpc('/kredily/directory/check_bank_duplicate', {
+                ifsc_code: ifscClean,
+                account_number: accountNumberClean,
+            });
+            if (bankDupRes && bankDupRes.duplicate) {
+                this.state.onboardErrorMessage = bankDupRes.error;
+                return;
+            }
+        }
         const res = await this.rpc('/kredily/directory/add_employee', {
             name: name,
             email: f.email,
@@ -1775,6 +1878,15 @@ export class KredilyDirectory extends Component {
             designation: f.designation,
             reporting_manager: f.reporting_manager,
             work_location: f.work_location,
+            billing_status: f.billing_status,
+            ctc: f.ctc,
+            payment_mode: f.payment_mode,
+            account_holder_name: f.account_holder_name,
+            bank_name: f.bank_name,
+            city: f.city,
+            branch_name: f.branch_name,
+            ifsc_code: ifscClean,
+            account_number: accountNumberClean,
         });
         if (!res || !res.success) {
             this.state.onboardErrorMessage = (res && res.error) || 'Failed to add employee.';
@@ -2365,6 +2477,10 @@ export class KredilyDirectory extends Component {
     openSidebarModule(module) {
         if (module === 'profile') {
             this.openMyProfile();
+            return;
+        }
+        if (module === 'holiday') {
+            this.action.doAction('kredily.action_kredily_holiday');
             return;
         }
         if (module !== 'directory') {

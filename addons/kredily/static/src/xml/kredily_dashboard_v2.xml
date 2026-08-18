@@ -8,7 +8,9 @@
 <t t-name="kredily.TopbarHeader">
   <header class="atb-topbar">
     <div class="atb-logo">
-      <span style="font-weight: 800; font-size: 24px; color: #1c2a3a; letter-spacing: 2px;">K <span style="color: #e53935;">R</span> E D I L Y</span>
+      <svg class="atb-logo-svg" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
+        <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
+      </svg>
     </div>
     <div class="atb-search">
       <i class="fa fa-search atb-search-icon"/>
@@ -168,16 +170,16 @@
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('payroll'); this.closeMenuDrawer(); }"><i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span></div>
 
         <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
-        <div class="kd-menu-drawer-item"><i class="fa fa-envelope-o kd-menu-drawer-icon"/><span>Letters</span></div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('letter_ai'); this.closeMenuDrawer(); }"><i class="fa fa-envelope-o kd-menu-drawer-icon"/><span>Letters</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-file-text-o kd-menu-drawer-icon"/><span>Reports</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-sign-out kd-menu-drawer-icon"/><span>E-Exit</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-laptop kd-menu-drawer-icon"/><span>Asset Management</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-shield kd-menu-drawer-icon"/><span>Insurance Management</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-sitemap kd-menu-drawer-icon"/><span>Organization Chart</span></div>
-        <div class="kd-menu-drawer-item"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('holiday'); this.closeMenuDrawer(); }"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-wifi kd-menu-drawer-icon"/><span>Konnect</span></div>
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('rewards'); this.closeMenuDrawer(); }"><i class="fa fa-gift kd-menu-drawer-icon"/><span>Rewards</span></div>
-        <div class="kd-menu-drawer-item"><i class="fa fa-magic kd-menu-drawer-icon"/><span>Letter Generation - AI</span></div>
+        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('letter_ai'); this.closeMenuDrawer(); }"><i class="fa fa-magic kd-menu-drawer-icon"/><span>Letter Generation - AI</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-id-card-o kd-menu-drawer-icon"/><span>ID &amp; Visiting Card</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-id-badge kd-menu-drawer-icon"/><span>ID &amp; Visiting Card (New)</span></div>
         <div class="kd-menu-drawer-item"><i class="fa fa-cog kd-menu-drawer-icon"/><span>Settings</span></div>
@@ -187,7 +189,7 @@
 
   <!-- Sidebar (Attendance + Payroll + Leave modules) -->
   <nav class="kd-sidebar" t-if="(state.activeApp === 'attendance' || state.activeApp === 'payroll' || state.activeApp === 'leave' || state.activeApp === 'company') &amp;&amp; !isSetupWizardFullscreen">
-    <div class="kd-sidebar-home" t-on-click="openAppLauncher">
+    <div class="kd-sidebar-home" t-on-click="openAppLauncher" style="cursor: pointer;">
       <i class="fa fa-home kd-sidebar-home-icon"/>
       <span class="kd-sidebar-home-label">Home</span>
     </div>
@@ -217,9 +219,8 @@
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
         <div class="kd-logo" t-on-click="() => this.openAppLauncher()" style="cursor: pointer;">
-          <svg class="kd-logo-svg" viewBox="0 0 100 22" xmlns="http://www.w3.org/2000/svg">
-            <text x="0" y="18" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="19" fill="#ffffff">KREDILY</text>
-            <line x1="8" y1="13" x2="14" y2="4" stroke="#e53935" stroke-width="2.3" stroke-linecap="round"/>
+          <svg class="kd-logo-svg" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
+            <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#ffffff" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
           </svg>
         </div>
       </div>
@@ -249,6 +250,9 @@
       <div class="kd-topbar-right">
         <span class="kd-date-display" t-esc="dateLabel"/>
         <div class="kd-notif-wrapper"><i class="fa fa-bell kd-bell-icon"/><span class="kd-badge">1</span></div>
+        <button type="button" class="kd-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
+          <t t-esc="state.clockedIn ? 'SELFIE CLOCK-OUT' : 'SELFIE CLOCK-IN'"/>
+        </button>
         <div class="kd-avatar">
           <img t-att-src="avatarUrl || '/web/static/img/user_menu_avatar.png'" class="kd-avatar-img-small" alt="User"/>
           <i class="fa fa-angle-down kd-avatar-arrow"/>
@@ -293,7 +297,7 @@
             <span class="kd-launcher-title">Leave</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('payroll')">
-            <div class="kd-launcher-icon payroll-icon"><img src="/kredily/static/src/img/icon_payroll.png" class="kd-launcher-img"/><span class="kd-launcher-badge kd-rupee-badge">₹</span></div>
+            <div class="kd-launcher-icon payroll-icon"><img src="/kredily/static/src/img/icon_payroll.png" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Payroll</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('directory')">
@@ -305,7 +309,7 @@
             <span class="kd-launcher-title">Konnect</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('id_card')">
-            <div class="kd-launcher-icon idcard-icon"><img src="/kredily/static/src/img/icon_id_card.png" class="kd-launcher-img"/><span class="kd-launcher-badge">🚀</span></div>
+            <div class="kd-launcher-icon idcard-icon"><img src="/kredily/static/src/img/icon_id_card.png" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">ID &amp; Visiting<br/>Card</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('letter_ai')">
@@ -4603,7 +4607,7 @@
             <div class="kd-pr-detail-subtabs">
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'payslip' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('payslip')">Pay Slip</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'salary_structure' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('salary_structure')">Salary Structure</span>
-              <span t-if="state.attRoleView !== 'user'" t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('income_tax')">Income Tax</span>
+              <span t-if="state.attRoleView !== 'user' &amp;&amp; state.prEmpDetail.source !== 'payout'" t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'income_tax' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('income_tax')">Income Tax</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'declaration' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('declaration')">Declaration</span>
               <span t-attf-class="kp-docs-subtab {{ state.prEmpDetail.subTab === 'bank_account' ? 'active' : '' }}" t-on-click="() => this.setEmpPayrollSubTab('bank_account')">Bank Account</span>
             </div>
@@ -4649,6 +4653,7 @@
                   <div class="kp-payslip-placeholder-bar"/>
                 </t>
                 <t t-else="">
+                  <div class="kp-payslip-outer">
                   <div class="kd-payslip-card kp-payslip-card-inline">
                     <div class="kd-payslip-company-header">
                       <div class="kd-payslip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-payslip-logo-img" alt="Logo"/></div>
@@ -4696,6 +4701,7 @@
                     </div>
                     <div class="kd-payslip-words">(Rupees <t t-esc="numberToWordsIndian(state.prEmpDetail.paySlip.data.net_pay)"/>)</div>
                     <div class="kd-payslip-footer-note">This is a system generated payslip and does not require signature.</div>
+                  </div>
                   </div>
                 </t>
 
@@ -4960,7 +4966,7 @@
               <button class="kd-mode-btn" t-att-class="state.activeMode==='basic' ? 'kd-mode-active' : ''" t-on-click="() => this.setMode('basic')">Basic</button>
               <button class="kd-mode-btn" t-att-class="state.activeMode==='expert' ? 'kd-mode-active' : ''" t-on-click="() => this.setMode('expert')">Expert</button>
             </div>
-            <t t-if="state.activeMainTab !== 'advanced'">
+            <t t-if="state.activeMainTab === 'run'">
               <div class="kd-month-nav">
                 <button class="kd-month-arrow" t-on-click="prevMonth"><i class="fa fa-chevron-left"/></button>
                 <div class="kd-month-display">
@@ -6183,16 +6189,6 @@
                       </div>
                     </t>
                   </div>
-                  <div class="kd-pr-actions">
-                    <div class="kd-pr-action-btn kd-pr-lop" t-on-click="prLopImport">
-                      <div class="kd-pr-action-icon"><i class="fa fa-download"/></div>
-                      <span>LOP Import</span>
-                    </div>
-                    <div class="kd-pr-action-btn kd-pr-export" t-on-click="prExport">
-                      <div class="kd-pr-action-icon"><i class="fa fa-upload"/></div>
-                      <span>Export</span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -6252,11 +6248,11 @@
                             data-method="togglePrRow" t-att-data-arg="row.id" t-on-change="onToggleChange"/>
                         </td>
                         <td class="kd-pr-col-name">
-                          <div class="kd-pr-emp-cell kd-pr-emp-cell-clickable" t-on-click="() => this.openPrEmployeeDetail(row)">
+                          <div class="kd-pr-emp-cell">
                             <div class="kd-pr-avatar" t-att-style="'background:' + row.avatar_color">
                               <t t-esc="row.avatar_initials"/>
                             </div>
-                            <span class="kd-pr-emp-name" t-esc="row.employee_name"/>
+                            <span t-esc="row.employee_name"/>
                           </div>
                         </td>
                         <td class="kd-pr-col-id" t-esc="row.emp_code"/>
@@ -6548,11 +6544,11 @@
                         </td>
                         <td class="kd-po-col-id" t-esc="row.emp_code"/>
                         <td class="kd-po-col-name">
-                          <div class="kd-pr-emp-cell">
+                          <div class="kd-pr-emp-cell kd-pr-emp-cell-clickable" t-on-click="() => this.openPrEmployeeDetail(row, 'payout')">
                             <div class="kd-pr-avatar" t-att-style="'background:' + row.avatar_color">
                               <t t-esc="row.avatar_initials"/>
                             </div>
-                            <span t-esc="row.employee_name"/>
+                            <span class="kd-pr-emp-name" t-esc="row.employee_name"/>
                           </div>
                         </td>
                         <td t-esc="row.department || '-'"/>
@@ -7405,6 +7401,29 @@
                     <button class="kd-btn-cancel" t-on-click="closeAssignStructureDialog">✕ CANCEL</button>
                     <button class="kd-btn-save" t-on-click="saveAssignStructure">✓ ASSIGN</button>
                   </div>
+                </div>
+              </t>
+
+              <!-- Assign Structure Result -->
+              <t t-if="state.asAssignResult">
+                <div class="kd-modal-overlay" t-on-click="closeAsAssignResult"/>
+                <div class="kd-as-result-popup">
+                  <div class="kd-as-result-icon-wrap"><i class="fa fa-check kd-as-result-icon"/></div>
+                  <div class="kd-as-popup-title">Salary Structure Applied Successfully</div>
+                  <table class="kd-as-result-table">
+                    <thead><tr><th>Status</th><th>Employees</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td class="kd-as-result-status kd-as-result-passed">Passed</td>
+                        <td t-esc="state.asAssignResult.passed.join(', ')"/>
+                      </tr>
+                      <tr>
+                        <td class="kd-as-result-status kd-as-result-failed">Failed</td>
+                        <td t-esc="state.asAssignResult.failed.join(', ')"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <button class="kd-as-popup-ok" t-on-click="closeAsAssignResult">OK</button>
                 </div>
               </t>
 
@@ -10818,7 +10837,7 @@
                   <tr>
                     <td><a class="kah-link"><t t-esc="rec.scheduleOn"/></a></td>
                     <td><a class="kah-link"><t t-esc="rec.requestType"/></a></td>
-                    <td>Completed</td>
+                    <td t-esc="rec.status === 'failed' ? 'Failed' : (rec.status === 'pending' ? 'Pending' : 'Completed')"/>
                     <td>
                       <div class="kah-pass">Pass: <t t-esc="rec.pass"/></div>
                       <div class="kah-fail">Fail: <t t-esc="rec.fail"/></div>
@@ -12028,6 +12047,35 @@
       <div class="kd-lar-assign-modal-actions">
         <button class="kd-lar-assign-cancel-btn" t-on-click="closeAssignRuleModal"><i class="fa fa-times"/> CANCEL</button>
         <button class="kd-lar-assign-apply-btn" t-on-click="applyAssignRule"><i class="fa fa-check"/> APPLY</button>
+      </div>
+    </div>
+  </t>
+
+  <!-- Selfie Clock-In / Clock-Out -->
+  <t t-if="state.selfieModalOpen">
+    <div class="kd-hol-modal-overlay" t-on-click="closeSelfieModal">
+      <div class="kd-selfie-modal" t-on-click.stop="">
+        <div class="kd-hol-modal-header">
+          <span><t t-esc="state.clockedIn ? 'Selfie Clock-Out' : 'Selfie Clock-In'"/></span>
+          <i class="fa fa-times" t-on-click="closeSelfieModal"/>
+        </div>
+        <div class="kd-selfie-body">
+          <div class="kd-selfie-frame">
+            <video t-if="state.selfieStage === 'camera' and !state.selfieError" t-ref="selfieVideo" autoplay="autoplay" playsinline="playsinline" muted="muted" class="kd-selfie-video"/>
+            <img t-if="state.selfieStage === 'preview'" t-attf-src="data:image/jpeg;base64,{{state.selfieCapturedData}}" class="kd-selfie-video"/>
+            <div class="kd-selfie-error" t-if="state.selfieError" t-esc="state.selfieError"/>
+          </div>
+          <div class="kd-selfie-hint">Use Kredily Lite App for location capture.</div>
+          <div class="kd-selfie-actions">
+            <button t-if="state.selfieStage === 'camera'" class="kd-selfie-capture-btn" t-on-click="captureSelfie" t-att-disabled="!!state.selfieError">CLICK SELFIE</button>
+            <t t-else="">
+              <button class="kd-selfie-confirm-btn" t-on-click="confirmClockIn" t-att-disabled="state.clockLoading">
+                <t t-esc="state.clockedIn ? 'WEB CLOCK-OUT' : 'WEB CLOCK-IN'"/>
+              </button>
+              <button class="kd-selfie-discard-btn" t-on-click="discardSelfie">DISCARD</button>
+            </t>
+          </div>
+        </div>
       </div>
     </div>
   </t>

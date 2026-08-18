@@ -4,6 +4,20 @@ import { registry } from "@web/core/registry";
 import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
+
+// The Kredily wordmark uses Open Sans, which Odoo only bundles for its
+// print/report assets, not the backend UI this app runs in - load it
+// ourselves so the inline SVG logo can actually render in it.
+function _ensureKredilyFont() {
+    if (!document.getElementById('kd-font-open-sans')) {
+        const link = document.createElement('link');
+        link.id = 'kd-font-open-sans';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap';
+        document.head.appendChild(link);
+    }
+}
+
 const MONTHS = [
     "January","February","March","April","May","June",
     "July","August","September","October","November","December"
@@ -218,8 +232,10 @@ export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
 
     setup() {
+        _ensureKredilyFont();
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.router = useService("router");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const companyId = session.user_companies ? session.user_companies.current_company : session.company_id;
@@ -261,17 +277,6 @@ export class KredilyDashboard extends Component {
                 { month: 'February 2027', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
                 { month: 'March 2027',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
             ]},
-        ];
-
-        this.auditRecords = [
-            { id:1, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
-            { id:2, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
-            { id:3, scheduleOn:'June 12, 2026, 3:25 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
-            { id:4, scheduleOn:'June 12, 2026, 3:22 p.m.', requestType:'Employee Update',            pass:1, fail:0, actionedBy:'BHAGWAN SINGH', isLink:false },
-            { id:5, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
-            { id:6, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
-            { id:7, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
-            { id:8, scheduleOn:'June 10, 2026, 5:11 p.m.', requestType:'Calculate Monthly Salary.', pass:1, fail:0, actionedBy:'Jaya Khandelwal', isLink:false },
         ];
 
         this.attColumnDefs = [
@@ -318,6 +323,12 @@ export class KredilyDashboard extends Component {
             onboardedCount: 92,
             invalidEmailCount: 1,
             mobileNotVerifiedCount: 2,
+            clockedIn: false,
+            clockLoading: false,
+            selfieModalOpen: false,
+            selfieStage: 'camera',
+            selfieCapturedData: '',
+            selfieError: '',
             hasAvatar: false,
             showLeaveAssignInfoModal: false,
             activeApp: 'launcher',
@@ -860,6 +871,7 @@ export class KredilyDashboard extends Component {
             },
             activeMainTab: 'run',
             auditSearch: '',
+            auditRecords: [],
             statSubTab: 'form16',
             form16InnerTab: 'generation',
             financialYear: '2026-2027',
@@ -1054,6 +1066,7 @@ export class KredilyDashboard extends Component {
             asAssignError: '',
             asStructureList: [],
             asPopup: null,
+            asAssignResult: null,
 
             // Create Structure
             csSelectedId: 1,
@@ -1355,12 +1368,16 @@ export class KredilyDashboard extends Component {
             tillMonths: [],
         });
 
+        this._hashInitialized = false;
+
         onWillStart(async () => {
             await this.loadData();
             const ctx = this.props.action && this.props.action.context;
             const initialModule = ctx && ctx.open_module;
             if (initialModule && initialModule !== 'launcher') {
                 this.openSidebarModule(initialModule);
+            } else {
+                this._syncAppHash(this.state.activeApp);
             }
         });
 
@@ -1370,6 +1387,21 @@ export class KredilyDashboard extends Component {
 
         onWillUnmount(() => {
             document.body.classList.remove('kredily-force-fullscreen');
+            this._stopSelfieCamera();
+        });
+
+        const SWITCHABLE_APPS = ['attendance', 'payroll', 'launcher', 'leave', 'company'];
+        this._onPopState = () => {
+            const target = this.router.current.hash.kd_app;
+            if (target && target !== this.state.activeApp && SWITCHABLE_APPS.includes(target)) {
+                this._applyActiveApp(target);
+            }
+        };
+        onMounted(() => {
+            window.addEventListener('popstate', this._onPopState);
+        });
+        onWillUnmount(() => {
+            window.removeEventListener('popstate', this._onPopState);
         });
 
         this._asSearchTimer = null;
@@ -1409,6 +1441,7 @@ export class KredilyDashboard extends Component {
         // their own `position: sticky; top` and stack below it without overlap.
         this.attDateInputRef = useRef("attDateInputRef");
         this.payrollNavRef = useRef("payrollNavRef");
+        this.selfieVideoRef = useRef("selfieVideo");
         const syncPayrollNavHeight = () => {
             const el = this.payrollNavRef.el;
             // Set on the parent (.kd-body) so the CSS var inherits down to
@@ -1430,6 +1463,10 @@ export class KredilyDashboard extends Component {
             const result = await this.rpc('/kredily/dashboard/data', { period_start: `${y}-${m}-01` });
             this.state.data = result;
             this.state.payrollId = result.payroll_id;
+            this.state.onboardedCount = result.total_employees;
+            this.state.notActivatedCount = result.not_activated_count;
+            this.state.invalidEmailCount = result.invalid_email_count;
+            this.state.mobileNotVerifiedCount = result.mobile_not_verified_count;
             this.state.currentMonthName = MONTHS[this.state.currentMonth - 1];
             this.state.periodLabel = result.period_label;
             this.state.pendingCount = result.pending_count;
@@ -1444,6 +1481,112 @@ export class KredilyDashboard extends Component {
             await this.loadSalaryStructures();
         } catch (e) {
             console.error('Kredily load error:', e);
+        }
+        this.loadClockStatus();
+    }
+
+    async loadClockStatus() {
+        try {
+            const res = await this.rpc('/kredily/attendance/clock_status', {});
+            if (res && !res.error) {
+                this.state.clockedIn = res.checked_in;
+            }
+        } catch (e) {
+            console.error('Error loading clock status:', e);
+        }
+    }
+
+    async toggleClock() {
+        this.state.selfieModalOpen = true;
+        this.state.selfieStage = 'camera';
+        this.state.selfieCapturedData = '';
+        this.state.selfieError = '';
+        await this._startSelfieCamera();
+    }
+
+    async _startSelfieCamera() {
+        try {
+            this._selfieStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            // Video element only exists once OWL has rendered the 'camera' stage,
+            // and videoWidth/videoHeight (needed by captureSelfie) aren't populated
+            // until 'loadedmetadata' fires - wait for both before resolving so the
+            // capture button is never clickable before the frame is actually ready.
+            await new Promise((resolve) => {
+                const attach = () => {
+                    const video = this.selfieVideoRef.el;
+                    if (!video) {
+                        requestAnimationFrame(attach);
+                        return;
+                    }
+                    video.srcObject = this._selfieStream;
+                    if (video.readyState >= 1) {
+                        resolve();
+                    } else {
+                        video.onloadedmetadata = () => resolve();
+                    }
+                };
+                attach();
+            });
+        } catch (e) {
+            console.error('Camera access error:', e);
+            this.state.selfieError = 'Could not access the camera. Please allow camera permission and try again.';
+        }
+    }
+
+    _stopSelfieCamera() {
+        if (this._selfieStream) {
+            this._selfieStream.getTracks().forEach((track) => track.stop());
+            this._selfieStream = null;
+        }
+    }
+
+    closeSelfieModal() {
+        this._stopSelfieCamera();
+        this.state.selfieModalOpen = false;
+    }
+
+    captureSelfie() {
+        const video = this.selfieVideoRef.el;
+        if (!video) {
+            this.state.selfieError = 'Camera is not ready yet. Please try again.';
+            return;
+        }
+        const width = video.videoWidth || video.clientWidth || 480;
+        const height = video.videoHeight || video.clientHeight || 360;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+        this.state.selfieCapturedData = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+        this.state.selfieStage = 'preview';
+        this._stopSelfieCamera();
+    }
+
+    async discardSelfie() {
+        this.state.selfieStage = 'camera';
+        this.state.selfieCapturedData = '';
+        this.state.selfieError = '';
+        await this._startSelfieCamera();
+    }
+
+    async confirmClockIn() {
+        if (this.state.clockLoading) return;
+        this.state.clockLoading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/clock_toggle', {
+                photo: this.state.selfieCapturedData || null,
+            });
+            if (res.error) {
+                alert(res.error);
+                return;
+            }
+            this.state.clockedIn = res.checked_in;
+            this.closeSelfieModal();
+        } catch (e) {
+            console.error('Error toggling clock:', e);
+            alert('Failed to record attendance.');
+        } finally {
+            this.state.clockLoading = false;
         }
     }
 
@@ -1483,6 +1626,16 @@ export class KredilyDashboard extends Component {
         if ((tab === 'setup' || tab === 'advanced') && !this.state.setupSettingsLoaded) {
             this.loadPayrollSettings();
         }
+        if (tab === 'audit') {
+            this.loadAuditHistory();
+        }
+    }
+
+    async loadAuditHistory() {
+        try {
+            const r = await this.rpc('/kredily/audit/list', {});
+            this.state.auditRecords = r.rows || [];
+        } catch (e) { console.error('Audit history load error:', e); }
     }
 
     setAttSubTab(tab) {
@@ -1953,7 +2106,7 @@ export class KredilyDashboard extends Component {
                     }
                     this.loadMyAnomalyCount();
                 } else if (this.state.activeApp === 'payroll') {
-                    this.openPrEmployeeDetail({ id: this.state.myEmployeeId, employee_name: this.state.myEmployeeName });
+                    this.openPrEmployeeDetail({ emp_id: this.state.myEmployeeId, employee_name: this.state.myEmployeeName });
                 } else if (this.state.activeApp === 'leave') {
                     this.openLeaveEmployeeDetail({ id: this.state.myEmployeeId, employee_name: this.state.myEmployeeName });
                 }
@@ -2211,10 +2364,11 @@ export class KredilyDashboard extends Component {
         alert('Bulk approval is not available yet.');
     }
 
-    async openPrEmployeeDetail(row) {
+    async openPrEmployeeDetail(row, source = 'register') {
         this.state.prEmpDetail = {
             show: true,
-            employeeId: row.id,
+            source: source,
+            employeeId: row.emp_id,
             employeeName: row.employee_name,
             profile: null,
             subTab: 'payslip',
@@ -2227,7 +2381,7 @@ export class KredilyDashboard extends Component {
             taxDeclaration: { fy: '2026-2027', selectedScheme: 'new' },
         };
         this.loadEmpPaySlip();
-        this.state.prEmpDetail.profile = await this.rpc('/kredily/directory/employee_profile', { employee_id: row.id });
+        this.state.prEmpDetail.profile = await this.rpc('/kredily/directory/employee_profile', { employee_id: row.emp_id });
     }
 
     closePrEmployeeDetail() {
@@ -3737,8 +3891,8 @@ export class KredilyDashboard extends Component {
 
     get filteredAuditRecords() {
         const q = (this.state.auditSearch || '').toLowerCase();
-        if (!q) return this.auditRecords;
-        return this.auditRecords.filter(r =>
+        if (!q) return this.state.auditRecords;
+        return this.state.auditRecords.filter(r =>
             r.requestType.toLowerCase().includes(q) ||
             r.actionedBy.toLowerCase().includes(q)
         );
@@ -6173,18 +6327,21 @@ export class KredilyDashboard extends Component {
         }
         if (!confirm('Are you sure you want to assign this structure?')) return;
         try {
-            await this.rpc('/kredily/assign_structure/assign', {
+            const r = await this.rpc('/kredily/assign_structure/assign', {
                 employee_ids:   this.state.asSelectedIds,
                 structure_id:   this.state.asAssignStructureId,
                 effective_date: this.state.asAssignEffectiveDate || null,
             });
             this.state.asShowAssignDialog = false;
+            this.state.asAssignResult = { passed: r.passed || [], failed: r.failed || [] };
             await this._loadAssignStructure(this.state.asPage);
         } catch (e) {
             this.state.asAssignError = 'Failed to assign structure. Please try again.';
             console.error('AS assign error:', e);
         }
     }
+
+    closeAsAssignResult() { this.state.asAssignResult = null; }
 
     // ── Create Structure ──────────────────────────────────────
 
@@ -6668,17 +6825,20 @@ export class KredilyDashboard extends Component {
 
     openSidebarModule(module) {
         if (module === 'attendance' || module === 'payroll' || module === 'launcher' || module === 'leave' || module === 'company') {
-            this.state.activeApp = module;
-            if (module === 'attendance') {
-                this.loadAttLogs();
-            }
-            if (module === 'company') {
-                this.loadCompanyProfile();
-            }
+            this._applyActiveApp(module);
+            this._syncAppHash(module);
             return;
         }
         if (module === 'directory') {
             this.action.doAction('kredily.action_kredily_directory');
+            return;
+        }
+        if (module === 'holiday') {
+            this.action.doAction('kredily.action_kredily_holiday');
+            return;
+        }
+        if (module === 'letter_ai') {
+            this.action.doAction('kredily.action_kredily_letter');
             return;
         }
         if (module === 'profile') {
@@ -7985,13 +8145,34 @@ export class KredilyDashboard extends Component {
     }
 
     openAppLauncher() {
-        // Remove kredily-active so CSS reveals the navbar (navbar stays in DOM — instant)
-        document.body.classList.remove('kredily-active', 'kredily-force-fullscreen');
-        const root = document.querySelector('.kd-root');
-        if (root) root.style.display = 'none';
-        // Click the apps dropdown toggle — navbar is now visible and interactive
-        const toggler = document.querySelector('.o_navbar_apps_menu .dropdown-toggle');
-        if (toggler) toggler.click();
+        this._applyActiveApp('launcher');
+        this._syncAppHash('launcher');
+    }
+
+    // Applies an activeApp switch (state + any per-module data loads),
+    // without touching browser history. Shared by user-triggered
+    // navigation and by the popstate handler restoring a prior state.
+    _applyActiveApp(module) {
+        this.state.activeApp = module;
+        if (module === 'attendance') {
+            this.loadAttLogs();
+        }
+        if (module === 'company') {
+            this.loadCompanyProfile();
+        }
+    }
+
+    // Reflects the active module in the URL hash (kd_app=...) so the
+    // browser back/forward buttons can move between them. The first
+    // sync replaces the current history entry (no extra back-stop for
+    // the initial view); later switches push a new entry.
+    _syncAppHash(module) {
+        if (this._hashInitialized) {
+            this.router.pushState({ kd_app: module });
+        } else {
+            this.router.replaceState({ kd_app: module });
+            this._hashInitialized = true;
+        }
     }
 
     _hideOdooChrome() {

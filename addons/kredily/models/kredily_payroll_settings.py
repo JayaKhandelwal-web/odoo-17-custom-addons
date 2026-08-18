@@ -14,6 +14,8 @@ class KredilyPayrollSettings(models.Model):
     ], string='Employee Contribution')
     pf_ceiling = fields.Boolean(string='PF Ceiling at Rs. 15000', default=True)
     has_esi = fields.Boolean(string='Has ESI', default=True)
+    allow_individual_pf_esi_override = fields.Boolean(
+        string='Allow Individual PF Override', default=True)
     has_pt = fields.Boolean(string='Deducts Professional Tax', default=False)
     payroll_effective_date = fields.Date(string='Payroll Effective Date')
     pf_effective_date = fields.Date(string='PF Effective Date')
@@ -40,6 +42,7 @@ class KredilyPayrollSettings(models.Model):
             'employee_contribution': rec.employee_contribution or '',
             'pf_ceiling': rec.pf_ceiling,
             'has_esi': rec.has_esi,
+            'allow_individual_pf_esi_override': rec.allow_individual_pf_esi_override,
             'has_pt': rec.has_pt,
             'payroll_effective_date': rec.payroll_effective_date and rec.payroll_effective_date.strftime('%Y-%m-%d') or '',
             'pf_effective_date': rec.pf_effective_date and rec.pf_effective_date.strftime('%Y-%m-%d') or '',
@@ -65,6 +68,8 @@ class KredilyPayrollSettings(models.Model):
             write_vals['pf_ceiling'] = bool(vals['pf_ceiling'])
         if 'has_esi' in vals:
             write_vals['has_esi'] = bool(vals['has_esi'])
+        if 'allow_individual_pf_esi_override' in vals:
+            write_vals['allow_individual_pf_esi_override'] = bool(vals['allow_individual_pf_esi_override'])
         if 'has_pt' in vals:
             write_vals['has_pt'] = bool(vals['has_pt'])
         if 'payroll_effective_date' in vals:

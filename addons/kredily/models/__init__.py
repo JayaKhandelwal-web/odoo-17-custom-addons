@@ -26,4 +26,6 @@ from . import kredily_payout_settings
 from . import kredily_announcement
 from . import kredily_deletion_request
 from . import kredily_effective_date_log
+from . import kredily_holiday
+from . import kredily_letter
 from . import hr_attendance_index

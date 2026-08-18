@@ -5,6 +5,15 @@ import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odo
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+// Kredily is split across separate ir.actions.client (Home/Dashboard/
+// Directory) that navigate via doAction, so the URL hash needs its own
+// kd_view marker to let browser back/forward move between them.
+const KD_ACTION_BY_VIEW = {
+    home: 'kredily.action_kredily_home',
+    dashboard: 'kredily.action_kredily_dashboard',
+    directory: 'kredily.action_kredily_directory',
+};
+
 const MONTHS = [
     "January","February","March","April","May","June",
     "July","August","September","October","November","December"
@@ -56,6 +65,7 @@ class KredilyDashboard extends Component {
         this.rpc = useService("rpc");
         this.action = useService("action");
         this.menu = useService("menu");
+        this.router = useService("router");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const now = new Date();
@@ -341,6 +351,20 @@ class KredilyDashboard extends Component {
             await this.loadData();
         });
 
+        this.router.replaceState({ kd_view: 'dashboard' });
+        this._onKdPopState = () => {
+            const target = this.router.current.hash.kd_view;
+            if (target && target !== 'dashboard' && KD_ACTION_BY_VIEW[target]) {
+                this.action.doAction(KD_ACTION_BY_VIEW[target]);
+            }
+        };
+        onMounted(() => {
+            window.addEventListener('popstate', this._onKdPopState);
+        });
+        onWillUnmount(() => {
+            window.removeEventListener('popstate', this._onKdPopState);
+        });
+
         this._asSearchTimer = null;
 
         this._closeDropdowns = () => {
@@ -366,10 +390,12 @@ class KredilyDashboard extends Component {
     }
 
     openDirectory() {
+        this.router.pushState({ kd_view: 'directory' });
         this.action.doAction('kredily.action_kredily_directory');
     }
 
     openHome() {
+        this.router.pushState({ kd_view: 'home' });
         this.action.doAction('kredily.action_kredily_home');
     }
 
