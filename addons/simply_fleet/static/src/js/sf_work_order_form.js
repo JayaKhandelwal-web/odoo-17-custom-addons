@@ -39,7 +39,7 @@ class SfWorkOrderFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Work Order' : 'Add Work Order'"/></span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-save-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onSave">Save</button>
+            <button class="sf-save-btn" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
@@ -77,8 +77,8 @@ class SfWorkOrderFormView extends Component {
                         <div class="sf-form-field sf-form-field-vehicle">
                             <label class="sf-form-label">Vehicle</label>
                             <div class="sf-dd-wrap">
-                                <button type="button" class="sf-form-select sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
-                                    <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search assets'"/></span>
+                                <button type="button" t-attf-class="sf-form-select sf-dd-toggle{{ state.attemptedSaveOrder and !state.form.vehicle_id ? ' sf-input-invalid' : '' }}" t-on-click="onToggleVehicleDropdown">
+                                    <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search vehicles'"/></span>
                                 </button>
                                 <t t-if="state.showVehicleDropdown">
                                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
@@ -100,6 +100,9 @@ class SfWorkOrderFormView extends Component {
                                     </div>
                                 </t>
                             </div>
+                            <t t-if="state.attemptedSaveOrder and !state.form.vehicle_id">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
                         </div>
                         <div class="sf-form-field sf-form-field-vehicle">
                             <label class="sf-form-label">Odometer</label>
@@ -154,7 +157,6 @@ class SfWorkOrderFormView extends Component {
                             <label class="sf-form-label">Work Order Priority</label>
                             <select t-attf-class="sf-form-select{{ state.attemptedSaveOrder and !state.form.priority ? ' sf-input-invalid' : '' }}" t-on-change="(ev) => this.onField('priority', ev.target.value)">
                                 <option value="" t-att-selected="state.form.priority === ''">Select Priority</option>
-                                <option value="not_set" t-att-selected="state.form.priority === 'not_set'">Not Set</option>
                                 <option value="low" t-att-selected="state.form.priority === 'low'">Low</option>
                                 <option value="medium" t-att-selected="state.form.priority === 'medium'">Medium</option>
                                 <option value="high" t-att-selected="state.form.priority === 'high'">High</option>
@@ -231,10 +233,10 @@ class SfWorkOrderFormView extends Component {
                         </div>
                         <span class="sf-explore-link" t-on-click="onOpenNotesModal">Notes / Progress Updates (<t t-esc="state.notesList.length"/>)</span>
                     </div>
+                    <t t-if="state.form.vehicle_id">
                     <div class="sf-task-recurring-hint" style="margin-left:0;margin-bottom:14px;">
                         Save this work order to create it. Once created, the technician will be notified about this work order. Service Tasks, Costs, Images and Invoice# can be added after the Work Order is created.
                     </div>
-
                     <div class="sf-tasks-box">
                         <div style="display:flex; align-items:flex-start; justify-content:space-between; cursor:pointer;" t-on-click="onToggleServiceTasks">
                             <div>
@@ -354,6 +356,7 @@ class SfWorkOrderFormView extends Component {
                         <label class="sf-form-label">Invoice #</label>
                         <input class="sf-form-input" type="text" placeholder="Invoice #" t-att-value="state.form.invoice_number" t-on-input="(ev) => this.onField('invoice_number', ev.target.value)"/>
                     </div>
+                    </t>
                 </div>
             </div>
         </div>
@@ -2114,13 +2117,12 @@ class SfWorkOrderFormView extends Component {
     }
 
     async onCancel() {
-        await this.action.doAction({ type: "ir.actions.client", tag: "sf_issue_shell" });
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_work_order_shell" });
     }
 
     async onSave() {
         const f = this.state.form;
-        if (!f.vehicle_id) return;
-        if (!f.priority) {
+        if (!f.vehicle_id || !f.priority) {
             this.state.attemptedSaveOrder = true;
             return;
         }
@@ -2189,13 +2191,7 @@ class SfWorkOrderFormView extends Component {
             this.state.resId ? "Work order updated successfully" : "Work order created successfully",
             { type: "success", sticky: false }
         );
-        await this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "simply.vehicle.work.order",
-            res_id: resId,
-            views: [[false, "form"]],
-            target: "current",
-        });
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_work_order_shell" });
     }
 }
 

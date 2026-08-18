@@ -31,3 +31,4 @@ from . import vehicle_renewal
 from . import user_renewal
 from . import issue
 from . import technician
+from . import part

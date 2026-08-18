@@ -27,6 +27,7 @@ const STATUS_FILTER_OPTIONS = [
     { value: "closed", label: "Closed" },
 ];
 const PRIORITY_LABELS = { not_set: "Not Set", low: "Low", medium: "Medium", high: "High" };
+const REPAIR_CLASS_LABELS = { preventive: "Preventive", corrective: "Corrective", emergency: "Emergency" };
 const PRIORITY_FILTER_OPTIONS = [
     { value: "not_set", label: "Not Set" },
     { value: "low", label: "Low" },
@@ -223,6 +224,8 @@ class SfWorkOrderShellView extends Component {
             </div>
         </t>
 
+        <div class="sf-log-panels-row">
+        <div class="sf-log-table-col">
         <t t-if="state.loading">
             <div class="sf-loading">Loading&#8230;</div>
         </t>
@@ -253,7 +256,7 @@ class SfWorkOrderShellView extends Component {
                             </tr>
                         </t>
                         <t t-foreach="paged" t-as="r" t-key="r.id">
-                            <tr class="sf-row" t-on-click="() => this.onEditWorkOrder(r.id)">
+                            <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
                                 <td class="sf-td-chk">
                                     <input type="checkbox" t-att-checked="isRowSelected(r.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(r.id, ev)"/>
                                 </td>
@@ -330,7 +333,112 @@ class SfWorkOrderShellView extends Component {
                 </div>
             </div>
         </t>
+        </div>
+
+        <t t-if="state.detail">
+        <div class="sf-log-detail-panel">
+            <div class="sf-log-detail-hdr">
+                <span class="sf-log-detail-title">Work Order Details</span>
+                <div class="sf-log-detail-actions">
+                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditWorkOrder(state.detail.id)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDetailDeleteConfirm">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
+                </div>
+            </div>
+            <div class="sf-log-detail-veh">
+                <span class="sf-asset-avatar sf-log-detail-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                </span>
+                <div style="flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;">
+                    <div>
+                        <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditWorkOrder(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                        <t t-if="state.detail.out_of_service">
+                            <div class="sf-log-detail-oos">Out of Service</div>
+                        </t>
+                    </div>
+                    <span t-attf-class="sf-badge {{statusMeta(state.detail.status).cls}}"><t t-esc="statusMeta(state.detail.status).label"/></span>
+                </div>
+            </div>
+            <div class="sf-log-detail-body">
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Work Order</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.wo_number"/></div>
+                </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Work Order Priority</div>
+                    <div class="sf-log-detail-value"><t t-esc="priorityLabel(state.detail.priority)"/></div>
+                </div>
+                <t t-if="state.detail.issue_names.length">
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Associated Issue</div>
+                        <div class="sf-wo-chip-row">
+                            <t t-foreach="state.detail.issue_names" t-as="iname" t-key="iname">
+                                <span class="sf-note-issue-chip sf-note-issue-chip-static"><t t-esc="iname"/></span>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Created On</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.created_on_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Created By</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.created_by_name"/></div>
+                    </div>
+                </div>
+                <a class="sf-explore-link" t-on-click="onOpenNotesModal">Notes / Progress Updates (<t t-esc="state.detail.note_count"/>)</a>
+                <div class="sf-log-detail-section-title" style="text-transform:uppercase;font-size:11px;color:#6c757d;letter-spacing:0.5px;margin-top:6px;">Repair Details</div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Repair Class</div>
+                    <div class="sf-log-detail-value"><t t-esc="repairClassLabel(state.detail.repair_class)"/></div>
+                </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Comments</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.comments || '-'"/></div>
+                </div>
+            </div>
+        </div>
+        </t>
+        </div>
     </div>
+
+    <!-- ═══════════════ NOTES / PROGRESS UPDATES MODAL ═══════════════ -->
+    <t t-if="state.showNotesModal">
+        <div class="sf-mf-overlay" t-on-click="onCloseNotesModal">
+            <div class="sf-notes-modal" t-on-click.stop="() => {}">
+                <div class="sf-mf-header">
+                    <span>Notes / Progress Updates</span>
+                    <button class="sf-mf-close" t-on-click="onCloseNotesModal">&#10005;</button>
+                </div>
+                <div class="sf-notes-modal-body">
+                    <t t-if="state.notesList.length === 0">
+                        <div class="sf-notes-empty">No Notes</div>
+                    </t>
+                    <t t-else="">
+                        <t t-foreach="state.notesList" t-as="n" t-key="n.id">
+                            <div class="sf-note-item">
+                                <div class="sf-note-item-meta"><t t-esc="this.noteDateDisplay(n.create_date)"/> - <t t-esc="n.author_name"/></div>
+                                <div class="sf-note-item-text"><t t-esc="n.note"/></div>
+                                <t t-if="n.issue_names.length">
+                                    <div class="sf-note-item-issues">
+                                        <t t-foreach="n.issue_names" t-as="iname" t-key="iname">
+                                            <span class="sf-note-issue-chip sf-note-issue-chip-static"><t t-esc="iname"/></span>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL (bulk) ═══════════════ -->
     <t t-if="state.showDeleteSelectedConfirm">
@@ -520,6 +628,10 @@ class SfWorkOrderShellView extends Component {
             sortAsc: false,
             selectedIds: [],
             showDeleteSelectedConfirm: false,
+            detail: null,
+            detailSelectedId: false,
+            showNotesModal: false,
+            notesList: [],
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -1038,10 +1150,80 @@ class SfWorkOrderShellView extends Component {
     async onConfirmDeleteSelected() {
         if (!this.state.selectedIds.length) { this.state.showDeleteSelectedConfirm = false; return; }
         await this.orm.unlink("simply.vehicle.work.order", this.state.selectedIds);
+        if (this.state.detail && this.state.selectedIds.includes(this.state.detail.id)) this.onCloseDetail();
         this.state.selectedIds = [];
         this.state.showDeleteSelectedConfirm = false;
         await this._load();
     }
+
+    /* ── Row detail panel ─────────────────────────────────────── */
+    async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
+        this.state.detailSelectedId = id;
+        const [rec] = await this.orm.read("simply.vehicle.work.order", [id], [
+            "vehicle_id", "name", "state", "priority", "issue_ids", "repair_class", "notes", "create_date", "create_uid",
+        ]);
+        const issueNames = rec.issue_ids.length
+            ? (await this.orm.read("simply.fleet.issue", rec.issue_ids, ["id", "name"])).map(i => i.name)
+            : [];
+        const noteCount = await this.orm.searchCount("simply.vehicle.work.order.note", [["work_order_id", "=", id]]);
+        const vehicleId = Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id;
+        const vehicleRec = this.state.vehicles.find(v => v.id === vehicleId);
+        this.state.detail = {
+            id,
+            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            out_of_service: vehicleRec ? vehicleRec.state === "maintenance" : false,
+            wo_number: rec.name || "-",
+            status: rec.state,
+            priority: rec.priority,
+            issue_names: issueNames,
+            repair_class: rec.repair_class,
+            comments: rec.notes,
+            created_on_display: this._formatDateTime(rec.create_date),
+            created_by_name: Array.isArray(rec.create_uid) ? rec.create_uid[1] : "-",
+            note_count: noteCount,
+        };
+    }
+    onCloseDetail() {
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+    }
+    onOpenDetailDeleteConfirm() {
+        if (!this.state.detail) return;
+        this.state.selectedIds = [this.state.detail.id];
+        this.state.showDeleteSelectedConfirm = true;
+    }
+    _formatDateTime(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return dtStr;
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +
+            ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    }
+    repairClassLabel(key) { return REPAIR_CLASS_LABELS[key] || "-"; }
+    noteDateDisplay(dateStr) {
+        if (!dateStr) return "";
+        const d = new Date(dateStr.replace(" ", "T") + "Z");
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        return `${datePart}, ${timePart}`;
+    }
+    async onOpenNotesModal() {
+        if (!this.state.detail) return;
+        const notes = await this.orm.searchRead("simply.vehicle.work.order.note", [["work_order_id", "=", this.state.detail.id]], ["id", "note", "issue_ids", "create_date", "create_uid"], { limit: 0 });
+        const allIssueIds = [...new Set(notes.flatMap(n => n.issue_ids))];
+        const issueRecs = allIssueIds.length ? await this.orm.read("simply.fleet.issue", allIssueIds, ["id", "name"]) : [];
+        this.state.notesList = notes.map(n => ({
+            ...n,
+            author_name: Array.isArray(n.create_uid) ? n.create_uid[1] : "",
+            issue_names: n.issue_ids.map(id => { const iss = issueRecs.find(i => i.id === id); return iss ? iss.name : ""; }).filter(Boolean),
+        }));
+        this.state.showNotesModal = true;
+    }
+    onCloseNotesModal() { this.state.showNotesModal = false; }
 
     /* ── CRUD nav ─────────────────────────────────────────────── */
     async onAddWorkOrder() {

@@ -8357,6 +8357,7 @@
         'simply_fleet.menu_simply_fleet_service_station':     'simply_fleet.action_fleet_service_station',
         'simply_fleet.menu_simply_fleet_service_template':    'simply_fleet.action_fleet_service_template',
         'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
+        'simply_fleet.menu_simply_fleet_parts':                'simply_fleet.action_sf_parts_shell_client',
     };
 
     function _sfGetActionService() {
