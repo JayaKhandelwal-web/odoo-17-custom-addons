@@ -90,9 +90,11 @@ class Document(models.Model):
    )
    
    vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle', required=True, tracking=True)
+   available_to_driver = fields.Boolean(string='Available to Driver/Operator', tracking=True)
+   custom_details = fields.Text(string='Custom Details', help='JSON-encoded list of {title, value} pairs')
    document_number = fields.Char(string='Document Number', tracking=True)
-   issue_date = fields.Date(string='Issue Date', required=True, tracking=True)
-   expiry_date = fields.Date(string='Expiry Date', required=True, tracking=True)
+   issue_date = fields.Date(string='Issue Date', tracking=True)
+   expiry_date = fields.Date(string='Expiry Date', tracking=True)
    document_file = fields.Binary(string='Document File', required=True, attachment=True)
    file_name = fields.Char(string='File Name')
    notes = fields.Text(string='Notes')

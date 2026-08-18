@@ -98,6 +98,14 @@ class Vehicle(models.Model):
 
     # Basic Information
     name = fields.Char(string='Vehicle Name', required=True, tracking=True)
+    image_1920 = fields.Image(string='Photo', max_width=1920, max_height=1920)
+    license_number = fields.Char(string='License #', tracking=True)
+    purchase_price = fields.Float(string='Purchase Price', tracking=True)
+    primary_meter = fields.Selection([
+        ('km', 'Kilometers'),
+        ('miles', 'Miles'),
+        ('hours', 'Hours'),
+    ], string='Primary Meter', default='km', tracking=True)
     vehicle_root = fields.Char(string='Vehicle Root', tracking=True, help='Vehicle root identifier')
     vehicle_type_id = fields.Many2one(
         'simply.fleet.vehicle.type',
@@ -133,6 +141,14 @@ class Vehicle(models.Model):
         string='Fleet Managers',
         readonly=True,
         help='Fleet Managers responsible for this vehicle'
+    )
+    assigned_user_ids = fields.Many2many(
+        'res.users',
+        'simply_fleet_vehicle_assigned_user_rel',
+        'vehicle_id',
+        'user_id',
+        string='Assigned Users',
+        help='Users who have access to this vehicle'
     )
     driver_id = fields.Many2one(
         'hr.employee',
@@ -262,6 +278,23 @@ class Vehicle(models.Model):
         tracking=True,
         help='Total fuel tank capacity in liters'
     )
+
+    # Vehicle Specifications tab (dimensions / tires / fluids / custom specs)
+    spec_width = fields.Float(string='Width')
+    spec_height = fields.Float(string='Height')
+    spec_length = fields.Float(string='Length')
+    spec_weight = fields.Float(string='Weight')
+    spec_cargo_volume = fields.Float(string='Cargo Volume')
+    spec_max_payload = fields.Float(string='Max Payload')
+    front_tire_info = fields.Char(string='Front Tire Info')
+    front_tire_psi = fields.Float(string='Front Tire PSI')
+    rear_tire_info = fields.Char(string='Rear Tire Info')
+    rear_tire_psi = fields.Float(string='Rear Tire PSI')
+    fuel_quality = fields.Char(string='Fuel Quality')
+    oil = fields.Char(string='Oil')
+    oil_capacity = fields.Float(string='Oil Capacity')
+    custom_specs = fields.Text(string='Custom Specifications', help='JSON-encoded list of {name, value} pairs')
+
     average_efficiency = fields.Float(
         string='Average Fuel Efficiency (km/l)',
         compute='_compute_average_efficiency',
