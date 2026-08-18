@@ -23,6 +23,20 @@ class SimplyFleetPartBatch(models.Model):
     custom_field_ids = fields.One2many('simply.fleet.part.batch.field', 'batch_id', string='Custom Fields')
     txn_ids = fields.One2many('simply.fleet.part.qty.txn', 'batch_id', string='Quantity Transactions')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for rec in records:
+            if rec.purchase_quantity:
+                self.env['simply.fleet.part.qty.txn'].create({
+                    'batch_id': rec.id,
+                    'change_qty': rec.purchase_quantity,
+                    'reason': 'purchased',
+                    'date': rec.purchase_date or fields.Date.context_today(self),
+                    'notes': 'New batch purchased',
+                })
+        return records
+
 
 class SimplyFleetPartBatchField(models.Model):
     _name = 'simply.fleet.part.batch.field'
@@ -36,11 +50,18 @@ class SimplyFleetPartBatchField(models.Model):
 class SimplyFleetPartQtyTxn(models.Model):
     _name = 'simply.fleet.part.qty.txn'
     _description = 'Part Quantity Transaction'
-    _order = 'id desc'
+    _order = 'date desc, id desc'
 
     batch_id = fields.Many2one('simply.fleet.part.batch', required=True, ondelete='cascade')
+    product_id = fields.Many2one('product.product', related='batch_id.product_id', store=True, string='Part')
+    batch_name = fields.Char(related='batch_id.name', store=True, string='Batch ID')
+    location = fields.Char(related='batch_id.location', store=True, string='Location')
+    vendor = fields.Char(related='batch_id.vendor', store=True, string='Vendor')
+    cost_per_unit = fields.Float(related='batch_id.cost_per_unit', store=True)
+    balance_quantity = fields.Float(related='batch_id.quantity', store=True, string='Balance Quantity')
     change_qty = fields.Float(string='Quantity Change')
     reason = fields.Selection([
+        ('purchased', 'Purchased'),
         ('consumed', 'Consumed'),
         ('damaged', 'Damaged'),
         ('stolen', 'Stolen'),
@@ -49,6 +70,7 @@ class SimplyFleetPartQtyTxn(models.Model):
         ('correction', 'Stock Reconciliation'),
     ], string='Reason for Quantity Change')
     notes = fields.Text(string='Notes')
+    date = fields.Date(string='Date', default=fields.Date.context_today)
 
 
 class ProductProductPartFields(models.Model):
