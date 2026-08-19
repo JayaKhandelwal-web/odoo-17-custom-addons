@@ -32,3 +32,4 @@ from . import user_renewal
 from . import issue
 from . import technician
 from . import part
+from . import equipment

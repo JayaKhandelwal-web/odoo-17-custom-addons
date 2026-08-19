@@ -89,6 +89,7 @@
         'views/simply_fleet_parts_menus.xml',
         'views/simply_fleet_usage_menus.xml',
         'views/simply_fleet_vehicles_client_action.xml',
+        'views/simply_fleet_equipment_client_action.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -136,6 +137,8 @@
             '/simply_fleet/static/src/js/sf_usage_shell.js',
             '/simply_fleet/static/src/js/sf_vehicles_shell.js',
             '/simply_fleet/static/src/js/sf_vehicle_form.js',
+            '/simply_fleet/static/src/js/sf_equipment_shell.js',
+            '/simply_fleet/static/src/js/sf_equipment_form.js',
         ],
     },
     'demo': [],

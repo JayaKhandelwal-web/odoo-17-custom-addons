@@ -6019,6 +6019,37 @@
 #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab:first-child.sf-tab-active {
     margin-left: 0;
 }
+#sf_equipment_form_root .sf-vehicle-tabs .sf-tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #000000;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: #f0f8ff;
+    border-radius: 0;
+    margin-bottom: 0;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s ease;
+}
+#sf_equipment_form_root .sf-vehicle-tabs .sf-tab:focus,
+#sf_equipment_form_root .sf-vehicle-tabs .sf-tab:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+#sf_equipment_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active {
+    color: #000000;
+    font-weight: 700;
+    background: #ffffff;
+    border: 1px solid #dcdee0;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: -1px;
+}
+#sf_equipment_form_root .sf-vehicle-tabs .sf-tab:first-child.sf-tab-active {
+    margin-left: 0;
+}
 .sf-vehicle-form-body {
     padding: 16px 4px 4px 4px;
 }
