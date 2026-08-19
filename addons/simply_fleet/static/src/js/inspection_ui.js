@@ -8359,6 +8359,7 @@
         'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
         'simply_fleet.menu_simply_fleet_parts':                'simply_fleet.action_sf_parts_shell_client',
         'simply_fleet.menu_simply_fleet_usage':                'simply_fleet.action_sf_usage_shell_client',
+        'simply_fleet.menu_simply_fleet_equipment':            'simply_fleet.action_sf_equipment_shell_client',
     };
 
     function _sfGetActionService() {
@@ -8815,6 +8816,25 @@
         _t = setTimeout(process, 0);
     }
 
+    /* MutationObserver callback: skip mutations that happen entirely inside
+       a dropdown panel (.sf-dd-wrap, used by every custom Add/Edit form's
+       Group/Type/Vehicle pickers). Those DOM changes are self-contained —
+       opening/closing a dropdown never needs the sidebar/proxy-button
+       patching process() does — but without this filter, every dropdown
+       open still triggers a full process() run (expensive: page-wide
+       querySelectorAll scans), which was freezing the page for 1-3s on
+       every open, since process() ran on the very next JS tick per
+       schedule()'s debounce regardless of what actually mutated. */
+    function _sfObserverCallback(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            var t = mutations[i].target;
+            if (!(t && t.closest && t.closest('.sf-dd-wrap'))) {
+                schedule();
+                return;
+            }
+        }
+    }
+
     /* Instant reposition on scroll — no debounce */
     function _onScroll() {
         requestAnimationFrame(function () {
@@ -8842,7 +8862,7 @@
 
     /* ── Safe init ────────────────────────────────────────────── */
     function init() {
-        _sfObserver = new MutationObserver(schedule);
+        _sfObserver = new MutationObserver(_sfObserverCallback);
         if (document.body) {
             _sfObserver.observe(document.body, {
                 childList: true,
