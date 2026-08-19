@@ -240,7 +240,9 @@ export class KredilyDirectory extends Component {
             await this.loadData();
             const ctx = this.props.action && this.props.action.context;
             if (ctx && ctx.open_profile) {
-                await this.openMyProfile();
+                await this.openMyProfile(ctx.open_profile_tab);
+            } else if (ctx && ctx.open_employee_id) {
+                await this.onEditEmployee(ctx.open_employee_id);
             }
         });
 
@@ -2472,6 +2474,30 @@ export class KredilyDirectory extends Component {
         alert(`Notified ${res.notified} employee(s) about incomplete fields. ${res.skipped} skipped (no email or nothing missing).`);
     }
 
+    openCompanyProfileTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'company', open_company_tab: tab },
+        });
+    }
+
+    openAttendanceSubTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'attendance', open_att_subtab: tab },
+        });
+    }
+
+    openLeaveSubTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'leave', open_leave_subtab: tab },
+        });
+    }
+
+    openPayrollTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'payroll', open_payroll_tab: tab },
+        });
+    }
+
     openSidebarModule(module) {
         if (module === 'profile') {
             this.openMyProfile();
@@ -2506,11 +2532,12 @@ export class KredilyDirectory extends Component {
         this.state.menuDrawerOpenGroups[key] = !this.state.menuDrawerOpenGroups[key];
     }
 
-    async openMyProfile() {
+    async openMyProfile(tab) {
         try {
             const res = await this.rpc('/kredily/my_employee_id', {});
             if (res.employee_id) {
                 await this.onEditEmployee(res.employee_id);
+                if (tab) this.state.profileTab = tab;
             } else {
                 alert('No employee record is linked to your user account.');
             }

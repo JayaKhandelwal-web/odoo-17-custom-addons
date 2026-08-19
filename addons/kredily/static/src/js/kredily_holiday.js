@@ -40,6 +40,7 @@ export class KredilyHoliday extends Component {
 
         this.state = useState({
             showMenuDrawer: false,
+            menuDrawerOpenGroups: {},
             tab: 'calendar',
             calView: 'month',
             calYear: today.getFullYear(),
@@ -87,6 +88,40 @@ export class KredilyHoliday extends Component {
 
     closeMenuDrawer() {
         this.state.showMenuDrawer = false;
+    }
+
+    toggleMenuGroup(key) {
+        this.state.menuDrawerOpenGroups[key] = !this.state.menuDrawerOpenGroups[key];
+    }
+
+    openCompanyProfileTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'company', open_company_tab: tab },
+        });
+    }
+
+    openAttendanceSubTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'attendance', open_att_subtab: tab },
+        });
+    }
+
+    openLeaveSubTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'leave', open_leave_subtab: tab },
+        });
+    }
+
+    openPayrollTab(tab) {
+        this.action.doAction('kredily.action_kredily_dashboard', {
+            additionalContext: { open_module: 'payroll', open_payroll_tab: tab },
+        });
+    }
+
+    openMyProfileTab(tab) {
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { open_profile: true, open_profile_tab: tab },
+        });
     }
 
     openSidebarModule(module) {

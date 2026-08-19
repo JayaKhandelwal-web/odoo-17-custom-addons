@@ -13,12 +13,68 @@
                 </div>
                 <div class="kd-menu-drawer-body">
                     <div class="kd-menu-drawer-item" t-on-click="() => { this.openAppLauncher(); this.closeMenuDrawer(); }"><i class="fa fa-home kd-menu-drawer-icon"/><span>Home</span></div>
-                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('company'); this.closeMenuDrawer(); }"><i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span></div>
-                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('profile'); this.closeMenuDrawer(); }"><i class="fa fa-user-o kd-menu-drawer-icon"/><span>My Profile</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('company')">
+                        <i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.company ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.company">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('address'); this.closeMenuDrawer(); }">Address</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('department'); this.closeMenuDrawer(); }">Department</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('designation'); this.closeMenuDrawer(); }">Designations</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('announcements'); this.closeMenuDrawer(); }">Announcements</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('policies'); this.closeMenuDrawer(); }">Policies</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('statutory'); this.closeMenuDrawer(); }">Statutory Info</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('admin'); this.closeMenuDrawer(); }">Admins</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openCompanyProfileTab('my_plan'); this.closeMenuDrawer(); }">My Plan</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('my_profile')">
+                        <i class="fa fa-user-o kd-menu-drawer-icon"/><span>My Profile</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.my_profile ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.my_profile">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('work'); this.closeMenuDrawer(); }">Work</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('team'); this.closeMenuDrawer(); }">Team</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('education'); this.closeMenuDrawer(); }">Education</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('family'); this.closeMenuDrawer(); }">Family</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('documents'); this.closeMenuDrawer(); }">Documents</div>
+                        <div class="kd-menu-drawer-subitem">File Manager</div>
+                    </div>
                     <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
-                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('attendance'); this.closeMenuDrawer(); }"><i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span></div>
-                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('leave'); this.closeMenuDrawer(); }"><i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span></div>
-                    <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('payroll'); this.closeMenuDrawer(); }"><i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span></div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('attendance')">
+                        <i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.attendance ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.attendance">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('automation'); this.closeMenuDrawer(); }">Automation Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('approvals'); this.closeMenuDrawer(); }">Approvals</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openAttendanceSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('leave')">
+                        <i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.leave ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.leave">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('balance'); this.closeMenuDrawer(); }">Balance</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openLeaveSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+                    </div>
+                    <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('payroll')">
+                        <i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span>
+                        <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.payroll ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+                    </div>
+                    <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.payroll">
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('run'); this.closeMenuDrawer(); }">Run Payroll</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('setup'); this.closeMenuDrawer(); }">Setup Payroll</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('declaration'); this.closeMenuDrawer(); }">Declaration</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('advanced'); this.closeMenuDrawer(); }">Advanced Settings</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('audit'); this.closeMenuDrawer(); }">Audit History</div>
+                        <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openPayrollTab('statutory'); this.closeMenuDrawer(); }">Statutory</div>
+                    </div>
                     <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
                     <div class="kd-menu-drawer-item"><i class="fa fa-sitemap kd-menu-drawer-icon"/><span>Organization Chart</span></div>
                     <div class="kd-menu-drawer-item kd-menu-drawer-item-active" t-on-click="closeMenuDrawer"><i class="fa fa-calendar-o kd-menu-drawer-icon"/><span>Holiday Calendar</span></div>
@@ -35,7 +91,7 @@
               <div style="display: flex; align-items: center;">
                 <i class="fa fa-bars atb-hamburger-icon" t-on-click="toggleMenuDrawer"/>
               </div>
-              <div class="atb-logo">
+              <div class="atb-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
                 <svg class="atb-logo-svg-sm" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
                   <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
                 </svg>

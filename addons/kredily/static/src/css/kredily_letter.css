@@ -438,22 +438,44 @@
     margin-top: 6px;
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    border-radius: 10px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.12);
     z-index: 60;
     min-width: 200px;
     overflow: hidden;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
+.kd-ltr-savetpl-menu-btn {
+    background: transparent;
+    border: none;
+    color: #1c2a3a;
+    border-radius: 6px;
+    padding: 8px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: left;
+    width: 100%;
+}
+
+.kd-ltr-savetpl-menu-btn:hover { background: #e53935; color: #fff; box-shadow: 0 0 12px rgba(229,57,53,0.6); }
+
 .kd-ltr-savetpl-option {
-    padding: 10px 16px;
-    font-size: 12.5px;
+    padding: 8px 6px;
+    font-size: 13px;
+    font-weight: 600;
     color: #1c2a3a;
     cursor: pointer;
     white-space: nowrap;
+    border-radius: 6px;
 }
 
-.kd-ltr-savetpl-option:hover { background: #f5f7fa; }
+.kd-ltr-savetpl-option:hover { background: #e53935; color: #fff; box-shadow: 0 0 12px rgba(229,57,53,0.6); }
 
 .kd-ltr-generate-btn { border-radius: 24px; }
 

@@ -7,7 +7,7 @@
      apart again. -->
 <t t-name="kredily.TopbarHeader">
   <header class="atb-topbar">
-    <div class="atb-logo">
+    <div class="atb-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
       <svg class="atb-logo-svg" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
         <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
       </svg>
@@ -154,20 +154,73 @@
       <div class="kd-menu-drawer-body">
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openAppLauncher(); this.closeMenuDrawer(); }"><i class="fa fa-th-large kd-menu-drawer-icon"/><span>Dashboard</span></div>
 
-        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('company'); this.closeMenuDrawer(); }"><i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span></div>
+        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('company')">
+          <i class="fa fa-building-o kd-menu-drawer-icon"/><span>Company Profile</span>
+          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.company ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+        </div>
+        <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.company">
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('address'); this.closeMenuDrawer(); }">Address</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('department'); this.closeMenuDrawer(); }">Department</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('designation'); this.closeMenuDrawer(); }">Designations</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('announcements'); this.closeMenuDrawer(); }">Announcements</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('policies'); this.closeMenuDrawer(); }">Policies</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('statutory'); this.closeMenuDrawer(); }">Statutory Info</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('admin'); this.closeMenuDrawer(); }">Admins</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('my_plan'); this.closeMenuDrawer(); }">My Plan</div>
+        </div>
 
         <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('my_profile')">
           <i class="fa fa-user-o kd-menu-drawer-icon"/><span>My Profile</span>
           <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.my_profile ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
         </div>
+        <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.my_profile">
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('work'); this.closeMenuDrawer(); }">Work</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('team'); this.closeMenuDrawer(); }">Team</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('education'); this.closeMenuDrawer(); }">Education</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('family'); this.closeMenuDrawer(); }">Family</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('documents'); this.closeMenuDrawer(); }">Documents</div>
+          <div class="kd-menu-drawer-subitem">File Manager</div>
+        </div>
 
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
 
-        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('attendance'); this.closeMenuDrawer(); }"><i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span></div>
+        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('attendance')">
+          <i class="fa fa-clock-o kd-menu-drawer-icon"/><span>Attendance</span>
+          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.attendance ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+        </div>
+        <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.attendance">
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('automation'); this.closeMenuDrawer(); }">Automation Logs</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('approvals'); this.closeMenuDrawer(); }">Approvals</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('attendance'); this.setAttSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+        </div>
 
-        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('leave'); this.closeMenuDrawer(); }"><i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span></div>
+        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('leave')">
+          <i class="fa fa-suitcase kd-menu-drawer-icon"/><span>Leave</span>
+          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.leave ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+        </div>
+        <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.leave">
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('leave'); this.setLeaveSubTab('logs'); this.closeMenuDrawer(); }">Logs</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('leave'); this.setLeaveSubTab('rules'); this.closeMenuDrawer(); }">Rules</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('leave'); this.setLeaveSubTab('balance'); this.closeMenuDrawer(); }">Balance</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('leave'); this.setLeaveSubTab('analytics'); this.closeMenuDrawer(); }">Analytics</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('leave'); this.setLeaveSubTab('settings'); this.closeMenuDrawer(); }">Settings</div>
+        </div>
 
-        <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('payroll'); this.closeMenuDrawer(); }"><i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span></div>
+        <div class="kd-menu-drawer-item kd-menu-drawer-group-head" t-on-click="() => this.toggleMenuGroup('payroll')">
+          <i class="fa fa-money kd-menu-drawer-icon"/><span>Payroll</span>
+          <i t-att-class="'fa fa-angle-' + (state.menuDrawerOpenGroups.payroll ? 'up' : 'down') + ' kd-menu-drawer-chevron'"/>
+        </div>
+        <div class="kd-menu-drawer-submenu" t-if="state.menuDrawerOpenGroups.payroll">
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('run'); this.closeMenuDrawer(); }">Run Payroll</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('setup'); this.closeMenuDrawer(); }">Setup Payroll</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('declaration'); this.closeMenuDrawer(); }">Declaration</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('advanced'); this.closeMenuDrawer(); }">Advanced Settings</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('audit'); this.closeMenuDrawer(); }">Audit History</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('statutory'); this.closeMenuDrawer(); }">Statutory</div>
+        </div>
 
         <div class="kd-menu-drawer-item"><i class="fa fa-credit-card kd-menu-drawer-icon"/><span>Expense Payout</span></div>
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('letter_ai'); this.closeMenuDrawer(); }"><i class="fa fa-envelope-o kd-menu-drawer-icon"/><span>Letters</span></div>
@@ -231,8 +284,19 @@
           <input type="text" class="kd-search-input" placeholder="Search Employees"
                  t-att-value="state.dashboardSearchTerm"
                  t-on-input="onDashboardSearchInput"
-                 t-on-keydown="onDashboardSearchKeydown"/>
+                 t-on-keydown="onDashboardSearchKeydown"
+                 t-on-focus="onDashboardSearchFocus"
+                 t-on-blur="onDashboardSearchBlur"/>
           <button type="button" class="kd-search-btn" t-on-click="searchEmployees"><i class="fa fa-search"/></button>
+          <div class="atb-search-dropdown" t-if="state.dashboardSearchDropdownOpen">
+              <div class="atb-search-dropdown-item" t-foreach="state.dashboardSearchResults" t-as="sr" t-key="sr.id" t-on-mousedown="() => this.onDashboardSearchResultClick(sr.id)">
+                  <span class="atb-search-dropdown-avatar" t-att-style="'background:' + (sr.avatar_color || '#4f46e5')" t-esc="sr.avatar"/>
+                  <div class="atb-search-dropdown-info">
+                      <div class="atb-search-dropdown-name" t-esc="sr.name"/>
+                      <div class="atb-search-dropdown-sub" t-esc="sr.designation || sr.department || ''"/>
+                  </div>
+              </div>
+          </div>
         </div>
       </div>
 
@@ -1310,7 +1374,7 @@
         </div>
         <div class="kd-att-subnav">
           <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setAttSubTab('logs')">Logs</button>
-          <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'automation' ? 'active' : ''" t-on-click="() => this.setAttSubTab('automation')">Automation Logs <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+          <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'automation' ? 'active' : ''" t-on-click="() => this.setAttSubTab('automation')">Automation Logs</button>
           <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'approvals' ? 'active' : ''" t-on-click="() => this.setAttSubTab('approvals')">Approvals</button>
           <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'rules' ? 'active' : ''" t-on-click="() => this.setAttSubTab('rules')">Rules</button>
           <button class="kd-att-subtab kd-att-subtab-attendance" t-att-class="state.activeAttSubTab === 'analytics' ? 'active' : ''" t-on-click="() => this.setAttSubTab('analytics')">Analytics</button>
@@ -4587,6 +4651,20 @@
     <!-- Payroll Module -->
     <div class="kd-body" t-if="state.activeApp === 'payroll'">
 
+      <!-- Generic Info/Error Popup: moved here (module root) so it is visible
+           regardless of which Payroll sub-tab/overlay is active - it used to
+           live only inside Setup Payroll > Assign Structure and silently did
+           nothing when triggered from Payroll Settings, Bank Account, etc. -->
+      <t t-if="state.asPopup">
+        <div class="kd-modal-overlay" t-on-click="closeAsPopup"/>
+        <div class="kd-as-popup">
+          <i t-att-class="'fa ' + (state.asPopup.type === 'error' ? 'fa-times-circle kd-as-popup-icon-error' : 'fa-info-circle kd-as-popup-icon-info')"/>
+          <div class="kd-as-popup-title" t-esc="state.asPopup.title"/>
+          <div class="kd-as-popup-message" t-esc="state.asPopup.message"/>
+          <button class="kd-as-popup-ok" t-on-click="closeAsPopup">OK</button>
+        </div>
+      </t>
+
       <!-- Employee Payroll Detail (drilled in from Pay Register) -->
       <t t-if="state.prEmpDetail.show">
         <div class="kd-pr-detail-overlay">
@@ -4676,8 +4754,8 @@
                       <table class="kd-payslip-ed-table">
                         <thead><tr><th>Deductions</th><th class="kd-payslip-ed-amt">Amount</th></tr></thead>
                         <tbody>
-                          <tr t-if="state.prEmpDetail.paySlip.data.pf_employee"><td>PF Employee</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.pf_employee)"/></tr>
-                          <tr t-if="state.prEmpDetail.paySlip.data.esi_employee"><td>ESI Employee</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.esi_employee)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.pf_employee"><td>PF Employee<span class="kd-payslip-ed-formula">12% of Basic (capped at ₹15,000 wage ceiling)</span></td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.pf_employee)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.esi_employee"><td>ESI Employee<span class="kd-payslip-ed-formula">0.75% of Gross Pay</span></td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.esi_employee)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.pt"><td>PT</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.pt)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.income_tax"><td>Income Tax</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.income_tax)"/></tr>
                         </tbody>
@@ -4893,8 +4971,9 @@
                   </div>
                   <div class="onboard-field">
                     <label>Effective Date</label>
-                    <div class="onboard-date-wrap">
-                      <input type="date" t-model="state.prEmpDetail.bankAccountForm.effective_date"/>
+                    <div class="onboard-date-wrap kd-eff-date-wrap">
+                      <input type="date" class="kd-eff-date-input" t-model="state.prEmpDetail.bankAccountForm.effective_date"/>
+                      <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.prEmpDetail.bankAccountForm.effective_date)"/>
                       <i class="fa fa-calendar onboard-date-icon"></i>
                     </div>
                   </div>
@@ -4961,7 +5040,8 @@
                 <div class="kd-month-display">
                   <div class="kd-month-name" t-esc="state.currentMonthName"/>
                   <div class="kd-month-year" t-esc="state.currentYear"/>
-                  <t t-if="state.pendingCount"><div class="kd-pending-badge"><span class="kd-pending-dot"/>Pending - <t t-esc="state.pendingCount"/></div></t>
+                  <t t-if="isFutureMonth"><div class="kd-upcoming-badge"><i class="fa fa-clock-o"/>Upcoming</div></t>
+                  <t t-elif="state.pendingCount"><div class="kd-pending-badge"><span class="kd-pending-dot"/>Pending - <t t-esc="state.pendingCount"/></div></t>
                 </div>
                 <button class="kd-month-arrow" t-on-click="nextMonth"><i class="fa fa-chevron-right"/></button>
               </div>
@@ -4987,7 +5067,7 @@
 
           <!-- Run Sub-nav -->
           <div class="kd-run-subnav">
-            <button class="kd-run-pill" t-att-class="state.activeRunSubTab==='run_payroll' ? 'kd-run-pill-active' : ''" t-on-click="() => this.setRunSubTab('run_payroll')"><i class="fa fa-play-circle"/> Run Payroll <span class="kd-tab-dot kd-dot-red"/></button>
+            <button class="kd-run-pill" t-att-class="state.activeRunSubTab==='run_payroll' ? 'kd-run-pill-active' : ''" t-on-click="() => this.setRunSubTab('run_payroll')">Run Payroll <span class="kd-tab-dot kd-dot-red"/></button>
             <button class="kd-run-link" t-att-class="state.activeRunSubTab==='register' ? 'kd-run-link-active' : ''" t-on-click="() => this.setRunSubTab('register')">Pay Register <span class="kd-tab-dot kd-dot-red"/></button>
             <button class="kd-run-link" t-att-class="state.activeRunSubTab==='payout' ? 'kd-run-link-active' : ''" t-on-click="() => this.setRunSubTab('payout')">Payout <span class="kd-tab-dot kd-dot-red"/></button>
             <button class="kd-run-link" t-att-class="state.activeRunSubTab==='stat_reports' ? 'kd-run-link-active' : ''" t-on-click="() => this.setRunSubTab('stat_reports')">Statutory and Reports <span class="kd-close-x">✕</span> <span class="kd-tab-dot kd-dot-red"/></button>
@@ -5086,7 +5166,7 @@
                     <table class="kd-table kd-al-table">
                       <thead>
                         <tr>
-                          <th class="kd-th-cb"><input type="checkbox" t-on-change="toggleAllAtt"/></th>
+                          <th class="kd-th-cb"><input type="checkbox" t-att-checked="attSelectAll" t-on-change="toggleAllAtt"/></th>
                           <th>ID</th>
                           <th>Employee Name</th>
                           <th>Absent Dates <i class="fa fa-bars kd-th-bars"/></th>
@@ -5102,7 +5182,7 @@
                         </t>
                         <t t-foreach="state.attList" t-as="row" t-key="row.id">
                           <tr t-att-class="state.attEditId === row.id ? 'kd-row-editing' : ''">
-                            <td class="kd-th-cb"><input type="checkbox"/></td>
+                            <td class="kd-th-cb"><input type="checkbox" t-att-checked="state.attSelectedIds.includes(row.id)" t-on-change="() => this.toggleAttRowSelect(row.id)"/></td>
                             <td t-esc="row.emp_code"/>
                             <td t-esc="row.employee_name"/>
                             <td class="kd-absent-dates-cell" t-esc="row.absent_dates"/>
@@ -5208,7 +5288,7 @@
                     <table class="kd-table kd-al-table">
                       <thead>
                         <tr>
-                          <th class="kd-th-cb"><input type="checkbox"/></th>
+                          <th class="kd-th-cb"><input type="checkbox" t-att-checked="leaveTabSelectAll" t-on-change="toggleAllLeaveTab"/></th>
                           <th>ID</th>
                           <th>Employee Name</th>
                           <th>Date</th>
@@ -5224,7 +5304,7 @@
                         <t t-else="">
                           <t t-foreach="state.leaveList" t-as="row" t-key="row.id">
                             <tr>
-                              <td class="kd-th-cb"><input type="checkbox"/></td>
+                              <td class="kd-th-cb"><input type="checkbox" t-att-checked="state.leaveSelectedIds.includes(row.id)" t-on-change="() => this.toggleLeaveTabRowSelect(row.id)"/></td>
                               <td t-esc="row.emp_code"/>
                               <td t-esc="row.employee_name"/>
                               <td t-esc="row.date"/>
@@ -5257,7 +5337,7 @@
                     <table class="kd-table kd-al-table">
                       <thead>
                         <tr>
-                          <th class="kd-th-cb"><input type="checkbox"/></th>
+                          <th class="kd-th-cb"><input type="checkbox" t-att-checked="otSelectAll" t-on-change="toggleAllOt"/></th>
                           <th>ID</th>
                           <th>Employee Name</th>
                           <th>Overtime Pay</th>
@@ -5273,7 +5353,7 @@
                         <t t-else="">
                           <t t-foreach="state.otList" t-as="row" t-key="row.id">
                             <tr t-att-class="state.otEditId === row.id ? 'kd-row-editing' : ''">
-                              <td class="kd-th-cb"><input type="checkbox"/></td>
+                              <td class="kd-th-cb"><input type="checkbox" t-att-checked="state.otSelectedIds.includes(row.id)" t-on-change="() => this.toggleOtRowSelect(row.id)"/></td>
                               <td t-esc="row.emp_code"/>
                               <td t-esc="row.employee_name"/>
                               <td>
@@ -7416,17 +7496,6 @@
                 </div>
               </t>
 
-              <!-- Generic Info/Error Popup -->
-              <t t-if="state.asPopup">
-                <div class="kd-modal-overlay" t-on-click="closeAsPopup"/>
-                <div class="kd-as-popup">
-                  <i t-att-class="'fa ' + (state.asPopup.type === 'error' ? 'fa-times-circle kd-as-popup-icon-error' : 'fa-info-circle kd-as-popup-icon-info')"/>
-                  <div class="kd-as-popup-title" t-esc="state.asPopup.title"/>
-                  <div class="kd-as-popup-message" t-esc="state.asPopup.message"/>
-                  <button class="kd-as-popup-ok" t-on-click="closeAsPopup">OK</button>
-                </div>
-              </t>
-
               <!-- Edit Modal -->
               <t t-if="state.asShowEditModal">
                 <div class="kd-modal-overlay" t-on-click="closeAsEditModal"/>
@@ -8509,8 +8578,11 @@
                       </div>
                       <t t-if="state.ptEnabled">
                         <span class="kd-pt-eff-label">Effective Date:</span>
-                        <input class="kd-pt-eff-input" type="date" t-att-value="state.ptEffDate"
-                               t-on-change="onPtEffDateChange"/>
+                        <span class="kd-eff-date-wrap">
+                          <input class="kd-pt-eff-input kd-eff-date-input" type="date" t-att-value="state.ptEffDate"
+                                 t-on-change="onPtEffDateChange"/>
+                          <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.ptEffDate)"/>
+                        </span>
                       </t>
                     </div>
 
@@ -9251,7 +9323,10 @@
                           <span class="kd-pse-emp-name" t-esc="state.payoutEditEmp.name"/>
                           <div class="kd-pse-effdate">
                             <span class="kd-pse-effdate-lbl">Effective Date:</span>
-                            <input type="date" class="kd-pse-date-input" t-att-value="state.payoutEditForm.effective_date" t-on-change="onPayoutEditEffectiveDateChange" placeholder="DD/MM/YYYY"/>
+                            <span class="kd-eff-date-wrap">
+                              <input type="date" class="kd-pse-date-input kd-eff-date-input" t-att-value="state.payoutEditForm.effective_date" t-on-change="onPayoutEditEffectiveDateChange"/>
+                              <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.payoutEditForm.effective_date)"/>
+                            </span>
                           </div>
                         </div>
 
@@ -11511,8 +11586,11 @@
             <div class="kd-indiv-col">
               <div class="kd-indiv-row kd-indiv-row-right">
                 <label class="kd-indiv-lbl">Effective Date:</label>
-                <input class="kd-indiv-input kd-indiv-date" type="date" t-att-value="state.indivPfEffDate"
-                       t-on-change="onIndivPfEffDateChange"/>
+                <span class="kd-eff-date-wrap kd-indiv-date">
+                  <input class="kd-indiv-input kd-eff-date-input" type="date" t-att-value="state.indivPfEffDate"
+                         t-on-change="onIndivPfEffDateChange"/>
+                  <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.indivPfEffDate)"/>
+                </span>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">PF Override</label>
@@ -11582,8 +11660,11 @@
             <div class="kd-indiv-col">
               <div class="kd-indiv-row kd-indiv-row-right">
                 <label class="kd-indiv-lbl">Effective Date:</label>
-                <input class="kd-indiv-input kd-indiv-date" type="date" t-att-value="state.indivEsiEffDate"
-                       t-on-change="onIndivEsiEffDateChange"/>
+                <span class="kd-eff-date-wrap kd-indiv-date">
+                  <input class="kd-indiv-input kd-eff-date-input" type="date" t-att-value="state.indivEsiEffDate"
+                         t-on-change="onIndivEsiEffDateChange"/>
+                  <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.indivEsiEffDate)"/>
+                </span>
               </div>
               <div class="kd-indiv-row">
                 <label class="kd-indiv-lbl">ESI Override</label>
