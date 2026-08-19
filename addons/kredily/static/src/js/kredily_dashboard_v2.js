@@ -938,9 +938,9 @@ export class KredilyDashboard extends Component {
             // Attendance & Leave step
             activeAttTab: 'attendance',
             attSearch: '',
-            attList: [], attTotal: 0, attPage: 1, attPages: 1,
-            leaveList: [], leaveTotal: 0, leavePage: 0, leavePages: 0,
-            otList: [], otTotal: 0, otPage: 1, otPages: 1,
+            attList: [], attTotal: 0, attPage: 1, attPages: 1, attSelectedIds: [],
+            leaveList: [], leaveTotal: 0, leavePage: 0, leavePages: 0, leaveSelectedIds: [],
+            otList: [], otTotal: 0, otPage: 1, otPages: 1, otSelectedIds: [],
 
             // Inline editing
             attEditId: null, attEditVal: '',
@@ -1240,7 +1240,7 @@ export class KredilyDashboard extends Component {
             // PT Settings
             activePTTab: 'pt_settings',
             ptEnabled: false,
-            ptEffDate: '',
+            ptEffDate: this._todayIso(),
             ptAllStates: false,
             ptStateValue: '',
             ptStateOverride: false,
@@ -1376,6 +1376,15 @@ export class KredilyDashboard extends Component {
             const initialModule = ctx && ctx.open_module;
             if (initialModule && initialModule !== 'launcher') {
                 this.openSidebarModule(initialModule);
+                if (initialModule === 'company' && ctx.open_company_tab) {
+                    this.setCompanyProfileTab(ctx.open_company_tab);
+                } else if (initialModule === 'attendance' && ctx.open_att_subtab) {
+                    this.setAttSubTab(ctx.open_att_subtab);
+                } else if (initialModule === 'leave' && ctx.open_leave_subtab) {
+                    this.setLeaveSubTab(ctx.open_leave_subtab);
+                } else if (initialModule === 'payroll' && ctx.open_payroll_tab) {
+                    this.setMainTab(ctx.open_payroll_tab);
+                }
             } else {
                 this._syncAppHash(this.state.activeApp);
             }
@@ -1687,6 +1696,66 @@ export class KredilyDashboard extends Component {
             o.page = p;
             this.loadOvertimeLogs();
         }
+    }
+
+    get attSelectAll() {
+        const rows = this.state.attList;
+        return rows.length > 0 && rows.every(r => this.state.attSelectedIds.includes(r.id));
+    }
+
+    toggleAllAtt(ev) {
+        const pageIds = this.state.attList.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.attSelectedIds = [...new Set([...this.state.attSelectedIds, ...pageIds])];
+        } else {
+            this.state.attSelectedIds = this.state.attSelectedIds.filter(id => !pageIds.includes(id));
+        }
+    }
+
+    toggleAttRowSelect(id) {
+        const idx = this.state.attSelectedIds.indexOf(id);
+        if (idx === -1) this.state.attSelectedIds.push(id);
+        else this.state.attSelectedIds.splice(idx, 1);
+    }
+
+    get leaveTabSelectAll() {
+        const rows = this.state.leaveList;
+        return rows.length > 0 && rows.every(r => this.state.leaveSelectedIds.includes(r.id));
+    }
+
+    toggleAllLeaveTab(ev) {
+        const pageIds = this.state.leaveList.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.leaveSelectedIds = [...new Set([...this.state.leaveSelectedIds, ...pageIds])];
+        } else {
+            this.state.leaveSelectedIds = this.state.leaveSelectedIds.filter(id => !pageIds.includes(id));
+        }
+    }
+
+    toggleLeaveTabRowSelect(id) {
+        const idx = this.state.leaveSelectedIds.indexOf(id);
+        if (idx === -1) this.state.leaveSelectedIds.push(id);
+        else this.state.leaveSelectedIds.splice(idx, 1);
+    }
+
+    get otSelectAll() {
+        const rows = this.state.otList;
+        return rows.length > 0 && rows.every(r => this.state.otSelectedIds.includes(r.id));
+    }
+
+    toggleAllOt(ev) {
+        const pageIds = this.state.otList.map(r => r.id);
+        if (ev.target.checked) {
+            this.state.otSelectedIds = [...new Set([...this.state.otSelectedIds, ...pageIds])];
+        } else {
+            this.state.otSelectedIds = this.state.otSelectedIds.filter(id => !pageIds.includes(id));
+        }
+    }
+
+    toggleOtRowSelect(id) {
+        const idx = this.state.otSelectedIds.indexOf(id);
+        if (idx === -1) this.state.otSelectedIds.push(id);
+        else this.state.otSelectedIds.splice(idx, 1);
     }
 
     get overtimeSelectAll() {
@@ -2410,7 +2479,7 @@ export class KredilyDashboard extends Component {
         this.state.prEmpDetail.bankAccountForm = {
             payment_mode: emp.kredily_payment_mode || '',
             account_holder_name: emp.kredily_bank_account_holder_name || emp.name || '',
-            effective_date: emp.kredily_bank_effective_date || '',
+            effective_date: emp.kredily_bank_effective_date || this._todayIso(),
             bank_name: emp.kredily_bank_name || '',
             city: emp.kredily_city || '',
             branch_name: emp.kredily_branch_name || '',
@@ -2517,6 +2586,10 @@ export class KredilyDashboard extends Component {
 
     async saveEmpBankAccount() {
         const d = this.state.prEmpDetail;
+        if (!d.bankAccountForm.effective_date) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         d.bankAccountSaving = true;
         try {
             await this.rpc('/kredily/payout_settings/update', {
@@ -4061,7 +4134,7 @@ export class KredilyDashboard extends Component {
             payment_mode: emp.payment_mode || 'Bank Transfer',
             bank_name: emp.bank_name || '',
             account_holder: emp.account_holder || emp.name || '',
-            effective_date: emp.effective_date || '',
+            effective_date: emp.effective_date || this._todayIso(),
         };
         this.state.showPayoutEditModal = true;
     }
@@ -4070,6 +4143,10 @@ export class KredilyDashboard extends Component {
 
     async savePayoutEdit() {
         if (!this.state.payoutEditEmp) return;
+        if (!this.state.payoutEditForm.effective_date) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/payout_settings/update', {
                 emp_id: this.state.payoutEditEmp.id,
@@ -4157,6 +4234,10 @@ export class KredilyDashboard extends Component {
         this.state.payDaysDirty = true;
     }
     async savePaySettings() {
+        if (!this.state.advEffDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
                 vals: { payroll_effective_date: this.state.advEffDate || false },
@@ -4176,6 +4257,10 @@ export class KredilyDashboard extends Component {
         this.state.payDaysDirty = false;
     }
     async savePayDays() {
+        if (!this.state.payDaysEffDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
                 vals: { pay_days_effective_date: this.state.payDaysEffDate || false },
@@ -4193,6 +4278,10 @@ export class KredilyDashboard extends Component {
         this.state.accessControlDirty = false;
     }
     async saveAccessControl() {
+        if (!this.state.accessControlEffDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
                 vals: { access_control_effective_date: this.state.accessControlEffDate || false },
@@ -4215,6 +4304,10 @@ export class KredilyDashboard extends Component {
         this.state.pfSettingsDirty = false;
     }
     async savePFSettings() {
+        if (!this.state.pfEffDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
                 vals: { pf_effective_date: this.state.pfEffDate || false },
@@ -4234,6 +4327,10 @@ export class KredilyDashboard extends Component {
         this.state.esiSettingsDirty = false;
     }
     async saveESISettings() {
+        if (!this.state.esiEffDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         try {
             await this.rpc('/kredily/setup/payroll_settings/save', {
                 vals: {
@@ -4324,7 +4421,7 @@ export class KredilyDashboard extends Component {
             indivModalEmpId: emp.id,
             indivModalEmpName: emp.name,
             indivPfApplicable: emp.pfApplicable !== undefined ? emp.pfApplicable : true,
-            indivPfEffDate: emp.indivPfEffDate || '',
+            indivPfEffDate: emp.indivPfEffDate || this._todayIso(),
             indivPfNumber: emp.pfNumber || '',
             indivPfDateJoined: emp.pfDateJoined || '',
             indivUan: emp.uan || '',
@@ -4337,7 +4434,7 @@ export class KredilyDashboard extends Component {
             indivStatutoryMinimum: emp.indivStatutoryMinimum || false,
             indivEdliAdminCharges: emp.indivEdliAdminCharges || false,
             indivEsiApplicable: emp.esiApplicable !== undefined ? emp.esiApplicable : true,
-            indivEsiEffDate: emp.indivEsiEffDate || '',
+            indivEsiEffDate: emp.indivEsiEffDate || this._todayIso(),
             indivEsiNumber: emp.esiNumber || '',
             indivEsiOverride: emp.indivEsiOverride || false,
             indivEsiEmployee: emp.indivEsiEmployee || '.0075 * Gross',
@@ -4346,6 +4443,11 @@ export class KredilyDashboard extends Component {
     }
     closeIndivModal() { this.state.indivModalOpen = false; }
     async saveIndivModal() {
+        if ((this.state.indivPfOverride && !this.state.indivPfEffDate) ||
+            (this.state.indivEsiOverride && !this.state.indivEsiEffDate)) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
         const empId = this.state.indivModalEmpId;
         const vals = {
             pfApplicable: this.state.indivPfApplicable,
@@ -5426,6 +5528,13 @@ export class KredilyDashboard extends Component {
         if (idx < steps.length - 1) {
             await this.setStep(steps[idx + 1]);
         }
+    }
+
+    get isFutureMonth() {
+        const now = new Date();
+        const nowKey = now.getFullYear() * 12 + now.getMonth();
+        const selectedKey = this.state.currentYear * 12 + (this.state.currentMonth - 1);
+        return selectedKey > nowKey;
     }
 
     async prevMonth() {
@@ -6855,6 +6964,12 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    openMyProfileTab(tab) {
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { open_profile: true, open_profile_tab: tab },
+        });
+    }
+
     setCompanyProfileTab(tab) {
         this.state.companyProfileTab = tab;
         if (tab === 'address') {
@@ -8221,7 +8336,7 @@ export class KredilyDashboard extends Component {
         const parts = String(isoDate).split('-');
         if (parts.length !== 3) return isoDate;
         const [y, m, d] = parts;
-        return `${d}-${m}-${y}`;
+        return `${d}/${m}/${y}`;
     }
 
     _todayIso() {

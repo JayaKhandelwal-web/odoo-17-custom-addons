@@ -25,8 +25,41 @@ body.kredily-active .o_web_client {
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* =====================================================
+   PAYROLL DESIGN TOKENS
+   Single source of truth for the Payroll module's font,
+   type scale, and color palette. Defined on .kd-root (the
+   outermost wrapper, ancestor of both the shared sidebar
+   and .kd-body) so the sidebar and every screen in Run
+   Payroll / Setup Payroll / Declaration / Advanced
+   Settings / Audit History / Statutory read as one
+   consistent system instead of many ad-hoc sizes/colors.
+   ===================================================== */
+.kd-body {
+    font-family: var(--kd-font);
+}
+
 /* Root layout */
 .kd-root {
+    --kd-font: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --kd-text-xs: 11px;
+    --kd-text-sm: 12px;
+    --kd-text-base: 13px;
+    --kd-text-md: 14px;
+    --kd-text-lg: 16px;
+    --kd-text-xl: 18px;
+    --kd-text-xxl: 20px;
+    --kd-navy: #1b2559;
+    --kd-navy-panel: #232f5c;
+    --kd-blue: #2f6fed;
+    --kd-blue-dark: #1d4ed8;
+    --kd-blue-soft: #eef3fb;
+    --kd-red: #e53935;
+    --kd-text: #1c2a3a;
+    --kd-text-muted: #64748b;
+    --kd-border: #e2e8f0;
+    --kd-bg: #f6f8fb;
+    --kd-white: #ffffff;
     transition: visibility 0s, opacity 0.15s ease;
     display: flex;
     /* zoom: 0.8 below shrinks this box's rendered footprint to 80% of its layout
@@ -34,7 +67,7 @@ body.kredily-active .o_web_client {
        on screen — otherwise a gap is left uncovered at the bottom of the viewport. */
     height: 125vh;
     width: 100%;
-    font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--kd-font);
     font-size: 11px;
     background: #f8fafc;
     overflow: hidden;
@@ -47,7 +80,7 @@ body.kredily-active .o_web_client {
 .kd-sidebar {
     width: 112px;
     min-width: 112px;
-    background: #2c3e6b;
+    background: var(--kd-navy-panel);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -56,6 +89,7 @@ body.kredily-active .o_web_client {
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
+    font-family: var(--kd-font);
 }
 .kd-sidebar-item {
     display: flex;
@@ -63,33 +97,33 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding: 11px 4px 9px;
+    padding: 18px 4px 16px;
     cursor: pointer;
-    color: #ffffff;
-    background: #2c3e6b;
+    color: var(--kd-white);
+    background: var(--kd-navy-panel);
     transition: color 0.2s, background 0.2s;
-    gap: 4px;
+    gap: 6px;
     border-bottom: 1px solid rgba(255,255,255,0.06);
     box-sizing: border-box;
 }
 .kd-sidebar-item:hover { background: rgba(255,255,255,0.08); }
 .kd-sidebar-active {
     background: rgba(255,255,255,0.12) !important;
-    border-left: 3px solid #4db6e8;
+    border-left: 3px solid var(--kd-blue);
 }
-.kd-sidebar-icon { font-size: 28px; color: #ffffff; }
-.kd-sidebar-label {
-    font-size: 11px;
+.kd-sidebar-icon { font-size: 24px; color: var(--kd-white); }
+.kd-sidebar-label,
+.kd-sidebar-label-lg {
+    font-size: var(--kd-text-md);
     text-align: center;
     line-height: 1.2;
-    color: #ffffff;
+    color: var(--kd-white);
     font-weight: 400;
     width: 100%;
     white-space: normal;
     overflow-wrap: break-word;
     word-break: break-word;
 }
-.kd-sidebar-label-lg { font-size: 17px; }
 
 /* =====================
    MAIN AREA
@@ -134,8 +168,8 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #e8ecf0;
     margin-bottom: 0;
 }
-.kd-sidebar-home-icon { font-size: 28px; color: #e53935; }
-.kd-sidebar-home-label { font-size: 17px; color: #e53935; font-weight: 600; }
+.kd-sidebar-home-icon { font-size: 24px; color: var(--kd-red); }
+.kd-sidebar-home-label { font-size: var(--kd-text-md); color: var(--kd-red); font-weight: 600; }
 .kd-logo-svg { width: auto; height: 38px; display: block; flex-shrink: 0; }
 .kd-search {
     flex: 1;
@@ -210,8 +244,8 @@ body.kredily-active .o_web_client {
     flex-shrink: 0;
 }
 .kd-payroll-header {
-    background: #2c3e6b;
-    padding: 7px 18px 0 18px;
+    background: var(--kd-navy-panel);
+    padding: 16px 20px 14px 20px;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -225,10 +259,10 @@ body.kredily-active .o_web_client {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    font-family: 'Open Sans', 'Segoe UI', -apple-system, sans-serif;
+    font-family: 'Inter', 'Roboto', -apple-system, sans-serif;
 }
 .kd-pr-detail-header {
-    background: #2c3e6b;
+    background: var(--kd-navy-panel);
     color: #ffffff;
     font-size: 16px;
     font-weight: 800;
@@ -320,7 +354,7 @@ body.kredily-active .o_web_client {
     cursor: pointer;
     font-size: 14px;
 }
-.kd-pr-detail-body .kp-edit-icon:hover { color: #1890ff; }
+.kd-pr-detail-body .kp-edit-icon:hover { color: var(--kd-blue); }
 .kd-pr-detail-body .kp-info-row {
     display: flex;
     flex-wrap: wrap;
@@ -350,7 +384,7 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-detail-body .kd-ba-edit-wrap { margin-top: 12px; }
 .kd-pr-detail-body .kd-ba-find-branch-btn {
-    background: #1890ff;
+    background: var(--kd-blue);
     border: none;
     color: #ffffff;
     border-radius: 4px;
@@ -391,7 +425,7 @@ body.kredily-active .o_web_client {
     background: transparent;
 }
 .kd-pr-detail-body .onboard-field input:focus,
-.kd-pr-detail-body .onboard-field select:focus { border-bottom-color: #1890ff; }
+.kd-pr-detail-body .onboard-field select:focus { border-bottom-color: var(--kd-blue); }
 .kd-pr-detail-body .onboard-date-wrap {
     position: relative;
     display: flex;
@@ -401,7 +435,7 @@ body.kredily-active .o_web_client {
 .kd-pr-detail-body .onboard-date-icon {
     position: absolute;
     right: 0;
-    color: #1890ff;
+    color: var(--kd-blue);
     font-size: 12px;
     pointer-events: none;
 }
@@ -422,7 +456,7 @@ body.kredily-active .o_web_client {
     gap: 6px;
 }
 .kd-pr-detail-body .onboard-next-btn {
-    background-color: #1890ff;
+    background-color: var(--kd-blue);
     color: #ffffff;
     border: none;
     padding: 7px 18px;
@@ -453,9 +487,9 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-detail-body .kd-decl-fy-select {
     border: none;
-    border-bottom: 1px solid #1890ff;
+    border-bottom: 1px solid var(--kd-blue);
     background: transparent;
-    color: #1890ff;
+    color: var(--kd-blue);
     font-size: 15px;
     font-weight: 700;
     padding: 0 4px 2px;
@@ -463,7 +497,7 @@ body.kredily-active .o_web_client {
     cursor: pointer;
 }
 .kd-pr-detail-body .kd-decl-copy-btn {
-    background: #1890ff;
+    background: var(--kd-blue);
     color: #ffffff;
     border: none;
     border-radius: 4px;
@@ -481,7 +515,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 24px;
 }
 .kd-pr-detail-body .kd-decl-scheme-tab {
-    background: #1890ff;
+    background: var(--kd-blue);
     color: #ffffff;
     font-size: 13px;
     font-weight: 700;
@@ -524,12 +558,12 @@ body.kredily-active .o_web_client {
     border-radius: 10px 10px 0 0;
 }
 .kd-pr-detail-body .kd-decl-scheme-box {
-    border: 2px solid #1890ff;
+    border: 2px solid var(--kd-blue);
     border-radius: 10px;
     padding: 28px 20px;
     text-align: center;
 }
-.kd-pr-detail-body .kd-decl-scheme-box-old { border-color: #1890ff; }
+.kd-pr-detail-body .kd-decl-scheme-box-old { border-color: var(--kd-blue); }
 .kd-pr-detail-body .kd-decl-scheme-box-new {
     border-color: #22c55e;
     border-top: none;
@@ -540,7 +574,7 @@ body.kredily-active .o_web_client {
     font-weight: 700;
     margin: 0 0 20px;
 }
-.kd-pr-detail-body .kd-decl-scheme-name-old { color: #1890ff; }
+.kd-pr-detail-body .kd-decl-scheme-name-old { color: var(--kd-blue); }
 .kd-pr-detail-body .kd-decl-scheme-name-new { color: #22c55e; }
 .kd-pr-detail-body .kd-decl-scheme-icon {
     width: 140px;
@@ -552,7 +586,7 @@ body.kredily-active .o_web_client {
     margin: 0 auto 24px;
     font-size: 48px;
 }
-.kd-pr-detail-body .kd-decl-scheme-icon-old { background: #e8f1fd; color: #1890ff; }
+.kd-pr-detail-body .kd-decl-scheme-icon-old { background: #e8f1fd; color: var(--kd-blue); }
 .kd-pr-detail-body .kd-decl-scheme-icon-new { background: #e7f9ee; color: #22c55e; }
 .kd-pr-detail-body .kd-decl-select-btn {
     min-width: 160px;
@@ -564,8 +598,8 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-detail-body .kd-decl-select-old {
     background: #ffffff;
-    border: 1px solid #1890ff;
-    color: #1890ff;
+    border: 1px solid var(--kd-blue);
+    color: var(--kd-blue);
 }
 .kd-pr-detail-body .kd-decl-select-old:hover { background: #e8f1fd; }
 .kd-pr-detail-body .kd-decl-select-new {
@@ -587,7 +621,7 @@ body.kredily-active .o_web_client {
     text-align: center;
     margin-bottom: 16px;
 }
-.kd-pr-detail-body .kd-decl-slabs-sub-old { color: #1890ff; }
+.kd-pr-detail-body .kd-decl-slabs-sub-old { color: var(--kd-blue); }
 .kd-pr-detail-body .kd-decl-slabs-sub-new { color: #22c55e; }
 .kd-pr-detail-body .kd-decl-slabs-table {
     width: 100%;
@@ -698,7 +732,7 @@ body.kredily-active .o_web_client {
     margin-left: 14px;
     vertical-align: middle;
 }
-.kd-lv-getting-started-btn i { color: #2563eb; font-size: 11px; }
+.kd-lv-getting-started-btn i { color: var(--kd-blue); font-size: 11px; }
 .kd-lv-detail-body {
     background: transparent;
     box-shadow: none;
@@ -728,7 +762,7 @@ body.kredily-active .o_web_client {
     font-weight: 700;
     cursor: pointer;
 }
-.kd-lv-action-btn:hover { background: #1d4ed8; }
+.kd-lv-action-btn:hover { background: var(--kd-blue-dark); }
 .kd-lv-content-card {
     background: #ffffff;
     border-radius: 6px;
@@ -749,23 +783,22 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding-bottom: 7px;
 }
 .kd-payroll-title {
-    color: #ffffff;
-    font-size: 22px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-xxl);
     font-weight: 800;
     margin: 0;
     letter-spacing: 0.5px;
-    font-family: 'Inter', 'Roboto', -apple-system, sans-serif;
+    font-family: var(--kd-font);
 }
 .kd-pipe { color: #5a7fa0; margin: 0 6px; font-weight: 300; }
 .kd-btn-started {
-    background: #2563eb;
+    background: var(--kd-blue);
     border: none;
     border-radius: 4px;
-    color: #ffffff;
-    font-size: 16px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-base);
     font-weight: 500;
     padding: 3px 9px;
     cursor: pointer;
@@ -774,12 +807,11 @@ body.kredily-active .o_web_client {
     gap: 5px;
     white-space: nowrap;
 }
-.kd-btn-started:hover { background: #1d4ed8; }
+.kd-btn-started:hover { background: var(--kd-blue-dark); }
 .kd-payroll-controls {
     display: flex;
     align-items: flex-end;
     gap: 10px;
-    padding-bottom: 7px;
 }
 
 /* Mode toggle */
@@ -790,45 +822,45 @@ body.kredily-active .o_web_client {
     border: 1px solid #cbd5e1;
 }
 .kd-mode-btn {
-    background: #ffffff;
+    background: var(--kd-white);
     border: none;
-    color: #1e293b;
-    font-size: 15px;
+    color: var(--kd-text);
+    font-size: var(--kd-text-base);
     font-weight: 700;
     padding: 8px 20px;
     cursor: pointer;
     transition: all 0.15s;
 }
-.kd-mode-active { background: #2f6fed; color: #ffffff; }
-.kd-btn-started-icon { font-size: 11px; }
+.kd-mode-active { background: var(--kd-blue); color: var(--kd-white); }
+.kd-btn-started-icon { font-size: var(--kd-text-sm); }
 
 /* Month Navigator */
 .kd-month-nav {
     display: flex;
     align-items: center;
-    background: #4a93d8;
+    background: var(--kd-blue);
     border-radius: 4px;
     padding: 3px 3px;
     gap: 3px;
     min-width: 78px;
-    border: 1.5px solid #4db6e8;
+    border: 1.5px solid var(--kd-blue-dark);
 }
 .kd-month-arrow {
     background: transparent;
     border: none;
-    color: #ffffff;
+    color: var(--kd-white);
     cursor: pointer;
     padding: 1px 4px;
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     line-height: 1;
 }
-.kd-month-arrow:hover { color: #ffffff; }
-.kd-month-display { flex: 1; text-align: center; color: #ffffff; }
-.kd-month-name { font-size: 21px; font-weight: 700; line-height: 1.2; }
-.kd-month-year { font-size: 19px; color: #ffffff; line-height: 1.2; }
+.kd-month-arrow:hover { color: var(--kd-white); }
+.kd-month-display { flex: 1; text-align: center; color: var(--kd-white); }
+.kd-month-name { font-size: var(--kd-text-lg); font-weight: 700; line-height: 1.2; }
+.kd-month-year { font-size: var(--kd-text-base); color: var(--kd-white); line-height: 1.2; }
 .kd-pending-badge {
     display: flex; align-items: center; justify-content: center; gap: 3px;
-    font-size: 17px; color: #ffffff; margin-top: 1px; white-space: nowrap;
+    font-size: var(--kd-text-sm); color: var(--kd-white); margin-top: 1px; white-space: nowrap;
 }
 .kd-pending-dot {
     width: 8px; height: 8px;
@@ -837,13 +869,18 @@ body.kredily-active .o_web_client {
     display: inline-block;
     flex-shrink: 0;
 }
+.kd-upcoming-badge {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: var(--kd-text-sm); color: #cbd5e1; margin-top: 1px; white-space: nowrap;
+}
+.kd-upcoming-badge .fa-clock-o { font-size: var(--kd-text-sm); }
 
 /* =====================
    MAIN TABS (Run Payroll / Setup Payroll…)
    ===================== */
 .kd-tabs {
     display: flex;
-    background: #2c3e6b;
+    background: var(--kd-navy-panel);
     padding: 0 18px;
     flex-shrink: 0;
 }
@@ -852,9 +889,9 @@ body.kredily-active .o_web_client {
     border: none;
     border-bottom: 2px solid transparent;
     color: #94a3b8;
-    font-size: 23px;
+    font-size: var(--kd-text-lg);
     font-weight: 500;
-    padding: 6px 10px;
+    padding: 12px 16px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -863,8 +900,7 @@ body.kredily-active .o_web_client {
     white-space: nowrap;
 }
 .kd-tab:hover { color: #e2e8f0; }
-.kd-tab-active { color: #ffffff !important; border-bottom-color: #3b82f6; }
-.kd-tabs .kd-tab:last-child { font-size: 21px; }
+.kd-tab-active { color: var(--kd-white) !important; border-bottom-color: var(--kd-blue); }
 .kd-tab-dot {
     width: 7px; height: 7px;
     border-radius: 50%;
@@ -887,8 +923,8 @@ body.kredily-active .o_web_client {
 .kd-run-subnav {
     display: flex;
     align-items: center;
-    background: #ffffff;
-    border-bottom: 1.5px solid #e4e9f0;
+    background: var(--kd-white);
+    border-bottom: 1.5px solid var(--kd-border);
     padding: 0 18px;
     gap: 3px;
     flex-shrink: 0;
@@ -897,15 +933,15 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     border-radius: 14px;
-    color: #6b7a8d;
-    font-size: 21px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-lg);
     font-weight: 600;
-    padding: 6px 14px;
+    padding: 10px 16px;
     cursor: pointer;
     display: flex;
     align-items: center;
     gap: 4px;
-    margin: 5px 4px 5px 0;
+    margin: 8px 4px 8px 0;
     white-space: nowrap;
 }
 .kd-run-pill .kd-tab-dot { background: #ff6b6b; }
@@ -913,10 +949,10 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     border-bottom: 2px solid transparent;
-    color: #6b7a8d;
-    font-size: 21px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-lg);
     font-weight: 500;
-    padding: 9px 10px;
+    padding: 13px 14px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -925,10 +961,10 @@ body.kredily-active .o_web_client {
     margin-bottom: -1.5px;
     transition: color 0.15s;
 }
-.kd-run-link:hover { color: #2c7be5; background: #eef3fb; border-radius: 8px; }
+.kd-run-link:hover { color: var(--kd-blue); background: var(--kd-blue-soft); border-radius: 8px; }
 .kd-run-link-active {
-    color: #2c7be5 !important;
-    background: #dcebfd;
+    color: #ffffff !important;
+    background: var(--kd-blue);
     border-radius: 8px;
     border-bottom-color: transparent;
 }
@@ -939,8 +975,8 @@ body.kredily-active .o_web_client {
 .kd-steps {
     display: flex;
     align-items: center;
-    background: #ffffff;
-    border-bottom: 1px solid #e4e9f0;
+    background: var(--kd-white);
+    border-bottom: 1px solid var(--kd-border);
     padding: 0 18px;
     overflow-x: auto;
     flex-shrink: 0;
@@ -949,10 +985,10 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     border-bottom: 2px solid transparent;
-    color: #6b7a8d;
-    font-size: 19px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-lg);
     font-weight: 500;
-    padding: 8px 10px;
+    padding: 13px 14px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -961,21 +997,21 @@ body.kredily-active .o_web_client {
     margin-bottom: -1px;
     transition: color 0.15s;
 }
-.kd-step:hover { color: #2c7be5; }
-.kd-step-active { color: #2c7be5 !important; border-bottom-color: #2c7be5; font-weight: 600; }
+.kd-step:hover { color: var(--kd-blue); }
+.kd-step-active { color: var(--kd-blue) !important; border-bottom-color: var(--kd-blue); font-weight: 600; }
 .kd-step-num {
     width: 16px; height: 16px;
     border-radius: 50%;
-    background: #2c7be5;
-    color: #ffffff;
-    font-size: 9px;
+    background: var(--kd-blue);
+    color: var(--kd-white);
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
-.kd-step-active .kd-step-num { background: #2c7be5; }
+.kd-step-active .kd-step-num { background: var(--kd-blue); }
 .kd-step:not(.kd-step-active) .kd-step-num { background: #8aa5c0; }
 .kd-step-icon { font-size: 11px; }
 .kd-step-sep { width: 1px; height: 14px; background: #dde2ea; margin: 0 1px; flex-shrink: 0; }
@@ -984,11 +1020,11 @@ body.kredily-active .o_web_client {
    PANEL (content area)
    ===================== */
 .kd-panel {
-    background: #ffffff;
-    border: 1px solid #dde2ea;
+    background: var(--kd-white);
+    border: 1px solid var(--kd-border);
     border-radius: 0 4px 4px 4px;
-    padding: 12px 16px;
-    margin: 10px 16px;
+    padding: 20px 24px;
+    margin: 16px 20px;
     flex: 1;
 }
 .kd-empty-panel {
@@ -1024,60 +1060,60 @@ body.kredily-active .o_web_client {
 .kd-stats-row {
     display: flex;
     align-items: stretch;
-    border: 1px solid #e4e9f0;
+    border: 1px solid var(--kd-border);
     border-radius: 4px;
     background: #fafdff;
     margin-bottom: 8px;
     overflow: hidden;
 }
 .kd-stat-card { flex: 1; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
-.kd-stat-divider { width: 1px; background: #e4e9f0; flex-shrink: 0; margin: 6px 0; }
+.kd-stat-divider { width: 1px; background: var(--kd-border); flex-shrink: 0; margin: 6px 0; }
 .kd-stat-label {
-    font-size: 13px;
-    color: #6b7a8d;
-    font-weight: 500;
+    font-size: var(--kd-text-base);
+    color: var(--kd-blue);
+    font-weight: 600;
 }
 .kd-stats-row .kd-stat-label {
-    font-size: 13px;
+    font-size: var(--kd-text-base);
 }
 .kd-stats-row-2 .kd-stat-label {
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     font-weight: 600;
-    color: #4a6080;
+    color: var(--kd-blue);
     text-transform: uppercase;
     letter-spacing: 0.3px;
 }
 .kd-stat-value {
-    font-size: 19px;
-    font-weight: 600;
-    color: #1c2a3a;
+    font-size: var(--kd-text-xxl);
+    font-weight: 700;
+    color: var(--kd-text);
     display: flex;
     align-items: baseline;
     gap: 6px;
 }
 .kd-stats-row .kd-stat-value {
-    font-size: 24px;
+    font-size: var(--kd-text-xxl);
 }
-.kd-stat-delta { font-size: 12px; font-weight: 600; }
+.kd-stat-delta { font-size: var(--kd-text-sm); font-weight: 600; }
 .kd-delta-pos { color: #38a169; }
-.kd-delta-neg { color: #e53935; }
+.kd-delta-neg { color: var(--kd-red); }
 
 /* =====================
    PANEL FOOTER / NEXT BTN
    ===================== */
 .kd-panel-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
 .kd-btn-next {
-    background: #2c7be5;
+    background: var(--kd-blue);
     border: none;
     border-radius: 4px;
-    color: #ffffff;
-    font-size: 11px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-base);
     font-weight: 700;
     padding: 10px 36px;
     cursor: pointer;
     letter-spacing: 0.8px;
 }
-.kd-btn-next:hover { background: #1a6bd8; }
+.kd-btn-next:hover { background: var(--kd-blue-dark); }
 
 /* Scoped bump: Run Payroll > Overview only.
    .kd-root renders at zoom:0.8, so zoom:1.5 here (0.8 * 1.5 = 1.2) enlarges
@@ -1102,8 +1138,8 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
-    color: #6b7a8d;
-    font-size: 11px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-base);
     font-weight: 500;
     padding: 10px 18px;
     cursor: pointer;
@@ -1111,19 +1147,19 @@ body.kredily-active .o_web_client {
     border-radius: 4px 4px 0 0;
     transition: all 0.15s;
 }
-.kd-va-tab:hover { color: #2c7be5; }
+.kd-va-tab:hover { color: var(--kd-blue); }
 .kd-va-tab-active {
-    background: #2c7be5 !important;
-    color: #ffffff !important;
-    border-bottom-color: #2c7be5;
+    background: var(--kd-blue) !important;
+    color: var(--kd-white) !important;
+    border-bottom-color: var(--kd-blue);
 }
 .kd-btn-copy-prev {
     margin-left: auto;
-    background: #ffffff;
+    background: var(--kd-white);
     border: 1.5px solid #17a589;
     color: #17a589;
     border-radius: 4px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     padding: 5px 12px;
     cursor: pointer;
@@ -1147,10 +1183,10 @@ body.kredily-active .o_web_client {
 }
 .kd-count-badge {
     background: #e8ecf2;
-    color: #555;
+    color: var(--kd-text);
     border-radius: 4px;
     padding: 3px 10px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     min-width: 28px;
     text-align: center;
@@ -1168,18 +1204,18 @@ body.kredily-active .o_web_client {
     border: none;
     outline: none;
     padding: 5px 10px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     width: 100%;
     background: transparent;
 }
 .kd-search-bar .fa { padding: 5px 8px; color: #888; background: #f4f5f7; }
 .kd-toolbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .kd-btn-export {
-    background: #2c7be5;
+    background: var(--kd-blue);
     border: none;
     border-radius: 4px;
-    color: #fff;
-    font-size: 9px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     padding: 6px 12px;
     cursor: pointer;
@@ -1187,13 +1223,13 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 5px;
 }
-.kd-btn-export:hover { background: #1a6bd8; }
+.kd-btn-export:hover { background: var(--kd-blue-dark); }
 .kd-btn-import {
-    background: #e53935;
+    background: var(--kd-red);
     border: none;
     border-radius: 4px;
-    color: #fff;
-    font-size: 9px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     padding: 6px 12px;
     cursor: pointer;
@@ -1202,12 +1238,12 @@ body.kredily-active .o_web_client {
     gap: 5px;
 }
 .kd-btn-import:hover { background: #cc2d2d; }
-.kd-show-label { font-size: 13px; color: #555; }
+.kd-show-label { font-size: var(--kd-text-base); color: var(--kd-text-muted); }
 .kd-show-select {
     border: 1.5px solid #d0d7e3;
     border-radius: 4px;
     padding: 5px 8px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     outline: none;
 }
 
@@ -1219,35 +1255,35 @@ body.kredily-active .o_web_client {
 .kd-table th {
     padding: 9px 14px;
     text-align: left;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     font-weight: 600;
-    color: #444;
-    border-bottom: 1.5px solid #dde2ea;
+    color: var(--kd-text);
+    border-bottom: 1.5px solid var(--kd-border);
     white-space: nowrap;
 }
-.kd-th-filter { color: #aaa; font-size: 8px; margin-left: 4px; }
+.kd-th-filter { color: #aaa; font-size: var(--kd-text-xs); margin-left: 4px; }
 .kd-table td {
     padding: 9px 14px;
-    font-size: 13px;
-    color: #333;
+    font-size: var(--kd-text-base);
+    color: var(--kd-text);
     border-bottom: 1px solid #f0f2f5;
     vertical-align: middle;
 }
 .kd-table tr:hover td { background: #f8f9fc; }
 .kd-table tr:last-child td { border-bottom: none; }
-.kd-no-data { text-align: center; color: #888; padding: 30px !important; font-size: 11px; }
+.kd-no-data { text-align: center; color: #888; padding: 30px !important; font-size: var(--kd-text-base); }
 /* Scoped bump: Advanced Settings only (kd-no-data is shared elsewhere) */
-.kd-adv-wrapper .kd-no-data { font-size: 15px; }
+.kd-adv-wrapper .kd-no-data { font-size: var(--kd-text-lg); }
 .kd-row-selected td { background: #f0f6ff !important; }
 .kd-emp-avatar {
     width: 26px; height: 26px;
     border-radius: 50%;
-    background: #4a90d9;
-    color: #fff;
+    background: var(--kd-blue);
+    color: var(--kd-white);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     margin-right: 6px;
     vertical-align: middle;
 }
@@ -1256,13 +1292,13 @@ body.kredily-active .o_web_client {
     width: 26px; height: 26px;
     border-radius: 4px;
     border: 1.5px solid #d0d7e3;
-    background: #fff;
-    color: #555;
+    background: var(--kd-white);
+    color: var(--kd-text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     transition: all 0.15s;
 }
 .kd-action-btn:hover { background: #f0f6ff; border-color: #2c7be5; color: #2c7be5; }
@@ -1282,8 +1318,8 @@ body.kredily-active .o_web_client {
 .kd-btn-add-emp {
     background: transparent;
     border: none;
-    color: #2c7be5;
-    font-size: 9px;
+    color: var(--kd-blue);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -1296,24 +1332,24 @@ body.kredily-active .o_web_client {
 .kd-pg-num {
     width: 26px; height: 26px;
     border-radius: 4px;
-    background: #2c7be5;
-    color: #fff;
-    font-size: 9px;
+    background: var(--kd-blue);
+    color: var(--kd-white);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 .kd-pg-btn {
-    background: #fff;
+    background: var(--kd-white);
     border: 1.5px solid #d0d7e3;
     border-radius: 4px;
     color: #888;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     padding: 4px 10px;
     cursor: pointer;
 }
-.kd-pg-btn:not([disabled]):hover { background: #f0f6ff; border-color: #2c7be5; color: #2c7be5; }
+.kd-pg-btn:not([disabled]):hover { background: #f0f6ff; border-color: var(--kd-blue); color: var(--kd-blue); }
 .kd-pg-btn[disabled] { opacity: 0.5; cursor: default; }
 
 /* =====================
@@ -1496,11 +1532,11 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-selected-badge {
     background: #eff6ff;
-    color: #2c7be5;
+    color: var(--kd-blue);
     border: 1px solid #bfdbfe;
     border-radius: 14px;
     padding: 6px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1510,7 +1546,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #f7c94b;
     border-radius: 6px;
     color: #b45309;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     padding: 8px 16px;
     text-align: center;
@@ -1527,7 +1563,7 @@ body.kredily-active .o_web_client {
     color: #444;
     border-radius: 4px;
     padding: 7px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1535,7 +1571,7 @@ body.kredily-active .o_web_client {
     font-weight: 500;
     white-space: nowrap;
 }
-.kd-btn-filter-emp:hover { border-color: #2c7be5; color: #2c7be5; }
+.kd-btn-filter-emp:hover { border-color: var(--kd-blue); color: var(--kd-blue); }
 
 /* Filter dropdown */
 .kd-pr-filter-wrap { position: relative; }
@@ -1553,7 +1589,7 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-filter-item {
     padding: 10px 16px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     cursor: pointer;
     color: #374151;
     display: flex;
@@ -1564,9 +1600,9 @@ body.kredily-active .o_web_client {
 }
 .kd-pr-filter-item:last-child { border-bottom: none; }
 .kd-pr-filter-item:hover { background: #f0f4fa; }
-.kd-pr-filter-item .fa { color: #6b7a8d; font-size: 9px; width: 14px; text-align: center; }
-.kd-pr-filter-active { background: #eff6ff !important; color: #2c7be5 !important; font-weight: 600; }
-.kd-pr-filter-active .fa { color: #2c7be5 !important; }
+.kd-pr-filter-item .fa { color: #6b7a8d; font-size: var(--kd-text-sm); width: 14px; text-align: center; }
+.kd-pr-filter-active { background: #eff6ff !important; color: var(--kd-blue) !important; font-weight: 600; }
+.kd-pr-filter-active .fa { color: var(--kd-blue) !important; }
 .kd-pr-actions { display: flex; align-items: center; gap: 10px; }
 .kd-pr-action-btn {
     display: flex;
@@ -1574,7 +1610,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 3px;
     cursor: pointer;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
 }
 .kd-pr-action-icon {
@@ -1583,13 +1619,13 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     color: #fff;
 }
-.kd-pr-lop .kd-pr-action-icon { background: #e53935; }
-.kd-pr-export .kd-pr-action-icon { background: #2c7be5; }
-.kd-pr-lop span { color: #e53935; }
-.kd-pr-export span { color: #2c7be5; }
+.kd-pr-lop .kd-pr-action-icon { background: var(--kd-red); }
+.kd-pr-export .kd-pr-action-icon { background: var(--kd-blue); }
+.kd-pr-lop span { color: var(--kd-red); }
+.kd-pr-export span { color: var(--kd-blue); }
 
 /* Table */
 .kd-pr-table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
@@ -1602,9 +1638,9 @@ body.kredily-active .o_web_client {
 .kd-pr-avatar {
     width: 30px; height: 30px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #4a90d9, #2c7be5);
+    background: linear-gradient(135deg, #4a90d9, var(--kd-blue));
     color: #fff;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -1617,31 +1653,31 @@ body.kredily-active .o_web_client {
 .kd-change-badge {
     border-radius: 4px;
     padding: 2px 8px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     white-space: nowrap;
 }
 .kd-change-new { background: #dcfce7; color: #16a34a; }
 .kd-change-salary_struct_change { background: #fff7ed; color: #ea580c; }
 .kd-change-lop_change { background: #fef2f2; color: #dc2626; }
-.kd-change-bank_change { background: #eff6ff; color: #2563eb; }
-.kd-change-count { font-size: 9px; color: #6b7a8d; font-weight: 600; }
+.kd-change-bank_change { background: #eff6ff; color: var(--kd-blue); }
+.kd-change-count { font-size: var(--kd-text-sm); color: #6b7a8d; font-weight: 600; }
 
 /* LOP cell */
 .kd-pr-lop-cell { display: flex; align-items: center; gap: 6px; }
-.kd-lop-edit-icon { color: #aaa; font-size: 9px; cursor: pointer; }
-.kd-lop-edit-icon:hover { color: #2c7be5; }
+.kd-lop-edit-icon { color: #aaa; font-size: var(--kd-text-sm); cursor: pointer; }
+.kd-lop-edit-icon:hover { color: var(--kd-blue); }
 
 /* Net pay */
-.kd-pr-netpay { font-weight: 600; color: #1c2a3a; }
+.kd-pr-netpay { font-weight: 600; color: var(--kd-text); }
 
 /* Status */
 .kd-pr-status-cell { display: flex; align-items: center; gap: 6px; }
-.kd-status-pending { color: #6b7a8d; font-size: 13px; font-weight: 500; }
-.kd-status-completed { color: #16a34a; font-size: 11px; font-weight: 600; }
-.kd-status-eye { color: #16a34a; font-size: 13px; cursor: pointer; }
+.kd-status-pending { color: #6b7a8d; font-size: var(--kd-text-base); font-weight: 500; }
+.kd-status-completed { color: #16a34a; font-size: var(--kd-text-sm); font-weight: 600; }
+.kd-status-eye { color: #16a34a; font-size: var(--kd-text-base); cursor: pointer; }
 .kd-status-eye:hover { color: #15803d; }
-.kd-status-rupee { color: #ea580c; font-size: 11px; }
+.kd-status-rupee { color: #ea580c; font-size: var(--kd-text-sm); }
 
 /* Selected row */
 .kd-pr-selected td { background: #dbeafe !important; }
@@ -1658,12 +1694,12 @@ body.kredily-active .o_web_client {
     gap: 12px;
     padding: 8px 16px;
     border-top: 1px solid #e4e9f0;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     color: #555;
 }
-.kd-pr-pg-count { font-size: 9px; color: #555; white-space: nowrap; }
+.kd-pr-pg-count { font-size: var(--kd-text-sm); color: #555; white-space: nowrap; }
 .kd-pr-pg-nav { display: flex; align-items: center; gap: 4px; }
-.kd-pr-pg-label { font-size: 13px; color: #555; padding: 0 4px; }
+.kd-pr-pg-label { font-size: var(--kd-text-base); color: #555; padding: 0 4px; }
 
 /* Bottom action bar */
 .kd-pr-action-bar {
@@ -1682,7 +1718,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     color: #fff;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     padding: 10px 22px;
     cursor: pointer;
@@ -1693,10 +1729,10 @@ body.kredily-active .o_web_client {
 .kd-pr-btn-revert  { background: #dc2626; }
 .kd-pr-btn-calc    { background: #ea580c; }
 .kd-pr-btn-run     { background: #16a34a; }
-.kd-pr-btn-preview  { background: #2c7be5; }
-.kd-pr-btn-generate { background: #2c7be5; }
-.kd-pr-net-summary { font-size: 11px; color: #444; font-weight: 500; }
-.kd-pr-net-summary strong { color: #1c2a3a; }
+.kd-pr-btn-preview  { background: var(--kd-blue); }
+.kd-pr-btn-generate { background: var(--kd-blue); }
+.kd-pr-net-summary { font-size: var(--kd-text-sm); color: #444; font-weight: 500; }
+.kd-pr-net-summary strong { color: var(--kd-text); }
 
 /* Scoped bump: Pay Register only.
    .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
@@ -1928,14 +1964,14 @@ body.kredily-active .o_web_client {
 /* Inline edit */
 .kd-inline-input {
     width: 70px;
-    border: 1.5px solid #2c7be5;
+    border: 1.5px solid var(--kd-blue);
     border-radius: 3px;
     padding: 3px 6px;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     outline: none;
 }
 .kd-row-editing td { background: #f0f6ff !important; }
-.kd-action-save { border-color: #2c7be5 !important; }
+.kd-action-save { border-color: var(--kd-blue) !important; }
 
 /* Footer: pagination + add employee */
 .kd-al-footer {
@@ -1952,35 +1988,33 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 9px;
-    color: #555;
+    font-size: var(--kd-text-sm);
+    color: var(--kd-text-muted);
 }
-.kd-pg-info { color: #444; font-weight: 500; }
+.kd-pg-info { color: var(--kd-text); font-weight: 500; }
 .kd-pg-nav { display: flex; align-items: center; gap: 4px; }
-.kd-pg-label { font-size: 13px; color: #555; padding: 0 6px; }
+.kd-pg-label { font-size: var(--kd-text-sm); color: var(--kd-text-muted); padding: 0 6px; }
 .kd-pg-nav-btn {
     width: 26px; height: 26px;
     border: 1.5px solid #d0d7e3;
     border-radius: 3px;
-    background: #fff;
-    color: #555;
+    background: var(--kd-white);
+    color: var(--kd-text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     padding: 0;
     transition: all 0.15s;
 }
-.kd-pg-nav-btn:not([disabled]):hover { background: #f0f6ff; border-color: #2c7be5; color: #2c7be5; }
+.kd-pg-nav-btn:not([disabled]):hover { background: #f0f6ff; border-color: var(--kd-blue); color: var(--kd-blue); }
 .kd-pg-nav-btn[disabled] { opacity: 0.4; cursor: default; }
 .kd-al-add-emp { display: flex; align-items: center; }
 
-/* Run Payroll > Attendance & Leave: bump footer/pagination text to 12px */
-.kd-al-panel .kd-al-pagination,
-.kd-al-panel .kd-pg-info,
-.kd-al-panel .kd-pg-label,
-.kd-al-panel .kd-btn-add-emp { font-size: 12px; }
+/* Base sizes above already match the app-wide --kd-text-sm scale, so no
+   per-panel bump is needed anymore (previously Attendance & Leave bumped
+   these to 12px while every other tab stayed at 9px/13px). */
 
 /* =====================
    CHAT WIDGET
@@ -2019,9 +2053,9 @@ body.kredily-active .o_web_client {
 .kd-sr-header { padding: 14px 18px 0; }
 .kd-sr-title-badge {
     display: inline-block;
-    background: #2c7be5;
-    color: #fff;
-    font-size: 16px; font-weight: 600;
+    background: var(--kd-blue);
+    color: var(--kd-white);
+    font-size: var(--kd-text-lg); font-weight: 600;
     padding: 5px 16px;
     border-radius: 4px;
 }
@@ -2039,7 +2073,7 @@ body.kredily-active .o_web_client {
     background: #f3f4f6; border: 1px solid #d1d5db;
     border-radius: 4px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 9px; color: #374151; font-weight: 600;
+    font-size: var(--kd-text-base); color: var(--kd-text); font-weight: 600;
     padding: 0 6px;
 }
 
@@ -2047,32 +2081,32 @@ body.kredily-active .o_web_client {
 .kd-sr-search-input {
     border: 1px solid #d1d5db; border-radius: 4px;
     padding: 6px 32px 6px 10px;
-    font-size: 11px; width: 200px; outline: none;
+    font-size: var(--kd-text-base); width: 200px; outline: none;
 }
-.kd-sr-search-input:focus { border-color: #2c7be5; }
-.kd-sr-search-icon { position: absolute; right: 10px; color: #6b7280; font-size: 9px; pointer-events: none; }
+.kd-sr-search-input:focus { border-color: var(--kd-blue); }
+.kd-sr-search-icon { position: absolute; right: 10px; color: #6b7280; font-size: var(--kd-text-sm); pointer-events: none; }
 
 .kd-sr-export-btn {
     display: flex; align-items: center; gap: 6px;
     background: none; border: none; cursor: pointer;
-    font-size: 11px; color: #374151;
+    font-size: var(--kd-text-base); color: var(--kd-text);
 }
 .kd-sr-export-icon {
     width: 30px; height: 30px; border-radius: 50%;
-    background: #2c7be5; color: #fff;
+    background: var(--kd-blue); color: var(--kd-white);
     display: flex; align-items: center; justify-content: center;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
 }
 .kd-sr-show-wrap {
     position: relative;
     display: flex; align-items: center; gap: 6px;
-    font-size: 11px; color: #374151; cursor: pointer;
+    font-size: var(--kd-text-base); color: var(--kd-text); cursor: pointer;
     border: 1px solid #d1d5db; border-radius: 4px;
     padding: 5px 10px;
     user-select: none;
 }
 .kd-sr-show-wrap strong { font-weight: 600; color: #111827; }
-.kd-sr-show-wrap:hover { border-color: #2c7be5; }
+.kd-sr-show-wrap:hover { border-color: var(--kd-blue); }
 
 /* ─── Show/Per-page dropdown ─── */
 .kd-show-dropdown {
@@ -2089,12 +2123,12 @@ body.kredily-active .o_web_client {
 .kd-show-option {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 16px;
-    font-size: 11px; color: #374151; cursor: pointer;
+    font-size: var(--kd-text-base); color: var(--kd-text); cursor: pointer;
 }
 .kd-show-option:hover { background: #f3f4f6; }
-.kd-show-option-active { background: #eff6ff; color: #2c7be5; font-weight: 600; }
+.kd-show-option-active { background: #eff6ff; color: var(--kd-blue); font-weight: 600; }
 .kd-show-option-active:hover { background: #dbeafe; }
-.kd-show-option .fa-check { font-size: 9px; color: #2c7be5; }
+.kd-show-option .fa-check { font-size: var(--kd-text-sm); color: var(--kd-blue); }
 
 .kd-sr-table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
 .kd-sr-table { min-width: 780px; }
@@ -2103,7 +2137,7 @@ body.kredily-active .o_web_client {
 .kd-sr-row-selected:hover td { background: #dbeafe !important; }
 
 .kd-sr-change-positive { color: #16a34a; font-weight: 600; }
-.kd-sr-change-zero { color: #374151; }
+.kd-sr-change-zero { color: var(--kd-text); }
 
 /* ═════════════════════
    JV OUTPUT
@@ -2113,13 +2147,13 @@ body.kredily-active .o_web_client {
 .kd-jv-export-btn {
     display: flex; align-items: center; gap: 8px;
     background: none; border: none; cursor: pointer;
-    font-size: 13px; font-weight: 600; color: #374151;
+    font-size: var(--kd-text-base); font-weight: 600; color: var(--kd-text);
 }
 .kd-jv-export-icon {
     width: 32px; height: 32px; border-radius: 50%;
-    background: #2c7be5; color: #fff;
+    background: var(--kd-blue); color: var(--kd-white);
     display: flex; align-items: center; justify-content: center;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
 }
 .kd-jv-table-wrap { overflow-x: auto; border: 1px solid #e4e9f0; border-radius: 6px; }
 .kd-jv-table { width: 100%; }
@@ -2130,29 +2164,18 @@ body.kredily-active .o_web_client {
 /* JV Output: ~38px vertical gap between rows (HRA, Basic, etc.) */
 .kd-jv-table td { padding-top: 19px; padding-bottom: 19px; }
 
-/* JV Output: bump text to 12px */
+/* Table text in this tab now inherits the shared --kd-text-base scale from
+   .kd-data-table th/td directly, so no per-tab bump is needed. */
 .kd-jv-wrapper .kd-data-table th,
-.kd-jv-wrapper .kd-data-table td,
-.kd-jv-wrapper .kd-jv-export-btn { font-size: 12px; }
+.kd-jv-wrapper .kd-data-table td { font-size: var(--kd-text-base); }
 
 /* Scoped bump: JV Output only.
    .kd-root renders at zoom:0.8, so zoom:1.25 here (0.8 * 1.25 = 1.0) restores all
    content in this tab - table, Export button - to full, unshrunk size. */
 .kd-jv-wrapper { zoom: 1.25; }
 
-/* Run Payroll > Salary Revision: bump text to 12px */
-.kd-sr-wrapper .kd-sr-selected-count,
-.kd-sr-wrapper .kd-sr-search-input,
-.kd-sr-wrapper .kd-sr-export-btn,
-.kd-sr-wrapper .kd-sr-show-wrap,
-.kd-sr-wrapper .kd-show-option,
-.kd-sr-wrapper .kd-data-table th,
-.kd-sr-wrapper .kd-data-table td,
-.kd-sr-wrapper .kd-pg-info,
-.kd-sr-wrapper .kd-pg-label { font-size: 13px; }
-
-.kd-filter-icon { color: #9ca3af; font-size: 9px; margin-left: 4px; cursor: pointer; }
-.kd-filter-icon:hover { color: #2c7be5; }
+.kd-filter-icon { color: #9ca3af; font-size: var(--kd-text-sm); margin-left: 4px; cursor: pointer; }
+.kd-filter-icon:hover { color: var(--kd-blue); }
 
 /* =====================
    PAYOUT PANEL
@@ -2176,36 +2199,36 @@ body.kredily-active .o_web_client {
 .kd-po-count-badge {
     background: #374151; color: #fff;
     border-radius: 6px; padding: 3px 10px;
-    font-size: 11px; font-weight: 600; min-width: 30px; text-align: center;
+    font-size: var(--kd-text-sm); font-weight: 600; min-width: 30px; text-align: center;
 }
 .kd-po-search-wrap { position: relative; }
 .kd-po-search-input {
     border: 1px solid #d1d5db; border-radius: 4px;
-    padding: 7px 12px 7px 32px; font-size: 11px;
-    width: 220px; outline: none; color: #374151;
+    padding: 7px 12px 7px 32px; font-size: var(--kd-text-sm);
+    width: 220px; outline: none; color: var(--kd-text);
 }
-.kd-po-search-input:focus { border-color: #2c7be5; }
+.kd-po-search-input:focus { border-color: var(--kd-blue); }
 .kd-po-search-icon {
     position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-    color: #9ca3af; font-size: 11px; pointer-events: none;
+    color: #9ca3af; font-size: var(--kd-text-sm); pointer-events: none;
 }
 
 .kd-po-refresh-btn {
-    background: #2c7be5; color: #fff; border: none; border-radius: 4px;
-    padding: 7px 16px; font-size: 11px; font-weight: 600; cursor: pointer;
+    background: var(--kd-blue); color: var(--kd-white); border: none; border-radius: 4px;
+    padding: 7px 16px; font-size: var(--kd-text-sm); font-weight: 600; cursor: pointer;
     display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px;
 }
-.kd-po-refresh-btn:hover { background: #1d6fd4; }
+.kd-po-refresh-btn:hover { background: var(--kd-blue-dark); }
 .kd-po-refresh-btn .fa-refresh { animation: none; }
 
 /* Show per-page dropdown */
 .kd-po-show-wrap { position: relative; }
 .kd-po-show-btn {
     background: #fff; border: 1.5px solid #d1d5db; border-radius: 4px;
-    padding: 7px 12px; font-size: 11px; cursor: pointer;
-    display: flex; align-items: center; gap: 5px; color: #374151;
+    padding: 7px 12px; font-size: var(--kd-text-sm); cursor: pointer;
+    display: flex; align-items: center; gap: 5px; color: var(--kd-text);
 }
-.kd-po-show-btn:hover { border-color: #2c7be5; }
+.kd-po-show-btn:hover { border-color: var(--kd-blue); }
 .kd-po-show-menu {
     position: absolute; top: calc(100% + 4px); right: 0;
     background: #fff; border: 1px solid #dde2ea;
@@ -2213,25 +2236,25 @@ body.kredily-active .o_web_client {
     min-width: 80px; z-index: 300; overflow: hidden;
 }
 .kd-po-show-item {
-    padding: 9px 16px; font-size: 11px; cursor: pointer; color: #374151;
+    padding: 9px 16px; font-size: var(--kd-text-sm); cursor: pointer; color: var(--kd-text);
     display: flex; align-items: center; gap: 8px;
     border-bottom: 1px solid #f3f4f6; transition: background .12s;
 }
 .kd-po-show-item:last-child { border-bottom: none; }
 .kd-po-show-item:hover { background: #f0f4fa; }
-.kd-po-show-active { color: #2c7be5; font-weight: 600; }
-.kd-po-show-active .fa-check { color: #2c7be5; font-size: 9px; }
+.kd-po-show-active { color: var(--kd-blue); font-weight: 600; }
+.kd-po-show-active .fa-check { color: var(--kd-blue); font-size: var(--kd-text-sm); }
 
 /* Table */
 .kd-po-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
 .kd-po-table { min-width: 1680px; }
-.kd-po-th-caret { color: #9ca3af; font-size: 9px; margin-left: 4px; }
+.kd-po-th-caret { color: #9ca3af; font-size: var(--kd-text-sm); margin-left: 4px; }
 .kd-po-row td { vertical-align: middle; }
 .kd-po-selected td { background: #dbeafe !important; }
 .kd-po-selected:hover td { background: #bfdbfe !important; }
 
 /* Payment status badges */
-.kd-po-status { font-size: 11px; font-weight: 500; }
+.kd-po-status { font-size: var(--kd-text-sm); font-weight: 500; }
 .kd-po-status-paid { color: #16a34a; }
 .kd-po-status-initiated { color: #d97706; }
 .kd-po-status-failed { color: #dc2626; }
@@ -2248,13 +2271,13 @@ body.kredily-active .o_web_client {
 .kd-po-prev-next { display: flex; gap: 6px; }
 .kd-po-nav-btn {
     background: #fff; border: 1.5px solid #d1d5db; border-radius: 4px;
-    padding: 6px 14px; font-size: 9px; font-weight: 600; color: #374151;
+    padding: 6px 14px; font-size: var(--kd-text-sm); font-weight: 600; color: var(--kd-text);
     cursor: pointer; display: flex; align-items: center; gap: 5px;
 }
-.kd-po-nav-btn:hover:not([disabled]) { border-color: #2c7be5; color: #2c7be5; }
+.kd-po-nav-btn:hover:not([disabled]) { border-color: var(--kd-blue); color: var(--kd-blue); }
 .kd-po-nav-btn[disabled] { opacity: 0.4; cursor: default; }
-.kd-po-net-summary { font-size: 11px; color: #374151; }
-.kd-po-net-val { color: #2c7be5; font-weight: 700; }
+.kd-po-net-summary { font-size: var(--kd-text-sm); color: var(--kd-text); }
+.kd-po-net-val { color: var(--kd-blue); font-weight: 700; }
 
 /* Status summary row */
 .kd-po-status-row {
@@ -2264,7 +2287,7 @@ body.kredily-active .o_web_client {
 }
 .kd-po-stat-item {
     display: flex; align-items: center; gap: 5px;
-    font-size: 11px; font-weight: 500;
+    font-size: var(--kd-text-sm); font-weight: 500;
 }
 .kd-po-stat-item span { font-weight: 700; }
 .kd-po-stat-paid   { color: #16a34a; }
@@ -2279,14 +2302,14 @@ body.kredily-active .o_web_client {
 .kd-po-payout-btn-wrap { display: flex; justify-content: center; padding: 16px; }
 .kd-po-payout-btn {
     background: #16a34a; color: #fff; border: none; border-radius: 4px;
-    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    font-size: var(--kd-text-sm); font-weight: 700; letter-spacing: 1px;
     padding: 12px 60px; cursor: pointer; min-width: 200px;
 }
 .kd-po-payout-btn:hover { background: #15803d; }
 
 /* Token notice */
 .kd-po-token-notice {
-    text-align: center; font-size: 11px; color: #374151;
+    text-align: center; font-size: var(--kd-text-sm); color: var(--kd-text);
     padding: 4px 16px 12px;
 }
 
@@ -2298,28 +2321,28 @@ body.kredily-active .o_web_client {
 .kd-po-bank-btn {
     display: flex; align-items: center; gap: 8px;
     background: #fff; border: 1.5px solid #d1d5db; border-radius: 8px;
-    padding: 9px 16px; font-size: 11px; font-weight: 500; cursor: pointer;
-    color: #374151; transition: border-color .15s;
+    padding: 9px 16px; font-size: var(--kd-text-sm); font-weight: 500; cursor: pointer;
+    color: var(--kd-text); transition: border-color .15s;
 }
-.kd-po-bank-btn:hover { border-color: #2c7be5; }
+.kd-po-bank-btn:hover { border-color: var(--kd-blue); }
 .kd-po-bank-icon {
     width: 28px; height: 28px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-size: 11px; color: #fff; flex-shrink: 0;
+    font-size: var(--kd-text-sm); color: #fff; flex-shrink: 0;
 }
 .kd-po-bank-icici { background: #f97316; }
 .kd-po-bank-axis  { background: #be123c; }
 .kd-po-bank-hdfc  { background: #1d4ed8; }
 .kd-po-bank-bob   { background: #b45309; }
-.kd-po-dl-icon { color: #2c7be5; margin-left: 4px; }
+.kd-po-dl-icon { color: var(--kd-blue); margin-left: 4px; }
 
 /* Please note */
 .kd-po-note-section { padding: 16px 20px 20px; }
-.kd-po-note-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 8px; }
+.kd-po-note-title { font-size: var(--kd-text-lg); font-weight: 700; color: var(--kd-text); margin-bottom: 8px; }
 .kd-po-note-divider { height: 1px; background: #e4e9f0; margin-bottom: 12px; }
 .kd-po-note-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.kd-po-note-list li { font-size: 11px; color: #374151; }
-.kd-po-info-icon { color: #2c7be5; font-size: 9px; margin-left: 4px; cursor: help; }
+.kd-po-note-list li { font-size: var(--kd-text-sm); color: var(--kd-text); }
+.kd-po-info-icon { color: var(--kd-blue); font-size: var(--kd-text-sm); margin-left: 4px; cursor: help; }
 
 .kd-po-status-clickable { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; }
 .kd-po-status-clickable:hover { opacity: 0.75; }
@@ -2624,7 +2647,7 @@ body.kredily-active .o_web_client {
 .kd-cb-col { width: 40px; text-align: center; }
 .kd-cb-col input[type="checkbox"] { cursor: pointer; }
 
-.kd-empty-row { text-align: center; color: #9ca3af; padding: 24px; font-size: 11px; }
+.kd-empty-row { text-align: center; color: #9ca3af; padding: 24px; font-size: var(--kd-text-base); }
 
 /* =====================
    TAX OVERRIDE
@@ -2652,19 +2675,19 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
-    color: #6b7a8d;
-    font-size: 11px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-base);
     font-weight: 500;
     padding: 10px 18px;
     cursor: pointer;
     margin-bottom: -2px;
     transition: all 0.15s;
 }
-.kd-tx-tab:hover { color: #2c7be5; }
+.kd-tx-tab:hover { color: var(--kd-blue); }
 .kd-tx-tab-active {
-    background: #2c7be5 !important;
-    color: #ffffff !important;
-    border-bottom-color: #2c7be5;
+    background: var(--kd-blue) !important;
+    color: var(--kd-white) !important;
+    border-bottom-color: var(--kd-blue);
     border-radius: 4px 4px 0 0;
 }
 
@@ -2694,9 +2717,9 @@ body.kredily-active .o_web_client {
     width: 30px; height: 28px;
     border: 1.5px solid #d0d7e3;
     border-radius: 4px;
-    background: #fff;
-    color: #555;
-    font-size: 9px;
+    background: var(--kd-white);
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-sm);
     font-weight: 500;
     cursor: pointer;
     display: flex;
@@ -2704,28 +2727,16 @@ body.kredily-active .o_web_client {
     justify-content: center;
     transition: all 0.15s;
 }
-.kd-pg-num-btn:hover { background: #f0f6ff; border-color: #2c7be5; color: #2c7be5; }
+.kd-pg-num-btn:hover { background: #f0f6ff; border-color: var(--kd-blue); color: var(--kd-blue); }
 .kd-pg-num-active {
-    background: #2c7be5 !important;
-    border-color: #2c7be5 !important;
-    color: #fff !important;
+    background: var(--kd-blue) !important;
+    border-color: var(--kd-blue) !important;
+    color: var(--kd-white) !important;
     font-weight: 700;
 }
 
-/* Run Payroll > Tax Override (Income Tax & PT): bump text to 12px */
-.kd-tx-wrapper .kd-tx-tab,
-.kd-tx-wrapper .kd-btn-copy-prev,
-.kd-tx-wrapper .kd-count-badge,
-.kd-tx-wrapper .kd-tbl-search,
-.kd-tx-wrapper .kd-btn-export,
-.kd-tx-wrapper .kd-btn-import,
-.kd-tx-wrapper .kd-show-label,
-.kd-tx-wrapper .kd-data-table th,
-.kd-tx-wrapper .kd-data-table td,
-.kd-tx-wrapper .kd-no-data,
-.kd-tx-wrapper .kd-btn-add-emp,
-.kd-tx-wrapper .kd-pg-btn,
-.kd-tx-wrapper .kd-pg-num-btn { font-size: 12px; }
+/* All Tax Override text now shares the same --kd-text-base/-sm scale as the
+   rest of the module, so the tab no longer needs its own bumped-down size. */
 
 /* Export Queued Dialog */
 .kd-export-dialog {
@@ -2746,26 +2757,26 @@ body.kredily-active .o_web_client {
     gap: 14px;
 }
 .kd-export-dialog-icon { font-size: 46px; color: #4caf50; line-height: 1; }
-.kd-export-dialog-title { font-size: 16px; font-weight: 700; color: #1c2a3a; }
-.kd-export-dialog-msg { font-size: 11px; color: #5a6a7e; line-height: 1.6; }
+.kd-export-dialog-title { font-size: var(--kd-text-lg); font-weight: 700; color: var(--kd-text); }
+.kd-export-dialog-msg { font-size: var(--kd-text-base); color: var(--kd-text-muted); line-height: 1.6; }
 .kd-export-dialog-btns { display: flex; gap: 12px; margin-top: 6px; }
 .kd-btn-file-manager {
-    background: #2c7be5;
+    background: var(--kd-blue);
     border: none;
     border-radius: 4px;
-    color: #fff;
-    font-size: 11px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-base);
     font-weight: 600;
     padding: 9px 22px;
     cursor: pointer;
 }
-.kd-btn-file-manager:hover { background: #1a6bd8; }
+.kd-btn-file-manager:hover { background: var(--kd-blue-dark); }
 .kd-btn-close-export {
     background: #9aa5b4;
     border: none;
     border-radius: 4px;
-    color: #fff;
-    font-size: 11px;
+    color: var(--kd-white);
+    font-size: var(--kd-text-base);
     font-weight: 600;
     padding: 9px 22px;
     cursor: pointer;
@@ -2778,16 +2789,16 @@ body.kredily-active .o_web_client {
 .kd-data-table th {
     padding: 9px 14px;
     text-align: left;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     font-weight: 600;
-    color: #444;
-    border-bottom: 1.5px solid #dde2ea;
+    color: var(--kd-text);
+    border-bottom: 1.5px solid var(--kd-border);
     white-space: nowrap;
 }
 .kd-data-table td {
     padding: 9px 14px;
-    font-size: 13px;
-    color: #333;
+    font-size: var(--kd-text-base);
+    color: var(--kd-text);
     border-bottom: 1px solid #f0f2f5;
     vertical-align: middle;
 }
@@ -2802,8 +2813,8 @@ body.kredily-active .o_web_client {
 .kd-sh-header { padding: 14px 18px 0; }
 .kd-sh-title-badge {
     display: inline-block;
-    background: #2c7be5; color: #fff;
-    font-size: 16px; font-weight: 600;
+    background: var(--kd-blue); color: var(--kd-white);
+    font-size: var(--kd-text-lg); font-weight: 600;
     padding: 5px 16px; border-radius: 4px;
 }
 
@@ -2820,21 +2831,21 @@ body.kredily-active .o_web_client {
 .kd-sh-badge-hold {
     display: inline-block;
     background: #fef3c7; color: #92400e;
-    font-size: 9px; font-weight: 600;
+    font-size: var(--kd-text-sm); font-weight: 600;
     padding: 3px 10px; border-radius: 12px;
     border: 1px solid #fbbf24;
 }
 .kd-sh-badge-pay {
     display: inline-block;
     background: #d1fae5; color: #065f46;
-    font-size: 9px; font-weight: 600;
+    font-size: var(--kd-text-sm); font-weight: 600;
     padding: 3px 10px; border-radius: 12px;
     border: 1px solid #6ee7b7;
 }
 
 .kd-sh-delete-btn {
     background: none; border: none; cursor: pointer;
-    color: #ef4444; font-size: 11px; padding: 3px 6px;
+    color: #ef4444; font-size: var(--kd-text-base); padding: 3px 6px;
     border-radius: 4px;
 }
 .kd-sh-delete-btn:hover { background: #fee2e2; }
@@ -2846,39 +2857,26 @@ body.kredily-active .o_web_client {
 
 .kd-sh-note {
     margin: 0 18px 14px;
-    font-size: 9px; color: #ef4444; line-height: 1.5;
+    font-size: var(--kd-text-sm); color: #ef4444; line-height: 1.5;
     background: #fff8f8; border: 1px solid #fecaca;
     border-radius: 4px; padding: 8px 12px;
 }
 
 .kd-sh-dialog { width: 720px; min-width: 480px; }
-.kd-sh-dialog .kd-dialog-header { font-size: 16px; padding: 18px 26px; }
+.kd-sh-dialog .kd-dialog-header { font-size: var(--kd-text-lg); padding: 18px 26px; }
 .kd-sh-dialog .kd-dialog-close { font-size: 22px; }
 .kd-sh-dialog .kd-dialog-body { padding: 28px 30px 14px; }
-.kd-sh-dialog .kd-form-label { font-size: 13px; margin-bottom: 8px; }
+.kd-sh-dialog .kd-form-label { font-size: var(--kd-text-base); margin-bottom: 8px; }
 .kd-sh-dialog .kd-form-input,
-.kd-sh-dialog .kd-form-select { font-size: 15px; padding: 12px 14px; }
-.kd-sh-dialog .kd-emp-suggestion { font-size: 15px; padding: 10px 14px; }
-.kd-sh-dialog .kd-form-error { font-size: 12px; }
+.kd-sh-dialog .kd-form-select { font-size: var(--kd-text-md); padding: 12px 14px; }
+.kd-sh-dialog .kd-emp-suggestion { font-size: var(--kd-text-md); padding: 10px 14px; }
+.kd-sh-dialog .kd-form-error { font-size: var(--kd-text-sm); }
 .kd-sh-dialog .kd-dialog-footer { padding: 16px 30px 22px; }
 .kd-sh-dialog .kd-btn-cancel,
-.kd-sh-dialog .kd-btn-save { font-size: 14px; padding: 11px 26px; }
+.kd-sh-dialog .kd-btn-save { font-size: var(--kd-text-md); padding: 11px 26px; }
 
-/* Run Payroll > Salary on Hold: bump text to 12px */
-.kd-sh-wrapper .kd-sr-selected-count,
-.kd-sh-wrapper .kd-sr-search-input,
-.kd-sh-wrapper .kd-sr-export-btn,
-.kd-sh-wrapper .kd-sr-show-wrap,
-.kd-sh-wrapper .kd-show-option,
-.kd-sh-wrapper .kd-data-table th,
-.kd-sh-wrapper .kd-data-table td,
-.kd-sh-wrapper .kd-sh-badge-hold,
-.kd-sh-wrapper .kd-sh-badge-pay,
-.kd-sh-wrapper .kd-btn-add-emp,
-.kd-sh-wrapper .kd-al-pagination,
-.kd-sh-wrapper .kd-pg-nav-btn,
-.kd-sh-wrapper .kd-pg-label,
-.kd-sh-wrapper .kd-sh-note { font-size: 12px; }
+/* All Salary on Hold text now shares the same --kd-text-base/-sm scale as
+   the rest of the module, so no per-tab bump is needed. */
 
 /* =====================
    EMPLOYEE AUTOCOMPLETE
@@ -2900,7 +2898,7 @@ body.kredily-active .o_web_client {
 
 .kd-emp-suggestion {
     padding: 9px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-base);
     color: #374151;
     cursor: pointer;
     border-bottom: 1px solid #f3f4f6;
@@ -2909,9 +2907,9 @@ body.kredily-active .o_web_client {
 .kd-emp-suggestion:hover,
 .kd-emp-suggestion-active {
     background: #eff6ff;
-    color: #1d4ed8;
+    color: var(--kd-blue-dark);
 }
-.kd-emp-suggestion-meta { float: right; color: #9ca3af; font-size: 9px; }
+.kd-emp-suggestion-meta { float: right; color: #9ca3af; font-size: var(--kd-text-sm); }
 
 /* =====================
    WAGE BASED INPUTS
@@ -2938,8 +2936,8 @@ body.kredily-active .o_web_client {
 .kd-wi-tab {
     background: transparent;
     border: none;
-    color: #6b7a8d;
-    font-size: 11px;
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-base);
     font-weight: 500;
     padding: 9px 18px;
     cursor: pointer;
@@ -2947,10 +2945,10 @@ body.kredily-active .o_web_client {
     transition: all 0.15s;
     margin: 6px 2px;
 }
-.kd-wi-tab:hover { background: #e8f0fb; color: #2c7be5; }
+.kd-wi-tab:hover { background: var(--kd-blue-soft); color: var(--kd-blue); }
 .kd-wi-tab-active {
-    background: #2c7be5 !important;
-    color: #ffffff !important;
+    background: var(--kd-blue) !important;
+    color: var(--kd-white) !important;
     font-weight: 600;
 }
 
@@ -2970,20 +2968,8 @@ body.kredily-active .o_web_client {
 
 .kd-wi-pagination { display: flex; align-items: center; gap: 8px; }
 
-/* Wage Based Inputs: bump text +2px */
-.kd-wi-wrapper .kd-wi-tab,
-.kd-wi-wrapper .kd-no-data { font-size: 13px; }
-.kd-wi-wrapper .kd-btn-copy-prev,
-.kd-wi-wrapper .kd-count-badge,
-.kd-wi-wrapper .kd-tbl-search,
-.kd-wi-wrapper .kd-btn-import,
-.kd-wi-wrapper .kd-btn-export,
-.kd-wi-wrapper .kd-show-label,
-.kd-wi-wrapper .kd-data-table th,
-.kd-wi-wrapper .kd-data-table td,
-.kd-wi-wrapper .kd-pg-btn { font-size: 11px; }
-.kd-wi-wrapper .kd-sr-show-wrap,
-.kd-wi-wrapper .kd-show-option { font-size: 13px; }
+/* All Wage Based Inputs text now shares the same --kd-text-base scale as
+   the rest of the module, so no per-tab bump is needed. */
 
 /* =====================
    CONFIRM DIALOG
@@ -3156,6 +3142,7 @@ body.kredily-active .o_web_client {
     border-radius: 6px;
     padding: 32px 40px;
     box-shadow: 0 1px 4px rgba(20, 30, 50, 0.06);
+    font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 .kp-payslip-card-inline { max-width: 1040px; margin: 0 auto; }
 .kd-payslip-company-header { text-align: center; margin-bottom: 16px; }
@@ -3181,6 +3168,7 @@ body.kredily-active .o_web_client {
 }
 .kd-payslip-ed-table td { padding: 9px 14px; color: #374151; border-bottom: 1px solid #f0f2f5; }
 .kd-payslip-ed-amt, .kd-payslip-ed-table td:last-child { text-align: right; }
+.kd-payslip-ed-formula { display: block; font-size: 11px; color: #8a94a6; font-weight: 400; margin-top: 2px; }
 .kd-payslip-ed-total td { font-weight: 700; color: #1c2a3a; border-top: 1px solid #d7dde6; border-bottom: none; }
 .kd-payslip-netpay-row {
     display: flex; justify-content: space-between; align-items: center;
@@ -3482,8 +3470,8 @@ body.kredily-active .o_web_client {
 }
 .kd-as-count-badge {
     background: #e5e7eb;
-    color: #374151;
-    font-size: 11px;
+    color: var(--kd-text);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     border-radius: 3px;
     padding: 2px 7px;
@@ -3499,18 +3487,18 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     padding: 4px 24px 4px 8px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     outline: none;
     width: 260px;
-    color: #374151;
+    color: var(--kd-text);
     background: #fff;
 }
-.kd-as-search-input:focus { border-color: #2c7be5; }
+.kd-as-search-input:focus { border-color: var(--kd-blue); }
 .kd-as-search-icon {
     position: absolute;
     right: 7px;
     color: #9ca3af;
-    font-size: 18px;
+    font-size: var(--kd-text-lg);
     pointer-events: none;
 }
 /* .kd-root renders at zoom:0.8, so 3.75cm here reduces to ~3cm on screen */
@@ -3522,7 +3510,7 @@ body.kredily-active .o_web_client {
     border: none;
     color: #1f2937;
     margin-left: 3.75cm;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     cursor: pointer;
     padding: 4px 2px;
@@ -3533,9 +3521,9 @@ body.kredily-active .o_web_client {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: #2c7be5;
-    color: #ffffff;
-    font-size: 10px;
+    background: var(--kd-blue);
+    color: var(--kd-white);
+    font-size: var(--kd-text-xs);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3556,10 +3544,10 @@ body.kredily-active .o_web_client {
     padding: 0 4px;
     transition: background 0.2s;
 }
-.kd-as-period-on { background: #2c7be5; flex-direction: row; }
+.kd-as-period-on { background: var(--kd-blue); flex-direction: row; }
 .kd-as-period-off { background: #cbd5e1; flex-direction: row-reverse; }
 .kd-as-period-text {
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     font-weight: 700;
     color: #fff;
     padding: 0 6px;
@@ -3580,7 +3568,7 @@ body.kredily-active .o_web_client {
     position: relative;
     transition: background 0.2s;
 }
-.kd-as-toggle-on { background: #2c7be5; }
+.kd-as-toggle-on { background: var(--kd-blue); }
 .kd-as-toggle-off { background: #d1d5db; }
 .kd-as-toggle-knob {
     position: absolute;
@@ -3603,7 +3591,7 @@ body.kredily-active .o_web_client {
     border: none;
     background: transparent;
     color: #777;
-    font-size: 14px;
+    font-size: var(--kd-text-md);
     font-weight: 500;
     padding: 4px 14px;
     border-radius: 12px;
@@ -3612,10 +3600,10 @@ body.kredily-active .o_web_client {
 }
 .kd-as-period-pill:hover { background: #e0e0e0; color: #444; }
 .kd-as-period-pill-active {
-    background: #2c7be5;
+    background: var(--kd-blue);
     color: #fff;
 }
-.kd-as-period-pill-active:hover { background: #1a6acc; color: #fff; }
+.kd-as-period-pill-active:hover { background: var(--kd-blue-dark); color: #fff; }
 .kd-as-toggle-on .kd-as-toggle-knob { left: 15px; }
 .kd-as-toggle-off .kd-as-toggle-knob { left: 1.5px; }
 
@@ -3629,8 +3617,8 @@ body.kredily-active .o_web_client {
     cursor: pointer;
     padding: 2px 4px;
     border-radius: 5px;
-    font-size: 11px;
-    color: #374151;
+    font-size: var(--kd-text-sm);
+    color: var(--kd-text);
     font-weight: 500;
 }
 .kd-as-import-btn:hover, .kd-as-export-btn:hover { background: #f3f4f6; }
@@ -3642,12 +3630,12 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
     color: #fff;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     flex-shrink: 0;
 }
 .kd-as-io-red  { background: #c0392b; }
-.kd-as-io-blue { background: #2c7be5; }
-.kd-as-io-label { font-size: 15px; color: #374151; font-weight: 500; }
+.kd-as-io-blue { background: var(--kd-blue); }
+.kd-as-io-label { font-size: var(--kd-text-base); color: var(--kd-text); font-weight: 500; }
 
 /* Import Modal */
 .kd-as-import-modal {
@@ -3666,22 +3654,22 @@ body.kredily-active .o_web_client {
     gap: 10px;
 }
 .kd-as-import-select-file {
-    background: #2563eb;
+    background: var(--kd-blue);
     color: #fff;
     border: none;
     border-radius: 5px;
     padding: 9px 0;
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     font-weight: 700;
     letter-spacing: 0.5px;
     cursor: pointer;
     width: 100%;
     text-align: center;
 }
-.kd-as-import-select-file:hover { background: #1d4ed8; }
+.kd-as-import-select-file:hover { background: var(--kd-blue-dark); }
 .kd-as-import-dl-label {
-    font-size: 15px;
-    color: #374151;
+    font-size: var(--kd-text-base);
+    color: var(--kd-text);
     font-weight: 500;
     margin-top: 2px;
 }
@@ -3689,23 +3677,23 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
-    color: #374151;
+    font-size: var(--kd-text-md);
+    color: var(--kd-text);
     cursor: pointer;
 }
 .kd-as-import-cb-row input[type="checkbox"] { cursor: pointer; }
 .kd-as-import-dl-link {
-    font-size: 14px;
-    color: #2563eb;
+    font-size: var(--kd-text-md);
+    color: var(--kd-blue);
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
     margin-top: 2px;
 }
 .kd-as-import-dl-link:hover { text-decoration: underline; }
-.kd-as-import-msg { font-size: 13px; padding: 4px 0; }
-.kd-as-import-msg-info { color: #2563eb; }
-.kd-as-import-msg-error { color: #e53935; }
+.kd-as-import-msg { font-size: var(--kd-text-base); padding: 4px 0; }
+.kd-as-import-msg-info { color: var(--kd-blue); }
+.kd-as-import-msg-error { color: var(--kd-red); }
 
 /* Table container */
 .kd-as-table-container {
@@ -3720,10 +3708,10 @@ body.kredily-active .o_web_client {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #2c7be5;
+    background: var(--kd-blue);
     color: #fff;
     border: none;
-    font-size: 17px;
+    font-size: var(--kd-text-lg);
     font-weight: 400;
     cursor: pointer;
     display: flex;
@@ -3731,7 +3719,7 @@ body.kredily-active .o_web_client {
     justify-content: center;
     line-height: 1;
 }
-.kd-as-add-col-btn:hover { background: #1a68d1; }
+.kd-as-add-col-btn:hover { background: var(--kd-blue-dark); }
 .kd-as-table-wrap {
     overflow-x: auto;
     padding-bottom: 4px;
@@ -3748,7 +3736,7 @@ body.kredily-active .o_web_client {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0 1.25cm;
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     background-color: #ffffff;
     border: 1px solid #e0e0e0;
 }
@@ -3769,8 +3757,8 @@ body.kredily-active .o_web_client {
     padding: 9px 14px;
     text-align: left;
     font-weight: 600;
-    color: #374151;
-    font-size: 15px;
+    color: var(--kd-text);
+    font-size: var(--kd-text-base);
     white-space: nowrap;
     border-bottom: 1px solid #e0e0e0;
     border-right: 1px solid #e0e0e0;
@@ -3782,8 +3770,8 @@ body.kredily-active .o_web_client {
    divider between rows, so adding both would look like a double line */
 .kd-as-table td {
     padding: 9px 14px;
-    color: #374151;
-    font-size: 15px;
+    color: var(--kd-text);
+    font-size: var(--kd-text-base);
     border-top: none;
     border-bottom: 1px solid #e0e0e0;
     border-left: none;
@@ -3933,19 +3921,19 @@ body.kredily-active .o_web_client {
 }
 .kd-as-popup-icon-error { font-size: 48px; color: #ef4444; margin-bottom: 12px; }
 .kd-as-popup-icon-info { font-size: 48px; color: #3b82f6; margin-bottom: 12px; }
-.kd-as-popup-title { font-size: 18px; font-weight: 700; color: #1f2937; margin-bottom: 6px; }
-.kd-as-popup-message { font-size: 15.5px; color: #4b5563; margin-bottom: 20px; }
+.kd-as-popup-title { font-size: var(--kd-text-xl); font-weight: 700; color: #1f2937; margin-bottom: 6px; }
+.kd-as-popup-message { font-size: var(--kd-text-base); color: #4b5563; margin-bottom: 20px; }
 .kd-as-popup-ok {
-    background: #2c7be5;
+    background: var(--kd-blue);
     color: #fff;
     border: none;
     border-radius: 4px;
     padding: 7px 32px;
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     font-weight: 700;
     cursor: pointer;
 }
-.kd-as-popup-ok:hover { background: #1d6fd4; }
+.kd-as-popup-ok:hover { background: var(--kd-blue-dark); }
 
 /* Assign Structure - Result popup */
 .kd-as-result-popup {
@@ -3981,7 +3969,7 @@ body.kredily-active .o_web_client {
     width: 100%;
     border-collapse: collapse;
     margin: 16px 0 20px;
-    font-size: 14px;
+    font-size: var(--kd-text-base);
 }
 .kd-as-result-table th {
     background: #f8fafc;
@@ -4011,7 +3999,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
 }
-.kd-as-spinner { font-size: 25px; color: #2c7be5; }
+.kd-as-spinner { font-size: 25px; color: var(--kd-blue); }
 
 /* Empty state */
 .kd-as-empty-state {
@@ -4024,7 +4012,7 @@ body.kredily-active .o_web_client {
     text-align: center;
 }
 .kd-as-empty-icon { font-size: 32px; margin-bottom: 12px; }
-.kd-as-empty-state p { font-size: 15.5px; margin: 0; }
+.kd-as-empty-state p { font-size: var(--kd-text-base); margin: 0; }
 
 /* Assign Structure Dialog */
 .kd-as-assign-dialog {
@@ -4047,7 +4035,7 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 15.5px;
+    font-size: var(--kd-text-base);
     font-weight: 600;
     color: #1c2a4a;
     background: #eff6ff;
@@ -4056,7 +4044,7 @@ body.kredily-active .o_web_client {
     padding: 10px 14px;
     margin-bottom: 20px;
 }
-.kd-as-assign-info-icon { color: #2c7be5; font-size: 15px; }
+.kd-as-assign-info-icon { color: var(--kd-blue); font-size: var(--kd-text-sm); }
 .kd-as-assign-field { display: flex; flex-direction: column; gap: 6px; }
 .kd-as-assign-field-mt { margin-top: 16px; }
 .kd-as-assign-select {
@@ -4064,7 +4052,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 5px;
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     color: #374151;
     background: #fff;
     outline: none;
@@ -4180,7 +4168,7 @@ body.kredily-active .o_web_client {
     width: 100%;
 }
 .kd-as-edit-field-input::placeholder { color: #9ca3af; font-size: 13px; }
-.kd-as-edit-field-input:focus { border-bottom-color: #2c7be5; }
+.kd-as-edit-field-input:focus { border-bottom-color: var(--kd-blue); }
 
 /* Scoped bump: Assign Structure "Edit" modal only - bigger dialog, larger text
    throughout (kd-dialog-close / kd-dialog-footer / kd-btn-cancel / kd-btn-save
@@ -5337,8 +5325,8 @@ body.kredily-active .o_web_client {
     user-select: none;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.kd-adv-day-cell:hover { background: #dbeafe; border-color: #3a7bd5; color: #3a7bd5; }
-.kd-adv-day-sel { background: #3a7bd5 !important; border-color: #3a7bd5 !important; color: #fff !important; font-weight: 600; }
+.kd-adv-day-cell:hover { background: #dbeafe; border-color: var(--kd-blue); color: var(--kd-blue); }
+.kd-adv-day-sel { background: var(--kd-blue) !important; border-color: var(--kd-blue) !important; color: #fff !important; font-weight: 600; }
 
 /* Overview info */
 .kd-adv-overview-info { padding: 20px 0; color: #6b7280; font-size: 13.5px; }
@@ -5473,7 +5461,9 @@ body.kredily-active .o_web_client {
     color: #374151;
     white-space: nowrap;
     font-size: 13px;
+    border-right: 1px solid #e2e8f0;
 }
+.kd-ov-table th:last-child { border-right: none; }
 .kd-ov-th-check { width: 36px; }
 .kd-ov-filter-icon { color: #9ca3af; margin-left: 4px; font-size: 12px; }
 .kd-ov-table tbody tr {
@@ -5488,7 +5478,9 @@ body.kredily-active .o_web_client {
     color: #374151;
     font-size: 13px;
     vertical-align: middle;
+    border-right: 1px solid #eef0f4;
 }
+.kd-ov-table td:last-child { border-right: none; }
 .kd-ov-td-check { width: 36px; }
 
 /* Sticky left columns: Checkbox, ID, Employee Name pinned while the middle
@@ -5673,7 +5665,7 @@ body.kredily-active .o_web_client {
     gap: 12px;
 }
 .kd-decl-toggle-lbl {
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     font-weight: 500;
     color: #374151;
 }
@@ -5690,10 +5682,10 @@ body.kredily-active .o_web_client {
 }
 .kd-decl-edit-icon {
     color: #6b7280;
-    font-size: 15px;
+    font-size: var(--kd-text-base);
     cursor: pointer;
 }
-.kd-decl-edit-icon:hover { color: #2c7be5; }
+.kd-decl-edit-icon:hover { color: var(--kd-blue); }
 .kd-decl-body-row {
     display: flex;
     align-items: flex-start;
@@ -5802,7 +5794,7 @@ body.kredily-active .o_web_client {
     width: 160px;
     outline: none;
 }
-.kd-decl-emp-input:focus { border-color: #2c7be5; }
+.kd-decl-emp-input:focus { border-color: var(--kd-blue); }
 .kd-decl-action-row {
     display: flex;
     justify-content: flex-end;
@@ -5943,6 +5935,26 @@ body.kredily-active .o_web_client {
     width: 150px;
     flex: none;
     font-size: 13px;
+}
+/* Reusable DD/MM/YYYY overlay: a transparent native date input sits above a
+   formatted text span so the picker still works but the visible text is
+   always DD/MM/YYYY regardless of browser/OS locale. */
+.kd-eff-date-wrap { position: relative; display: inline-flex; align-items: center; }
+.kd-eff-date-input {
+    color: transparent;
+    background: transparent;
+    caret-color: transparent;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+}
+.kd-eff-date-text {
+    position: absolute;
+    left: 4px;
+    font-size: inherit;
+    color: #374151;
+    pointer-events: none;
+    white-space: nowrap;
 }
 /* small pill toggles in modal */
 .kd-pill-sm {
@@ -6638,9 +6650,9 @@ body.kredily-active .o_web_client {
 }
 .kd-formula-example {
     color: #374151;
-    font-size: 8px;
+    font-size: 11px;
     padding: 1px 0;
-    font-family: monospace;
+    font-family: inherit;
 }
 .kd-formula-var {
     color: #374151;
@@ -6739,8 +6751,8 @@ body.kredily-active .o_web_client {
 .kd-ps-wrapper { padding: 0; background: #fff; }
 .kd-ps-tabs { padding: 0 0 0 0; border-bottom: 2px solid #e8edf3; margin-bottom: 0; }
 .kd-ps-tab { background: none; border: none; padding: 10px 20px; font-size: 15px; color: #555; cursor: pointer; font-weight: 500; position: relative; }
-.kd-ps-tab-active { color: #1d6fc4; }
-.kd-ps-tab-active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: #1d6fc4; }
+.kd-ps-tab-active { color: var(--kd-blue); }
+.kd-ps-tab-active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--kd-blue); }
 
 .kd-ps-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #e8edf3; flex-wrap: wrap; gap: 8px; }
 .kd-ps-toolbar-left { display: flex; align-items: center; gap: 10px; }
@@ -6749,8 +6761,8 @@ body.kredily-active .o_web_client {
 .kd-ps-search-wrap { position: relative; }
 .kd-ps-search { border: 1px solid #d1d9e0; border-radius: 4px; padding: 6px 30px 6px 10px; font-size: 15px; width: 180px; outline: none; }
 .kd-ps-search-icon { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #888; font-size: 13px; }
-.kd-ps-bulk-btn { background: none; border: 1.5px solid #1d6fc4; border-radius: 20px; padding: 5px 14px; font-size: 13px; color: #1d6fc4; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 500; }
-.kd-ps-bulk-icon { color: #1d6fc4; font-size: 15px; }
+.kd-ps-bulk-btn { background: none; border: 1.5px solid var(--kd-blue); border-radius: 20px; padding: 5px 14px; font-size: 13px; color: var(--kd-blue); cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 500; }
+.kd-ps-bulk-icon { color: var(--kd-blue); font-size: 15px; }
 .kd-ps-import-btn { background: #e74c3c; color: #fff; border: none; border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 500; }
 .kd-ps-export-btn { background: #2980b9; color: #fff; border: none; border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 500; }
 .kd-ps-show-label { font-size: 13px; color: #555; }
@@ -6767,8 +6779,8 @@ body.kredily-active .o_web_client {
 .kd-ps-sort-icon { color: #aaa; font-size: 12px; margin-left: 3px; }
 .kd-ps-emp-cell { display: flex; align-items: center; gap: 8px; }
 .kd-ps-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
-.kd-ps-emp-name { color: #1d6fc4; font-weight: 500; font-size: 15px; }
-.kd-ps-edit-btn { background: none; border: none; color: #1d6fc4; font-size: 17px; font-weight: 700; cursor: pointer; padding: 4px 6px; }
+.kd-ps-emp-name { color: var(--kd-blue); font-weight: 500; font-size: 15px; }
+.kd-ps-edit-btn { background: none; border: none; color: var(--kd-blue); font-size: 17px; font-weight: 700; cursor: pointer; padding: 4px 6px; }
 /* Sticky left columns: Checkbox, ID, Employee Name; sticky right: Action.
    Scoped to kd-ps-table only. */
 .kd-ps-sticky-left, .kd-ps-sticky-right {
@@ -6794,10 +6806,10 @@ body.kredily-active .o_web_client {
 .kd-ps-loading { text-align: center; padding: 40px; color: #888; font-size: 15px; }
 
 .kd-ps-pagination { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border-top: 1px solid #e8edf3; }
-.kd-ps-pg-btn { background: none; border: none; color: #1d6fc4; font-size: 15px; font-weight: 500; cursor: pointer; padding: 4px 10px; }
+.kd-ps-pg-btn { background: none; border: none; color: var(--kd-blue); font-size: 15px; font-weight: 500; cursor: pointer; padding: 4px 10px; }
 .kd-ps-pg-btn:disabled { color: #aaa; cursor: default; }
 .kd-ps-pg-num { width: 30px; height: 30px; border: 1px solid #d1d9e0; border-radius: 4px; background: #fff; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.kd-ps-pg-active { background: #1d6fc4; color: #fff; border-color: #1d6fc4; }
+.kd-ps-pg-active { background: var(--kd-blue); color: #fff; border-color: var(--kd-blue); }
 
 /* Payout Edit Modal */
 .kd-ps-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 9999; display: flex; align-items: center; justify-content: center; }
@@ -6809,10 +6821,10 @@ body.kredily-active .o_web_client {
 .kd-ps-modal-row { display: flex; flex-direction: column; gap: 4px; }
 .kd-ps-modal-row label { font-size: 13px; color: #888; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
 .kd-ps-modal-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 5px 0; font-size: 11px; outline: none; width: 100%; background: transparent; }
-.kd-ps-modal-input:focus { border-bottom-color: #1d6fc4; }
+.kd-ps-modal-input:focus { border-bottom-color: var(--kd-blue); }
 .kd-ps-modal-footer { padding: 12px 18px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e8edf3; }
 .kd-ps-modal-cancel { background: none; border: 1px solid #d1d9e0; border-radius: 4px; padding: 7px 18px; font-size: 11px; cursor: pointer; color: #555; }
-.kd-ps-modal-save { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 7px 18px; font-size: 11px; cursor: pointer; font-weight: 600; }
+.kd-ps-modal-save { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 18px; font-size: 11px; cursor: pointer; font-weight: 600; }
 
 /* ── Payout Settings Edit Modal (Kredily-exact compact) ── */
 .kd-pse-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 9999; display: flex; align-items: center; justify-content: center; }
@@ -6830,19 +6842,19 @@ body.kredily-active .o_web_client {
 .kd-pse-effdate { display: flex; align-items: center; gap: 5px; }
 .kd-pse-effdate-lbl { font-size: 16px; color: #555; font-weight: 500; white-space: nowrap; }
 .kd-pse-date-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 4px 0; font-size: 16px; outline: none; width: 140px; color: #333; background: transparent; }
-.kd-pse-date-input:focus { border-bottom-color: #1d6fc4; }
+.kd-pse-date-input:focus { border-bottom-color: var(--kd-blue); }
 
 .kd-pse-field { display: flex; flex-direction: column; gap: 4px; }
 .kd-pse-label { font-size: 13px; color: #555; font-weight: 500; }
 .kd-pse-input { border: none; border-bottom: 1.5px solid #d1d9e0; padding: 6px 0; font-size: 16px; outline: none; background: transparent; width: 100%; color: #222; }
-.kd-pse-input:focus { border-bottom-color: #1d6fc4; }
+.kd-pse-input:focus { border-bottom-color: var(--kd-blue); }
 
 .kd-pse-select-wrap { position: relative; display: inline-flex; align-items: center; border: 1px solid #d1d9e0; border-radius: 3px; background: #fff; width: 220px; }
 .kd-pse-select { border: none; outline: none; padding: 7px 30px 7px 10px; font-size: 16px; color: #222; background: transparent; cursor: pointer; width: 100%; appearance: none; }
 .kd-pse-select-caret { position: absolute; right: 8px; pointer-events: none; color: #888; font-size: 14px; }
 
 .kd-pse-findbranch-row { margin: 4px 0; }
-.kd-pse-find-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 9px 18px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.kd-pse-find-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 9px 18px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-find-btn:hover { background: #155fa0; }
 
 .kd-pse-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
@@ -6851,7 +6863,7 @@ body.kredily-active .o_web_client {
 .kd-pse-footer { padding: 14px 22px; border-top: 1px solid #e8edf3; display: flex; justify-content: flex-end; gap: 10px; background: #fff; }
 .kd-pse-cancel-btn { background: #fff; border: 1.5px solid #d1d9e0; border-radius: 4px; padding: 9px 20px; font-size: 16px; font-weight: 600; color: #555; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-cancel-btn:hover { border-color: #aaa; color: #333; }
-.kd-pse-save-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 9px 20px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.kd-pse-save-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 9px 20px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .kd-pse-save-btn:hover { background: #155fa0; }
 
 /* ── Payslip Settings ── */
@@ -6868,7 +6880,7 @@ body.kredily-active .o_web_client {
 .kd-slip-preview-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .kd-slip-preview-title-row { display: flex; align-items: center; gap: 12px; }
 .kd-slip-preview-fmt-name { font-size: 16px; font-weight: 700; color: #1a2a4a; }
-.kd-slip-reg-addr-link { font-size: 13px; color: #1d6fc4; text-decoration: none; cursor: pointer; }
+.kd-slip-reg-addr-link { font-size: 13px; color: var(--kd-blue); text-decoration: none; cursor: pointer; }
 .kd-slip-reg-addr-link:hover { text-decoration: underline; }
 .kd-slip-default-btn { background: #1d8a3b; color: #fff; border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 
@@ -6891,7 +6903,7 @@ body.kredily-active .o_web_client {
 .kd-slip-emp-table td { padding: 5px 10px; border: 1px solid #d1d9e0; }
 .kd-slip-emp-lbl { color: #555; width: 18%; white-space: nowrap; }
 .kd-slip-emp-val { color: #222; font-weight: 500; width: 32%; }
-.kd-slip-emp-dept { color: #1d6fc4; }
+.kd-slip-emp-dept { color: var(--kd-blue); }
 
 /* Earnings & Deductions */
 .kd-slip-ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #d1d9e0; margin-bottom: 8px; }
@@ -6914,7 +6926,7 @@ body.kredily-active .o_web_client {
 .kd-slip-footer-note { font-size: 13px; color: #888; font-style: italic; text-align: center; padding: 4px 0; }
 
 /* Format button states */
-.kd-slip-default-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.kd-slip-default-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .kd-slip-default-active { background: #1d8a3b !important; display: inline-flex; align-items: center; gap: 5px; }
 
 /* Format 3/4: left-right company header */
@@ -6939,7 +6951,7 @@ body.kredily-active .o_web_client {
 
 /* Pencil icon for formats 14/15 */
 .kd-slip-pencil-icon { font-size: 15px; color: #888; cursor: pointer; margin-left: 6px; }
-.kd-slip-pencil-icon:hover { color: #1d6fc4; }
+.kd-slip-pencil-icon:hover { color: var(--kd-blue); }
 
 /* ═══════════════════════════════════════════
    BANK INTEGRATION
@@ -6949,7 +6961,7 @@ body.kredily-active .o_web_client {
 /* Tabs */
 .kd-bank-tabs { display: flex; gap: 0; border-bottom: 2px solid #e2e8f0; margin-bottom: 18px; }
 .kd-bank-tab { padding: 9px 22px; font-size: 15px; font-weight: 500; color: #555; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.kd-bank-tab-active { color: #1d6fc4; border-bottom-color: #1d6fc4; font-weight: 700; }
+.kd-bank-tab-active { color: var(--kd-blue); border-bottom-color: var(--kd-blue); font-weight: 700; }
 .kd-bank-tab:hover:not(.kd-bank-tab-active) { color: #333; }
 
 /* KYC row */
@@ -6981,16 +6993,16 @@ body.kredily-active .o_web_client {
 .kd-bank-howto { margin-bottom: 16px; }
 .kd-bank-howto-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 6px; }
 .kd-bank-howto-step { font-size: 16px; color: #555; line-height: 1.5; margin-bottom: 4px; }
-.kd-bank-step-lbl { color: #1d6fc4; font-weight: 600; }
+.kd-bank-step-lbl { color: var(--kd-blue); font-weight: 600; }
 
 /* Disable button */
-.kd-bank-disable-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 8px 20px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; }
+.kd-bank-disable-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 8px 20px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; }
 .kd-bank-disable-btn:hover { background: #155fa0; }
 
 /* Right side - Admin */
 .kd-bank-admin-title { font-size: 16px; font-weight: 800; color: #1a2a4a; letter-spacing: 0.5px; margin-bottom: 6px; }
 .kd-bank-admin-desc { font-size: 16px; color: #555; margin-bottom: 4px; }
-.kd-bank-admin-link { color: #1d6fc4; text-decoration: none; cursor: pointer; }
+.kd-bank-admin-link { color: var(--kd-blue); text-decoration: none; cursor: pointer; }
 .kd-bank-admin-link:hover { text-decoration: underline; }
 .kd-bank-admin-note { font-size: 16px; color: #555; margin-bottom: 4px; line-height: 1.5; }
 .kd-bank-admin-warn { font-size: 16px; color: #e63946; margin-bottom: 16px; line-height: 1.5; }
@@ -7012,7 +7024,7 @@ body.kredily-active .o_web_client {
 .kd-bank-stmt-search { padding: 6px 10px 6px 28px; border: 1px solid #d1d9e0; border-radius: 4px; font-size: 16px; width: 140px; outline: none; }
 .kd-bank-stmt-balance { font-size: 16px; font-weight: 600; color: #1a2a4a; }
 .kd-bank-stmt-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.kd-bank-refresh-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+.kd-bank-refresh-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 6px 14px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
 .kd-bank-export-btn { background: #1d8a3b; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
 .kd-bank-show-lbl { font-size: 16px; color: #555; }
 .kd-bank-show-sel { border: 1px solid #d1d9e0; border-radius: 4px; padding: 4px 8px; font-size: 16px; }
@@ -7026,7 +7038,7 @@ body.kredily-active .o_web_client {
 /* Pagination */
 .kd-bank-stmt-pagination { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .kd-bank-pg-btn { font-size: 16px; color: #aaa; cursor: pointer; padding: 3px 6px; }
-.kd-bank-pg-btn:hover { color: #1d6fc4; }
+.kd-bank-pg-btn:hover { color: var(--kd-blue); }
 
 /* ICICI tab */
 .kd-bank-icici-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 20px 24px; }
@@ -7083,9 +7095,9 @@ body.kredily-active .o_web_client {
 .kd-icici-logo-i { font-style: italic; font-size: 17px; }
 .kd-icici-logo-sub { font-size: 16px; color: rgba(255,255,255,0.85); letter-spacing: 0.3px; margin-top: 1px; }
 .kd-icici-header-btns { display: flex; gap: 10px; }
-.kd-icici-refresh-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
+.kd-icici-refresh-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
 .kd-icici-refresh-btn:hover { background: #155fa0; }
-.kd-icici-disable-btn { background: #1d6fc4; color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
+.kd-icici-disable-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
 .kd-icici-disable-btn:hover { background: #155fa0; }
 
 /* Tagline */
@@ -7097,7 +7109,7 @@ body.kredily-active .o_web_client {
 .kd-icici-det-lbl { color: #555; width: 120px; flex-shrink: 0; }
 .kd-icici-det-sep { color: #555; margin: 0 8px; }
 .kd-icici-det-val { color: #222; font-weight: 500; }
-.kd-icici-registered { color: #1d6fc4; font-weight: 600; }
+.kd-icici-registered { color: var(--kd-blue); font-weight: 600; }
 .kd-icici-selected-hdr { font-size: 16px; font-weight: 700; color: #1a2a4a; margin: 10px 0 6px; }
 
 /* Activities */
@@ -7106,7 +7118,7 @@ body.kredily-active .o_web_client {
 .kd-icici-act-hr { border: none; border-top: 1px solid #e2e8f0; margin: 4px 0 8px; }
 .kd-icici-act-list { margin: 0; padding-left: 20px; }
 .kd-icici-act-list li { font-size: 16px; color: #333; padding: 2px 0; }
-.kd-icici-act-link { color: #1d6fc4; text-decoration: none; cursor: pointer; }
+.kd-icici-act-link { color: var(--kd-blue); text-decoration: none; cursor: pointer; }
 .kd-icici-act-link:hover { text-decoration: underline; }
 
 /* Payslip company logo image */
@@ -7208,7 +7220,7 @@ body.kredily-active .o_web_client {
 .kd-wz-upload-lbl {
     font-size: 13px;
     font-weight: 600;
-    color: #3a7bd5;
+    color: var(--kd-blue);
     margin-bottom: 10px;
 }
 
@@ -7234,7 +7246,7 @@ body.kredily-active .o_web_client {
     margin-bottom: 7px;
 }
 .kd-wz-browse-link {
-    color: #3a7bd5;
+    color: var(--kd-blue);
     text-decoration: none;
     font-weight: 500;
     cursor: pointer;
@@ -7247,7 +7259,7 @@ body.kredily-active .o_web_client {
 .kd-wz-filename {
     margin-top: 10px;
     font-size: 12.5px;
-    color: #3a7bd5;
+    color: var(--kd-blue);
     font-weight: 500;
 }
 
@@ -7260,7 +7272,7 @@ body.kredily-active .o_web_client {
 }
 .kd-wz-manual-link {
     font-size: 13px;
-    color: #3a7bd5;
+    color: var(--kd-blue);
     text-decoration: none;
     font-weight: 500;
     cursor: pointer;
@@ -7326,61 +7338,61 @@ body.kredily-active .o_web_client {
 .kd-setup-wrapper .kd-setup-panel         { padding: 16px 28px 28px; }
 .kd-setup-wrapper .kd-setup-row           { min-height: 36px; padding: 6px 0; margin-bottom: 0.5cm; }
 .kd-setup-wrapper .kd-setup-row:last-child { margin-bottom: 0; }
-.kd-setup-wrapper .kd-setup-label         { font-size: 16px; flex: 0 0 280px; padding-right: 16px; white-space: nowrap; }
+.kd-setup-wrapper .kd-setup-label         { font-size: var(--kd-text-lg); flex: 0 0 280px; padding-right: 16px; white-space: nowrap; }
 /* .kd-root renders at zoom:0.8, so 5.5cm here reduces to ~4.4cm on screen
    (was 3cm, +2cm more to the right) */
 .kd-setup-wrapper .kd-setup-control       { margin-left: 5.5cm; }
-.kd-setup-wrapper .kd-cycle-text          { font-size: 19px; }
-.kd-setup-wrapper .kd-cycle-to-val        { font-size: 19px; }
-.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: 19px; padding: 3px 8px; min-width: 44px; }
-.kd-setup-wrapper .kd-pay-cycle-option    { font-size: 19px; padding: 4px 10px; }
+.kd-setup-wrapper .kd-cycle-text          { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-cycle-to-val        { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-pay-cycle-trigger   { font-size: var(--kd-text-lg); padding: 3px 8px; min-width: 44px; }
+.kd-setup-wrapper .kd-pay-cycle-option    { font-size: var(--kd-text-lg); padding: 4px 10px; }
 .kd-setup-wrapper .kd-ps-toggle           { height: 20px; min-width: 48px; }
 .kd-setup-wrapper .kd-ps-toggle-knob      { width: 16px; height: 16px; margin: 2px; }
-.kd-setup-wrapper .kd-ps-toggle-label     { font-size: 16px; }
-.kd-setup-wrapper .kd-ps-select           { font-size: 19px; padding: 4px 24px 4px 8px; min-width: 160px; }
-.kd-setup-wrapper .kd-ps-select-arrow     { font-size: 21px; right: 8px; }
+.kd-setup-wrapper .kd-ps-toggle-label     { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-ps-select           { font-size: var(--kd-text-lg); padding: 4px 24px 4px 8px; min-width: 160px; }
+.kd-setup-wrapper .kd-ps-select-arrow     { font-size: var(--kd-text-lg); right: 8px; }
 
 /* Assign Structure panel */
-.kd-setup-wrapper .kd-as-count-badge      { font-size: 19px; }
-.kd-setup-wrapper .kd-as-search-input     { font-size: 19px; }
-.kd-setup-wrapper .kd-as-assign-btn       { font-size: 19px; }
-.kd-setup-wrapper .kd-as-assign-icon      { width: 26px; height: 26px; font-size: 13px; }
+.kd-setup-wrapper .kd-as-count-badge      { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-search-input     { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-assign-btn       { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-assign-icon      { width: 26px; height: 26px; font-size: var(--kd-text-base); }
 .kd-setup-wrapper .kd-as-period-toggle    { min-width: 84px; height: 30px; }
-.kd-setup-wrapper .kd-as-period-text      { font-size: 15px; }
+.kd-setup-wrapper .kd-as-period-text      { font-size: var(--kd-text-lg); }
 .kd-setup-wrapper .kd-as-period-knob      { width: 21px; height: 21px; }
 .kd-setup-wrapper .kd-as-import-btn,
-.kd-setup-wrapper .kd-as-export-btn       { font-size: 19px; }
-.kd-setup-wrapper .kd-as-io-label         { font-size: 15px; }
-.kd-setup-wrapper .kd-as-table            { font-size: 17px; }
-.kd-setup-wrapper .kd-as-table th         { font-size: 17px; padding: 9px 14px; }
-.kd-setup-wrapper .kd-as-table td         { font-size: 17px; padding: 9px 14px; }
-.kd-setup-wrapper .kd-as-pagination-wrap  { font-size: 19px; }
-.kd-setup-wrapper .kd-as-table .kd-pr-avatar { width: 26px; height: 26px; font-size: 12px; line-height: 1; overflow: hidden; }
-.kd-setup-wrapper .kd-as-edit-link { font-size: 17px; }
-.kd-setup-wrapper .kd-ra-chip-mini { font-size: 15px; padding: 4px 12px 4px 4px; }
-.kd-setup-wrapper .kd-ra-chip-icon { width: 22px; height: 22px; font-size: 12px; }
-.kd-setup-wrapper .kd-ra-more { font-size: 15px; }
-.kd-setup-wrapper .kd-ra-chip-remove { font-size: 13px; }
+.kd-setup-wrapper .kd-as-export-btn       { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-io-label         { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-table            { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-table th         { font-size: var(--kd-text-lg); padding: 9px 14px; }
+.kd-setup-wrapper .kd-as-table td         { font-size: var(--kd-text-lg); padding: 9px 14px; }
+.kd-setup-wrapper .kd-as-pagination-wrap  { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-table .kd-pr-avatar { width: 26px; height: 26px; font-size: var(--kd-text-base); line-height: 1; overflow: hidden; }
+.kd-setup-wrapper .kd-as-edit-link { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-ra-chip-mini { font-size: var(--kd-text-lg); padding: 4px 12px 4px 4px; }
+.kd-setup-wrapper .kd-ra-chip-icon { width: 22px; height: 22px; font-size: var(--kd-text-base); }
+.kd-setup-wrapper .kd-ra-more { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-ra-chip-remove { font-size: var(--kd-text-base); }
 
 /* Assign Structure > Choose Columns dropdown (kd-att-columns-drop is shared
    with the Leave module, so scope this to Setup Payroll only) */
-.kd-setup-wrapper .kd-att-columns-drop-title { font-size: 19px; }
-.kd-setup-wrapper .kd-att-columns-drop-item  { font-size: 16px; padding: 7px 10px; }
+.kd-setup-wrapper .kd-att-columns-drop-title { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-att-columns-drop-item  { font-size: var(--kd-text-lg); padding: 7px 10px; }
 
 /* Assign-structure modal */
-.kd-setup-wrapper .kd-as-modal-header     { font-size: 18px; }
-.kd-setup-wrapper .kd-as-modal-label      { font-size: 15px; }
-.kd-setup-wrapper .kd-as-modal-input      { font-size: 15px; }
+.kd-setup-wrapper .kd-as-modal-header     { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-modal-label      { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-as-modal-input      { font-size: var(--kd-text-lg); }
 .kd-setup-wrapper .kd-as-modal-cancel,
-.kd-setup-wrapper .kd-as-modal-save       { font-size: 15px; padding: 6px 14px; }
+.kd-setup-wrapper .kd-as-modal-save       { font-size: var(--kd-text-lg); padding: 6px 14px; }
 
 /* Create Structure panel */
-.kd-setup-wrapper .kd-cs-table            { font-size: 13px; }
-.kd-setup-wrapper .kd-cs-table th         { font-size: 13px; padding: 8px 10px; }
-.kd-setup-wrapper .kd-cs-table td         { font-size: 13px; padding: 8px 10px; }
-.kd-setup-wrapper .kd-cs-label            { font-size: 13px; }
-.kd-setup-wrapper .kd-cs-input            { font-size: 17px; }
-.kd-setup-wrapper .kd-cs-btn              { font-size: 17px; }
+.kd-setup-wrapper .kd-cs-table            { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-cs-table th         { font-size: var(--kd-text-lg); padding: 8px 10px; }
+.kd-setup-wrapper .kd-cs-table td         { font-size: var(--kd-text-lg); padding: 8px 10px; }
+.kd-setup-wrapper .kd-cs-label            { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-cs-input            { font-size: var(--kd-text-lg); }
+.kd-setup-wrapper .kd-cs-btn              { font-size: var(--kd-text-lg); }
 
 /* Assign Structure tab (kd-ps-*) */
 .kd-setup-wrapper .kd-ps-tab              { font-size: 17px; padding: 8px 14px; }
@@ -7794,12 +7806,12 @@ body.kredily-active .o_web_client {
 }
 
 .kd-decl-finyear-label {
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     color: #6b7280;
 }
 
 .kd-decl-finyear-val {
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     color: #111827;
     display: flex;
@@ -7810,7 +7822,7 @@ body.kredily-active .o_web_client {
 
 .kd-decl-finyear-caret {
     color: #6b7280;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
 }
 
 /* Deduction inner tabs (Section 80C / Other Exemptions) */
@@ -7819,14 +7831,14 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 16px;
     padding: 10px 0;
-    border-bottom: 2px solid #3a9fd5;
+    border-bottom: 2px solid var(--kd-blue);
     margin-bottom: 14px;
 }
 .kd-ded-inner-tab {
     padding: 4px 12px;
     border: none;
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 500;
     border-radius: 4px;
     background: transparent;
@@ -7834,10 +7846,10 @@ body.kredily-active .o_web_client {
     line-height: 1.4;
 }
 .kd-ded-inner-tab.kd-ded-inner-tab-active {
-    background: #1a9ad6;
+    background: var(--kd-blue);
     color: #fff;
 }
-.kd-ded-inner-tab:hover:not(.kd-ded-inner-tab-active) { color: #1a9ad6; background: transparent; }
+.kd-ded-inner-tab:hover:not(.kd-ded-inner-tab-active) { color: var(--kd-blue); background: transparent; }
 
 /* Financial Year dropdown */
 .kd-decl-finyear-dropdown-wrap { position: relative; display: inline-block; }
@@ -7859,18 +7871,18 @@ body.kredily-active .o_web_client {
 }
 .kd-decl-finyear-item {
     padding: 7px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     color: #374151;
     cursor: pointer;
     white-space: nowrap;
 }
 .kd-decl-finyear-item:hover { background: #f3f4f6; }
 .kd-decl-finyear-item-active {
-    background: #2563eb;
+    background: var(--kd-blue);
     color: #fff;
     font-weight: 600;
 }
-.kd-decl-finyear-item-active:hover { background: #1d4ed8; }
+.kd-decl-finyear-item-active:hover { background: var(--kd-blue-dark); }
 
 .kd-decl-finyear-dot {
     width: 8px;
@@ -7890,16 +7902,16 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #2563eb;
+    background: var(--kd-blue);
     color: #fff;
     border: none;
     border-radius: 5px;
     padding: 5px 11px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     cursor: pointer;
 }
-.kd-decl-export-btn:hover { background: #1d4ed8; }
+.kd-decl-export-btn:hover { background: var(--kd-blue-dark); }
 
 /* Export by Status popup */
 .kd-decl-export-wrap { position: relative; display: inline-block; }
@@ -7919,26 +7931,26 @@ body.kredily-active .o_web_client {
     min-width: 185px;
 }
 .kd-decl-export-title {
-    font-size: 16px; font-weight: 700; color: #222;
+    font-size: var(--kd-text-lg); font-weight: 700; color: #222;
     margin-bottom: 12px;
 }
 .kd-decl-export-label {
     display: flex; align-items: center; gap: 8px;
-    font-size: 13px; color: #444;
+    font-size: var(--kd-text-base); color: #444;
     margin-bottom: 9px; cursor: pointer;
 }
 .kd-decl-export-label input[type="checkbox"] {
-    width: 15px; height: 15px; cursor: pointer; accent-color: #3a7bd5;
+    width: 15px; height: 15px; cursor: pointer; accent-color: var(--kd-blue);
 }
 .kd-decl-export-do-btn {
     width: 100%; margin-top: 6px;
     padding: 6px 0;
-    background: #3a7bd5; color: #fff;
+    background: var(--kd-blue); color: #fff;
     border: none; border-radius: 4px;
-    font-size: 11px; font-weight: 700;
+    font-size: var(--kd-text-sm); font-weight: 700;
     letter-spacing: 0.5px; cursor: pointer;
 }
-.kd-decl-export-do-btn:hover { background: #2f6ab8; }
+.kd-decl-export-do-btn:hover { background: var(--kd-blue-dark); }
 
 /* Forms inner tabs */
 .kd-forms-inner-tabs {
@@ -7946,14 +7958,14 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 16px;
     padding: 10px 0;
-    border-bottom: 2px solid #3a9fd5;
+    border-bottom: 2px solid var(--kd-blue);
     margin-bottom: 16px;
 }
 .kd-forms-inner-tab {
     padding: 4px 12px;
     border: none;
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 500;
     border-radius: 4px;
     background: transparent;
@@ -7961,12 +7973,12 @@ body.kredily-active .o_web_client {
     line-height: 1.4;
 }
 .kd-forms-inner-tab.kd-forms-inner-tab-active {
-    background: #1a9ad6;
+    background: var(--kd-blue);
     color: #fff;
 }
-.kd-forms-inner-tab:hover:not(.kd-forms-inner-tab-active) { color: #1a9ad6; }
+.kd-forms-inner-tab:hover:not(.kd-forms-inner-tab-active) { color: var(--kd-blue); }
 .kd-forms-content { padding: 4px 0; }
-.kd-forms-coming-soon { font-size: 11px; color: #555; }
+.kd-forms-coming-soon { font-size: var(--kd-text-sm); color: #555; }
 
 .kd-decl-dlproofs-btn {
     display: flex;
@@ -7977,7 +7989,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 5px;
     padding: 5px 11px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     cursor: pointer;
 }
@@ -7997,7 +8009,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-bottom: 3px solid transparent;
     padding: 10px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     line-height: 1.4;
     font-weight: 600;
     color: #6b7280;
@@ -8008,13 +8020,13 @@ body.kredily-active .o_web_client {
 }
 .kd-decl-subtab:hover { color: #111827; }
 .kd-decl-subtab-active {
-    color: #2563eb;
-    border-bottom-color: #2563eb;
+    color: var(--kd-blue);
+    border-bottom-color: var(--kd-blue);
 }
 
 .kd-decl-subtab-close {
     margin-left: 6px;
-    font-size: 9px;
+    font-size: var(--kd-text-xs);
     color: #9ca3af;
 }
 .kd-decl-subtab-close:hover { color: #ef4444; }
@@ -8034,7 +8046,7 @@ body.kredily-active .o_web_client {
 .kd-decl-count-badge {
     background: #e5e7eb;
     color: #374151;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     font-weight: 700;
     padding: 3px 9px;
     border-radius: 12px;
@@ -8052,10 +8064,10 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 5px;
     padding: 5px 28px 5px 9px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     outline: none;
 }
-.kd-decl-search-input:focus { border-color: #2563eb; }
+.kd-decl-search-input:focus { border-color: var(--kd-blue); }
 
 .kd-decl-search-icon {
     position: absolute;
@@ -8063,27 +8075,27 @@ body.kredily-active .o_web_client {
     top: 50%;
     transform: translateY(-50%);
     color: #9ca3af;
-    font-size: 12px;
+    font-size: var(--kd-text-sm);
     pointer-events: none;
 }
 
 .kd-decl-bulk-approve-btn {
-    background: #2563eb;
+    background: var(--kd-blue);
     border: none;
     border-radius: 5px;
     padding: 5px 13px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     color: #fff;
     cursor: pointer;
 }
-.kd-decl-bulk-approve-btn:hover { background: #1d4ed8; }
+.kd-decl-bulk-approve-btn:hover { background: var(--kd-blue-dark); }
 
 .kd-decl-show-wrap {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
     color: #6b7280;
 }
 
@@ -8091,14 +8103,14 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     padding: 3px 6px;
-    font-size: 11px;
+    font-size: var(--kd-text-sm);
 }
 
 /* Table */
 .kd-decl-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
 }
 
 .kd-decl-table thead {
@@ -8108,7 +8120,7 @@ body.kredily-active .o_web_client {
 .kd-decl-table th {
     text-align: left;
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
     font-weight: 700;
     color: #374151;
     border-bottom: 1px solid #e5e7eb;
@@ -8119,32 +8131,32 @@ body.kredily-active .o_web_client {
 
 .kd-decl-filter-icon {
     color: #9ca3af;
-    font-size: 9px;
+    font-size: var(--kd-text-sm);
     margin-left: 4px;
     cursor: pointer;
 }
-.kd-decl-filter-icon:hover { color: #2563eb; }
+.kd-decl-filter-icon:hover { color: var(--kd-blue); }
 
 .kd-decl-table td {
     padding: 7px 10px;
     border-bottom: 1px solid #f3f4f6;
     color: #374151;
     vertical-align: middle;
-    font-size: 13px;
+    font-size: var(--kd-text-base);
 }
 
 .kd-decl-empty-cell {
     text-align: center;
     color: #9ca3af;
     padding: 32px !important;
-    font-size: 14px;
+    font-size: var(--kd-text-base);
 }
 
 .kd-decl-status-badge {
     display: inline-block;
     padding: 2px 10px;
     border-radius: 12px;
-    font-size: 12px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
 }
 .kd-decl-status-pending { background: #fef3c7; color: #92400e; }
@@ -8164,7 +8176,7 @@ body.kredily-active .o_web_client {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     padding: 5px 14px;
-    font-size: 12px;
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     color: #374151;
     cursor: pointer;
@@ -8175,7 +8187,7 @@ body.kredily-active .o_web_client {
 /* HRA Declaration table */
 .kd-decl-th-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
 .kd-decl-th-sortable:hover { background: #f0f4fa; }
-.kd-decl-doc-link { color: #1976d2; text-decoration: none; font-size: 12px; }
+.kd-decl-doc-link { color: var(--kd-blue); text-decoration: none; font-size: var(--kd-text-sm); }
 .kd-decl-doc-link:hover { text-decoration: underline; }
 
 /* ── Audit History ─────────────────────────────────── */
@@ -8186,31 +8198,31 @@ body.kredily-active .o_web_client {
   border: 1px solid #ccc; border-radius: 3px;
   background: white; padding: 4px 7px; gap: 3px; width: 130px;
 }
-.kah-search-input { border: none; outline: none; font-size: 16px; color: #333; width: 100%; }
-.kah-search-icon { color: #888; font-size: 16px; }
+.kah-search-input { border: none; outline: none; font-size: var(--kd-text-lg); color: #333; width: 100%; }
+.kah-search-icon { color: #888; font-size: var(--kd-text-lg); }
 .kah-table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e4e4e4; }
 .kah-table th {
   background: #f9f9f9; padding: 10px 10px; text-align: left;
-  font-size: 19px; font-weight: 600; color: #333;
+  font-size: var(--kd-text-xxl); font-weight: 600; color: #333;
   border-bottom: 1px solid #e4e4e4; white-space: nowrap;
 }
-.kah-filter-icon { color: #bbb; margin-left: 2px; font-size: 16px; }
+.kah-filter-icon { color: #bbb; margin-left: 2px; font-size: var(--kd-text-lg); }
 .kah-table td {
-  padding: 8px 10px; font-size: 16px; color: #444;
+  padding: 8px 10px; font-size: var(--kd-text-lg); color: #444;
   border-bottom: 1px solid #f0f0f0; vertical-align: middle;
 }
 .kah-table tr:last-child td { border-bottom: none; }
 .kah-table tr:nth-child(even) td { background: #fafafa; }
 .kah-table tr:hover td { background: #f0f5ff; }
-.kah-link { color: #444; cursor: pointer; text-decoration: none; font-size: 16px; }
+.kah-link { color: #444; cursor: pointer; text-decoration: none; font-size: var(--kd-text-lg); }
 .kah-link:hover { text-decoration: underline; }
-.kah-pass { color: #3a7bd5; font-size: 19px; line-height: 1.4; }
-.kah-fail { color: #e74c3c; font-size: 19px; }
+.kah-pass { color: var(--kd-blue); font-size: var(--kd-text-xxl); line-height: 1.4; }
+.kah-fail { color: #e74c3c; font-size: var(--kd-text-xxl); }
 .kah-dl-btn {
   width: 18px; height: 18px; border-radius: 50%;
-  background: #eaf1ff; border: 1px solid #c5daff; color: #3a7bd5;
+  background: #eaf1ff; border: 1px solid #c5daff; color: var(--kd-blue);
   display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 16px;
+  cursor: pointer; font-size: var(--kd-text-lg);
 }
 .kah-dl-btn:hover { background: #d0e4ff; }
 
@@ -8224,7 +8236,7 @@ body.kredily-active .o_web_client {
   border-radius: 4px 4px 0 0; padding: 5px 12px; font-size: 17px;
   color: #555; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
 }
-.kst-subtab-active { background: #fff; border-color: #3a7bd5; color: #3a7bd5; font-weight: 600; }
+.kst-subtab-active { background: #fff; border-color: var(--kd-blue); color: var(--kd-blue); font-weight: 600; }
 .kst-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 .kst-dot-orange { background: #f5a623; }
 .kst-close { font-size: 17px; color: #999; margin-left: 2px; }
@@ -8235,26 +8247,26 @@ body.kredily-active .o_web_client {
   background: none; border: none; padding: 7px 14px; font-size: 17px;
   color: #666; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
 }
-.kst-inner-tab-active { color: #fff; background: #3a7bd5; border-radius: 3px 3px 0 0; font-weight: 600; }
+.kst-inner-tab-active { color: #fff; background: var(--kd-blue); border-radius: 3px 3px 0 0; font-weight: 600; }
 
 /* Generation header */
 .kst-gen-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
 .kst-gen-label { font-size: 13px; color: #333; }
 .kst-fy-row { display: flex; align-items: center; gap: 6px; }
 .kst-fy-label { font-size: 14px; color: #1c2a3a; font-weight: 700; }
-.kst-fy-select { border: 1px solid #ccc; border-radius: 4px; padding: 3px 6px; font-size: 17px; color: #3a7bd5; cursor: pointer; }
+.kst-fy-select { border: 1px solid #ccc; border-radius: 4px; padding: 3px 6px; font-size: 17px; color: var(--kd-blue); cursor: pointer; }
 
 /* Upload buttons */
 .kst-upload-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
 .kst-upload-btn {
-  background: #3a7bd5; color: #fff; border: none; border-radius: 4px;
+  background: var(--kd-blue); color: #fff; border: none; border-radius: 4px;
   padding: 7px 16px; font-size: 17px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
 }
-.kst-upload-btn:hover { background: #2f63b0; }
+.kst-upload-btn:hover { background: var(--kd-blue-dark); }
 
 /* Instructions */
 .kst-instructions { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; font-size: 17px; color: #333; }
-.kst-info-icon { color: #3a7bd5; font-size: 18px; }
+.kst-info-icon { color: var(--kd-blue); font-size: 18px; }
 
 /* Table toolbar */
 .kst-table-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -8262,8 +8274,8 @@ body.kredily-active .o_web_client {
 .kst-search-box { display: inline-flex; align-items: center; border: 1px solid #ccc; border-radius: 4px; padding: 3px 6px; gap: 4px; background: #fff; }
 .kst-search-input { border: none; outline: none; font-size: 17px; width: 110px; color: #333; }
 .kst-search-icon { color: #888; font-size: 17px; }
-.kst-bulk-btn { margin-left: auto; background: #3a7bd5; color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 17px; cursor: pointer; font-weight: 600; }
-.kst-bulk-btn:hover { background: #2f63b0; }
+.kst-bulk-btn { margin-left: auto; background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 17px; cursor: pointer; font-weight: 600; }
+.kst-bulk-btn:hover { background: var(--kd-blue-dark); }
 .kst-show-row { display: flex; align-items: center; gap: 4px; font-size: 17px; color: #555; }
 .kst-show-select { border: 1px solid #ccc; border-radius: 3px; padding: 2px 5px; font-size: 17px; }
 
@@ -8277,16 +8289,16 @@ body.kredily-active .o_web_client {
 
 /* Pagination */
 .kst-pagination { display: flex; justify-content: flex-end; gap: 14px; padding: 6px 0; font-size: 17px; }
-.kst-page-btn { cursor: pointer; color: #3a7bd5; font-weight: 600; }
+.kst-page-btn { cursor: pointer; color: var(--kd-blue); font-weight: 600; }
 .kst-page-disabled { color: #bbb; cursor: default; pointer-events: none; }
 
 /* Footer buttons */
 .kst-footer-btns { display: flex; gap: 10px; justify-content: center; padding: 12px 0 4px; }
-.kst-gen-btn { background: #3a7bd5; color: #fff; border: none; border-radius: 4px; padding: 7px 20px; font-size: 17px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
-.kst-gen-btn:hover { background: #2f63b0; }
+.kst-gen-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 20px; font-size: 17px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
+.kst-gen-btn:hover { background: var(--kd-blue-dark); }
 .kst-release-btn { background: #e67e22; color: #fff; border: none; border-radius: 4px; padding: 7px 20px; font-size: 17px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
 .kst-release-btn:hover { background: #cf6d17; }
-.kst-file-name { font-size: 17px; color: #3a7bd5; background: #eaf1ff; border: 1px solid #c5daff; border-radius: 4px; padding: 3px 7px; display: inline-flex; align-items: center; gap: 4px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kst-file-name { font-size: 17px; color: var(--kd-blue); background: #eaf1ff; border: 1px solid #c5daff; border-radius: 4px; padding: 3px 7px; display: inline-flex; align-items: center; gap: 4px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Form 24Q ─────────────────────────────────────────────── */
 .kf24-wrapper { padding: 0; }
@@ -8294,7 +8306,7 @@ body.kredily-active .o_web_client {
 .kf24-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e0e0e0; margin-bottom: 0; padding-bottom: 0; }
 .kf24-inner-tabs { display: flex; gap: 0; }
 .kf24-inner-tab { background: none; border: none; padding: 7px 14px; font-size: 17px; color: #555; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.kf24-inner-tab-active { color: #fff; background: #3a7bd5; border-radius: 3px 3px 0 0; font-weight: 600; border-bottom-color: #3a7bd5; }
+.kf24-inner-tab-active { color: #fff; background: var(--kd-blue); border-radius: 3px 3px 0 0; font-weight: 600; border-bottom-color: var(--kd-blue); }
 /* .kd-root renders at zoom:0.8, so 0.5cm here reduces to ~0.4cm on screen */
 .kf24-fy-row { display: flex; align-items: center; gap: 6px; padding-right: 4px; margin-top: 0.5cm; }
 
@@ -8304,14 +8316,14 @@ body.kredily-active .o_web_client {
 /* Quarter sidebar */
 .kf24-quarters { width: 175px; min-width: 155px; border-right: 1px solid #e0e0e0; background: #fafafa; }
 .kf24-quarter { padding: 10px 13px; font-size: 17px; color: #444; cursor: pointer; border-bottom: 1px solid #efefef; }
-.kf24-quarter:hover { background: #f0f5ff; color: #3a7bd5; }
-.kf24-quarter-active { background: #fff; color: #3a7bd5; font-weight: 600; border-left: 3px solid #3a7bd5; padding-left: 10px; }
+.kf24-quarter:hover { background: #f0f5ff; color: var(--kd-blue); }
+.kf24-quarter-active { background: #fff; color: var(--kd-blue); font-weight: 600; border-left: 3px solid var(--kd-blue); padding-left: 10px; }
 
 /* Detail panel */
 .kf24-detail { flex: 1; padding: 10px 13px; }
 .kf24-detail-toolbar { display: flex; justify-content: flex-end; gap: 7px; margin-bottom: 10px; }
-.kf24-add-challan-btn { background: #3a7bd5; color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 17px; cursor: pointer; font-weight: 600; }
-.kf24-add-challan-btn:hover { background: #2f63b0; }
+.kf24-add-challan-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 4px; padding: 7px 16px; font-size: 17px; cursor: pointer; font-weight: 600; }
+.kf24-add-challan-btn:hover { background: var(--kd-blue-dark); }
 .kf24-export-btn { background: #fff; color: #333; border: 1px solid #ccc; border-radius: 4px; padding: 7px 16px; font-size: 17px; cursor: pointer; }
 .kf24-export-btn:hover { background: #f5f5f5; }
 
@@ -8321,7 +8333,7 @@ body.kredily-active .o_web_client {
 .kf24-table td { padding: 10px 10px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; font-size: 16px; }
 .kf24-table tr:last-child td { border-bottom: none; }
 .kf24-table tr:hover td { background: #f5f8ff; }
-.kf24-mapping-link { color: #3a7bd5; cursor: pointer; font-size: 17px; }
+.kf24-mapping-link { color: var(--kd-blue); cursor: pointer; font-size: 17px; }
 .kf24-action-icon { color: #e74c3c; cursor: pointer; font-size: 17px; }
 .kf24-action-icon:hover { color: #c0392b; }
 
@@ -8330,25 +8342,25 @@ body.kredily-active .o_web_client {
 .kf24s-top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; margin-bottom: 14px; }
 .kf24s-field-right { position: relative; }
 .kf24s-status-row { display: flex; align-items: center; gap: 6px; }
-.kf24s-edit-icon { color: #3a7bd5; font-size: 17px; cursor: pointer; }
+.kf24s-edit-icon { color: var(--kd-blue); font-size: 17px; cursor: pointer; }
 .kf24s-section-title { font-size: 16px; font-weight: 700; color: #333; margin: 0 0 10px; border-bottom: 1px solid #e8e8e8; padding-bottom: 4px; }
 .kf24s-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 24px; margin-bottom: 10px; }
 .kf24s-field { display: flex; flex-direction: column; gap: 3px; }
 .kf24s-lbl { font-size: 17px; color: #555; font-weight: 500; }
-.kf24s-blue { color: #3a7bd5; }
+.kf24s-blue { color: var(--kd-blue); }
 .kf24s-input { border: none; border-bottom: 1px solid #ddd; outline: none; padding: 2px 0; font-size: 17px; color: #333; background: transparent; width: 100%; }
-.kf24s-input:focus { border-bottom-color: #3a7bd5; }
+.kf24s-input:focus { border-bottom-color: var(--kd-blue); }
 .kf24s-input::placeholder { color: #bbb; }
 .kf24s-toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .kf24s-toggle { display: inline-flex; align-items: center; border-radius: 20px; padding: 2px 8px; font-size: 17px; cursor: pointer; min-width: 34px; justify-content: center; }
 .kf24s-toggle-off { background: #e0e0e0; color: #666; }
-.kf24s-toggle-on { background: #3a7bd5; color: #fff; }
+.kf24s-toggle-on { background: var(--kd-blue); color: #fff; }
 .kf24s-toggle-label { font-size: 13px; font-weight: 600; }
 .kf24s-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e0e0e0; }
 .kf24s-cancel-btn { background: #fff; color: #555; border: 1px solid #ccc; border-radius: 3px; padding: 7px 20px; font-size: 17px; font-weight: 600; cursor: pointer; }
 .kf24s-cancel-btn:hover { background: #f5f5f5; }
-.kf24s-save-btn { background: #3a7bd5; color: #fff; border: none; border-radius: 3px; padding: 7px 20px; font-size: 17px; font-weight: 600; cursor: pointer; }
-.kf24s-save-btn:hover { background: #2f63b0; }
+.kf24s-save-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 3px; padding: 7px 20px; font-size: 17px; font-weight: 600; cursor: pointer; }
+.kf24s-save-btn:hover { background: var(--kd-blue-dark); }
 
 /* ── Add Challan Modal ─────────────────────────────────────────── */
 .kac-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9999; display: flex; align-items: center; justify-content: center; }
@@ -8364,14 +8376,14 @@ body.kredily-active .o_web_client {
 .kac-field { display: flex; flex-direction: column; gap: 8px; }
 .kac-lbl { font-size: 17px; color: #666; }
 .kac-input { border: none; border-bottom: 1px solid #bbb; outline: none; padding: 8px 2px; font-size: 19px; color: #333; background: transparent; width: 100%; }
-.kac-input:focus { border-bottom-color: #3a7bd5; }
+.kac-input:focus { border-bottom-color: var(--kd-blue); }
 .kac-select { border: none; border-bottom: 1px solid #bbb; outline: none; padding: 8px 2px; font-size: 19px; color: #333; background: transparent; cursor: pointer; width: 100%; }
-.kac-select:focus { border-bottom-color: #3a7bd5; }
+.kac-select:focus { border-bottom-color: var(--kd-blue); }
 .kac-footer { display: flex; justify-content: flex-end; gap: 14px; padding: 16px 28px 20px; border-top: 1px solid #e0e0e0; }
 .kac-cancel-btn { background: #fff; color: #555; border: 1px solid #ccc; border-radius: 3px; padding: 9px 22px; font-size: 17px; cursor: pointer; font-weight: 600; }
 .kac-cancel-btn:hover { background: #f5f5f5; }
-.kac-save-btn { background: #3a7bd5; color: #fff; border: none; border-radius: 3px; padding: 9px 22px; font-size: 17px; cursor: pointer; font-weight: 600; }
-.kac-save-btn:hover { background: #2f63b0; }
+.kac-save-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 3px; padding: 9px 22px; font-size: 17px; cursor: pointer; font-weight: 600; }
+.kac-save-btn:hover { background: var(--kd-blue-dark); }
 
 /* ── Form 16 Admin ─────────────────────────────────────────── */
 .kf16a-wrapper {
@@ -8396,8 +8408,8 @@ body.kredily-active .o_web_client {
 .kf16a-section-title { font-size: 15px; font-weight: 700; color: #1c2a3a; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
 .kf16a-blue { color: #1c2a3a; }
 .kf16a-edit-icon { color: #6b7a8d; font-size: 16px; cursor: pointer; }
-.kf16a-edit-icon:hover { color: #3a7bd5; }
-.kf16a-save-btn:hover { background: #2f63b0; }
+.kf16a-edit-icon:hover { color: var(--kd-blue); }
+.kf16a-save-btn:hover { background: var(--kd-blue-dark); }
 
 /* ── Pay Settings Day Dropdowns ─────────────────────────────── */
 .kd-cycle-wrap { display: flex; align-items: center; gap: 6px; }
@@ -8421,7 +8433,7 @@ body.kredily-active .o_web_client {
     background: #fff; cursor: pointer; font-size: 11px; min-width: 32px;
     user-select: none;
 }
-.kd-day-select-box:hover { border-color: #3a7bd5; }
+.kd-day-select-box:hover { border-color: var(--kd-blue); }
 .kd-day-select-box > i { font-size: 9px; color: #666; }
 .kd-day-drop {
     position: absolute; top: calc(100% + 2px); left: 0;
@@ -8439,12 +8451,12 @@ body.kredily-active .o_web_client {
     font-size: 16px; font-weight: 600; color: #222;
 }
 .kd-success-ok-btn {
-    background: #3a7bd5; color: #fff; border: none;
+    background: var(--kd-blue); color: #fff; border: none;
     border-radius: 5px; padding: 8px 36px;
     font-size: 14px; font-weight: 500; cursor: pointer;
     margin-top: 4px;
 }
-.kd-success-ok-btn:hover { background: #2f63b0; }
+.kd-success-ok-btn:hover { background: var(--kd-blue-dark); }
 
 /* ── Fixed Paydays row ───────────────────────────────────────── */
 .kd-fixed-payday-wrap { display: flex; align-items: center; gap: 10px; }
@@ -8681,7 +8693,7 @@ body.kredily-active .o_web_client {
 }
 .kd-lr-subtab:first-child { border-radius: 3px 0 0 3px; }
 .kd-lr-subtab:last-child { border-radius: 0 3px 3px 0; border-left: none; }
-.kd-lr-subtab.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+.kd-lr-subtab.active { background: var(--kd-blue); color: #ffffff; border-color: var(--kd-blue); }
 .kd-lr-body { display: flex; gap: 16px; padding: 16px 24px; align-items: flex-start; }
 .kd-lr-list {
     width: 230px;
@@ -8703,8 +8715,8 @@ body.kredily-active .o_web_client {
     cursor: pointer;
 }
 .kd-lr-list-item:hover { background: #f8f9fc; }
-.kd-lr-list-item-active { background: #eef4ff; border-left: 3px solid #2563eb; }
-.kd-lr-list-name { font-size: 13px; font-weight: 600; color: #2563eb; }
+.kd-lr-list-item-active { background: #eef4ff; border-left: 3px solid var(--kd-blue); }
+.kd-lr-list-name { font-size: 13px; font-weight: 600; color: var(--kd-blue); }
 .kd-lr-list-sub { font-size: 11px; color: #8a94a6; margin-top: 2px; }
 .kd-lr-disable-icon { color: #f5a623; font-size: 16px; }
 .kd-lr-disable-icon-sm { color: #f5a623; font-size: 11px; margin-left: 4px; }
@@ -8732,7 +8744,7 @@ body.kredily-active .o_web_client {
 .kd-lr-detail-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin: 0 0 10px; }
 .kd-lr-detail-tabs { display: flex; gap: 24px; border-bottom: 1px solid #eef1f5; margin-bottom: 18px; }
 .kd-lr-detail-tab { font-size: 13px; color: #8a94a6; font-weight: 600; padding-bottom: 8px; cursor: pointer; }
-.kd-lr-detail-tab.active { color: #2563eb; border-bottom: 2px solid #2563eb; }
+.kd-lr-detail-tab.active { color: var(--kd-blue); border-bottom: 2px solid var(--kd-blue); }
 .kd-lr-form-row { margin-bottom: 16px; max-width: 480px; }
 .kd-lr-form-label { display: block; font-size: 13px; font-weight: 700; color: #1c2a3a; margin-bottom: 6px; }
 .kd-lr-info-icon { color: #b5bcc7; font-size: 11px; }
@@ -8761,7 +8773,7 @@ body.kredily-active .o_web_client {
 .kd-lr-section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .kd-lr-section-title { font-size: 16px; font-weight: 700; color: #1c2a3a; margin-bottom: 12px; }
 .kd-lr-checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #1c2a3a; font-weight: 600; margin-bottom: 6px; }
-.kd-lr-checkbox-sub { font-size: 11px; color: #2563eb; margin-left: 22px; }
+.kd-lr-checkbox-sub { font-size: 11px; color: var(--kd-blue); margin-left: 22px; }
 .kd-lr-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .kd-lr-cancel-btn {
     background: #ffffff;
@@ -8786,7 +8798,7 @@ body.kredily-active .o_web_client {
 
 .kd-lr-display-label-row { display: flex; align-items: center; justify-content: space-between; }
 .kd-lr-edit-pencil { color: #8a94a6; font-size: 12px; cursor: pointer; }
-.kd-lr-edit-pencil:hover { color: #2563eb; }
+.kd-lr-edit-pencil:hover { color: var(--kd-blue); }
 .kd-lr-display-value { font-size: 13px; color: #1c2a3a; margin-top: 4px; }
 .kd-lr-display-value-muted { color: #b5651d; font-size: 12px; }
 .kd-lr-display-label-strong { font-size: 13px; font-weight: 700; color: #1c2a3a; }
@@ -8804,13 +8816,13 @@ body.kredily-active .o_web_client {
 .kd-lar-search { position: relative; flex: 0 0 220px; }
 .kd-lar-search-input { width: 100%; border: 1px solid #d8dde4; border-radius: 3px; padding: 6px 30px 6px 10px; font-size: 12px; }
 .kd-lar-search-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #8a94a6; font-size: 12px; }
-.kd-lar-assign-btn { display: flex; align-items: center; gap: 6px; background: #2563eb; color: #ffffff; border: none; border-radius: 3px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.kd-lar-assign-btn { display: flex; align-items: center; gap: 6px; background: var(--kd-blue); color: #ffffff; border: none; border-radius: 3px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kd-lar-toolbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .kd-lar-bulk-delete-btn, .kd-lar-import-btn { display: flex; align-items: center; gap: 6px; background: #e53935; color: #ffffff; border: none; border-radius: 3px; padding: 7px 14px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .kd-lar-show-dropdown { font-size: 12px; color: #1c2a3a; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .kd-lar-table-wrap { position: relative; padding: 0 24px; }
 .kd-lar-columns-wrap { position: absolute; top: -10px; right: 24px; z-index: 2; }
-.kd-lar-add-btn { position: static; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #ffffff; border: none; font-size: 13px; cursor: pointer; }
+.kd-lar-add-btn { position: static; width: 26px; height: 26px; border-radius: 50%; background: var(--kd-blue); color: #ffffff; border: none; font-size: 13px; cursor: pointer; }
 .kd-lar-columns-drop { top: auto; bottom: calc(100% + 8px); right: 0; }
 /* The rule above is defeated by the later, equal-specificity .kd-att-columns-drop
    base rule (which sets top: calc(100% + 6px)), so the panel was rendering
@@ -8822,9 +8834,9 @@ body.kredily-active .o_web_client {
 .kd-lar-table td { font-size: 13px; padding: 12px 16px; }
 .kd-lar-table .kd-att-emp-col span { font-size: 13px; }
 .kd-lar-table .kd-att-avatar { width: 30px; height: 30px; font-size: 13px; }
-.kd-lar-rule-chip { display: inline-flex; align-items: center; gap: 5px; background: #eef4ff; color: #2563eb; font-size: 13px; font-weight: 600; border-radius: 12px; padding: 4px 12px; }
+.kd-lar-rule-chip { display: inline-flex; align-items: center; gap: 5px; background: #eef4ff; color: var(--kd-blue); font-size: 13px; font-weight: 600; border-radius: 12px; padding: 4px 12px; }
 .kd-lar-rule-chip .fa-circle { font-size: 7px; }
-.kd-lar-chip-remove { font-size: 10px; color: #2563eb; opacity: 0.7; cursor: pointer; margin-left: 2px; }
+.kd-lar-chip-remove { font-size: 10px; color: var(--kd-blue); opacity: 0.7; cursor: pointer; margin-left: 2px; }
 .kd-lar-chip-remove:hover { opacity: 1; color: #dc2626; }
 
 /* Leave Balance table only (kd-lv-balance-table is unique to this table —
@@ -8868,14 +8880,14 @@ body.kredily-active .o_web_client {
     padding-top: 22px;
     padding-bottom: 22px;
 }
-.kd-leave-module .kd-lar-table.kd-lr-assign-table th { font-size: 17px; }
-.kd-leave-module .kd-lar-table.kd-lr-assign-table td { font-size: 17px; }
-.kd-leave-module .kd-lar-table.kd-lr-assign-table .kd-att-emp-col span { font-size: 17px; }
+.kd-leave-module .kd-lar-table.kd-lr-assign-table th { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-table.kd-lr-assign-table td { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-table.kd-lr-assign-table .kd-att-emp-col span { font-size: var(--kd-text-lg); }
 .kd-lar-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 16px 24px; }
 .kd-lar-page-btn { background: #ffffff; border: 1px solid #d8dde4; color: #1c2a3a; border-radius: 3px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .kd-lar-page-btn:disabled { color: #b5bcc7; cursor: not-allowed; }
 .kd-lar-page-num { background: #ffffff; border: 1px solid #d8dde4; color: #1c2a3a; border-radius: 3px; width: 28px; height: 28px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.kd-lar-page-num.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+.kd-lar-page-num.active { background: var(--kd-blue); color: #ffffff; border-color: var(--kd-blue); }
 
 .kd-lar-info-modal {
     position: fixed;
@@ -8896,7 +8908,7 @@ body.kredily-active .o_web_client {
 .kd-lar-info-icon-wrap { font-size: 40px; color: #4fc3f7; margin-bottom: 6px; }
 .kd-lar-info-badge { background: none; color: #1c2a3a; font-size: 18px; font-weight: 700; padding: 0; border-radius: 0; }
 .kd-lar-info-msg { background: none; color: #1c2a3a; font-size: 19px; font-weight: 600; padding: 0; border-radius: 0; text-align: center; }
-.kd-lar-info-ok-btn { margin-top: 10px; background: #2563eb; color: #ffffff; border: none; border-radius: 3px; padding: 10px 40px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.kd-lar-info-ok-btn { margin-top: 10px; background: var(--kd-blue); color: #ffffff; border: none; border-radius: 3px; padding: 10px 40px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 .kd-lar-assign-modal {
     position: fixed;
@@ -8915,10 +8927,10 @@ body.kredily-active .o_web_client {
 .kd-lar-assign-rule-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1c2a3a; padding: 5px 2px; cursor: pointer; }
 .kd-lar-assign-date-field { position: relative; }
 .kd-lar-assign-date-input { width: 100%; border: 1px solid #d8dde4; border-radius: 3px; padding: 6px 30px 6px 10px; font-size: 13px; color: #8a94a6; }
-.kd-lar-assign-date-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #2563eb; font-size: 13px; pointer-events: none; }
+.kd-lar-assign-date-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--kd-blue); font-size: 13px; pointer-events: none; }
 .kd-lar-assign-modal-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
 .kd-lar-assign-cancel-btn { flex: 1; background: #ffffff; border: 1px solid #d8dde4; color: #1c2a3a; border-radius: 3px; padding: 8px 0; font-size: 12px; font-weight: 700; cursor: pointer; }
-.kd-lar-assign-apply-btn { flex: 1; background: #2563eb; border: none; color: #ffffff; border-radius: 3px; padding: 8px 0; font-size: 12px; font-weight: 700; cursor: pointer; }
+.kd-lar-assign-apply-btn { flex: 1; background: var(--kd-blue); border: none; color: #ffffff; border-radius: 3px; padding: 8px 0; font-size: 12px; font-weight: 700; cursor: pointer; }
 
 /* Leave "Assign Rule" modal only (kd-lv-assign-rule-modal is unique to it —
    the two nearly-identical Attendance modals share the same base classes
@@ -8968,10 +8980,11 @@ body.kredily-active .o_web_client {
 .kd-lan-axis-text { font-size: 10px; fill: #8a94a6; }
 
 .kd-att-header {
-    background: #2c3e6b;
+    background: var(--kd-navy-panel);
     color: #fff;
     padding: 16px 24px 0;
     flex-shrink: 0;
+    font-family: var(--kd-font);
 }
 
 .kd-att-title-row {
@@ -8982,7 +8995,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-title {
-    font-size: 16px;
+    font-size: var(--kd-text-xxl);
     font-weight: 600;
     margin: 0;
     color: #ffffff !important;
@@ -8997,8 +9010,8 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     color: #94a3b8;
-    padding: 10px 0;
-    font-size: 15px;
+    padding: 12px 0;
+    font-size: var(--kd-text-lg);
     cursor: pointer;
     font-weight: 500;
     border-bottom: 3px solid transparent;
@@ -9006,15 +9019,15 @@ body.kredily-active .o_web_client {
 
 .kd-att-subtab.active {
     color: #fff;
-    border-bottom-color: #fff;
+    border-bottom-color: var(--kd-blue);
 }
 
 .kd-att-title-attendance {
-    font-size: 30px;
+    font-size: var(--kd-text-xxl);
 }
 
 .kd-att-subtab-attendance {
-    font-size: 22px;
+    font-size: var(--kd-text-lg);
 }
 
 .kd-att-content {
@@ -9135,23 +9148,23 @@ body.kredily-active .o_web_client {
     height: 28px;
     border: 1px solid #e5e7eb;
     border-radius: 4px;
-    background: #fff;
-    color: #4b5563;
-    font-size: 12px;
+    background: var(--kd-white);
+    color: var(--kd-text-muted);
+    font-size: var(--kd-text-sm);
     font-weight: 600;
     cursor: pointer;
     padding: 0 6px;
 }
 
 .kd-pg-num-btn:hover:not(:disabled) {
-    border-color: #2563eb;
-    color: #2563eb;
+    border-color: var(--kd-blue);
+    color: var(--kd-blue);
 }
 
 .kd-pg-num-active {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #fff;
+    background: var(--kd-blue);
+    border-color: var(--kd-blue);
+    color: var(--kd-white);
 }
 
 .kd-pg-num-btn:disabled {
@@ -9167,9 +9180,9 @@ body.kredily-active .o_web_client {
 
 /* ===== Attendance Approvals ===== */
 .kd-appr-title {
-    font-size: 16px;
+    font-size: var(--kd-text-lg);
     font-weight: 700;
-    color: #1f2937;
+    color: var(--kd-text);
     margin: 0 0 16px 0;
 }
 
@@ -9184,19 +9197,19 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
-    color: #374151;
+    font-size: var(--kd-text-sm);
+    color: var(--kd-text);
     white-space: nowrap;
     cursor: pointer;
 }
 
 .kd-appr-bulk-approve-btn {
-    background: #2563eb;
-    color: #fff;
+    background: var(--kd-blue);
+    color: var(--kd-white);
     border: none;
     border-radius: 4px;
     padding: 8px 14px;
-    font-size: 11px;
+    font-size: var(--kd-text-base);
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -9491,7 +9504,7 @@ body.kredily-active .o_web_client {
     transition: color .15s, background .15s;
 }
 .kd-rules-clock-icon:hover {
-    color: #3a7bd5;
+    color: var(--kd-blue);
     background: #eaf1fc;
 }
 
@@ -9518,7 +9531,7 @@ body.kredily-active .o_web_client {
     gap: 4px;
 }
 .kd-tp-chevron {
-    color: #3a7bd5;
+    color: var(--kd-blue);
     font-size: 14px;
     cursor: pointer;
     width: 26px;
@@ -9548,7 +9561,7 @@ body.kredily-active .o_web_client {
 .kd-tp-meridiem-btn {
     border: none;
     outline: none;
-    background: #3a7bd5;
+    background: var(--kd-blue);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -9559,7 +9572,7 @@ body.kredily-active .o_web_client {
     margin-left: 4px;
     align-self: center;
 }
-.kd-tp-meridiem-btn:hover { background: #2f63b0; }
+.kd-tp-meridiem-btn:hover { background: var(--kd-blue-dark); }
 
 .kd-rules-indent {
     margin-left: 28px;
@@ -9801,7 +9814,7 @@ body.kredily-active .o_web_client {
     cursor: pointer;
 }
 .kd-ot-radio input[type="radio"] {
-    accent-color: #3a7bd5;
+    accent-color: var(--kd-blue);
     width: 15px;
     height: 15px;
     cursor: pointer;
@@ -9999,7 +10012,7 @@ body.kredily-active .o_web_client {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #3a7bd5;
+    background: var(--kd-blue);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -10782,9 +10795,9 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-view-btn.active {
-    background: #007bff;
+    background: var(--kd-blue);
     color: #fff;
-    border-color: #007bff;
+    border-color: var(--kd-blue);
 }
 
 .kd-att-divider {
@@ -10830,7 +10843,7 @@ body.kredily-active .o_web_client {
 }
 .kd-my-att-anomaly-count {
     font-size: 13px;
-    color: #2563eb;
+    color: var(--kd-blue);
     font-weight: 500;
 }
 .kd-my-att-emp-name {
@@ -10857,7 +10870,7 @@ body.kredily-active .o_web_client {
 .kd-att-date-btn {
     background: transparent;
     border: none;
-    color: #007bff;
+    color: var(--kd-blue);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -10912,7 +10925,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-cal-icon {
-    color: #007bff;
+    color: var(--kd-blue);
     margin-left: 8px;
     cursor: pointer;
 }
@@ -10972,7 +10985,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-action-btn.export i {
-    color: #007bff;
+    color: var(--kd-blue);
     font-size: 20px;
 }
 
@@ -11020,7 +11033,7 @@ body.kredily-active .o_web_client {
 
 .kd-att-show-drop-sel {
     background: #eff6ff;
-    color: #2563eb;
+    color: var(--kd-blue);
     font-weight: 600;
 }
 
@@ -11072,7 +11085,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-filter-count {
-    background: #2563eb;
+    background: var(--kd-blue);
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
@@ -11139,7 +11152,7 @@ body.kredily-active .o_web_client {
 .kd-att-filter-reset:hover { color: #1f2937; }
 
 .kd-att-filter-apply {
-    background: #2563eb;
+    background: var(--kd-blue);
     border: none;
     color: #ffffff;
     border-radius: 4px;
@@ -11148,7 +11161,7 @@ body.kredily-active .o_web_client {
     font-weight: 700;
     cursor: pointer;
 }
-.kd-att-filter-apply:hover { background: #1a56d6; }
+.kd-att-filter-apply:hover { background: var(--kd-blue-dark); }
 
 .kd-att-sort {
     font-size: 12px;
@@ -11172,7 +11185,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-sort-dir-active {
-    background: #3a7bd5 !important;
+    background: var(--kd-blue) !important;
     color: #fff !important;
 }
 
@@ -11210,7 +11223,7 @@ body.kredily-active .o_web_client {
 
 .kd-att-sort-drop-sel {
     background: #eff6ff;
-    color: #2563eb;
+    color: var(--kd-blue);
     font-weight: 600;
 }
 
@@ -11373,7 +11386,7 @@ body.kredily-active .o_web_client {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #007bff;
+    background: var(--kd-blue);
     color: #fff;
     display: flex;
     align-items: center;
@@ -11392,7 +11405,7 @@ body.kredily-active .o_web_client {
 .kd-att-add-icon {
     width: 20px;
     height: 20px;
-    background: #007bff;
+    background: var(--kd-blue);
     color: #fff;
     display: flex;
     align-items: center;
@@ -11890,13 +11903,13 @@ th.kd-cal-fixed-col {
 .kf16a-val { font-size: 14px; color: #444; border-bottom: 1px solid #e0e0e0; padding-bottom: 3px; min-height: 14px; }
 .kf16a-input { border: 1px solid #d0d5dd; border-radius: 4px; outline: none; padding: 6px 10px; font-size: 14px; color: #444; background: #fff; width: 100%; box-sizing: border-box; }
 .kf16a-input:hover { border-color: #b7bec9; }
-.kf16a-input:focus { border-color: #3a7bd5; }
+.kf16a-input:focus { border-color: var(--kd-blue); }
 .kf16a-input:disabled { color: #444; cursor: default; background: #fff; border-color: #e0e3e8; }
 .kf16a-input::placeholder { color: #bbb; }
 .kf16a-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .kf16a-cancel-btn { background: #fff; color: #555; border: 1px solid #ccc; border-radius: 3px; padding: 6px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .kf16a-cancel-btn:hover { background: #f5f5f5; }
-.kf16a-save-btn { background: #3a7bd5; color: #fff; border: none; border-radius: 3px; padding: 6px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.kf16a-save-btn { background: var(--kd-blue); color: #fff; border: none; border-radius: 3px; padding: 6px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
 
 /* NEW HOME LAYOUT CSS */
 
@@ -11933,10 +11946,16 @@ th.kd-cal-fixed-col {
 .kd-menu-drawer-item:hover { background: #f5f7fb; }
 .kd-menu-drawer-item:hover span,
 .kd-menu-drawer-item:active span { color: #63b3ed; }
-.kd-menu-drawer-icon { width: 18px; text-align: center; color: #63b3ed; font-size: 14px; }
+.kd-menu-drawer-icon { width: 18px; text-align: center; color: #2563eb; font-size: 14px; }
 .kd-menu-drawer-group-head { justify-content: flex-start; }
 .kd-menu-drawer-group-head span { flex: 1; }
 .kd-menu-drawer-chevron { color: #8a92a3; font-size: 14px; }
+.kd-menu-drawer-submenu { background: #f7f9fc; }
+.kd-menu-drawer-subitem {
+    display: flex; align-items: center; padding: 9px 18px 9px 46px;
+    font-size: 13px; color: #4a5568; cursor: pointer; border-bottom: 1px solid #eef0f4;
+}
+.kd-menu-drawer-subitem:hover { background: #eef3fb; color: #2563eb; }
 .kd-btn-started-small {
     background: #2f6fed !important; color: #fff !important; border: none; border-radius: 16px; padding: 8px 20px; font-size: 19px; font-weight: 600; cursor: pointer;
 }
@@ -12261,8 +12280,26 @@ th.kd-cal-fixed-col {
     right: auto;
     left: 2px;
 }
-.atb-notif-wrapper { cursor: pointer; }
+.atb-hamburger-icon { font-size: 20px; color: #4a5568; cursor: pointer; margin-right: 14px; }
+.atb-notif-wrapper { position: relative; cursor: pointer; }
 .atb-bell-icon { font-size: 26px; color: #333333; }
+.atb-notif-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--kd-red, #e53935);
+    color: #ffffff;
+    border-radius: 50%;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
 .atb-avatar { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .atb-avatar-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 .atb-avatar-arrow { font-size: 12px; color: #5a6a7e; }
@@ -17139,7 +17176,7 @@ th.kd-cal-fixed-col {
    Leave, Variable & Adhoc, Salary Revision, etc.) even though those steps keep
    state.activeRunSubTab = 'run_payroll'. */
 .kd-run-pill-active {
-    background: #2c7be5;
+    background: var(--kd-blue);
     color: #ffffff !important;
 }
 .kd-run-pill-active .kd-tab-dot { background: #ffffff; }
@@ -17206,97 +17243,97 @@ th.kd-cal-fixed-col {
    additive and avoid text overflow, wrapping, or truncation in the
    existing fixed-width table cells, badges, and buttons.
    ===================== */
-.kd-leave-module .kd-table th { font-size: 15px; }
-.kd-leave-module .kd-table td { font-size: 15px; }
-.kd-leave-module .kd-dialog-header { font-size: 18px; }
-.kd-leave-module .kd-btn-cancel { font-size: 11px; }
-.kd-leave-module .kd-btn-save { font-size: 11px; }
-.kd-leave-module .kd-an-view { font-size: 14px; }
-.kd-leave-module .kd-an-view-select { font-size: 14px; }
-.kd-leave-module .kd-an-range { font-size: 14px; }
-.kd-leave-module .kd-an-card-title { font-size: 18px; }
-.kd-leave-module .kd-an-donut-avg-label { font-size: 15px; }
-.kd-leave-module .kd-an-donut-avg-value { font-size: 16px; }
-.kd-leave-module .kd-an-legend-item { font-size: 14px; }
-.kd-leave-module .kd-an-wd-axis-text { font-size: 11px; }
-.kd-leave-module .kd-aset-card-title { font-size: 18px; }
-.kd-leave-module .kd-aset-label { font-size: 15px; }
-.kd-leave-module .kd-aset-sublabel { font-size: 15px; }
-.kd-leave-module .kd-aset-value { font-size: 15px; }
-.kd-leave-module .kd-aset-sub-title { font-size: 18px; }
-.kd-leave-module .kd-aset-download-btn { font-size: 13px; }
-.kd-leave-module .kd-aset-pill-text { font-size: 12px; }
-.kd-leave-module .kd-lv-year-select { font-size: 19px; }
-.kd-leave-module .kd-lv-year-dropdown { font-size: 19px; }
-.kd-leave-module .kd-lv-count-badge { font-size: 18px; }
-.kd-leave-module .kd-lv-search-input { font-size: 19px; }
-.kd-leave-module .kd-lv-bulk-approve-btn { font-size: 18px; }
-.kd-leave-module .kd-lv-export-btn { font-size: 18px; }
-.kd-leave-module .kd-lv-show-dropdown { font-size: 19px; }
-.kd-leave-module .kd-lv-table th { font-size: 17px; }
-.kd-leave-module .kd-lv-table td { font-size: 17px; }
-.kd-leave-module .kd-lv-empty { font-size: 18px; }
-.kd-leave-module .kd-lv-page-btn { font-size: 16px; }
-.kd-leave-module .kd-lv-placeholder { font-size: 17px; }
-.kd-leave-module .kd-lr-subtab { font-size: 18px; }
-.kd-leave-module .kd-lr-list-name { font-size: 18px; }
-.kd-leave-module .kd-lr-list-sub { font-size: 15px; }
-.kd-leave-module .kd-lr-create-btn { font-size: 18px; }
-.kd-leave-module .kd-lr-detail-title { font-size: 21px; }
-.kd-leave-module .kd-lr-detail-tab { font-size: 18px; }
-.kd-leave-module .kd-lr-form-label { font-size: 18px; }
-.kd-leave-module .kd-lr-form-input, .kd-leave-module .kd-lr-form-select { font-size: 18px; }
-.kd-leave-module .kd-lr-form-textarea { font-size: 16px; }
-.kd-leave-module .kd-lr-section-title { font-size: 21px; }
-.kd-leave-module .kd-lr-checkbox-row { font-size: 16px; }
-.kd-leave-module .kd-lr-checkbox-sub { font-size: 15px; }
-.kd-leave-module .kd-lr-cancel-btn { font-size: 16px; }
-.kd-leave-module .kd-lr-save-btn { font-size: 16px; }
-.kd-leave-module .kd-lr-display-value { font-size: 18px; }
-.kd-leave-module .kd-lr-display-value-muted { font-size: 16px; }
-.kd-leave-module .kd-lr-display-label-strong { font-size: 18px; }
-.kd-leave-module .kd-lr-display-value-sub { font-size: 16px; }
-.kd-leave-module .kd-lr-adv-misc-label { font-size: 18px; }
-.kd-leave-module .kd-lr-adv-days-row span { font-size: 16px; }
-.kd-leave-module .kd-lar-count-badge { font-size: 18px; }
-.kd-leave-module .kd-lar-search-input { font-size: 18px; }
-.kd-leave-module .kd-att-show-dropdown { font-size: 18px; }
-.kd-leave-module .kd-lar-assign-btn { font-size: 17px; }
-.kd-leave-module .kd-lar-bulk-delete-btn, .kd-leave-module .kd-lar-import-btn { font-size: 15px; }
-.kd-leave-module .kd-lar-show-dropdown { font-size: 16px; }
-.kd-leave-module .kd-lar-add-btn { font-size: 19px; }
-.kd-leave-module .kd-lar-table th { font-size: 15px; }
-.kd-leave-module .kd-lar-table td { font-size: 15px; }
-.kd-leave-module .kd-lar-table .kd-att-emp-col span { font-size: 15px; }
-.kd-leave-module .kd-lar-table.kd-lv-balance-table th { font-size: 17px; }
-.kd-leave-module .kd-lar-table.kd-lv-balance-table td { font-size: 17px; }
-.kd-leave-module .kd-lar-table.kd-lv-balance-table .kd-att-emp-col span { font-size: 17px; }
-.kd-leave-module .kd-lar-rule-chip { font-size: 17px; }
-.kd-leave-module .kd-lar-chip-remove { font-size: 13px; }
-.kd-leave-module .kd-lar-page-btn { font-size: 15px; }
-.kd-leave-module .kd-lar-page-num { font-size: 16px; }
-.kd-leave-module .kd-lar-info-badge { font-size: 16px; }
-.kd-leave-module .kd-lar-info-msg { font-size: 17px; }
-.kd-leave-module .kd-lar-info-ok-btn { font-size: 17px; }
-.kd-leave-module .kd-lar-assign-modal-label { font-size: 17px; }
-.kd-leave-module .kd-lar-assign-rule-item { font-size: 17px; }
-.kd-leave-module .kd-lar-assign-date-input { font-size: 17px; }
-.kd-leave-module .kd-lar-assign-cancel-btn { font-size: 14px; }
-.kd-leave-module .kd-lar-assign-apply-btn { font-size: 14px; }
-.kd-leave-module .kd-lan-view-label { font-size: 15px; }
-.kd-leave-module .kd-lan-view-select { font-size: 14px; }
-.kd-leave-module .kd-lan-range-label { font-size: 15px; }
-.kd-leave-module .kd-lan-card-title { font-size: 18px; }
-.kd-leave-module .kd-lan-card-caption { font-size: 14px; }
-.kd-leave-module .kd-lan-filter-label { font-size: 15px; }
-.kd-leave-module .kd-lan-filter-select { font-size: 14px; }
-.kd-leave-module .kd-lan-dept-tag { font-size: 14px; }
-.kd-leave-module .kd-lan-axis-text { font-size: 12px; }
-.kd-leave-module .kd-att-title { font-size: 22px; }
-.kd-leave-module .kd-att-subtab { font-size: 22px; }
-.kd-leave-module .kd-att-logs-title { font-size: 22px; }
-.kd-leave-module .kd-att-columns-drop-title { font-size: 18px; }
-.kd-leave-module .kd-att-columns-drop-item { font-size: 14px; }
+.kd-leave-module .kd-table th { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-table td { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-dialog-header { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-btn-cancel { font-size: var(--kd-text-sm); }
+.kd-leave-module .kd-btn-save { font-size: var(--kd-text-sm); }
+.kd-leave-module .kd-an-view { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-an-view-select { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-an-range { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-an-card-title { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-an-donut-avg-label { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-an-donut-avg-value { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-an-legend-item { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-an-wd-axis-text { font-size: var(--kd-text-xs); }
+.kd-leave-module .kd-aset-card-title { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-aset-label { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-aset-sublabel { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-aset-value { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-aset-sub-title { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-aset-download-btn { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-aset-pill-text { font-size: var(--kd-text-sm); }
+.kd-leave-module .kd-lv-year-select { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-year-dropdown { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-count-badge { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-search-input { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-bulk-approve-btn { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-export-btn { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-show-dropdown { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-table th { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lv-table td { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lv-empty { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lv-page-btn { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lv-placeholder { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-subtab { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-list-name { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-list-sub { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lr-create-btn { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-detail-title { font-size: var(--kd-text-xxl); }
+.kd-leave-module .kd-lr-detail-tab { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-form-label { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-form-input, .kd-leave-module .kd-lr-form-select { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-form-textarea { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-section-title { font-size: var(--kd-text-xxl); }
+.kd-leave-module .kd-lr-checkbox-row { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-checkbox-sub { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lr-cancel-btn { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-save-btn { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-display-value { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-display-value-muted { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-display-label-strong { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-display-value-sub { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lr-adv-misc-label { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lr-adv-days-row span { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-count-badge { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lar-search-input { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-att-show-dropdown { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lar-assign-btn { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-bulk-delete-btn, .kd-leave-module .kd-lar-import-btn { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-show-dropdown { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-add-btn { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lar-table th { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-table td { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-table .kd-att-emp-col span { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-table.kd-lv-balance-table th { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-table.kd-lv-balance-table td { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-table.kd-lv-balance-table .kd-att-emp-col span { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-rule-chip { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-chip-remove { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-page-btn { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lar-page-num { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-info-badge { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-info-msg { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-info-ok-btn { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-assign-modal-label { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-assign-rule-item { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-assign-date-input { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-lar-assign-cancel-btn { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lar-assign-apply-btn { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lan-view-label { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lan-view-select { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lan-range-label { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lan-card-title { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-lan-card-caption { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lan-filter-label { font-size: var(--kd-text-base); }
+.kd-leave-module .kd-lan-filter-select { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lan-dept-tag { font-size: var(--kd-text-md); }
+.kd-leave-module .kd-lan-axis-text { font-size: var(--kd-text-sm); }
+.kd-leave-module .kd-att-title { font-size: var(--kd-text-xxl); }
+.kd-leave-module .kd-att-subtab { font-size: var(--kd-text-lg); }
+.kd-leave-module .kd-att-logs-title { font-size: var(--kd-text-xxl); }
+.kd-leave-module .kd-att-columns-drop-title { font-size: var(--kd-text-xl); }
+.kd-leave-module .kd-att-columns-drop-item { font-size: var(--kd-text-md); }
 
 /* =====================
    ATTENDANCE MODULE — Logs tab readability font-size bump (scoped via
@@ -17307,47 +17344,47 @@ th.kd-cal-fixed-col {
    shown in the reported screenshot; Rules/Approvals/Analytics/Settings/
    Roster tabs were left untouched to keep this change tightly scoped.
    ===================== */
-.kd-attendance-module .kd-att-view-btn { font-size: 19px; }
-.kd-attendance-module .kd-att-logs-title { font-size: 20px; }
-.kd-attendance-module .kd-att-date-btn { font-size: 15px; }
-.kd-attendance-module .kd-att-date-display { font-size: 16px; }
-.kd-attendance-module .kd-att-search-input { font-size: 16px; }
-.kd-attendance-module .kd-btn-add-emp { font-size: 14px; }
-.kd-attendance-module .kd-att-show-dropdown { font-size: 16px; }
-.kd-attendance-module .kd-att-filter-btn { font-size: 15px; }
-.kd-attendance-module .kd-att-sort { font-size: 15px; }
-.kd-attendance-module .kd-att-sort-drop-item { font-size: 15px; }
-.kd-attendance-module .kd-att-table th, .kd-attendance-module .kd-att-table td { font-size: 15px; }
-.kd-attendance-module .kd-att-pagination { font-size: 15px; }
-.kd-attendance-module .kd-cal-export-label { font-size: 16px; }
-.kd-attendance-module .kd-cal-ym { font-size: 15px; }
-.kd-attendance-module .kd-cal-ym-select { font-size: 15px; }
-.kd-attendance-module .kd-cal-table th, .kd-attendance-module .kd-cal-table td { font-size: 16px; }
-.kd-attendance-module .kd-cal-day-wd { font-size: 14px; }
+.kd-attendance-module .kd-att-view-btn { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-att-logs-title { font-size: var(--kd-text-xxl); }
+.kd-attendance-module .kd-att-date-btn { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-date-display { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-att-search-input { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-btn-add-emp { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-att-show-dropdown { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-filter-btn { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-sort { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-sort-drop-item { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-table th, .kd-attendance-module .kd-att-table td { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-att-pagination { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-cal-export-label { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-cal-ym { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-cal-ym-select { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-cal-table th, .kd-attendance-module .kd-cal-table td { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-cal-day-wd { font-size: var(--kd-text-sm); }
 
 /* Attendance > Rules tab (Attendance Rules / Assign Attendance Rules panel) */
-.kd-attendance-module .kd-rules-shift-tab { font-size: 16px; }
-.kd-attendance-module .kd-rules-beta { font-size: 11px; }
-.kd-attendance-module .kd-rules-resend-btn { font-size: 15px; }
-.kd-attendance-module .kd-rules-inner-tab { font-size: 17px; }
-.kd-attendance-module .kd-rules-group-name { font-size: 16px; }
-.kd-attendance-module .kd-rules-group-count { font-size: 14px; }
-.kd-attendance-module .kd-rules-create-btn { font-size: 15px; }
-.kd-attendance-module .kd-rules-detail-tab { font-size: 17px; }
-.kd-attendance-module .kd-rules-default-btn { font-size: 15px; }
-.kd-attendance-module .kd-rules-field-label { font-size: 17px; }
-.kd-attendance-module .kd-rules-desc-text { font-size: 16px; }
-.kd-attendance-module .kd-rules-section-title { font-size: 19px; }
-.kd-attendance-module .kd-rules-time-field label { font-size: 16px; }
-.kd-attendance-module .kd-rules-time-input { font-size: 16px; }
-.kd-attendance-module .kd-rules-time-text-input { font-size: 16px; }
-.kd-attendance-module .kd-rules-number-input { font-size: 16px; }
-.kd-attendance-module .kd-rules-inline-input { font-size: 16px; }
-.kd-attendance-module .kd-rules-inline-textarea { font-size: 15px; }
-.kd-attendance-module .kd-rules-empty-state { font-size: 14px; }
-.kd-attendance-module .kd-rules-toggle-label { font-size: 16px; }
-.kd-attendance-module .kd-rules-subfield { font-size: 15px; }
-.kd-attendance-module .kd-rules-note { font-size: 13px; }
-.kd-attendance-module .kd-rules-note-inline { font-size: 14px; }
-.kd-attendance-module .kd-rules-checkbox-row label { font-size: 16px; }
+.kd-attendance-module .kd-rules-shift-tab { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-beta { font-size: var(--kd-text-xs); }
+.kd-attendance-module .kd-rules-resend-btn { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-inner-tab { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-group-name { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-rules-group-count { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-rules-create-btn { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-detail-tab { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-default-btn { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-field-label { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-desc-text { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-section-title { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-time-field label { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-time-input { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-time-text-input { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-number-input { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-inline-input { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-inline-textarea { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-empty-state { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-rules-toggle-label { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-subfield { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-note { font-size: var(--kd-text-base); }
+.kd-attendance-module .kd-rules-note-inline { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-rules-checkbox-row label { font-size: var(--kd-text-base); }
 
