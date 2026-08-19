@@ -1,0 +1,1393 @@
+/** @odoo-module **/
+
+import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/* Content-only page for Other Expenses > Expense Log.
+   The persistent sidebar + top bar are injected once, globally, by
+   inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
+   NOT render its own copy or the two collide. Only the box below the
+   Odoo navbar changes when navigating here. Structurally mirrors
+   sf_mileage_shell.js (keyword/group/vehicle filters + More Filters modal)
+   plus a simple show/hide column picker (visibility only, no drag
+   reordering) matching the reference app's Expense Log list. */
+
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
+const MORE_FILTER_CATEGORIES = [
+    "Date", "Odo", "Vendor", "Expense Task", "Total Cost", "Transaction Type",
+    "Card Number", "Expense By", "Comments",
+];
+
+const DATE_PRESETS = [
+    "All Time", "This Month", "Last Week", "Last Month",
+    "Last 30 Days", "Last 90 Days", "This Year", "Custom",
+];
+
+const NUMERIC_OPS = [
+    { value: "gt", label: "Greater Than" },
+    { value: "lt", label: "Less Than" },
+    { value: "eq", label: "Equal To" },
+    { value: "between", label: "Between" },
+];
+
+const TEXT_OPS = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+    { value: "contains", label: "Contains" },
+];
+
+/* Card Number only offers Is/Is Not, matching the reference app (no
+   "Contains" for a fixed-length identifier). */
+const ID_TEXT_OPS = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+];
+
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
+
+const COLUMN_DEFS = [
+    { key: "date", label: "Date", width: 120, thClass: "sf-th-date", tdClass: "sf-td-date", sortable: true, locked: true },
+    { key: "odo", label: "Odo", width: 110, tdClass: "sf-td-odo" },
+    { key: "vendor", label: "Vendor", width: 130, tdClass: "sf-td-station" },
+    { key: "expenseTask", label: "Expense Task", width: 160, tdClass: "sf-td-station" },
+    { key: "totalCost", label: "Total Cost", width: 120, tdClass: "sf-td-cost" },
+    { key: "transactionType", label: "Transaction Type", width: 150, tdClass: "sf-td-station" },
+    { key: "cardNumber", label: "Card Number", width: 130, tdClass: "sf-td-odo" },
+    { key: "expenseBy", label: "Expense By", width: 150, tdClass: "sf-td-station" },
+    { key: "comments", label: "Comments", width: 200, tdClass: "sf-td-station" },
+];
+
+const DEFAULT_COLUMN_ORDER = COLUMN_DEFS.map(c => c.key);
+
+class SfExpenseShellView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_expense_shell_root">
+
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
+            <span class="sf-title">Other Expenses</span>
+            <a class="sf-explore-link">Explore</a>
+        </div>
+        <div class="sf-hdr-right">
+            <button class="sf-add-btn" t-on-click="onAddExpense">Add Expense</button>
+        </div>
+    </div>
+
+    <div class="sf-card sf-log-list-panel">
+        <div class="sf-fbar">
+            <t t-if="state.selectedIds.length">
+                <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
+            </t>
+            <t t-else="">
+            <input class="sf-finput" type="text"
+                   placeholder="Filter By Keyword"
+                   t-att-value="state.keyword"
+                   t-on-input="onFilter"/>
+            <div class="sf-dd-wrap">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                    <span><t t-esc="selectedGroupLabel"/></span>
+                </button>
+                <t t-if="state.showGroupDropdown">
+                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-search">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                        </div>
+                        <div class="sf-dd-list">
+                            <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
+                            <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                                <div class="sf-dd-item" t-att-class="this.isGroupSelected(g.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                            </t>
+                            <t t-if="filteredGroupOptions.length === 0">
+                                <div class="sf-dd-empty">No matches</div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-dd-wrap">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                    <span><t t-esc="selectedVehicleLabel"/></span>
+                </button>
+                <t t-if="state.showVehicleDropdown">
+                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-list">
+                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">Search vehicles</div>
+                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                                <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                    <div class="sf-dd-veh-info">
+                                        <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                        <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                    </div>
+                                    <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
+                More Filters
+            </button>
+            <div class="sf-col-menu-wrap">
+                <button class="sf-fbar-icon-btn" title="Columns" t-on-click="onToggleColumnsMenu">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                </button>
+                <t t-if="state.showColumnsMenu">
+                    <div class="sf-col-menu">
+                        <div class="sf-col-menu-list" t-ref="colMenuList">
+                            <t t-foreach="draftColumnDefs" t-as="col" t-key="col.key">
+                                <label class="sf-col-menu-item"
+                                       t-att-class="(state.dragOverKey === col.key ? 'sf-col-menu-item-dragover ' : '') + (state.draggingKey === col.key ? 'sf-col-menu-item-dragging' : '')"
+                                       t-att-data-col-key="col.key"
+                                       draggable="true"
+                                       t-on-dragstart="(ev) => this.onColDragStart(ev, col.key)"
+                                       t-on-dragover="(ev) => this.onColDragOver(ev, col.key)"
+                                       t-on-drop="(ev) => this.onColDrop(ev, col.key)"
+                                       t-on-dragend="onColDragEnd">
+                                    <input type="checkbox" t-att-checked="state.draftColumns[col.key]" t-att-disabled="col.locked" t-on-change="() => this.onToggleColumn(col.key)"/>
+                                    <span><t t-esc="col.label"/></span>
+                                    <svg class="sf-col-drag-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                                </label>
+                            </t>
+                        </div>
+                        <button class="sf-col-menu-apply" t-on-click="onApplyColumns">Apply</button>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morebtn">&#8942;</button>
+            </t>
+        </div>
+
+        <div class="sf-mileage-stat-row">
+            <div class="sf-mileage-stat-label">Cost</div>
+            <div class="sf-mileage-stat-value"><t t-esc="totalCostDisplay"/></div>
+        </div>
+
+        <div class="sf-log-panels-row">
+        <div class="sf-log-table-col">
+        <t t-if="state.loading">
+            <div class="sf-loading">Loading&#8230;</div>
+        </t>
+        <t t-else="">
+            <div class="sf-table-wrapper">
+                <table class="sf-tbl">
+                    <colgroup>
+                        <col style="width:44px"/>
+                        <col style="width:150px"/>
+                        <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                            <col t-att-style="'width:' + col.width + 'px'"/>
+                        </t>
+                    </colgroup>
+                    <thead>
+                        <tr class="sf-col-row">
+                            <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
+                            <th class="sf-th-veh">Vehicle</th>
+                            <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                <th t-att-class="col.thClass || (col.tdClass === 'sf-td-odo' ? 'sf-th-odo' : (col.tdClass === 'sf-td-cost' ? 'sf-th-cost' : 'sf-th-station'))" t-att-style="col.sortable ? 'cursor:pointer;' : ''" t-on-click="() => this.onHeaderClick(col.key)">
+                                    <t t-esc="col.label"/>
+                                    <t t-if="col.key === 'date' &amp;&amp; state.sortAsc"> &#8743;</t>
+                                    <t t-if="col.key === 'date' &amp;&amp; !state.sortAsc"> &#8744;</t>
+                                </th>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="paged.length === 0">
+                            <tr>
+                                <td t-att-colspan="visibleColumnCount">
+                                    <div class="sf-empty-state">
+                                        <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
+                                            <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
+                                            <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
+                                            <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
+                                            <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                            <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
+                                        <div class="sf-empty-title">No Expenses Yet</div>
+                                        <div class="sf-empty-desc">Vehicle expense records will appear here once logged.</div>
+                                        <button class="sf-add-btn" t-on-click="onAddExpense">Add Expense</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-foreach="paged" t-as="r" t-key="r.id">
+                            <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
+                                <td class="sf-td-chk">
+                                    <input type="checkbox" t-att-checked="isRowSelected(r.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(r.id, ev)"/>
+                                </td>
+                                <td class="sf-td-veh">
+                                    <div class="sf-asset-cell">
+                                        <span class="sf-asset-avatar">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                                        </span>
+                                        <t t-esc="r.vehicle_name || '-'"/>
+                                    </div>
+                                </td>
+                                <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                    <td t-att-class="col.tdClass"><t t-esc="this.rowCellValue(r, col.key)"/></td>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <t t-if="total > 0">
+                <div class="sf-pgbar">
+                    <ul class="pagination sf-pagination">
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page - 1)"><i class="fa fa-angle-left"></i></a>
+                        </li>
+                        <t t-foreach="pageNums" t-as="n" t-key="n">
+                            <li class="page-item" t-att-class="n === state.page ? 'active' : ''">
+                                <a class="page-link" t-on-click="() => this.gotoPage(n)"><t t-esc="n"/></a>
+                            </li>
+                        </t>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(state.page + 1)"><i class="fa fa-angle-right"></i></a>
+                        </li>
+                        <li class="page-item" t-att-class="isLastPage ? 'disabled' : ''">
+                            <a class="page-link" t-on-click="() => this.gotoPage(totalPages)"><i class="fa fa-angle-double-right"></i></a>
+                        </li>
+                    </ul>
+                    <div class="sf-pg-info">
+                        Showing <t t-esc="fromRecord"/> to <t t-esc="toRecord"/> of <t t-esc="total"/>
+                    </div>
+                    <div class="sf-pg-sel-wrap">
+                        <select class="sf-pg-sel" t-on-change="onPageSize">
+                            <t t-foreach="[10,25,50,100]" t-as="n" t-key="n">
+                                <option t-att-value="n" t-att-selected="n === state.pageSize">Show <t t-esc="n"/></option>
+                            </t>
+                        </select>
+                    </div>
+                </div>
+            </t>
+        </t>
+        </div>
+
+        <t t-if="state.detail">
+        <div class="sf-log-detail-panel">
+            <div class="sf-log-detail-hdr">
+                <span class="sf-log-detail-title">Expense Details</span>
+                <div class="sf-log-detail-actions">
+                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditExpense(state.detail.id)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </span>
+                    <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
+                </div>
+            </div>
+            <div class="sf-log-detail-veh">
+                <span class="sf-asset-avatar sf-log-detail-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                </span>
+                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditExpense(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+            </div>
+            <div class="sf-log-detail-body">
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Date</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.date_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Time</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.time_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Odometer</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.odo_display"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Vendor</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.vendor || '-'"/></div>
+                    </div>
+                </div>
+
+                <t t-foreach="state.detail.lines" t-as="line" t-key="line.id">
+                    <div class="sf-log-detail-task-box">
+                        <div class="sf-log-detail-task-name"><t t-esc="line.task_name"/></div>
+                        <div class="sf-log-detail-label">Total Cost (INR)</div>
+                        <div class="sf-log-detail-value"><t t-esc="line.total_display"/></div>
+                    </div>
+                </t>
+
+                <div class="sf-log-detail-totals-row"><span>Tax:</span> <span><t t-esc="state.detail.tax_display"/></span></div>
+                <div class="sf-log-detail-totals-row"><span>Discount:</span> <span><t t-esc="state.detail.discount_display"/></span></div>
+                <div class="sf-log-detail-totals-row sf-log-detail-grand-total"><span>Grand Total:</span> <span><t t-esc="state.detail.grand_total_display"/></span></div>
+
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Transaction Type</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.transaction_type_name"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Expense By</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.driver_name"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Card Number</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.card_number || '-'"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Comments</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
+                </div>
+
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Attachments</div>
+                    <t t-if="state.detail.attachments.length">
+                        <div class="sf-log-detail-thumb-grid">
+                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
+                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-log-detail-value">-</div>
+                    </t>
+                </div>
+            </div>
+        </div>
+        </t>
+        </div>
+    </div>
+
+    <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete this expense record? Deleting this record will not impact any reminders linked to associated expense tasks
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteDetail">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ DELETE CONFIRM MODAL (bulk) ═══════════════ -->
+    <t t-if="state.showDeleteSelectedConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteSelectedConfirm">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCloseDeleteSelectedConfirm">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    Are you sure you want to delete these expense records? Deleting these records will not impact any reminders linked to associated expense tasks
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteSelectedConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteSelected">Yes</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ MORE FILTERS MODAL ═══════════════ -->
+    <t t-if="state.showMoreFilters">
+        <div class="sf-mf-overlay" t-on-click="onCloseMoreFilters">
+            <div class="sf-mf-dialog" t-on-click.stop="() => {}">
+                <div class="sf-mf-header">
+                    <span>More Filters</span>
+                    <button class="sf-mf-close" t-on-click="onCloseMoreFilters">&#10005;</button>
+                </div>
+                <div class="sf-mf-body">
+                    <div class="sf-mf-nav">
+                        <t t-foreach="moreFilterCategories" t-as="cat" t-key="cat">
+                            <div class="sf-mf-nav-item"
+                                 t-att-class="cat === state.moreFilterCategory ? 'sf-mf-nav-item-active' : ''"
+                                 t-on-click="() => this.onSelectMoreFilterCategory(cat)">
+                                <span><t t-esc="cat"/></span>
+                                <t t-if="this.isMfCategoryActive(cat)">
+                                    <svg class="sf-mf-active-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sf-mf-panel">
+                        <div class="sf-mf-panel-hdr">
+                            <span class="sf-mf-panel-title"><t t-esc="state.moreFilterCategory"/></span>
+                            <button class="sf-mf-clear-link" t-on-click="onClearMoreFilterCategory">Clear</button>
+                        </div>
+
+                        <t t-if="state.moreFilterCategory === 'Date'">
+                            <select class="sf-mf-select" t-on-change="onMfDatePreset">
+                                <t t-foreach="dateBucketPresets" t-as="p" t-key="p">
+                                    <option t-att-value="p" t-att-selected="p === state.mfDraft.dateAllTime"><t t-esc="p"/></option>
+                                </t>
+                            </select>
+                            <div class="sf-mf-cal-row">
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateFrom', ev)">
+                                        <span t-att-class="state.mfDraft.dateFrom ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateFrom') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateFrom'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mfDraft.dateFrom ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateFrom', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateTo', ev)">
+                                        <span t-att-class="state.mfDraft.dateTo ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateTo') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateTo'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mfDraft.dateTo ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateTo', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Odo'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-odo" t-att-checked="state.mfDraft.odoOp === op.value" t-on-change="() => this.onMfField('odoOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mfDraft.odoOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mfDraft.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mfDraft.odoValue2" t-on-input="(ev) => this.onMfField('odoValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mfDraft.odoOp)" t-att-value="state.mfDraft.odoValue" t-on-input="(ev) => this.onMfField('odoValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Vendor'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-vendor" t-att-checked="state.mfDraft.vendorOp === op.value" t-on-change="() => this.onMfField('vendorOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mfDraft.vendorOp)" t-att-value="state.mfDraft.vendorValue" t-on-input="(ev) => this.onMfField('vendorValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Expense Task'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-task" t-att-checked="state.mfDraft.taskOp === op.value" t-on-change="() => this.onMfField('taskOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mfDraft.taskOp)" t-att-value="state.mfDraft.taskValue" t-on-input="(ev) => this.onMfField('taskValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Total Cost'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-cost" t-att-checked="state.mfDraft.costOp === op.value" t-on-change="() => this.onMfField('costOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mfDraft.costOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mfDraft.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mfDraft.costValue2" t-on-input="(ev) => this.onMfField('costValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mfDraft.costOp)" t-att-value="state.mfDraft.costValue" t-on-input="(ev) => this.onMfField('costValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Transaction Type'">
+                            <div class="sf-mf-checkbox-group">
+                                <t t-foreach="state.transactionTypes" t-as="tt" t-key="tt.id">
+                                    <label class="sf-mf-checkbox-row2">
+                                        <input type="checkbox" t-att-checked="state.mfDraft.txnTypeIds.includes(tt.id)" t-on-change="() => this.onToggleMfTxnType(tt.id)"/>
+                                        <t t-esc="tt.name"/>
+                                    </label>
+                                </t>
+                            </div>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Card Number'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="idTextOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-card" t-att-checked="state.mfDraft.cardNumberOp === op.value" t-on-change="() => this.onMfField('cardNumberOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" placeholder="Last 4 digits" t-att-value="state.mfDraft.cardNumberValue" t-on-input="(ev) => this.onMfField('cardNumberValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Expense By'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-expby" t-att-checked="state.mfDraft.expenseByOp === op.value" t-on-change="() => this.onMfField('expenseByOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mfDraft.expenseByOp)" t-att-value="state.mfDraft.expenseByValue" t-on-input="(ev) => this.onMfField('expenseByValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Comments'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-comments" t-att-checked="state.mfDraft.commentsOp === op.value" t-on-change="() => this.onMfField('commentsOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mfDraft.commentsOp)" t-att-value="state.mfDraft.commentsValue" t-on-input="(ev) => this.onMfField('commentsValue', ev.target.value)"/>
+                        </t>
+                    </div>
+                </div>
+                <div class="sf-mf-footer">
+                    <button class="sf-mf-apply-btn" t-on-click="onApplyMoreFilters">Apply</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ IMAGE VIEWER (attachment preview) ═══════════════ -->
+    <t t-if="state.imageViewer">
+        <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
+            <div class="sf-imgv-box" t-on-click.stop="() => {}">
+                <span class="sf-imgv-close" t-on-click="onCloseImageViewer">&#10005;</span>
+                <div class="sf-imgv-toolbar">
+                    <button class="sf-imgv-btn" title="Zoom In" t-on-click="onImageZoomIn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Zoom Out" t-on-click="onImageZoomOut">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Reset" t-on-click="onImageReset">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Rotate" t-on-click="onImageRotate">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Download" t-on-click="onImageDownload">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <div class="sf-imgv-frame">
+                    <img class="sf-imgv-img" t-att-src="state.imageViewer.src" t-att-alt="state.imageViewer.name"
+                         t-attf-style="transform: scale({{state.imageViewer.zoom}}) rotate({{state.imageViewer.rotate}}deg);"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</div>`;
+
+    setup() {
+        this.orm    = useService("orm");
+        this.action = useService("action");
+        this.selectAllRef = useRef("selectAllChk");
+        this.colMenuListRef = useRef("colMenuList");
+        useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        this.state = useState({
+            loading: true,
+            openCalendarField: null,
+            filterCalendarMonth: new Date(),
+            entries: [],
+            groups: [],
+            vehicles: [],
+            keyword: "",
+            filterGroup: "",
+            filterVehicle: "",
+            page: 1,
+            pageSize: 10,
+            sortAsc: false,
+            selectedIds: [],
+            showDeleteSelectedConfirm: false,
+
+            detail: null,
+            detailSelectedId: false,
+            showDeleteConfirm: false,
+            imageViewer: null,
+
+            showGroupDropdown: false,
+            showVehicleDropdown: false,
+            groupSearchText: "",
+
+            showColumnsMenu: false,
+            columns: {
+                date: true, odo: true, vendor: true, expenseTask: true, totalCost: true, transactionType: true,
+                cardNumber: false, expenseBy: false, comments: false,
+            },
+            columnOrder: DEFAULT_COLUMN_ORDER.slice(),
+            /* Draft copies edited while the columns menu is open; only
+               committed to `columns`/`columnOrder` (which drive the table)
+               when Apply is clicked. */
+            draftColumns: null,
+            draftColumnOrder: null,
+            dragOverKey: null,
+            draggingKey: null,
+
+            showMoreFilters: false,
+            moreFilterCategory: "Date",
+            mf: this._emptyMfState(),
+            mfDraft: this._emptyMfState(),
+        });
+
+        onMounted(async () => { await this._load(); });
+    }
+
+    /* ── Data loading ─────────────────────────────────────────── */
+    async _load() {
+        this.state.loading = true;
+        try {
+            const [records, groups, vehicles, transactionTypes] = await Promise.all([
+                this.orm.searchRead(
+                    "simply.fleet.expense.log",
+                    [],
+                    ["id", "vehicle_id", "datetime", "odometer", "vendor", "task_names_display", "grand_total",
+                     "transaction_type_id", "card_number", "driver_id", "notes"],
+                    { order: "datetime desc, id desc", limit: 0 }
+                ),
+                this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
+                this.orm.searchRead(
+                    "simply.fleet.vehicle",
+                    [],
+                    ["id", "name", "group_id", "vehicle_type_id", "state"],
+                    { limit: 0, context: { active_test: false } }
+                ),
+                this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
+            ]);
+
+            this.state.groups = groups;
+            this.state.vehicles = vehicles.map(v => ({
+                ...v,
+                type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+            }));
+            this.state.transactionTypes = transactionTypes;
+
+            this.state.entries = records.map(r => ({
+                ...r,
+                vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : "-",
+                vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
+                expense_task_name: r.task_names_display || "-",
+                transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
+                transaction_type_id_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
+                driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
+                date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
+                date_display: this._formatDateTime(r.datetime),
+                odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
+                total_cost_display: r.grand_total ? r.grand_total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-",
+            }));
+        } catch (e) { console.error("[SF Expense Log]", e); }
+        this.state.loading = false;
+    }
+
+    _formatDateTime(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "-";
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        return datePart + ", " + timePart;
+    }
+    _formatDate(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "-";
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+    _formatTime(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "-";
+        return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+    }
+
+    rowCellValue(r, key) {
+        if (key === "date") return r.date_display;
+        if (key === "odo") return r.odo_display;
+        if (key === "vendor") return r.vendor || "-";
+        if (key === "expenseTask") return r.expense_task_name;
+        if (key === "totalCost") return r.total_cost_display;
+        if (key === "transactionType") return r.transaction_type_name;
+        if (key === "cardNumber") return r.card_number || "-";
+        if (key === "expenseBy") return r.driver_name;
+        if (key === "comments") return r.notes || "-";
+        return "-";
+    }
+
+    /* ── Filtering ────────────────────────────────────────────── */
+    get filtered() {
+        const kw = (this.state.keyword || "").toLowerCase().trim();
+        let list = this.state.entries;
+        if (this.state.filterVehicle) {
+            list = list.filter(r => String(r.vehicle_id_val) === String(this.state.filterVehicle));
+        } else if (this.state.filterGroup) {
+            const vehIdsInGroup = new Set(
+                this.state.vehicles
+                    .filter(v => Array.isArray(v.group_id) && String(v.group_id[0]) === String(this.state.filterGroup))
+                    .map(v => v.id)
+            );
+            list = list.filter(r => vehIdsInGroup.has(r.vehicle_id_val));
+        }
+        if (kw) {
+            list = list.filter(r =>
+                (r.vehicle_name || "").toLowerCase().includes(kw) ||
+                (r.vendor || "").toLowerCase().includes(kw) ||
+                (r.expense_task_name || "").toLowerCase().includes(kw)
+            );
+        }
+        list = this._applyMoreFilters(list);
+        return this.state.sortAsc ? list.slice().reverse() : list;
+    }
+
+    _matchNumeric(fieldVal, op, val1, val2) {
+        if (op === "between") {
+            if (val1 === "" && val2 === "") return true;
+            const v = fieldVal || 0;
+            const lo = val1 !== "" ? parseFloat(val1) : -Infinity;
+            const hi = val2 !== "" ? parseFloat(val2) : Infinity;
+            return v >= lo && v <= hi;
+        }
+        if (val1 === "") return true;
+        const v = fieldVal || 0;
+        const n = parseFloat(val1);
+        if (op === "gt") return v > n;
+        if (op === "lt") return v < n;
+        if (op === "eq") return v === n;
+        return true;
+    }
+
+    _matchText(fieldVal, op, val) {
+        if (!val) return true;
+        const f = (fieldVal || "").toLowerCase();
+        const v = val.toLowerCase();
+        if (op === "is") return f === v;
+        if (op === "isnot") return f !== v;
+        if (op === "contains") return f.includes(v);
+        return true;
+    }
+
+    _applyMoreFilters(list) {
+        const mf = this.state.mf;
+        if (mf.dateFrom) list = list.filter(r => r.date_iso && r.date_iso >= mf.dateFrom);
+        if (mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= mf.dateTo);
+        list = list.filter(r => this._matchNumeric(r.odometer, mf.odoOp, mf.odoValue, mf.odoValue2));
+        list = list.filter(r => this._matchText(r.vendor, mf.vendorOp, mf.vendorValue));
+        list = list.filter(r => this._matchText(r.expense_task_name, mf.taskOp, mf.taskValue));
+        list = list.filter(r => this._matchNumeric(r.grand_total, mf.costOp, mf.costValue, mf.costValue2));
+        if (mf.txnTypeIds.length) list = list.filter(r => mf.txnTypeIds.includes(r.transaction_type_id_val));
+        list = list.filter(r => this._matchText(r.card_number, mf.cardNumberOp, mf.cardNumberValue));
+        list = list.filter(r => this._matchText(r.driver_name, mf.expenseByOp, mf.expenseByValue));
+        list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
+        return list;
+    }
+
+    get totalCostDisplay() {
+        const total = this.filtered.reduce((sum, r) => sum + (r.grand_total || 0), 0);
+        if (!total) return "-";
+        return total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " INR";
+    }
+    get total()      { return this.filtered.length; }
+    get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
+    get isFirstPage(){ return this.state.page <= 1; }
+    get isLastPage() { return this.state.page >= this.totalPages; }
+    get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
+    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
+    get paged() {
+        const s = (this.state.page - 1) * this.state.pageSize;
+        return this.filtered.slice(s, s + this.state.pageSize);
+    }
+    get pageNums() {
+        const t = this.totalPages, p = this.state.page;
+        const s = Math.max(1, Math.min(p - 2, t - 4));
+        const e = Math.min(t, s + 4);
+        const a = [];
+        for (let i = s; i <= e; i++) a.push(i);
+        return a;
+    }
+
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onSort()       { this.state.sortAsc = !this.state.sortAsc; }
+    gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
+    onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Column visibility / order ───────────────────────────────── */
+    get orderedColumnDefs() {
+        return this.state.columnOrder.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get draftColumnDefs() {
+        const order = this.state.draftColumnOrder || this.state.columnOrder;
+        return order.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get visibleOrderedColumns() {
+        return this.orderedColumnDefs.filter(col => this.state.columns[col.key]);
+    }
+    get visibleColumnCount() {
+        return 2 + this.visibleOrderedColumns.length;
+    }
+    onToggleColumnsMenu(ev) {
+        if (ev) ev.stopPropagation();
+        if (!this.state.showColumnsMenu) {
+            /* opening — snapshot the applied state into the draft that the
+               menu edits; nothing touches the real table until Apply */
+            this.state.draftColumns = { ...this.state.columns };
+            this.state.draftColumnOrder = this.state.columnOrder.slice();
+        }
+        this.state.showColumnsMenu = !this.state.showColumnsMenu;
+    }
+    onApplyColumns() {
+        this.state.columns = this.state.draftColumns;
+        this.state.columnOrder = this.state.draftColumnOrder;
+        this.state.showColumnsMenu = false;
+    }
+    onToggleColumn(key) {
+        const col = COLUMN_DEFS.find(c => c.key === key);
+        if (col && col.locked) return;
+        this.state.draftColumns[key] = !this.state.draftColumns[key];
+    }
+    onHeaderClick(key) {
+        if (key === "date") this.onSort();
+    }
+    /* FLIP animation: capture each row's position right before the reorder,
+       then on the next frame invert to the old position and transition back
+       to 0 so the other rows visibly slide into place instead of jumping. */
+    _captureColRects() {
+        const container = this.colMenuListRef.el;
+        const rects = new Map();
+        if (!container) return rects;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            rects.set(el.dataset.colKey, el.getBoundingClientRect());
+        });
+        return rects;
+    }
+    _playColFlip(firstRects) {
+        const container = this.colMenuListRef.el;
+        if (!container) return;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            const first = firstRects.get(el.dataset.colKey);
+            if (!first) return;
+            const last = el.getBoundingClientRect();
+            const dy = first.top - last.top;
+            if (!dy) return;
+            el.style.transition = "none";
+            el.style.transform = `translateY(${dy}px)`;
+            requestAnimationFrame(() => {
+                el.style.transition = "transform 0.18s ease";
+                el.style.transform = "";
+            });
+        });
+    }
+    onColDragStart(ev, key) {
+        this._dragColKey = key;
+        this.state.draggingKey = key;
+        if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", key);
+        }
+    }
+    onColDragOver(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = key;
+    }
+    onColDrop(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = null;
+        const order = this.state.draftColumnOrder;
+        const from = order.indexOf(this._dragColKey);
+        const to = order.indexOf(key);
+        if (from === -1 || to === -1 || from === to) return;
+        const firstRects = this._captureColRects();
+        const next = order.slice();
+        next.splice(from, 1);
+        next.splice(to, 0, this._dragColKey);
+        this.state.draftColumnOrder = next;
+        requestAnimationFrame(() => this._playColFlip(firstRects));
+    }
+    onColDragEnd() {
+        this.state.dragOverKey = null;
+        this.state.draggingKey = null;
+        this._dragColKey = null;
+    }
+
+    /* ── Row selection / bulk delete ─────────────────────────────── */
+    get isAllPagedSelected() {
+        return this.paged.length > 0 && this.paged.every(r => this.state.selectedIds.includes(r.id));
+    }
+    isRowSelected(id) { return this.state.selectedIds.includes(id); }
+    onToggleSelectAll(ev) {
+        if (ev.target.checked) {
+            const ids = new Set(this.state.selectedIds);
+            this.paged.forEach(r => ids.add(r.id));
+            this.state.selectedIds = Array.from(ids);
+        } else {
+            const pagedIds = new Set(this.paged.map(r => r.id));
+            this.state.selectedIds = this.state.selectedIds.filter(id => !pagedIds.has(id));
+        }
+    }
+    onToggleRowSelect(id, ev) {
+        if (ev.target.checked) {
+            this.state.selectedIds = [...this.state.selectedIds, id];
+        } else {
+            this.state.selectedIds = this.state.selectedIds.filter(x => x !== id);
+        }
+    }
+    onOpenDeleteSelectedConfirm()  { this.state.showDeleteSelectedConfirm = true; }
+    onCloseDeleteSelectedConfirm() { this.state.showDeleteSelectedConfirm = false; }
+    async onConfirmDeleteSelected() {
+        if (!this.state.selectedIds.length) { this.state.showDeleteSelectedConfirm = false; return; }
+        await this.orm.unlink("simply.fleet.expense.log", this.state.selectedIds);
+        this.state.selectedIds = [];
+        this.state.showDeleteSelectedConfirm = false;
+        await this._load();
+    }
+
+    /* ── Group / vehicle searchable dropdowns ────────────────────── */
+    get selectedGroupLabel() {
+        if (!this.state.filterGroup) return "All Groups";
+        const g = this.state.groups.find(g => String(g.id) === String(this.state.filterGroup));
+        return g ? g.name : "All Groups";
+    }
+    get selectedVehicleLabel() {
+        if (!this.state.filterVehicle) return "Search vehicles";
+        const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
+        return v ? v.name : "Search vehicles";
+    }
+    get filteredGroupOptions() {
+        const kw = (this.state.groupSearchText || "").toLowerCase().trim();
+        let list = this.state.groups;
+        if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+    onToggleGroupDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = false;
+        this.state.showColumnsMenu = false;
+        this.state.showGroupDropdown = !this.state.showGroupDropdown;
+        this.state.groupSearchText = "";
+    }
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showGroupDropdown = false;
+        this.state.showColumnsMenu = false;
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+    }
+    onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
+    isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onSelectGroup(id) {
+        this.state.filterGroup = id;
+        this.state.filterVehicle = "";
+        this.state.page = 1;
+        this.state.showGroupDropdown = false;
+    }
+    onSelectVehicle(id) {
+        this.state.filterVehicle = id;
+        this.state.page = 1;
+        this.state.showVehicleDropdown = false;
+    }
+    onGlobalDropdownClick(ev) {
+        if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-col-menu-wrap")) {
+            this.state.showGroupDropdown = false;
+            this.state.showVehicleDropdown = false;
+            this.state.showColumnsMenu = false;
+        }
+        if (!ev.target.closest(".sf-cal-wrap")) {
+            this.state.openCalendarField = null;
+        }
+    }
+
+    /* ── More filters modal ──────────────────────────────────────── */
+    get moreFilterCategories() { return MORE_FILTER_CATEGORIES; }
+    get dateBucketPresets()    { return DATE_PRESETS; }
+    get numericOps() { return NUMERIC_OPS; }
+    get textOps()    { return TEXT_OPS; }
+    get idTextOps()  { return ID_TEXT_OPS; }
+    mfOpLabel(ops, value) {
+        const found = ops.find(o => o.value === value);
+        return found ? found.label : "";
+    }
+    _emptyMfState() {
+        return {
+            dateAllTime: "", dateFrom: "", dateTo: "",
+            odoOp: "gt", odoValue: "", odoValue2: "",
+            vendorOp: "is", vendorValue: "",
+            taskOp: "is", taskValue: "",
+            costOp: "gt", costValue: "", costValue2: "",
+            txnTypeIds: [],
+            cardNumberOp: "is", cardNumberValue: "",
+            expenseByOp: "is", expenseByValue: "",
+            commentsOp: "is", commentsValue: "",
+        };
+    }
+    onToggleMfTxnType(id) {
+        const ids = this.state.mfDraft.txnTypeIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+    }
+    onOpenMoreFilters()  {
+        this.state.mfDraft = { ...this.state.mf };
+        this.state.showMoreFilters = true;
+    }
+    onCloseMoreFilters() {
+        this.state.showMoreFilters = false;
+    }
+    onApplyMoreFilters() {
+        this.state.mf = { ...this.state.mfDraft };
+        this.state.page = 1;
+        this.state.showMoreFilters = false;
+    }
+    onSelectMoreFilterCategory(cat) { this.state.moreFilterCategory = cat; }
+    onClearMoreFilterCategory() {
+        const mf = this.state.mfDraft;
+        const cat = this.state.moreFilterCategory;
+        if (cat === "Date") { mf.dateAllTime = ""; mf.dateFrom = ""; mf.dateTo = ""; }
+        else if (cat === "Odo") { mf.odoOp = "gt"; mf.odoValue = ""; mf.odoValue2 = ""; }
+        else if (cat === "Vendor") { mf.vendorOp = "is"; mf.vendorValue = ""; }
+        else if (cat === "Expense Task") { mf.taskOp = "is"; mf.taskValue = ""; }
+        else if (cat === "Total Cost") { mf.costOp = "gt"; mf.costValue = ""; mf.costValue2 = ""; }
+        else if (cat === "Transaction Type") { mf.txnTypeIds = []; }
+        else if (cat === "Card Number") { mf.cardNumberOp = "is"; mf.cardNumberValue = ""; }
+        else if (cat === "Expense By") { mf.expenseByOp = "is"; mf.expenseByValue = ""; }
+        else if (cat === "Comments") { mf.commentsOp = "is"; mf.commentsValue = ""; }
+    }
+    isMfCategoryActive(cat) {
+        const mf = this.state.mfDraft;
+        if (cat === "Date") return !!(mf.dateFrom || mf.dateTo);
+        if (cat === "Odo") return mf.odoValue !== "" || mf.odoValue2 !== "";
+        if (cat === "Vendor") return mf.vendorValue !== "";
+        if (cat === "Expense Task") return mf.taskValue !== "";
+        if (cat === "Total Cost") return mf.costValue !== "" || mf.costValue2 !== "";
+        if (cat === "Transaction Type") return mf.txnTypeIds.length > 0;
+        if (cat === "Card Number") return mf.cardNumberValue !== "";
+        if (cat === "Expense By") return mf.expenseByValue !== "";
+        if (cat === "Comments") return mf.commentsValue !== "";
+        return false;
+    }
+    onMfDatePreset(ev) {
+        const preset = ev.target.value;
+        this.state.mfDraft.dateAllTime = preset;
+        const today = new Date();
+        const toIso = (d) => d.toISOString().slice(0, 10);
+        if (preset === "All Time") {
+            this.state.mfDraft.dateFrom = "";
+            this.state.mfDraft.dateTo = "";
+        } else if (preset === "This Month") {
+            const start = new Date(today.getFullYear(), today.getMonth(), 1);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(today);
+        } else if (preset === "Last Week") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 7);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(today);
+        } else if (preset === "Last Month") {
+            const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const end = new Date(today.getFullYear(), today.getMonth(), 0);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(end);
+        } else if (preset === "Last 30 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 30);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(today);
+        } else if (preset === "Last 90 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 90);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(today);
+        } else if (preset === "This Year") {
+            const start = new Date(today.getFullYear(), 0, 1);
+            this.state.mfDraft.dateFrom = toIso(start);
+            this.state.mfDraft.dateTo = toIso(today);
+        }
+        // "Custom" leaves dateFrom/dateTo untouched for manual entry
+    }
+    onMfDateFrom(ev) { this.state.mfDraft.dateFrom = ev.target.value; this.state.mfDraft.dateAllTime = ""; }
+    onMfDateTo(ev)   { this.state.mfDraft.dateTo = ev.target.value; this.state.mfDraft.dateAllTime = ""; }
+    onMfField(key, val) { this.state.mfDraft[key] = val; }
+
+    /* Custom calendar dropdown reused for every "More Filters" date field —
+       native <input type="date"> had a click-to-select reliability issue.
+       fieldKey is the mfDraft property being edited (e.g. "dateFrom"). */
+    filterDateDisplay(fieldKey) {
+        const v = this.state.mfDraft[fieldKey];
+        if (!v) return "";
+        const d = new Date(v + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get filterCalendarLabel() {
+        return this.state.filterCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get filterCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get filterCalendarYearOptions() {
+        return sfCalYearOptions(this.state.filterCalendarMonth.getFullYear());
+    }
+    onFilterCalendarMonthSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFilterCalendarYearSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get filterCalendarDays() {
+        const view = this.state.filterCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFilterCalendar(fieldKey, ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.openCalendarField === fieldKey) {
+            this.state.openCalendarField = null;
+            return;
+        }
+        const current = this.state.mfDraft[fieldKey];
+        const base = current ? new Date(current + "T00:00:00") : new Date();
+        this.state.filterCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.openCalendarField = fieldKey;
+    }
+    onFilterCalendarPrevMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+    }
+    onFilterCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectFilterDate(fieldKey, iso) {
+        if (!iso) return;
+        this.state.mfDraft[fieldKey] = iso;
+        this.state.mfDraft.dateAllTime = "";
+        this.state.openCalendarField = null;
+    }
+
+    /* ── Row detail panel ────────────────────────────────────────── */
+    async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
+        this.state.detailSelectedId = id;
+        const [rec] = await this.orm.read("simply.fleet.expense.log", [id], [
+            "vehicle_id", "datetime", "odometer", "vendor", "line_ids", "tax", "discount", "grand_total",
+            "transaction_type_id", "card_number", "driver_id", "notes", "attachment_ids",
+        ]);
+
+        let lines = [];
+        if (rec.line_ids && rec.line_ids.length) {
+            const lineRecs = await this.orm.read("simply.fleet.expense.log.line", rec.line_ids, ["task_name", "total"]);
+            lines = lineRecs.map(l => ({
+                id: l.id,
+                task_name: l.task_name || "-",
+                total_display: l.total ? l.total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-",
+            }));
+        }
+
+        let attachments = [];
+        if (rec.attachment_ids && rec.attachment_ids.length) {
+            const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+            attachments = attRecs.map(a => ({
+                id: a.id,
+                name: a.name,
+                url: `/web/content/${a.id}?download=true`,
+                thumbUrl: `/web/image/${a.id}`,
+            }));
+        }
+
+        const fmt = (n) => n ? n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-";
+
+        this.state.detail = {
+            id,
+            vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            date_display: this._formatDate(rec.datetime),
+            time_display: this._formatTime(rec.datetime),
+            odo_display: rec.odometer ? (Math.round(rec.odometer).toLocaleString("en-IN") + " Km") : "-",
+            vendor: rec.vendor || "",
+            lines,
+            tax_display: fmt(rec.tax),
+            discount_display: fmt(rec.discount),
+            grand_total_display: (rec.grand_total || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " INR",
+            transaction_type_name: Array.isArray(rec.transaction_type_id) ? rec.transaction_type_id[1] : "-",
+            card_number: rec.card_number || "",
+            driver_name: Array.isArray(rec.driver_id) ? rec.driver_id[1] : "-",
+            notes: rec.notes || "",
+            attachments,
+        };
+    }
+    onOpenAttachment(att) {
+        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+    }
+    onCloseImageViewer() {
+        this.state.imageViewer = null;
+    }
+    onImageZoomIn() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.min(v.zoom + 0.25, 3);
+    }
+    onImageZoomOut() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.max(v.zoom - 0.25, 0.5);
+    }
+    onImageReset() {
+        const v = this.state.imageViewer;
+        if (v) { v.zoom = 1; v.rotate = 0; }
+    }
+    onImageRotate() {
+        const v = this.state.imageViewer;
+        if (v) v.rotate = (v.rotate + 90) % 360;
+    }
+    onImageDownload() {
+        const v = this.state.imageViewer;
+        if (v) window.open(v.downloadUrl, "_blank");
+    }
+    onCloseDetail() {
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+    }
+    onOpenDeleteConfirm() {
+        if (!this.state.detail) return;
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteDetail() {
+        if (!this.state.detail) return;
+        await this.orm.unlink("simply.fleet.expense.log", [this.state.detail.id]);
+        this.state.showDeleteConfirm = false;
+        this.state.detail = null;
+        this.state.detailSelectedId = false;
+        await this._load();
+    }
+
+    /* ── CRUD ─────────────────────────────────────────────────── */
+    async onAddExpense() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_form", params: {} });
+    }
+    async onEditExpense(id) {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_form", params: { resId: id } });
+    }
+}
+
+registry.category("actions").add("sf_expense_shell", SfExpenseShellView);

@@ -37,6 +37,13 @@ const VEHICLE_STATUS_META = {
     inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
 };
 
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
 let _attachSeq = 1;
 
 class SfFillupFormView extends Component {
@@ -97,7 +104,45 @@ class SfFillupFormView extends Component {
                     <div class="sf-form-2col-fields">
                         <div class="sf-form-field">
                             <label class="sf-form-label">Date</label>
-                            <input class="sf-form-input" type="date" t-att-value="dateValue" t-on-change="onDateChange"/>
+                            <div class="sf-cal-wrap">
+                                <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleFillupDateCalendar">
+                                    <span t-att-class="dateValue ? '' : 'sf-cal-placeholder'"><t t-esc="fillupDateCalendarDisplay || 'Date'"/></span>
+                                    <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </button>
+                                <t t-if="state.showFillupDateCalendar">
+                                    <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                        <div class="sf-cal-header">
+                                            <span class="sf-cal-title"><t t-esc="fillupDateCalendarLabel"/></span>
+                                            <button type="button" class="sf-cal-nav" t-on-click="onFillupDateCalendarNextMonth">&#8250;</button>
+                                        </div>
+                                        <div class="sf-cal-dropdown-row">
+                                            <select class="sf-cal-select" t-on-change="onFillupDateCalendarMonthSelect">
+                                                <t t-foreach="fillupDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                    <option t-att-value="mo.value" t-att-selected="mo.value === state.fillupDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                </t>
+                                            </select>
+                                            <select class="sf-cal-select" t-on-change="onFillupDateCalendarYearSelect">
+                                                <t t-foreach="fillupDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                    <option t-att-value="yr" t-att-selected="yr === state.fillupDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="sf-cal-weekdays">
+                                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                        </div>
+                                        <div class="sf-cal-grid">
+                                            <t t-foreach="fillupDateCalendarDays" t-as="c" t-key="c_index">
+                                                <button type="button"
+                                                        t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === dateValue ? ' sf-cal-day-selected' : '')"
+                                                        t-att-disabled="c.muted"
+                                                        t-on-click="() => this.onSelectFillupDate(c.iso)">
+                                                    <t t-esc="c.day"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Time</label>
@@ -264,6 +309,7 @@ class SfFillupFormView extends Component {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.showVehicleDropdown = false;
             }
+            if (!ev.target.closest(".sf-cal-wrap")) this.state.showFillupDateCalendar = false;
         });
 
         const params = this.props.action && this.props.action.params || {};
@@ -276,6 +322,8 @@ class SfFillupFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             attemptedSave: false,
+            showFillupDateCalendar: false,
+            fillupDateCalendarMonth: new Date(),
             form: {
                 vehicle_id: "",
                 datetime: this._nowLocal(),
@@ -481,6 +529,67 @@ class SfFillupFormView extends Component {
     async onTimeChange(ev) {
         this.state.form.datetime = (this.dateValue || this._nowLocal().slice(0, 10)) + "T" + ev.target.value;
         await this._recomputePreviousOdometer();
+    }
+
+    /* Custom calendar dropdown for Date (native <input type="date"> replaced
+       with the reference dropdown pattern used across the module). */
+    get fillupDateCalendarDisplay() {
+        if (!this.dateValue) return "";
+        const d = new Date(this.dateValue + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get fillupDateCalendarLabel() {
+        return this.state.fillupDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get fillupDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get fillupDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.fillupDateCalendarMonth.getFullYear());
+    }
+    onFillupDateCalendarMonthSelect(ev) {
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFillupDateCalendarYearSelect(ev) {
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get fillupDateCalendarDays() {
+        const view = this.state.fillupDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFillupDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showFillupDateCalendar) { this.state.showFillupDateCalendar = false; return; }
+        const base = this.dateValue ? new Date(this.dateValue + "T00:00:00") : new Date();
+        this.state.fillupDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showFillupDateCalendar = true;
+    }
+    onFillupDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    async onSelectFillupDate(iso) {
+        if (!iso) return;
+        this.state.form.datetime = iso + "T" + (this.timeValue || "00:00");
+        await this._recomputePreviousOdometer();
+        this.state.showFillupDateCalendar = false;
     }
 
     onOdometerChange(ev) {

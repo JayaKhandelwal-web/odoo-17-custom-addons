@@ -9,6 +9,13 @@ import { useService } from "@web/core/utils/hooks";
    inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
    NOT render its own copy or the two collide. Only the box below the
    Odoo navbar changes when navigating here. */
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
 const MORE_FILTER_CATEGORIES = [
     "Date", "Odo", "Distance", "Quantity", "Total Cost", "Efficiency",
     "Filling Station", "Transaction Type", "Card Number", "Fuel Brand",
@@ -303,12 +310,7 @@ class SfFillupShellView extends Component {
         <t t-if="state.detail">
         <div class="sf-log-detail-panel">
             <div class="sf-log-detail-hdr">
-                <div class="sf-log-detail-veh">
-                    <span class="sf-asset-avatar sf-log-detail-avatar">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
-                    </span>
-                    <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditFillup(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
-                </div>
+                <span class="sf-log-detail-title">Fill-up Details</span>
                 <div class="sf-log-detail-actions">
                     <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditFillup(state.detail.id)">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
@@ -318,6 +320,12 @@ class SfFillupShellView extends Component {
                     </span>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
                 </div>
+            </div>
+            <div class="sf-log-detail-veh">
+                <span class="sf-asset-avatar sf-log-detail-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                </span>
+                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditFillup(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
             </div>
             <div class="sf-log-detail-body">
                 <div class="sf-log-detail-row">
@@ -395,9 +403,9 @@ class SfFillupShellView extends Component {
                 <div class="sf-log-detail-field">
                     <div class="sf-log-detail-label">Attachments</div>
                     <t t-if="state.detail.attachments.length">
-                        <div class="sf-log-detail-attach-list">
+                        <div class="sf-log-detail-thumb-grid">
                             <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
-                                <a class="sf-log-detail-attach-item" t-att-href="att.url" target="_blank"><t t-esc="att.name"/></a>
+                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
                             </t>
                         </div>
                     </t>
@@ -463,8 +471,86 @@ class SfFillupShellView extends Component {
                                     <option t-att-value="p" t-att-selected="p === state.mf.dateAllTime"><t t-esc="p"/></option>
                                 </t>
                             </select>
-                            <input class="sf-mf-input" type="date" t-att-value="state.mf.dateFrom" t-on-change="onMfDateFrom"/>
-                            <input class="sf-mf-input" type="date" t-att-value="state.mf.dateTo" t-on-change="onMfDateTo"/>
+                            <div class="sf-mf-cal-row">
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateFrom', ev)">
+                                        <span t-att-class="state.mf.dateFrom ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateFrom') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateFrom'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mf.dateFrom ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateFrom', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateTo', ev)">
+                                        <span t-att-class="state.mf.dateTo ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateTo') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateTo'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mf.dateTo ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateTo', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
                         </t>
 
                         <t t-if="state.moreFilterCategory === 'Odo'">
@@ -663,6 +749,36 @@ class SfFillupShellView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ IMAGE VIEWER (attachment preview) ═══════════════ -->
+    <t t-if="state.imageViewer">
+        <div class="sf-imgv-overlay" t-on-click="onCloseImageViewer">
+            <div class="sf-imgv-box" t-on-click.stop="() => {}">
+                <span class="sf-imgv-close" t-on-click="onCloseImageViewer">&#10005;</span>
+                <div class="sf-imgv-toolbar">
+                    <button class="sf-imgv-btn" title="Zoom In" t-on-click="onImageZoomIn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Zoom Out" t-on-click="onImageZoomOut">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Reset" t-on-click="onImageReset">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Rotate" t-on-click="onImageRotate">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button class="sf-imgv-btn" title="Download" t-on-click="onImageDownload">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <div class="sf-imgv-frame">
+                    <img class="sf-imgv-img" t-att-src="state.imageViewer.src" t-att-alt="state.imageViewer.name"
+                         t-attf-style="transform: scale({{state.imageViewer.zoom}}) rotate({{state.imageViewer.rotate}}deg);"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
 </div>`;
 
     setup() {
@@ -674,6 +790,8 @@ class SfFillupShellView extends Component {
 
         this.state = useState({
             loading: true,
+            openCalendarField: null,
+            filterCalendarMonth: new Date(),
             fillups: [],
             groups: [],
             vehicles: [],
@@ -689,6 +807,7 @@ class SfFillupShellView extends Component {
             detailSelectedId: false,
             detail: null,
             showDeleteConfirm: false,
+            imageViewer: null,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -1001,6 +1120,9 @@ class SfFillupShellView extends Component {
         if (!ev.target.closest(".sf-col-menu-wrap")) {
             this.state.showColumnsMenu = false;
         }
+        if (!ev.target.closest(".sf-cal-wrap")) {
+            this.state.openCalendarField = null;
+        }
     }
 
     get orderedColumnDefs() {
@@ -1191,6 +1313,79 @@ class SfFillupShellView extends Component {
     onMfDateFrom(ev) { this.state.mf.dateFrom = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
     onMfDateTo(ev)   { this.state.mf.dateTo = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
 
+    /* Custom calendar dropdown reused for every "More Filters" date field —
+       native <input type="date"> had a click-to-select reliability issue.
+       fieldKey is the mf property being edited (e.g. "dateFrom"). */
+    filterDateDisplay(fieldKey) {
+        const v = this.state.mf[fieldKey];
+        if (!v) return "";
+        const d = new Date(v + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get filterCalendarLabel() {
+        return this.state.filterCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get filterCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get filterCalendarYearOptions() {
+        return sfCalYearOptions(this.state.filterCalendarMonth.getFullYear());
+    }
+    onFilterCalendarMonthSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFilterCalendarYearSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get filterCalendarDays() {
+        const view = this.state.filterCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFilterCalendar(fieldKey, ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.openCalendarField === fieldKey) {
+            this.state.openCalendarField = null;
+            return;
+        }
+        const current = this.state.mf[fieldKey];
+        const base = current ? new Date(current + "T00:00:00") : new Date();
+        this.state.filterCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.openCalendarField = fieldKey;
+    }
+    onFilterCalendarPrevMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+    }
+    onFilterCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectFilterDate(fieldKey, iso) {
+        if (!iso) return;
+        this.state.mf[fieldKey] = iso;
+        this.state.mf.dateAllTime = "";
+        this.state.page = 1;
+        this.state.openCalendarField = null;
+    }
+
     onClearMoreFilterCategory() {
         const mf = this.state.mf;
         const cat = this.state.moreFilterCategory;
@@ -1236,6 +1431,10 @@ class SfFillupShellView extends Component {
     }
 
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
             "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
@@ -1247,7 +1446,12 @@ class SfFillupShellView extends Component {
         let attachments = [];
         if (rec.attachment_ids && rec.attachment_ids.length) {
             const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
-            attachments = attRecs.map(a => ({ id: a.id, name: a.name, url: `/web/content/${a.id}?download=true` }));
+            attachments = attRecs.map(a => ({
+                id: a.id,
+                name: a.name,
+                url: `/web/content/${a.id}?download=true`,
+                thumbUrl: `/web/image/${a.id}`,
+            }));
         }
 
         this.state.detail = {
@@ -1269,6 +1473,32 @@ class SfFillupShellView extends Component {
             notes: rec.notes || "",
             attachments,
         };
+    }
+    onOpenAttachment(att) {
+        this.state.imageViewer = { name: att.name, src: att.thumbUrl, downloadUrl: att.url, zoom: 1, rotate: 0 };
+    }
+    onCloseImageViewer() {
+        this.state.imageViewer = null;
+    }
+    onImageZoomIn() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.min(v.zoom + 0.25, 3);
+    }
+    onImageZoomOut() {
+        const v = this.state.imageViewer;
+        if (v) v.zoom = Math.max(v.zoom - 0.25, 0.5);
+    }
+    onImageReset() {
+        const v = this.state.imageViewer;
+        if (v) { v.zoom = 1; v.rotate = 0; }
+    }
+    onImageRotate() {
+        const v = this.state.imageViewer;
+        if (v) v.rotate = (v.rotate + 90) % 360;
+    }
+    onImageDownload() {
+        const v = this.state.imageViewer;
+        if (v) window.open(v.downloadUrl, "_blank");
     }
     onCloseDetail() {
         this.state.detail = null;

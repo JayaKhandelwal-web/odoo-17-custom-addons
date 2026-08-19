@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Custom "Vehicles" list page (Simply Fleet reference look) -->
+    <record id="action_sf_vehicles_shell_client" model="ir.actions.client">
+        <field name="name">Vehicles</field>
+        <field name="tag">sf_vehicles_shell</field>
+    </record>
+
+    <!-- Custom "Add/Edit Vehicle" page (Simply Fleet reference look) -->
+    <record id="action_sf_vehicle_form_client" model="ir.actions.client">
+        <field name="name">Add Vehicle</field>
+        <field name="tag">sf_vehicle_form</field>
+    </record>
+
+    <!-- Repoint the existing top-level Vehicles menu at the custom shell,
+         matching Work Orders/Issues/Parts. The native act_window action
+         (action_simply_fleet_vehicle) still exists for Add/Edit navigation
+         and any other internal references. -->
+    <menuitem
+        id="menu_simply_fleet_vehicles"
+        name="Vehicles"
+        parent="menu_simply_fleet_root"
+        action="action_sf_vehicles_shell_client"
+        sequence="10"/>
+</odoo>

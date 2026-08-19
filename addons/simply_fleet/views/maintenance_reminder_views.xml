@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Client action: Maintenance Reminders (Simply Fleet reference styled list) -->
+        <record id="action_sf_maintenance_reminders_client" model="ir.actions.client">
+            <field name="name">Maintenance Reminders</field>
+            <field name="tag">sf_maintenance_reminders_shell</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Client action: Vehicle Renewals (Simply Fleet reference styled list) -->
+        <record id="action_sf_vehicle_renewals_client" model="ir.actions.client">
+            <field name="name">Vehicle Renewals</field>
+            <field name="tag">sf_vehicle_renewals_shell</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Client action: Add/Edit Vehicle Renewal -->
+        <record id="action_sf_vehicle_renewal_form_client" model="ir.actions.client">
+            <field name="name">Add Vehicle Renewal</field>
+            <field name="tag">sf_vehicle_renewal_form</field>
+            <field name="target">main</field>
+        </record>
+
+        <!-- Client action: User Renewals (Simply Fleet reference styled list).
+             Add/Edit User Renewal has no separate action — it's rendered as a
+             modal by sf_user_renewals_shell.js instead of navigating away. -->
+        <record id="action_sf_user_renewals_client" model="ir.actions.client">
+            <field name="name">User Renewals</field>
+            <field name="tag">sf_user_renewals_shell</field>
+            <field name="target">main</field>
+        </record>
+
+    </data>
+</odoo>

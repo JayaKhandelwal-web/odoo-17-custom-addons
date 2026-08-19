@@ -8170,7 +8170,7 @@
 
     var SF_SB_ID      = 'sf-nav-sidebar';
     var SF_SB_CSS_ID  = 'sf-nav-sidebar-css';
-    var SF_SB_W       = 220;
+    var SF_SB_W       = 225;
     var SF_SB_W_MINI  = 52;
     var _sfSbCollapsed = false;
     var SF_SB_COLORS  = {
@@ -8196,13 +8196,13 @@
             { id:'svc_tasks', label:'Service Tasks', icon:'fi fi-rr-car-mechanic', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
         ]},
         { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-dollar',               expandable:true, children:[
-            { id:'exp_log',   label:'Expense Log',   xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
-            { id:'exp_tasks', label:'Expense Tasks', xmlid:'simply_fleet.menu_simply_fleet_expense_tasks', model:'simply.fleet.vehicle', view:'list' },
+            { id:'exp_log',   label:'Expense Log',   icon:'fi fi-sr-search-dollar', xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
+            { id:'exp_tasks', label:'Expense Tasks', icon:'fi fi-rr-dollar',        xmlid:'simply_fleet.menu_simply_fleet_expense_tasks', model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'reminders',   label:'Reminders',            icon:'fi fi-rr-alarm-clock',          expandable:true, children:[
-            { id:'maint_rem',  label:'Maintenance Reminders', xmlid:'simply_fleet.menu_simply_fleet_maintenance_reminder', model:'simply.fleet.vehicle', view:'list' },
-            { id:'veh_renew',  label:'Vehicle Renewals',      xmlid:'simply_fleet.menu_simply_fleet_vehicle_renewal',      model:'simply.fleet.vehicle', view:'list' },
-            { id:'usr_renew',  label:'User Renewals',         xmlid:'simply_fleet.menu_simply_fleet_user_renewal',         model:'simply.fleet.vehicle', view:'list' },
+            { id:'maint_rem',  label:'Maintenance Reminders', icon:'fi fi-rs-shipping-timed', xmlid:'simply_fleet.menu_simply_fleet_maintenance_reminder', model:'simply.fleet.vehicle', view:'list' },
+            { id:'veh_renew',  label:'Vehicle Renewals',      icon:'fi fi-rr-calendar-day',   xmlid:'simply_fleet.menu_simply_fleet_vehicle_renewal',      model:'simply.fleet.vehicle', view:'list' },
+            { id:'usr_renew',  label:'User Renewals',         icon:'fi fi-rr-member-list',    xmlid:'simply_fleet.menu_simply_fleet_user_renewal',         model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'inspections', label:'Vehicle Inspections',  icon:'fi fi-rr-clipboard-list-check', expandable:true, children:[
             { id:'insp_tasks', label:'Inspection Tasks',       icon:'fi fi-rr-list-check',      xmlid:'simply_fleet.menu_simply_fleet_inspection_task',     model:'simply.fleet.inspection.task',     view:'list' },
@@ -8211,22 +8211,25 @@
             { id:'insp_sub',   label:'Inspection Submissions', icon:'fi fi-rr-calendar-check',  xmlid:'simply_fleet.menu_simply_fleet_vehicle_inspection',   model:'simply.fleet.vehicle.inspection',  view:'list' },
         ]},
         { id:'issues',      label:'Issues',               icon:'fi fi-rr-engine-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues',    model:'simply.fleet.vehicle', view:'list' },
-        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'menu_simply_fleet_work_orders',             model:'simply.fleet.vehicle', view:'list' },
+        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'simply_fleet.menu_simply_fleet_work_orders', model:'simply.fleet.vehicle', view:'list' },
         { id:'inventory',   label:'Inventory',            icon:'fi fi-rr-warehouse-alt',   expandable:true, children:[
-            { id:'parts',  label:'Parts', xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
-            { id:'usage',  label:'Usage', xmlid:'simply_fleet.menu_simply_fleet_usage', model:'simply.fleet.vehicle', view:'list' },
+            { id:'parts',  label:'Parts', icon:'fi fi-rr-supplier-alt',    xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
+            { id:'usage',  label:'Usage', icon:'fi fi-rr-priority-arrows', xmlid:'simply_fleet.menu_simply_fleet_usage', model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'assets',      label:'Assets',               icon:'fi fi-rr-car-bus',         expandable:true, children:[
-            { id:'vehicles',   label:'Vehicles',        xmlid:'simply_fleet.menu_simply_fleet_vehicles',  model:'simply.fleet.vehicle', view:'list' },
-            { id:'equipment',  label:'Small Equipment', xmlid:'simply_fleet.menu_simply_fleet_equipment', model:'simply.fleet.vehicle', view:'list' },
+            { id:'vehicles',   label:'Vehicles',        icon:'fi fi-rr-truck-moving', xmlid:'simply_fleet.menu_simply_fleet_vehicles',  model:'simply.fleet.vehicle', view:'list' },
+            { id:'equipment',  label:'Small Equipment', svg:'m21.128 16.184s2.771-7.356 2.78-7.389c.242-.913.052-1.867-.524-2.616s-1.448-1.179-2.392-1.179h-14.885l-.165-1.167c-.333-2.221-2.203-3.833-4.446-3.833h-.486c-.552 0-.999.448-.999 1s.447 1 .999 1h.486c1.246 0 2.285.896 2.468 2.121l2.328 16.445c.095.667.576 1.208 1.226 1.38.141.038.285.056.426.056.509 0 .999-.234 1.32-.652l3.511-4.569 4.154.68c-.574.693-.934 1.57-.934 2.539 0 2.206 1.792 4 3.996 4s3.996-1.794 3.996-4c0-1.808-1.212-3.322-2.861-3.816zm-.136-9.184c.319 0 .614.145.808.398.185.242.253.546.187.842l-2.848 7.556-10.1-1.654c-1.003-.167-1.768-.958-1.903-1.967-.003-.024-.746-5.175-.746-5.175h14.601zm-12.831 12.506-.528-3.733c.34.154.698.278 1.081.342l1.824.299-2.376 3.092zm11.832 2.494c-1.102 0-1.998-.897-1.998-2s.897-2 1.998-2 1.998.897 1.998 2-.897 2-1.998 2z', xmlid:'simply_fleet.menu_simply_fleet_equipment', model:'simply.fleet.vehicle', view:'list' },
         ]},
         { id:'users',       label:'Users',                icon:'fi fi-rr-user',            xmlid:'simply_fleet.menu_simply_fleet_users',   model:'res.users',            view:'list' },
         { id:'billing',     label:'Billing',              icon:'fi fi-rr-credit-card',     xmlid:'simply_fleet.menu_simply_fleet_billing', model:'simply.fleet.vehicle', view:'list' },
         { id:'config',      label:'Setup',                icon:'fi fi-rr-settings-sliders', expandable:true, children:[
-            { id:'veh_types',  label:'Vehicle Types',             xmlid:'simply_fleet.menu_simply_fleet_vehicle_type',         model:'simply.fleet.vehicle.type',             view:'list' },
-            { id:'veh_groups', label:'Vehicle Groups',            xmlid:'simply_fleet.menu_simply_fleet_vehicle_group',        model:'simply.fleet.vehicle.group',            view:'list' },
-            { id:'svc_stn',    label:'Service Stations',          xmlid:'simply_fleet.menu_simply_fleet_service_station',      model:'simply.fleet.service.station',          view:'list' },
-            { id:'fleet_mgr',  label:'Fleet Manager Assignments', xmlid:'simply_fleet.menu_fleet_manager_assignment',          model:'simply.fleet.fleet.manager.assignment', view:'list' },
+            { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import' },
+            { id:'groups',        label:'Groups',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
+            { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time' },
+            { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check' },
+            { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell' },
+            { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it' },
+            { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection' },
         ]},
     ];
 
@@ -8250,7 +8253,7 @@
             '#' + SF_SB_ID + '{position:fixed;left:0;top:58px;bottom:0;width:' + W + 'px;background:' + C.bg + ';z-index:1050;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,sans-serif;}',
             /* muk_web_appsbar uses CSS grid: sidebar col (auto) | content col (1fr).
                We set --mk-sidebar-width to our sidebar width via JS inline style
-               so the grid auto-column = 220px and action manager lands at x=220.
+               so the grid auto-column = W px and action manager lands at x=W.
                No extra margin-left needed on the action manager. */
             'html body .o_main_navbar{padding-left:' + W + 'px !important;background:#294050 !important;border:none !important;box-shadow:0 2px 6px #a1a4a8 !important;min-height:58px !important;}',
             /* Odoo app-switcher (grid ⊞) button — shown, pinned to the far left
@@ -8285,10 +8288,13 @@
             '#' + SF_SB_ID + ' .sf-sb-item.sf-open .sf-sb-arr{transform:rotate(90deg);}',
             /* submenu */
             '#' + SF_SB_ID + ' .sf-sb-sub{overflow:hidden;max-height:0;transition:max-height .25s ease;}',
-            '#' + SF_SB_ID + ' .sf-sb-sub.sf-open{max-height:500px;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci{display:flex;align-items:center;padding:11px 20px 11px 48px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;position:relative;user-select:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}',
-            '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon{padding-left:32px;gap:2px;}',
+            '#' + SF_SB_ID + ' .sf-sb-sub.sf-open{max-height:600px;padding-top:6px;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci{display:flex;align-items:center;padding:12px 20px 12px 48px;cursor:pointer;color:' + C.text + ';font-size:14px;font-family:Inter,sans-serif;transition:background .15s,color .15s;position:relative;user-select:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci + .sf-sb-ci{margin-top:2px;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon{padding-left:34px;gap:2px;}',
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-sb-ci-icon .fi{font-size:13px;width:20px;text-align:center;flex-shrink:0;margin-right:8px;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci-svg{width:14px;height:14px;flex-shrink:0;margin-right:8px;}',
+            '#' + SF_SB_ID + ' .sf-sb-ci-badge{background:' + C.accent + ';color:#112B3C;font-size:9px;font-weight:700;border-radius:8px;padding:1px 6px;margin-left:8px;text-transform:uppercase;flex-shrink:0;}',
             '#' + SF_SB_ID + ' .sf-sb-ci:hover{background:' + C.hover + ';color:' + C.accent + ';}',
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-active{color:' + C.accent + ';font-weight:500;}',
             '#' + SF_SB_ID + ' .sf-sb-ci.sf-active::before,#' + SF_SB_ID + ' .sf-sb-ci:hover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:' + C.accent + ';border-radius:0 2px 2px 0;}',
@@ -8327,13 +8333,21 @@
     /* menu xmlid → action xmlid map (covers all sidebar items) */
     var _sfMenuActionMap = {
         'simply_fleet.menu_simply_fleet_dashboard':           'simply_fleet_dashboard.action_simply_fleet_dashboard',
-        'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_simply_fleet_vehicle',
+        'simply_fleet.menu_simply_fleet_vehicles':            'simply_fleet.action_sf_vehicles_shell_client',
         'simply_fleet.menu_simply_fleet_documents':           'simply_fleet.action_simply_fleet_document',
         'simply_fleet.menu_simply_fleet_daily_mileage':       'simply_fleet.action_sf_mileage_shell_client',
         'simply_fleet.menu_simply_fleet_fuel_logs':           'simply_fleet.action_sf_fillup_shell_client',
         'simply_fleet.menu_simply_fleet_trips':               'simply_fleet.action_sf_trip_shell_client',
+        'simply_fleet.menu_simply_fleet_timesheet':           'simply_fleet.action_sf_timesheet_shell_client',
+        'simply_fleet.menu_simply_fleet_expense_log':         'simply_fleet.action_sf_expense_log_client',
+        'simply_fleet.menu_simply_fleet_expense_tasks':       'simply_fleet.action_sf_expense_tasks_client',
         'simply_fleet.menu_simply_fleet_service_log':         'simply_fleet.action_sf_service_log_client',
         'simply_fleet.menu_simply_fleet_service_tasks':       'simply_fleet.action_sf_service_tasks_client',
+        'simply_fleet.menu_simply_fleet_maintenance_reminder':'simply_fleet.action_sf_maintenance_reminders_client',
+        'simply_fleet.menu_simply_fleet_vehicle_renewal':     'simply_fleet.action_sf_vehicle_renewals_client',
+        'simply_fleet.menu_simply_fleet_user_renewal':        'simply_fleet.action_sf_user_renewals_client',
+        'simply_fleet.menu_simply_fleet_issues':               'simply_fleet.action_sf_issue_shell_client',
+        'simply_fleet.menu_simply_fleet_work_orders':          'simply_fleet.action_sf_work_order_shell_client',
         'simply_fleet.menu_simply_fleet_inspection_task':     'simply_fleet.action_simply_fleet_inspection_task',
         'simply_fleet.menu_simply_fleet_inspection_template': 'simply_fleet.action_simply_fleet_inspection_template',
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
@@ -8343,6 +8357,8 @@
         'simply_fleet.menu_simply_fleet_service_station':     'simply_fleet.action_fleet_service_station',
         'simply_fleet.menu_simply_fleet_service_template':    'simply_fleet.action_fleet_service_template',
         'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
+        'simply_fleet.menu_simply_fleet_parts':                'simply_fleet.action_sf_parts_shell_client',
+        'simply_fleet.menu_simply_fleet_usage':                'simply_fleet.action_sf_usage_shell_client',
     };
 
     function _sfGetActionService() {
@@ -8475,6 +8491,16 @@
             uiLinkSr.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-solid-rounded/css/uicons-solid-rounded.css';
             document.head.appendChild(uiLinkSr);
         }
+        /* Load Flaticon Uicons Regular Straight (needed for fi-rs-* icons like
+           Maintenance Reminders — despite the "rs" class prefix, the CDN
+           package folder is named "straight", not "sharp"). */
+        if (!document.getElementById('sf-uicons-rs-css')) {
+            var uiLinkRs = document.createElement('link');
+            uiLinkRs.id = 'sf-uicons-rs-css';
+            uiLinkRs.rel = 'stylesheet';
+            uiLinkRs.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-straight/css/uicons-regular-straight.css';
+            document.head.appendChild(uiLinkRs);
+        }
 
         var sb = document.createElement('div');
         sb.id = SF_SB_ID;
@@ -8499,10 +8525,13 @@
 
                 item.children.forEach(function (child) {
                     var ci = document.createElement('div');
-                    ci.className = 'sf-sb-ci' + (child.icon ? ' sf-sb-ci-icon' : '');
+                    ci.className = 'sf-sb-ci' + ((child.icon || child.svg) ? ' sf-sb-ci-icon' : '');
                     ci.setAttribute('data-sf-xml', child.xmlid);
-                    if (child.icon) {
-                        ci.innerHTML = '<i class="' + child.icon + '"></i><span>' + child.label + '</span>';
+                    var badgeHtml = child.badge ? '<span class="sf-sb-ci-badge">' + child.badge + '</span>' : '';
+                    if (child.svg) {
+                        ci.innerHTML = '<svg class="sf-sb-ci-svg" viewBox="0 0 24 24"><path fill="currentColor" d="' + child.svg + '"/></svg><span>' + child.label + '</span>' + badgeHtml;
+                    } else if (child.icon) {
+                        ci.innerHTML = '<i class="' + child.icon + '"></i><span>' + child.label + '</span>' + badgeHtml;
                     } else {
                         ci.textContent = child.label;
                     }

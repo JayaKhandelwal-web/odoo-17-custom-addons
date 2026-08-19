@@ -12,10 +12,10 @@ import { useService } from "@web/core/utils/hooks";
    sf_fillup_shell.js. */
 
 const STATUS_META = {
-    draft:       { label: "Scheduled", cls: "sf-dd-status-inactive" },
-    in_progress: { label: "Ongoing",   cls: "sf-dd-status-maintenance" },
-    completed:   { label: "Completed", cls: "sf-dd-status-active" },
-    cancelled:   { label: "Cancelled", cls: "sf-dd-status-inactive" },
+    draft:       { label: "Scheduled",   cls: "sf-trip-status-scheduled" },
+    in_progress: { label: "In Progress", cls: "sf-trip-status-progress" },
+    completed:   { label: "Completed",   cls: "sf-trip-status-completed" },
+    cancelled:   { label: "Cancelled",   cls: "sf-dd-status-inactive" },
 };
 
 /* Vehicle status badge shown in the vehicle dropdown — driven by
@@ -25,6 +25,44 @@ const VEHICLE_STATUS_META = {
     maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
     inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
 };
+
+/* Checkbox filter list on the Status quick-filter — only these three,
+   matching the reference app (Cancelled isn't offered there). */
+const STATUS_FILTER_OPTIONS = [
+    { value: "draft", label: "Scheduled" },
+    { value: "in_progress", label: "In Progress" },
+    { value: "completed", label: "Completed" },
+];
+
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
+
+const MORE_FILTER_CATEGORIES = [
+    "Date", "Departure Odometer", "Departure", "Arrival Odometer", "Arrival",
+    "Distance", "Trip Duration", "Trip By", "Comments",
+];
+
+const DATE_PRESETS = [
+    "All Time", "This Month", "Last Week", "Last Month",
+    "Last 30 Days", "Last 90 Days", "This Year", "Custom",
+];
+
+const TEXT_OPS = [
+    { value: "is", label: "Is" },
+    { value: "isnot", label: "Is Not" },
+    { value: "contains", label: "Contains" },
+];
+
+const NUMERIC_OPS = [
+    { value: "gt", label: "Greater Than" },
+    { value: "lt", label: "Less Than" },
+    { value: "eq", label: "Equal To" },
+    { value: "between", label: "Between" },
+];
 
 class SfTripShellView extends Component {
     static components = {};
@@ -101,10 +139,12 @@ class SfTripShellView extends Component {
                 </button>
                 <t t-if="state.showStatusDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                        <div class="sf-dd-list">
-                            <div class="sf-dd-item" t-att-class="!state.filterStatus ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectStatus('')">All Status</div>
-                            <t t-foreach="statusOptions" t-as="s" t-key="s.value">
-                                <div class="sf-dd-item" t-att-class="state.filterStatus === s.value ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectStatus(s.value)"><t t-esc="s.label"/></div>
+                        <div class="sf-mf-checkbox-group" style="padding:6px 4px;">
+                            <t t-foreach="statusFilterOptions" t-as="s" t-key="s.value">
+                                <label class="sf-mf-checkbox-row2">
+                                    <input type="checkbox" t-att-checked="state.filterStatuses.includes(s.value)" t-on-change="() => this.onToggleStatusFilter(s.value)"/>
+                                    <t t-esc="s.label"/>
+                                </label>
                             </t>
                         </div>
                     </div>
@@ -267,12 +307,7 @@ class SfTripShellView extends Component {
         <t t-if="state.detail">
         <div class="sf-log-detail-panel">
             <div class="sf-log-detail-hdr">
-                <div class="sf-log-detail-veh">
-                    <span class="sf-asset-avatar sf-log-detail-avatar">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
-                    </span>
-                    <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditTrip(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
-                </div>
+                <span class="sf-log-detail-title">Trip Details</span>
                 <div class="sf-log-detail-actions">
                     <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditTrip(state.detail.id)">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
@@ -283,6 +318,12 @@ class SfTripShellView extends Component {
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
                 </div>
             </div>
+            <div class="sf-log-detail-veh">
+                <span class="sf-asset-avatar sf-log-detail-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                </span>
+                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditTrip(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+            </div>
             <div class="sf-log-detail-body">
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
@@ -292,7 +333,7 @@ class SfTripShellView extends Component {
                 </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Departure</div>
+                        <div class="sf-log-detail-label">Departure Date and Time</div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.departure_display"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
@@ -302,17 +343,27 @@ class SfTripShellView extends Component {
                 </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Arrival</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_display"/></div>
+                        <div class="sf-log-detail-label">Departure Odometer</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.start_odo_display"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Arrival Location</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_location || '-'"/></div>
+                        <div class="sf-log-detail-label">Arrival Date and Time</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_display"/></div>
                     </div>
                 </div>
                 <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Trip Distance</div>
+                        <div class="sf-log-detail-label">Arrival Location</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.arrival_location || '-'"/></div>
+                    </div>
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Arrival Odometer</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.end_odo_display"/></div>
+                    </div>
+                </div>
+                <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Distance Travelled</div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.distance_display"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
@@ -330,6 +381,12 @@ class SfTripShellView extends Component {
                 <div class="sf-log-detail-field">
                     <div class="sf-log-detail-label">Notes</div>
                     <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
+                </div>
+
+                <div class="sf-log-detail-links">
+                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripFillups(state.detail)"><t t-esc="state.detail.fillup_count"/> Trip Fill-ups</a>
+                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripExpenses(state.detail)"><t t-esc="state.detail.expense_count"/> Trip Expenses</a>
+                    <a class="sf-log-detail-related-link" t-on-click="() => this.onOpenTripIncome(state.detail)"><t t-esc="state.detail.income_count"/> Trip Incomes</a>
                 </div>
             </div>
         </div>
@@ -365,17 +422,374 @@ class SfTripShellView extends Component {
                     <button class="sf-mf-close" t-on-click="onCloseMoreFilters">&#10005;</button>
                 </div>
                 <div class="sf-mf-body">
-                    <div class="sf-mf-panel" style="width:100%;">
+                    <div class="sf-mf-nav">
+                        <t t-foreach="moreFilterCategories" t-as="cat" t-key="cat">
+                            <div class="sf-mf-nav-item"
+                                 t-att-class="cat === state.moreFilterCategory ? 'sf-mf-nav-item-active' : ''"
+                                 t-on-click="() => this.onSelectMoreFilterCategory(cat)">
+                                <span><t t-esc="cat"/></span>
+                                <t t-if="this.isMfCategoryActive(cat)">
+                                    <svg class="sf-mf-active-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sf-mf-panel">
                         <div class="sf-mf-panel-hdr">
-                            <span class="sf-mf-panel-title">Departure Date</span>
-                            <button class="sf-mf-clear-link" t-on-click="onClearMoreFilters">Clear</button>
+                            <span class="sf-mf-panel-title"><t t-esc="state.moreFilterCategory"/></span>
+                            <button class="sf-mf-clear-link" t-on-click="onClearMoreFilterCategory">Clear</button>
                         </div>
-                        <input class="sf-mf-input" type="date" t-att-value="state.mf.dateFrom" t-on-change="onMfDateFrom"/>
-                        <input class="sf-mf-input" type="date" t-att-value="state.mf.dateTo" t-on-change="onMfDateTo"/>
+
+                        <t t-if="state.moreFilterCategory === 'Date'">
+                            <select class="sf-mf-select" t-on-change="onMfDatePreset">
+                                <t t-foreach="dateBucketPresets" t-as="p" t-key="p">
+                                    <option t-att-value="p" t-att-selected="p === state.mf.dateAllTime"><t t-esc="p"/></option>
+                                </t>
+                            </select>
+                            <div class="sf-mf-cal-row">
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateFrom', ev)">
+                                        <span t-att-class="state.mf.dateFrom ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateFrom') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateFrom'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mf.dateFrom ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateFrom', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-mf-input sf-cal-toggle" t-on-click="(ev) => this.onToggleFilterCalendar('dateTo', ev)">
+                                        <span t-att-class="state.mf.dateTo ? '' : 'sf-cal-placeholder'"><t t-esc="filterDateDisplay('dateTo') || 'dd-mm-yyyy'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.openCalendarField === 'dateTo'">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="filterCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onFilterCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarMonthSelect">
+                                                    <t t-foreach="filterCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.filterCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onFilterCalendarYearSelect">
+                                                    <t t-foreach="filterCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.filterCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="filterCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.mf.dateTo ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectFilterDate('dateTo', c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Departure Odometer'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-dep-odo" t-att-checked="state.mf.departureOdoOp === op.value" t-on-change="() => this.onMfField('departureOdoOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.departureOdoOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.departureOdoValue" t-on-input="(ev) => this.onMfField('departureOdoValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.departureOdoValue2" t-on-input="(ev) => this.onMfField('departureOdoValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.departureOdoOp)" t-att-value="state.mf.departureOdoValue" t-on-input="(ev) => this.onMfField('departureOdoValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Departure'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-departure" t-att-checked="state.mf.departureOp === op.value" t-on-change="() => this.onMfField('departureOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.departureOp)" t-att-value="state.mf.departureValue" t-on-input="(ev) => this.onMfField('departureValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Arrival Odometer'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-arr-odo" t-att-checked="state.mf.arrivalOdoOp === op.value" t-on-change="() => this.onMfField('arrivalOdoOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.arrivalOdoOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.arrivalOdoValue" t-on-input="(ev) => this.onMfField('arrivalOdoValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.arrivalOdoValue2" t-on-input="(ev) => this.onMfField('arrivalOdoValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.arrivalOdoOp)" t-att-value="state.mf.arrivalOdoValue" t-on-input="(ev) => this.onMfField('arrivalOdoValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Arrival'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-arrival" t-att-checked="state.mf.arrivalOp === op.value" t-on-change="() => this.onMfField('arrivalOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.arrivalOp)" t-att-value="state.mf.arrivalValue" t-on-input="(ev) => this.onMfField('arrivalValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Distance'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-distance" t-att-checked="state.mf.distanceOp === op.value" t-on-change="() => this.onMfField('distanceOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.distanceOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from" t-att-value="state.mf.distanceValue" t-on-input="(ev) => this.onMfField('distanceValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to" t-att-value="state.mf.distanceValue2" t-on-input="(ev) => this.onMfField('distanceValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.distanceOp)" t-att-value="state.mf.distanceValue" t-on-input="(ev) => this.onMfField('distanceValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Trip Duration'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="numericOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-duration" t-att-checked="state.mf.durationOp === op.value" t-on-change="() => this.onMfField('durationOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <t t-if="state.mf.durationOp === 'between'">
+                                <div class="sf-mf-range-row">
+                                    <input class="sf-mf-input" type="number" placeholder="from (in hours)" t-att-value="state.mf.durationValue" t-on-input="(ev) => this.onMfField('durationValue', ev.target.value)"/>
+                                    <input class="sf-mf-input" type="number" placeholder="to (in hours)" t-att-value="state.mf.durationValue2" t-on-input="(ev) => this.onMfField('durationValue2', ev.target.value)"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-mf-input" type="number" t-att-placeholder="this.mfOpLabel(numericOps, state.mf.durationOp) + ' (in hours)'" t-att-value="state.mf.durationValue" t-on-input="(ev) => this.onMfField('durationValue', ev.target.value)"/>
+                            </t>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Trip By'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-tripby" t-att-checked="state.mf.tripByOp === op.value" t-on-change="() => this.onMfField('tripByOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.tripByOp)" t-att-value="state.mf.tripByValue" t-on-input="(ev) => this.onMfField('tripByValue', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Comments'">
+                            <div class="sf-mf-radio-group">
+                                <t t-foreach="textOps" t-as="op" t-key="op.value">
+                                    <label class="sf-mf-radio-row">
+                                        <input type="radio" name="mf-op-comments" t-att-checked="state.mf.commentsOp === op.value" t-on-change="() => this.onMfField('commentsOp', op.value)"/>
+                                        <t t-esc="op.label"/>
+                                    </label>
+                                </t>
+                            </div>
+                            <input class="sf-mf-input" type="text" t-att-placeholder="this.mfOpLabel(textOps, state.mf.commentsOp)" t-att-value="state.mf.commentsValue" t-on-input="(ev) => this.onMfField('commentsValue', ev.target.value)"/>
+                        </t>
                     </div>
                 </div>
                 <div class="sf-mf-footer">
                     <button class="sf-mf-apply-btn" t-on-click="onCloseMoreFilters">Apply</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showTripFillupsModal">
+        <div class="sf-tpl-modal-overlay" t-on-click="onCloseTripFillups">
+            <div class="sf-task-modal sf-fillup-modal" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Trip Fill-ups</span>
+                    <button class="sf-mf-close" t-on-click="onCloseTripFillups">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <t t-if="state.tripFillups.length === 0">
+                        <div class="sf-empty-desc" style="padding:20px 0;">No fill-ups recorded during this trip's time window.</div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-table-wrapper">
+                            <table class="sf-tbl">
+                                <thead>
+                                    <tr class="sf-col-row">
+                                        <th class="sf-th-date">Odo</th>
+                                        <th class="sf-th-cost">Qty</th>
+                                        <th class="sf-th-cost">Distance</th>
+                                        <th class="sf-th-cost">Total Cost</th>
+                                        <th class="sf-th-cost">Efficiency</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.tripFillups" t-as="f" t-key="f.id">
+                                        <tr class="sf-row">
+                                            <td class="sf-td-date"><t t-esc="f.odo_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="f.quantity_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="f.distance_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="f.cost_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="f.efficiency_display"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onCloseTripFillups">Ok</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showTripExpensesModal">
+        <div class="sf-tpl-modal-overlay" t-on-click="onCloseTripExpenses">
+            <div class="sf-task-modal sf-fillup-modal" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Trip Expenses</span>
+                    <button class="sf-mf-close" t-on-click="onCloseTripExpenses">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <t t-if="state.tripExpenses.length === 0">
+                        <div class="sf-empty-desc" style="padding:20px 0;">No expenses recorded during this trip.</div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-table-wrapper">
+                            <table class="sf-tbl">
+                                <thead>
+                                    <tr class="sf-col-row">
+                                        <th class="sf-th-date">Date</th>
+                                        <th class="sf-th-cost">Vendor</th>
+                                        <th class="sf-th-cost">Odometer</th>
+                                        <th class="sf-th-cost">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.tripExpenses" t-as="e" t-key="e.id">
+                                        <tr class="sf-row">
+                                            <td class="sf-td-date"><t t-esc="e.date_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="e.vendor || '-'"/></td>
+                                            <td class="sf-td-cost"><t t-esc="e.odo_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="e.total_display"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onCloseTripExpenses">Ok</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showTripIncomeModal">
+        <div class="sf-tpl-modal-overlay" t-on-click="onCloseTripIncome">
+            <div class="sf-task-modal sf-fillup-modal" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Trip Income</span>
+                    <button class="sf-mf-close" t-on-click="onCloseTripIncome">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <t t-if="state.tripIncomes.length === 0">
+                        <div class="sf-empty-desc" style="padding:20px 0;">No income recorded during this trip.</div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-table-wrapper">
+                            <table class="sf-tbl">
+                                <thead>
+                                    <tr class="sf-col-row">
+                                        <th class="sf-th-date">Description</th>
+                                        <th class="sf-th-cost">Billed To</th>
+                                        <th class="sf-th-cost">Amount</th>
+                                        <th class="sf-th-cost">Paid/Unpaid</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.tripIncomes" t-as="inc" t-key="inc.id">
+                                        <tr class="sf-row">
+                                            <td class="sf-td-date"><t t-esc="inc.description || '-'"/></td>
+                                            <td class="sf-td-cost"><t t-esc="inc.billed_to || '-'"/></td>
+                                            <td class="sf-td-cost"><t t-esc="inc.amount_display"/></td>
+                                            <td class="sf-td-cost"><t t-esc="inc.is_paid ? 'Paid' : 'Unpaid'"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onCloseTripIncome">Ok</button>
                 </div>
             </div>
         </div>
@@ -409,13 +823,15 @@ class SfTripShellView extends Component {
 
         this.state = useState({
             loading: true,
+            openCalendarField: null,
+            filterCalendarMonth: new Date(),
             trips: [],
             groups: [],
             vehicles: [],
             keyword: "",
             filterGroup: "",
             filterVehicle: "",
-            filterStatus: "",
+            filterStatuses: [],
             page: 1,
             pageSize: 10,
             sortAsc: false,
@@ -423,6 +839,12 @@ class SfTripShellView extends Component {
             showDeleteSelectedConfirm: false,
             detailSelectedId: false,
             detail: null,
+            showTripFillupsModal: false,
+            tripFillups: [],
+            showTripExpensesModal: false,
+            tripExpenses: [],
+            showTripIncomeModal: false,
+            tripIncomes: [],
             showDeleteConfirm: false,
 
             showGroupDropdown: false,
@@ -431,7 +853,18 @@ class SfTripShellView extends Component {
             groupSearchText: "",
 
             showMoreFilters: false,
-            mf: { dateFrom: "", dateTo: "" },
+            moreFilterCategory: "Date",
+            mf: {
+                dateAllTime: "", dateFrom: "", dateTo: "",
+                departureOdoOp: "gt", departureOdoValue: "", departureOdoValue2: "",
+                departureOp: "is", departureValue: "",
+                arrivalOdoOp: "gt", arrivalOdoValue: "", arrivalOdoValue2: "",
+                arrivalOp: "is", arrivalValue: "",
+                distanceOp: "gt", distanceValue: "", distanceValue2: "",
+                durationOp: "gt", durationValue: "", durationValue2: "",
+                tripByOp: "is", tripByValue: "",
+                commentsOp: "is", commentsValue: "",
+            },
         });
 
         onMounted(async () => {
@@ -459,7 +892,7 @@ class SfTripShellView extends Component {
                     [],
                     ["id", "vehicle_id", "status", "departure_datetime", "departure_location",
                      "arrival_datetime", "arrival_location", "trip_distance", "trip_duration",
-                     "driver_id", "notes"],
+                     "driver_id", "notes", "start_odo", "end_odo"],
                     { order: "departure_datetime desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
@@ -520,11 +953,53 @@ class SfTripShellView extends Component {
             );
             list = list.filter(r => vehIdsInGroup.has(r.vehicle_id_val));
         }
-        if (this.state.filterStatus) list = list.filter(r => r.status === this.state.filterStatus);
+        if (this.state.filterStatuses.length) list = list.filter(r => this.state.filterStatuses.includes(r.status));
         if (kw) list = list.filter(r => (r.vehicle_name || "").toLowerCase().includes(kw));
-        if (this.state.mf.dateFrom) list = list.filter(r => r.date_iso && r.date_iso >= this.state.mf.dateFrom);
-        if (this.state.mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= this.state.mf.dateTo);
+        list = this._applyMoreFilters(list);
         return this.state.sortAsc ? list.slice().reverse() : list;
+    }
+
+    _matchNumeric(fieldVal, op, val1, val2) {
+        if (op === "between") {
+            if (val1 === "" && val2 === "") return true;
+            const v = fieldVal || 0;
+            const lo = val1 !== "" ? parseFloat(val1) : -Infinity;
+            const hi = val2 !== "" ? parseFloat(val2) : Infinity;
+            return v >= lo && v <= hi;
+        }
+        if (val1 === "") return true;
+        const v = fieldVal || 0;
+        const n = parseFloat(val1);
+        if (op === "gt") return v > n;
+        if (op === "lt") return v < n;
+        if (op === "eq") return v === n;
+        return true;
+    }
+
+    _matchText(fieldVal, op, val) {
+        if (!val) return true;
+        const f = (fieldVal || "").toLowerCase();
+        const v = val.toLowerCase();
+        if (op === "is") return f === v;
+        if (op === "isnot") return f !== v;
+        if (op === "contains") return f.includes(v);
+        return true;
+    }
+
+    _applyMoreFilters(list) {
+        const mf = this.state.mf;
+        if (mf.dateFrom) list = list.filter(r => r.date_iso && r.date_iso >= mf.dateFrom);
+        if (mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= mf.dateTo);
+
+        list = list.filter(r => this._matchNumeric(r.start_odo, mf.departureOdoOp, mf.departureOdoValue, mf.departureOdoValue2));
+        list = list.filter(r => this._matchText(r.departure_location, mf.departureOp, mf.departureValue));
+        list = list.filter(r => this._matchNumeric(r.end_odo, mf.arrivalOdoOp, mf.arrivalOdoValue, mf.arrivalOdoValue2));
+        list = list.filter(r => this._matchText(r.arrival_location, mf.arrivalOp, mf.arrivalValue));
+        list = list.filter(r => this._matchNumeric(r.trip_distance, mf.distanceOp, mf.distanceValue, mf.distanceValue2));
+        list = list.filter(r => this._matchNumeric(r.trip_duration, mf.durationOp, mf.durationValue, mf.durationValue2));
+        list = list.filter(r => this._matchText(r.driver_name, mf.tripByOp, mf.tripByValue));
+        list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
+        return list;
     }
 
     get stats() {
@@ -609,9 +1084,15 @@ class SfTripShellView extends Component {
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
         return v ? v.name : "Search vehicles";
     }
+    get statusFilterOptions() { return STATUS_FILTER_OPTIONS; }
     get selectedStatusLabel() {
-        if (!this.state.filterStatus) return "Status";
-        return this.statusMeta(this.state.filterStatus).label;
+        const n = this.state.filterStatuses.length;
+        if (!n) return "Status";
+        if (n === 1) {
+            const opt = STATUS_FILTER_OPTIONS.find(o => o.value === this.state.filterStatuses[0]);
+            return opt ? opt.label : "Status";
+        }
+        return n + " Selected";
     }
     get filteredGroupOptions() {
         const kw = (this.state.groupSearchText || "").toLowerCase().trim();
@@ -653,10 +1134,12 @@ class SfTripShellView extends Component {
         this.state.page = 1;
         this.state.showVehicleDropdown = false;
     }
-    onSelectStatus(value) {
-        this.state.filterStatus = value;
+    onToggleStatusFilter(value) {
+        const ids = this.state.filterStatuses;
+        const idx = ids.indexOf(value);
+        if (idx === -1) ids.push(value);
+        else ids.splice(idx, 1);
         this.state.page = 1;
-        this.state.showStatusDropdown = false;
     }
     onGlobalDropdownClick(ev) {
         if (!ev.target.closest(".sf-dd-wrap")) {
@@ -664,14 +1147,170 @@ class SfTripShellView extends Component {
             this.state.showVehicleDropdown = false;
             this.state.showStatusDropdown = false;
         }
+        if (!ev.target.closest(".sf-cal-wrap")) {
+            this.state.openCalendarField = null;
+        }
     }
 
     /* ── More Filters ─────────────────────────────────────────── */
+    get moreFilterCategories() { return MORE_FILTER_CATEGORIES; }
+    get dateBucketPresets()    { return DATE_PRESETS; }
+    get textOps()              { return TEXT_OPS; }
+    get numericOps()           { return NUMERIC_OPS; }
+
+    mfOpLabel(ops, value) {
+        const found = ops.find(o => o.value === value);
+        return found ? found.label : "";
+    }
+
     onOpenMoreFilters()  { this.state.showMoreFilters = true; }
     onCloseMoreFilters() { this.state.showMoreFilters = false; }
-    onMfDateFrom(ev) { this.state.mf.dateFrom = ev.target.value; this.state.page = 1; }
-    onMfDateTo(ev)   { this.state.mf.dateTo = ev.target.value; this.state.page = 1; }
-    onClearMoreFilters() { this.state.mf.dateFrom = ""; this.state.mf.dateTo = ""; this.state.page = 1; }
+    onSelectMoreFilterCategory(cat) { this.state.moreFilterCategory = cat; }
+    onMfField(key, value) { this.state.mf[key] = value; this.state.page = 1; }
+
+    onMfDatePreset(ev) {
+        const preset = ev.target.value;
+        this.state.mf.dateAllTime = preset;
+        const today = new Date();
+        const toIso = (d) => d.toISOString().slice(0, 10);
+        if (preset === "All Time") {
+            this.state.mf.dateFrom = "";
+            this.state.mf.dateTo = "";
+        } else if (preset === "This Month") {
+            const start = new Date(today.getFullYear(), today.getMonth(), 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Week") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 7);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last Month") {
+            const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const end = new Date(today.getFullYear(), today.getMonth(), 0);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(end);
+        } else if (preset === "Last 30 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 30);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "Last 90 Days") {
+            const start = new Date(today);
+            start.setDate(today.getDate() - 90);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        } else if (preset === "This Year") {
+            const start = new Date(today.getFullYear(), 0, 1);
+            this.state.mf.dateFrom = toIso(start);
+            this.state.mf.dateTo = toIso(today);
+        }
+        this.state.page = 1;
+    }
+    onMfDateFrom(ev) { this.state.mf.dateFrom = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
+    onMfDateTo(ev)   { this.state.mf.dateTo = ev.target.value; this.state.mf.dateAllTime = ""; this.state.page = 1; }
+
+    /* Custom calendar dropdown reused for every "More Filters" date field —
+       native <input type="date"> had a click-to-select reliability issue.
+       fieldKey is the mf property being edited (e.g. "dateFrom"). */
+    filterDateDisplay(fieldKey) {
+        const v = this.state.mf[fieldKey];
+        if (!v) return "";
+        const d = new Date(v + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get filterCalendarLabel() {
+        return this.state.filterCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get filterCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get filterCalendarYearOptions() {
+        return sfCalYearOptions(this.state.filterCalendarMonth.getFullYear());
+    }
+    onFilterCalendarMonthSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onFilterCalendarYearSelect(ev) {
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get filterCalendarDays() {
+        const view = this.state.filterCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleFilterCalendar(fieldKey, ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.openCalendarField === fieldKey) {
+            this.state.openCalendarField = null;
+            return;
+        }
+        const current = this.state.mf[fieldKey];
+        const base = current ? new Date(current + "T00:00:00") : new Date();
+        this.state.filterCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.openCalendarField = fieldKey;
+    }
+    onFilterCalendarPrevMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+    }
+    onFilterCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.filterCalendarMonth;
+        this.state.filterCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectFilterDate(fieldKey, iso) {
+        if (!iso) return;
+        this.state.mf[fieldKey] = iso;
+        this.state.mf.dateAllTime = "";
+        this.state.page = 1;
+        this.state.openCalendarField = null;
+    }
+
+    onClearMoreFilterCategory() {
+        const mf = this.state.mf;
+        const cat = this.state.moreFilterCategory;
+        if (cat === "Date") { mf.dateAllTime = ""; mf.dateFrom = ""; mf.dateTo = ""; }
+        else if (cat === "Departure Odometer") { mf.departureOdoOp = "gt"; mf.departureOdoValue = ""; mf.departureOdoValue2 = ""; }
+        else if (cat === "Departure") { mf.departureOp = "is"; mf.departureValue = ""; }
+        else if (cat === "Arrival Odometer") { mf.arrivalOdoOp = "gt"; mf.arrivalOdoValue = ""; mf.arrivalOdoValue2 = ""; }
+        else if (cat === "Arrival") { mf.arrivalOp = "is"; mf.arrivalValue = ""; }
+        else if (cat === "Distance") { mf.distanceOp = "gt"; mf.distanceValue = ""; mf.distanceValue2 = ""; }
+        else if (cat === "Trip Duration") { mf.durationOp = "gt"; mf.durationValue = ""; mf.durationValue2 = ""; }
+        else if (cat === "Trip By") { mf.tripByOp = "is"; mf.tripByValue = ""; }
+        else if (cat === "Comments") { mf.commentsOp = "is"; mf.commentsValue = ""; }
+        this.state.page = 1;
+    }
+
+    isMfCategoryActive(cat) {
+        const mf = this.state.mf;
+        if (cat === "Date") return !!(mf.dateFrom || mf.dateTo);
+        if (cat === "Departure Odometer") return mf.departureOdoValue !== "" || mf.departureOdoValue2 !== "";
+        if (cat === "Departure") return mf.departureValue !== "";
+        if (cat === "Arrival Odometer") return mf.arrivalOdoValue !== "" || mf.arrivalOdoValue2 !== "";
+        if (cat === "Arrival") return mf.arrivalValue !== "";
+        if (cat === "Distance") return mf.distanceValue !== "" || mf.distanceValue2 !== "";
+        if (cat === "Trip Duration") return mf.durationValue !== "" || mf.durationValue2 !== "";
+        if (cat === "Trip By") return mf.tripByValue !== "";
+        if (cat === "Comments") return mf.commentsValue !== "";
+        return false;
+    }
 
     /* ── CRUD ─────────────────────────────────────────────────── */
     async onAddTrip() {
@@ -683,31 +1322,113 @@ class SfTripShellView extends Component {
     }
 
     async onSelectRow(id) {
+        if (this.state.detailSelectedId === id) {
+            this.onCloseDetail();
+            return;
+        }
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.trip", [id], [
             "vehicle_id", "status", "departure_datetime", "departure_location",
-            "arrival_datetime", "arrival_location", "trip_distance", "trip_duration",
-            "driver_id", "notes",
+            "arrival_datetime", "arrival_location", "start_odo", "end_odo",
+            "trip_distance", "trip_duration", "driver_id", "notes",
+        ]);
+
+        const [fillupCount, expenseCount, incomeCount] = await Promise.all([
+            this._countTripFillups(rec.vehicle_id, rec.departure_datetime, rec.arrival_datetime),
+            this.orm.searchCount("simply.fleet.trip.expense", [["trip_id", "=", id]]),
+            this.orm.searchCount("simply.fleet.trip.income", [["trip_id", "=", id]]),
         ]);
 
         this.state.detail = {
             id,
+            vehicle_id_val: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
             status_label: this.statusMeta(rec.status).label,
+            departure_datetime: rec.departure_datetime,
+            arrival_datetime: rec.arrival_datetime,
             departure_display: this._formatDateTime(rec.departure_datetime),
             departure_location: rec.departure_location,
             arrival_display: this._formatDateTime(rec.arrival_datetime),
             arrival_location: rec.arrival_location,
+            start_odo_display: rec.start_odo ? (Math.round(rec.start_odo).toLocaleString("en-IN") + " Km") : "-",
+            end_odo_display: rec.end_odo ? (Math.round(rec.end_odo).toLocaleString("en-IN") + " Km") : "-",
             distance_display: rec.trip_distance ? (rec.trip_distance.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Km") : "-",
             duration_display: rec.trip_duration ? (rec.trip_duration.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " hrs") : "-",
             driver_name: Array.isArray(rec.driver_id) ? rec.driver_id[1] : "-",
             notes: rec.notes || "",
+            fillup_count: fillupCount,
+            expense_count: expenseCount,
+            income_count: incomeCount,
         };
+    }
+
+    /* Fill-ups aren't linked to trips via a real FK — matches sf_trip_form.js's
+       own logic: any fuel log for this vehicle within the trip's departure/
+       arrival window. */
+    async _countTripFillups(vehicleId, departureDatetime, arrivalDatetime) {
+        const vehId = Array.isArray(vehicleId) ? vehicleId[0] : vehicleId;
+        if (!vehId || !departureDatetime) return 0;
+        const domain = [["vehicle_id", "=", vehId], ["datetime", ">=", departureDatetime]];
+        if (arrivalDatetime) domain.push(["datetime", "<=", arrivalDatetime]);
+        return this.orm.searchCount("simply.fleet.fuel.log", domain);
     }
     onCloseDetail() {
         this.state.detail = null;
         this.state.detailSelectedId = false;
     }
+
+    async onOpenTripFillups(detail) {
+        const domain = [["vehicle_id", "=", detail.vehicle_id_val], ["datetime", ">=", detail.departure_datetime]];
+        if (detail.arrival_datetime) domain.push(["datetime", "<=", detail.arrival_datetime]);
+        const records = await this.orm.searchRead(
+            "simply.fleet.fuel.log", domain,
+            ["odometer", "liters", "total_amount", "currency_id", "distance_travelled", "mileage"],
+            { order: "datetime asc", limit: 0 }
+        );
+        this.state.tripFillups = records.map(r => {
+            const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
+            return {
+                ...r,
+                odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
+                quantity_display: r.liters ? (r.liters.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " Liters") : "-",
+                distance_display: r.distance_travelled ? (r.distance_travelled.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " Km") : "-",
+                cost_display: r.total_amount ? (r.total_amount.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " " + currencyName) : "-",
+                efficiency_display: r.mileage ? (r.mileage.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " Km/l") : "-",
+            };
+        });
+        this.state.showTripFillupsModal = true;
+    }
+    onCloseTripFillups() { this.state.showTripFillupsModal = false; }
+
+    async onOpenTripExpenses(detail) {
+        const records = await this.orm.searchRead(
+            "simply.fleet.trip.expense", [["trip_id", "=", detail.id]],
+            ["datetime", "vendor", "odometer", "grand_total"],
+            { order: "datetime desc", limit: 0 }
+        );
+        this.state.tripExpenses = records.map(r => ({
+            ...r,
+            date_display: this._formatDateTime(r.datetime),
+            odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
+            total_display: r.grand_total ? (r.grand_total.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " INR") : "-",
+        }));
+        this.state.showTripExpensesModal = true;
+    }
+    onCloseTripExpenses() { this.state.showTripExpensesModal = false; }
+
+    async onOpenTripIncome(detail) {
+        const records = await this.orm.searchRead(
+            "simply.fleet.trip.income", [["trip_id", "=", detail.id]],
+            ["description", "billed_to", "amount", "is_paid"],
+            { order: "date desc", limit: 0 }
+        );
+        this.state.tripIncomes = records.map(r => ({
+            ...r,
+            amount_display: r.amount ? (r.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " INR") : "-",
+        }));
+        this.state.showTripIncomeModal = true;
+    }
+    onCloseTripIncome() { this.state.showTripIncomeModal = false; }
     onOpenDeleteConfirm() {
         if (!this.state.detail) return;
         this.state.showDeleteConfirm = true;

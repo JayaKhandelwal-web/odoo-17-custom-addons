@@ -289,7 +289,7 @@
                  t-on-blur="onDashboardSearchBlur"/>
           <button type="button" class="kd-search-btn" t-on-click="searchEmployees"><i class="fa fa-search"/></button>
           <div class="atb-search-dropdown" t-if="state.dashboardSearchDropdownOpen">
-              <div class="atb-search-dropdown-item" t-foreach="state.dashboardSearchResults" t-as="sr" t-key="sr.id" t-on-mousedown="() => this.onDashboardSearchResultClick(sr.id)">
+              <div class="atb-search-dropdown-item" t-foreach="state.dashboardSearchDropdownResults" t-as="sr" t-key="sr.id" t-on-mousedown="() => this.onDashboardSearchResultClick(sr.id)">
                   <span class="atb-search-dropdown-avatar" t-att-style="'background:' + (sr.avatar_color || '#4f46e5')" t-esc="sr.avatar"/>
                   <div class="atb-search-dropdown-info">
                       <div class="atb-search-dropdown-name" t-esc="sr.name"/>

@@ -334,7 +334,7 @@ export class KredilyDashboard extends Component {
             activeApp: 'launcher',
 
             dashboardSearchTerm: '',
-            dashboardSearchResults: [],
+            dashboardSearchDropdownResults: [],
             dashboardSearchDropdownOpen: false,
             companyProfileTab: 'overview',
             companyProfile: null,
@@ -6878,10 +6878,24 @@ export class KredilyDashboard extends Component {
         this.updateDashboardSearchDropdown();
     }
 
+    onDashboardSearchKeydown(ev) {
+        if (ev.key === 'Enter') this.searchEmployees();
+    }
+
+    onDashboardSearchFocus() {
+        if (this.state.dashboardSearchDropdownResults.length > 0) {
+            this.state.dashboardSearchDropdownOpen = true;
+        }
+    }
+
+    onDashboardSearchBlur() {
+        this.state.dashboardSearchDropdownOpen = false;
+    }
+
     async updateDashboardSearchDropdown() {
         const term = this.state.dashboardSearchTerm.trim();
         if (!term) {
-            this.state.dashboardSearchResults = [];
+            this.state.dashboardSearchDropdownResults = [];
             this.state.dashboardSearchDropdownOpen = false;
             return;
         }
@@ -6894,38 +6908,25 @@ export class KredilyDashboard extends Component {
                 sort_by: 'name',
                 sort_dir: 'asc',
             });
-            this.state.dashboardSearchResults = res.rows || [];
-            this.state.dashboardSearchDropdownOpen = this.state.dashboardSearchResults.length > 0;
+            this.state.dashboardSearchDropdownResults = res.rows || [];
+            this.state.dashboardSearchDropdownOpen = this.state.dashboardSearchDropdownResults.length > 0;
         } catch (e) {
             console.error('Error searching employees:', e);
         }
     }
 
-    onDashboardSearchFocus() {
-        if (this.state.dashboardSearchResults.length > 0) {
-            this.state.dashboardSearchDropdownOpen = true;
-        }
-    }
-
-    onDashboardSearchBlur() {
-        this.state.dashboardSearchDropdownOpen = false;
-    }
-
     onDashboardSearchResultClick(empId) {
         this.state.dashboardSearchTerm = '';
-        this.state.dashboardSearchResults = [];
+        this.state.dashboardSearchDropdownResults = [];
         this.state.dashboardSearchDropdownOpen = false;
         this.action.doAction('kredily.action_kredily_directory', {
-            additionalContext: { open_employee_id: empId },
+            additionalContext: { employee_id: empId },
         });
-    }
-
-    onDashboardSearchKeydown(ev) {
-        if (ev.key === 'Enter') this.searchEmployees();
     }
 
     searchEmployees() {
         const term = this.state.dashboardSearchTerm.trim();
+        this.state.dashboardSearchDropdownOpen = false;
         this.action.doAction('kredily.action_kredily_directory', {
             additionalContext: { search: term },
         });

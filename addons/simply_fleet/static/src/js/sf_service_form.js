@@ -11,8 +11,25 @@ const TRANSACTION_TYPES = [
     { value: "check", label: "Check" },
 ];
 
+/* Vehicle status badge shown in the vehicle dropdown — driven by
+   simply.fleet.vehicle.state, not the archive (active) flag. */
+const VEHICLE_STATUS_META = {
+    active: { label: "Active", cls: "sf-dd-status-active" },
+    maintenance: { label: "Out of Service", cls: "sf-dd-status-maintenance" },
+    inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
+};
+
 let _lineSeq = 1;
 let _attachSeq = 1;
+let _batchLocSeq = 1;
+let _batchCustomFieldSeq = 1;
+
+const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function sfCalYearOptions(centerYear) {
+    const years = [];
+    for (let y = centerYear - 5; y <= centerYear + 10; y++) years.push(y);
+    return years;
+}
 
 /* Custom-styled Add/Edit Service page (Simply Fleet reference look).
    Replaces the native ir.actions.act_window form for
@@ -37,7 +54,10 @@ class SfServiceFormView extends Component {
                 <div class="sf-form-col">
                     <div class="sf-form-field">
                         <label class="sf-form-label">Service task name</label>
-                        <input class="sf-form-input" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                        <input t-attf-class="sf-form-input{{ state.attemptedSaveTask and !state.newTask.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                        <t t-if="state.attemptedSaveTask and !state.newTask.name">
+                            <div class="sf-required-msg">This is required</div>
+                        </t>
                     </div>
                 </div>
                 <div class="sf-form-col">
@@ -87,11 +107,27 @@ class SfServiceFormView extends Component {
                     <t t-if="state.newTask.parts.length === 0">
                         <div class="sf-tpl-lib-empty">No parts added yet.</div>
                     </t>
-                    <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
-                        <div class="sf-task-line-part-chip">
-                            <span><t t-esc="this.productNameById(part.product_id)"/></span>
-                            <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
-                        </div>
+                    <t t-else="">
+                        <table class="sf-task-parts-table">
+                            <thead>
+                                <tr>
+                                    <th>PART NAME</th>
+                                    <th>PART #</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
+                                    <tr>
+                                        <td><t t-esc="this.productNameById(part.product_id)"/></td>
+                                        <td class="sf-task-parts-table-code"><t t-esc="this.productCodeById(part.product_id) || '—'"/></td>
+                                        <td class="sf-task-parts-table-remove">
+                                            <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
                     </t>
                     <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
                 </div>
@@ -137,19 +173,78 @@ class SfServiceFormView extends Component {
         <div class="sf-card sf-form-card sf-form-panel">
             <div class="sf-form-grid">
                 <div class="sf-form-col">
-                    <div class="sf-form-field">
+                    <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Asset</label>
-                        <select class="sf-form-select" t-on-change="onVehicleChange">
-                            <option value="">Search assets</option>
-                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
-                                <option t-att-value="v.id" t-att-selected="this.isSel(v.id, state.form.vehicle_id)"><t t-esc="v.name"/></option>
+                        <div class="sf-dd-wrap">
+                            <button type="button" class="sf-form-select sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                                <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search assets'"/></span>
+                            </button>
+                            <t t-if="state.showVehicleDropdown">
+                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-search">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    </div>
+                                    <div class="sf-dd-list">
+                                        <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+                                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                                                <div class="sf-dd-veh-info">
+                                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                                    <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                                </div>
+                                                <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                                            </div>
+                                        </t>
+                                        <t t-if="filteredVehicles.length === 0">
+                                            <div class="sf-dd-empty">No matches</div>
+                                        </t>
+                                    </div>
+                                </div>
                             </t>
-                        </select>
+                        </div>
                     </div>
                     <t t-if="state.form.vehicle_id">
                     <div class="sf-form-field">
                         <label class="sf-form-label">Service Date</label>
-                        <input class="sf-form-input" type="date" t-att-value="state.form.service_date" t-on-change="(ev) => this.onField('service_date', ev.target.value)"/>
+                        <div class="sf-cal-wrap">
+                            <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleServiceDateCalendar">
+                                <span t-att-class="state.form.service_date ? '' : 'sf-cal-placeholder'"><t t-esc="serviceDateCalendarDisplay || 'Date'"/></span>
+                                <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            </button>
+                            <t t-if="state.showServiceDateCalendar">
+                                <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-cal-header">
+                                        <span class="sf-cal-title"><t t-esc="serviceDateCalendarLabel"/></span>
+                                        <button type="button" class="sf-cal-nav" t-on-click="onServiceDateCalendarNextMonth">&#8250;</button>
+                                    </div>
+                                    <div class="sf-cal-dropdown-row">
+                                        <select class="sf-cal-select" t-on-change="onServiceDateCalendarMonthSelect">
+                                            <t t-foreach="serviceDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                <option t-att-value="mo.value" t-att-selected="mo.value === state.serviceDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                            </t>
+                                        </select>
+                                        <select class="sf-cal-select" t-on-change="onServiceDateCalendarYearSelect">
+                                            <t t-foreach="serviceDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                <option t-att-value="yr" t-att-selected="yr === state.serviceDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="sf-cal-weekdays">
+                                        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                    </div>
+                                    <div class="sf-cal-grid">
+                                        <t t-foreach="serviceDateCalendarDays" t-as="c" t-key="c_index">
+                                            <button type="button"
+                                                    t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.form.service_date ? ' sf-cal-day-selected' : '')"
+                                                    t-att-disabled="c.muted"
+                                                    t-on-click="() => this.onSelectServiceDate(c.iso)">
+                                                <t t-esc="c.day"/>
+                                            </button>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
                     </div>
                     <div class="sf-form-field">
                         <label class="sf-form-label">Serviced By</label>
@@ -475,7 +570,10 @@ class SfServiceFormView extends Component {
                             <div class="sf-form-col">
                                 <div class="sf-form-field">
                                     <label class="sf-form-label">Service task name</label>
-                                    <input class="sf-form-input" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                                    <input t-attf-class="sf-form-input{{ state.attemptedSaveTask and !state.newTask.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
+                                    <t t-if="state.attemptedSaveTask and !state.newTask.name">
+                                        <div class="sf-required-msg">This is required</div>
+                                    </t>
                                 </div>
                             </div>
                             <div class="sf-form-col">
@@ -514,11 +612,27 @@ class SfServiceFormView extends Component {
                             <t t-if="state.newTask.parts.length === 0">
                                 <div class="sf-tpl-lib-empty">No parts added yet.</div>
                             </t>
-                            <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
-                                <div class="sf-task-line-part-chip">
-                                    <span><t t-esc="this.productNameById(part.product_id)"/></span>
-                                    <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
-                                </div>
+                            <t t-else="">
+                                <table class="sf-task-parts-table">
+                                    <thead>
+                                        <tr>
+                                            <th>PART NAME</th>
+                                            <th>PART #</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
+                                            <tr>
+                                                <td><t t-esc="this.productNameById(part.product_id)"/></td>
+                                                <td class="sf-task-parts-table-code"><t t-esc="this.productCodeById(part.product_id) || '—'"/></td>
+                                                <td class="sf-task-parts-table-remove">
+                                                    <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
                             </t>
                             <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
                         </div>
@@ -738,7 +852,8 @@ class SfServiceFormView extends Component {
                         <span>Add Part</span>
                         <button class="sf-mf-close" t-on-click="onCloseAddPartModal">&#10005;</button>
                     </div>
-                    <div class="sf-task-modal-body sf-add-part-body">
+                    <div class="sf-task-modal-body">
+                        <div class="sf-add-part-body">
                         <div class="sf-add-part-photo">
                             <div class="sf-add-part-photo-circle" t-on-click="onClickPartPhoto">
                                 <t t-if="state.newPart.photo">
@@ -775,7 +890,10 @@ class SfServiceFormView extends Component {
                             </div>
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Part Name</label>
-                                <input class="sf-form-input" type="text" placeholder="Part Name" t-att-value="state.newPart.name" t-on-input="(ev) => state.newPart.name = ev.target.value"/>
+                                <input t-attf-class="sf-form-input{{ state.attemptedSavePart and !state.newPart.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Part Name" t-att-value="state.newPart.name" t-on-input="(ev) => state.newPart.name = ev.target.value"/>
+                                <t t-if="state.attemptedSavePart and !state.newPart.name">
+                                    <div class="sf-required-msg">Part Name is required</div>
+                                </t>
                             </div>
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Part #</label>
@@ -810,7 +928,7 @@ class SfServiceFormView extends Component {
                                 <input class="sf-form-input" type="text" placeholder="Notes"/>
                             </div>
                         </div>
-                    </div>
+                        </div>
                     <div class="sf-add-part-batch-row">
                         <a class="sf-tpl-new-task-link sf-add-part-batch-link" t-on-click="onToggleAddPartBatch">
                             <svg t-att-class="state.showAddPartBatch ? 'sf-tpl-lib-group-arrow sf-tpl-lib-group-arrow-open' : 'sf-tpl-lib-group-arrow'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
@@ -819,8 +937,192 @@ class SfServiceFormView extends Component {
                             <span class="sf-add-part-batch-sub">(I have this part in stock)</span>
                         </a>
                     </div>
+                    <t t-if="state.showAddPartBatch">
+                        <div class="sf-add-part-batch-body">
+                            <div class="sf-add-part-batch-hint">Add batch details if you already have this part in stock. This will create an inventory entry with the purchase and location information below.</div>
+
+                            <div class="sf-batch-row">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Purchase Date</label>
+                                    <div class="sf-cal-wrap">
+                                        <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onTogglePurchaseDateCalendar">
+                                            <span t-att-class="state.newPart.batch.purchaseDate ? '' : 'sf-cal-placeholder'"><t t-esc="purchaseDateCalendarDisplay || 'Date'"/></span>
+                                            <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        </button>
+                                        <t t-if="state.showPurchaseDateCalendar">
+                                            <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                                <div class="sf-cal-header">
+                                                    <span class="sf-cal-title"><t t-esc="purchaseDateCalendarLabel"/></span>
+                                                    <button type="button" class="sf-cal-nav" t-on-click="onPurchaseDateCalendarNextMonth">&#8250;</button>
+                                                </div>
+                                                <div class="sf-cal-dropdown-row">
+                                                    <select class="sf-cal-select" t-on-change="onPurchaseDateCalendarMonthSelect">
+                                                        <t t-foreach="purchaseDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                            <option t-att-value="mo.value" t-att-selected="mo.value === state.purchaseDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                        </t>
+                                                    </select>
+                                                    <select class="sf-cal-select" t-on-change="onPurchaseDateCalendarYearSelect">
+                                                        <t t-foreach="purchaseDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                            <option t-att-value="yr" t-att-selected="yr === state.purchaseDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                        </t>
+                                                    </select>
+                                                </div>
+                                                <div class="sf-cal-weekdays">
+                                                    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                                </div>
+                                                <div class="sf-cal-grid">
+                                                    <t t-foreach="purchaseDateCalendarDays" t-as="c" t-key="c_index">
+                                                        <button type="button"
+                                                                t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.newPart.batch.purchaseDate ? ' sf-cal-day-selected' : '')"
+                                                                t-att-disabled="c.muted"
+                                                                t-on-click="() => this.onSelectPurchaseDate(c.iso)">
+                                                            <t t-esc="c.day"/>
+                                                        </button>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Vendor</label>
+                                    <input class="sf-form-input" type="text" placeholder="Vendor" t-att-value="state.newPart.batch.vendor" t-on-input="(ev) => state.newPart.batch.vendor = ev.target.value"/>
+                                </div>
+                            </div>
+
+                            <div class="sf-batch-row">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Warehouse Location</label>
+                                    <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                                        <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleBatchLocationDropdown">
+                                            <span><t t-esc="state.newPart.batch.locationName || 'Select or Create a Location'"/></span>
+                                        </button>
+                                        <t t-if="state.showBatchLocationDropdown">
+                                            <div class="sf-tpl-dropdown">
+                                                <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddBatchLocationModal">Create a new Location</div>
+                                                <t t-if="state.batchLocations.length === 0">
+                                                    <div class="sf-tpl-dropdown-empty">No options</div>
+                                                </t>
+                                                <t t-foreach="state.batchLocations" t-as="loc" t-key="loc.id">
+                                                    <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectBatchLocation(loc)">
+                                                        <span><t t-esc="loc.name"/></span>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Store Room</label>
+                                    <input class="sf-form-input" type="text" placeholder="Store Room" t-att-value="state.newPart.batch.storeRoom" t-on-input="(ev) => state.newPart.batch.storeRoom = ev.target.value"/>
+                                </div>
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Rack #</label>
+                                    <input class="sf-form-input" type="text" placeholder="Rack #" t-att-value="state.newPart.batch.rackNo" t-on-input="(ev) => state.newPart.batch.rackNo = ev.target.value"/>
+                                </div>
+                            </div>
+
+                            <t t-if="state.newPart.batch.customFields.length">
+                                <div class="sf-form-label">Custom Fields</div>
+                                <t t-foreach="state.newPart.batch.customFields" t-as="cf" t-key="cf.key">
+                                    <div class="sf-custom-field-row">
+                                        <div class="sf-form-field">
+                                            <label class="sf-form-label">Detail Title</label>
+                                            <input class="sf-form-input" type="text" t-att-value="cf.title" t-on-input="(ev) => cf.title = ev.target.value"/>
+                                        </div>
+                                        <div class="sf-form-field">
+                                            <label class="sf-form-label">Detail</label>
+                                            <input class="sf-form-input" type="text" t-att-value="cf.detail" t-on-input="(ev) => cf.detail = ev.target.value"/>
+                                        </div>
+                                        <span class="sf-custom-field-remove" t-on-click="() => this.onRemoveCustomField(cf.key)">&#10005;</span>
+                                    </div>
+                                </t>
+                            </t>
+                            <button type="button" class="sf-cancel-btn sf-add-fields-btn" t-on-click="onAddCustomField">+ Add Fields</button>
+
+                            <div class="sf-batch-row">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Purchase Quantity</label>
+                                    <input class="sf-form-input" type="number" placeholder="Purchase Quantity" t-att-value="state.newPart.batch.quantity" t-on-input="(ev) => state.newPart.batch.quantity = ev.target.value"/>
+                                </div>
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Cost/unit</label>
+                                    <input class="sf-form-input" type="number" placeholder="Cost/unit" t-att-value="state.newPart.batch.costPerUnit" t-on-input="(ev) => state.newPart.batch.costPerUnit = ev.target.value"/>
+                                </div>
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Purchase Cost</label>
+                                    <input class="sf-form-input" type="number" placeholder="Purchase Cost" t-att-value="state.newPart.batch.purchaseCost" t-on-input="(ev) => state.newPart.batch.purchaseCost = ev.target.value"/>
+                                </div>
+                            </div>
+
+                            <div class="sf-batch-row sf-batch-row-stacked">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Discount</label>
+                                    <input class="sf-form-input" type="number" placeholder="Discount" t-att-value="state.newPart.batch.discount" t-on-input="(ev) => state.newPart.batch.discount = ev.target.value"/>
+                                </div>
+                            </div>
+                            <div class="sf-batch-row sf-batch-row-stacked">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Tax</label>
+                                    <input class="sf-form-input" type="number" placeholder="Tax" t-att-value="state.newPart.batch.tax" t-on-input="(ev) => state.newPart.batch.tax = ev.target.value"/>
+                                </div>
+                            </div>
+
+                            <div class="sf-batch-grand-total">
+                                <span>Grand Total</span>
+                                <span><t t-esc="batchGrandTotalDisplay"/></span>
+                            </div>
+
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Comments</label>
+                                <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newPart.batch.comments" t-on-input="(ev) => state.newPart.batch.comments = ev.target.value"/>
+                            </div>
+
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Attachments</label>
+                                <div class="sf-attach-dropzone"
+                                     t-on-dragover.prevent="() => {}"
+                                     t-on-drop.prevent="onBatchAttachmentDrop"
+                                     t-on-click="onClickBatchAttachmentZone">
+                                    <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickBatchAttachmentZone">or click to select file</a></span>
+                                </div>
+                                <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="batchAttachmentInput" t-on-change="onBatchAttachmentFileChange" style="display:none;"/>
+                                <t t-if="state.newPart.batch.attachments.length">
+                                    <div class="sf-attach-list">
+                                        <t t-foreach="state.newPart.batch.attachments" t-as="att" t-key="att.key">
+                                            <div class="sf-attach-item">
+                                                <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                                <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveBatchAttachment(att.key)">&#10005;</span>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    </div>
                     <div class="sf-task-modal-footer">
                         <button class="sf-save-btn" t-on-click="onSaveNewPart">Save</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showAddBatchLocationModal">
+            <div class="sf-tpl-modal-overlay">
+                <div class="sf-add-category-modal">
+                    <div class="sf-task-modal-hdr">
+                        <span>Add Location</span>
+                        <button class="sf-mf-close" t-on-click="onCloseAddBatchLocationModal">&#10005;</button>
+                    </div>
+                    <div class="sf-task-modal-body">
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Warehouse Location</label>
+                            <input class="sf-form-input" type="text" placeholder="Warehouse Location" t-att-value="state.newBatchLocationName" t-on-input="(ev) => state.newBatchLocationName = ev.target.value"/>
+                        </div>
+                    </div>
+                    <div class="sf-task-modal-footer">
+                        <button class="sf-save-btn" t-on-click="onSaveNewBatchLocation">Save</button>
                     </div>
                 </div>
             </div>
@@ -874,6 +1176,7 @@ class SfServiceFormView extends Component {
         this.tplTitleInputRef = useRef("tplTitleInput");
         this.partPhotoInputRef = useRef("partPhotoInput");
         this.attachmentInputRef = useRef("attachmentInput");
+        this.batchAttachmentInputRef = useRef("batchAttachmentInput");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         const params = this.props.action && this.props.action.params || {};
@@ -884,8 +1187,14 @@ class SfServiceFormView extends Component {
             vehicles: [],
             tasks: [],
             users: [],
+            showVehicleDropdown: false,
+            vehicleSearchText: "",
+            showServiceDateCalendar: false,
+            serviceDateCalendarMonth: new Date(),
+            showPurchaseDateCalendar: false,
+            purchaseDateCalendarMonth: new Date(),
             form: {
-                vehicle_id: "",
+                vehicle_id: params.vehicleId || "",
                 service_date: new Date().toISOString().slice(0, 10),
                 service_time: new Date().toTimeString().slice(0, 5),
                 serviced_by_id: "",
@@ -935,7 +1244,13 @@ class SfServiceFormView extends Component {
             showTaskCategoryDropdown: false,
             showAddTaskCategoryModal: false,
             newTaskCategoryName: "",
-            newPart: { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false },
+            newPart: this._blankPart(),
+            attemptedSavePart: false,
+            attemptedSaveTask: false,
+            batchLocations: [],
+            showBatchLocationDropdown: false,
+            showAddBatchLocationModal: false,
+            newBatchLocationName: "",
 
             // Add Service Task modal
             showAddTaskModal: false,
@@ -982,13 +1297,19 @@ class SfServiceFormView extends Component {
 
     async _load() {
         const [vehicles, tasks, users, templates, categories] = await Promise.all([
-            this.orm.searchRead("simply.fleet.vehicle", [["active", "=", true]], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead(
+                "simply.fleet.vehicle", [], ["id", "name", "vehicle_type_id", "state"],
+                { limit: 0, context: { active_test: false } }
+            ),
             this.orm.searchRead("simply.fleet.service.task", [], ["id", "name", "category_id"], { limit: 0 }),
             this.orm.searchRead("res.users", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.template", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 0 }),
         ]);
-        this.state.vehicles = vehicles;
+        this.state.vehicles = vehicles.map(v => ({
+            ...v,
+            type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+        }));
         this.state.tasks = tasks.map(t => ({
             ...t,
             category_name: Array.isArray(t.category_id) ? t.category_id[1].toUpperCase() : "",
@@ -1054,6 +1375,14 @@ class SfServiceFormView extends Component {
             this.state.showPartCategoryDropdown = false;
             this.state.showAssignedAssetsDropdown = false;
             this.state.showTaskCategoryDropdown = false;
+            this.state.showBatchLocationDropdown = false;
+        }
+        if (!ev.target.closest(".sf-dd-wrap")) {
+            this.state.showVehicleDropdown = false;
+        }
+        if (!ev.target.closest(".sf-cal-wrap")) {
+            this.state.showServiceDateCalendar = false;
+            this.state.showPurchaseDateCalendar = false;
         }
     }
 
@@ -1075,7 +1404,146 @@ class SfServiceFormView extends Component {
     }
 
     onField(key, value) { this.state.form[key] = value; }
-    onVehicleChange(ev) { this.state.form.vehicle_id = ev.target.value; }
+
+    /* Custom calendar dropdown for Service Date (native <input type="date">
+       replaced with the reference dropdown pattern used across the module). */
+    get serviceDateCalendarDisplay() {
+        if (!this.state.form.service_date) return "";
+        const d = new Date(this.state.form.service_date + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get serviceDateCalendarLabel() {
+        return this.state.serviceDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get serviceDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get serviceDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.serviceDateCalendarMonth.getFullYear());
+    }
+    onServiceDateCalendarMonthSelect(ev) {
+        const m = this.state.serviceDateCalendarMonth;
+        this.state.serviceDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onServiceDateCalendarYearSelect(ev) {
+        const m = this.state.serviceDateCalendarMonth;
+        this.state.serviceDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get serviceDateCalendarDays() {
+        const view = this.state.serviceDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onToggleServiceDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showServiceDateCalendar) { this.state.showServiceDateCalendar = false; return; }
+        const base = this.state.form.service_date ? new Date(this.state.form.service_date + "T00:00:00") : new Date();
+        this.state.serviceDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showServiceDateCalendar = true;
+    }
+    onServiceDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.serviceDateCalendarMonth;
+        this.state.serviceDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectServiceDate(iso) {
+        if (!iso) return;
+        this.onField("service_date", iso);
+        this.state.showServiceDateCalendar = false;
+    }
+
+    /* Custom calendar dropdown for the "Add Batch" Purchase Date — separate
+       instance from Service Date, distinct state/getter/method names. */
+    get purchaseDateCalendarDisplay() {
+        if (!this.state.newPart.batch.purchaseDate) return "";
+        const d = new Date(this.state.newPart.batch.purchaseDate + "T00:00:00");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dd}-${mm}-${d.getFullYear()}`;
+    }
+    get purchaseDateCalendarLabel() {
+        return this.state.purchaseDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    get purchaseDateCalendarMonthOptions() {
+        return SF_CAL_MONTH_NAMES.map((name, i) => ({ value: i, label: name }));
+    }
+    get purchaseDateCalendarYearOptions() {
+        return sfCalYearOptions(this.state.purchaseDateCalendarMonth.getFullYear());
+    }
+    onPurchaseDateCalendarMonthSelect(ev) {
+        const m = this.state.purchaseDateCalendarMonth;
+        this.state.purchaseDateCalendarMonth = new Date(m.getFullYear(), parseInt(ev.target.value), 1);
+    }
+    onPurchaseDateCalendarYearSelect(ev) {
+        const m = this.state.purchaseDateCalendarMonth;
+        this.state.purchaseDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
+    }
+    get purchaseDateCalendarDays() {
+        const view = this.state.purchaseDateCalendarMonth;
+        const year = view.getFullYear();
+        const month = view.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, muted: false, iso });
+        }
+        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
+        return cells;
+    }
+    onTogglePurchaseDateCalendar(ev) {
+        if (ev) ev.stopPropagation();
+        if (this.state.showPurchaseDateCalendar) { this.state.showPurchaseDateCalendar = false; return; }
+        const base = this.state.newPart.batch.purchaseDate ? new Date(this.state.newPart.batch.purchaseDate + "T00:00:00") : new Date();
+        this.state.purchaseDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+        this.state.showPurchaseDateCalendar = true;
+    }
+    onPurchaseDateCalendarNextMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.purchaseDateCalendarMonth;
+        this.state.purchaseDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    onSelectPurchaseDate(iso) {
+        if (!iso) return;
+        this.state.newPart.batch.purchaseDate = iso;
+        this.state.showPurchaseDateCalendar = false;
+    }
+
+    get selectedVehicle() {
+        return this.state.vehicles.find(v => this.isSel(v.id, this.state.form.vehicle_id));
+    }
+    get filteredVehicles() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.vehicles;
+        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+    }
+    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onToggleVehicleDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
+    }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onSelectVehicleFromDropdown(id) {
+        this.state.form.vehicle_id = id;
+        this.state.showVehicleDropdown = false;
+    }
 
     get durationDisplay() {
         const hrs = parseFloat(this.state.form.total_duration) || 0;
@@ -1130,6 +1598,30 @@ class SfServiceFormView extends Component {
         const p = this.state.products.find(p => p.id === parseInt(id));
         return p ? p.name : "";
     }
+    productCodeById(id) {
+        const p = this.state.products.find(p => p.id === parseInt(id));
+        return p && p.default_code ? p.default_code : "";
+    }
+    _blankPart() {
+        return {
+            name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false,
+            batch: this._blankBatch(),
+        };
+    }
+    _blankBatch() {
+        const today = new Date();
+        return {
+            purchaseDate: today.toISOString().slice(0, 10),
+            vendor: "",
+            locationId: "", locationName: "",
+            storeRoom: "", rackNo: "",
+            quantity: "", costPerUnit: "", purchaseCost: "",
+            discount: "", tax: "",
+            comments: "",
+            attachments: [],
+            customFields: [],
+        };
+    }
 
     async _ensureProducts(force) {
         if (force || !this.state.products.length) {
@@ -1141,7 +1633,7 @@ class SfServiceFormView extends Component {
         this.state.linePartsLineKey = line.key;
         this.state.linePartsSearch = "";
         this.state.showAddPartModal = false;
-        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+        this.state.newPart = this._blankPart();
         this.state.linePartsSelected = line.parts.map(p => parseInt(p.product_id)).filter(Boolean);
         await this._ensureProducts();
         this.state.showLinePartsModal = true;
@@ -1207,10 +1699,12 @@ class SfServiceFormView extends Component {
 
     async onOpenAddPartModal(context) {
         this.state.addPartContext = context || "line";
-        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+        this.state.newPart = this._blankPart();
+        this.state.attemptedSavePart = false;
         this.state.showAddPartBatch = false;
         this.state.showPartCategoryDropdown = false;
         this.state.showAssignedAssetsDropdown = false;
+        this.state.showBatchLocationDropdown = false;
         if (!this.state.partCategories.length) {
             this.state.partCategories = await this.orm.searchRead("product.category", [["name", "not in", ["All", "Expenses", "Saleable"]]], ["id", "name"], { limit: 200 });
         }
@@ -1321,7 +1815,10 @@ class SfServiceFormView extends Component {
 
     async onSaveNewPart() {
         const np = this.state.newPart;
-        if (!np.name) return;
+        if (!np.name) {
+            this.state.attemptedSavePart = true;
+            return;
+        }
         const created = await this.orm.create("product.product", [{
             name: np.name,
             default_code: np.default_code || false,
@@ -1336,7 +1833,64 @@ class SfServiceFormView extends Component {
             this.state.linePartsSelected.push(created[0]);
         }
         this.state.showAddPartModal = false;
-        this.state.newPart = { name: "", default_code: "", cost: "", photo: "", category_id: false, category_name: "", assigned_vehicle_id: false };
+        this.state.newPart = this._blankPart();
+    }
+    onAddCustomField() {
+        this.state.newPart.batch.customFields.push({ key: _batchCustomFieldSeq++, title: "", detail: "" });
+    }
+    onRemoveCustomField(key) {
+        this.state.newPart.batch.customFields = this.state.newPart.batch.customFields.filter(cf => cf.key !== key);
+    }
+    onToggleBatchLocationDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showBatchLocationDropdown = !this.state.showBatchLocationDropdown;
+    }
+    onSelectBatchLocation(loc) {
+        this.state.newPart.batch.locationId = loc.id;
+        this.state.newPart.batch.locationName = loc.name;
+        this.state.showBatchLocationDropdown = false;
+    }
+    onOpenAddBatchLocationModal() {
+        this.state.showBatchLocationDropdown = false;
+        this.state.newBatchLocationName = "";
+        this.state.showAddBatchLocationModal = true;
+    }
+    onCloseAddBatchLocationModal() { this.state.showAddBatchLocationModal = false; }
+    onSaveNewBatchLocation() {
+        if (!this.state.newBatchLocationName) return;
+        const loc = { id: _batchLocSeq++, name: this.state.newBatchLocationName };
+        this.state.batchLocations.push(loc);
+        this.onSelectBatchLocation(loc);
+        this.state.showAddBatchLocationModal = false;
+    }
+    get batchGrandTotalDisplay() {
+        const b = this.state.newPart.batch;
+        const cost = parseFloat(b.purchaseCost) || 0;
+        const discount = parseFloat(b.discount) || 0;
+        const tax = parseFloat(b.tax) || 0;
+        if (!cost && !discount && !tax) return "-";
+        const total = cost - discount + tax;
+        return total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    onClickBatchAttachmentZone() {
+        if (this.batchAttachmentInputRef.el) this.batchAttachmentInputRef.el.click();
+    }
+    onBatchAttachmentDrop(ev) {
+        const files = ev.dataTransfer && ev.dataTransfer.files;
+        if (files && files.length) this._addBatchAttachmentFiles(files);
+    }
+    onBatchAttachmentFileChange(ev) {
+        const files = ev.target.files;
+        if (files && files.length) this._addBatchAttachmentFiles(files);
+        ev.target.value = "";
+    }
+    _addBatchAttachmentFiles(fileList) {
+        Array.from(fileList).forEach(file => {
+            this.state.newPart.batch.attachments.push({ key: "ba" + (_attachSeq++), name: file.name });
+        });
+    }
+    onRemoveBatchAttachment(key) {
+        this.state.newPart.batch.attachments = this.state.newPart.batch.attachments.filter(a => a.key !== key);
     }
 
     onOpenTaskPicker() {
@@ -1461,6 +2015,7 @@ class SfServiceFormView extends Component {
         this.state.addTaskReturnToTemplate = !!returnToTemplate;
         this.state.addTaskReturnToPicker = !!returnToPicker;
         this.state.showTaskCategoryDropdown = false;
+        this.state.attemptedSaveTask = false;
         if (returnToPicker) this.state.showTaskPickerModal = false;
         this.state.newTask = {
             id: false, name: "", category_id: "", comments: "",
@@ -1542,7 +2097,10 @@ class SfServiceFormView extends Component {
 
     async onSaveNewTask() {
         const t = this.state.newTask;
-        if (!t.name) return;
+        if (!t.name) {
+            this.state.attemptedSaveTask = true;
+            return;
+        }
         const vals = {
             name: t.name,
             category_id: t.category_id ? parseInt(t.category_id) : false,
