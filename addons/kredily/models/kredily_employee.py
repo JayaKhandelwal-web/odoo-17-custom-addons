@@ -115,9 +115,50 @@ class HrEmployee(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        for rec in records:
-            if not rec.kredily_employee_code:
-                existing = self.search([('kredily_employee_code', '!=', False)])
-                nums = [int(c) for c in existing.mapped('kredily_employee_code') if c.isdigit()]
-                rec.kredily_employee_code = str((max(nums) if nums else 0) + 1)
+        to_assign = records.filtered(lambda r: not r.kredily_employee_code)
+        if to_assign:
+            # Compute the starting number once and increment it in memory for
+            # each record, rather than re-searching per record - a mid-loop
+            # search isn't guaranteed to see the previous iteration's write
+            # yet, which let back-to-back creates land on the same number.
+            # New employees start inactive (pending approval) here, so the
+            # default active-only search would miss them entirely and hand
+            # out the same number to every employee still awaiting approval -
+            # include inactive records explicitly to avoid that collision.
+            existing = self.with_context(active_test=False).search(
+                [('kredily_employee_code', '!=', False)])
+            nums = [int(c) for c in existing.mapped('kredily_employee_code') if c.isdigit()]
+            next_code = (max(nums) if nums else 0) + 1
+            for rec in to_assign:
+                rec.kredily_employee_code = str(next_code)
+                next_code += 1
+            # A plain search() elsewhere (including a later, separate call to
+            # this same create()) isn't guaranteed to see these codes unless
+            # they're flushed - without this, two employees created back to
+            # back can each compute the same "next" number.
+            to_assign.flush_recordset(['kredily_employee_code'])
         return records
+
+    def unlink(self):
+        deleted_codes = sorted({
+            int(c) for c in self.mapped('kredily_employee_code') if c and c.isdigit()
+        })
+        result = super().unlink()
+        if deleted_codes:
+            # Shift down by one, per deleted code below it, only the codes
+            # that came after what was deleted - not a full 1..N recompute,
+            # which on real data with pre-existing gaps/duplicates would
+            # reassign numbers to employees that were never actually
+            # affected. Inactive employees (e.g. pending approval) are
+            # included so the sequence stays consistent with the one
+            # create() assigns from.
+            remaining = self.sudo().with_context(active_test=False).search(
+                [('kredily_employee_code', '!=', False)])
+            remaining = remaining.filtered(lambda e: e.kredily_employee_code.isdigit())
+            for emp in remaining:
+                code = int(emp.kredily_employee_code)
+                shift = sum(1 for dc in deleted_codes if dc < code)
+                if shift:
+                    emp.kredily_employee_code = str(code - shift)
+            remaining.flush_recordset(['kredily_employee_code'])
+        return result

@@ -2322,6 +2322,22 @@
                 </div>
               </t>
 
+              <!-- Assignment Failed Modal -->
+              <t t-if="state.asShowFailModal">
+                <div class="kd-modal-overlay" t-on-click="closeAssignFailModal"/>
+                <div class="kd-as-fail-dialog">
+                  <div class="kd-as-fail-icon"><i class="fa fa-times"/></div>
+                  <div class="kd-as-fail-title">Assignment Failed</div>
+                  <div class="kd-as-fail-body">
+                    This could be because of one of the below reasons:
+                    <br/><br/>
+                    1. The CTC is 0. Please add Annual CTC before assigning a structure.<br/>
+                    2. The structure you are assigning is not suitable for this CTC amount. Special Allowance is going in negative.
+                  </div>
+                  <button class="kd-btn-save kd-as-fail-ok" t-on-click="closeAssignFailModal">OK</button>
+                </div>
+              </t>
+
               <!-- Edit Modal -->
               <t t-if="state.asShowEditModal">
                 <div class="kd-modal-overlay" t-on-click="closeAsEditModal"/>
