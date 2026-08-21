@@ -3110,7 +3110,8 @@
 .sf-form-textarea::placeholder {
     color: #6c757d;
 }
-.sf-form-input:disabled {
+.sf-form-input:disabled,
+.sf-form-select:disabled {
     background: #f2f4f7;
     color: #9ca3af;
     cursor: not-allowed;
@@ -6050,6 +6051,56 @@
 #sf_equipment_form_root .sf-vehicle-tabs .sf-tab:first-child.sf-tab-active {
     margin-left: 0;
 }
+#sf_user_form_root .sf-vehicle-tabs .sf-tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #000000;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: #f0f8ff;
+    border-radius: 0;
+    margin-bottom: 0;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s ease;
+}
+#sf_user_form_root .sf-vehicle-tabs .sf-tab:focus,
+#sf_user_form_root .sf-vehicle-tabs .sf-tab:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+#sf_user_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active {
+    color: #000000;
+    font-weight: 700;
+    background: #ffffff;
+    border: 1px solid #dcdee0;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: -1px;
+}
+#sf_user_form_root .sf-vehicle-tabs .sf-tab:first-child.sf-tab-active {
+    margin-left: 0;
+}
+/* Users list filter dropdowns (Role / Status): match the lighter, subtle
+   selected-row highlight used by the column-manager panel (sf-col-menu)
+   instead of the heavier dark-navy block used by other .sf-dd-item-active
+   dropdowns app-wide — scoped here so it doesn't change those other lists. */
+#sf_users_shell_root .sf-dd-item-active {
+    background: #eef3f7;
+    color: #112b3c;
+    font-weight: 600;
+}
+#sf_users_shell_root .sf-dd-item:active {
+    background: #eef3f7;
+    color: #112b3c;
+}
+/* Role / Status filter dropdown panels: match the trigger field's width
+   instead of the shared app-wide fixed 240px panel width. */
+#sf_users_shell_root .sf-dd-panel {
+    width: 100%;
+    min-width: 100%;
+}
 .sf-vehicle-form-body {
     padding: 16px 4px 4px 4px;
 }
@@ -6260,6 +6311,15 @@
     font-weight: 600;
     background: #f0f4f8;
     border-left-color: #205375;
+}
+#sf_user_form_root .sf-doc-list-item:hover {
+    background: #e9ecef;
+}
+#sf_user_form_root .sf-doc-list-item-active {
+    color: #495057;
+    font-weight: 400;
+    background: #e9ecef;
+    border-left-color: transparent;
 }
 .sf-doc-list-add {
     color: #0d6efd;

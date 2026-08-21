@@ -38,6 +38,7 @@
         'hr',  # Added HR dependency for driver management
         'stock',  # Added for parts management in work orders
         'uom',  # Added for unit of measure support in parts
+        'auth_signup',  # For res.users.action_reset_password() on the Users page
     ],
     'data': [
         # Security - Note the order
@@ -90,6 +91,8 @@
         'views/simply_fleet_usage_menus.xml',
         'views/simply_fleet_vehicles_client_action.xml',
         'views/simply_fleet_equipment_client_action.xml',
+        'views/simply_fleet_users_client_action.xml',
+        'views/simply_fleet_operator_settings_client_action.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -139,6 +142,9 @@
             '/simply_fleet/static/src/js/sf_vehicle_form.js',
             '/simply_fleet/static/src/js/sf_equipment_shell.js',
             '/simply_fleet/static/src/js/sf_equipment_form.js',
+            '/simply_fleet/static/src/js/sf_users_shell.js',
+            '/simply_fleet/static/src/js/sf_user_form.js',
+            '/simply_fleet/static/src/js/sf_operator_settings_form.js',
         ],
     },
     'demo': [],

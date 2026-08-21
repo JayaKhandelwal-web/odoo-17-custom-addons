@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Custom "Users" list page (Simply Fleet reference look) -->
+    <record id="action_sf_users_shell_client" model="ir.actions.client">
+        <field name="name">Users</field>
+        <field name="tag">sf_users_shell</field>
+    </record>
+
+    <!-- Custom "Add/Edit User" page -->
+    <record id="action_sf_user_form_client" model="ir.actions.client">
+        <field name="name">Add User</field>
+        <field name="tag">sf_user_form</field>
+    </record>
+</odoo>
