@@ -210,6 +210,7 @@ class KredilyDashboard extends Component {
             asAssignEffectiveDate: '',
             asAssignError: '',
             asStructureList: [],
+            asShowFailModal: false,
 
             // Create Structure
             csSelectedId: 1,
@@ -2423,17 +2424,24 @@ class KredilyDashboard extends Component {
 
     closeAssignStructureDialog() { this.state.asShowAssignDialog = false; }
 
+    closeAssignFailModal() { this.state.asShowFailModal = false; }
+
     async saveAssignStructure() {
         if (!this.state.asAssignStructureId) {
             this.state.asAssignError = 'Please select a salary structure.';
             return;
         }
         try {
-            await this.rpc('/kredily/assign_structure/assign', {
+            const res = await this.rpc('/kredily/assign_structure/assign', {
                 employee_ids:   this.state.asSelectedIds,
                 structure_id:   this.state.asAssignStructureId,
                 effective_date: this.state.asAssignEffectiveDate || null,
             });
+            if (res && res.blocked_reasons && res.blocked_reasons.length) {
+                this.state.asShowAssignDialog = false;
+                this.state.asShowFailModal = true;
+                return;
+            }
             this.state.asShowAssignDialog = false;
             await this._loadAssignStructure(this.state.asPage);
         } catch (e) {

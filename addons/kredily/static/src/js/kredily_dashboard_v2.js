@@ -4762,8 +4762,6 @@ export class KredilyDashboard extends Component {
         else this._loadOt(1);
     }
 
-    toggleAllAtt(ev) {}
-
     get attPaginationLabel() {
         const { attTotal, attPage, attList } = this.state;
         if (!attTotal) return '0 to 0 of 0';
@@ -5398,7 +5396,7 @@ export class KredilyDashboard extends Component {
         const list = this.state.prList;
         if (!list.length) return;
         const header = ['ID','Employee Name','Change','Location','LOP','Net Pay','Status'];
-        const rows = list.map(r => [r.entry_id, r.employee_name, r.change_label, r.location, r.lop, r.net_pay, r.status_label]);
+        const rows = list.map(r => [r.emp_code, r.employee_name, r.change_label, r.location, r.lop, r.net_pay, r.status_label]);
         const csv = [header, ...rows].map(r => r.join(',')).join('\n');
         const a = document.createElement('a');
         a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
@@ -6365,7 +6363,7 @@ export class KredilyDashboard extends Component {
         this.state.asEditEffectiveDate  = row.effective_date || '';
         this.state.asEditCtc            = row.ctc      !== null ? String(row.ctc)      : '';
         this.state.asEditOvertime       = row.overtime !== null ? String(row.overtime) : '';
-        this.state.asEditBasic          = row.basic    !== null ? String(row.basic)    : '';
+        this.state.asEditBasic          = String(Math.round((row.ctc || 0) * 0.45));
         this.state.asEditHra            = row.hra      !== null ? String(row.hra)      : '';
         this.state.asShowEditModal      = true;
     }
@@ -6376,11 +6374,14 @@ export class KredilyDashboard extends Component {
         const annualCtc = parseFloat(this.state.asEditCtc) || 0;
         const monthlyWage = this.state.asAnnual ? annualCtc / 12 : annualCtc;
         try {
-            await this.rpc('/kredily/assign_structure/update', {
+            const res = await this.rpc('/kredily/assign_structure/update', {
                 employee_id:    this.state.asEditEmpId,
                 wage:           monthlyWage,
                 effective_date: this.state.asEditEffectiveDate || null,
             });
+            if (res && res.success === false) {
+                throw new Error(res.error || 'Update failed');
+            }
             await this._loadAssignStructure(this.state.asPage);
         } catch (e) {
             console.error('AS update error:', e);
@@ -6390,7 +6391,7 @@ export class KredilyDashboard extends Component {
                 const row = this.state.asRows[idx];
                 if (this.state.asEditCtc      !== '') row.ctc      = annualCtc;
                 if (this.state.asEditOvertime !== '') row.overtime  = parseFloat(this.state.asEditOvertime) || 0;
-                if (this.state.asEditBasic    !== '') row.basic     = parseFloat(this.state.asEditBasic)    || 0;
+                row.basic = Math.round(annualCtc * 0.45);
                 if (this.state.asEditHra      !== '') row.hra       = parseFloat(this.state.asEditHra)      || 0;
             }
         }
@@ -6864,12 +6865,8 @@ export class KredilyDashboard extends Component {
     }
 
     onAddEmployee() {
-        this.action.doAction({
-            type: 'ir.actions.act_window',
-            name: 'Employees',
-            res_model: 'hr.employee',
-            views: [[false, 'form']],
-            target: 'current'
+        this.action.doAction('kredily.action_kredily_directory', {
+            additionalContext: { open_onboard: true },
         });
     }
 
@@ -8438,9 +8435,12 @@ export class KredilyDashboard extends Component {
     onWgEditUnitsInput(ev) { this.state.wgEditUnits = ev.target.value; }
     onWgEditOtInput(ev) { this.state.wgEditOt = ev.target.value; }
     onWgEditOtHrsInput(ev) { this.state.wgEditOtHrs = ev.target.value; }
-    onAsEditCtcInput(ev) { this.state.asEditCtc = ev.target.value; }
+    // Basic is company policy: always 45% of CTC. Recomputed live as CTC changes.
+    onAsEditCtcInput(ev) {
+        this.state.asEditCtc = ev.target.value;
+        this.state.asEditBasic = String(Math.round((parseFloat(ev.target.value) || 0) * 0.45));
+    }
     onAsEditOvertimeInput(ev) { this.state.asEditOvertime = ev.target.value; }
-    onAsEditBasicInput(ev) { this.state.asEditBasic = ev.target.value; }
     onAsEditHraInput(ev) { this.state.asEditHra = ev.target.value; }
     onOverviewSearchInput(ev) { this.state.overviewSearch = ev.target.value; this.state.overviewPage = 1; }
     onPtStateValueInput(ev) { this.state.ptStateValue = ev.target.value; this.state.ptSettingsDirty = true; }

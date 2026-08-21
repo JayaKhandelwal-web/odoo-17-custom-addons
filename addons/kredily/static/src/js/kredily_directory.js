@@ -243,6 +243,8 @@ export class KredilyDirectory extends Component {
                 await this.openMyProfile(ctx.open_profile_tab);
             } else if (ctx && ctx.employee_id) {
                 await this.onEditEmployee(ctx.employee_id);
+            } else if (ctx && ctx.open_onboard) {
+                this.onAddEmployee();
             }
         });
 

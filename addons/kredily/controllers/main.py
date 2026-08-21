@@ -456,6 +456,9 @@ class KredilyController(http.Controller):
         DUMMY_OVERTIME = [500, 0, 800, 0, 1200, 0, 600, 0, 300, 0,
                           400, 0, 700, 0, 0, 1000, 0, 450, 0, 550]
 
+        settings = env['kredily.payroll.settings'].get_settings()
+        allow_override = settings.get('allow_individual_pf_esi_override', True)
+
         rows = []
         for emp in employees:
             contract = env['hr.contract'].search(
@@ -485,16 +488,28 @@ class KredilyController(http.Controller):
             struct_name = struct.name if struct else 'Sample Salary Structure'
             struct_color = STRUCT_COLORS[struct.id % len(STRUCT_COLORS)] if struct else '#1565c0'
 
-            # Basic = 100% of CTC, HRA = 0
-            basic = ctc
+            # Basic = 45% of monthly gross, HRA not previewed here
+            monthly_basic = round(monthly * 0.45) if monthly else 0
+            basic = round(monthly_basic * 12) if annual else monthly_basic
             hra = 0
-            # PF calculated on monthly basis (cap: 15000/month)
-            monthly_basic = monthly
-            pf_monthly = round(min(monthly_basic, 15000) * 0.12) if monthly_basic else 0
-            employee_pf = round(pf_monthly * 12) if annual else pf_monthly
+
+            pf_has = settings.get('has_pf', True)
+            if allow_override and (not emp.kredily_pf_applicable or emp.kredily_pf_override):
+                pf_has = False
+            esi_has = bool(settings.get('has_esi', True) and monthly and monthly <= 21000)
+            if allow_override and (not emp.kredily_esi_applicable or emp.kredily_esi_override):
+                esi_has = False
+
+            # PF: 12% of Basic (cap: 15000/month)
+            if pf_has:
+                pf_monthly = round(min(monthly_basic, 15000) * 0.12) if monthly_basic else 0
+                employee_pf = round(pf_monthly * 12) if annual else pf_monthly
+            else:
+                pf_monthly = 0
+                employee_pf = 0
             pf_emp = employee_pf
-            # ESI applicable only if monthly salary <= 21000
-            if monthly and monthly <= 21000:
+            # ESI: 0.75%/3.25% of Gross, only while Gross <= 21000
+            if esi_has:
                 employee_esi = round(monthly * 0.0075 * (12 if annual else 1))
                 esi_emp = round(monthly * 0.0325 * (12 if annual else 1))
             else:
@@ -562,7 +577,8 @@ class KredilyController(http.Controller):
             [('employee_id', '=', emp.id), ('state', 'not in', ['cancel'])],
             order='date_start desc', limit=1)
         monthly = float(contract.wage) if contract and contract.wage else 0.0
-        pf_monthly = round(min(monthly, 15000) * 0.12) if monthly > 0 and pf_has else 0
+        monthly_basic = monthly * 0.45
+        pf_monthly = round(min(monthly_basic, 15000) * 0.12) if monthly_basic > 0 and pf_has else 0
 
         esi_has = bool(settings.get('has_esi', True) and monthly and monthly <= 21000)
         if allow_override and (not emp.kredily_esi_applicable or emp.kredily_esi_override):
@@ -737,11 +753,31 @@ class KredilyController(http.Controller):
         except Exception as e:
             return {'success': False, 'error': str(e)}
 
+    def _check_structure_assignment(self, contract, structure):
+        """Return a list of reason codes ('ctc_zero', 'negative_special_allowance')
+        that block assigning `structure` to `contract`. Delegates the actual
+        rule math to hr.payroll.structure.kredily_compute_rules (shared with
+        Pay Register's real computation), so this reflects exactly what the
+        structure would produce for this employee's CTC."""
+        reasons = []
+        if not contract.wage:
+            reasons.append('ctc_zero')
+            return reasons
+
+        for rule_res in structure.kredily_compute_rules(contract.wage, employee=contract.employee_id):
+            if 'special' in (rule_res['name'] or '').lower() and rule_res['amount'] < 0:
+                reasons.append('negative_special_allowance')
+                break
+
+        return reasons
+
     @http.route('/kredily/assign_structure/assign', type='json', auth='user')
     def assign_structure_assign(self, employee_ids, structure_id, effective_date=None):
         passed = []
         failed = []
+        blocked_reasons = set()
         try:
+            structure = request.env['hr.payroll.structure'].browse(int(structure_id))
             for emp_id in employee_ids:
                 emp = request.env['hr.employee'].browse(int(emp_id))
                 emp_name = emp.name or f'Employee {emp_id}'
@@ -760,17 +796,19 @@ class KredilyController(http.Controller):
                         'date_start': fields.Date.context_today(request.env['hr.contract']),
                         'state': 'open',
                     })
-                vals = {}
-                try:
-                    if request.env['hr.payroll.structure'].browse(int(structure_id)).exists():
-                        vals['struct_id'] = int(structure_id)
-                except Exception:
-                    pass
-                if vals:
-                    contract.write(vals)
-                    passed.append(emp_name)
-                else:
+
+                if not structure.exists():
                     failed.append(emp_name)
+                    continue
+
+                reasons = self._check_structure_assignment(contract, structure)
+                if reasons:
+                    blocked_reasons.update(reasons)
+                    failed.append(emp_name)
+                    continue
+
+                contract.write({'struct_id': structure.id})
+                passed.append(emp_name)
             request.env['payroll.audit.history'].sudo().create({
                 'schedule_on': fields.Datetime.now(),
                 'request_type': 'Assign Salary Structure',
@@ -779,7 +817,10 @@ class KredilyController(http.Controller):
                 'outcome_fail': len(failed),
                 'actioned_by': request.env.user.name,
             })
-            return {'success': True, 'passed': passed, 'failed': failed}
+            result = {'success': True, 'passed': passed, 'failed': failed}
+            if blocked_reasons:
+                result['blocked_reasons'] = sorted(blocked_reasons)
+            return result
         except Exception as e:
             return {'success': False, 'error': str(e), 'passed': passed, 'failed': failed}
 
@@ -1060,7 +1101,7 @@ class KredilyController(http.Controller):
             category = comp_cat
             is_employer = True
             amount_select = 'code'
-            python_code = 'result = round(categories.GROSS * 0.0325) if categories.GROSS <= 21000 else 0.0'
+            python_code = 'result = round(contract.wage * 0.0325) if contract.wage <= 21000 else 0.0'
         elif name_lower == 'pf employee':
             category = ded_cat
             amount_select = 'code'
@@ -1068,7 +1109,7 @@ class KredilyController(http.Controller):
         elif name_lower == 'esi employee':
             category = ded_cat
             amount_select = 'code'
-            python_code = 'result = -round(categories.GROSS * 0.0075) if categories.GROSS <= 21000 else 0.0'
+            python_code = 'result = -round(contract.wage * 0.0075) if contract.wage <= 21000 else 0.0'
         elif 'professional tax' in name_lower or name_lower == 'pt':
             category = ded_cat
             amount_select = 'code'

@@ -99,9 +99,7 @@
                 <i class="fa fa-bars atb-hamburger-icon" t-on-click="toggleMenuDrawer"/>
               </div>
               <div class="atb-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
-                <svg class="atb-logo-svg-sm" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
-                  <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
-                </svg>
+                <img class="atb-logo-img" src="/kredily/static/src/img/home/logo_old.png" alt="Kredily"/>
               </div>
               <div class="atb-search atb-search-sm">
                 <i class="fa fa-search atb-search-icon"/>

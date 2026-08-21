@@ -6,11 +6,9 @@
      and reused via t-call so all four modules can never visually drift
      apart again. -->
 <t t-name="kredily.TopbarHeader">
-  <header class="atb-topbar">
+  <header t-attf-class="atb-topbar {{ state.activeApp === 'payroll' ? 'atb-topbar-payroll' : '' }}">
     <div class="atb-logo" t-on-click="openAppLauncher" style="cursor: pointer;">
-      <svg class="atb-logo-svg" viewBox="0 0 210 50" xmlns="http://www.w3.org/2000/svg">
-        <text x="8" y="35" font-family="'Open Sans', sans-serif" font-weight="800" font-size="28" fill="#1b2559" letter-spacing="4">K<tspan fill="#e53935">₹</tspan>EDILY</text>
-      </svg>
+      <img class="atb-logo-img" src="/kredily/static/src/img/home/logo_old.png" alt="Kredily"/>
     </div>
     <div class="atb-search">
       <i class="fa fa-search atb-search-icon"/>
@@ -246,13 +244,34 @@
       <i class="fa fa-home kd-sidebar-home-icon"/>
       <span class="kd-sidebar-home-label">Home</span>
     </div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'company' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('company')"><i class="fa fa-building kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Company Profile</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')"><i class="fa fa-id-card-o kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">My Profile</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('directory')"><i class="fa fa-address-book kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Directory</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'attendance' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('attendance')"><i class="fa fa-calendar kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Attendance</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'leave' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('leave')"><i class="fa fa-umbrella kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Leave</span></div>
-    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'payroll' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('payroll')"><i class="fa fa-file-text kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Payroll</span></div>
-    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')"><i class="fa fa-gift kd-sidebar-icon"/><span class="kd-sidebar-label kd-sidebar-label-lg">Rewards</span></div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'company' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('company')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/company-profile.svg" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Company Profile</span>
+    </div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('profile')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/my-profile.svg" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">My Profile</span>
+    </div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('directory')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/directory.svg" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Directory</span>
+    </div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'attendance' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('attendance')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/attendance.png" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Attendance</span>
+    </div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'leave' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('leave')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/leave.png" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Leave</span>
+    </div>
+    <div class="kd-sidebar-item" t-att-class="state.activeApp === 'payroll' ? 'kd-sidebar-active' : ''" t-on-click="() => this.openSidebarModule('payroll')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/payroll.svg" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Payroll</span>
+    </div>
+    <div class="kd-sidebar-item" t-on-click="() => this.openSidebarModule('rewards')">
+      <img class="kd-sidebar-icon-img" src="/kredily/static/src/img/sidebar/rewards.svg" alt=""/>
+      <span class="kd-sidebar-label kd-sidebar-label-lg">Rewards</span>
+    </div>
   </nav>
 
   <!-- Main -->
@@ -338,51 +357,51 @@
 
         <div class="kd-launcher-grid">
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('setup')">
-            <div class="kd-launcher-icon setup-icon"><img src="/kredily/static/src/img/icon_setup.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon setup-icon"><img src="/kredily/static/src/img/dashboard/SetupWizard.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Setup<br/>Wizard</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('attendance')">
-            <div class="kd-launcher-icon attendance-icon"><img src="/kredily/static/src/img/icon_attendance.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon attendance-icon"><img src="/kredily/static/src/img/dashboard/Attendance.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Attendance</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('leave')">
-            <div class="kd-launcher-icon leave-icon"><img src="/kredily/static/src/img/icon_leave.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon leave-icon"><img src="/kredily/static/src/img/dashboard/Leave_1.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Leave</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('payroll')">
-            <div class="kd-launcher-icon payroll-icon"><img src="/kredily/static/src/img/icon_payroll.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon payroll-icon"><img src="/kredily/static/src/img/dashboard/Payroll.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Payroll</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('directory')">
-            <div class="kd-launcher-icon directory-icon"><img src="/kredily/static/src/img/icon_directory.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon directory-icon"><img src="/kredily/static/src/img/dashboard/Directory.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Directory</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('konnect')">
-            <div class="kd-launcher-icon konnect-icon"><img src="/kredily/static/src/img/icon_konnect.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon konnect-icon"><img src="/kredily/static/src/img/dashboard/Machax.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Konnect</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('id_card')">
-            <div class="kd-launcher-icon idcard-icon"><img src="/kredily/static/src/img/icon_id_card.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon idcard-icon"><img src="/kredily/static/src/img/dashboard/new-idvisiting.png" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">ID &amp; Visiting<br/>Card</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('letter_ai')">
-            <div class="kd-launcher-icon letter-icon"><img src="/kredily/static/src/img/icon_letter_ai.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon letter-icon"><img src="/kredily/static/src/img/dashboard/letter_ai.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Letter AI</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('insurance')">
-            <div class="kd-launcher-icon insurance-icon"><img src="/kredily/static/src/img/icon_insurance.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon insurance-icon"><img src="/kredily/static/src/img/dashboard/insuranceb2b.png" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Insurance<br/>Management</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('pms')">
-            <div class="kd-launcher-icon pms-icon"><img src="/kredily/static/src/img/icon_pms.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon pms-icon"><img src="/kredily/static/src/img/dashboard/pms.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title" style="color: #999;">PMS</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('expense')">
-            <div class="kd-launcher-icon expense-icon"><img src="/kredily/static/src/img/icon_expense.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon expense-icon"><img src="/kredily/static/src/img/dashboard/expense_payout.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Expense</span>
           </div>
           <div class="kd-launcher-card" t-on-click="() => this.openSidebarModule('support')">
-            <div class="kd-launcher-icon support-icon"><img src="/kredily/static/src/img/icon_support.png" class="kd-launcher-img"/></div>
+            <div class="kd-launcher-icon support-icon"><img src="/kredily/static/src/img/dashboard/Support.svg" class="kd-launcher-img"/></div>
             <span class="kd-launcher-title">Support</span>
           </div>
         </div>
@@ -3747,7 +3766,7 @@
           <h1 class="kd-att-title">Leaves</h1>
         </div>
         <div class="kd-att-subnav">
-          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('logs')">Logs <i class="fa fa-play-circle kd-lv-logs-dot"/></button>
+          <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'logs' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('logs')">Logs</button>
           <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'rules' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('rules')">Rules</button>
           <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'balance' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('balance')">Balance</button>
           <button class="kd-att-subtab" t-att-class="state.activeLeaveSubTab === 'analytics' ? 'active' : ''" t-on-click="() => this.setLeaveSubTab('analytics')">Analytics</button>
@@ -4971,9 +4990,8 @@
                   </div>
                   <div class="onboard-field">
                     <label>Effective Date</label>
-                    <div class="onboard-date-wrap kd-eff-date-wrap">
-                      <input type="date" class="kd-eff-date-input" t-model="state.prEmpDetail.bankAccountForm.effective_date"/>
-                      <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.prEmpDetail.bankAccountForm.effective_date)"/>
+                    <div class="onboard-date-wrap kd-ba-eff-date-wrap">
+                      <input type="date" class="kd-ba-eff-date-input" t-model="state.prEmpDetail.bankAccountForm.effective_date"/>
                       <i class="fa fa-calendar onboard-date-icon"></i>
                     </div>
                   </div>
@@ -7532,10 +7550,10 @@
                                t-on-input="onAsEditOvertimeInput"/>
                       </div>
                       <div class="kd-as-edit-field">
-                        <label class="kd-as-edit-field-label">Basic</label>
+                        <label class="kd-as-edit-field-label">Basic (45% of CTC)</label>
                         <input type="number" class="kd-as-edit-field-input" placeholder="Enter Amount"
-                               t-att-value="state.asEditBasic"
-                               t-on-input="onAsEditBasicInput"/>
+                               readonly="readonly"
+                               t-att-value="state.asEditBasic"/>
                       </div>
                       <div class="kd-as-edit-field">
                         <label class="kd-as-edit-field-label">HRA</label>
