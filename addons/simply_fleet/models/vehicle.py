@@ -50,6 +50,12 @@ class VehicleGroup(models.Model):
     name = fields.Char(string='Group Name', required=True, tracking=True)
     ref = fields.Char(string='Reference', readonly=True, copy=False)
     description = fields.Text(string='Description')
+    parent_id = fields.Many2one(
+        'simply.fleet.vehicle.group',
+        string='Parent Group',
+        tracking=True,
+        help='Parent group this group belongs to, for grouping groups hierarchically'
+    )
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Notes')
     vehicle_count = fields.Integer(string='Vehicle Count', compute='_compute_vehicle_count')

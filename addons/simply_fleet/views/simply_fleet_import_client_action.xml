@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Setup > Import — "Import Data into Simply Fleet" modal -->
+    <record id="action_sf_import_client" model="ir.actions.client">
+        <field name="name">Import</field>
+        <field name="tag">sf_import_form</field>
+    </record>
+</odoo>

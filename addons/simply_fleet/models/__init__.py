@@ -35,3 +35,5 @@ from . import part
 from . import equipment
 from . import user_extend
 from . import operator_settings
+from . import notification_settings
+from . import organization_settings
