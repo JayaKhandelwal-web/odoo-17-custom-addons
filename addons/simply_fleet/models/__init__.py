@@ -33,3 +33,5 @@ from . import issue
 from . import technician
 from . import part
 from . import equipment
+from . import user_extend
+from . import operator_settings

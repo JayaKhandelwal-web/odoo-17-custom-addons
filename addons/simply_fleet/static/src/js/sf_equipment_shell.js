@@ -176,7 +176,19 @@ class SfEquipmentShellView extends Component {
                         </t>
                         <t t-foreach="paged" t-as="r" t-key="r.id">
                             <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
-                                <td t-attf-style="font-weight:500;{{ r.state !== 'active' ? 'color:#adb5bd;' : '' }}"><t t-esc="r.name"/></td>
+                                <td t-attf-style="font-weight:500;{{ r.state !== 'active' ? 'color:#adb5bd;' : '' }}">
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        <t t-if="r.image_1920">
+                                            <img t-attf-src="data:image/png;base64,{{r.image_1920}}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="sf-asset-avatar" style="width:32px;height:32px;flex-shrink:0;">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="3" x2="8" y2="11"/><rect x="4" y="11" width="14" height="6" rx="2"/><line x1="7" y1="17" x2="7" y2="18"/><line x1="17" y1="17" x2="17" y2="18"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="20" r="2"/></svg>
+                                            </span>
+                                        </t>
+                                        <span><t t-esc="r.name"/></span>
+                                    </div>
+                                </td>
                                 <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
                                     <t t-if="col.key === 'status'">
                                         <td><span t-attf-class="sf-badge {{statusMeta(r.state).cls}}"><t t-esc="statusMeta(r.state).label"/></span></td>
@@ -241,14 +253,12 @@ class SfEquipmentShellView extends Component {
             </div>
             <div class="sf-log-detail-veh">
                 <span class="sf-asset-avatar sf-log-detail-avatar">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="3" x2="8" y2="11"/><rect x="4" y="11" width="14" height="6" rx="2"/><line x1="7" y1="17" x2="7" y2="18"/><line x1="17" y1="17" x2="17" y2="18"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="20" r="2"/></svg>
                 </span>
                 <div style="flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;">
                     <div>
-                        <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditEquipment(state.detail.id)"><t t-esc="state.detail.name"/></a>
-                        <t t-if="state.detail.group_name and state.detail.group_name !== '-'">
-                            <div class="sf-log-detail-oos" style="color:#6c757d;"><t t-esc="state.detail.group_name"/></div>
-                        </t>
+                        <a class="sf-log-detail-veh-link" t-on-click="onOpenEquipmentDetailsModal"><t t-esc="state.detail.name"/></a>
+                        <div class="sf-log-detail-oos" style="color:#6c757d;"><t t-esc="(state.detail.group_name and state.detail.group_name !== '-') ? state.detail.group_name : 'N/A'"/></div>
                     </div>
                     <span t-attf-class="sf-badge {{statusMeta(state.detail.state).cls}}"><t t-esc="statusMeta(state.detail.state).label"/></span>
                 </div>
@@ -260,29 +270,172 @@ class SfEquipmentShellView extends Component {
                         <div class="sf-log-detail-value"><t t-esc="state.detail.type_name"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Make &amp; Model</div>
-                        <div class="sf-log-detail-value"><t t-esc="(state.detail.brand || '') + ' ' + (state.detail.model || '')"/></div>
+                        <div class="sf-log-detail-label">License</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.license_number || '-'"/></div>
                     </div>
                 </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">VIN / Serial #</div>
+                    <div class="sf-log-detail-value"><t t-esc="state.detail.serial_number || '-'"/></div>
+                </div>
                 <div class="sf-log-detail-row">
+                    <div class="sf-log-detail-cell">
+                        <div class="sf-log-detail-label">Make &amp; Model</div>
+                        <div class="sf-log-detail-value"><t t-esc="((state.detail.brand || '') + ' ' + (state.detail.model || '')).trim() || '-'"/></div>
+                    </div>
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Year</div>
                         <div class="sf-log-detail-value"><t t-esc="state.detail.year || '-'"/></div>
                     </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Serial #</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.serial_number || '-'"/></div>
-                    </div>
                 </div>
                 <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Notes</div>
-                    <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
+                    <div class="sf-log-detail-label">Primary Meter</div>
+                    <div class="sf-log-detail-value"><t t-esc="primaryMeterLabel(state.detail.primary_meter)"/></div>
                 </div>
+                <div class="sf-log-detail-field">
+                    <div class="sf-log-detail-label">Assigned Users</div>
+                    <a class="sf-explore-link" t-on-click="onOpenAssignedUsersModal"><t t-esc="state.detail.assigned_user_count"/> User<t t-if="state.detail.assigned_user_count !== 1">s</t> Assigned</a>
+                </div>
+                <t t-if="state.detail.linked_vehicle_id">
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Linked Vehicle</div>
+                        <a class="sf-explore-link" t-on-click="onOpenVehicleDetailsModal"><t t-esc="state.detail.linked_vehicle_name"/></a>
+                    </div>
+                </t>
             </div>
         </div>
         </t>
         </div>
     </div>
+
+    <!-- ═══════════════ EQUIPMENT DETAILS MODAL ═══════════════ -->
+    <t t-if="state.showEquipmentDetailsModal and state.detail">
+        <div class="sf-mf-overlay" t-on-click="onCloseEquipmentDetailsModal">
+            <div class="sf-task-modal" style="width:480px;" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Equipment Details</span>
+                    <button class="sf-mf-close" t-on-click="onCloseEquipmentDetailsModal">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="sf-asset-avatar" style="width:40px;height:40px;">
+                            <t t-if="state.detail.image_1920">
+                                <img t-attf-src="data:image/png;base64,{{state.detail.image_1920}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;"/>
+                            </t>
+                            <t t-else="">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="3" x2="8" y2="11"/><rect x="4" y="11" width="14" height="6" rx="2"/><line x1="7" y1="17" x2="7" y2="18"/><line x1="17" y1="17" x2="17" y2="18"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="20" r="2"/></svg>
+                            </t>
+                        </span>
+                        <div style="flex:1 1 auto;font-weight:600;font-size:14px;"><t t-esc="state.detail.name"/></div>
+                        <span t-attf-class="sf-badge {{statusMeta(state.detail.state).cls}}"><t t-esc="statusMeta(state.detail.state).label"/></span>
+                    </div>
+                    <div class="sf-vehicle-divider-full" style="margin:14px 0;"></div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Type</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.type_name"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">License</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.license_number || '-'"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Make &amp; Model</div>
+                            <div class="sf-log-detail-value"><t t-esc="((state.detail.brand || '') + ' ' + (state.detail.model || '')).trim() || '-'"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Year</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.detail.year || '-'"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">VIN / Serial #</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.serial_number || '-'"/></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ ASSIGNED USERS MODAL ═══════════════ -->
+    <t t-if="state.showAssignedUsersModal">
+        <div class="sf-mf-overlay" t-on-click="onCloseAssignedUsersModal">
+            <div class="sf-task-modal" style="width:460px;" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Assigned Users</span>
+                    <button class="sf-mf-close" t-on-click="onCloseAssignedUsersModal">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body" style="max-height:320px;overflow-y:auto;">
+                    <t t-foreach="assignedUsersForModal" t-as="u" t-key="u.id">
+                        <div style="display:flex;align-items:center;gap:10px;padding:8px 4px;">
+                            <span style="width:32px;height:32px;border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;"><t t-esc="u.name.charAt(0).toUpperCase()"/></span>
+                            <span><t t-esc="u.name"/></span>
+                        </div>
+                    </t>
+                    <t t-if="assignedUsersForModal.length === 0">
+                        <div class="sf-dd-empty">No users assigned</div>
+                    </t>
+                </div>
+                <div class="sf-task-modal-footer">
+                    <button class="sf-save-btn" t-on-click="onCloseAssignedUsersModal">Ok</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ═══════════════ VEHICLE DETAILS MODAL ═══════════════ -->
+    <t t-if="state.showVehicleDetailsModal and state.vehicleDetailsModalData">
+        <div class="sf-mf-overlay" t-on-click="onCloseVehicleDetailsModal">
+            <div class="sf-task-modal" style="width:480px;" t-on-click.stop="() => {}">
+                <div class="sf-task-modal-hdr">
+                    <span>Vehicle Details</span>
+                    <button class="sf-mf-close" t-on-click="onCloseVehicleDetailsModal">&#10005;</button>
+                </div>
+                <div class="sf-task-modal-body">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="sf-asset-avatar" style="width:40px;height:40px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                        </span>
+                        <div style="flex:1 1 auto;">
+                            <div style="font-weight:600;font-size:14px;"><t t-esc="state.vehicleDetailsModalData.name"/></div>
+                            <div style="font-size:12px;color:#6c757d;"><t t-esc="state.vehicleDetailsModalData.type_name"/></div>
+                            <t t-if="state.vehicleDetailsModalData.outOfService">
+                                <div style="font-size:11px;color:#dc3545;font-weight:500;">Out of Service</div>
+                            </t>
+                        </div>
+                        <span t-attf-class="sf-badge {{state.vehicleDetailsModalData.active ? 'sf-badge-success' : 'sf-badge-info'}}"><t t-esc="state.vehicleDetailsModalData.active ? 'Active' : 'Inactive'"/></span>
+                    </div>
+                    <div class="sf-vehicle-divider-full" style="margin:14px 0;"></div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Type</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.vehicleDetailsModalData.type_name"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">License</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.vehicleDetailsModalData.license_number"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-row">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Make &amp; Model</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.vehicleDetailsModalData.make_model"/></div>
+                        </div>
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label">Year</div>
+                            <div class="sf-log-detail-value"><t t-esc="state.vehicleDetailsModalData.year"/></div>
+                        </div>
+                    </div>
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">VIN / Serial #</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.vehicleDetailsModalData.chassis_number"/></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -396,6 +549,7 @@ class SfEquipmentShellView extends Component {
             loading: true,
             entries: [],
             groups: [],
+            users: [],
             keyword: "",
             filterGroup: "",
             filterStatuses: [],
@@ -407,6 +561,10 @@ class SfEquipmentShellView extends Component {
             detailSelectedId: null,
             showDeleteConfirm: false,
             deleteTargetId: null,
+            showEquipmentDetailsModal: false,
+            showAssignedUsersModal: false,
+            showVehicleDetailsModal: false,
+            vehicleDetailsModalData: null,
 
             showGroupDropdown: false,
             groupSearchText: "",
@@ -437,29 +595,70 @@ class SfEquipmentShellView extends Component {
     async _load() {
         this.state.loading = true;
         try {
-            const [records, groups] = await Promise.all([
+            const [records, groups, users] = await Promise.all([
                 this.orm.searchRead(
                     "simply.fleet.equipment",
                     [],
-                    ["id", "name", "year", "equipment_type_id", "state", "active", "brand", "model", "group_id", "license_number", "serial_number", "primary_meter", "linked_vehicle_id", "notes"],
+                    ["id", "name", "year", "equipment_type_id", "state", "active", "brand", "model", "group_id", "license_number", "serial_number", "primary_meter", "linked_vehicle_id", "assigned_user_ids", "notes", "image_1920"],
                     { context: { active_test: false }, limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
+                this.orm.searchRead("res.users", [["share", "=", false]], ["id", "name"], { limit: 0 }),
             ]);
 
             this.state.groups = groups;
+            this.state.users = users;
             this.state.entries = records.map(r => ({
                 ...r,
                 type_name: Array.isArray(r.equipment_type_id) ? r.equipment_type_id[1] : "-",
                 group_id_val: Array.isArray(r.group_id) ? r.group_id[0] : false,
                 group_name: Array.isArray(r.group_id) ? r.group_id[1] : "-",
                 linked_vehicle_name: Array.isArray(r.linked_vehicle_id) ? r.linked_vehicle_id[1] : "-",
+                assigned_user_count: (r.assigned_user_ids || []).length,
             }));
         } catch (e) { console.error("[SF Equipment]", e); }
         this.state.loading = false;
     }
 
     statusMeta(state) { return STATE_META[state] || STATE_META.active; }
+    primaryMeterLabel(pm) { return PRIMARY_METER_LABELS[pm] || "-"; }
+
+    /* ── Equipment Details modal ──────────────────────────────── */
+    onOpenEquipmentDetailsModal() { this.state.showEquipmentDetailsModal = true; }
+    onCloseEquipmentDetailsModal() { this.state.showEquipmentDetailsModal = false; }
+
+    /* ── Assigned Users modal ─────────────────────────────────── */
+    get assignedUsersForModal() {
+        if (!this.state.detail) return [];
+        const ids = this.state.detail.assigned_user_ids || [];
+        return this.state.users.filter(u => ids.includes(u.id));
+    }
+    onOpenAssignedUsersModal() { this.state.showAssignedUsersModal = true; }
+    onCloseAssignedUsersModal() { this.state.showAssignedUsersModal = false; }
+
+    /* ── Vehicle Details modal ────────────────────────────────── */
+    async onOpenVehicleDetailsModal() {
+        const vId = Array.isArray(this.state.detail.linked_vehicle_id) ? this.state.detail.linked_vehicle_id[0] : false;
+        if (!vId) return;
+        const [v] = await this.orm.read("simply.fleet.vehicle", [vId], [
+            "name", "vehicle_type_id", "brand", "model", "year", "license_number", "chassis_number", "state", "active",
+        ]);
+        this.state.vehicleDetailsModalData = {
+            name: v.name || "-",
+            type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
+            make_model: ((v.brand || "") + " " + (v.model || "")).trim() || "-",
+            year: v.year || "-",
+            license_number: v.license_number || "-",
+            chassis_number: v.chassis_number || "-",
+            active: v.active !== false,
+            outOfService: v.state !== "active",
+        };
+        this.state.showVehicleDetailsModal = true;
+    }
+    onCloseVehicleDetailsModal() {
+        this.state.showVehicleDetailsModal = false;
+        this.state.vehicleDetailsModalData = null;
+    }
 
     get activeCount() { return this.state.entries.filter(r => r.state === "active").length; }
 

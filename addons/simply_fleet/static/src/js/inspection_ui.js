@@ -8225,7 +8225,7 @@
         { id:'config',      label:'Setup',                icon:'fi fi-rr-settings-sliders', expandable:true, children:[
             { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import' },
             { id:'groups',        label:'Groups',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
-            { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time' },
+            { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time', xmlid:'simply_fleet.menu_simply_fleet_operator_settings', model:'simply.fleet.operator.settings', view:'form' },
             { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check' },
             { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell' },
             { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it' },
@@ -8360,6 +8360,8 @@
         'simply_fleet.menu_simply_fleet_parts':                'simply_fleet.action_sf_parts_shell_client',
         'simply_fleet.menu_simply_fleet_usage':                'simply_fleet.action_sf_usage_shell_client',
         'simply_fleet.menu_simply_fleet_equipment':            'simply_fleet.action_sf_equipment_shell_client',
+        'simply_fleet.menu_simply_fleet_users':                'simply_fleet.action_sf_users_shell_client',
+        'simply_fleet.menu_simply_fleet_operator_settings':    'simply_fleet.action_sf_operator_settings_client',
     };
 
     function _sfGetActionService() {

@@ -63,22 +63,35 @@ class SfEquipmentFormView extends Component {
                     <div class="sf-vehicle-details-col sf-vehicle-details-col-primary">
                       <div class="sf-vehicle-photo-row">
                         <div class="sf-photo-block">
-                            <div class="sf-photo-upload-circle" t-on-click="onClickPhotoZone">
-                                <t t-if="state.form.photoPreview">
-                                    <img t-att-src="state.form.photoPreview"/>
-                                </t>
-                                <t t-else="">
+                            <t t-if="state.form.photoPreview">
+                                <div class="sf-photo-upload-circle">
+                                    <div class="sf-doc-preview-imgwrap" style="border-radius:50%;">
+                                        <img t-att-src="state.form.photoPreview"/>
+                                        <div class="sf-doc-preview-overlay">
+                                            <button type="button" class="sf-doc-preview-overlay-btn" title="View" t-on-click.stop="onOpenPhotoViewer">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                                            </button>
+                                            <button type="button" class="sf-doc-preview-overlay-btn" title="Remove" t-on-click.stop="onClearPhoto">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="sf-add-outline-btn" style="margin-top:8px;" t-on-click="onClickPhotoZone">Change</button>
+                            </t>
+                            <t t-else="">
+                                <div class="sf-photo-upload-circle" t-on-click="onClickPhotoZone">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                                     <span class="sf-photo-upload-label">Upload Photo</span>
-                                </t>
-                            </div>
+                                </div>
+                            </t>
                             <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="photoInput" t-on-change="onPhotoFileChange" style="display:none;"/>
                         </div>
                         <div class="sf-vehicle-fields-col">
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Equipment Name</label>
-                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Equipment Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
+                            <input class="sf-form-input" name="sf-equipment-name" autocomplete="on" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Equipment Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
                             <t t-if="state.attemptedSave and !state.form.name">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
@@ -115,7 +128,7 @@ class SfEquipmentFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Make</label>
-                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.brand ? 'sf-input-invalid' : ''" type="text" placeholder="Make" t-att-value="state.form.brand" t-on-input="(ev) => this.onField('brand', ev.target.value)"/>
+                            <input class="sf-form-input" name="sf-equipment-make" autocomplete="on" t-att-class="state.attemptedSave and !state.form.brand ? 'sf-input-invalid' : ''" type="text" placeholder="Make" t-att-value="state.form.brand" t-on-input="(ev) => this.onField('brand', ev.target.value)"/>
                             <t t-if="state.attemptedSave and !state.form.brand">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
@@ -123,7 +136,7 @@ class SfEquipmentFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Model</label>
-                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.model ? 'sf-input-invalid' : ''" type="text" placeholder="Model" t-att-value="state.form.model" t-on-input="(ev) => this.onField('model', ev.target.value)"/>
+                            <input class="sf-form-input" name="sf-equipment-model" autocomplete="on" t-att-class="state.attemptedSave and !state.form.model ? 'sf-input-invalid' : ''" type="text" placeholder="Model" t-att-value="state.form.model" t-on-input="(ev) => this.onField('model', ev.target.value)"/>
                             <t t-if="state.attemptedSave and !state.form.model">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
@@ -160,12 +173,12 @@ class SfEquipmentFormView extends Component {
                     <div class="sf-vehicle-details-col">
                         <div class="sf-form-field">
                             <label class="sf-form-label">License #</label>
-                            <input class="sf-form-input" type="text" placeholder="License #" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
+                            <input class="sf-form-input" name="sf-equipment-license" autocomplete="on" type="text" placeholder="License #" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
                         </div>
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">VIN / Serial #</label>
-                            <input class="sf-form-input" type="text" placeholder="VIN / Serial #" t-att-value="state.form.serial_number" t-on-input="(ev) => this.onField('serial_number', ev.target.value)"/>
+                            <input class="sf-form-input" name="sf-equipment-serial" autocomplete="on" type="text" placeholder="VIN / Serial #" t-att-value="state.form.serial_number" t-on-input="(ev) => this.onField('serial_number', ev.target.value)"/>
                         </div>
 
                         <div class="sf-form-field">
@@ -372,6 +385,21 @@ class SfEquipmentFormView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ PHOTO VIEWER ═══════════════ -->
+    <t t-if="state.showPhotoViewer">
+        <div class="sf-imgviewer-overlay" t-on-click="onClosePhotoViewer">
+            <div class="sf-imgviewer-dialog" t-on-click.stop="() => {}">
+                <div class="sf-imgviewer-toolbar">
+                    <span class="sf-imgviewer-page">Equipment Photo</span>
+                    <button type="button" class="sf-imgviewer-close" t-on-click="onClosePhotoViewer">&#10005;</button>
+                </div>
+                <div class="sf-imgviewer-body">
+                    <img t-att-src="state.form.photoPreview"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
     <!-- ═══════════════ INACTIVE WARNING MODAL ═══════════════ -->
     <t t-if="state.showInactiveWarning">
         <div class="sf-mf-overlay" t-on-click="onCloseInactiveWarning">
@@ -415,6 +443,7 @@ class SfEquipmentFormView extends Component {
 
             showEtypeModal: false,
             showInactiveWarning: false,
+            showPhotoViewer: false,
             etypeModalValue: "",
 
             form: {
@@ -529,6 +558,12 @@ class SfEquipmentFormView extends Component {
         reader.readAsDataURL(file);
         ev.target.value = "";
     }
+    onClearPhoto() {
+        this.state.form.photoPreview = "";
+        this.state.form.image_1920 = "";
+    }
+    onOpenPhotoViewer() { this.state.showPhotoViewer = true; }
+    onClosePhotoViewer() { this.state.showPhotoViewer = false; }
 
     get selectedEquipmentTypeLabel() {
         if (!this.state.form.equipment_type_id) return "Select or Create an Equipment Type";
