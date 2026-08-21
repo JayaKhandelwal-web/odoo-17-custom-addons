@@ -8223,13 +8223,13 @@
         { id:'users',       label:'Users',                icon:'fi fi-rr-user',            xmlid:'simply_fleet.menu_simply_fleet_users',   model:'res.users',            view:'list' },
         { id:'billing',     label:'Billing',              icon:'fi fi-rr-credit-card',     xmlid:'simply_fleet.menu_simply_fleet_billing', model:'simply.fleet.vehicle', view:'list' },
         { id:'config',      label:'Setup',                icon:'fi fi-rr-settings-sliders', expandable:true, children:[
-            { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import' },
+            { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import', xmlid:'simply_fleet.menu_simply_fleet_import', model:'simply.fleet.vehicle', view:'list' },
             { id:'groups',        label:'Groups',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
             { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time', xmlid:'simply_fleet.menu_simply_fleet_operator_settings', model:'simply.fleet.operator.settings', view:'form' },
             { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check' },
-            { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell' },
-            { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it' },
-            { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection' },
+            { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell', xmlid:'simply_fleet.menu_simply_fleet_notification_settings', model:'simply.fleet.notification.settings', view:'form' },
+            { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it', xmlid:'simply_fleet.menu_simply_fleet_organization_settings', model:'simply.fleet.organization.settings', view:'form' },
+            { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection', xmlid:'simply_fleet.menu_simply_fleet_integrations', model:'simply.fleet.vehicle', view:'list' },
         ]},
     ];
 
@@ -8353,7 +8353,7 @@
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
         'simply_fleet.menu_simply_fleet_vehicle_inspection':  'simply_fleet.action_simply_fleet_vehicle_inspection',
         'simply_fleet.menu_simply_fleet_vehicle_type':        'simply_fleet.action_simply_fleet_vehicle_type',
-        'simply_fleet.menu_simply_fleet_vehicle_group':       'simply_fleet.action_simply_fleet_vehicle_group',
+        'simply_fleet.menu_simply_fleet_vehicle_group':       'simply_fleet.action_sf_groups_shell_client',
         'simply_fleet.menu_simply_fleet_service_station':     'simply_fleet.action_fleet_service_station',
         'simply_fleet.menu_simply_fleet_service_template':    'simply_fleet.action_fleet_service_template',
         'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
@@ -8362,6 +8362,10 @@
         'simply_fleet.menu_simply_fleet_equipment':            'simply_fleet.action_sf_equipment_shell_client',
         'simply_fleet.menu_simply_fleet_users':                'simply_fleet.action_sf_users_shell_client',
         'simply_fleet.menu_simply_fleet_operator_settings':    'simply_fleet.action_sf_operator_settings_client',
+        'simply_fleet.menu_simply_fleet_import':               'simply_fleet.action_sf_import_client',
+        'simply_fleet.menu_simply_fleet_notification_settings':'simply_fleet.action_sf_notification_settings_client',
+        'simply_fleet.menu_simply_fleet_organization_settings':'simply_fleet.action_sf_organization_settings_client',
+        'simply_fleet.menu_simply_fleet_integrations':          'simply_fleet.action_sf_integrations_client',
     };
 
     function _sfGetActionService() {
@@ -8737,8 +8741,14 @@
                the new page. Each function's "not in view" branch is a
                single querySelector + early return, so leaving them enabled
                here is cheap; only .sf-inspection-container (the 4 pages
-               that render their own complete UI) needs to skip this block. */
-            var owlPageActive = !!document.querySelector('.sf-inspection-container');
+               that render their own complete UI) needs to skip this block.
+               #sf_groups_shell_root is also fully self-contained (own
+               header/filter bar/table/modals) and was hitting this whole
+               block on every 400ms heartbeat tick and DOM mutation, which
+               froze the page for 1-3s and made its row action menu look
+               completely unresponsive to clicks. */
+            var owlPageActive = !!document.querySelector('.sf-inspection-container') ||
+                !!document.getElementById('sf_groups_shell_root');
 
             _sfSyncHomeMenuState();
 

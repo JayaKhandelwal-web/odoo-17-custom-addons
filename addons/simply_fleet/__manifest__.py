@@ -93,6 +93,11 @@
         'views/simply_fleet_equipment_client_action.xml',
         'views/simply_fleet_users_client_action.xml',
         'views/simply_fleet_operator_settings_client_action.xml',
+        'views/simply_fleet_import_client_action.xml',
+        'views/simply_fleet_groups_client_action.xml',
+        'views/simply_fleet_notification_settings_client_action.xml',
+        'views/simply_fleet_organization_settings_client_action.xml',
+        'views/simply_fleet_integrations_client_action.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -145,6 +150,11 @@
             '/simply_fleet/static/src/js/sf_users_shell.js',
             '/simply_fleet/static/src/js/sf_user_form.js',
             '/simply_fleet/static/src/js/sf_operator_settings_form.js',
+            '/simply_fleet/static/src/js/sf_import_form.js',
+            '/simply_fleet/static/src/js/sf_groups_shell.js',
+            '/simply_fleet/static/src/js/sf_notification_settings_form.js',
+            '/simply_fleet/static/src/js/sf_organization_settings_form.js',
+            '/simply_fleet/static/src/js/sf_integrations_form.js',
         ],
     },
     'demo': [],
