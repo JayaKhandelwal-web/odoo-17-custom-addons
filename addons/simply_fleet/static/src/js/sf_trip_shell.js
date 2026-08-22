@@ -46,6 +46,27 @@ const MORE_FILTER_CATEGORIES = [
     "Distance", "Trip Duration", "Trip By", "Comments",
 ];
 
+const COLUMN_DEFS = [
+    { key: "status", label: "Status", locked: true },
+    { key: "departure_date", label: "Departure Date and Time", locked: true },
+    { key: "departure_location", label: "Departure Location" },
+    { key: "arrival_date", label: "Arrival Date and Time" },
+    { key: "arrival_location", label: "Arrival Location" },
+    { key: "distance", label: "Trip Distance" },
+    { key: "duration", label: "Trip Duration" },
+    { key: "trip_by", label: "Trip By" },
+    { key: "departure_odo", label: "Departure Odometer" },
+    { key: "arrival_odo", label: "Arrival Odometer" },
+    { key: "fillup_cost", label: "Fill-up Cost" },
+    { key: "expense_cost", label: "Expense Cost" },
+    { key: "income", label: "Income" },
+    { key: "comments", label: "Comments" },
+];
+const DEFAULT_VISIBLE_COLUMNS = [
+    "status", "departure_date", "departure_location", "arrival_date",
+    "arrival_location", "distance", "duration", "trip_by",
+];
+
 const DATE_PRESETS = [
     "All Time", "This Month", "Last Week", "Last Month",
     "Last 30 Days", "Last 90 Days", "This Year", "Custom",
@@ -154,6 +175,33 @@ class SfTripShellView extends Component {
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 More Filters
             </button>
+            <div class="sf-col-menu-wrap">
+                <button class="sf-fbar-icon-btn" title="Manage Columns" t-on-click="onToggleColumnsMenu">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                </button>
+                <t t-if="state.showColumnsMenu">
+                    <div class="sf-col-menu">
+                        <div class="sf-col-menu-list" t-ref="colMenuList">
+                            <t t-foreach="draftColumnDefs" t-as="col" t-key="col.key">
+                                <label class="sf-col-menu-item"
+                                       t-att-class="(state.dragOverKey === col.key ? 'sf-col-menu-item-dragover ' : '') + (state.draggingKey === col.key ? 'sf-col-menu-item-dragging' : '')"
+                                       t-att-data-col-key="col.key"
+                                       draggable="true"
+                                       t-on-dragstart="(ev) => this.onColDragStart(ev, col.key)"
+                                       t-on-dragover="(ev) => this.onColDragOver(ev, col.key)"
+                                       t-on-drop="(ev) => this.onColDrop(ev, col.key)"
+                                       t-on-dragend="onColDragEnd">
+                                    <input type="checkbox" t-att-checked="state.draftColumns[col.key]" t-att-disabled="col.locked" t-on-change="() => this.onToggleColumn(col.key)"/>
+                                    <span><t t-esc="col.label"/></span>
+                                    <svg class="sf-col-drag-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                                </label>
+                            </t>
+                        </div>
+                        <button class="sf-col-menu-apply" t-on-click="onApplyColumns">Apply</button>
+                    </div>
+                </t>
+            </div>
+            <button class="sf-morebtn">&#8942;</button>
             </t>
         </div>
 
@@ -191,37 +239,32 @@ class SfTripShellView extends Component {
                     <colgroup>
                         <col style="width:44px"/>
                         <col style="width:150px"/>
-                        <col style="width:110px"/>
-                        <col style="width:170px"/>
-                        <col style="width:150px"/>
-                        <col style="width:170px"/>
-                        <col style="width:150px"/>
-                        <col style="width:110px"/>
-                        <col style="width:110px"/>
-                        <col style="width:150px"/>
+                        <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                            <col style="width:150px"/>
+                        </t>
                     </colgroup>
                     <thead>
                         <tr class="sf-col-row">
                             <th class="sf-th-chk"><input type="checkbox" t-ref="selectAllChk" t-att-checked="isAllPagedSelected" t-on-change="onToggleSelectAll"/></th>
                             <th class="sf-th-veh">Vehicle</th>
-                            <th class="sf-th-station">Status</th>
-                            <th class="sf-th-date" style="cursor:pointer;" t-on-click="onSort">
-                                Departure Date and Time
-                                <t t-if="state.sortAsc"> &#8743;</t>
-                                <t t-if="!state.sortAsc"> &#8744;</t>
-                            </th>
-                            <th class="sf-th-station">Departure Location</th>
-                            <th class="sf-th-date">Arrival Date and Time</th>
-                            <th class="sf-th-station">Arrival Location</th>
-                            <th class="sf-th-odo">Trip Distance</th>
-                            <th class="sf-th-odo">Trip Duration</th>
-                            <th class="sf-th-station">Trip By</th>
+                            <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                <t t-if="col.key === 'departure_date'">
+                                    <th class="sf-th-date" style="cursor:pointer;" t-on-click="onSort">
+                                        <t t-esc="col.label"/>
+                                        <t t-if="state.sortAsc"> &#8743;</t>
+                                        <t t-if="!state.sortAsc"> &#8744;</t>
+                                    </th>
+                                </t>
+                                <t t-else="">
+                                    <th class="sf-th-station"><t t-esc="col.label"/></th>
+                                </t>
+                            </t>
                         </tr>
                     </thead>
                     <tbody>
                         <t t-if="paged.length === 0">
                             <tr>
-                                <td colspan="10">
+                                <td t-att-colspan="visibleColumnCount">
                                     <div class="sf-empty-state">
                                         <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
                                             <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
@@ -252,16 +295,18 @@ class SfTripShellView extends Component {
                                         <t t-esc="r.vehicle_name || '-'"/>
                                     </div>
                                 </td>
-                                <td class="sf-td-station">
-                                    <span t-att-class="'sf-dd-status ' + this.statusMeta(r.status).cls"><t t-esc="this.statusMeta(r.status).label"/></span>
-                                </td>
-                                <td class="sf-td-date"><t t-esc="r.departure_display"/></td>
-                                <td class="sf-td-station"><t t-esc="r.departure_location || '-'"/></td>
-                                <td class="sf-td-date"><t t-esc="r.arrival_display"/></td>
-                                <td class="sf-td-station"><t t-esc="r.arrival_location || '-'"/></td>
-                                <td class="sf-td-odo"><t t-esc="r.distance_display"/></td>
-                                <td class="sf-td-odo"><t t-esc="r.duration_display"/></td>
-                                <td class="sf-td-station"><t t-esc="r.driver_name"/></td>
+                                <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
+                                    <t t-if="col.key === 'status'">
+                                        <td class="sf-td-station">
+                                            <span t-att-class="'sf-dd-status ' + this.statusMeta(r.status).cls"><t t-esc="this.statusMeta(r.status).label"/></span>
+                                        </td>
+                                    </t>
+                                    <t t-else="">
+                                        <td t-att-class="col.key === 'departure_date' || col.key === 'arrival_date' ? 'sf-td-date' : (col.key === 'distance' || col.key === 'duration' ? 'sf-td-odo' : 'sf-td-station')">
+                                            <t t-esc="this.rowCellValue(r, col.key)"/>
+                                        </td>
+                                    </t>
+                                </t>
                             </tr>
                         </t>
                     </tbody>
@@ -819,6 +864,7 @@ class SfTripShellView extends Component {
         this.orm    = useService("orm");
         this.action = useService("action");
         this.selectAllRef = useRef("selectAllChk");
+        this.colMenuListRef = useRef("colMenuList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         this.state = useState({
@@ -830,6 +876,14 @@ class SfTripShellView extends Component {
             vehicles: [],
             keyword: "",
             filterGroup: "",
+
+            showColumnsMenu: false,
+            columns: Object.fromEntries(COLUMN_DEFS.map(c => [c.key, DEFAULT_VISIBLE_COLUMNS.includes(c.key)])),
+            draftColumns: Object.fromEntries(COLUMN_DEFS.map(c => [c.key, DEFAULT_VISIBLE_COLUMNS.includes(c.key)])),
+            columnOrder: COLUMN_DEFS.map(c => c.key),
+            draftColumnOrder: COLUMN_DEFS.map(c => c.key),
+            dragOverKey: null,
+            draggingKey: null,
             filterVehicle: "",
             filterStatuses: [],
             page: 1,
@@ -1150,6 +1204,117 @@ class SfTripShellView extends Component {
         if (!ev.target.closest(".sf-cal-wrap")) {
             this.state.openCalendarField = null;
         }
+        if (!ev.target.closest(".sf-col-menu-wrap")) {
+            this.state.showColumnsMenu = false;
+        }
+    }
+
+    /* ── Columns visibility + order menu ──────────────────────────── */
+    get columnDefs() { return COLUMN_DEFS; }
+    get orderedColumnDefs() {
+        return this.state.columnOrder.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get draftColumnDefs() {
+        const order = this.state.draftColumnOrder || this.state.columnOrder;
+        return order.map(key => COLUMN_DEFS.find(c => c.key === key)).filter(Boolean);
+    }
+    get visibleOrderedColumns() {
+        return this.orderedColumnDefs.filter(col => this.state.columns[col.key]);
+    }
+    get visibleColumnCount() { return 2 + this.visibleOrderedColumns.length; }
+
+    rowCellValue(row, key) {
+        switch (key) {
+            case "departure_date": return row.departure_display;
+            case "departure_location": return row.departure_location || "-";
+            case "arrival_date": return row.arrival_display;
+            case "arrival_location": return row.arrival_location || "-";
+            case "distance": return row.distance_display;
+            case "duration": return row.duration_display;
+            case "trip_by": return row.driver_name;
+            case "departure_odo": return row.start_odo_display;
+            case "arrival_odo": return row.end_odo_display;
+            case "comments": return row.notes || "-";
+            case "fillup_cost": case "expense_cost": case "income": return "-";
+            default: return "-";
+        }
+    }
+
+    onToggleColumnsMenu(ev) {
+        if (ev) ev.stopPropagation();
+        if (!this.state.showColumnsMenu) {
+            this.state.draftColumns = { ...this.state.columns };
+            this.state.draftColumnOrder = this.state.columnOrder.slice();
+        }
+        this.state.showColumnsMenu = !this.state.showColumnsMenu;
+    }
+    onToggleColumn(key) {
+        const col = COLUMN_DEFS.find(c => c.key === key);
+        if (col && col.locked) return;
+        this.state.draftColumns[key] = !this.state.draftColumns[key];
+    }
+    onApplyColumns() {
+        this.state.columns = { ...this.state.draftColumns };
+        this.state.columnOrder = this.state.draftColumnOrder;
+        this.state.showColumnsMenu = false;
+    }
+
+    _captureColRects() {
+        const container = this.colMenuListRef.el;
+        const rects = new Map();
+        if (!container) return rects;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            rects.set(el.dataset.colKey, el.getBoundingClientRect());
+        });
+        return rects;
+    }
+    _playColFlip(firstRects) {
+        const container = this.colMenuListRef.el;
+        if (!container) return;
+        container.querySelectorAll(".sf-col-menu-item").forEach(el => {
+            const first = firstRects.get(el.dataset.colKey);
+            if (!first) return;
+            const last = el.getBoundingClientRect();
+            const dy = first.top - last.top;
+            if (!dy) return;
+            el.style.transition = "none";
+            el.style.transform = `translateY(${dy}px)`;
+            requestAnimationFrame(() => {
+                el.style.transition = "transform 0.18s ease";
+                el.style.transform = "";
+            });
+        });
+    }
+    onColDragStart(ev, key) {
+        this._dragColKey = key;
+        this.state.draggingKey = key;
+        if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", key);
+        }
+    }
+    onColDragOver(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = key;
+    }
+    onColDrop(ev, key) {
+        ev.preventDefault();
+        this.state.dragOverKey = null;
+        const order = this.state.draftColumnOrder;
+        const from = order.indexOf(this._dragColKey);
+        const to = order.indexOf(key);
+        if (from === -1 || to === -1 || from === to) return;
+        const firstRects = this._captureColRects();
+        const next = order.slice();
+        next.splice(from, 1);
+        next.splice(to, 0, this._dragColKey);
+        this.state.draftColumnOrder = next;
+        requestAnimationFrame(() => this._playColFlip(firstRects));
+    }
+    onColDragEnd() {
+        this.state.dragOverKey = null;
+        this.state.draggingKey = null;
+        this._dragColKey = null;
     }
 
     /* ── More Filters ─────────────────────────────────────────── */

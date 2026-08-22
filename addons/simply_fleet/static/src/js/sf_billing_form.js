@@ -1,0 +1,340 @@
+/** @odoo-module **/
+
+import { Component, useState, xml } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+const MIN_VEHICLES = 5;
+const IMG_BASE = "/simply_fleet/static/src/img/";
+const FREE_ICON = IMG_BASE + "plan_free.png";
+
+const PLANS = [
+    { key: "essential", name: "Essential", perVehicle: 167, icon: IMG_BASE + "plan_essential.png",
+      features: [
+          "Preventive Maintenance Scheduling",
+          "Manage Fuel, Service & Other Expenses",
+          "Digital Inspections",
+          "Trip Management",
+          "Asset & User Management",
+      ] },
+    { key: "advanced", name: "Advanced", perVehicle: 334, icon: IMG_BASE + "plan_advanced.png",
+      features: [
+          "Everything in Essential",
+          "Work Order Management",
+          "Inventory Management",
+          "Telematics Integrations",
+          "Priority Support",
+      ] },
+];
+
+const ADDONS = [
+    {
+        key: "wex", name: "WEX Fuel Card", initial: "W", badge: "NEW", perUnit: 40, unitLabel: "vehicle",
+        features: [
+            "Auto-import fuel transactions from WEX",
+            "Eliminate manual fuel data entry",
+            "Real-time fuel spend visibility across your fleet",
+        ],
+        qtyMode: "vehicles",
+    },
+    {
+        key: "equipment", name: "Small Equipment Add-on", initial: "S", perUnit: 40, unitLabel: "equipment piece",
+        features: [
+            "Create Maintenance Reminders for your equipment",
+            "Log services and track service history",
+            "Report and track issues for each piece of equipment",
+        ],
+        qtyMode: "manual", defaultQty: 10,
+    },
+];
+
+/* true/false render as check/cross icons; strings render as-is */
+const COMPARE_SECTIONS = [
+    { title: "Vehicle & User Management", rows: [
+        { label: "Number of vehicles", free: "5", essential: "Unlimited", essentialSub: "@INR 167 per vehicle per month", advanced: "Unlimited", advancedSub: "@INR 334 per vehicle per month" },
+        { label: "Number of users", free: "3", essential: "Unlimited", advanced: "Unlimited" },
+        { label: "Driver management", free: true, essential: true, advanced: true },
+        { label: "Uploading documentation", free: false, essential: true, advanced: true },
+        { label: "Technician management", free: false, essential: false, advanced: true },
+        { label: "Vehicle grouping", free: false, essential: true, advanced: true },
+        { label: "Barcode scanning to identify assets", free: false, essential: false, advanced: true },
+    ]},
+    { title: "Preventive Maintenance", rows: [
+        { label: "Scheduling preventive maintenance reminders", free: true, essential: true, advanced: true },
+        { label: "Vehicle specific maintenance recommendations", free: true, essential: true, advanced: true },
+        { label: "In app reminder notifications", free: true, essential: true, advanced: true },
+        { label: "Service history", free: true, essential: true, advanced: true },
+        { label: "Email notifications for reminders", free: false, essential: true, advanced: true },
+        { label: "Uploading receipts for services", free: false, essential: true, advanced: true },
+    ]},
+    { title: "Vehicle Inspections", rows: [
+        { label: "Creating customized inspection forms", free: true, essential: true, advanced: true },
+        { label: "Inspection history", free: true, essential: true, advanced: true },
+        { label: "Inspection schedules", free: true, essential: true, advanced: true },
+        { label: "Capturing driver signatures", free: false, essential: true, advanced: true },
+        { label: "Clicking pictures during an inspection", free: false, essential: true, advanced: true },
+        { label: "Printing out inspections", free: false, essential: true, advanced: true },
+    ]},
+    { title: "Issues Management", rows: [
+        { label: "Creating issues from inspections", free: true, essential: true, advanced: true },
+        { label: "Capturing ad-hoc issues by drivers", free: true, essential: true, advanced: true },
+        { label: "Attaching images to issues", free: false, essential: true, advanced: true },
+    ]},
+    { title: "Work Order Management", rows: [
+        { label: "Creating and assigning work orders", free: true, essential: false, advanced: true },
+        { label: "Attaching invoices and receipts to work orders", free: false, essential: false, advanced: true },
+    ]},
+    { title: "Fuel Management", rows: [
+        { label: "Fuel logging", free: true, essential: true, advanced: true },
+        { label: "Automatic fuel efficiency calculation", free: true, essential: true, advanced: true },
+        { label: "Automatic detection of fuel station", free: false, essential: true, advanced: true },
+        { label: "Uploading of fuel receipts", free: false, essential: true, advanced: true },
+    ]},
+    { title: "Trip Management", rows: [
+        { label: "Trip logging", free: true, essential: true, advanced: true },
+        { label: "Automated distance and speed detection", free: true, essential: true, advanced: true },
+        { label: "Automated location detection", free: true, essential: true, advanced: true },
+    ]},
+    { title: "Expense Management", rows: [
+        { label: "Expense logging", free: true, essential: true, advanced: true },
+        { label: "Creating reminders for recurring expenses", free: true, essential: true, advanced: true },
+    ]},
+    { title: "Mileage Tracking", rows: [
+        { label: "Mileage logging", free: true, essential: true, advanced: true },
+        { label: "Daily reminders for mileage logging", free: false, essential: true, advanced: true },
+    ]},
+    { title: "Inventory", rows: [
+        { label: "Number of Parts", free: "3", essential: false, advanced: "Unlimited" },
+        { label: "Consume Inventory in Services and Work Orders", free: false, essential: false, advanced: true },
+        { label: "Barcode scanning to identify parts", free: false, essential: false, advanced: true },
+        { label: "Low stock alerts", free: false, essential: false, advanced: "Coming Soon" },
+        { label: "Generate Inventory Reports", free: false, essential: false, advanced: "Coming Soon" },
+    ]},
+    { title: "AI and Automation", rows: [
+        { label: "AI Credits included", free: "10 one time", essential: "2 per vehicle per month", advanced: "5 per vehicle per month" },
+        { label: "AI-Powered Reporting (chat to generate reports)", free: "Uses AI credits", essential: "Uses AI credits", advanced: "Uses AI credits" },
+        { label: "Receipt & invoice scanning (scan to add fill-ups/services)", free: "Uses AI credits", essential: "Uses AI credits", advanced: "Uses AI credits" },
+        { label: "Voice logs (dictate to create entries)", free: "Uses AI credits", essential: "Uses AI credits", advanced: "Uses AI credits" },
+        { label: "AI Credit top-ups", free: false, essential: true, advanced: true },
+    ], footnote: "*AI Credits are pooled across your organization. 1 action = 1 credit. Purchased credits never expire." },
+    { title: "Integrations", rows: [
+        { label: "Telematics Integrations", free: false, essential: false, advanced: true },
+    ]},
+    { title: "Data storage", singleRow: { free: "6 Months", essential: "Unlimited", advanced: "Unlimited" } },
+    { title: "Support", rows: [
+        { label: "Email support", free: true, essential: true, advanced: true },
+        { label: "Chat support", free: false, essential: false, advanced: true },
+    ]},
+    { title: "Data Setup and Onboarding", rows: [
+        { label: "Bulk import", free: false, essential: true, advanced: true },
+        { label: "Data migration", free: false, essential: "Add-on", advanced: "Add-on" },
+        { label: "Onboarding services", free: false, essential: "Add-on", advanced: "Add-on" },
+        { label: "Training", free: false, essential: "Add-on", advanced: "Add-on" },
+    ]},
+];
+
+class SfBillingFormView extends Component {
+    static components = {};
+
+    static template = xml`
+<div class="sf-inspection-page" id="sf_billing_form_root">
+    <div class="sf-hdr">
+        <div class="sf-title-wrap">
+            <span class="sf-title">Billing</span>
+        </div>
+    </div>
+
+    <div class="sf-card sf-form-card sf-billing-card">
+        <div class="sf-billing-vehicle-row">
+            <div class="sf-billing-vehicle-box">
+                <span>Purchase the subscription for</span>
+                <div class="sf-billing-stepper">
+                    <button type="button" t-on-click="onDecVehicles">−</button>
+                    <input type="text" readonly="readonly" t-att-value="state.vehicleCount"/>
+                    <button type="button" t-on-click="onIncVehicles">+</button>
+                </div>
+                <span>vehicles</span>
+            </div>
+            <div class="sf-billing-vehicle-hint">Minimum <t t-esc="minVehicles"/> vehicles</div>
+        </div>
+
+        <div class="sf-billing-cycle-toggle">
+            <button type="button" t-attf-class="sf-billing-cycle-btn {{ state.cycle === 'monthly' ? 'sf-billing-cycle-btn-active' : '' }}" t-on-click="() => this.onSetCycle('monthly')">Monthly</button>
+            <button type="button" t-attf-class="sf-billing-cycle-btn {{ state.cycle === 'yearly' ? 'sf-billing-cycle-btn-active' : '' }}" t-on-click="() => this.onSetCycle('yearly')">Yearly</button>
+        </div>
+
+        <div class="sf-billing-plans-grid">
+            <t t-foreach="planData" t-as="p" t-key="p.key">
+                <div class="sf-billing-plan-card">
+                    <div class="sf-billing-plan-hdr">
+                        <img class="sf-billing-plan-icon" t-att-src="p.icon" t-att-alt="p.name"/>
+                        <span class="sf-billing-plan-name"><t t-esc="p.name"/></span>
+                        <span class="sf-billing-plan-price"><t t-esc="p.priceLabel"/>/Month</span>
+                    </div>
+                    <div class="sf-billing-plan-sub"><t t-esc="p.subLabel"/> <t t-if="state.cycle === 'yearly'">(billed annually)</t></div>
+                    <ul class="sf-billing-plan-features">
+                        <t t-foreach="p.features" t-as="f" t-key="f_index">
+                            <li><t t-esc="f"/></li>
+                        </t>
+                    </ul>
+                    <button type="button" class="sf-save-btn sf-billing-subscribe-btn" t-on-click="() => this.onSubscribe(p.name)">Subscribe</button>
+                </div>
+            </t>
+        </div>
+
+        <div class="sf-billing-addons-section">
+            <div class="sf-form-section-title" style="margin:0 0 4px 0;padding-top:0;border-top:none;">Add-ons</div>
+            <div class="sf-billing-addons-desc">Enhance your plan with additional capabilities. Add-ons require an active Essential or Advanced subscription.</div>
+            <div class="sf-billing-addons-grid">
+                <t t-foreach="addonData" t-as="a" t-key="a.key">
+                    <div class="sf-billing-addon-card">
+                        <div class="sf-billing-addon-hdr">
+                            <span class="sf-billing-addon-icon"><t t-esc="a.initial"/></span>
+                            <div>
+                                <div class="sf-billing-addon-name-row">
+                                    <span class="sf-billing-addon-name"><t t-esc="a.name"/></span>
+                                    <t t-if="a.badge"><span class="sf-badge-beta"><t t-esc="a.badge"/></span></t>
+                                </div>
+                                <div class="sf-billing-addon-rate">INR <t t-esc="a.perUnit"/>.00 per <t t-esc="a.unitLabel"/> per month</div>
+                            </div>
+                        </div>
+                        <div class="sf-billing-addon-what">What can you do with <t t-esc="a.name"/>?</div>
+                        <ul class="sf-billing-plan-features">
+                            <t t-foreach="a.features" t-as="f" t-key="f_index">
+                                <li><t t-esc="f"/></li>
+                            </t>
+                        </ul>
+                        <div class="sf-billing-addon-qty-row">
+                            <t t-if="a.qtyMode === 'vehicles'">
+                                <div class="sf-billing-addon-qty-label"><t t-esc="state.vehicleCount"/> vehicles &#215; INR <t t-esc="a.perUnit"/>.00</div>
+                            </t>
+                            <t t-else="">
+                                <div class="sf-billing-addon-qty-label">Select number of equipment pieces</div>
+                                <div class="sf-billing-stepper">
+                                    <button type="button" t-on-click="() => this.onDecAddonQty(a.key)">−</button>
+                                    <input type="text" readonly="readonly" t-att-value="state.addonQty[a.key]"/>
+                                    <button type="button" t-on-click="() => this.onIncAddonQty(a.key)">+</button>
+                                </div>
+                            </t>
+                            <div class="sf-billing-addon-total">
+                                INR <t t-esc="this.addonTotal(a)"/>.00/month
+                                <div class="sf-billing-addon-total-sub">For <t t-esc="this.addonQtyValue(a)"/> <t t-esc="a.qtyMode === 'vehicles' ? 'vehicles' : 'pieces'"/></div>
+                            </div>
+                        </div>
+                        <button type="button" class="sf-add-outline-btn sf-billing-addon-btn" t-on-click="() => this.onAddToPlan(a.name)">Add to Plan</button>
+                        <div class="sf-billing-addon-lock">&#128274; Subscribe to Essential or Advanced to enable this add-on</div>
+                    </div>
+                </t>
+            </div>
+        </div>
+
+        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="#" t-on-click.prevent="onGetInTouch">Get in touch</a></div>
+
+        <div class="sf-billing-compare-title">Compare Plans</div>
+        <div class="sf-table-wrapper">
+            <table class="sf-tbl sf-billing-compare-tbl">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th><img class="sf-billing-plan-icon sf-billing-plan-icon-sm" t-att-src="freeIcon" alt="Free"/> Free</th>
+                        <th><img class="sf-billing-plan-icon sf-billing-plan-icon-sm" t-att-src="planData[0].icon" alt="Essential"/> Essential</th>
+                        <th><img class="sf-billing-plan-icon sf-billing-plan-icon-sm" t-att-src="planData[1].icon" alt="Advanced"/> Advanced</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="compareSections" t-as="sec" t-key="sec_index">
+                        <t t-if="sec.singleRow">
+                            <tr>
+                                <td class="sf-billing-section-td"><t t-esc="sec.title"/></td>
+                                <td><t t-esc="sec.singleRow.free"/></td>
+                                <td><t t-esc="sec.singleRow.essential"/></td>
+                                <td><t t-esc="sec.singleRow.advanced"/></td>
+                            </tr>
+                        </t>
+                        <t t-else="">
+                            <tr><td class="sf-billing-section-td" colspan="4"><t t-esc="sec.title"/></td></tr>
+                            <t t-foreach="sec.rows" t-as="row" t-key="row_index">
+                                <tr>
+                                    <td><t t-esc="row.label"/></td>
+                                    <td>
+                                        <t t-if="isBool(row.free)"><span t-att-class="row.free ? 'sf-billing-yes' : 'sf-billing-no'">&#8226;</span></t>
+                                        <t t-else=""><t t-esc="row.free"/></t>
+                                    </td>
+                                    <td>
+                                        <t t-if="isBool(row.essential)"><span t-att-class="row.essential ? 'sf-billing-yes' : 'sf-billing-no'">&#8226;</span></t>
+                                        <t t-else=""><t t-esc="row.essential"/></t>
+                                        <t t-if="row.essentialSub"><div class="sf-billing-cell-sub"><t t-esc="row.essentialSub"/></div></t>
+                                    </td>
+                                    <td>
+                                        <t t-if="isBool(row.advanced)"><span t-att-class="row.advanced ? 'sf-billing-yes' : 'sf-billing-no'">&#8226;</span></t>
+                                        <t t-else=""><t t-esc="row.advanced"/></t>
+                                        <t t-if="row.advancedSub"><div class="sf-billing-cell-sub"><t t-esc="row.advancedSub"/></div></t>
+                                    </td>
+                                </tr>
+                            </t>
+                        </t>
+                        <t t-if="sec.footnote">
+                            <tr><td colspan="4" class="sf-billing-footnote"><t t-esc="sec.footnote"/></td></tr>
+                        </t>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="#" t-on-click.prevent="onGetInTouch">Get in touch</a></div>
+    </div>
+</div>`;
+
+    setup() {
+        this.notification = useService("notification");
+        this.state = useState({
+            vehicleCount: MIN_VEHICLES,
+            cycle: "monthly",
+            addonQty: Object.fromEntries(ADDONS.map(a => [a.key, a.defaultQty || 1])),
+        });
+    }
+
+    get minVehicles() { return MIN_VEHICLES; }
+    get compareSections() { return COMPARE_SECTIONS; }
+    get addonData() { return ADDONS; }
+    get freeIcon() { return FREE_ICON; }
+    isBool(v) { return typeof v === "boolean"; }
+
+    get planData() {
+        const discount = this.state.cycle === "yearly" ? 0.8 : 1;
+        return PLANS.map(p => {
+            const perVehicle = Math.round(p.perVehicle * discount);
+            const total = perVehicle * this.state.vehicleCount;
+            return {
+                ...p,
+                priceLabel: "INR " + total.toLocaleString("en-IN"),
+                subLabel: "INR " + perVehicle.toLocaleString("en-IN") + " per vehicle per month",
+            };
+        });
+    }
+
+    addonQtyValue(a) {
+        return a.qtyMode === "vehicles" ? this.state.vehicleCount : this.state.addonQty[a.key];
+    }
+    addonTotal(a) {
+        return (a.perUnit * this.addonQtyValue(a)).toLocaleString("en-IN");
+    }
+
+    onIncVehicles() { this.state.vehicleCount += 1; }
+    onDecVehicles() { if (this.state.vehicleCount > MIN_VEHICLES) this.state.vehicleCount -= 1; }
+    onIncAddonQty(key) { this.state.addonQty[key] = (this.state.addonQty[key] || 1) + 1; }
+    onDecAddonQty(key) { if ((this.state.addonQty[key] || 1) > 1) this.state.addonQty[key] -= 1; }
+    onSetCycle(cycle) { this.state.cycle = cycle; }
+
+    onSubscribe(planName) {
+        this.notification.add(`Subscribing to ${planName} isn't connected to a payment provider in this environment.`, { type: "info" });
+    }
+    onAddToPlan(addonName) {
+        this.notification.add(`${addonName} requires an active subscription first.`, { type: "warning" });
+    }
+    onGetInTouch() {
+        this.notification.add("Contact support at support@simply-fleet.com for onboarding and migration services.", { type: "info" });
+    }
+}
+
+registry.category("actions").add("sf_billing_form", SfBillingFormView);

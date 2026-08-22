@@ -32,7 +32,9 @@ export class FleetDashboard extends Component {
 
         this.state = useState({
             kpis: {},
-            filters: { groups: [], vehicles: [] },
+            filters: { groups: [], vehicles: [], equipment: [] },
+            assetTab: 'all',
+            assetSearchText: '',
             statsTabs: {},
             activeTab: 'total',
             activeStatRow: 'cost',
@@ -73,6 +75,13 @@ export class FleetDashboard extends Component {
 
         onMounted(() => {
             this.renderChart();
+            /* Auto-refresh so edits made in other modules (fuel logs, trips,
+               services, expenses, etc.) show up here without a manual page
+               reload. Also refetch immediately whenever the user comes back
+               to this tab, since that's the moment it's most likely stale. */
+            this._pollTimer = setInterval(() => this._refreshDashboard(), 20000);
+            this._onWindowFocus = () => this._refreshDashboard();
+            window.addEventListener("focus", this._onWindowFocus);
         });
 
         onWillUnmount(() => {
@@ -80,7 +89,15 @@ export class FleetDashboard extends Component {
                 this.chartInstance.destroy();
                 this.chartInstance = null;
             }
+            if (this._pollTimer) clearInterval(this._pollTimer);
+            if (this._onWindowFocus) window.removeEventListener("focus", this._onWindowFocus);
         });
+    }
+
+    async _refreshDashboard() {
+        if (this.state.isLoading) return;
+        await this.fetchData();
+        this.renderChart();
     }
 
     async fetchData() {
@@ -224,6 +241,25 @@ export class FleetDashboard extends Component {
         return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active;
     }
 
+    get filteredAssets() {
+        const kw = (this.state.assetSearchText || "").toLowerCase().trim();
+        const vehicles = this.state.filters.vehicles.map(v => ({ ...v, kind: 'vehicle' }));
+        const equipment = (this.state.filters.equipment || []).map(e => ({ ...e, kind: 'equipment' }));
+        let list = this.state.assetTab === 'vehicles' ? vehicles
+            : this.state.assetTab === 'equipment' ? equipment
+            : vehicles.concat(equipment);
+        if (kw) list = list.filter(a => (a.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+
+    setAssetTab(tabKey) {
+        this.state.assetTab = tabKey;
+    }
+
+    onAssetSearchInput(ev) {
+        this.state.assetSearchText = ev.target.value;
+    }
+
     onToggleGroupDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = false;
@@ -237,6 +273,8 @@ export class FleetDashboard extends Component {
         this.state.showGroupDropdown = false;
         this.state.showDateDropdown = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.assetTab = 'all';
+        this.state.assetSearchText = '';
     }
 
     onGroupSearchInput(ev) {
@@ -460,23 +498,11 @@ export class FleetDashboard extends Component {
     }
 
     viewMaintenanceReminders() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Service Records",
-            res_model: "simply.fleet.vehicle.service",
-            views: [[false, "list"], [false, "form"]],
-            domain: [],
-        });
+        this.actionService.doAction("simply_fleet.action_sf_maintenance_reminders_client");
     }
 
     viewVehicleRenewals() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Vehicle Documents",
-            res_model: "simply.fleet.document",
-            views: [[false, "list"], [false, "form"]],
-            domain: [],
-        });
+        this.actionService.doAction("simply_fleet.action_sf_vehicle_renewals_client");
     }
 
     viewMissedInspections() {

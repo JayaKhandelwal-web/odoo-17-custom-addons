@@ -540,6 +540,25 @@ class SfVehicleFormView extends Component {
             </div>
         </div>
     </t>
+
+    <!-- ═══════════════ ODOMETER OVERRIDE CONFIRM MODAL ═══════════════ -->
+    <t t-if="state.showOdoOverrideConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCancelOdoOverride">
+            <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                <span class="sf-confirm-close" t-on-click="onCancelOdoOverride">&#10005;</span>
+                <div class="sf-confirm-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-text">
+                    You are overriding the current odometer for this asset. This might lead to a change in fuel efficiency and trigering of reminders.
+                </div>
+                <div class="sf-confirm-actions">
+                    <button class="sf-confirm-btn-no" t-on-click="onCancelOdoOverride">Cancel</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmOdoOverride">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </t>
 </div>`;
 
     setup() {
@@ -561,6 +580,8 @@ class SfVehicleFormView extends Component {
             activeTab: "details",
             attemptedSave: false,
             showOdoEdit: false,
+            originalOdometer: 0,
+            showOdoOverrideConfirm: false,
 
             vehicleTypes: [],
             groups: [],
@@ -721,6 +742,7 @@ class SfVehicleFormView extends Component {
                 image_1920: rec.image_1920 || "",
                 photoPreview: rec.image_1920 ? ("data:image/png;base64," + rec.image_1920) : "",
             });
+            this.state.originalOdometer = rec.initial_odometer || 0;
 
             const docs = await this.orm.searchRead(
                 "simply.fleet.document",
@@ -1014,6 +1036,26 @@ class SfVehicleFormView extends Component {
             return;
         }
 
+        const odoChanged = this.state.resId &&
+            parseFloat(this.state.form.initial_odometer || 0) !== this.state.originalOdometer;
+        if (odoChanged) {
+            this.state.showOdoOverrideConfirm = true;
+            return;
+        }
+
+        await this._doSave();
+    }
+
+    onCancelOdoOverride() {
+        this.state.showOdoOverrideConfirm = false;
+    }
+
+    async onConfirmOdoOverride() {
+        this.state.showOdoOverrideConfirm = false;
+        await this._doSave();
+    }
+
+    async _doSave() {
         const f = this.state.form;
         const vals = {
             name: f.name,

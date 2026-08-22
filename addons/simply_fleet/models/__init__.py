@@ -37,3 +37,5 @@ from . import user_extend
 from . import operator_settings
 from . import notification_settings
 from . import organization_settings
+from . import work_order_settings
+from . import reporting

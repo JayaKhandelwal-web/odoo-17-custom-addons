@@ -8226,7 +8226,7 @@
             { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import', xmlid:'simply_fleet.menu_simply_fleet_import', model:'simply.fleet.vehicle', view:'list' },
             { id:'groups',        label:'Groups',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
             { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time', xmlid:'simply_fleet.menu_simply_fleet_operator_settings', model:'simply.fleet.operator.settings', view:'form' },
-            { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check' },
+            { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check', xmlid:'simply_fleet.menu_simply_fleet_work_order_settings', model:'simply.fleet.work.order.settings', view:'form' },
             { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell', xmlid:'simply_fleet.menu_simply_fleet_notification_settings', model:'simply.fleet.notification.settings', view:'form' },
             { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it', xmlid:'simply_fleet.menu_simply_fleet_organization_settings', model:'simply.fleet.organization.settings', view:'form' },
             { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection', xmlid:'simply_fleet.menu_simply_fleet_integrations', model:'simply.fleet.vehicle', view:'list' },
@@ -8366,6 +8366,9 @@
         'simply_fleet.menu_simply_fleet_notification_settings':'simply_fleet.action_sf_notification_settings_client',
         'simply_fleet.menu_simply_fleet_organization_settings':'simply_fleet.action_sf_organization_settings_client',
         'simply_fleet.menu_simply_fleet_integrations':          'simply_fleet.action_sf_integrations_client',
+        'simply_fleet.menu_simply_fleet_reporting':             'simply_fleet.action_sf_reporting_client',
+        'simply_fleet.menu_simply_fleet_work_order_settings':   'simply_fleet.action_sf_work_order_settings_client',
+        'simply_fleet.menu_simply_fleet_billing':               'simply_fleet.action_sf_billing_client',
     };
 
     function _sfGetActionService() {
