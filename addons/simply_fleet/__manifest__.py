@@ -98,6 +98,9 @@
         'views/simply_fleet_notification_settings_client_action.xml',
         'views/simply_fleet_organization_settings_client_action.xml',
         'views/simply_fleet_integrations_client_action.xml',
+        'views/simply_fleet_reporting_client_action.xml',
+        'views/simply_fleet_work_order_settings_client_action.xml',
+        'views/simply_fleet_billing_client_action.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -155,6 +158,9 @@
             '/simply_fleet/static/src/js/sf_notification_settings_form.js',
             '/simply_fleet/static/src/js/sf_organization_settings_form.js',
             '/simply_fleet/static/src/js/sf_integrations_form.js',
+            '/simply_fleet/static/src/js/sf_reporting_form.js',
+            '/simply_fleet/static/src/js/sf_work_order_settings_form.js',
+            '/simply_fleet/static/src/js/sf_billing_form.js',
         ],
     },
     'demo': [],

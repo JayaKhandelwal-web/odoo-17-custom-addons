@@ -37,7 +37,7 @@ class SfNotificationSettingsFormView extends Component {
         <div class="sf-card" style="padding:20px;margin-bottom:16px;">
             <div style="display:flex;gap:14px;">
                 <div style="width:36px;height:36px;border-radius:8px;background:#EAF2FF;color:#0d6efd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <i class="fi fi-rr-alarm-clock" style="font-size:18px;position:relative;top:2px;"></i>
                 </div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:600;color:#112b3c;">Reminder Notifications</div>
@@ -46,7 +46,7 @@ class SfNotificationSettingsFormView extends Component {
                     <div style="margin-top:14px;">
                         <label class="sf-form-label">Send notifications to</label>
                         <div class="sf-dd-wrap">
-                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'reminder_user_ids')">
+                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                 <span t-att-style="this.state.form.reminder_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('reminder_user_ids')"/></span>
                             </button>
                             <t t-if="state.openDd === 'reminder_user_ids'">
@@ -78,7 +78,7 @@ class SfNotificationSettingsFormView extends Component {
         <div class="sf-card" style="padding:20px;margin-bottom:16px;">
             <div style="display:flex;gap:14px;">
                 <div style="width:36px;height:36px;border-radius:8px;background:#EAF2FF;color:#0d6efd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
+                    <i class="fi fi-rr-circle-calendar" style="font-size:18px;position:relative;top:2px;"></i>
                 </div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:600;color:#112b3c;">Inspection Schedule Notifications</div>
@@ -87,7 +87,7 @@ class SfNotificationSettingsFormView extends Component {
                     <div style="margin-top:14px;">
                         <label class="sf-form-label">Send notifications to</label>
                         <div class="sf-dd-wrap">
-                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'inspection_schedule_user_ids')">
+                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                 <span t-att-style="this.state.form.inspection_schedule_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('inspection_schedule_user_ids')"/></span>
                             </button>
                             <t t-if="state.openDd === 'inspection_schedule_user_ids'">
@@ -119,7 +119,7 @@ class SfNotificationSettingsFormView extends Component {
         <div class="sf-card" style="padding:20px;margin-bottom:16px;">
             <div style="display:flex;gap:14px;">
                 <div style="width:36px;height:36px;border-radius:8px;background:#EAF2FF;color:#0d6efd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <i class="fi fi-rr-engine-warning" style="font-size:18px;position:relative;top:2px;"></i>
                 </div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:600;color:#112b3c;">Issue Notifications</div>
@@ -128,7 +128,7 @@ class SfNotificationSettingsFormView extends Component {
                     <div style="margin-top:14px;">
                         <label class="sf-form-label">Send notifications to</label>
                         <div class="sf-dd-wrap">
-                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'issue_user_ids')">
+                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                 <span t-att-style="this.state.form.issue_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('issue_user_ids')"/></span>
                             </button>
                             <t t-if="state.openDd === 'issue_user_ids'">
@@ -160,7 +160,7 @@ class SfNotificationSettingsFormView extends Component {
         <div class="sf-card" style="padding:20px;margin-bottom:16px;">
             <div style="display:flex;gap:14px;">
                 <div style="width:36px;height:36px;border-radius:8px;background:#EAF2FF;color:#0d6efd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4H9z"/><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+                    <i class="fi fi-rr-note" style="font-size:18px;position:relative;top:2px;"></i>
                 </div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:600;color:#112b3c;">Work Order Notifications</div>
@@ -172,7 +172,7 @@ class SfNotificationSettingsFormView extends Component {
                         <div style="margin-top:10px;">
                             <label class="sf-form-label">Send notifications to</label>
                             <div class="sf-dd-wrap">
-                                <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'work_order_created_user_ids')">
+                                <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                     <span t-att-style="this.state.form.work_order_created_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('work_order_created_user_ids')"/></span>
                                 </button>
                                 <t t-if="state.openDd === 'work_order_created_user_ids'">
@@ -206,7 +206,7 @@ class SfNotificationSettingsFormView extends Component {
                         <div style="margin-top:10px;">
                             <label class="sf-form-label">Send notifications to</label>
                             <div class="sf-dd-wrap">
-                                <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'work_order_closed_user_ids')">
+                                <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                     <span t-att-style="this.state.form.work_order_closed_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('work_order_closed_user_ids')"/></span>
                                 </button>
                                 <t t-if="state.openDd === 'work_order_closed_user_ids'">
@@ -239,7 +239,7 @@ class SfNotificationSettingsFormView extends Component {
         <div class="sf-card" style="padding:20px;margin-bottom:16px;">
             <div style="display:flex;gap:14px;">
                 <div style="width:36px;height:36px;border-radius:8px;background:#EAF2FF;color:#0d6efd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <i class="fi fi-rr-road" style="font-size:18px;position:relative;top:2px;"></i>
                 </div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:600;color:#112b3c;">Trip Schedule Notifications</div>
@@ -248,7 +248,7 @@ class SfNotificationSettingsFormView extends Component {
                     <div style="margin-top:14px;">
                         <label class="sf-form-label">Send notifications to</label>
                         <div class="sf-dd-wrap">
-                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'trip_schedule_user_ids')">
+                            <button type="button" class="sf-form-select sf-dd-toggle sf-notif-recipient-toggle" style="width:100%;" disabled="disabled">
                                 <span t-att-style="this.state.form.trip_schedule_user_ids.length ? '' : 'color:#9ca3af;'"><t t-esc="this.labelFor('trip_schedule_user_ids')"/></span>
                             </button>
                             <t t-if="state.openDd === 'trip_schedule_user_ids'">
@@ -276,8 +276,8 @@ class SfNotificationSettingsFormView extends Component {
             </div>
         </div>
 
-        <div class="sf-card" style="padding:14px 20px;display:flex;align-items:center;gap:10px;color:#6b7280;font-size:12.5px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div class="sf-card sf-notif-info-bar">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <span>Email notifications support up to 50 recipients per send. Push notifications have no limit.</span>
         </div>
         </div>

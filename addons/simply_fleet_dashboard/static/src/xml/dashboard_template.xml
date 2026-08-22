@@ -37,20 +37,32 @@
                         <span><t t-esc="selectedVehicleLabel"/></span>
                     </button>
                     <t t-if="state.showVehicleDropdown">
-                        <div class="sf_dd_panel" t-on-click.stop="() => {}">
+                        <div class="sf_dd_panel sf_dd_panel_wide" t-on-click.stop="() => {}">
+                            <div class="sf_dd_search">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" t-att-value="state.assetSearchText" t-on-input="onAssetSearchInput" placeholder="Search assets" autofocus="autofocus"/>
+                            </div>
+                            <div class="sf_dd_asset_tabs">
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'all' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('all')">All Assets</div>
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'vehicles' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('vehicles')">Vehicles</div>
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'equipment' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('equipment')">Small Equipment</div>
+                            </div>
                             <div class="sf_dd_list">
-                                <div class="sf_dd_item" t-att-class="!state.vehicleFilter ? 'sf_dd_item_active' : ''"
-                                     t-on-click="() => this.onSelectVehicle(0)">Search assets</div>
-                                <t t-foreach="state.filters.vehicles" t-as="v" t-key="v.id">
-                                    <div class="sf_dd_item sf_dd_veh_item" t-att-class="isVehicleSelected(v.id) ? 'sf_dd_item_active' : ''"
-                                         t-on-click="() => this.onSelectVehicle(v.id)">
+                                <t t-foreach="filteredAssets" t-as="a" t-key="a.kind + '_' + a.id">
+                                    <div class="sf_dd_item sf_dd_veh_item"
+                                         t-attf-class="{{ a.kind === 'vehicle' and isVehicleSelected(a.id) ? 'sf_dd_item_active' : '' }} {{ a.kind === 'equipment' ? 'sf_dd_item_static' : '' }}"
+                                         t-on-click="() => a.kind === 'vehicle' ? this.onSelectVehicle(a.id) : null">
                                         <div class="sf_dd_veh_info">
-                                            <div class="sf_dd_veh_name"><t t-esc="v.name"/></div>
-                                            <div class="sf_dd_veh_type"><t t-esc="v.type_name"/></div>
+                                            <div class="sf_dd_veh_name"><t t-esc="a.name"/></div>
+                                            <div class="sf_dd_veh_type"><t t-esc="a.type_name"/></div>
                                         </div>
-                                        <span t-attf-class="sf_dd_status {{ vehicleStatusMeta(v).cls }}"><t t-esc="vehicleStatusMeta(v).label"/></span>
+                                        <span t-attf-class="sf_dd_status {{ vehicleStatusMeta(a).cls }}"><t t-esc="vehicleStatusMeta(a).label"/></span>
                                     </div>
                                 </t>
+                                <div class="sf_dd_empty" t-if="!filteredAssets.length">No matches</div>
                             </div>
                         </div>
                     </t>

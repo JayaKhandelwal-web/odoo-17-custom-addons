@@ -48,11 +48,11 @@ class SfGroupsShellView extends Component {
                         </t>
                         <t t-foreach="filtered" t-as="g" t-key="g.id">
                             <tr class="sf-row">
-                                <td style="font-weight:500;padding:16px 20px;"><t t-esc="g.name"/></td>
-                                <td class="sf-dd-wrap" style="width:44px;text-align:right;padding:16px 20px;position:relative;">
+                                <td style="font-weight:500;padding:16px 20px 16px 60px;"><t t-esc="g.name"/></td>
+                                <td class="sf-dd-wrap" style="width:44px;text-align:right;padding:16px 60px 16px 20px;position:relative;">
                                     <button type="button" class="sf-fbar-icon-btn" t-on-click.stop="(ev) => this.onToggleRowMenu(ev, g.id)">&#8942;</button>
                                     <t t-if="state.openRowMenuId === g.id">
-                                        <div class="sf-dd-panel" style="position:absolute;right:20px;top:44px;width:160px;" t-on-click.stop="() => {}">
+                                        <div class="sf-dd-panel" t-att-style="'position:fixed;left:auto;width:120px;' + state.rowMenuStyle" t-on-click.stop="() => {}">
                                             <div class="sf-dd-list">
                                                 <div class="sf-dd-item" t-on-click="() => this.onAddSubGroup(g.id)">Add Sub group</div>
                                                 <div class="sf-dd-item" t-on-click="() => this.onEditGroup(g.id)">Edit</div>
@@ -126,7 +126,7 @@ class SfGroupsShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete this group?
+                    Are you sure you want to delete this group? This will delete all sub groups associated with this group. Deleting a group will not automatically disassociate the users from the assets assigned to this group.
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
@@ -150,6 +150,7 @@ class SfGroupsShellView extends Component {
             entries: [],
             keyword: "",
             openRowMenuId: null,
+            rowMenuStyle: "",
             showDeleteConfirm: false,
             deleteTargetId: null,
 
@@ -183,7 +184,17 @@ class SfGroupsShellView extends Component {
     onFilter(ev) { this.state.keyword = ev.target.value; }
 
     onToggleRowMenu(ev, id) {
-        this.state.openRowMenuId = this.state.openRowMenuId === id ? null : id;
+        if (this.state.openRowMenuId === id) {
+            this.state.openRowMenuId = null;
+            return;
+        }
+        const rect = ev.currentTarget.getBoundingClientRect();
+        const panelHeight = 116;
+        const openUpward = rect.bottom + panelHeight > window.innerHeight;
+        const top = openUpward ? rect.top - panelHeight : rect.bottom + 4;
+        const right = window.innerWidth - rect.right;
+        this.state.rowMenuStyle = `top:${top}px;right:${right}px;`;
+        this.state.openRowMenuId = id;
     }
 
     onOpenDeleteConfirm(id) {
