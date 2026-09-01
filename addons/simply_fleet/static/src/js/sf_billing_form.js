@@ -51,7 +51,7 @@ const ADDONS = [
 /* true/false render as check/cross icons; strings render as-is */
 const COMPARE_SECTIONS = [
     { title: "Vehicle & User Management", rows: [
-        { label: "Number of vehicles", free: "5", essential: "Unlimited", essentialSub: "@INR 167 per vehicle per month", advanced: "Unlimited", advancedSub: "@INR 334 per vehicle per month" },
+        { label: "Number of vehicles", free: "5", essential: "Unlimited", advanced: "Unlimited" },
         { label: "Number of users", free: "3", essential: "Unlimited", advanced: "Unlimited" },
         { label: "Driver management", free: true, essential: true, advanced: true },
         { label: "Uploading documentation", free: false, essential: true, advanced: true },
@@ -169,9 +169,12 @@ class SfBillingFormView extends Component {
                     <div class="sf-billing-plan-hdr">
                         <img class="sf-billing-plan-icon" t-att-src="p.icon" t-att-alt="p.name"/>
                         <span class="sf-billing-plan-name"><t t-esc="p.name"/></span>
-                        <span class="sf-billing-plan-price"><t t-esc="p.priceLabel"/>/Month</span>
+                        <span class="sf-billing-plan-price"><t t-esc="p.priceLabel"/>/<t t-esc="p.periodLabel"/></span>
                     </div>
-                    <div class="sf-billing-plan-sub"><t t-esc="p.subLabel"/> <t t-if="state.cycle === 'yearly'">(billed annually)</t></div>
+                    <div class="sf-billing-plan-sub-row">
+                        <span class="sf-billing-plan-sub"><t t-esc="p.subLabel"/></span>
+                        <span class="sf-billing-plan-for">for <t t-esc="state.vehicleCount"/> vehicles</span>
+                    </div>
                     <ul class="sf-billing-plan-features">
                         <t t-foreach="p.features" t-as="f" t-key="f_index">
                             <li><t t-esc="f"/></li>
@@ -189,13 +192,19 @@ class SfBillingFormView extends Component {
                 <t t-foreach="addonData" t-as="a" t-key="a.key">
                     <div class="sf-billing-addon-card">
                         <div class="sf-billing-addon-hdr">
-                            <span class="sf-billing-addon-icon"><t t-esc="a.initial"/></span>
+                            <span t-attf-class="sf-billing-addon-icon {{ a.key === 'wex' ? 'sf-billing-addon-icon-wex' : '' }}">
+                                <t t-if="a.key === 'wex'">WEX</t>
+                                <t t-elif="a.key === 'equipment'">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="m21.128 16.184s2.771-7.356 2.78-7.389c.242-.913.052-1.867-.524-2.616s-1.448-1.179-2.392-1.179h-14.885l-.165-1.167c-.333-2.221-2.203-3.833-4.446-3.833h-.486c-.552 0-.999.448-.999 1s.447 1 .999 1h.486c1.246 0 2.285.896 2.468 2.121l2.328 16.445c.095.667.576 1.208 1.226 1.38.141.038.285.056.426.056.509 0 .999-.234 1.32-.652l3.511-4.569 4.154.68c-.574.693-.934 1.57-.934 2.539 0 2.206 1.792 4 3.996 4s3.996-1.794 3.996-4c0-1.808-1.212-3.322-2.861-3.816zm-.136-9.184c.319 0 .614.145.808.398.185.242.253.546.187.842l-2.848 7.556-10.1-1.654c-1.003-.167-1.768-.958-1.903-1.967-.003-.024-.746-5.175-.746-5.175h14.601zm-12.831 12.506-.528-3.733c.34.154.698.278 1.081.342l1.824.299-2.376 3.092zm11.832 2.494c-1.102 0-1.998-.897-1.998-2s.897-2 1.998-2 1.998.897 1.998 2-.897 2-1.998 2z"/></svg>
+                                </t>
+                                <t t-else=""><t t-esc="a.initial"/></t>
+                            </span>
                             <div>
                                 <div class="sf-billing-addon-name-row">
                                     <span class="sf-billing-addon-name"><t t-esc="a.name"/></span>
                                     <t t-if="a.badge"><span class="sf-badge-beta"><t t-esc="a.badge"/></span></t>
                                 </div>
-                                <div class="sf-billing-addon-rate">INR <t t-esc="a.perUnit"/>.00 per <t t-esc="a.unitLabel"/> per month</div>
+                                <div class="sf-billing-addon-rate">INR <t t-esc="this.addonPerUnit(a)"/>.00 per <t t-esc="a.unitLabel"/> per <t t-esc="addonPeriod"/></div>
                             </div>
                         </div>
                         <div class="sf-billing-addon-what">What can you do with <t t-esc="a.name"/>?</div>
@@ -206,7 +215,7 @@ class SfBillingFormView extends Component {
                         </ul>
                         <div class="sf-billing-addon-qty-row">
                             <t t-if="a.qtyMode === 'vehicles'">
-                                <div class="sf-billing-addon-qty-label"><t t-esc="state.vehicleCount"/> vehicles &#215; INR <t t-esc="a.perUnit"/>.00</div>
+                                <div class="sf-billing-addon-qty-label"><t t-esc="state.vehicleCount"/> vehicles &#215; INR <t t-esc="this.addonPerUnit(a)"/>.00</div>
                             </t>
                             <t t-else="">
                                 <div class="sf-billing-addon-qty-label">Select number of equipment pieces</div>
@@ -217,7 +226,7 @@ class SfBillingFormView extends Component {
                                 </div>
                             </t>
                             <div class="sf-billing-addon-total">
-                                INR <t t-esc="this.addonTotal(a)"/>.00/month
+                                INR <t t-esc="this.addonTotal(a)"/>.00/<t t-esc="addonPeriod"/>
                                 <div class="sf-billing-addon-total-sub">For <t t-esc="this.addonQtyValue(a)"/> <t t-esc="a.qtyMode === 'vehicles' ? 'vehicles' : 'pieces'"/></div>
                             </div>
                         </div>
@@ -228,7 +237,7 @@ class SfBillingFormView extends Component {
             </div>
         </div>
 
-        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="#" t-on-click.prevent="onGetInTouch">Get in touch</a></div>
+        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="https://simplyfleet.app/book-onboarding" target="_blank" rel="noopener">Get in touch</a></div>
 
         <div class="sf-billing-compare-title">Compare Plans</div>
         <div class="sf-table-wrapper">
@@ -281,7 +290,7 @@ class SfBillingFormView extends Component {
             </table>
         </div>
 
-        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="#" t-on-click.prevent="onGetInTouch">Get in touch</a></div>
+        <div class="sf-billing-contact-banner">Need onboarding and migration services? <a href="https://simplyfleet.app/book-onboarding" target="_blank" rel="noopener">Get in touch</a></div>
     </div>
 </div>`;
 
@@ -295,20 +304,39 @@ class SfBillingFormView extends Component {
     }
 
     get minVehicles() { return MIN_VEHICLES; }
-    get compareSections() { return COMPARE_SECTIONS; }
+    get compareSections() {
+        const isYearly = this.state.cycle === "yearly";
+        const period = isYearly ? "year" : "month";
+        const essentialRate = (isYearly ? PLANS[0].perVehicle * 10 : PLANS[0].perVehicle).toLocaleString("en-IN");
+        const advancedRate = (isYearly ? PLANS[1].perVehicle * 10 : PLANS[1].perVehicle).toLocaleString("en-IN");
+        return COMPARE_SECTIONS.map(sec => {
+            if (!sec.rows) {
+                return sec;
+            }
+            return { ...sec, rows: sec.rows.map(row => row.label === "Number of vehicles" ? {
+                ...row,
+                essentialSub: `@INR ${essentialRate} per vehicle per ${period}`,
+                advancedSub: `@INR ${advancedRate} per vehicle per ${period}`,
+            } : row) };
+        });
+    }
     get addonData() { return ADDONS; }
     get freeIcon() { return FREE_ICON; }
     isBool(v) { return typeof v === "boolean"; }
 
+    get addonPeriod() { return this.state.cycle === "yearly" ? "year" : "month"; }
+
     get planData() {
-        const discount = this.state.cycle === "yearly" ? 0.8 : 1;
+        const isYearly = this.state.cycle === "yearly";
+        const periodLabel = isYearly ? "Year" : "Month";
         return PLANS.map(p => {
-            const perVehicle = Math.round(p.perVehicle * discount);
+            const perVehicle = isYearly ? p.perVehicle * 10 : p.perVehicle;
             const total = perVehicle * this.state.vehicleCount;
             return {
                 ...p,
+                periodLabel,
                 priceLabel: "INR " + total.toLocaleString("en-IN"),
-                subLabel: "INR " + perVehicle.toLocaleString("en-IN") + " per vehicle per month",
+                subLabel: "INR " + perVehicle.toLocaleString("en-IN") + " per vehicle per " + periodLabel.toLowerCase(),
             };
         });
     }
@@ -316,8 +344,11 @@ class SfBillingFormView extends Component {
     addonQtyValue(a) {
         return a.qtyMode === "vehicles" ? this.state.vehicleCount : this.state.addonQty[a.key];
     }
+    addonPerUnit(a) {
+        return this.state.cycle === "yearly" ? a.perUnit * 10 : a.perUnit;
+    }
     addonTotal(a) {
-        return (a.perUnit * this.addonQtyValue(a)).toLocaleString("en-IN");
+        return (this.addonPerUnit(a) * this.addonQtyValue(a)).toLocaleString("en-IN");
     }
 
     onIncVehicles() { this.state.vehicleCount += 1; }
@@ -331,9 +362,6 @@ class SfBillingFormView extends Component {
     }
     onAddToPlan(addonName) {
         this.notification.add(`${addonName} requires an active subscription first.`, { type: "warning" });
-    }
-    onGetInTouch() {
-        this.notification.add("Contact support at support@simply-fleet.com for onboarding and migration services.", { type: "info" });
     }
 }
 
