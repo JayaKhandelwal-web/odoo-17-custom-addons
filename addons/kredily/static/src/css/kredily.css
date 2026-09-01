@@ -97,12 +97,12 @@ body.kredily-active .o_web_client {
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding: 18px 4px 16px;
+    padding: 14px 4px 14px;
     cursor: pointer;
     color: var(--kd-white);
     background: var(--kd-navy-panel);
     transition: color 0.2s, background 0.2s;
-    gap: 6px;
+    gap: 3px;
     border-bottom: 1px solid rgba(255,255,255,0.06);
     box-sizing: border-box;
 }
@@ -111,18 +111,18 @@ body.kredily-active .o_web_client {
     background: rgba(255,255,255,0.12) !important;
     border-left: 3px solid var(--kd-blue);
 }
-.kd-sidebar-icon { font-size: 28px; color: var(--kd-white); }
-.kd-icon-buildings { width: 28px; height: 28px; flex-shrink: 0; }
-.kd-sidebar-icon-img { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
+.kd-sidebar-icon { font-size: 38px; color: var(--kd-white); font-weight: bold; -webkit-text-stroke: 0.6px currentColor; }
+.kd-icon-buildings { width: 38px; height: 38px; flex-shrink: 0; }
+.kd-sidebar-icon-img { width: 38px; height: 38px; flex-shrink: 0; object-fit: contain; }
 .kd-sidebar-label,
 .kd-sidebar-label-lg {
-    font-size: 15px;
+    font-size: 13px;
     text-align: center;
     line-height: 1.2;
     color: var(--kd-white);
     font-weight: 400;
     width: 100%;
-    white-space: normal;
+    white-space: nowrap;
     overflow-wrap: break-word;
     word-break: break-word;
 }
@@ -170,7 +170,7 @@ body.kredily-active .o_web_client {
     border-bottom: 1px solid #e8ecf0;
     margin-bottom: 0;
 }
-.kd-sidebar-home-icon { font-size: 28px; color: var(--kd-red); }
+.kd-sidebar-home-icon { font-size: 38px; color: var(--kd-red); font-weight: bold; -webkit-text-stroke: 0.6px currentColor; }
 .kd-sidebar-home-label { font-size: var(--kd-text-md); color: var(--kd-red); font-weight: 600; }
 .kd-logo-svg { width: auto; height: 38px; display: block; flex-shrink: 0; }
 .kd-search {
@@ -9163,7 +9163,7 @@ body.kredily-active .o_web_client {
     color: #9ca3af;
     border-radius: 4px;
     padding: 6px 10px;
-    font-size: 12px;
+    font-size: 18px;
     font-weight: 600;
     min-width: 16px;
     text-align: center;
@@ -9182,7 +9182,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 8px 16px;
-    font-size: 12px;
+    font-size: 18px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -9201,7 +9201,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 5px 14px;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -9270,7 +9270,7 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--kd-text-sm);
+    font-size: var(--kd-text-xl);
     color: var(--kd-text);
     white-space: nowrap;
     cursor: pointer;
@@ -9282,7 +9282,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 8px 14px;
-    font-size: var(--kd-text-base);
+    font-size: var(--kd-text-xl);
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -9294,14 +9294,14 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 8px 14px;
-    font-size: 11px;
+    font-size: 18px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
 }
 
 .kd-appr-link {
-    font-size: 12px;
+    font-size: 14px;
     color: #2563eb;
     text-decoration: underline;
     white-space: nowrap;
@@ -9335,7 +9335,7 @@ body.kredily-active .o_web_client {
     border: none;
     color: #374151;
     padding: 10px 18px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -9365,7 +9365,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 8px 16px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -9445,7 +9445,7 @@ body.kredily-active .o_web_client {
     border: 1px dashed #d1d5db;
     border-radius: 4px;
     padding: 10px 12px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #2563eb;
     cursor: pointer;
@@ -9495,7 +9495,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 8px 16px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -9525,7 +9525,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-rules-desc-text {
-    font-size: 12px;
+    font-size: 13px;
     color: #9ca3af;
 }
 
@@ -9731,7 +9731,7 @@ body.kredily-active .o_web_client {
     align-items: center;
     gap: 10px;
     padding: 10px 0;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .kd-rules-subfield label {
@@ -9740,13 +9740,13 @@ body.kredily-active .o_web_client {
 }
 
 .kd-rules-note {
-    font-size: 11px;
+    font-size: 12px;
     color: #ef4444;
     margin: 2px 0 4px;
 }
 
 .kd-rules-note-inline {
-    font-size: 12px;
+    font-size: 13px;
     color: #374151;
 }
 
@@ -10944,7 +10944,7 @@ body.kredily-active .o_web_client {
     background: transparent;
     border: none;
     color: var(--kd-blue);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -10968,7 +10968,7 @@ body.kredily-active .o_web_client {
     border: none;
     outline: none;
     width: 92px;
-    font-size: 13px;
+    font-size: 15px;
     color: transparent;
     background: transparent;
     caret-color: transparent;
@@ -10991,7 +10991,7 @@ body.kredily-active .o_web_client {
     left: 0;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 13px;
+    font-size: 15px;
     color: #374151;
     pointer-events: none;
     white-space: nowrap;
@@ -11030,7 +11030,7 @@ body.kredily-active .o_web_client {
     padding: 8px 10px 8px 32px;
     border: 1px solid #9ca3af;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: 16px;
     outline: none;
 }
 
@@ -11043,7 +11043,7 @@ body.kredily-active .o_web_client {
 .kd-att-action-btn {
     background: transparent;
     border: none;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -11063,7 +11063,7 @@ body.kredily-active .o_web_client {
 }
 
 .kd-att-show-dropdown {
-    font-size: 13px;
+    font-size: 16px;
     color: #374151;
     font-weight: 600;
     cursor: pointer;
@@ -11131,7 +11131,7 @@ body.kredily-active .o_web_client {
     border: none;
     border-radius: 4px;
     padding: 6px 26px 6px 12px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: #64748b;
     cursor: pointer;
@@ -11237,7 +11237,7 @@ body.kredily-active .o_web_client {
 .kd-att-filter-apply:hover { background: var(--kd-blue-dark); }
 
 .kd-att-sort {
-    font-size: 12px;
+    font-size: 14px;
     color: #888;
     display: flex;
     align-items: center;
@@ -11317,14 +11317,15 @@ body.kredily-active .o_web_client {
     padding: 12px;
     border-bottom: 1px solid #e5e7eb;
     text-align: left;
-    font-size: 13px;
+    font-size: 16px;
     color: #374151;
 }
 
 .kd-att-table th {
     background: #f9fafb;
-    font-weight: 600;
-    color: #6b7280;
+    font-size: 17px;
+    font-weight: 700;
+    color: #374151;
     border-right: 1px solid #e5e7eb;
     position: sticky;
     top: 0;
@@ -11550,7 +11551,7 @@ body.kredily-active .o_web_client {
     justify-content: flex-end;
     align-items: center;
     padding: 16px 0;
-    font-size: 13px;
+    font-size: 15px;
     color: #6b7280;
     gap: 24px;
 }
@@ -11621,7 +11622,7 @@ body.kredily-active .o_web_client {
 
 .kd-att-legend {
     margin-top: 24px;
-    font-size: 11px;
+    font-size: 13px;
     color: #6b7280;
     line-height: 1.5;
 }
@@ -11650,7 +11651,7 @@ body.kredily-active .o_web_client {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 13px;
     color: #4b5563;
     white-space: nowrap;
 }
@@ -17416,47 +17417,54 @@ th.kd-cal-fixed-col {
    shown in the reported screenshot; Rules/Approvals/Analytics/Settings/
    Roster tabs were left untouched to keep this change tightly scoped.
    ===================== */
-.kd-attendance-module .kd-att-view-btn { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-att-title { font-size: var(--kd-text-xxl); }
+.kd-attendance-module .kd-att-subtab { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-att-columns-drop-title { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-columns-drop-item { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-att-view-btn { font-size: var(--kd-text-xl); }
 .kd-attendance-module .kd-att-logs-title { font-size: var(--kd-text-xxl); }
-.kd-attendance-module .kd-att-date-btn { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-date-display { font-size: var(--kd-text-md); }
-.kd-attendance-module .kd-att-search-input { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-btn-add-emp { font-size: var(--kd-text-sm); }
-.kd-attendance-module .kd-att-show-dropdown { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-filter-btn { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-sort { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-sort-drop-item { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-table th, .kd-attendance-module .kd-att-table td { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-att-pagination { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-cal-export-label { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-cal-ym { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-cal-ym-select { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-cal-table th, .kd-attendance-module .kd-cal-table td { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-cal-day-wd { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-att-date-btn { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-date-display { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-search-input { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-btn-add-emp { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-att-show-dropdown { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-filter-btn { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-sort { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-sort-drop-item { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-att-table th, .kd-attendance-module .kd-att-table td { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-att-table th { font-weight: 700; }
+.kd-attendance-module .kd-att-pagination { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-cal-export-label { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-cal-ym { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-cal-ym-select { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-cal-table th, .kd-attendance-module .kd-cal-table td { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-cal-day-wd { font-size: var(--kd-text-md); }
 
-/* Attendance > Rules tab (Attendance Rules / Assign Attendance Rules panel) */
-.kd-attendance-module .kd-rules-shift-tab { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-beta { font-size: var(--kd-text-xs); }
-.kd-attendance-module .kd-rules-resend-btn { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-inner-tab { font-size: var(--kd-text-lg); }
-.kd-attendance-module .kd-rules-group-name { font-size: var(--kd-text-md); }
-.kd-attendance-module .kd-rules-group-count { font-size: var(--kd-text-sm); }
-.kd-attendance-module .kd-rules-create-btn { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-detail-tab { font-size: var(--kd-text-lg); }
-.kd-attendance-module .kd-rules-default-btn { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-field-label { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-desc-text { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-section-title { font-size: var(--kd-text-xl); }
-.kd-attendance-module .kd-rules-time-field label { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-time-input { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-time-text-input { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-number-input { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-inline-input { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-inline-textarea { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-empty-state { font-size: var(--kd-text-sm); }
-.kd-attendance-module .kd-rules-toggle-label { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-subfield { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-note { font-size: var(--kd-text-base); }
-.kd-attendance-module .kd-rules-note-inline { font-size: var(--kd-text-sm); }
-.kd-attendance-module .kd-rules-checkbox-row label { font-size: var(--kd-text-base); }
+/* Attendance > Rules tab (Attendance Rules / Assign Attendance Rules panel) —
+   tiers mirror the .kd-leave-module Rules-tab (kd-lr-*) scale above for
+   cross-module consistency. */
+.kd-attendance-module .kd-rules-shift-tab { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-beta { font-size: var(--kd-text-sm); }
+.kd-attendance-module .kd-rules-resend-btn { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-inner-tab { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-group-name { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-group-count { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-rules-create-btn { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-detail-tab { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-default-btn { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-field-label { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-desc-text { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-section-title { font-size: var(--kd-text-xxl); }
+.kd-attendance-module .kd-rules-time-field label { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-time-input { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-time-text-input { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-number-input { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-inline-input { font-size: var(--kd-text-xl); }
+.kd-attendance-module .kd-rules-inline-textarea { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-empty-state { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-rules-toggle-label { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-subfield { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-note { font-size: var(--kd-text-lg); }
+.kd-attendance-module .kd-rules-note-inline { font-size: var(--kd-text-md); }
+.kd-attendance-module .kd-rules-checkbox-row label { font-size: var(--kd-text-lg); }
 
