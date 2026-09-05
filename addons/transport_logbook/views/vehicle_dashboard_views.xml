@@ -94,12 +94,6 @@
         <field name="tag">transport_logbook.vehicle_dashboard</field>
     </record>
 
-    <!-- Vehicle Dashboard Action -->
-    <record id="action_transport_vehicle_dashboard" model="ir.actions.act_window">
-        <field name="name">Vehicle Dashboard</field>
-        <field name="tag">transport_logbook.vehicle_dashboard</field>
-    </record>
-
     <!-- Dashboard menu item pointing to the OWL client action -->
     <menuitem id="menu_transport_dashboard"
               name="Dashboard"

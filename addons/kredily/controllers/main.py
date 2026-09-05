@@ -12,6 +12,49 @@ IFSC_RE = re.compile(r'^[A-Z]{4}0[A-Z0-9]{6}$')
 ACCOUNT_NUMBER_RE = re.compile(r'^\d{9,18}$')
 
 
+class FixServiceWorkerController(http.Controller):
+
+    @http.route('/web/service-worker.js', type='http', auth='public', csrf=False)
+    def override_service_worker(self):
+        """Replace Odoo's service worker with one that clears caches and self-unregisters."""
+        import os
+        sw_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                               'static', 'src', 'service_worker.js')
+        with open(sw_path, 'r') as f:
+            content = f.read()
+        return request.make_response(content, headers=[
+            ('Content-Type', 'application/javascript'),
+            ('Cache-Control', 'no-store, no-cache, must-revalidate'),
+            ('Service-Worker-Allowed', '/'),
+        ])
+
+    @http.route('/fix-sw', type='http', auth='public', csrf=False)
+    def fix_service_worker(self):
+        html = """<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Fixing Odoo...</title></head>
+<body>
+<h3 style="font-family:sans-serif;text-align:center;margin-top:100px">Clearing cache, please wait...</h3>
+<script>
+async function fix() {
+    try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) { await r.unregister(); }
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+    } catch(e) {}
+    window.location.replace('/web');
+}
+fix();
+</script>
+</body>
+</html>"""
+        return request.make_response(html, headers=[
+            ('Content-Type', 'text/html; charset=utf-8'),
+            ('Cache-Control', 'no-store'),
+        ])
+
+
 class KredilyController(http.Controller):
 
     @http.route('/kredily/dashboard/data', type='json', auth='user')
