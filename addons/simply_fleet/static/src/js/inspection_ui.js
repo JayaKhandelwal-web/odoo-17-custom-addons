@@ -8313,13 +8313,44 @@
         document.head.appendChild(s);
     }
 
+    function _sfIsMobile() {
+        return window.innerWidth <= 767;
+    }
+
+    function _sfEnsureBackdrop() {
+        if (document.getElementById('sf-sb-backdrop')) return;
+        var bd = document.createElement('div');
+        bd.id = 'sf-sb-backdrop';
+        bd.addEventListener('click', _sfCloseMobileDrawer);
+        document.body.appendChild(bd);
+    }
+
+    function _sfCloseMobileDrawer() {
+        var sb = document.getElementById(SF_SB_ID);
+        var bd = document.getElementById('sf-sb-backdrop');
+        if (sb) sb.classList.remove('sf-mobile-open');
+        if (bd) bd.classList.remove('sf-mobile-open');
+    }
+
     function _sfEnsureHamburger() {
+        _sfEnsureBackdrop();
         if (document.getElementById('sf-sb-hamburger')) return;
         var btn = document.createElement('button');
         btn.id = 'sf-sb-hamburger';
         btn.setAttribute('aria-label', 'Toggle sidebar');
         btn.innerHTML = '<span></span><span></span><span></span>';
         btn.addEventListener('click', function () {
+            /* Mobile: the sidebar is an off-canvas drawer (hidden by
+               default) — toggle it fully open/closed with a backdrop.
+               Desktop: unchanged mini/expanded rail toggle. */
+            if (_sfIsMobile()) {
+                var sb = document.getElementById(SF_SB_ID);
+                var bd = document.getElementById('sf-sb-backdrop');
+                var open = sb && !sb.classList.contains('sf-mobile-open');
+                if (sb) sb.classList.toggle('sf-mobile-open', open);
+                if (bd) bd.classList.toggle('sf-mobile-open', open);
+                return;
+            }
             _sfSbCollapsed = !_sfSbCollapsed;
             var sb = document.getElementById(SF_SB_ID);
             if (sb) sb.classList.toggle('sf-collapsed', _sfSbCollapsed);
@@ -8411,6 +8442,8 @@
 
         var actionXmlid = _sfMenuActionMap[xmlid];
         if (!actionXmlid) return;
+
+        if (_sfIsMobile()) _sfCloseMobileDrawer();
 
         /* If the current page has unsaved changes (e.g. an in-progress
            "Add Inspection"), Odoo's own action service silently blocks or
@@ -8511,9 +8544,33 @@
             uiLinkRs.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-straight/css/uicons-regular-straight.css';
             document.head.appendChild(uiLinkRs);
         }
+        /* Roboto — used across the mobile layout (see the mobile media
+           query in sf_inspection_shared.css); Android ships it natively,
+           but load it explicitly so desktop browsers previewing the
+           mobile view render the same font. */
+        if (!document.getElementById('sf-roboto-font-css')) {
+            var robotoLink = document.createElement('link');
+            robotoLink.id = 'sf-roboto-font-css';
+            robotoLink.rel = 'stylesheet';
+            robotoLink.href = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap';
+            document.head.appendChild(robotoLink);
+        }
 
         var sb = document.createElement('div');
         sb.id = SF_SB_ID;
+
+        /* ── Profile header (mobile drawer only — hidden on the desktop
+           rail via CSS, shown once the drawer opens on phone widths) ── */
+        var profile = document.createElement('div');
+        profile.className = 'sf-sb-mobile-only sf-sb-profile';
+        var userName = (window.odoo && odoo.session_info && odoo.session_info.name) || '';
+        var isAdmin = !!(window.odoo && odoo.session_info && odoo.session_info.is_admin);
+        profile.innerHTML =
+            '<span class="sf-sb-profile-avatar"><i class="fi fi-rr-user"></i></span>' +
+            '<span class="sf-sb-profile-name"></span>' +
+            (isAdmin ? '<span class="sf-sb-profile-badge">Admin</span>' : '');
+        profile.querySelector('.sf-sb-profile-name').textContent = userName;
+        sb.appendChild(profile);
 
         /* ── Nav ── */
         var nav = document.createElement('div');
@@ -8570,6 +8627,39 @@
         });
 
         sb.appendChild(nav);
+
+        /* ── Static footer links + Billing (mobile drawer only) ── */
+        var footer = document.createElement('div');
+        footer.className = 'sf-sb-mobile-only sf-sb-footer';
+        var footerLinks = document.createElement('div');
+        footerLinks.className = 'sf-sb-footer-links';
+        [
+            { label: 'Help' },
+            { label: 'About Simply Fleet' },
+            { label: 'Privacy Policy' },
+            { label: 'Logout', logout: true },
+        ].forEach(function (link) {
+            var a = document.createElement('a');
+            a.className = 'sf-sb-footer-link';
+            a.textContent = link.label;
+            a.href = link.logout ? '/web/session/logout' : '#';
+            if (!link.logout) {
+                a.addEventListener('click', function (e) { e.preventDefault(); });
+            }
+            footerLinks.appendChild(a);
+        });
+        footer.appendChild(footerLinks);
+
+        var billingBtn = document.createElement('button');
+        billingBtn.type = 'button';
+        billingBtn.className = 'sf-sb-footer-billing';
+        billingBtn.textContent = 'BILLING';
+        billingBtn.addEventListener('click', function () {
+            _sfSbClickMenu('simply_fleet.menu_simply_fleet_billing');
+        });
+        footer.appendChild(billingBtn);
+
+        sb.appendChild(footer);
         document.body.appendChild(sb);
 
         /* initial active highlight */
@@ -8604,6 +8694,8 @@
             if (oldCss) oldCss.remove();
             var oldHamburger = document.getElementById('sf-sb-hamburger');
             if (oldHamburger) oldHamburger.remove();
+            var oldBackdrop = document.getElementById('sf-sb-backdrop');
+            if (oldBackdrop) oldBackdrop.remove();
             /* #sf-navbar-company is inserted directly into .o_main_navbar
                (not document.body) and styled entirely by SF_SB_CSS_ID —
                once that stylesheet is gone it loses position:fixed and

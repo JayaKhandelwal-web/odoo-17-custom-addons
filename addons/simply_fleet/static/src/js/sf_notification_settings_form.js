@@ -198,7 +198,7 @@ class SfNotificationSettingsFormView extends Component {
                         </div>
                     </div>
 
-                    <hr style="border:none;border-top:1px solid #eef1f5;margin:18px 0;"/>
+                    <hr style="border:none;border-top:1px solid #DFE3EE;margin:18px 0;"/>
 
                     <div>
                         <div style="font-size:13px;font-weight:600;color:#112b3c;">When a Work Order is closed</div>

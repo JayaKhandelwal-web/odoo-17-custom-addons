@@ -1093,7 +1093,7 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: #eef1f5;
+    background: #DFE3EE;
     flex-shrink: 0;
 }
 
@@ -3932,7 +3932,7 @@
     text-align: left;
 }
 .sf-expense-add-line-btn:hover {
-    background: #eef1f5;
+    background: #DFE3EE;
 }
 .sf-expense-lines-total {
     display: flex;
@@ -4574,7 +4574,7 @@
 }
 .sf-inspection-page .sf-row-selected,
 .sf-inspection-page .sf-row-selected:hover {
-    background: #eef1f5;
+    background: #DFE3EE;
 }
 .sf-log-detail-panel {
     display: flex;
@@ -4641,7 +4641,7 @@
     border-radius: 6px;
 }
 .sf-icon-btn-boxed:hover {
-    background: #eef1f5;
+    background: #DFE3EE;
 }
 .sf-log-detail-icon-btn:hover {
     color: #112b3c;
@@ -6524,7 +6524,7 @@
     outline: none;
 }
 .sf-imgviewer-btn:hover {
-    background: #eef1f5;
+    background: #DFE3EE;
 }
 .sf-imgviewer-close {
     background: transparent;
@@ -7019,6 +7019,11 @@
 }
 
 /* ── Work Order Settings page ─────────────────────────────────── */
+#sf_work_order_settings_form_root .sf-form-section-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    color: #000000;
+}
 #sf_work_order_settings_form_root .sf-wo-settings-desc {
     font-size: 12.5px;
     color: #6c757d;
@@ -7129,9 +7134,10 @@
     margin-bottom: 4px;
 }
 #sf_work_order_settings_form_root .sf-wo-option-desc {
-    font-size: 12px;
-    color: #6c757d;
-    margin-bottom: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #000000;
+    margin: 0 0 10px;
 }
 #sf_work_order_settings_form_root .sf-wo-option-list {
     list-style: none;
@@ -7570,6 +7576,1298 @@
     color: #212529;
     padding: 8px 12px;
     background: #ffffff;
+}
+
+/* ================================================================
+   Fill-ups (sf_fillup_shell) — Mobile card view
+   The shell's data-table layout is desktop-only; below the app's
+   established 767px mobile breakpoint (see mobile_styles.css) this
+   swaps to a flat card list (vehicle avatar / plate+date+qty on the
+   left, cost+efficiency on the right) plus a floating Add button,
+   matching the reference mobile-app fill-ups screen. Elements below
+   are hidden by default and only revealed inside the media query so
+   desktop is untouched.
+   ================================================================ */
+#sf_fillup_shell_root .sf-mobile-fillup-list,
+#sf_fillup_shell_root .sf-fbar-mobile-icon,
+#sf_fillup_shell_root .sf-mobile-fab {
+    display: none;
+}
+
+/* Profile header + footer links/Billing button that inspection_ui.js adds
+   to the sidebar DOM for the mobile drawer — irrelevant on the desktop
+   rail, so hidden there and only revealed inside the media query below. */
+#sf-nav-sidebar .sf-sb-mobile-only {
+    display: none;
+}
+#sf-sb-backdrop {
+    display: none;
+}
+
+/* Generic "only exists for the mobile layout" marker — used across
+   multiple mobile-specific elements/blocks (e.g. the fill-up form's
+   vehicle/driver bottom sheets). Hidden by default; the media query
+   below turns individual pieces back on where needed. */
+.sf-mob-only {
+    display: none;
+}
+
+/* Mobile-only field-section card wrapper (Fill-up Details / Cost
+   Information / etc. on the Add Fill-up form) — display:contents makes
+   the wrapper invisible to the box model on desktop, so its field
+   children fall straight into the existing 2-column grid exactly as if
+   this wrapper didn't exist. The media query below turns it into a real
+   bordered card on mobile only. */
+.sf-mob-section-card {
+    display: contents;
+}
+
+@media (max-width: 767px) {
+    /* Roboto across the whole mobile experience — every Simply Fleet page
+       shares the .sf-inspection-page root class and almost everything
+       below it uses font-family: inherit, so this one rule cascades
+       through headers, the sidebar drawer, cards, buttons, and dropdowns.
+       Desktop keeps its existing Inter-first stack (unaffected — this is
+       mobile-only). The actual Roboto font file is loaded by
+       inspection_ui.js (buildSFSidebar), same as the Flaticon icon fonts. */
+    .sf-inspection-page {
+        font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    }
+    /* The nav drawer is appended to document.body directly (outside
+       .sf-inspection-page) and sets its own Inter font inline via
+       inspection_ui.js — override it here too so the drawer matches. */
+    #sf-nav-sidebar,
+    #sf-nav-sidebar * {
+        font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    }
+
+    /* The native Odoo top navbar is redundant once the drawer carries the
+       company/profile/menu content — remove it so the custom dark header
+       is the only bar at the top of the screen. */
+    .o_main_navbar {
+        display: none !important;
+    }
+
+    /* Sidebar becomes an off-canvas drawer: hidden by default, slides in
+       over the content (with a backdrop) when the hamburger is tapped,
+       instead of the desktop's always-visible rail.
+       --mk-sidebar-width is the offset the base theme reads to push
+       content over; with the drawer hidden that offset must be 0 or a
+       permanent gap opens up where the sidebar used to sit. */
+    #sf-nav-sidebar {
+        top: 0 !important;
+        width: 280px !important;
+        max-width: 84vw !important;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        z-index: 1400 !important;
+    }
+    #sf-nav-sidebar.sf-mobile-open {
+        transform: translateX(0);
+    }
+    #sf-nav-sidebar .sf-sb-lbl,
+    #sf-nav-sidebar .sf-sb-arr,
+    #sf-nav-sidebar .sf-sb-sub {
+        display: revert !important;
+    }
+    #sf-nav-sidebar .sf-sb-mobile-only {
+        display: flex;
+    }
+    /* Billing lives only in the sticky footer button on mobile (matches
+       the reference drawer) — the desktop list still shows it inline. */
+    #sf-nav-sidebar .sf-sb-item[data-sf-xml="simply_fleet.menu_simply_fleet_billing"] {
+        display: none !important;
+    }
+    body {
+        --mk-sidebar-width: 0px !important;
+    }
+
+    #sf-sb-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1390;
+    }
+    #sf-sb-backdrop.sf-mobile-open {
+        display: block;
+    }
+
+    /* Hamburger relocates from the (now hidden) native navbar into the
+       shell's own dark header bar, top-left, in white. */
+    #sf-sb-hamburger {
+        position: fixed !important;
+        left: 16px !important;
+        top: 16px !important;
+        width: 20px !important;
+        height: 16px !important;
+        z-index: 1410 !important;
+    }
+    /* This form already has its own back arrow in the header, doing the
+       same job the hamburger drawer would — showing both looked like an
+       overlapping double-icon at the top-left corner. */
+    body:has(#sf_fillup_form_root) #sf-sb-hamburger {
+        display: none !important;
+    }
+    #sf-sb-hamburger span {
+        background: #ffffff !important;
+    }
+    /* Every shell's dark title bar shares the .sf-hdr class — without
+       left padding its title text sits directly under the fixed-position
+       hamburger and the two overlap ("☰I-ups" instead of "☰  Fill-ups"). */
+    .sf-hdr {
+        padding-left: 48px !important;
+    }
+    #sf-navbar-company {
+        display: none !important;
+    }
+
+    /* Profile header */
+    #sf-nav-sidebar .sf-sb-profile {
+        align-items: center;
+        gap: 10px;
+        padding: 20px 20px 14px 20px;
+        border-bottom: 1px solid #1a3d52;
+        flex-shrink: 0;
+    }
+    #sf-nav-sidebar .sf-sb-profile-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #1a3d52;
+        color: #DEE2E4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+    #sf-nav-sidebar .sf-sb-profile-name {
+        flex: 1 1 auto;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf-nav-sidebar .sf-sb-profile-badge {
+        background: #FFCB53;
+        color: #112B3C;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 2px 9px;
+        flex-shrink: 0;
+    }
+
+    /* Footer: static links + sticky Billing button */
+    #sf-nav-sidebar .sf-sb-footer {
+        flex-direction: column;
+        flex-shrink: 0;
+        border-top: 1px solid #1a3d52;
+    }
+    #sf-nav-sidebar .sf-sb-footer-links {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 20px;
+    }
+    #sf-nav-sidebar .sf-sb-footer-link {
+        color: #9db0c2;
+        font-size: 12.5px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    #sf-nav-sidebar .sf-sb-footer-link:hover {
+        color: #FFCB53;
+    }
+    #sf-nav-sidebar .sf-sb-footer-billing {
+        background: #0d2030;
+        color: #ffffff;
+        border: none;
+        padding: 14px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    #sf-nav-sidebar .sf-sb-footer-billing:hover {
+        background: #08141f;
+    }
+
+    #sf_fillup_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_fillup_shell_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    #sf_fillup_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+    }
+    #sf_fillup_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+    #sf_fillup_shell_root .sf-hdr .sf-explore-link,
+    #sf_fillup_shell_root .sf-hdr .sf-add-btn,
+    #sf_fillup_shell_root .sf-stat-row,
+    #sf_fillup_shell_root .sf-finput,
+    #sf_fillup_shell_root .sf-morefilter-btn,
+    #sf_fillup_shell_root .sf-col-menu-wrap,
+    #sf_fillup_shell_root .sf-morebtn,
+    #sf_fillup_shell_root .sf-table-wrapper,
+    #sf_fillup_shell_root .sf-pg-sel-wrap {
+        display: none !important;
+    }
+
+    /* Filter bar → two pill dropdowns with a leading vehicle icon,
+       "All Vehicles" shown before "All Groups" (matches reference order;
+       flex order only — underlying markup/handlers are unchanged). */
+    #sf_fillup_shell_root .sf-fbar {
+        background: #DFE3EE !important;
+        border: none !important;
+        border-bottom: 2px solid #6b6b6b !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    #sf_fillup_shell_root .sf-fbar-mobile-icon {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        color: #495057;
+        border: 2px solid #4a90d9;
+        flex: 0 0 auto;
+        order: 0;
+    }
+    #sf_fillup_shell_root .sf-dd-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_fillup_shell_root .sf-dd-wrap:nth-of-type(1) {
+        order: 2; /* Group dropdown */
+    }
+    #sf_fillup_shell_root .sf-dd-wrap:nth-of-type(2) {
+        order: 1; /* Vehicle dropdown */
+    }
+    /* No box around the dropdown — plain text + arrow on the bar itself. */
+    #sf_fillup_shell_root .sf-fselect {
+        width: 100% !important;
+        height: 40px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 30px !important;
+        font-size: 15.5px !important;
+        font-weight: 600 !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 6px center / 13px !important;
+    }
+
+    /* Vehicle/Group picker → draggable bottom sheet instead of the
+       desktop's small absolute-positioned dropdown. Backdrop dims the
+       page; the handle bar can be dragged (see onDdHandlePointerDown in
+       sf_fillup_shell.js) between a "peek" height and near-full-screen. */
+    #sf_fillup_shell_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_fillup_shell_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_fillup_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_fillup_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_fillup_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_fillup_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_fillup_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_fillup_shell_root .sf-dd-search {
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_fillup_shell_root .sf-dd-search input {
+        font-size: 14.5px !important;
+    }
+    #sf_fillup_shell_root .sf-dd-search input::placeholder {
+        color: #6b6b6b !important;
+    }
+    #sf_fillup_shell_root .sf-dd-list {
+        flex: 1 1 auto;
+        /* min-height:0 overrides flexbox's default min-height:auto — without
+           it this list refuses to shrink below its content size, so it
+           overflows the fixed-height sheet instead of scrolling inside it
+           and everything past the visible edge is unreachable. */
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    /* The "All Vehicles"/"All Groups" reset row is the first item in the
+       list and picks up the grey .sf-dd-item-active highlight by default
+       (nothing is filtered yet) — on the desktop dropdown that reads as
+       a normal selected state, but in the bottom sheet it looks like a
+       stray header bar. The sheet's own title already says "All
+       vehicles"/"All Groups", so just drop this row on mobile. */
+    #sf_fillup_shell_root .sf-dd-list > .sf-dd-item:first-child {
+        display: none !important;
+    }
+    #sf_fillup_shell_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        /* box-shadow instead of border-bottom — a real border here was
+           rendering inconsistently row to row (some visible, some not),
+           most likely due to the 1px line falling on a sub-pixel boundary
+           at this screen's device pixel ratio. box-shadow paints instead
+           of laying out, so it doesn't have that rounding problem. */
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_fillup_shell_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_fillup_shell_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    /* Reference picker only shows icon + name — type/status badge dropped. */
+    #sf_fillup_shell_root .sf-dd-veh-type,
+    #sf_fillup_shell_root .sf-dd-status {
+        display: none !important;
+    }
+
+    #sf_fillup_shell_root .sf-log-panels-row,
+    #sf_fillup_shell_root .sf-log-table-col {
+        display: block !important;
+        overflow-y: auto !important;
+    }
+    #sf_fillup_shell_root .sf-log-detail-panel {
+        display: none !important;
+    }
+
+    /* Card list — each fill-up is its own white rounded card floating on
+       the grey page background, not a flat divided row. */
+    #sf_fillup_shell_root .sf-mobile-fillup-list {
+        display: block !important;
+        background: #DFE3EE;
+        padding: 10px 12px;
+    }
+    #sf_fillup_shell_root .sf-mfc-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        margin-bottom: 10px;
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px rgba(17, 43, 60, 0.08);
+        cursor: pointer;
+    }
+    #sf_fillup_shell_root .sf-mfc-avatar {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+        border: 2px solid #4a90d9;
+        background: #d3e4f6;
+    }
+    #sf_fillup_shell_root .sf-mfc-avatar-warn {
+        color: #e05656;
+        border-color: #e05656;
+    }
+    #sf_fillup_shell_root .sf-mfc-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_fillup_shell_root .sf-mfc-vehicle {
+        font-size: 19.5px;
+        font-weight: 700;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* Date+cost, then quantity+efficiency — each pair shares a row,
+       label on the left, value on the right. */
+    #sf_fillup_shell_root .sf-mfc-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 4px;
+    }
+    #sf_fillup_shell_root .sf-mfc-line > span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_fillup_shell_root .sf-mfc-line > span:first-child {
+        min-width: 0;
+    }
+    /* Date — a lighter shade of black, not the cooler grey used elsewhere. */
+    #sf_fillup_shell_root .sf-mfc-date {
+        font-size: 15.5px;
+        color: #5c5c5c;
+    }
+    /* Quantity, cost and efficiency — plain black, matching the reference. */
+    #sf_fillup_shell_root .sf-mfc-qty {
+        font-size: 15.5px;
+        color: #1a1a1a;
+    }
+    #sf_fillup_shell_root .sf-mfc-cost {
+        font-size: 17px;
+        font-weight: 600;
+        color: #1a1a1a;
+        flex-shrink: 0;
+    }
+    #sf_fillup_shell_root .sf-mfc-eff {
+        font-size: 15px;
+        color: #1a1a1a;
+        flex-shrink: 0;
+    }
+    #sf_fillup_shell_root .sf-mfc-empty {
+        padding: 48px 24px;
+        text-align: center;
+    }
+    #sf_fillup_shell_root .sf-mfc-empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #112b3c;
+        margin-bottom: 6px;
+    }
+    #sf_fillup_shell_root .sf-mfc-empty-desc {
+        font-size: 13px;
+        color: #6c757d;
+    }
+
+    /* No page-number bar on mobile — the card list scrolls endlessly
+       instead (see mobilePaged/_onMobileListScroll in sf_fillup_shell.js). */
+    #sf_fillup_shell_root .sf-pgbar {
+        display: none !important;
+    }
+
+    /* Floating Add button replaces the header's "Add Fill-up" button */
+    #sf_fillup_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
+        cursor: pointer;
+    }
+
+    /* ============================================================
+       Add/Edit Fill-up form (sf_fillup_form) — mobile layout
+       .sf-mob-only elements exist only for this breakpoint (hidden on
+       desktop by the base rule below); .sf-desktop-only is the inverse
+       — a handful of fields the reference mobile form doesn't show
+       (Octane, Card Number, the old inline Filled By/Transaction Type)
+       stay desktop-only rather than being deleted outright.
+       ============================================================ */
+    /* Odoo's own action-manager/content wrappers around this page also
+       clip to a fixed height by default — overflow:visible on the page
+       itself isn't enough if an ancestor still clips it, so these need
+       to actually scroll too (:has() scopes it to only this form's page,
+       not every Simply Fleet page). */
+    .o_action_manager:has(#sf_fillup_form_root),
+    .o_content:has(#sf_fillup_form_root) {
+        overflow-y: auto !important;
+        height: auto !important;
+        max-height: 100vh !important;
+    }
+    #sf_fillup_form_root {
+        background: #eef1f5;
+        padding-bottom: 80px;
+        /* The shared .sf-inspection-page base rule also adds a 20/12/10/12px
+           margin (desktop spacing) — that's the white gap around the whole
+           page; zero it out for a full-bleed mobile layout. */
+        margin: 0 !important;
+        /* Same base rule sets a fixed height with overflow:hidden (applies
+           to every Simply Fleet page) — override to let this page grow to
+           its natural content height instead of being clipped, and let the
+           browser/viewport scroll it normally (simpler and more reliable
+           than a nested scroll container). */
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    #sf_fillup_form_root .sf-desktop-only {
+        display: none !important;
+    }
+    /* Generic un-hide for .sf-mob-only within this form — same specificity
+       as the more specific rules further down (.sf-dd-panel etc.), which
+       come later in source order and correctly win where a non-block
+       display (flex/fixed) is needed instead. */
+    #sf_fillup_form_root .sf-mob-only {
+        display: block;
+    }
+
+    /* Header: back arrow, title, gear + save icons (Cancel text button
+       becomes the tappable back arrow instead — same handler). */
+    #sf_fillup_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+    #sf_fillup_form_root .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-title-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_fillup_form_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_fillup_form_root .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+        gap: 16px;
+        flex: 0 0 auto;
+    }
+    #sf_fillup_form_root .sf-mob-gear-btn {
+        display: flex;
+        color: #ffffff;
+    }
+    #sf_fillup_form_root .sf-cancel-btn {
+        display: none !important;
+    }
+    /* Icon-only Save on mobile — background-image + font-size:0 so the
+       button's own markup/text ("Save") never has to change, keeping
+       the desktop button completely untouched. */
+    #sf_fillup_form_root .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/%3E%3Cpolyline points='17 21 17 13 7 13 7 21'/%3E%3Cpolyline points='7 3 7 8 15 8'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+
+    /* Vehicle bar — same look as the Fill-ups list filter bar icon. */
+    #sf_fillup_form_root .sf-mob-veh-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #DFE3EE;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_fillup_form_root .sf-mob-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-mob-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+    #sf_fillup_form_root .sf-form-field-vehicle {
+        display: none !important;
+    }
+
+    /* AI Scan Receipt — decorative promo card, not wired to a real
+       OCR/AI service yet (onClickAiScan just shows "Coming soon"). */
+    #sf_fillup_form_root .sf-mob-ai-scan {
+        display: flex !important;
+        align-items: center;
+        gap: 12px;
+        margin: 14px 10px;
+        padding: 14px 16px;
+        background: #ffffff;
+        border: 1.5px solid #5e59b8;
+        border-radius: 12px;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan-icon {
+        flex: 0 0 auto;
+        color: #8b6ff0;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan-text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan-title {
+        font-weight: 700;
+        font-size: 14.5px;
+        color: #112b3c;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan-sub {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan-sparkle {
+        color: #8b6ff0;
+        font-size: 16px;
+        flex: 0 0 auto;
+    }
+    #sf_fillup_form_root .sf-mob-ai-scan svg:last-child {
+        flex: 0 0 auto;
+        color: #8b6ff0;
+    }
+
+    /* Main card — one continuous scrollable card holding every section
+       (titles below mark each group) rather than 4 separately-floating
+       cards, to keep this restructuring low-risk; revisit if the fully
+       split look is wanted later. */
+    /* Each section is now its own card (.sf-mob-section-card below) — this
+       outer wrapper just becomes an invisible pass-through on mobile. */
+    #sf_fillup_form_root .sf-form-card {
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+    #sf_fillup_form_root .sf-mob-section-card {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 14px;
+        row-gap: 10px;
+        grid-column: 1 / -1;
+        background: #ffffff;
+        border: 1.5px solid #6a7381;
+        border-radius: 14px;
+        padding: 4px 16px 16px;
+        margin: 0 10px 16px;
+    }
+    #sf_fillup_form_root .sf-form-grid-3 {
+        grid-template-columns: 1fr !important;
+    }
+    #sf_fillup_form_root .sf-form-col {
+        display: none !important;
+    }
+    #sf_fillup_form_root .sf-form-2col-fields {
+        grid-template-columns: 1fr 1fr !important;
+        column-gap: 14px !important;
+    }
+    #sf_fillup_form_root .sf-form-field-span2 {
+        grid-column: 1 / -1;
+    }
+    /* Now the first element inside its own .sf-mob-section-card, so no
+       divider is needed — each section is a separate floating card. */
+    #sf_fillup_form_root .sf-mob-section-title {
+        display: block !important;
+        grid-column: 1 / -1;
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+        padding-top: 16px;
+    }
+
+    /* Outlined "fieldset/legend" look for every real input field (Date,
+       Time, Odometer, Quantity, Cost/Ltr, Total Cost, Transaction Type,
+       Fuel Type/Brand, Filling Station, Filled By) — border on the field
+       wrapper, label sits overlapping the top border. Checkboxes opt out
+       (:has the checkbox label) and stay plain, matching the reference. */
+    #sf_fillup_form_root .sf-form-field {
+        position: relative;
+        border: 1px solid #6b6b6b;
+        border-radius: 10px;
+        padding: 16px 12px 10px;
+        margin-top: 12px;
+        /* Grid items default to min-width:auto — without this, a long
+           typed number refuses to shrink and instead forces the box
+           (and the grid track it sits in) to grow/wrap to fit it. */
+        min-width: 0;
+    }
+    /* Long values truncate with an ellipsis instead of overflowing or
+       wrapping the box. */
+    #sf_fillup_form_root .sf-form-input {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+    /* type="number" specifically has flaky text-overflow support on some
+       mobile browsers and its up/down spinner steals extra width — drop
+       the spinner so the full box is available for the ellipsis to work
+       with predictably. */
+    #sf_fillup_form_root input.sf-form-input[type="number"] {
+        -moz-appearance: textfield;
+    }
+    #sf_fillup_form_root input.sf-form-input[type="number"]::-webkit-outer-spin-button,
+    #sf_fillup_form_root input.sf-form-input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_fillup_form_root .sf-input-suffix-wrap {
+        min-width: 0;
+    }
+    #sf_fillup_form_root .sf-input-suffix-wrap .sf-form-input {
+        flex: 1 1 auto;
+    }
+    #sf_fillup_form_root .sf-mob-hide-text {
+        display: none;
+    }
+    #sf_fillup_form_root .sf-form-field:has(.sf-mf-checkbox-row2) {
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        margin-top: 6px;
+    }
+    #sf_fillup_form_root .sf-form-label {
+        position: absolute;
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+    }
+    /* Inputs/selects/buttons inside a boxed field lose their own border —
+       the field wrapper already draws it — and sit flush inside. */
+    #sf_fillup_form_root .sf-form-input,
+    #sf_fillup_form_root .sf-form-select,
+    #sf_fillup_form_root .sf-cal-toggle {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+    /* The blanket "padding: 2px 0" above wipes out the desktop's own
+       padding-right:44px reserved for the suffix badge (Km/Ltr) — without
+       it, a long typed value renders straight underneath the suffix
+       instead of stopping (and truncating) before it. */
+    #sf_fillup_form_root .sf-input-suffix-wrap .sf-form-input {
+        padding-right: 56px !important;
+    }
+    /* Selects (Transaction Type, Fuel Type) lost their native dropdown
+       arrow along with everything else the generic rule above strips —
+       give them a visible chevron back. */
+    #sf_fillup_form_root .sf-form-select {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-right: 22px !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23112b3c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right center / 12px !important;
+    }
+    /* Date's placeholder isn't a real ::placeholder (it's a custom toggle
+       button, not an <input>) — .sf-cal-placeholder is the class it uses
+       for the same "empty" state, styled to match. */
+    #sf_fillup_form_root .sf-form-textarea::placeholder,
+    #sf_fillup_form_root .sf-cal-placeholder {
+        color: #a3a6ae !important;
+    }
+    /* Text/number inputs use a floating label instead of a native
+       placeholder — hide the native placeholder text (the attribute
+       itself stays, so :placeholder-shown below still works correctly
+       for state detection, it's just not rendered) and let
+       .sf-form-label sit inside the box in its place until the field
+       is focused or filled, then it floats up onto the border. */
+    #sf_fillup_form_root .sf-form-input::placeholder {
+        color: transparent !important;
+    }
+    #sf_fillup_form_root .sf-form-field .sf-form-label {
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #a3a6ae;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-select) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-cal-toggle) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(input[type="time"]) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-filled-by-row) .sf-form-label {
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #6c757d;
+    }
+    #sf_fillup_form_root .sf-input-suffix-wrap {
+        display: flex;
+        align-items: center;
+    }
+    /* Quantity's "Ltr" suffix — flush right, no pill background, with a
+       decorative chevron (matches the reference; not a real unit-selector,
+       liters is still the only stored unit). */
+    #sf_fillup_form_root .sf-mob-qty-suffix {
+        background: transparent !important;
+        border-left: none !important;
+        right: -4px !important;
+        gap: 4px;
+        cursor: pointer;
+    }
+    /* Km stays hidden until the field has focus or a value — no point
+       showing a unit label next to an empty box. */
+    #sf_fillup_form_root .sf-mob-odo-suffix {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        right: -4px !important;
+        display: none;
+    }
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:focus) .sf-mob-odo-suffix,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-mob-odo-suffix {
+        display: flex !important;
+    }
+    /* Price/Ltr and Total Cost aren't in a .sf-input-suffix-wrap (that
+       would also add desktop's 44px suffix padding to fields that don't
+       show a suffix there) — positioned directly against the field box
+       instead, shown the same way as Km/Ltr: empty+idle hides it. */
+    #sf_fillup_form_root .sf-mob-currency-suffix {
+        position: absolute;
+        right: 12px;
+        top: 19px;
+        font-size: 12.5px;
+        color: #6c757d;
+        display: none;
+        pointer-events: none;
+    }
+    /* Reserve the space up front (not just once visible) so the value
+       doesn't jump/reflow the moment "INR" appears. */
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-currency-suffix) .sf-form-input {
+        padding-right: 40px !important;
+    }
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:focus) .sf-mob-currency-suffix,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-mob-currency-suffix {
+        display: block !important;
+    }
+    #sf_fillup_form_root .sf-mob-qty-suffix svg {
+        display: inline-block !important;
+    }
+    #sf_fillup_form_root .sf-mob-qty-unit-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: -4px;
+        background: #ffffff;
+        border: 1px solid #d7dbe1;
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        z-index: 60;
+        min-width: 140px;
+        overflow: hidden;
+    }
+    #sf_fillup_form_root .sf-mob-qty-unit-item {
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-mob-qty-unit-item:hover,
+    #sf_fillup_form_root .sf-mob-qty-unit-item-active {
+        background: #eef1f5;
+    }
+    /* Compact inline dropdown (Transaction Type) — sized to the field box
+       itself instead of a native <select>'s browser-chrome popup, which
+       renders far too large/misplaced on a narrow mobile viewport. */
+    #sf_fillup_form_root .sf-mob-txn-toggle {
+        text-align: left;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-mob-inline-panel {
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        top: calc(100% + 2px);
+        background: #ffffff;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        z-index: 60;
+        overflow: hidden;
+    }
+    #sf_fillup_form_root .sf-mob-inline-panel-item {
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #112b3c;
+        cursor: pointer;
+        border-bottom: 1px solid #eef1f5;
+    }
+    #sf_fillup_form_root .sf-mob-inline-panel-item:last-child {
+        border-bottom: none;
+    }
+    #sf_fillup_form_root .sf-mob-inline-panel-item:hover,
+    #sf_fillup_form_root .sf-mob-inline-panel-item-active {
+        background: #eef1f5;
+    }
+    /* Fuel Information — Fuel Brand, then Filling Station (+ hint), then
+       Fuel Type, each full width and stacked (not the usual 2-per-row
+       pairing) — reordered visually via grid `order` so the underlying
+       DOM/desktop field order stays exactly as it was. */
+    #sf_fillup_form_root .sf-mob-fuelbrand-field {
+        grid-column: 1 / -1;
+        order: 1;
+    }
+    #sf_fillup_form_root .sf-mob-fillingstation-field {
+        grid-column: 1 / -1;
+        order: 2;
+    }
+    /* Sits between the Filling Station box (order 2) and Fuel Type
+       (order 3) as its own full-width grid row, not nested inside
+       the box. */
+    #sf_fillup_form_root .sf-mob-filling-hint {
+        grid-column: 1 / -1;
+        order: 2;
+        font-size: 11.5px;
+        color: #6c757d;
+        margin-top: -4px;
+    }
+    /* Attachments — plain (not boxed like the other fields), a static
+       "Attachments" heading plus a single icon button instead of the
+       desktop drag-and-drop zone. */
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-attach-btn) {
+        border: none;
+        padding: 0;
+        margin-top: 16px;
+    }
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-attach-btn) .sf-form-label {
+        position: static;
+        display: block;
+        color: #112b3c;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+    #sf_fillup_form_root .sf-mob-attach-btn {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-mob-attach-plus {
+        position: absolute;
+        bottom: -4px;
+        right: -4px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1.5px solid #14325c;
+        color: #14325c;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-mob-fueltype-field {
+        order: 3;
+    }
+    /* Kill the desktop :hover tooltip's pseudo-elements on mobile — a
+       touch tap can still trigger CSS :hover briefly, and with the
+       tap-to-show banner (.sf-mob-info-banner) now handling this, the
+       old tooltip has no data-sf-tooltip text left on these icons, so it
+       was rendering as an empty grey box instead. */
+    #sf_fillup_form_root .sf-info-icon-wrap:hover::after,
+    #sf_fillup_form_root .sf-info-icon-wrap:hover::before {
+        content: none !important;
+        display: none !important;
+    }
+
+    /* Tap-to-show info banner (replaces the desktop :hover tooltip, which
+       doesn't work on touch) — full-width, inline above the checkbox. */
+    #sf_fillup_form_root .sf-mob-info-banner {
+        background: #254c81;
+        color: #ffffff;
+        font-size: 12.5px;
+        line-height: 1.4;
+        padding: 10px 12px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+    /* The (i) trigger used to live inside the checkbox's own <label> —
+       browsers forward label clicks to the checkbox they wrap, which can
+       swallow a nested element's own tap on some mobile browsers. It's
+       now a sibling <button>, not nested in the label, plus a real
+       button guarantees proper touch/click semantics that a <span>
+       sometimes doesn't get consistently on mobile WebViews. */
+    #sf_fillup_form_root .sf-mob-checkbox-row {
+        justify-content: flex-start;
+        gap: 4px;
+    }
+    #sf_fillup_form_root .sf-mob-checkbox-row label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+    #sf_fillup_form_root .sf-mob-checkbox-row .sf-info-icon-wrap {
+        background: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Filled By — display + "Change" link instead of the desktop select;
+       shares the same boxed-field/legend-label treatment as the inputs
+       above, so no border of its own here. */
+    #sf_fillup_form_root .sf-mob-filled-by-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    #sf_fillup_form_root .sf-mob-filled-by-name {
+        font-size: 14px;
+        color: #112b3c;
+    }
+    #sf_fillup_form_root .sf-mob-filled-by-change {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2a63c6;
+        cursor: pointer;
+    }
+
+    /* Bottom sheet for the vehicle/driver pickers on this form — same
+       pattern as the Fill-ups list picker. */
+    #sf_fillup_form_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_fillup_form_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_fillup_form_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_fillup_form_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_fillup_form_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_fillup_form_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_fillup_form_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_fillup_form_root .sf-dd-search {
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_fillup_form_root .sf-dd-search input::placeholder {
+        color: #6b6b6b !important;
+    }
+    #sf_fillup_form_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_fillup_form_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_fillup_form_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_fillup_form_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-dd-veh-type,
+    #sf_fillup_form_root .sf-dd-status {
+        display: none !important;
+    }
+
+    /* Filled By picker — avatar + name/email, same row shape as the
+       vehicle picker. */
+    #sf_fillup_form_root .sf-mob-driver-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    #sf_fillup_form_root .sf-mob-driver-avatar {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #000000;
+        border: 1.5px solid #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-mob-driver-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    #sf_fillup_form_root .sf-mob-driver-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_fillup_form_root .sf-mob-driver-email {
+        font-size: 12px;
+        color: #6c757d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 
