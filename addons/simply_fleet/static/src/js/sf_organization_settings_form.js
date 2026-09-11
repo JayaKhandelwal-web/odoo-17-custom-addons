@@ -299,7 +299,7 @@ class SfOrganizationSettingsFormView extends Component {
                         </div>
                     </div>
 
-                    <hr style="border:none;border-top:1px solid #eef1f5;margin:4px 0;"/>
+                    <hr style="border:none;border-top:1px solid #DFE3EE;margin:4px 0;"/>
 
                     <div class="sf-form-field">
                         <label class="sf-form-label">Distance</label>

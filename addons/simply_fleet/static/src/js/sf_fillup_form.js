@@ -52,10 +52,16 @@ class SfFillupFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_fillup_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Fill-up' : 'Add Fill-up'"/></span>
         </div>
         <div class="sf-hdr-right">
+            <span class="sf-mob-gear-btn sf-mob-only" aria-label="Settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
@@ -67,6 +73,28 @@ class SfFillupFormView extends Component {
         </div>
     </t>
     <t t-else="">
+        <!-- Mobile-only vehicle bar — reuses the same dropdown state/panel
+             as the desktop field below (see .sf-dd-wrap there); it's a
+             sibling trigger, not a duplicate panel. -->
+        <div class="sf-mob-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
+            <span class="sf-mob-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/></span>
+            <span class="sf-mob-veh-name"><t t-esc="selectedVehicle ? selectedVehicle.name : 'Select vehicle'"/></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+
+        <!-- Mobile-only — decorative for now, no OCR service wired up yet. -->
+        <div class="sf-mob-ai-scan sf-mob-only" t-on-click="onClickAiScan">
+            <span class="sf-mob-ai-scan-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h2"/><path d="M4 17v2a2 2 0 0 0 2 2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v2"/><path d="M16 21h2a2 2 0 0 0 2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            </span>
+            <div class="sf-mob-ai-scan-text">
+                <div class="sf-mob-ai-scan-title">AI Scan Receipt</div>
+                <div class="sf-mob-ai-scan-sub">Auto-fill form by scanning your fill-up receipt</div>
+            </div>
+            <span class="sf-mob-ai-scan-sparkle">&#10022;</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
         <div class="sf-card sf-form-card">
             <div class="sf-form-field sf-form-field-vehicle">
                 <label class="sf-form-label">Vehicle</label>
@@ -75,7 +103,9 @@ class SfFillupFormView extends Component {
                         <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search vehicles'"/></span>
                     </button>
                     <t t-if="state.showVehicleDropdown">
-                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                            <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                            <div class="sf-dd-title sf-mob-only">All vehicles</div>
                             <div class="sf-dd-search">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
@@ -99,9 +129,11 @@ class SfFillupFormView extends Component {
                 </div>
             </div>
 
-            <t t-if="state.form.vehicle_id">
+            <t t-if="state.form.vehicle_id || isMobileView">
                 <div class="sf-form-grid sf-form-grid-3">
                     <div class="sf-form-2col-fields">
+                        <div class="sf-mob-section-card">
+                        <div class="sf-mob-section-title sf-mob-section-title-first sf-mob-only">Fill-up Details</div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Date</label>
                             <div class="sf-cal-wrap">
@@ -153,14 +185,14 @@ class SfFillupFormView extends Component {
                             <label class="sf-form-label">Odometer</label>
                             <div class="sf-input-suffix-wrap">
                                 <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.odometer ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-value="state.form.odometer" t-on-input="onOdometerChange"/>
-                                <span class="sf-input-suffix">Km</span>
+                                <span class="sf-input-suffix sf-mob-odo-suffix">Km</span>
                             </div>
                             <div class="sf-task-recurring-hint" style="margin-left:0;">
                                 <t t-if="state.form.previous_odometer">
                                     Last Odo: <t t-esc="state.form.previous_odometer"/> Km
                                     <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
                                 </t>
-                                <t t-else="">No previous fill-up recorded for this vehicle.</t>
+                                <t t-else=""><span class="sf-mob-hide-text">No previous fill-up recorded for this vehicle.</span></t>
                             </div>
                             <t t-if="showHighOdometerWarning">
                                 <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
@@ -176,23 +208,124 @@ class SfFillupFormView extends Component {
                             <label class="sf-form-label">Quantity</label>
                             <div class="sf-input-suffix-wrap">
                                 <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
-                                <span class="sf-input-suffix">Ltr</span>
+                                <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/><svg class="sf-mob-only" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                                <t t-if="state.showQtyUnitDropdown">
+                                    <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
+                                        <t t-foreach="qtyUnitOptions" t-as="u" t-key="u">
+                                            <div class="sf-mob-qty-unit-item" t-att-class="u === state.qtyUnit ? 'sf-mob-qty-unit-item-active' : ''" t-on-click="() => this.onSelectQtyUnit(u)"><t t-esc="u"/></div>
+                                        </t>
+                                    </div>
+                                </t>
                             </div>
                             <t t-if="state.attemptedSave and !state.form.liters">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
                         </div>
 
+                        <div class="sf-form-field sf-form-field-span2 sf-mob-only">
+                            <t t-if="state.mobInfoTooltip === 'partial'">
+                                <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as 'n/a' until a full tank fill-up is performed.</div>
+                            </t>
+                            <div class="sf-mf-checkbox-row2 sf-mob-checkbox-row">
+                                <label>
+                                    <input type="checkbox" t-att-checked="state.form.fill_type === 'partial'" t-on-change="onTogglePartialTank"/>
+                                    Partial Tank
+                                </label>
+                                <button type="button" class="sf-info-icon-wrap" t-on-click="() => this.onToggleMobInfo('partial')">
+                                    <i class="fa fa-info-circle sf-info-icon"/>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="sf-form-field sf-form-field-span2 sf-mob-only">
+                            <t t-if="state.mobInfoTooltip === 'missed'">
+                                <div class="sf-mob-info-banner">Select this option when you have missed recording one or more of your previous fill ups.</div>
+                            </t>
+                            <div class="sf-mf-checkbox-row2 sf-mob-checkbox-row">
+                                <label>
+                                    <input type="checkbox" t-att-checked="state.form.missed_previous_fillup" t-on-change="(ev) => this.onField('missed_previous_fillup', ev.target.checked)"/>
+                                    Missed Previous Fill Up
+                                </label>
+                                <button type="button" class="sf-info-icon-wrap" t-on-click="() => this.onToggleMobInfo('missed')">
+                                    <i class="fa fa-info-circle sf-info-icon"/>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="sf-form-field sf-form-field-span2 sf-mob-only">
+                            <label class="sf-form-label">Filled By</label>
+                            <div class="sf-mob-filled-by-row">
+                                <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Not set'"/></span>
+                                <a class="sf-mob-filled-by-change" t-on-click="onToggleDriverDropdown">Change</a>
+                            </div>
+                            <t t-if="state.showDriverDropdown">
+                                <div class="sf-dd-panel sf-mob-only" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                    <div class="sf-dd-title">Select user</div>
+                                    <div class="sf-dd-search">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        <input type="text" t-att-value="state.driverSearchText" t-on-input="onDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    </div>
+                                    <div class="sf-dd-list">
+                                        <t t-foreach="filteredDrivers" t-as="d" t-key="d.id">
+                                            <div class="sf-dd-item sf-mob-driver-item" t-att-class="this.isSel(d.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectDriver(d.id)">
+                                                <span class="sf-mob-driver-avatar">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                                </span>
+                                                <span class="sf-mob-driver-info">
+                                                    <span class="sf-mob-driver-name"><t t-esc="d.name"/></span>
+                                                    <t t-if="d.work_email">
+                                                        <span class="sf-mob-driver-email"><t t-esc="d.work_email"/></span>
+                                                    </t>
+                                                </span>
+                                            </div>
+                                        </t>
+                                        <t t-if="filteredDrivers.length === 0">
+                                            <div class="sf-dd-empty">No matches</div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-if="state.attemptedSave and !state.form.driver_id">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
+                        </div>
+
+                        </div>
+                        <div class="sf-mob-section-card">
+                        <div class="sf-mob-section-title sf-mob-only">Cost Information</div>
                         <div class="sf-form-field">
-                            <label class="sf-form-label">Cost/unit Ltr</label>
+                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/Ltr' : 'Cost/unit Ltr'"/></label>
                             <input class="sf-form-input" type="number" placeholder="Cost/unit Ltr" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
+                            <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Total Cost</label>
                             <input class="sf-form-input" type="text" readonly="readonly" placeholder="Total Cost" t-att-value="totalAmountDisplay"/>
+                            <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
+                        <div class="sf-form-field sf-mob-only">
+                            <label class="sf-form-label">Transaction Type</label>
+                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleTxnTypeDropdown">
+                                <t t-esc="selectedTxnTypeName"/>
+                            </button>
+                            <t t-if="state.showTxnTypeDropdown">
+                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                    <t t-foreach="state.transactionTypes" t-as="tt" t-key="tt.id">
+                                        <div class="sf-mob-inline-panel-item" t-att-class="this.isSel(tt.id, state.form.transaction_type_id) ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectTxnType(tt.id)"><t t-esc="tt.name"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                        <t t-if="showMobCardNumberField">
+                            <div class="sf-form-field sf-mob-only">
+                                <label class="sf-form-label"><t t-esc="mobCardNumberPlaceholder"/></label>
+                                <input class="sf-form-input" type="text" placeholder=" " t-att-inputmode="isMobCardNumberDigitsOnly ? 'numeric' : 'text'" t-att-maxlength="isMobCardNumberMax4 ? 4 : null" t-att-value="state.form.card_number" t-on-input="onMobCardNumberInput"/>
+                            </div>
+                        </t>
 
-                        <div class="sf-form-field">
+                        </div>
+                        <div class="sf-mob-section-card">
+                        <div class="sf-mob-section-title sf-mob-only">Fuel Information</div>
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Fuel Type</label>
                             <select class="sf-form-select" t-on-change="onFuelTypeChange">
                                 <t t-foreach="fuelTypes" t-as="ft" t-key="ft.value">
@@ -200,21 +333,41 @@ class SfFillupFormView extends Component {
                                 </t>
                             </select>
                         </div>
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Octane</label>
                             <input class="sf-form-input" type="text" placeholder="Octane" t-att-value="state.form.octane" t-on-input="(ev) => this.onField('octane', ev.target.value)"/>
                         </div>
+                        <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
+                            <label class="sf-form-label">Fuel Type</label>
+                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleFuelTypeDropdown">
+                                <t t-esc="selectedFuelTypeLabel"/>
+                            </button>
+                            <t t-if="state.showFuelTypeDropdown">
+                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                    <t t-foreach="fuelTypes" t-as="ft" t-key="ft.value">
+                                        <div class="sf-mob-inline-panel-item" t-att-class="ft.value === state.form.fuel_type ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectFuelType(ft.value)"><t t-esc="ft.label"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                        <t t-if="state.form.fuel_type === 'petrol'">
+                            <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
+                                <label class="sf-form-label">Octane</label>
+                                <input class="sf-form-input" type="text" inputmode="numeric" placeholder=" " t-att-value="state.form.octane" t-on-input="onMobOctaneInput"/>
+                            </div>
+                        </t>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-mob-fuelbrand-field">
                             <label class="sf-form-label">Fuel Brand</label>
                             <input class="sf-form-input" type="text" placeholder="Fuel Brand" t-att-value="state.form.fuel_brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"/>
                         </div>
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-mob-fillingstation-field">
                             <label class="sf-form-label">Filling Station</label>
                             <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
                         </div>
+                        <div class="sf-mob-filling-hint sf-mob-only">Filling station names are automatically filled in the paid version.</div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Transaction Type</label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('transaction_type_id', ev.target.value)">
                                 <option value="">Select transaction type</option>
@@ -223,12 +376,12 @@ class SfFillupFormView extends Component {
                                 </t>
                             </select>
                         </div>
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
                             <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-on-input="(ev) => this.onField('card_number', ev.target.value)"/>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Filled By
                                 <span class="sf-info-icon-wrap" data-sf-tooltip="This list contains all the users assigned to this vehicle + all the admins in the organization">
                                     <i class="fa fa-info-circle sf-info-icon"/>
@@ -245,9 +398,12 @@ class SfFillupFormView extends Component {
                             </t>
                         </div>
 
+                        </div>
+                        <div class="sf-mob-section-card">
+                        <div class="sf-mob-section-title sf-mob-only">Comments &amp; Attachments</div>
                         <div class="sf-form-field sf-form-field-span2">
-                            <label class="sf-form-label">Comments</label>
-                            <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+                            <label class="sf-form-label sf-mob-hide-text">Comments</label>
+                            <textarea class="sf-form-textarea" t-att-placeholder="isMobileView ? 'Add comments...' : 'Comments'" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
                         </div>
 
                         <div class="sf-form-field sf-form-field-span2">
@@ -257,12 +413,16 @@ class SfFillupFormView extends Component {
                                     <span class="sf-attach-count-badge"><t t-esc="state.form.attachments.length"/></span>
                                 </t>
                             </div>
-                            <div class="sf-attach-dropzone"
+                            <div class="sf-attach-dropzone sf-desktop-only"
                                  t-on-dragover.prevent="() => {}"
                                  t-on-drop.prevent="onAttachmentDrop"
                                  t-on-click="onClickAttachmentZone">
                                 <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
                             </div>
+                            <button type="button" class="sf-mob-attach-btn sf-mob-only" t-on-click="onClickAttachmentZone">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                <span class="sf-mob-attach-plus">+</span>
+                            </button>
                             <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <t t-if="state.form.attachments.length">
                                 <div class="sf-attach-list">
@@ -274,6 +434,7 @@ class SfFillupFormView extends Component {
                                     </t>
                                 </div>
                             </t>
+                        </div>
                         </div>
                     </div>
 
@@ -297,6 +458,9 @@ class SfFillupFormView extends Component {
                 </div>
             </t>
         </div>
+        <t t-if="state.showVehicleDropdown or state.showDriverDropdown">
+            <div class="sf-dd-backdrop sf-mob-only"/>
+        </t>
     </t>
 </div>`;
 
@@ -310,7 +474,43 @@ class SfFillupFormView extends Component {
                 this.state.showVehicleDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showFillupDateCalendar = false;
+            if (!ev.target.closest(".sf-mob-filled-by-row")) this.state.showDriverDropdown = false;
+            if (!ev.target.closest(".sf-info-icon-wrap")) this.state.mobInfoTooltip = null;
+            if (!ev.target.closest(".sf-mob-qty-suffix") && !ev.target.closest(".sf-mob-qty-unit-panel")) this.state.showQtyUnitDropdown = false;
+            if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
+                this.state.showTxnTypeDropdown = false;
+                this.state.showFuelTypeDropdown = false;
+            }
         });
+
+        /* Mobile bottom-sheet drag (vehicle/driver pickers) — imperative,
+           not state-driven, so dragging stays smooth. Mirrors the same
+           pattern in sf_fillup_shell.js. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleDropdown = false;
+                this.state.showDriverDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         const params = this.props.action && this.props.action.params || {};
         this.state = useState({
@@ -321,6 +521,20 @@ class SfFillupFormView extends Component {
             transactionTypes: [],
             showVehicleDropdown: false,
             vehicleSearchText: "",
+            showDriverDropdown: false,
+            dropdownExpanded: false,
+            /* 'partial' | 'missed' | null — which mobile info banner (tap
+               the (i) icon) is currently shown, since :hover tooltips
+               don't work on touch. */
+            mobInfoTooltip: null,
+            driverSearchText: "",
+            showTxnTypeDropdown: false,
+            showFuelTypeDropdown: false,
+            /* Display label only — Liters is the only unit actually stored
+               (fuel_log.py has no unit field); picking Gallons here just
+               changes the suffix text, it doesn't convert the value. */
+            qtyUnit: "Liters",
+            showQtyUnitDropdown: false,
             attemptedSave: false,
             showFillupDateCalendar: false,
             fillupDateCalendarMonth: new Date(),
@@ -370,7 +584,7 @@ class SfFillupFormView extends Component {
                 ["id", "name", "vehicle_type_id", "state"],
                 { limit: 0, context: { active_test: false } }
             ),
-            this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name", "work_email"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles.map(v => ({
@@ -421,8 +635,8 @@ class SfFillupFormView extends Component {
             }
             await this._recomputePreviousOdometer();
         } else {
-            const creditCard = transactionTypes.find(tt => (tt.name || "").toLowerCase() === "credit card");
-            if (creditCard) this.state.form.transaction_type_id = creditCard.id;
+            const cash = transactionTypes.find(tt => (tt.name || "").toLowerCase() === "cash");
+            if (cash) this.state.form.transaction_type_id = cash.id;
         }
 
         this.state.loading = false;
@@ -437,6 +651,13 @@ class SfFillupFormView extends Component {
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
+
+    /* Desktop still requires a vehicle before showing the field sections
+       (unchanged, original behavior) — on mobile the reference shows all
+       fields immediately, vehicle or not, so this gate is skipped there. */
+    get isMobileView() {
+        return window.innerWidth <= 767;
+    }
 
     get selectedVehicle() {
         return this.state.vehicles.find(v => this.isSel(v.id, this.state.form.vehicle_id));
@@ -460,6 +681,46 @@ class SfFillupFormView extends Component {
         if (name === "debit card") return { label: "Card Number", placeholder: "Debit card number" };
         if (name === "credit card") return { label: "Card Number", placeholder: "Credit card number" };
         return { label: "Card Number", placeholder: "Card Number" };
+    }
+    /* Mobile only — shown next to Transaction Type whenever it's not
+       Cash, hidden entirely for Cash. */
+    get showMobCardNumberField() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        return !!tt && (tt.name || "").trim().toLowerCase() !== "cash";
+    }
+    get mobCardNumberPlaceholder() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        const name = (tt && tt.name || "").trim().toLowerCase();
+        if (name === "check") return "Check number";
+        if (name === "fuel card") return "Card number";
+        return "Card# (last 4)";
+    }
+    /* Credit/Debit card and Check number are all digits-only — Credit/
+       Debit additionally cap at 4 digits (last-4 only); Check number has
+       no length cap. Fuel card number stays free/alphanumeric. */
+    get isMobCardNumberDigitsOnly() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        const name = (tt && tt.name || "").trim().toLowerCase();
+        return name === "credit card" || name === "debit card" || name === "check";
+    }
+    get isMobCardNumberMax4() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        const name = (tt && tt.name || "").trim().toLowerCase();
+        return name === "credit card" || name === "debit card";
+    }
+    onMobCardNumberInput(ev) {
+        let value = ev.target.value;
+        if (this.isMobCardNumberDigitsOnly) {
+            value = value.replace(/\D/g, "");
+            if (this.isMobCardNumberMax4) value = value.slice(0, 4);
+            ev.target.value = value;
+        }
+        this.state.form.card_number = value;
+    }
+    onMobOctaneInput(ev) {
+        const value = ev.target.value.replace(/\D/g, "");
+        ev.target.value = value;
+        this.state.form.octane = value;
     }
 
     get totalAmountDisplay() {
@@ -503,8 +764,80 @@ class SfFillupFormView extends Component {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
         this.state.vehicleSearchText = "";
+        this.state.dropdownExpanded = false;
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+
+    get selectedDriverName() {
+        const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.driver_id));
+        return d ? d.name : "";
+    }
+    onToggleDriverDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showDriverDropdown = !this.state.showDriverDropdown;
+        this.state.dropdownExpanded = false;
+        this.state.driverSearchText = "";
+    }
+    onDriverSearchInput(ev) { this.state.driverSearchText = ev.target.value; }
+    get filteredDrivers() {
+        const kw = (this.state.driverSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.drivers;
+        return this.state.drivers.filter(d =>
+            (d.name || "").toLowerCase().includes(kw) || (d.work_email || "").toLowerCase().includes(kw)
+        );
+    }
+    onSelectDriver(id) {
+        this.state.form.driver_id = id;
+        this.state.showDriverDropdown = false;
+    }
+    onToggleMobInfo(key) {
+        this.state.mobInfoTooltip = this.state.mobInfoTooltip === key ? null : key;
+    }
+    get qtyUnitOptions() { return ["Liters", "Gallons (US)", "Gallons (UK)"]; }
+    /* Suffix badge stays compact regardless of which unit is picked —
+       the dropdown list itself still shows the full names. */
+    get qtyUnitShort() {
+        return { "Liters": "Ltr", "Gallons (US)": "Gal(US)", "Gallons (UK)": "Gal(UK)" }[this.state.qtyUnit] || "Ltr";
+    }
+    onToggleQtyUnitDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showQtyUnitDropdown = !this.state.showQtyUnitDropdown;
+    }
+    onSelectQtyUnit(u) {
+        this.state.qtyUnit = u;
+        this.state.showQtyUnitDropdown = false;
+    }
+    get selectedTxnTypeName() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        return tt ? tt.name : "Select transaction type";
+    }
+    onToggleTxnTypeDropdown() {
+        this.state.showTxnTypeDropdown = !this.state.showTxnTypeDropdown;
+    }
+    onSelectTxnType(id) {
+        this.state.form.transaction_type_id = id;
+        this.state.form.card_number = "";
+        this.state.showTxnTypeDropdown = false;
+    }
+
+    /* Mobile bottom-sheet drag handle — see the _ddDragMove/_ddDragUp
+       bound in setup(). */
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
+
+    /* AI Scan Receipt — visual only for now, no OCR/AI service wired up. */
+    onClickAiScan() {
+        this.notification.add("Coming soon", { type: "info" });
+    }
 
     /* Mirrors fuel_log.py's _onchange_vehicle_id: default fuel type from
        the vehicle's primary fuel type, then recompute previous odometer. */
@@ -603,6 +936,18 @@ class SfFillupFormView extends Component {
     onFuelTypeChange(ev) {
         this.state.form.fuel_type = ev.target.value;
         this.state.form.station_type = FUEL_TO_STATION[this.state.form.fuel_type] || this.state.form.station_type;
+    }
+    get selectedFuelTypeLabel() {
+        const ft = this.fuelTypes.find(f => f.value === this.state.form.fuel_type);
+        return ft ? ft.label : "Select fuel type";
+    }
+    onToggleFuelTypeDropdown() {
+        this.state.showFuelTypeDropdown = !this.state.showFuelTypeDropdown;
+    }
+    onSelectFuelType(value) {
+        this.state.form.fuel_type = value;
+        this.state.form.station_type = FUEL_TO_STATION[value] || this.state.form.station_type;
+        this.state.showFuelTypeDropdown = false;
     }
 
     /* Mirrors fuel_log.py's _compute_previous_odometer: most recent prior
