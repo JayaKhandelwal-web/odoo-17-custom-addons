@@ -59,10 +59,10 @@ class SfFillupFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Fill-up' : 'Add Fill-up'"/></span>
         </div>
         <div class="sf-hdr-right">
-            <span class="sf-mob-gear-btn sf-mob-only" aria-label="Settings">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="sf-mob-gear-btn sf-mob-only" aria-label="Settings" t-on-click="onOpenSettingsSheet">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94z M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>
             </span>
-            <button class="sf-save-btn" t-on-click="onSave">Save</button>
+            <button class="sf-save-btn" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
@@ -182,12 +182,17 @@ class SfFillupFormView extends Component {
                         </div>
 
                         <div class="sf-form-field">
-                            <label class="sf-form-label">Odometer</label>
+                            <label class="sf-form-label"><t t-esc="state.entryMode === 'trip' ? 'Trip Distance' : 'Odometer'"/></label>
                             <div class="sf-input-suffix-wrap">
-                                <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.odometer ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-value="state.form.odometer" t-on-input="onOdometerChange"/>
+                                <t t-if="state.entryMode === 'trip'">
+                                    <input class="sf-form-input" t-att-class="(((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Trip Distance" t-att-value="state.tripDistanceValue" t-on-input="onTripDistanceChange"/>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-form-input" t-att-class="(((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Odometer" t-att-value="state.form.odometer" t-on-input="onOdometerChange"/>
+                                </t>
                                 <span class="sf-input-suffix sf-mob-odo-suffix">Km</span>
                             </div>
-                            <div class="sf-task-recurring-hint" style="margin-left:0;">
+                            <div class="sf-task-recurring-hint sf-desktop-only" style="margin-left:0;">
                                 <t t-if="state.form.previous_odometer">
                                     Last Odo: <t t-esc="state.form.previous_odometer"/> Km
                                     <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
@@ -195,19 +200,16 @@ class SfFillupFormView extends Component {
                                 <t t-else=""><span class="sf-mob-hide-text">No previous fill-up recorded for this vehicle.</span></t>
                             </div>
                             <t t-if="showHighOdometerWarning">
-                                <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                                <div class="sf-required-msg sf-desktop-only">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
                             </t>
                             <t t-if="odometerConflictMessage">
-                                <div class="sf-required-msg"><t t-esc="odometerConflictMessage"/></div>
-                            </t>
-                            <t t-if="state.attemptedSave and !state.form.odometer">
-                                <div class="sf-required-msg">This is required</div>
+                                <div class="sf-required-msg sf-desktop-only"><t t-esc="odometerConflictMessage"/></div>
                             </t>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Quantity</label>
                             <div class="sf-input-suffix-wrap">
-                                <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
+                                <input class="sf-form-input" t-att-class="(state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
                                 <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/><svg class="sf-mob-only" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
                                 <t t-if="state.showQtyUnitDropdown">
                                     <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
@@ -217,8 +219,17 @@ class SfFillupFormView extends Component {
                                     </div>
                                 </t>
                             </div>
-                            <t t-if="state.attemptedSave and !state.form.liters">
-                                <div class="sf-required-msg">This is required</div>
+                        </div>
+                        <div class="sf-odo-hint-cell sf-mob-only">
+                            <div class="sf-task-recurring-hint" t-att-class="showHighOdometerWarning ? 'sf-hint-danger' : ''" style="margin-left:0;">
+                                <t t-if="state.form.previous_odometer">
+                                    Last Odo: <t t-esc="state.form.previous_odometer"/> Km
+                                    <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
+                                </t>
+                                <t t-else=""><span class="sf-mob-hide-text">No previous fill-up recorded for this vehicle.</span></t>
+                            </div>
+                            <t t-if="showHighOdometerWarning">
+                                <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
                             </t>
                         </div>
 
@@ -253,7 +264,7 @@ class SfFillupFormView extends Component {
                         <div class="sf-form-field sf-form-field-span2 sf-mob-only">
                             <label class="sf-form-label">Filled By</label>
                             <div class="sf-mob-filled-by-row">
-                                <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Not set'"/></span>
+                                <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Unassigned User'"/></span>
                                 <a class="sf-mob-filled-by-change" t-on-click="onToggleDriverDropdown">Change</a>
                             </div>
                             <t t-if="state.showDriverDropdown">
@@ -283,9 +294,6 @@ class SfFillupFormView extends Component {
                                         </t>
                                     </div>
                                 </div>
-                            </t>
-                            <t t-if="state.attemptedSave and !state.form.driver_id">
-                                <div class="sf-required-msg">This is required</div>
                             </t>
                         </div>
 
@@ -393,16 +401,13 @@ class SfFillupFormView extends Component {
                                     <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
                                 </t>
                             </select>
-                            <t t-if="state.attemptedSave and !state.form.driver_id">
-                                <div class="sf-required-msg">This is required</div>
-                            </t>
                         </div>
 
                         </div>
                         <div class="sf-mob-section-card">
                         <div class="sf-mob-section-title sf-mob-only">Comments &amp; Attachments</div>
                         <div class="sf-form-field sf-form-field-span2">
-                            <label class="sf-form-label sf-mob-hide-text">Comments</label>
+                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Add comments...' : 'Comments'"/></label>
                             <textarea class="sf-form-textarea" t-att-placeholder="isMobileView ? 'Add comments...' : 'Comments'" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
                         </div>
 
@@ -410,7 +415,7 @@ class SfFillupFormView extends Component {
                             <div class="sf-attach-label-row">
                                 <label class="sf-form-label">Attachments</label>
                                 <t t-if="state.form.attachments.length">
-                                    <span class="sf-attach-count-badge"><t t-esc="state.form.attachments.length"/></span>
+                                    <span class="sf-attach-count-badge sf-desktop-only"><t t-esc="state.form.attachments.length"/></span>
                                 </t>
                             </div>
                             <div class="sf-attach-dropzone sf-desktop-only"
@@ -419,13 +424,23 @@ class SfFillupFormView extends Component {
                                  t-on-click="onClickAttachmentZone">
                                 <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
                             </div>
-                            <button type="button" class="sf-mob-attach-btn sf-mob-only" t-on-click="onClickAttachmentZone">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                                <span class="sf-mob-attach-plus">+</span>
-                            </button>
+                            <div class="sf-mob-attach-row sf-mob-only">
+                                <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                                    <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                </t>
+                                <button type="button" class="sf-mob-attach-btn" t-on-click="onClickAttachmentZone">
+                                    <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                                        <rect x="4" y="14" width="24" height="24" rx="2" fill="#000000"/>
+                                        <path d="M9 32l5.5-7 3.5 4 4.5-6 6.5 9H9z" fill="#ffffff"/>
+                                        <circle cx="34" cy="12" r="9" fill="#ffffff"/>
+                                        <line x1="34" y1="7" x2="34" y2="17" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+                                        <line x1="29" y1="12" x2="39" y2="12" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
                             <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <t t-if="state.form.attachments.length">
-                                <div class="sf-attach-list">
+                                <div class="sf-attach-list sf-desktop-only">
                                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                         <div class="sf-attach-item">
                                             <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
@@ -461,6 +476,46 @@ class SfFillupFormView extends Component {
         <t t-if="state.showVehicleDropdown or state.showDriverDropdown">
             <div class="sf-dd-backdrop sf-mob-only"/>
         </t>
+        <t t-if="state.showSettingsSheet">
+            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseSettingsSheet"/>
+            <div class="sf-mob-settings-sheet sf-mob-only">
+                <div class="sf-dd-handle-wrap" t-on-click="onCloseSettingsSheet"><div class="sf-dd-handle"/></div>
+                <div class="sf-mob-settings-title">Value to enter during Fill-up</div>
+                <div class="sf-mf-radio-group">
+                    <label class="sf-mf-radio-row">
+                        <input type="radio" name="sf-entry-mode" t-att-checked="state.entryMode === 'odometer'" t-on-change="() => this.onSetEntryMode('odometer')"/>
+                        Odometer
+                    </label>
+                    <label class="sf-mf-radio-row">
+                        <input type="radio" name="sf-entry-mode" t-att-checked="state.entryMode === 'trip'" t-on-change="() => this.onSetEntryMode('trip')"/>
+                        Trip Distance
+                    </label>
+                </div>
+                <div class="sf-mob-settings-divider"/>
+                <label class="sf-mf-checkbox-row2">
+                    <input type="checkbox" t-att-checked="state.copyFromPrevious" t-on-change="onToggleCopyFromPrevious"/>
+                    Copy values from previous Fill-up
+                </label>
+            </div>
+        </t>
+        <t t-if="state.viewingAttachment">
+            <div class="sf-mob-attach-viewer sf-mob-only">
+                <div class="sf-mob-attach-viewer-toolbar">
+                    <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Share" t-on-click="onShareAttachment">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    </button>
+                    <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </button>
+                    <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Close" t-on-click="onCloseAttachmentViewer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+                <div class="sf-mob-attach-viewer-frame">
+                    <img t-att-src="this.attachmentSrc(state.viewingAttachment)" t-att-alt="state.viewingAttachment.name"/>
+                </div>
+            </div>
+        </t>
     </t>
 </div>`;
 
@@ -470,7 +525,7 @@ class SfFillupFormView extends Component {
         this.notification = useService("notification");
         this.attachmentInputRef = useRef("attachmentInput");
         useExternalListener(window, "click", (ev) => {
-            if (!ev.target.closest(".sf-dd-wrap")) {
+            if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
                 this.state.showVehicleDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showFillupDateCalendar = false;
@@ -538,6 +593,12 @@ class SfFillupFormView extends Component {
             attemptedSave: false,
             showFillupDateCalendar: false,
             fillupDateCalendarMonth: new Date(),
+            showSettingsSheet: false,
+            saving: false,
+            viewingAttachment: null,
+            entryMode: "odometer",
+            tripDistanceValue: "",
+            copyFromPrevious: false,
             form: {
                 vehicle_id: "",
                 datetime: this._nowLocal(),
@@ -581,7 +642,7 @@ class SfFillupFormView extends Component {
             this.orm.searchRead(
                 "simply.fleet.vehicle",
                 [],
-                ["id", "name", "vehicle_type_id", "state"],
+                ["id", "name", "vehicle_type_id", "state", "initial_odometer"],
                 { limit: 0, context: { active_test: false } }
             ),
             this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name", "work_email"], { limit: 0 }),
@@ -929,6 +990,57 @@ class SfFillupFormView extends Component {
         this.state.form.odometer = ev.target.value;
     }
 
+    onOpenSettingsSheet() {
+        this.state.showSettingsSheet = true;
+    }
+    onCloseSettingsSheet() {
+        this.state.showSettingsSheet = false;
+    }
+    /* Trip Distance is only an alternate entry mode for the same Odometer
+       field — the actual stored/validated value is always the absolute
+       odometer reading (previous_odometer + entered trip distance), so
+       every existing validation/save path downstream is untouched. */
+    onSetEntryMode(mode) {
+        this.state.entryMode = mode;
+        if (mode === "trip") {
+            const prev = parseFloat(this.state.form.previous_odometer) || 0;
+            const odo = parseFloat(this.state.form.odometer) || 0;
+            this.state.tripDistanceValue = odo > prev ? String(odo - prev) : "";
+        }
+    }
+    onTripDistanceChange(ev) {
+        this.state.tripDistanceValue = ev.target.value;
+        const prev = parseFloat(this.state.form.previous_odometer) || 0;
+        const trip = parseFloat(ev.target.value) || 0;
+        this.state.form.odometer = trip > 0 ? prev + trip : "";
+    }
+    /* Convenience prefill — copies the previous fill-up's station/fuel/
+       payment details (never date, odometer or notes) into the current
+       form so repeat fill-ups at the same station need less retyping. */
+    async onToggleCopyFromPrevious(ev) {
+        this.state.copyFromPrevious = ev.target.checked;
+        if (!ev.target.checked || !this.state.form.vehicle_id) return;
+        const domain = [["vehicle_id", "=", parseInt(this.state.form.vehicle_id)]];
+        if (this.state.resId) domain.push(["id", "!=", this.state.resId]);
+        const prevLogs = await this.orm.searchRead(
+            "simply.fleet.fuel.log", domain,
+            ["filling_station", "transaction_type_id", "card_number", "fuel_brand", "octane", "fuel_type", "station_type", "price_per_liter"],
+            { order: "datetime desc, id desc", limit: 1 }
+        );
+        if (!prevLogs.length) return;
+        const p = prevLogs[0];
+        Object.assign(this.state.form, {
+            filling_station: p.filling_station || this.state.form.filling_station,
+            transaction_type_id: Array.isArray(p.transaction_type_id) ? p.transaction_type_id[0] : this.state.form.transaction_type_id,
+            card_number: p.card_number || this.state.form.card_number,
+            fuel_brand: p.fuel_brand || this.state.form.fuel_brand,
+            octane: p.octane || this.state.form.octane,
+            fuel_type: p.fuel_type || this.state.form.fuel_type,
+            station_type: p.station_type || this.state.form.station_type,
+            price_per_liter: p.price_per_liter || this.state.form.price_per_liter,
+        });
+    }
+
     /* Station Type has no field of its own on this form (matching the
        reference layout), but is still required server-side — keep it in
        sync with the fuel type being filled so the stored value stays
@@ -988,7 +1100,11 @@ class SfFillupFormView extends Component {
             ),
         ]);
 
-        this.state.form.previous_odometer = prevLogs.length ? prevLogs[0].odometer : 0;
+        /* Mirrors fuel_log.py's own fallback: with no prior fill-up on
+           record, the vehicle's initial odometer is the baseline instead
+           of showing nothing. */
+        const vehicle = this.state.vehicles.find(v => v.id === parseInt(this.state.form.vehicle_id));
+        this.state.form.previous_odometer = prevLogs.length ? prevLogs[0].odometer : (vehicle ? vehicle.initial_odometer || 0 : 0);
         this.state.form.previous_odometer_date = prevLogs.length ? this._formatDate(prevLogs[0].datetime) : "";
         this.state.form.previous_odometer_display = prevLogs.length ? this._formatDateTime(prevLogs[0].datetime) : "";
 
@@ -1084,6 +1200,34 @@ class SfFillupFormView extends Component {
         if (idx !== -1) this.state.form.attachments.splice(idx, 1);
     }
 
+    /* New (unsaved) attachments only carry the base64 data URL read at
+       upload time; existing ones (loaded from the record) only carry an
+       ir.attachment id, so the image is fetched from /web/image. */
+    attachmentSrc(att) {
+        return att.isNew ? att.data : `/web/image/${att.id}`;
+    }
+    onViewAttachment(att) {
+        this.state.viewingAttachment = att;
+    }
+    onCloseAttachmentViewer() {
+        this.state.viewingAttachment = null;
+    }
+    onDeleteViewingAttachment() {
+        if (!this.state.viewingAttachment) return;
+        this.onRemoveAttachment(this.state.viewingAttachment.key);
+        this.state.viewingAttachment = null;
+    }
+    async onShareAttachment() {
+        const att = this.state.viewingAttachment;
+        if (!att) return;
+        const url = att.isNew ? att.data : `${window.location.origin}/web/image/${att.id}`;
+        if (navigator.share) {
+            try { await navigator.share({ title: att.name, url }); } catch (e) { /* user cancelled */ }
+        } else {
+            window.open(url, "_blank");
+        }
+    }
+
     async onCancel() {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
     }
@@ -1091,12 +1235,27 @@ class SfFillupFormView extends Component {
     async onSave() {
         this.state.attemptedSave = true;
         const f = this.state.form;
-        if (!parseFloat(f.odometer) || !parseFloat(f.liters) || !f.driver_id) {
+        /* Surfaced one at a time, in field order, so the user isn't hit
+           with every "This is required" message at once — fix the first,
+           save again, see the next. Each repeated Save click closes the
+           previous validation toast first so they don't stack up. */
+        if (this._closeValidationNotif) { this._closeValidationNotif(); this._closeValidationNotif = null; }
+        if (!parseFloat(f.odometer)) {
+            this._closeValidationNotif = this.notification.add("Odometer cannot be empty", { type: "danger" });
             return;
         }
         if (this.odometerConflictMessage) {
+            this._closeValidationNotif = this.notification.add(this.odometerConflictMessage, { type: "danger" });
             return;
         }
+        if (!parseFloat(f.liters)) {
+            this._closeValidationNotif = this.notification.add("Qty need a valid value", { type: "danger" });
+            return;
+        }
+        if (!f.driver_id) {
+            return;
+        }
+        this.state.saving = true;
         const vals = {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
             datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
@@ -1121,33 +1280,37 @@ class SfFillupFormView extends Component {
 
         let resId = this.state.resId;
         const isNew = !resId;
-        if (resId) {
-            await this.orm.write("simply.fleet.fuel.log", [resId], vals);
-        } else {
-            const created = await this.orm.create("simply.fleet.fuel.log", [vals]);
-            resId = created[0];
-        }
-
-        const newFiles = this.state.form.attachments.filter(a => a.isNew);
-        const existingIds = this.state.form.attachments.filter(a => !a.isNew).map(a => a.id);
-        if (newFiles.length || this.state.resId) {
-            const newIds = [];
-            for (const att of newFiles) {
-                const created = await this.orm.create("ir.attachment", [{
-                    name: att.name,
-                    datas: att.data.split(",")[1],
-                    res_model: "simply.fleet.fuel.log",
-                    res_id: resId,
-                }]);
-                newIds.push(created[0]);
+        try {
+            if (resId) {
+                await this.orm.write("simply.fleet.fuel.log", [resId], vals);
+            } else {
+                const created = await this.orm.create("simply.fleet.fuel.log", [vals]);
+                resId = created[0];
             }
-            await this.orm.write("simply.fleet.fuel.log", [resId], {
-                attachment_ids: [[6, 0, existingIds.concat(newIds)]],
-            });
+
+            const newFiles = this.state.form.attachments.filter(a => a.isNew);
+            const existingIds = this.state.form.attachments.filter(a => !a.isNew).map(a => a.id);
+            if (newFiles.length || this.state.resId) {
+                const newIds = [];
+                for (const att of newFiles) {
+                    const created = await this.orm.create("ir.attachment", [{
+                        name: att.name,
+                        datas: att.data.split(",")[1],
+                        res_model: "simply.fleet.fuel.log",
+                        res_id: resId,
+                    }]);
+                    newIds.push(created[0]);
+                }
+                await this.orm.write("simply.fleet.fuel.log", [resId], {
+                    attachment_ids: [[6, 0, existingIds.concat(newIds)]],
+                });
+            }
+        } finally {
+            this.state.saving = false;
         }
 
         const closeNotif = this.notification.add(
-            isNew ? "Fill-up added successfully" : "Fill-up updated successfully",
+            isNew ? "FillUp Added" : "FillUp Updated",
             { type: "success" }
         );
         setTimeout(closeNotif, 3000);

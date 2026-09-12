@@ -5031,6 +5031,68 @@
     max-width: 340px !important;
 }
 
+/* Add Fill-up + Fill-ups list (mobile) — restyle notification toasts
+   (Odometer/Qty validation from onSave, and the "FillUp Added/Updated"
+   success message shown after navigating back to the list) into a
+   full-width dark bar pinned to the bottom, matching the reference app,
+   instead of Odoo's default small bordered card with an icon-only close
+   button. */
+@media (max-width: 767px) {
+    body:has(#sf_fillup_form_root) .o_notification_manager,
+    body:has(#sf_fillup_shell_root) .o_notification_manager {
+        top: auto !important;
+        bottom: 20px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 8px !important;
+        background: #2e3034 !important;
+        box-shadow: none !important;
+        display: flex !important;
+        align-items: center;
+        min-height: 48px;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_body,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_body {
+        order: 1;
+        flex: 1 1 auto;
+        padding: 12px 16px !important;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_content,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_content {
+        color: #ffffff !important;
+        font-size: 14px;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close {
+        order: 2;
+        position: static !important;
+        flex: 0 0 auto;
+        margin-right: 16px;
+        padding: 0 !important;
+        background: transparent !important;
+        font-size: 0;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close::after,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close::after {
+        content: "Dismiss";
+        font-size: 13px;
+        font-weight: 600;
+        color: #ffffff;
+    }
+    body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close i,
+    body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close i {
+        display: none !important;
+    }
+}
+
 /* Fill-ups list: keep the column header row fixed while the body scrolls.
    Sticky is applied to the th cells themselves (not thead/tr) since that's
    the reliable cross-browser way to get a sticky table header; the id
@@ -8227,7 +8289,7 @@
        button's own markup/text ("Save") never has to change, keeping
        the desktop button completely untouched. */
     #sf_fillup_form_root .sf-save-btn {
-        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/%3E%3Cpolyline points='17 21 17 13 7 13 7 21'/%3E%3Cpolyline points='7 3 7 8 15 8'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
@@ -8263,7 +8325,19 @@
         font-size: 15.5px;
         color: #112b3c;
     }
+    /* Not display:none on the whole wrapper — the vehicle dropdown panel
+       (.sf-dd-panel) lives inside this same div, and a display:none
+       ancestor would stop it from rendering too, even though it's
+       position:fixed. Only the label + desktop toggle button are hidden;
+       the mobile top bar (.sf-mob-veh-bar) opens the very same panel. */
     #sf_fillup_form_root .sf-form-field-vehicle {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+    #sf_fillup_form_root .sf-form-field-vehicle .sf-form-label,
+    #sf_fillup_form_root .sf-form-field-vehicle .sf-dd-toggle {
         display: none !important;
     }
 
@@ -8426,13 +8500,29 @@
        the field wrapper already draws it — and sit flush inside. */
     #sf_fillup_form_root .sf-form-input,
     #sf_fillup_form_root .sf-form-select,
-    #sf_fillup_form_root .sf-cal-toggle {
+    #sf_fillup_form_root .sf-cal-toggle,
+    #sf_fillup_form_root .sf-form-textarea {
         border: none !important;
         background: transparent !important;
         box-shadow: none !important;
         padding: 2px 0 !important;
         font-size: 14.5px !important;
         width: 100%;
+    }
+    /* Skeleton-loading placeholder shown on Odometer/Quantity while Save
+       is submitting — hides the real value behind an animated shimmer bar
+       instead of a spinner, so the field visually reads as "still working"
+       until the record is created and the page navigates away. */
+    #sf_fillup_form_root .sf-form-input.sf-saving-skeleton {
+        color: transparent !important;
+        background: linear-gradient(90deg, #e3e5e8 25%, #f2f3f5 37%, #e3e5e8 63%) !important;
+        background-size: 400% 100% !important;
+        animation: sf-saving-shimmer 1.2s ease-in-out infinite;
+        border-radius: 4px;
+    }
+    @keyframes sf-saving-shimmer {
+        0% { background-position: 100% 0; }
+        100% { background-position: 0 0; }
     }
     /* The blanket "padding: 2px 0" above wipes out the desktop's own
        padding-right:44px reserved for the suffix badge (Km/Ltr) — without
@@ -8453,9 +8543,11 @@
     /* Date's placeholder isn't a real ::placeholder (it's a custom toggle
        button, not an <input>) — .sf-cal-placeholder is the class it uses
        for the same "empty" state, styled to match. */
-    #sf_fillup_form_root .sf-form-textarea::placeholder,
     #sf_fillup_form_root .sf-cal-placeholder {
         color: #a3a6ae !important;
+    }
+    #sf_fillup_form_root .sf-form-textarea::placeholder {
+        color: transparent !important;
     }
     /* Text/number inputs use a floating label instead of a native
        placeholder — hide the native placeholder text (the attribute
@@ -8481,7 +8573,9 @@
     #sf_fillup_form_root .sf-form-field:has(.sf-form-select) .sf-form-label,
     #sf_fillup_form_root .sf-form-field:has(.sf-cal-toggle) .sf-form-label,
     #sf_fillup_form_root .sf-form-field:has(input[type="time"]) .sf-form-label,
-    #sf_fillup_form_root .sf-form-field:has(.sf-mob-filled-by-row) .sf-form-label {
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-filled-by-row) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-textarea:focus) .sf-form-label,
+    #sf_fillup_form_root .sf-form-field:has(.sf-form-textarea:not(:placeholder-shown)) .sf-form-label {
         top: -9px;
         left: 10px;
         background: #ffffff;
@@ -8515,6 +8609,25 @@
     #sf_fillup_form_root .sf-form-field:has(.sf-form-input:focus) .sf-mob-odo-suffix,
     #sf_fillup_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-mob-odo-suffix {
         display: flex !important;
+    }
+    /* "Last Odo: ..." hint used to live inside the same bordered box as
+       the Odometer input (a sibling div under the shared bordered
+       parent), making the box taller than Quantity's and, when the text
+       wrapped to 2 lines, overlapping the row below. It's now a separate
+       unbordered grid cell (.sf-odo-hint-cell, JS-side) directly under
+       the Odometer box — normal flow, so it always pushes later rows
+       down by exactly as much room as it needs, and the Odometer box
+       itself is back to the same plain height as Quantity's. */
+    #sf_fillup_form_root .sf-odo-hint-cell {
+        margin-top: -4px;
+    }
+    #sf_fillup_form_root .sf-odo-hint-cell .sf-task-recurring-hint {
+        margin: 0 !important;
+    }
+    /* Last Odo turns red alongside the box border + warning text when the
+       jump since the last reading is unusually large. */
+    #sf_fillup_form_root .sf-odo-hint-cell .sf-task-recurring-hint.sf-hint-danger {
+        color: #dc3545;
     }
     /* Price/Ltr and Total Cost aren't in a .sf-input-suffix-wrap (that
        would also add desktop's 44px suffix padding to fields that don't
@@ -8624,7 +8737,7 @@
     #sf_fillup_form_root .sf-form-field:has(.sf-mob-attach-btn) {
         border: none;
         padding: 0;
-        margin-top: 16px;
+        margin-top: -8px;
     }
     #sf_fillup_form_root .sf-form-field:has(.sf-mob-attach-btn) .sf-form-label {
         position: static;
@@ -8634,35 +8747,73 @@
         font-weight: 600;
         margin-bottom: 10px;
     }
+    #sf_fillup_form_root .sf-mob-attach-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    #sf_fillup_form_root .sf-mob-attach-thumb {
+        width: 56px;
+        height: 56px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid #e5e7eb;
+        cursor: pointer;
+        flex: 0 0 auto;
+    }
     #sf_fillup_form_root .sf-mob-attach-btn {
-        position: relative;
         width: 48px;
         height: 48px;
-        border-radius: 10px;
-        background: #14325c;
-        color: #ffffff;
+        overflow: visible;
+        background: none;
         border: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex: 0 0 auto;
+    }
+    /* Full-screen attachment viewer (tap a thumbnail) — share/delete/close
+       row over a plain light backdrop, matching the reference app. */
+    #sf_fillup_form_root .sf-mob-attach-viewer {
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: #e9eaec;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_fillup_form_root .sf-mob-attach-viewer-toolbar {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px;
+    }
+    #sf_fillup_form_root .sf-mob-attach-viewer-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
     }
-    #sf_fillup_form_root .sf-mob-attach-plus {
-        position: absolute;
-        bottom: -4px;
-        right: -4px;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background: #ffffff;
-        border: 1.5px solid #14325c;
-        color: #14325c;
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1;
+    #sf_fillup_form_root .sf-mob-attach-viewer-frame {
+        flex: 1 1 auto;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
+    }
+    #sf_fillup_form_root .sf-mob-attach-viewer-frame img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
     }
     #sf_fillup_form_root .sf-mob-fueltype-field {
         order: 3;
@@ -8783,6 +8934,35 @@
         font-weight: 700;
         color: #112b3c;
         padding: 4px 18px 14px;
+    }
+    /* Settings bottom sheet (gear icon) — Value-to-enter mode + copy-from-
+       previous toggle. Shares the same fixed/rounded-top sheet look as the
+       vehicle/driver pickers, given a taller minimum height so it reads as
+       a proper sheet instead of a thin strip hugging its short content. */
+    #sf_fillup_form_root .sf-mob-settings-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        min-height: 40vh;
+        background: #ffffff;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2);
+        z-index: 1500;
+        padding: 0 20px 24px;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_fillup_form_root .sf-mob-settings-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 10px 0 20px;
+    }
+    #sf_fillup_form_root .sf-mob-settings-divider {
+        height: 1px;
+        background: #e5e7eb;
+        margin: 4px 0 16px;
     }
     #sf_fillup_form_root .sf-dd-search {
         flex: 0 0 auto;
