@@ -12,6 +12,7 @@ class HrEmployee(models.Model):
     kredily_disabled = fields.Boolean(string="Is Employee Disabled", default=False)
     kredily_card_template = fields.Char(string="Stationery Card Template")
     kredily_card_color = fields.Char(string="Stationery Card Brand Color")
+    kredily_is_ceo = fields.Boolean(string="Is CEO", default=False)
     kredily_is_admin = fields.Boolean(string="Is CEO / HR Admin", default=False)
     kredily_is_finance_admin = fields.Boolean(string="Is Finance Admin", default=False)
     kredily_is_hr_executive = fields.Boolean(string="Is HR Executive", default=False)

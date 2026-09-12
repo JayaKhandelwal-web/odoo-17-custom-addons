@@ -185,9 +185,70 @@ const COMPANY_LIST_CONFIG = {
 
 const ADMIN_ROLE_CONFIG = {
     ceo: { listKey: 'admins', addUrl: '/kredily/company/admin/add', removeUrl: '/kredily/company/admin/remove' },
+    hr_admin: { listKey: 'admins', addUrl: '/kredily/company/admin/add', removeUrl: '/kredily/company/admin/remove' },
+    company_ceo: { listKey: 'ceos', addUrl: '/kredily/company/ceo/add', removeUrl: '/kredily/company/ceo/remove', singleSelect: true },
     finance_admin: { listKey: 'financeAdmins', addUrl: '/kredily/company/finance_admin/add', removeUrl: '/kredily/company/finance_admin/remove' },
     hr_executive: { listKey: 'hrExecutives', addUrl: '/kredily/company/hr_executive/add', removeUrl: '/kredily/company/hr_executive/remove' },
 };
+
+const ADMIN_ROLE_CARDS_BASE = [
+    {
+        key: 'company_ceo', badge: 'CEO', name: 'CEO', listKey: 'ceos', singleSelect: true,
+        subtitle: 'Head of the organization & HR Admin.',
+        payroll: true, permCount: 5,
+        checklist: [
+            'View all employee profiles',
+            'View sensitive info — PAN, IDs & salary',
+            'Edit employee profiles',
+            'Approve attendance & leave',
+            'Create / manage admins',
+        ],
+    },
+    {
+        key: 'hr_admin', badge: 'HR', name: 'HR Admin', listKey: 'admins', singleSelect: false,
+        subtitle: 'Full people + payroll control.',
+        payroll: true, permCount: 5,
+        checklist: [
+            'View all employee profiles',
+            'View sensitive info — PAN, IDs & salary',
+            'Edit employee profiles',
+            'Approve attendance & leave',
+            'Create / manage admins',
+        ],
+    },
+    {
+        key: 'finance_admin', badge: 'FIN', name: 'Finance Admin', listKey: 'financeAdmins', singleSelect: false,
+        subtitle: 'Salary, bank & sensitive ID details.',
+        payroll: true, permCount: 2,
+        checklist: [
+            'View salary & bank details',
+            'View sensitive info — PAN & IDs',
+        ],
+    },
+    {
+        key: 'hr_executive', badge: 'HRX', name: 'HR Executive', listKey: 'hrExecutives', singleSelect: false,
+        subtitle: 'People ops without payroll access.',
+        payroll: false, permCount: 4,
+        checklist: [
+            'View all profiles (non-payroll)',
+            'View sensitive info — PAN, IDs, DOB',
+            'Add & edit employee profiles',
+            'Edit, upload & approve attendance/leave',
+        ],
+        noPayrollNote: true,
+    },
+];
+
+const ADMIN_PERMISSION_MATRIX = [
+    { label: 'View all employee profiles', company_ceo: true, hr_admin: true, finance_admin: false, hr_executive: true },
+    { label: 'View sensitive info (PAN / IDs)', company_ceo: true, hr_admin: true, finance_admin: true, hr_executive: true },
+    { label: 'Edit employee profiles', company_ceo: true, hr_admin: true, finance_admin: false, hr_executive: true },
+    { label: 'Approve attendance & leave', company_ceo: true, hr_admin: true, finance_admin: false, hr_executive: true },
+    { label: 'Salary & bank details', company_ceo: true, hr_admin: true, finance_admin: true, hr_executive: false },
+    { label: 'Payroll access', company_ceo: true, hr_admin: true, finance_admin: true, hr_executive: false },
+    { label: 'Create / manage admins', company_ceo: true, hr_admin: true, finance_admin: false, hr_executive: false },
+    { label: 'Attendance device & face setup', company_ceo: true, hr_admin: false, finance_admin: false, hr_executive: false },
+];
 
 const COMPONENT_NAMES = [
     { value: 'incentive', label: 'Incentive' },
@@ -332,6 +393,68 @@ export class KredilyDashboard extends Component {
             hasAvatar: false,
             showLeaveAssignInfoModal: false,
             activeApp: 'launcher',
+            showNewDashboardBanner: localStorage.getItem('kd_new_dashboard_banner_dismissed_v2') !== '1',
+            uiVersion: localStorage.getItem('kd_ui_version') === 'new' ? 'new' : 'legacy',
+            teamSize: 1,
+            pendingApprovalsCount: 0,
+            presentTodayCount: 0,
+            presentTodayPct: 0,
+            onLeaveTodayCount: 0,
+            wfhTodayCount: 0,
+            teamAbsentList: [],
+            sidebarCollapsed: localStorage.getItem('kd_sidebar_collapsed') === '1',
+            peopleDiscover: {
+                tab: 'discover',
+                search: '',
+                dirSearch: '',
+                filter: 'all',
+                rows: [],
+                loading: false,
+                loaded: false,
+                dirSortDir: 'asc',
+                dirFilterOpen: false,
+                dirStatusFilter: 'all',
+                dirDeptFilter: 'all',
+                dirColumnsMenuOpen: false,
+                dirColumns: { department: true, designation: true, status: true },
+                dirViewMode: 'table',
+                favorites: JSON.parse(localStorage.getItem('kd_directory_favorites') || '[]'),
+                dirFavoritesOnly: false,
+            },
+            onboardingInviting: {},
+            onboardingBulkInviting: false,
+            reports: {
+                columnsMenuOpen: false,
+                columns: { category: true, description: true },
+                favorites: JSON.parse(localStorage.getItem('kd_reports_favorites') || '[]'),
+                favoritesOnly: false,
+            },
+            myProfileV2: {
+                tab: 'personal',
+                data: null,
+                loading: false,
+                eduModalOpen: false,
+                eduForm: {},
+                famModalOpen: false,
+                famKind: 'member',
+                famForm: {},
+                docModalOpen: false,
+                docForm: {},
+                updateModalOpen: false,
+                updateForm: {},
+                saving: false,
+            },
+            myNetwork: {
+                manager: null,
+                skipLevel: null,
+                directReports: [],
+                loading: false,
+                loaded: false,
+            },
+            sceneMenuOpen: false,
+            scene: localStorage.getItem('kd_scene') || 'morning',
+            weather: localStorage.getItem('kd_weather') || 'clear',
+            darkMode: localStorage.getItem('kd_dark_mode') === '1',
 
             dashboardSearchTerm: '',
             dashboardSearchDropdownResults: [],
@@ -357,6 +480,8 @@ export class KredilyDashboard extends Component {
             showAnnouncementComposer: false,
             admins: [],
             adminsLoading: false,
+            ceos: [],
+            ceosLoading: false,
             financeAdmins: [],
             financeAdminsLoading: false,
             hrExecutives: [],
@@ -367,10 +492,25 @@ export class KredilyDashboard extends Component {
             selectedAdminEmployeeId: null,
             companyDepartments: [],
             companyEmployeesList: [],
+            departmentSearch: '',
+            departmentHeadFilter: 'all',
+            departmentFilterOpen: false,
+            departmentColumnsMenuOpen: false,
+            departmentColumns: { head: true, headcount: true },
+            designationSearch: '',
+            designationCountFilter: 'all',
+            designationFilterOpen: false,
+            designationColumnsMenuOpen: false,
+            designationColumns: { headcount: true },
             editingDepartmentId: null,
             editDepartmentForm: {},
             addingDepartment: false,
             newDepartmentForm: {},
+            companyCustomFields: [],
+            editingCustomFieldId: null,
+            editCustomFieldForm: {},
+            addingCustomField: false,
+            newCustomFieldForm: {},
             designationSubTab: 'designations',
             companyDesignations: [],
             editingDesignationId: null,
@@ -385,6 +525,7 @@ export class KredilyDashboard extends Component {
             policiesSubTab: 'company_policies',
             companyPolicies: [],
             expandedPolicyId: null,
+            policyRowsCollapsed: {},
             policyModalOpen: false,
             policyModalMode: 'add',
             policyForm: {},
@@ -394,6 +535,7 @@ export class KredilyDashboard extends Component {
             statutoryForm: {},
             personsSubTab: 'director',
             companyPersons: [],
+            personsCounts: { director: 0, auditor: 0, company_secretary: 0 },
             editingPersonId: null,
             editPersonForm: {},
             addingPerson: false,
@@ -1399,11 +1541,26 @@ export class KredilyDashboard extends Component {
             this._stopSelfieCamera();
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'payroll', 'launcher', 'leave', 'company'];
+        const SWITCHABLE_APPS = ['attendance', 'payroll', 'launcher', 'leave', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2'];
         this._onPopState = () => {
             const target = this.router.current.hash.kd_app;
             if (target && target !== this.state.activeApp && SWITCHABLE_APPS.includes(target)) {
                 this._applyActiveApp(target);
+                if (target === 'people_discover' && !this.state.peopleDiscover.loaded) {
+                    this.loadPeopleDiscover();
+                }
+                if (target === 'company_v2' && !this.state.companyProfile) {
+                    this.loadCompanyProfile();
+                }
+                if (target === 'my_profile_v2' && this.state.myEmployeeId && !this.state.myProfileV2.data) {
+                    this.loadMyProfileV2();
+                }
+                if (target === 'onboarding_v2' && !this.state.peopleDiscover.loaded) {
+                    this.loadPeopleDiscover();
+                }
+                if (target === 'compliance_v2' && !Object.keys(this.state.statutoryCompanyId || {}).length) {
+                    this.loadStatutoryCompanyId();
+                }
             }
         };
         onMounted(() => {
@@ -1696,6 +1853,13 @@ export class KredilyDashboard extends Component {
             o.page = p;
             this.loadOvertimeLogs();
         }
+    }
+
+    get greetingLabel() {
+        const hour = new Date().getHours();
+        if (hour < 12) return 'Good morning';
+        if (hour < 17) return 'Good afternoon';
+        return 'Good evening';
     }
 
     get attSelectAll() {
@@ -6975,10 +7139,14 @@ export class KredilyDashboard extends Component {
         if (tab === 'department') {
             this.loadCompanyDepartments();
         }
+        if (tab === 'custom_fields') {
+            this.loadCompanyCustomFields();
+        }
         if (tab === 'announcements') {
             this.loadAnnouncements();
         }
         if (tab === 'admin') {
+            this.loadCeos();
             this.loadAdmins();
             this.loadFinanceAdmins();
             this.loadHrExecutives();
@@ -6995,6 +7163,7 @@ export class KredilyDashboard extends Component {
             this.loadStatutoryCompanyId();
             this.loadCompanyPersons();
             this.loadCompanyBankAccounts();
+            this.loadPersonsCounts();
         }
     }
 
@@ -7061,6 +7230,18 @@ export class KredilyDashboard extends Component {
             console.error('Error loading admins:', e);
         } finally {
             this.state.adminsLoading = false;
+        }
+    }
+
+    async loadCeos() {
+        this.state.ceosLoading = true;
+        try {
+            const res = await this.rpc('/kredily/company/ceo/list', {});
+            this.state.ceos = res.rows;
+        } catch (e) {
+            console.error('Error loading CEO:', e);
+        } finally {
+            this.state.ceosLoading = false;
         }
     }
 
@@ -7132,13 +7313,34 @@ export class KredilyDashboard extends Component {
         }
         try {
             const res = await this.rpc(config.addUrl, { employee_id: this.state.selectedAdminEmployeeId });
-            if (!this.state[config.listKey].some(a => a.id === res.record.id)) {
+            if (config.singleSelect) {
+                this.state[config.listKey] = [res.record];
+            } else if (!this.state[config.listKey].some(a => a.id === res.record.id)) {
                 this.state[config.listKey].push(res.record);
             }
             this.closeAdminPicker();
         } catch (e) {
             console.error('Error adding admin:', e);
         }
+    }
+
+    get adminRoleCards() {
+        return ADMIN_ROLE_CARDS_BASE.map(role => ({ ...role, assigned: this.state[role.listKey] || [] }));
+    }
+
+    get permissionMatrixRows() {
+        return ADMIN_PERMISSION_MATRIX;
+    }
+
+    get adminStats() {
+        const ids = new Set();
+        ['ceos', 'admins', 'financeAdmins', 'hrExecutives'].forEach(k => (this.state[k] || []).forEach(a => ids.add(a.id)));
+        return {
+            assigned: ids.size,
+            roles: ADMIN_ROLE_CARDS_BASE.length,
+            employeesGoverned: this.state.onboardedCount || 0,
+            capabilities: ADMIN_PERMISSION_MATRIX.length,
+        };
     }
 
     async removeAdminByRole(role, employeeId) {
@@ -7215,7 +7417,11 @@ export class KredilyDashboard extends Component {
         this.state.editDepartmentForm = {
             name: dept.name,
             head_id: dept.head_id || '',
-            sub_departments_text: dept.sub_departments.map(s => s.name).join(', '),
+            head_search: dept.head || '',
+            headDropdownOpen: false,
+            sub_departments: dept.sub_departments.map(s => s.name),
+            subDeptInput: '',
+            subDeptDropdownOpen: false,
         };
     }
 
@@ -7232,7 +7438,7 @@ export class KredilyDashboard extends Component {
                 vals: {
                     name: form.name,
                     head_id: form.head_id || null,
-                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                    sub_departments: form.sub_departments,
                 },
             });
             await this.loadCompanyDepartments();
@@ -7241,6 +7447,87 @@ export class KredilyDashboard extends Component {
             console.error('Error saving department:', e);
             alert('Failed to save department.');
         }
+    }
+
+    onDeptHeadSearchInput(formKey, ev) {
+        const form = this.state[formKey];
+        form.head_search = ev.target.value;
+        form.head_id = '';
+        form.headDropdownOpen = true;
+    }
+
+    openDeptHeadDropdown(formKey) {
+        this.state[formKey].headDropdownOpen = true;
+    }
+
+    closeDeptHeadDropdown(formKey) {
+        this.state[formKey].headDropdownOpen = false;
+    }
+
+    selectDeptHead(formKey, emp) {
+        const form = this.state[formKey];
+        form.head_id = emp.id;
+        form.head_search = emp.name;
+        form.headDropdownOpen = false;
+    }
+
+    deptHeadCandidates(formKey) {
+        const form = this.state[formKey];
+        const q = (form.head_search || '').trim().toLowerCase();
+        const list = this.state.companyEmployeesList || [];
+        if (!q) return list.slice(0, 8);
+        return list.filter((e) => e.name.toLowerCase().includes(q)).slice(0, 8);
+    }
+
+    onSubDeptInputChange(formKey, ev) {
+        this.state[formKey].subDeptInput = ev.target.value;
+    }
+
+    onSubDeptInputKeydown(formKey, ev) {
+        const form = this.state[formKey];
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            this.addSubDeptTag(formKey, form.subDeptInput);
+        } else if (ev.key === 'Backspace' && !form.subDeptInput && form.sub_departments.length) {
+            form.sub_departments = form.sub_departments.slice(0, -1);
+        }
+    }
+
+    addSubDeptTag(formKey, name) {
+        const form = this.state[formKey];
+        const trimmed = (name || '').trim();
+        if (!trimmed) return;
+        if (!form.sub_departments.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+            form.sub_departments = [...form.sub_departments, trimmed];
+        }
+        form.subDeptInput = '';
+        form.subDeptDropdownOpen = false;
+    }
+
+    removeSubDeptTag(formKey, index) {
+        const form = this.state[formKey];
+        form.sub_departments = form.sub_departments.filter((_, i) => i !== index);
+    }
+
+    openSubDeptDropdown(formKey) {
+        this.state[formKey].subDeptDropdownOpen = true;
+    }
+
+    toggleSubDeptDropdown(formKey) {
+        const form = this.state[formKey];
+        form.subDeptDropdownOpen = !form.subDeptDropdownOpen;
+    }
+
+    closeSubDeptDropdown(formKey) {
+        this.state[formKey].subDeptDropdownOpen = false;
+    }
+
+    subDeptSuggestions(formKey) {
+        const form = this.state[formKey];
+        const used = new Set((form.sub_departments || []).map((s) => s.toLowerCase()));
+        const all = new Set();
+        (this.state.companyDepartments || []).forEach((d) => (d.sub_departments || []).forEach((s) => all.add(s.name)));
+        return Array.from(all).filter((n) => !used.has(n.toLowerCase()));
     }
 
     async deleteCompanyDepartment(recordId) {
@@ -7261,7 +7548,10 @@ export class KredilyDashboard extends Component {
 
     startAddCompanyDepartment() {
         this.state.addingDepartment = true;
-        this.state.newDepartmentForm = { name: '', head_id: '', sub_departments_text: '' };
+        this.state.newDepartmentForm = {
+            name: '', head_id: '', head_search: '', headDropdownOpen: false,
+            sub_departments: [], subDeptInput: '', subDeptDropdownOpen: false,
+        };
     }
 
     cancelAddCompanyDepartment() {
@@ -7280,7 +7570,7 @@ export class KredilyDashboard extends Component {
                 vals: {
                     name: form.name,
                     head_id: form.head_id || null,
-                    sub_departments: (form.sub_departments_text || '').split(',').map(s => s.trim()).filter(Boolean),
+                    sub_departments: form.sub_departments,
                 },
             });
             await this.loadCompanyDepartments();
@@ -7291,8 +7581,85 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    async loadCompanyCustomFields() {
+        try {
+            const res = await this.rpc('/kredily/company/custom_field/list', {});
+            this.state.companyCustomFields = res.rows;
+        } catch (e) {
+            console.error('Error loading custom fields:', e);
+        }
+    }
+
+    startAddCompanyCustomField() {
+        this.state.addingCustomField = true;
+        this.state.newCustomFieldForm = { name: '', field_type: 'text', is_required: false };
+    }
+
+    cancelAddCompanyCustomField() {
+        this.state.addingCustomField = false;
+        this.state.newCustomFieldForm = {};
+    }
+
+    async saveNewCompanyCustomField() {
+        if (!this.state.newCustomFieldForm.name) {
+            alert('Please enter a field name.');
+            return;
+        }
+        try {
+            const form = this.state.newCustomFieldForm;
+            await this.rpc('/kredily/company/custom_field/add', {
+                vals: { name: form.name, field_type: form.field_type, is_required: form.is_required },
+            });
+            await this.loadCompanyCustomFields();
+            this.cancelAddCompanyCustomField();
+        } catch (e) {
+            console.error('Error adding custom field:', e);
+            alert('Failed to add custom field.');
+        }
+    }
+
+    startEditCompanyCustomField(field) {
+        this.state.editingCustomFieldId = field.id;
+        this.state.editCustomFieldForm = { name: field.name, field_type: field.field_type, is_required: field.is_required };
+    }
+
+    cancelEditCompanyCustomField() {
+        this.state.editingCustomFieldId = null;
+        this.state.editCustomFieldForm = {};
+    }
+
+    async saveEditCompanyCustomField(recordId) {
+        try {
+            const form = this.state.editCustomFieldForm;
+            await this.rpc('/kredily/company/custom_field/update', {
+                record_id: recordId,
+                vals: { name: form.name, field_type: form.field_type, is_required: form.is_required },
+            });
+            await this.loadCompanyCustomFields();
+            this.cancelEditCompanyCustomField();
+        } catch (e) {
+            console.error('Error saving custom field:', e);
+            alert('Failed to save custom field.');
+        }
+    }
+
+    async deleteCompanyCustomField(recordId) {
+        if (!confirm('Delete this custom field?')) {
+            return;
+        }
+        try {
+            await this.rpc('/kredily/company/custom_field/delete', { record_id: recordId });
+            this.state.companyCustomFields = this.state.companyCustomFields.filter(f => f.id !== recordId);
+        } catch (e) {
+            console.error('Error deleting custom field:', e);
+        }
+    }
+
     setDesignationSubTab(tab) {
         this.state.designationSubTab = tab;
+        if (tab === 'grades' && !this.state.companyGrades.length) {
+            this.loadCompanyList('grade');
+        }
     }
 
     async loadCompanyList(kind) {
@@ -7393,6 +7760,10 @@ export class KredilyDashboard extends Component {
         this.state.expandedPolicyId = this.state.expandedPolicyId === policyId ? null : policyId;
     }
 
+    togglePolicyRowCollapse(policyId) {
+        this.state.policyRowsCollapsed[policyId] = !this.state.policyRowsCollapsed[policyId];
+    }
+
     openAddPolicyModal() {
         this.state.policyModalMode = 'add';
         this.state.policyForm = { id: null, name: '', description: '', attachment: '', attachment_filename: '' };
@@ -7480,6 +7851,25 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    async loadPersonsCounts() {
+        try {
+            this.state.personsCounts = await this.rpc('/kredily/company/person/counts', {});
+        } catch (e) {
+            console.error('Error loading persons counts:', e);
+        }
+    }
+
+    get statutoryStats() {
+        const s = this.state.statutoryCompanyId || {};
+        const fields = ['entity_type', 'cin', 'date_of_incorporation', 'company_pan', 'company_tan', 'gst'];
+        const filledCount = fields.filter((f) => s[f]).length;
+        return {
+            filledCount,
+            total: fields.length,
+            percent: Math.round((filledCount / fields.length) * 100),
+        };
+    }
+
     async loadStatutoryCompanyId() {
         try {
             this.state.statutoryCompanyId = await this.rpc('/kredily/company/statutory', {});
@@ -7546,6 +7936,7 @@ export class KredilyDashboard extends Component {
             });
             this.state.companyPersons.unshift(res.record);
             this.cancelAddPerson();
+            this.loadPersonsCounts();
         } catch (e) {
             console.error('Error adding person:', e);
             alert('Failed to add entry.');
@@ -7586,6 +7977,7 @@ export class KredilyDashboard extends Component {
         try {
             await this.rpc('/kredily/company/person/delete', { record_id: recordId });
             this.state.companyPersons = this.state.companyPersons.filter(p => p.id !== recordId);
+            this.loadPersonsCounts();
         } catch (e) {
             console.error('Error deleting person:', e);
         }
@@ -7757,6 +8149,11 @@ export class KredilyDashboard extends Component {
     startEditCompanyProfile() {
         this.state.companyProfileForm = { ...this.state.companyProfile };
         this.state.companyProfileEditing = true;
+    }
+
+    focusDomainNameInput(ev) {
+        const input = ev.target.previousElementSibling;
+        if (input) input.focus();
     }
 
     cancelEditCompanyProfile() {
@@ -8261,6 +8658,774 @@ export class KredilyDashboard extends Component {
         this._syncAppHash('launcher');
     }
 
+    openPeopleDiscover() {
+        this._applyActiveApp('people_discover');
+        this._syncAppHash('people_discover');
+        if (!this.state.peopleDiscover.loaded) {
+            this.loadPeopleDiscover();
+        }
+    }
+
+    openCompanyProfileV2() {
+        this._applyActiveApp('company_v2');
+        this._syncAppHash('company_v2');
+        this.state.companyProfileTab = 'overview';
+        if (!this.state.companyProfile) {
+            this.loadCompanyProfile();
+        }
+        if (!this.state.companyAddresses.length) {
+            this.loadCompanyAddresses();
+        }
+        if (!this.state.companyDepartments.length) {
+            this.loadCompanyDepartments();
+        }
+        if (!this.state.companyDesignations.length) {
+            this.loadCompanyList('designation');
+        }
+        if (!Object.keys(this.state.statutoryCompanyId || {}).length) {
+            this.loadStatutoryCompanyId();
+        }
+    }
+
+    get companyStatYear() {
+        const doi = this.state.statutoryCompanyId && this.state.statutoryCompanyId.date_of_incorporation;
+        return doi ? doi.split('-')[0] : '—';
+    }
+
+    get companyProfileCompletePercent() {
+        const p = this.state.companyProfile;
+        if (!p) return 0;
+        const fields = [p.name, p.brand_name, p.email, p.phone, p.website, p.domain_name, p.industry_type, this.state.companyAddresses.length > 0];
+        const filled = fields.filter((v) => v).length;
+        return Math.round((filled / fields.length) * 100);
+    }
+
+    _donutSegments(rows, colors, radius = 54) {
+        const total = rows.reduce((s, r) => s + (r.employee_count || 0), 0);
+        const sorted = [...rows].sort((a, b) => b.employee_count - a.employee_count);
+        const top = sorted.slice(0, 5);
+        const otherCount = sorted.slice(5).reduce((s, r) => s + (r.employee_count || 0), 0);
+        const items = top.map((r, i) => ({ label: r.name, count: r.employee_count, color: colors[i % colors.length] }));
+        if (otherCount > 0) items.push({ label: 'Other', count: otherCount, color: '#cbd5e1', isOther: true });
+        const circumference = 2 * Math.PI * radius;
+        let cumulative = 0;
+        const segments = items.map((it) => {
+            const frac = total ? it.count / total : 0;
+            const seg = {
+                ...it,
+                pct: total ? Math.round((it.count / total) * 100) : 0,
+                dasharray: `${frac * circumference} ${circumference}`,
+                dashoffset: -cumulative * circumference,
+            };
+            cumulative += frac;
+            return seg;
+        });
+        return { segments, total, radius };
+    }
+
+    get departmentDonut() {
+        return this._donutSegments(this.state.companyDepartments, ['#5b5bff', '#7c4dff', '#22c55e', '#eab308', '#ef4444'], 62);
+    }
+
+    get designationDonut() {
+        return this._donutSegments(this.state.companyDesignations, ['#6d3fe0', '#22c55e', '#eab308', '#ef4444', '#94a3b8']);
+    }
+
+    get departmentMaxCount() {
+        return Math.max(1, ...this.state.companyDepartments.map((d) => d.employee_count));
+    }
+
+    get designationMaxCount() {
+        return Math.max(1, ...this.state.companyDesignations.map((d) => d.employee_count));
+    }
+
+    get departmentsFilteredRows() {
+        const q = (this.state.departmentSearch || '').toLowerCase().trim();
+        let rows = this.state.companyDepartments;
+        if (q) rows = rows.filter((d) => d.name.toLowerCase().includes(q));
+        if (this.state.departmentHeadFilter === 'assigned') rows = rows.filter((d) => d.head_id);
+        if (this.state.departmentHeadFilter === 'unassigned') rows = rows.filter((d) => !d.head_id);
+        return rows;
+    }
+
+    get departmentColSuffix() {
+        const cols = this.state.departmentColumns;
+        const shown = (cols.head ? 1 : 0) + (cols.headcount ? 1 : 0);
+        if (shown >= 2) return '';
+        if (shown === 1) return '-2col';
+        return '-1col';
+    }
+
+    toggleDepartmentFilterMenu() {
+        this.state.departmentFilterOpen = !this.state.departmentFilterOpen;
+        this.state.departmentColumnsMenuOpen = false;
+    }
+
+    closeDepartmentFilterMenu() {
+        this.state.departmentFilterOpen = false;
+    }
+
+    setDepartmentHeadFilter(val) {
+        this.state.departmentHeadFilter = val;
+        this.state.departmentFilterOpen = false;
+    }
+
+    toggleDepartmentColumnsMenu() {
+        this.state.departmentColumnsMenuOpen = !this.state.departmentColumnsMenuOpen;
+        this.state.departmentFilterOpen = false;
+    }
+
+    closeDepartmentColumnsMenu() {
+        this.state.departmentColumnsMenuOpen = false;
+    }
+
+    toggleDepartmentColumn(col) {
+        this.state.departmentColumns[col] = !this.state.departmentColumns[col];
+    }
+
+    get designationsFilteredRows() {
+        const q = (this.state.designationSearch || '').toLowerCase().trim();
+        let rows = this.state.companyDesignations;
+        if (q) rows = rows.filter((d) => d.name.toLowerCase().includes(q));
+        if (this.state.designationCountFilter === 'has') rows = rows.filter((d) => d.employee_count > 0);
+        if (this.state.designationCountFilter === 'empty') rows = rows.filter((d) => !d.employee_count);
+        return rows;
+    }
+
+    get designationColSuffix() {
+        return this.state.designationColumns.headcount ? '-2col' : '-1col';
+    }
+
+    toggleDesignationFilterMenu() {
+        this.state.designationFilterOpen = !this.state.designationFilterOpen;
+        this.state.designationColumnsMenuOpen = false;
+    }
+
+    closeDesignationFilterMenu() {
+        this.state.designationFilterOpen = false;
+    }
+
+    setDesignationCountFilter(val) {
+        this.state.designationCountFilter = val;
+        this.state.designationFilterOpen = false;
+    }
+
+    toggleDesignationColumnsMenu() {
+        this.state.designationColumnsMenuOpen = !this.state.designationColumnsMenuOpen;
+        this.state.designationFilterOpen = false;
+    }
+
+    closeDesignationColumnsMenu() {
+        this.state.designationColumnsMenuOpen = false;
+    }
+
+    toggleDesignationColumn(col) {
+        this.state.designationColumns[col] = !this.state.designationColumns[col];
+    }
+
+    onDepartmentSearchInput(ev) {
+        this.state.departmentSearch = ev.target.value;
+    }
+
+    onDesignationSearchInput(ev) {
+        this.state.designationSearch = ev.target.value;
+    }
+
+    get departmentsHeadsAssignedCount() {
+        return this.state.companyDepartments.filter((d) => d.head_id).length;
+    }
+
+    get departmentLargestTeam() {
+        if (!this.state.companyDepartments.length) return null;
+        return [...this.state.companyDepartments].sort((a, b) => b.employee_count - a.employee_count)[0];
+    }
+
+    get companyOfficeAddresses() {
+        return this.state.companyAddresses.filter((a) => a.kind !== 'custom');
+    }
+
+    get companyCustomAddresses() {
+        return this.state.companyAddresses.filter((a) => a.kind === 'custom');
+    }
+
+    get companyProfileFixItems() {
+        const p = this.state.companyProfile || {};
+        const items = [];
+        if (!p.email) items.push({ key: 'email', label: 'company official email' });
+        if (!p.phone) items.push({ key: 'phone', label: 'company official contact' });
+        return items;
+    }
+
+    openOnboarding() {
+        this._applyActiveApp('onboarding_v2');
+        this._syncAppHash('onboarding_v2');
+        if (!this.state.peopleDiscover.loaded) {
+            this.loadPeopleDiscover();
+        }
+    }
+
+    get pendingOnboardingRows() {
+        return this.state.peopleDiscover.rows.filter((r) => r.signed_in === 'No');
+    }
+
+    async sendInvite(id) {
+        this.state.onboardingInviting = { ...this.state.onboardingInviting, [id]: true };
+        try {
+            const res = await this.rpc('/kredily/directory/reinvite', { employee_id: id });
+            if (!res.success) {
+                alert(res.error || 'Failed to send invite.');
+                return;
+            }
+            const row = this.state.peopleDiscover.rows.find((r) => r.id === id);
+            if (row) row.invite_count = res.invite_count;
+        } catch (e) {
+            console.error('Error sending invite:', e);
+            alert('Failed to send invite.');
+        } finally {
+            const next = { ...this.state.onboardingInviting };
+            delete next[id];
+            this.state.onboardingInviting = next;
+        }
+    }
+
+    async inviteAllPending() {
+        if (!confirm(`Send activation invites to ${this.pendingOnboardingRows.length} employee(s)?`)) return;
+        this.state.onboardingBulkInviting = true;
+        try {
+            const res = await this.rpc('/kredily/directory/rollout_kredily', {});
+            alert(`Invited ${res.invited_count}, already active ${res.already_active_count}, failed ${res.failed.length}.`);
+            await this.loadPeopleDiscover();
+        } catch (e) {
+            console.error('Error inviting all:', e);
+            alert('Failed to send invites.');
+        } finally {
+            this.state.onboardingBulkInviting = false;
+        }
+    }
+
+    openReportsHub() {
+        this._applyActiveApp('reports_v2');
+        this._syncAppHash('reports_v2');
+    }
+
+    get reportsCatalog() {
+        return [
+            { id: 'attendance', name: 'Attendance Report', category: 'Time & Attendance', description: 'Daily attendance logs and summaries', icon: '📊', color: '91,91,255' },
+            { id: 'payroll', name: 'Payroll Report', category: 'Payroll & Expenses', description: 'Payslips, pay register and payout data', icon: '💰', color: '234,179,8' },
+            { id: 'leave', name: 'Leave Report', category: 'Time & Attendance', description: 'Leave applications and balances', icon: '🏖', color: '16,185,129' },
+            { id: 'directory', name: 'Employee Directory Report', category: 'Core HR', description: 'Full employee directory and profiles', icon: '👥', color: '59,130,246' },
+        ];
+    }
+
+    openReport(id) {
+        if (id === 'directory') {
+            this.openPeopleDiscover();
+            this.setPeopleTab('directory');
+            return;
+        }
+        this.openSidebarModule(id);
+    }
+
+    toggleReportsColumnsMenu() {
+        this.state.reports.columnsMenuOpen = !this.state.reports.columnsMenuOpen;
+    }
+
+    closeReportsColumnsMenu() {
+        this.state.reports.columnsMenuOpen = false;
+    }
+
+    toggleReportsColumn(col) {
+        this.state.reports.columns[col] = !this.state.reports.columns[col];
+    }
+
+    isReportFavorite(id) {
+        return this.state.reports.favorites.includes(id);
+    }
+
+    toggleReportFavorite(id) {
+        const favs = this.state.reports.favorites;
+        const idx = favs.indexOf(id);
+        if (idx >= 0) {
+            favs.splice(idx, 1);
+        } else {
+            favs.push(id);
+        }
+        localStorage.setItem('kd_reports_favorites', JSON.stringify(favs));
+    }
+
+    toggleReportsFavoritesOnly() {
+        this.state.reports.favoritesOnly = !this.state.reports.favoritesOnly;
+    }
+
+    get reportsFilteredRows() {
+        const { favoritesOnly, favorites } = this.state.reports;
+        return this.reportsCatalog.filter((r) => !favoritesOnly || favorites.includes(r.id));
+    }
+
+    openCompliance() {
+        this._applyActiveApp('compliance_v2');
+        this._syncAppHash('compliance_v2');
+        if (!this.state.statutoryCompanyId || !Object.keys(this.state.statutoryCompanyId).length) {
+            this.loadStatutoryCompanyId();
+        }
+    }
+
+    async openMyProfileV2() {
+        this._applyActiveApp('my_profile_v2');
+        this._syncAppHash('my_profile_v2');
+        this.state.myProfileV2.tab = 'personal';
+        if (!this.state.myEmployeeId) {
+            const res = await this.rpc('/kredily/my_employee_id', {});
+            this.state.myEmployeeId = (res && res.employee_id) || null;
+            this.state.myEmployeeName = (res && res.name) || '';
+        }
+        if (this.state.myEmployeeId && !this.state.myProfileV2.data) {
+            this.loadMyProfileV2();
+        }
+    }
+
+    async loadMyProfileV2() {
+        this.state.myProfileV2.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/employee_profile', { employee_id: this.state.myEmployeeId });
+            this.state.myProfileV2.data = res;
+        } catch (e) {
+            console.error('Error loading my profile:', e);
+        } finally {
+            this.state.myProfileV2.loading = false;
+        }
+    }
+
+    setMyProfileV2Tab(tab) {
+        this.state.myProfileV2.tab = tab;
+    }
+
+    openAddEducationModal() {
+        this.state.myProfileV2.eduForm = {
+            qualification_type: 'graduate', course_name: '', course_type: 'full_time',
+            stream: '', course_start_date: '', course_end_date: '', college_name: '', university_name: '',
+        };
+        this.state.myProfileV2.eduModalOpen = true;
+    }
+
+    closeEducationModal() {
+        this.state.myProfileV2.eduModalOpen = false;
+    }
+
+    async saveEducation() {
+        try {
+            const res = await this.rpc('/kredily/directory/education/add', {
+                employee_id: this.state.myEmployeeId,
+                vals: this.state.myProfileV2.eduForm,
+            });
+            this.state.myProfileV2.data.education.push(res.record);
+            this.closeEducationModal();
+        } catch (e) {
+            console.error('Error saving education:', e);
+            alert('Failed to save qualification.');
+        }
+    }
+
+    async deleteEducation(id) {
+        if (!confirm('Remove this qualification?')) return;
+        try {
+            await this.rpc('/kredily/directory/education/delete', { record_id: id });
+            this.state.myProfileV2.data.education = this.state.myProfileV2.data.education.filter((r) => r.id !== id);
+        } catch (e) {
+            console.error('Error deleting education:', e);
+        }
+    }
+
+    openAddFamilyModal(kind) {
+        this.state.myProfileV2.famKind = kind;
+        this.state.myProfileV2.famForm = { name: '', relationship: 'father', date_of_birth: '', dependant: false, phone_number: '' };
+        this.state.myProfileV2.famModalOpen = true;
+    }
+
+    closeFamilyModal() {
+        this.state.myProfileV2.famModalOpen = false;
+    }
+
+    async saveFamilyMember() {
+        if (!this.state.myProfileV2.famForm.name) {
+            alert('Please enter a name.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/directory/family/add', {
+                employee_id: this.state.myEmployeeId,
+                kind: this.state.myProfileV2.famKind,
+                vals: this.state.myProfileV2.famForm,
+            });
+            const key = this.state.myProfileV2.famKind === 'emergency' ? 'emergency_contacts' : 'family_members';
+            this.state.myProfileV2.data[key].push(res.record);
+            this.closeFamilyModal();
+        } catch (e) {
+            console.error('Error saving family member:', e);
+            alert('Failed to save.');
+        }
+    }
+
+    async deleteFamilyMember(id, kind) {
+        if (!confirm('Remove this entry?')) return;
+        try {
+            await this.rpc('/kredily/directory/family/delete', { record_id: id });
+            const key = kind === 'emergency' ? 'emergency_contacts' : 'family_members';
+            this.state.myProfileV2.data[key] = this.state.myProfileV2.data[key].filter((r) => r.id !== id);
+        } catch (e) {
+            console.error('Error deleting family member:', e);
+        }
+    }
+
+    openAddDocumentModal() {
+        this.state.myProfileV2.docForm = { category: 'id_proof', doc_type: '', doc_id_number: '', description: '' };
+        this.state.myProfileV2.docModalOpen = true;
+    }
+
+    closeDocumentModal() {
+        this.state.myProfileV2.docModalOpen = false;
+    }
+
+    async saveDocument() {
+        if (!this.state.myProfileV2.docForm.doc_type) {
+            alert('Please enter a document type.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/directory/document/add', {
+                employee_id: this.state.myEmployeeId,
+                vals: this.state.myProfileV2.docForm,
+            });
+            this.state.myProfileV2.data.documents.push(res.record);
+            this.closeDocumentModal();
+        } catch (e) {
+            console.error('Error saving document:', e);
+            alert('Failed to save document.');
+        }
+    }
+
+    async deleteDocument(id) {
+        if (!confirm('Remove this document?')) return;
+        try {
+            await this.rpc('/kredily/directory/document/delete', { record_id: id });
+            this.state.myProfileV2.data.documents = this.state.myProfileV2.data.documents.filter((r) => r.id !== id);
+        } catch (e) {
+            console.error('Error deleting document:', e);
+        }
+    }
+
+    openUpdateInfoModal() {
+        const d = this.state.myProfileV2.data;
+        this.state.myProfileV2.updateForm = {
+            first_name: d.first_name || '',
+            middle_name: d.middle_name || '',
+            last_name: d.last_name || '',
+            dob: d.raw_dob || '',
+            gender: d.raw_gender || '',
+            blood_group: d.raw_blood_group || '',
+            marital: d.raw_marital || '',
+            disabled: d.disabled ? 'yes' : 'no',
+            work_email: d.work_email || '',
+            private_email: d.private_email || '',
+            work_phone: d.work_phone || '',
+            mobile_phone: d.mobile_phone || '',
+        };
+        this.state.myProfileV2.updateModalOpen = true;
+    }
+
+    closeUpdateInfoModal() {
+        this.state.myProfileV2.updateModalOpen = false;
+    }
+
+    onUpdateFormDisabledChange(ev) {
+        this.state.myProfileV2.updateForm.disabled = ev.target.checked ? 'yes' : 'no';
+    }
+
+    async saveUpdateInfo() {
+        const f = this.state.myProfileV2.updateForm;
+        this.state.myProfileV2.saving = true;
+        try {
+            const personalRes = await this.rpc('/kredily/directory/update_profile', {
+                employee_id: this.state.myEmployeeId,
+                section: 'personal',
+                vals: {
+                    first_name: f.first_name, middle_name: f.middle_name, last_name: f.last_name,
+                    dob: f.dob, gender: f.gender, blood_group: f.blood_group, marital: f.marital,
+                    disabled: f.disabled,
+                },
+            });
+            if (!personalRes.success) {
+                alert(personalRes.error || 'Failed to save personal info.');
+                return;
+            }
+            const contactRes = await this.rpc('/kredily/directory/update_profile', {
+                employee_id: this.state.myEmployeeId,
+                section: 'contact',
+                vals: {
+                    work_email: f.work_email, private_email: f.private_email,
+                    work_phone: f.work_phone, mobile_phone: f.mobile_phone,
+                },
+            });
+            if (!contactRes.success) {
+                alert(contactRes.error || 'Failed to save contact info.');
+                return;
+            }
+            await this.loadMyProfileV2();
+            this.closeUpdateInfoModal();
+        } catch (e) {
+            console.error('Error updating profile:', e);
+            alert('Failed to update profile.');
+        } finally {
+            this.state.myProfileV2.saving = false;
+        }
+    }
+
+    get myProfileV2TenureMonths() {
+        const d = this.state.myProfileV2.data;
+        if (!d || !d.raw_date_of_joining) return 0;
+        const joined = new Date(d.raw_date_of_joining);
+        const now = new Date();
+        let months = (now.getFullYear() - joined.getFullYear()) * 12 + (now.getMonth() - joined.getMonth());
+        if (now.getDate() < joined.getDate()) months -= 1;
+        return Math.max(0, months);
+    }
+
+    get myProfileV2TenureLabel() {
+        const months = this.myProfileV2TenureMonths;
+        return `${Math.floor(months / 12)} YR ${months % 12} MO`;
+    }
+
+    get myProfileV2TenurePercent() {
+        return Math.min(100, Math.round((this.myProfileV2TenureMonths / 12) * 100));
+    }
+
+    get myProfileV2CompletePercent() {
+        const d = this.state.myProfileV2.data;
+        if (!d) return 0;
+        const fields = [
+            d.raw_dob, d.raw_gender, d.raw_blood_group, d.raw_marital,
+            d.work_email, d.private_email, d.work_phone, d.mobile_phone,
+            d.current_address, d.employee_type, d.work_location,
+            d.probation_status, d.work_experience, d.billing_status,
+        ];
+        const filled = fields.filter((v) => v).length;
+        return Math.round((filled / fields.length) * 100);
+    }
+
+    async loadPeopleDiscover() {
+        this.state.peopleDiscover.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: '', filters: {}, page: 1, per_page: 200, sort_by: 'name', sort_dir: 'asc',
+            });
+            this.state.peopleDiscover.rows = res.rows || [];
+            this.state.peopleDiscover.loaded = true;
+        } catch (e) {
+            console.error('Error loading people directory:', e);
+        } finally {
+            this.state.peopleDiscover.loading = false;
+        }
+    }
+
+    setPeopleTab(tab) {
+        this.state.peopleDiscover.tab = tab;
+        if (tab === 'network' && !this.state.myNetwork.loaded) {
+            this.loadMyNetwork();
+        }
+    }
+
+    setPeopleFilter(loc) {
+        this.state.peopleDiscover.filter = loc;
+    }
+
+    onPeopleSearchInput(ev) {
+        this.state.peopleDiscover.search = ev.target.value;
+    }
+
+    onDirSearchInput(ev) {
+        this.state.peopleDiscover.dirSearch = ev.target.value;
+    }
+
+    openFullDirectory() {
+        this.action.doAction('kredily.action_kredily_directory');
+    }
+
+    toggleDirSort() {
+        this.state.peopleDiscover.dirSortDir = this.state.peopleDiscover.dirSortDir === 'asc' ? 'desc' : 'asc';
+    }
+
+    toggleDirFilterMenu() {
+        this.state.peopleDiscover.dirFilterOpen = !this.state.peopleDiscover.dirFilterOpen;
+    }
+
+    closeDirFilterMenu() {
+        this.state.peopleDiscover.dirFilterOpen = false;
+    }
+
+    setDirStatusFilter(val) {
+        this.state.peopleDiscover.dirStatusFilter = val;
+    }
+
+    setDirDeptFilter(val) {
+        this.state.peopleDiscover.dirDeptFilter = val;
+    }
+
+    toggleDirColumnsMenu() {
+        this.state.peopleDiscover.dirColumnsMenuOpen = !this.state.peopleDiscover.dirColumnsMenuOpen;
+    }
+
+    closeDirColumnsMenu() {
+        this.state.peopleDiscover.dirColumnsMenuOpen = false;
+    }
+
+    toggleDirColumn(col) {
+        this.state.peopleDiscover.dirColumns[col] = !this.state.peopleDiscover.dirColumns[col];
+    }
+
+    setDirViewMode(mode) {
+        this.state.peopleDiscover.dirViewMode = mode;
+    }
+
+    isFavoriteEmployee(id) {
+        return this.state.peopleDiscover.favorites.includes(id);
+    }
+
+    toggleFavoriteEmployee(id) {
+        const favs = this.state.peopleDiscover.favorites;
+        const idx = favs.indexOf(id);
+        if (idx >= 0) {
+            favs.splice(idx, 1);
+        } else {
+            favs.push(id);
+        }
+        localStorage.setItem('kd_directory_favorites', JSON.stringify(favs));
+    }
+
+    toggleDirFavoritesOnly() {
+        this.state.peopleDiscover.dirFavoritesOnly = !this.state.peopleDiscover.dirFavoritesOnly;
+    }
+
+    get directoryDeptOptions() {
+        const set = new Set();
+        for (const r of this.state.peopleDiscover.rows) {
+            if (r.department) set.add(r.department);
+        }
+        return Array.from(set);
+    }
+
+    get directoryActiveFilterCount() {
+        const { dirStatusFilter, dirDeptFilter } = this.state.peopleDiscover;
+        let n = 0;
+        if (dirStatusFilter !== 'all') n++;
+        if (dirDeptFilter !== 'all') n++;
+        return n;
+    }
+
+    async loadMyNetwork() {
+        this.state.myNetwork.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/my_network', {});
+            this.state.myNetwork.manager = res.manager || null;
+            this.state.myNetwork.skipLevel = res.skip_level || null;
+            this.state.myNetwork.directReports = res.direct_reports || [];
+            this.state.myNetwork.loaded = true;
+        } catch (e) {
+            console.error('Error loading my network:', e);
+        } finally {
+            this.state.myNetwork.loading = false;
+        }
+    }
+
+    _parseDMY(s) {
+        if (!s) return null;
+        const MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+        const parts = s.split(' ');
+        if (parts.length !== 3) return null;
+        const day = parseInt(parts[0], 10);
+        const month = MONTHS[parts[1]];
+        const year = parseInt(parts[2], 10);
+        if (month === undefined || isNaN(day) || isNaN(year)) return null;
+        return { day, month, year };
+    }
+
+    get directoryFilteredRows() {
+        const { dirSearch, dirStatusFilter, dirDeptFilter, dirSortDir, dirFavoritesOnly, favorites } = this.state.peopleDiscover;
+        const q = (dirSearch || '').toLowerCase().trim();
+        let rows = this.state.peopleDiscover.rows.filter((r) => {
+            if (dirFavoritesOnly && !favorites.includes(r.id)) return false;
+            if (dirStatusFilter !== 'all' && r.status !== dirStatusFilter) return false;
+            if (dirDeptFilter !== 'all' && r.department !== dirDeptFilter) return false;
+            if (!q) return true;
+            return (r.name || '').toLowerCase().includes(q)
+                || (r.emp_code || '').toLowerCase().includes(q)
+                || (r.department || '').toLowerCase().includes(q)
+                || (r.location || '').toLowerCase().includes(q);
+        });
+        rows = [...rows].sort((a, b) => {
+            const cmp = (a.name || '').localeCompare(b.name || '');
+            return dirSortDir === 'asc' ? cmp : -cmp;
+        });
+        return rows;
+    }
+
+    get newJoinersList() {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 30);
+        return this.state.peopleDiscover.rows.filter((r) => {
+            const d = this._parseDMY(r.date_of_joining);
+            if (!d) return false;
+            return new Date(d.year, d.month, d.day) >= cutoff;
+        });
+    }
+
+    get weeklyCelebrationsList() {
+        const now = new Date();
+        const startOfWeek = new Date(now);
+        startOfWeek.setDate(now.getDate() - now.getDay());
+        startOfWeek.setHours(0, 0, 0, 0);
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 7);
+        const results = [];
+        for (const r of this.state.peopleDiscover.rows) {
+            const b = this._parseDMY(r.dob);
+            if (!b) continue;
+            const thisYearBday = new Date(now.getFullYear(), b.month, b.day);
+            if (thisYearBday >= startOfWeek && thisYearBday < endOfWeek) {
+                results.push(r);
+            }
+        }
+        return results;
+    }
+
+    get peopleLocationFilters() {
+        const set = new Set();
+        for (const r of this.state.peopleDiscover.rows) {
+            if (r.location) set.add(r.location);
+        }
+        return Array.from(set);
+    }
+
+    personTenureLabel(row) {
+        if (!row || !row.date_of_joining_raw) return '';
+        const joined = new Date(row.date_of_joining_raw);
+        if (isNaN(joined.getTime())) return '';
+        const years = (Date.now() - joined.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+        return `${Math.max(0, years).toFixed(1)}y`;
+    }
+
+    get peopleFilteredRows() {
+        const { rows, search, filter } = this.state.peopleDiscover;
+        const q = (search || '').toLowerCase().trim();
+        return rows.filter((r) => {
+            if (filter !== 'all' && r.location !== filter) return false;
+            if (!q) return true;
+            return (r.name || '').toLowerCase().includes(q)
+                || (r.department || '').toLowerCase().includes(q)
+                || (r.location || '').toLowerCase().includes(q)
+                || (r.designation || '').toLowerCase().includes(q);
+        });
+    }
+
     // Applies an activeApp switch (state + any per-module data loads),
     // without touching browser history. Shared by user-triggered
     // navigation and by the popstate handler restoring a prior state.
@@ -8313,6 +9478,55 @@ export class KredilyDashboard extends Component {
 
     toggleMenuDrawer() {
         this.state.showMenuDrawer = !this.state.showMenuDrawer;
+    }
+
+    toggleSidebarCollapse() {
+        this.state.sidebarCollapsed = !this.state.sidebarCollapsed;
+        localStorage.setItem('kd_sidebar_collapsed', this.state.sidebarCollapsed ? '1' : '0');
+    }
+
+    toggleSceneMenu() {
+        this.state.sceneMenuOpen = !this.state.sceneMenuOpen;
+    }
+
+    closeSceneMenu() {
+        this.state.sceneMenuOpen = false;
+    }
+
+    setScene(scene) {
+        this.state.scene = scene;
+        localStorage.setItem('kd_scene', scene);
+    }
+
+    setWeather(weather) {
+        this.state.weather = weather;
+        localStorage.setItem('kd_weather', weather);
+    }
+
+    toggleDarkMode() {
+        this.state.darkMode = !this.state.darkMode;
+        localStorage.setItem('kd_dark_mode', this.state.darkMode ? '1' : '0');
+    }
+
+    get sceneIcon() {
+        const icons = { dawn: '🌅', morning: '☀️', midday: '🔆', afternoon: '🌤', dusk: '🌇', night: '🌙' };
+        return icons[this.state.scene] || '☀️';
+    }
+
+    dismissNewDashboardBanner() {
+        this.state.showNewDashboardBanner = false;
+        localStorage.setItem('kd_new_dashboard_banner_dismissed_v2', '1');
+    }
+
+    switchToNewDashboard() {
+        this.state.uiVersion = 'new';
+        localStorage.setItem('kd_ui_version', 'new');
+        this.dismissNewDashboardBanner();
+    }
+
+    switchToClassicDashboard() {
+        this.state.uiVersion = 'legacy';
+        localStorage.setItem('kd_ui_version', 'legacy');
     }
 
     closeMenuDrawer() {

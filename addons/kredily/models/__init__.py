@@ -2,6 +2,7 @@ from . import kredily_employee
 from . import kredily_company
 from . import kredily_company_address
 from . import kredily_sub_department
+from . import kredily_employee_custom_field
 from . import kredily_employee_grade
 from . import kredily_company_policy
 from . import kredily_company_person
