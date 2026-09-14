@@ -23,6 +23,29 @@ const MONTHS = [
     "July","August","September","October","November","December"
 ];
 
+// Deterministic pseudo-random particle layout for the weather background FX
+// (fixed formula, not Math.random, so particles don't jump around on every
+// re-render of this component).
+const WEATHER_RAIN_DROPS = Array.from({ length: 70 }, (_, i) => ({
+    left: (i * 13.7) % 100,
+    delay: (i % 23) * 0.09,
+    dur: 0.6 + (i % 7) * 0.09,
+    drift: ((i % 5) - 2) * 6,
+}));
+const WEATHER_SNOW_FLAKES = Array.from({ length: 45 }, (_, i) => ({
+    left: (i * 17.3) % 100,
+    delay: (i % 29) * 0.28,
+    dur: 6 + (i % 9) * 0.9,
+    size: 3 + (i % 4),
+    drift: ((i % 6) - 3) * 18,
+}));
+const WEATHER_CLOUD_PUFFS = Array.from({ length: 6 }, (_, i) => ({
+    top: 4 + (i * 14) % 60,
+    delay: i * -7.5,
+    dur: 38 + (i % 3) * 10,
+    scale: 0.7 + (i % 4) * 0.18,
+}));
+
 function planCell(v) {
     if (v === '✓') return { type: 'check' };
     if (v === '✗') return { type: 'cross' };
@@ -386,6 +409,31 @@ export class KredilyDashboard extends Component {
             mobileNotVerifiedCount: 2,
             clockedIn: false,
             clockLoading: false,
+            attV2Tab: 'hub',
+            attClockInIso: null,
+            attElapsedSeconds: 0,
+            attCalMonth: new Date().getMonth(),
+            attCalYear: new Date().getFullYear(),
+            attLogsSubTab: 'daily',
+            attDailyLog: {
+                date: new Date().toISOString().slice(0, 10),
+                loading: false,
+                rows: [],
+                firstPunch: null,
+                lastPunch: null,
+                workDuration: null,
+                anomalies: 0,
+            },
+            attMonthlyLog: {
+                dateFrom: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
+                dateTo: new Date().toISOString().slice(0, 10),
+                loading: false,
+                rows: [],
+                summary: { present: 0, anomalies: 0, avgWork: '—', leaveOff: 0 },
+                page: 1,
+                perPage: 25,
+            },
+            attRule: { loading: false, data: null, subTab: 'schedule' },
             selfieModalOpen: false,
             selfieStage: 'camera',
             selfieCapturedData: '',
@@ -1536,12 +1584,21 @@ export class KredilyDashboard extends Component {
             document.body.classList.add('kredily-force-fullscreen');
         });
 
+        onMounted(() => {
+            this._attTimerId = setInterval(() => {
+                if (this.state.clockedIn && this.state.attClockInIso) {
+                    this.state.attElapsedSeconds = Math.max(0, Math.floor((Date.now() - new Date(this.state.attClockInIso).getTime()) / 1000));
+                }
+            }, 1000);
+        });
+
         onWillUnmount(() => {
             document.body.classList.remove('kredily-force-fullscreen');
             this._stopSelfieCamera();
+            clearInterval(this._attTimerId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'payroll', 'launcher', 'leave', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'launcher', 'leave', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2'];
         this._onPopState = () => {
             const target = this.router.current.hash.kd_app;
             if (target && target !== this.state.activeApp && SWITCHABLE_APPS.includes(target)) {
@@ -1560,6 +1617,9 @@ export class KredilyDashboard extends Component {
                 }
                 if (target === 'compliance_v2' && !Object.keys(this.state.statutoryCompanyId || {}).length) {
                     this.loadStatutoryCompanyId();
+                }
+                if (target === 'attendance_v2') {
+                    this.loadClockStatus();
                 }
             }
         };
@@ -1656,6 +1716,10 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/attendance/clock_status', {});
             if (res && !res.error) {
                 this.state.clockedIn = res.checked_in;
+                this.state.attClockInIso = res.check_in_iso || null;
+                this.state.attElapsedSeconds = res.check_in_iso
+                    ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
+                    : 0;
             }
         } catch (e) {
             console.error('Error loading clock status:', e);
@@ -1747,6 +1811,10 @@ export class KredilyDashboard extends Component {
                 return;
             }
             this.state.clockedIn = res.checked_in;
+            this.state.attClockInIso = res.check_in_iso || null;
+            this.state.attElapsedSeconds = res.check_in_iso
+                ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
+                : 0;
             this.closeSelfieModal();
         } catch (e) {
             console.error('Error toggling clock:', e);
@@ -8868,6 +8936,193 @@ export class KredilyDashboard extends Component {
         return this.state.peopleDiscover.rows.filter((r) => r.signed_in === 'No');
     }
 
+    openAttendanceV2() {
+        this._applyActiveApp('attendance_v2');
+        this._syncAppHash('attendance_v2');
+        this.loadClockStatus();
+    }
+
+    setAttV2Tab(tab) {
+        this.state.attV2Tab = tab;
+        if (tab === 'logs' && !this.state.attDailyLog.rows.length && !this.state.attDailyLog.firstPunch) {
+            this.loadAttDailyLog();
+        }
+        if (tab === 'my_rule' && !this.state.attRule.data) {
+            this.loadAttRule();
+        }
+    }
+
+    setAttRuleSubTab(tab) {
+        this.state.attRule.subTab = tab;
+    }
+
+    async loadAttRule() {
+        this.state.attRule.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_rule', {});
+            if (res && !res.error) {
+                this.state.attRule.data = res.rule;
+            }
+        } catch (e) {
+            console.error('Error loading attendance rule:', e);
+        }
+        this.state.attRule.loading = false;
+    }
+
+    attCalPrevMonth() {
+        let m = this.state.attCalMonth - 1, y = this.state.attCalYear;
+        if (m < 0) { m = 11; y -= 1; }
+        this.state.attCalMonth = m;
+        this.state.attCalYear = y;
+    }
+
+    attCalNextMonth() {
+        let m = this.state.attCalMonth + 1, y = this.state.attCalYear;
+        if (m > 11) { m = 0; y += 1; }
+        this.state.attCalMonth = m;
+        this.state.attCalYear = y;
+    }
+
+    get attCalMonthLabel() {
+        return `${MONTHS[this.state.attCalMonth]} ${this.state.attCalYear}`;
+    }
+
+    get attCurrentMonthName() {
+        return MONTHS[new Date().getMonth()];
+    }
+
+    get attCalGrid() {
+        const year = this.state.attCalYear;
+        const month = this.state.attCalMonth;
+        const firstDow = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+        const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+        const cells = [];
+        for (let i = 0; i < firstDow; i++) cells.push(null);
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dow = new Date(year, month, d).getDay();
+            cells.push({
+                day: d,
+                isToday: isCurrentMonth && d === today.getDate(),
+                isWeekend: dow === 0 || dow === 6,
+            });
+        }
+        while (cells.length % 7 !== 0) cells.push(null);
+        const weeks = [];
+        for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+        return weeks;
+    }
+
+    get attElapsedLabel() {
+        const s = this.state.attElapsedSeconds;
+        const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    get attWorkedLabel() {
+        const s = this.state.attElapsedSeconds;
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    setAttLogsSubTab(tab) {
+        this.state.attLogsSubTab = tab;
+        if (tab === 'daily' && !this.state.attDailyLog.rows.length && !this.state.attDailyLog.firstPunch) {
+            this.loadAttDailyLog();
+        }
+        if (tab === 'monthly' && !this.state.attMonthlyLog.rows.length) {
+            this.loadAttMonthlyLog();
+        }
+    }
+
+    get attDailyDateLabel() {
+        const d = new Date(this.state.attDailyLog.date + 'T00:00:00');
+        return `${String(d.getDate()).padStart(2, '0')}-${MONTHS[d.getMonth()].slice(0, 3)}-${d.getFullYear()}`;
+    }
+
+    async loadAttDailyLog() {
+        this.state.attDailyLog.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_daily_log', { date: this.state.attDailyLog.date });
+            if (res && !res.error) {
+                this.state.attDailyLog.rows = res.rows;
+                this.state.attDailyLog.firstPunch = res.first_punch;
+                this.state.attDailyLog.lastPunch = res.last_punch;
+                this.state.attDailyLog.workDuration = res.work_duration;
+                this.state.attDailyLog.anomalies = res.anomalies;
+            }
+        } catch (e) {
+            console.error('Error loading daily attendance log:', e);
+        }
+        this.state.attDailyLog.loading = false;
+    }
+
+    attDailyLogShift(days) {
+        const d = new Date(this.state.attDailyLog.date + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        this.state.attDailyLog.date = d.toISOString().slice(0, 10);
+        this.loadAttDailyLog();
+    }
+
+    onAttDailyDateInput(ev) {
+        this.state.attDailyLog.date = ev.target.value;
+        this.loadAttDailyLog();
+    }
+
+    async loadAttMonthlyLog() {
+        this.state.attMonthlyLog.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_monthly_log', {
+                date_from: this.state.attMonthlyLog.dateFrom,
+                date_to: this.state.attMonthlyLog.dateTo,
+            });
+            if (res && !res.error) {
+                this.state.attMonthlyLog.rows = res.rows;
+                this.state.attMonthlyLog.summary = {
+                    present: res.summary.present,
+                    anomalies: res.summary.anomalies,
+                    avgWork: res.summary.avg_work,
+                    leaveOff: res.summary.leave_off,
+                };
+                this.state.attMonthlyLog.page = 1;
+            }
+        } catch (e) {
+            console.error('Error loading monthly attendance log:', e);
+        }
+        this.state.attMonthlyLog.loading = false;
+    }
+
+    onAttMonthlyFromInput(ev) {
+        this.state.attMonthlyLog.dateFrom = ev.target.value;
+        this.loadAttMonthlyLog();
+    }
+
+    onAttMonthlyToInput(ev) {
+        this.state.attMonthlyLog.dateTo = ev.target.value;
+        this.loadAttMonthlyLog();
+    }
+
+    get attMonthlyPageRows() {
+        const { rows, page, perPage } = this.state.attMonthlyLog;
+        return rows.slice((page - 1) * perPage, page * perPage);
+    }
+
+    get attMonthlyPageCount() {
+        return Math.max(1, Math.ceil(this.state.attMonthlyLog.rows.length / this.state.attMonthlyLog.perPage));
+    }
+
+    attMonthlyPrevPage() {
+        if (this.state.attMonthlyLog.page > 1) this.state.attMonthlyLog.page -= 1;
+    }
+
+    attMonthlyNextPage() {
+        if (this.state.attMonthlyLog.page < this.attMonthlyPageCount) this.state.attMonthlyLog.page += 1;
+    }
+
     async sendInvite(id) {
         this.state.onboardingInviting = { ...this.state.onboardingInviting, [id]: true };
         try {
@@ -9511,6 +9766,19 @@ export class KredilyDashboard extends Component {
     get sceneIcon() {
         const icons = { dawn: '🌅', morning: '☀️', midday: '🔆', afternoon: '🌤', dusk: '🌇', night: '🌙' };
         return icons[this.state.scene] || '☀️';
+    }
+
+    get weatherRainDrops() {
+        const w = this.state.weather;
+        if (w === 'storm') return WEATHER_RAIN_DROPS;
+        if (w === 'rain') return WEATHER_RAIN_DROPS.slice(0, 45);
+        return [];
+    }
+    get weatherSnowFlakes() {
+        return this.state.weather === 'snow' ? WEATHER_SNOW_FLAKES : [];
+    }
+    get weatherCloudPuffs() {
+        return this.state.weather === 'cloudy' ? WEATHER_CLOUD_PUFFS : [];
     }
 
     dismissNewDashboardBanner() {

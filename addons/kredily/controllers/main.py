@@ -147,7 +147,9 @@ class KredilyController(http.Controller):
         open_att = request.env['hr.attendance'].search([
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
-        return {'checked_in': bool(open_att)}
+        if open_att:
+            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z'}
+        return {'checked_in': False, 'check_in_iso': None}
 
     @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
     def attendance_clock_toggle(self, photo=None):
@@ -168,7 +170,124 @@ class KredilyController(http.Controller):
         if photo:
             vals['kredily_check_in_selfie'] = photo
         new_att = Attendance.create(vals)
-        return {'checked_in': True, 'time': fields.Datetime.context_timestamp(new_att, new_att.check_in).strftime('%I:%M %p')}
+        return {
+            'checked_in': True,
+            'time': fields.Datetime.context_timestamp(new_att, new_att.check_in).strftime('%I:%M %p'),
+            'check_in_iso': new_att.check_in.isoformat() + 'Z',
+        }
+
+    @http.route('/kredily/attendance/my_daily_log', type='json', auth='user')
+    def attendance_my_daily_log(self, date=None):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        day = fields.Date.from_string(date) if date else fields.Date.context_today(request.env.user)
+        start = fields.Datetime.to_datetime(day)
+        end = start + datetime.timedelta(days=1)
+        atts = request.env['hr.attendance'].search([
+            ('employee_id', '=', employee.id),
+            ('check_in', '>=', start), ('check_in', '<', end),
+        ], order='check_in asc')
+        rows = []
+        total_seconds = 0.0
+        for att in atts:
+            ci = fields.Datetime.context_timestamp(att, att.check_in)
+            rows.append({'time': ci.strftime('%I:%M %p'), 'type': 'IN', 'has_selfie': bool(att.kredily_check_in_selfie)})
+            if att.check_out:
+                co = fields.Datetime.context_timestamp(att, att.check_out)
+                rows.append({'time': co.strftime('%I:%M %p'), 'type': 'OUT', 'has_selfie': bool(att.kredily_check_out_selfie)})
+                total_seconds += (att.check_out - att.check_in).total_seconds()
+            else:
+                total_seconds += (fields.Datetime.now() - att.check_in).total_seconds()
+        h, m = int(total_seconds // 3600), int((total_seconds % 3600) // 60)
+        return {
+            'rows': rows,
+            'first_punch': rows[0]['time'] if rows else None,
+            'last_punch': rows[-1]['time'] if len(rows) > 1 else None,
+            'work_duration': ('%dh %02dm' % (h, m)) if rows else None,
+            'anomalies': 0,
+        }
+
+    @http.route('/kredily/attendance/my_monthly_log', type='json', auth='user')
+    def attendance_my_monthly_log(self, date_from=None, date_to=None):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        today = fields.Date.context_today(request.env.user)
+        d_from = fields.Date.from_string(date_from) if date_from else today.replace(day=1)
+        d_to = fields.Date.from_string(date_to) if date_to else today
+        rows = []
+        present_count = 0
+        total_seconds = 0.0
+        cur = d_to
+        while cur >= d_from:
+            start = fields.Datetime.to_datetime(cur)
+            end = start + datetime.timedelta(days=1)
+            atts = request.env['hr.attendance'].search([
+                ('employee_id', '=', employee.id),
+                ('check_in', '>=', start), ('check_in', '<', end),
+            ], order='check_in asc')
+            if atts:
+                first, last = atts[0], atts[-1]
+                day_seconds = sum(
+                    ((a.check_out or fields.Datetime.now()) - a.check_in).total_seconds() for a in atts
+                )
+                total_seconds += day_seconds
+                present_count += 1
+                h, m = int(day_seconds // 3600), int((day_seconds % 3600) // 60)
+                rows.append({
+                    'date': cur.strftime('%-d %b'),
+                    'status': 'Present',
+                    'in_time': fields.Datetime.context_timestamp(first, first.check_in).strftime('%I:%M %p'),
+                    'out_time': fields.Datetime.context_timestamp(last, last.check_out).strftime('%I:%M %p') if last.check_out else '—',
+                    'work_duration': '%dh %02dm' % (h, m),
+                    'overtime_duration': '—',
+                    'break_duration': '—',
+                })
+            else:
+                rows.append({
+                    'date': cur.strftime('%-d %b'), 'status': 'NA', 'in_time': '—', 'out_time': '—',
+                    'work_duration': '—', 'overtime_duration': '—', 'break_duration': '—',
+                })
+            cur -= datetime.timedelta(days=1)
+        avg_seconds = (total_seconds / present_count) if present_count else 0
+        avg_h, avg_m = int(avg_seconds // 3600), int((avg_seconds % 3600) // 60)
+        return {
+            'rows': rows,
+            'summary': {
+                'present': present_count,
+                'anomalies': 0,
+                'avg_work': ('%dh %02dm' % (avg_h, avg_m)) if present_count else '—',
+                'leave_off': 0,
+            },
+        }
+
+    @http.route('/kredily/attendance/my_rule', type='json', auth='user')
+    def attendance_my_rule(self):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        rule = employee.kredily_attendance_rule_id
+        if not rule:
+            rule = request.env['kredily.attendance.rule'].search([('is_default', '=', True)], limit=1)
+        if not rule:
+            return {'rule': None}
+        return {
+            'rule': {
+                'name': rule.name,
+                'description': rule.description,
+                'in_time': rule.in_time,
+                'out_time': rule.out_time,
+                'web_clock': rule.clock_device in ('web', 'both'),
+                'selfie_capture': rule.selfie_attendance_enabled,
+                'geo_fencing': rule.geo_fencing_enabled,
+                'ip_restriction': rule.ip_restriction_enabled,
+                'klocky_auto_clock': rule.auto_clock_in_out_enabled,
+                'kredeye_face_ai': rule.kredeye_enabled,
+                'kredsync_both': rule.clock_device == 'both',
+                'assigned_by_default': not bool(employee.kredily_attendance_rule_id),
+            },
+        }
 
     @http.route('/kredily/attendance/list', type='json', auth='user')
     def attendance_list(self, payroll_id, page=1, per_page=50, search=''):

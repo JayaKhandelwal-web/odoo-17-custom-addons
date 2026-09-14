@@ -286,10 +286,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -490,7 +490,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- Top Bar -->
       <header class="knd2-topbar">
@@ -602,7 +602,7 @@
           </div>
 
           <div class="knd2-nav-group-label">Time &amp; Attendance</div>
-          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('attendance')">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'attendance_v2' ? ' knd2-nav-active' : '')" t-on-click="openAttendanceV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M3 4h14M3 10h14M3 16h14"/><circle cx="6" cy="4" r="1.4" fill="currentColor"/><circle cx="13" cy="10" r="1.4" fill="currentColor"/><circle cx="9" cy="16" r="1.4" fill="currentColor"/></svg><span>Attendance 2.0</span>
           </div>
           <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('leave')">
@@ -675,6 +675,26 @@
 
       <!-- Main -->
       <div class="knd2-main">
+      <div class="knd2-weather-fx" t-att-data-weather="state.weather">
+        <t t-if="state.weather === 'rain' || state.weather === 'storm'">
+          <div class="knd2-wfx-drop" t-foreach="weatherRainDrops" t-as="d" t-key="d_index"
+               t-attf-style="left:{{d.left}}%; animation-delay:{{d.delay}}s; animation-duration:{{d.dur}}s; --drift:{{d.drift}}px;"/>
+        </t>
+        <t t-if="state.weather === 'storm'">
+          <div class="knd2-wfx-flash"/>
+        </t>
+        <t t-if="state.weather === 'snow'">
+          <div class="knd2-wfx-flake" t-foreach="weatherSnowFlakes" t-as="f" t-key="f_index"
+               t-attf-style="left:{{f.left}}%; width:{{f.size}}px; height:{{f.size}}px; animation-delay:{{f.delay}}s; animation-duration:{{f.dur}}s; --drift:{{f.drift}}px;"/>
+        </t>
+        <t t-if="state.weather === 'cloudy'">
+          <div class="knd2-wfx-cloud" t-foreach="weatherCloudPuffs" t-as="c" t-key="c_index"
+               t-attf-style="top:{{c.top}}%; animation-delay:{{c.delay}}s; animation-duration:{{c.dur}}s; transform:scale({{c.scale}});"/>
+        </t>
+        <t t-if="state.weather === 'fog'"><div class="knd2-wfx-fog"/></t>
+        <t t-if="state.weather === 'haze'"><div class="knd2-wfx-haze"/></t>
+        <t t-if="state.weather === 'clear'"><div class="knd2-wfx-sun"/></t>
+      </div>
       <t t-if="state.activeApp === 'launcher'">
         <div class="knd2-header">
           <div>
@@ -2903,6 +2923,290 @@
               </span>
             </div>
           </div>
+        </div>
+      </t>
+      <t t-elif="state.activeApp === 'attendance_v2'">
+        <div class="knd2-ppl-page">
+          <div class="knd2-ppl-header">
+            <div class="knd2-ppl-title-row">
+              <h1 class="knd2-ppl-title">My Attendance</h1>
+              <span class="knd2-cp2-badge knd2-cp2-badge-purple">PREVIEW &#183; 2.0</span>
+            </div>
+            <div class="knd2-att-sub">Hello <t t-esc="userName"/></div>
+            <div class="knd2-ppl-header-actions">
+              <button type="button" class="knd2-ppl-btn-outline">&#9998; Regularise</button>
+              <button type="button" class="knd2-ppl-btn-outline">&#8962; Request WFH</button>
+            </div>
+          </div>
+
+          <div class="knd2-att-tabs">
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'hub' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('hub')">&#10022; Hub</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'calendar' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('calendar')">&#128197; Calendar</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'logs' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('logs')">&#128202; Logs</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'my_rule' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('my_rule')">&#128207; My Rule</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'my_requests' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('my_requests')">&#128229; My Requests</button>
+            <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'my_insights' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('my_insights')">&#128200; My Insights</button>
+          </div>
+
+          <t t-if="state.attV2Tab === 'hub'">
+            <div class="knd2-att-clockcard">
+              <div class="knd2-att-clock-left">
+                <span class="knd2-att-status-pill"><t t-esc="state.clockedIn ? '● Clocked In' : '● Not Clocked In'"/></span>
+                <div class="knd2-att-timer" t-esc="attElapsedLabel"/>
+                <div class="knd2-att-worked">Worked today &#183; target <strong>8h 00m</strong> &#183; break <strong>00:00</strong></div>
+              </div>
+              <div class="knd2-att-clock-right">
+                <button type="button" t-att-class="'knd2-att-clock-btn' + (state.clockedIn ? ' out' : '')" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
+                  <t t-esc="state.clockedIn ? '■ Clock Out' : '● Clock In'"/>
+                </button>
+                <button type="button" class="knd2-att-view-log-btn" t-on-click="() => this.setAttV2Tab('logs')">View today's log</button>
+              </div>
+            </div>
+
+            <div class="knd2-att-stats-row">
+              <div class="knd2-att-stat knd2-att-stat-green"><div class="knd2-att-stat-top"><span>PRESENT DAYS</span></div><div class="knd2-att-stat-value">0</div><div class="knd2-att-stat-sub">This month</div></div>
+              <div class="knd2-att-stat knd2-att-stat-blue"><div class="knd2-att-stat-top"><span>THIS WEEK</span></div><div class="knd2-att-stat-value">--</div><div class="knd2-att-stat-sub">of target 40h</div></div>
+              <div class="knd2-att-stat knd2-att-stat-orange"><div class="knd2-att-stat-top"><span>AVG DAY</span></div><div class="knd2-att-stat-value">--</div><div class="knd2-att-stat-sub">--</div></div>
+              <div class="knd2-att-stat knd2-att-stat-purple"><div class="knd2-att-stat-top"><span>PUNCTUALITY</span></div><div class="knd2-att-stat-value">100%</div><div class="knd2-att-stat-sub">--</div></div>
+            </div>
+
+            <div class="knd2-att-hub-cols">
+              <div class="knd2-att-hub-main">
+                <div class="knd2-cpv2-card">
+                  <div class="knd2-cpv2-section-title-row"><span>&#9201; Today's Timeline</span><span class="knd2-att-date-chip" t-esc="dateLabel"/></div>
+                  <div class="knd2-att-timeline-status" t-esc="state.clockedIn ? 'Working…' : 'Not clocked in yet.'"/>
+                </div>
+                <div class="knd2-cpv2-card" style="margin-top:16px;">
+                  <div class="knd2-cpv2-section-title-row"><span>&#128202; <t t-esc="attCurrentMonthName"/> Summary</span></div>
+                  <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;">No absences today</div>
+                </div>
+              </div>
+              <div class="knd2-att-hub-side">
+                <div class="knd2-cpv2-card">
+                  <div class="knd2-att-mini-row"><span>Half Day</span><strong class="knd2-att-mini-teal">0 days</strong></div>
+                  <div class="knd2-att-mini-row"><span>Absent</span><strong class="knd2-att-mini-red">0 days</strong></div>
+                  <div class="knd2-att-mini-row"><span>Total Hours</span><strong>--</strong></div>
+                </div>
+                <div class="knd2-cpv2-card" style="margin-top:16px;">
+                  <div class="knd2-cpv2-section-title-row"><span>&#128208; My Attendance Rule</span><span class="knd2-att-view-link" t-on-click="() => this.setAttV2Tab('my_rule')">View &#8594;</span></div>
+                  <div class="knd2-att-rule-name">Standard Rule</div>
+                  <div class="knd2-att-rule-days">Mon&#8211;Fri</div>
+                  <span class="knd2-att-anomaly-badge">&#9888; ANOMALY</span>
+                </div>
+                <div class="knd2-cpv2-card" style="margin-top:16px;">
+                  <div class="knd2-cpv2-section-title-row"><span>&#128188; Leave Balance</span></div>
+                  <div class="knd2-att-leave-row">
+                    <div class="knd2-att-leave-pill knd2-att-leave-green"><div class="knd2-att-leave-num">0</div><div>EARNED</div></div>
+                    <div class="knd2-att-leave-pill knd2-att-leave-orange"><div class="knd2-att-leave-num">0</div><div>CASUAL</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="state.attV2Tab === 'calendar'">
+            <div class="knd2-cpv2-card">
+              <div class="knd2-att-cal-head">
+                <div class="knd2-cpv2-section-title-row" style="margin:0;"><span>&#128197; My Attendance &#183; <t t-esc="attCalMonthLabel"/></span></div>
+                <div class="knd2-att-cal-nav">
+                  <button type="button" class="knd2-att-cal-arrow" t-on-click="attCalPrevMonth">&#8249;</button>
+                  <span class="knd2-att-cal-monthlabel" t-esc="attCalMonthLabel"/>
+                  <button type="button" class="knd2-att-cal-arrow" t-on-click="attCalNextMonth">&#8250;</button>
+                </div>
+              </div>
+              <div class="knd2-att-cal-grid">
+                <div class="knd2-att-cal-dow" t-foreach="['Sun','Mon','Tue','Wed','Thu','Fri','Sat']" t-as="dow" t-key="dow" t-esc="dow"/>
+                <t t-foreach="attCalGrid" t-as="week" t-key="week_index">
+                  <t t-foreach="week" t-as="cell" t-key="cell_index">
+                    <div t-att-class="'knd2-att-cal-cell' + (cell &amp;&amp; cell.isToday ? ' today' : '') + (cell &amp;&amp; cell.isWeekend ? ' weekend' : '')">
+                      <span t-if="cell" t-esc="cell.day"/>
+                    </div>
+                  </t>
+                </t>
+              </div>
+              <div class="knd2-att-cal-legend">
+                <span><i class="knd2-att-dot" style="background:#22c55e"/> Present</span>
+                <span><i class="knd2-att-dot" style="background:#06b6d4"/> WFH</span>
+                <span><i class="knd2-att-dot" style="background:#f59e0b"/> Leave</span>
+                <span><i class="knd2-att-dot" style="background:#ef4444"/> Absent</span>
+                <span><i class="knd2-att-dot" style="background:#a855f7"/> Holiday</span>
+                <span><i class="knd2-att-dot" style="background:#cbd5e1"/> Weekend</span>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="state.attV2Tab === 'logs'">
+            <div class="knd2-att-anomaly-banner">
+              <span>&#9888; Outstanding Anomalies (Current Month): <strong t-esc="state.attDailyLog.anomalies"/></span>
+              <button type="button" class="knd2-ppl-btn-outline">Review &#8594;</button>
+            </div>
+
+            <div class="knd2-att-tabs" style="margin-bottom:16px;">
+              <button type="button" t-att-class="'knd2-att-tab' + (state.attLogsSubTab === 'daily' ? ' active' : '')" t-on-click="() => this.setAttLogsSubTab('daily')">&#128197; Daily Log</button>
+              <button type="button" t-att-class="'knd2-att-tab' + (state.attLogsSubTab === 'monthly' ? ' active' : '')" t-on-click="() => this.setAttLogsSubTab('monthly')">&#128203; Monthly Log</button>
+              <button type="button" t-att-class="'knd2-att-tab' + (state.attLogsSubTab === 'penalty' ? ' active' : '')" t-on-click="() => this.setAttLogsSubTab('penalty')">&#128683; Penalty Logs</button>
+            </div>
+
+            <t t-if="state.attLogsSubTab === 'daily'">
+              <div class="knd2-cpv2-card">
+                <div class="knd2-att-cal-head">
+                  <div class="knd2-cpv2-section-title-row" style="margin:0;"><span>&#128197; Daily Log</span></div>
+                  <div class="knd2-att-cal-nav">
+                    <button type="button" class="knd2-att-view-log-btn" style="padding:8px 14px;" t-on-click="() => this.attDailyLogShift(-1)">&#8249; Previous</button>
+                    <span class="knd2-att-cal-monthlabel" t-esc="attDailyDateLabel"/>
+                    <input type="date" class="knd2-att-date-input" t-att-value="state.attDailyLog.date" t-on-change="onAttDailyDateInput"/>
+                    <button type="button" class="knd2-att-view-log-btn" style="padding:8px 14px;" t-on-click="() => this.attDailyLogShift(1)">Next &#8250;</button>
+                  </div>
+                </div>
+
+                <div class="knd2-att-stats-row" style="margin-top:16px;">
+                  <div class="knd2-att-stat knd2-att-stat-green"><div class="knd2-att-stat-top"><span>CLOCK IN</span></div><div class="knd2-att-stat-value" t-esc="state.attDailyLog.firstPunch || '—'"/><div class="knd2-att-stat-sub">first punch</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-red"><div class="knd2-att-stat-top"><span>CLOCK OUT</span></div><div class="knd2-att-stat-value" t-esc="state.attDailyLog.lastPunch || '—'"/><div class="knd2-att-stat-sub">last punch</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-blue"><div class="knd2-att-stat-top"><span>WORK DURATION</span></div><div class="knd2-att-stat-value" t-esc="state.attDailyLog.workDuration || '—'"/><div class="knd2-att-stat-sub">break &#8212; &#183; OT &#8212;</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-orange"><div class="knd2-att-stat-top"><span>ANOMALIES</span></div><div class="knd2-att-stat-value" t-esc="state.attDailyLog.anomalies"/><div class="knd2-att-stat-sub">none</div></div>
+                </div>
+
+                <table class="knd2-att-log-table">
+                  <thead><tr><th>SI NO</th><th>TIME</th><th>TYPE</th><th>IP ADDRESS</th><th>LOCATION</th><th>SELFIE</th></tr></thead>
+                  <tbody>
+                    <tr t-if="!state.attDailyLog.rows.length"><td colspan="6" class="knd2-att-log-empty">No punches recorded for this day.</td></tr>
+                    <tr t-foreach="state.attDailyLog.rows" t-as="row" t-key="row_index">
+                      <td t-esc="row_index + 1"/>
+                      <td t-esc="row.time"/>
+                      <td><span t-att-class="'knd2-att-type-pill' + (row.type === 'IN' ? ' in' : ' out')" t-esc="row.type"/></td>
+                      <td>&#8212;</td>
+                      <td>&#8212;</td>
+                      <td t-esc="row.has_selfie ? '✓' : '—'"/>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </t>
+
+            <t t-if="state.attLogsSubTab === 'monthly'">
+              <div class="knd2-cpv2-card">
+                <div class="knd2-att-cal-head">
+                  <div class="knd2-cpv2-section-title-row" style="margin:0;"><span>&#128203; Monthly Log</span></div>
+                  <div class="knd2-att-cal-nav">
+                    <span>Select Date Range</span>
+                    <input type="date" class="knd2-att-date-input" t-att-value="state.attMonthlyLog.dateFrom" t-on-change="onAttMonthlyFromInput"/>
+                    <span>To</span>
+                    <input type="date" class="knd2-att-date-input" t-att-value="state.attMonthlyLog.dateTo" t-on-change="onAttMonthlyToInput"/>
+                  </div>
+                </div>
+
+                <div class="knd2-att-stats-row" style="margin-top:16px;">
+                  <div class="knd2-att-stat knd2-att-stat-green"><div class="knd2-att-stat-top"><span>PRESENT</span></div><div class="knd2-att-stat-value" t-esc="state.attMonthlyLog.summary.present"/><div class="knd2-att-stat-sub">days</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-orange"><div class="knd2-att-stat-top"><span>ANOMALIES</span></div><div class="knd2-att-stat-value" t-esc="state.attMonthlyLog.summary.anomalies"/><div class="knd2-att-stat-sub">in range</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-blue"><div class="knd2-att-stat-top"><span>AVG WORK</span></div><div class="knd2-att-stat-value" t-esc="state.attMonthlyLog.summary.avgWork"/><div class="knd2-att-stat-sub">worked days</div></div>
+                  <div class="knd2-att-stat knd2-att-stat-purple"><div class="knd2-att-stat-top"><span>LEAVE / OFF</span></div><div class="knd2-att-stat-value" t-esc="state.attMonthlyLog.summary.leaveOff"/><div class="knd2-att-stat-sub">days</div></div>
+                </div>
+
+                <div class="knd2-att-log-toolbar">
+                  <input type="text" class="knd2-att-log-search" placeholder="Search date or status..."/>
+                  <div class="knd2-att-log-toolbar-right">
+                    <button type="button" class="knd2-att-bulk-btn">Bulk Regularise</button>
+                    <button type="button" class="knd2-ppl-btn-outline">&#8853; Filter</button>
+                    <button type="button" class="knd2-ppl-btn-outline">&#8595; Export</button>
+                  </div>
+                </div>
+
+                <div class="knd2-att-log-table-wrap">
+                  <table class="knd2-att-log-table">
+                    <thead><tr><th>DATE</th><th>STATUS</th><th>IN TIME</th><th>OUT TIME</th><th>WORK DURATION</th><th>OVERTIME DURATION</th><th>BREAK DURATION</th></tr></thead>
+                    <tbody>
+                      <tr t-if="!attMonthlyPageRows.length"><td colspan="7" class="knd2-att-log-empty">No records in this range.</td></tr>
+                      <tr t-foreach="attMonthlyPageRows" t-as="row" t-key="row_index">
+                        <td t-esc="row.date"/>
+                        <td><span t-att-class="'knd2-att-status-pill2' + (row.status === 'Present' ? ' present' : '')" t-esc="row.status"/></td>
+                        <td t-esc="row.in_time"/>
+                        <td t-esc="row.out_time"/>
+                        <td t-esc="row.work_duration"/>
+                        <td t-esc="row.overtime_duration"/>
+                        <td t-esc="row.break_duration"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="knd2-att-log-pagination">
+                  <span>Showing <t t-esc="attMonthlyPageRows.length"/> of <t t-esc="state.attMonthlyLog.rows.length"/></span>
+                  <div class="knd2-att-cal-nav">
+                    <button type="button" class="knd2-att-cal-arrow" t-on-click="attMonthlyPrevPage">&#8249;</button>
+                    <span t-esc="state.attMonthlyLog.page"/>
+                    <button type="button" class="knd2-att-cal-arrow" t-on-click="attMonthlyNextPage">&#8250;</button>
+                  </div>
+                </div>
+              </div>
+            </t>
+
+            <t t-if="state.attLogsSubTab === 'penalty'">
+              <div class="knd2-cpv2-card" style="text-align:center;padding:48px;color:#9a9da5;">No penalty logs.</div>
+            </t>
+          </t>
+
+          <t t-if="state.attV2Tab === 'my_rule'">
+            <div class="knd2-att-rule-banner">&#128274; Read-only view. Your attendance rule is set by HR. To request a change, raise a ticket via the Copilot.</div>
+            <t t-if="state.attRule.data">
+              <div class="knd2-cpv2-card">
+                <div class="knd2-att-rule-head-row">
+                  <span class="knd2-cpv2-section-title">My Attendance Rule</span>
+                  <span class="knd2-cp2-badge knd2-cp2-badge-purple">PROFESSIONAL</span>
+                  <span class="knd2-att-readonly-badge">&#128274; READ-ONLY</span>
+                </div>
+                <div class="knd2-att-rule-assignedby">
+                  Your attendance rule is assigned by <t t-esc="state.attRule.data.assigned_by_default ? 'company default' : 'HR Admin'"/>.
+                </div>
+
+                <div class="knd2-att-tabs" style="margin:16px 0 0;">
+                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRule.subTab === 'schedule' ? ' active' : '')" t-on-click="() => this.setAttRuleSubTab('schedule')">&#128203; Schedule</button>
+                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRule.subTab === 'verification' ? ' active' : '')" t-on-click="() => this.setAttRuleSubTab('verification')">&#128274; Verification</button>
+                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRule.subTab === 'behavior' ? ' active' : '')" t-on-click="() => this.setAttRuleSubTab('behavior')">&#9881; Behavior &amp; Anomaly</button>
+                </div>
+
+                <t t-if="state.attRule.subTab === 'schedule'">
+                  <div class="knd2-att-rule-section-label">Identity</div>
+                  <div class="knd2-att-rule-row"><div class="knd2-att-rule-row-title">Rule Name</div><div class="knd2-att-rule-row-value" t-esc="state.attRule.data.name || '—'"/></div>
+                  <div class="knd2-att-rule-row"><div class="knd2-att-rule-row-title">Description</div><div class="knd2-att-rule-row-value" t-esc="state.attRule.data.description || '—'"/></div>
+
+                  <div class="knd2-att-rule-section-label">Shift Timings</div>
+                  <div class="knd2-att-rule-row">
+                    <div><div class="knd2-att-rule-row-title">In time &#8594; Out time</div><div class="knd2-att-rule-row-sub">Default working hours for this rule</div></div>
+                    <div class="knd2-att-rule-time-pair"><span t-esc="state.attRule.data.in_time || '—'"/><span>to</span><span t-esc="state.attRule.data.out_time || '—'"/></div>
+                  </div>
+
+                  <div class="knd2-att-rule-section-label">Work Week</div>
+                  <div class="knd2-att-rule-weekrow">
+                    <span t-foreach="['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" t-as="d" t-key="d" t-att-class="'knd2-att-rule-daychip' + (['Sat','Sun'].includes(d) ? '' : ' active')" t-esc="d"/>
+                  </div>
+                </t>
+
+                <t t-if="state.attRule.subTab === 'verification'">
+                  <div class="knd2-att-rule-section-label">Web &amp; Mobile Clock-In</div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">Web Clock <span class="knd2-att-tier-badge free">FREE</span></div><div class="knd2-att-rule-row-sub">Clock-in/out via browser</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.web_clock ? ' on' : '')"/></div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">Selfie Capture <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Require selfie at clock-in</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.selfie_capture ? ' on' : '')"/></div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">GPS / Geofence <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Restrict clock-in to office radius / track location</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.geo_fencing ? ' on' : '')"/></div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">IP Address Restriction <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Restrict clock-in to approved IP addresses</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.ip_restriction ? ' on' : '')"/></div>
+
+                  <div class="knd2-att-rule-section-label">Advanced (Add-ons)</div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">Klocky &#8212; Auto Clock-In/Out <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Biometric device auto punch</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.klocky_auto_clock ? ' on' : '')"/></div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">KredEYE &#8212; Face AI Attendance <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Face-recognition attendance</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.kredeye_face_ai ? ' on' : '')"/></div>
+                  <div class="knd2-att-rule-toggle-row"><div><div class="knd2-att-rule-row-title">KredSync + Web Clock <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Allow both biometric and web clock-in</div></div><span t-att-class="'knd2-att-toggle' + (state.attRule.data.kredsync_both ? ' on' : '')"/></div>
+                </t>
+
+                <t t-if="state.attRule.subTab === 'behavior'">
+                  <div class="knd2-ppl-empty-line" style="text-align:center;padding:32px;">Behavior &amp; anomaly settings are managed by HR.</div>
+                </t>
+              </div>
+            </t>
+            <t t-if="!state.attRule.loading &amp;&amp; !state.attRule.data">
+              <div class="knd2-cpv2-card" style="text-align:center;padding:48px;color:#9a9da5;">No attendance rule assigned yet.</div>
+            </t>
+          </t>
+
+          <t t-if="state.attV2Tab !== 'hub' &amp;&amp; state.attV2Tab !== 'calendar' &amp;&amp; state.attV2Tab !== 'logs' &amp;&amp; state.attV2Tab !== 'my_rule'">
+            <div class="knd2-cpv2-card" style="text-align:center;padding:48px;color:#9a9da5;">This section is coming soon.</div>
+          </t>
         </div>
       </t>
       </div>
