@@ -274,7 +274,6 @@ class SimplyFleetFuelLog(models.Model):
     driver_id = fields.Many2one(
         'hr.employee',
         string='Driver',
-    	required=True,  # Add this line
         tracking=True,
         domain=[('job_title', 'ilike', 'driver')],
         help='Assigned driver for this vehicle'

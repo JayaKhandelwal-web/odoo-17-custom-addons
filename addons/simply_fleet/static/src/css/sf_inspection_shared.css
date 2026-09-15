@@ -8282,6 +8282,11 @@
         display: flex;
         color: #ffffff;
     }
+    #sf_fillup_form_root .sf-mob-delete-btn {
+        display: flex;
+        color: #ffffff;
+        cursor: pointer;
+    }
     #sf_fillup_form_root .sf-cancel-btn {
         display: none !important;
     }
@@ -8296,6 +8301,17 @@
         width: 24px;
         height: 24px;
         font-size: 0 !important;
+    }
+    /* Save-in-progress spinner — lives in the sticky header, so unlike the
+       Odometer/Quantity shimmer it stays visible no matter how far the
+       user has scrolled down the form when they tap Save. */
+    #sf_fillup_form_root .sf-save-btn.sf-save-btn-saving {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-dasharray='40 56.5'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        animation: sf-save-spin 0.7s linear infinite;
+        opacity: 1 !important;
+    }
+    @keyframes sf-save-spin {
+        to { transform: rotate(360deg); }
     }
 
     /* Vehicle bar — same look as the Fill-ups list filter bar icon. */
@@ -8399,6 +8415,10 @@
     #sf_fillup_form_root .sf-mob-section-card {
         display: grid !important;
         grid-template-columns: 1fr 1fr;
+        /* Default grid stretch was making Odometer's box match Quantity's
+           (and every other field pair's) height whenever one grew taller
+           than the other — each field now sizes to its own content only. */
+        align-items: start;
         column-gap: 14px;
         row-gap: 10px;
         grid-column: 1 / -1;
@@ -8406,7 +8426,7 @@
         border: 1.5px solid #6a7381;
         border-radius: 14px;
         padding: 4px 16px 16px;
-        margin: 0 10px 16px;
+        margin: 0 10px 14px;
     }
     #sf_fillup_form_root .sf-form-grid-3 {
         grid-template-columns: 1fr !important;
@@ -8417,6 +8437,11 @@
     #sf_fillup_form_root .sf-form-2col-fields {
         grid-template-columns: 1fr 1fr !important;
         column-gap: 14px !important;
+        /* Default grid behavior stretches every item in a row to match
+           the tallest one — Odometer was growing to match Quantity's
+           height (and vice versa) even though its own value never
+           changed. Each field now sizes to its own content only. */
+        align-items: start;
     }
     #sf_fillup_form_root .sf-form-field-span2 {
         grid-column: 1 / -1;
@@ -8458,6 +8483,28 @@
         white-space: nowrap;
         box-sizing: border-box;
     }
+    /* Odometer stays a fixed single line (doesn't grow like the other
+       fields), but a value too long to fit shouldn't render "…" — a
+       plain clip reads better for a number than an ellipsis mid-digit. */
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-odo-suffix) .sf-form-input {
+        text-overflow: clip;
+    }
+    /* Odometer/Quantity/Price/Total Cost on mobile are <textarea>s instead
+       of <input type="number"> so a long value can wrap onto more lines
+       and grow the box taller (JS drives the actual pixel height — see
+       sf_fillup_form.js) instead of being ellipsis-truncated like a
+       normal single-line field. */
+    #sf_fillup_form_root textarea.sf-autogrow-input {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: pre-wrap;
+        word-break: break-word;
+        text-overflow: clip;
+        box-sizing: border-box;
+        height: auto;
+        resize: none;
+    }
     /* type="number" specifically has flaky text-overflow support on some
        mobile browsers and its up/down spinner steals extra width — drop
        the spinner so the full box is available for the ellipsis to work
@@ -8472,6 +8519,13 @@
     }
     #sf_fillup_form_root .sf-input-suffix-wrap {
         min-width: 0;
+        /* Fills the full (possibly grid-stretched) field box — the "Ltr"
+           suffix is centered relative to this wrap's height (top:1px/
+           bottom:1px stretch + align-items:center off the base
+           .sf-input-suffix rule), so without this the suffix only
+           centered against the textarea's own shorter natural height
+           instead of the full visible bordered box as it grows. */
+        height: 100%;
     }
     #sf_fillup_form_root .sf-input-suffix-wrap .sf-form-input {
         flex: 1 1 auto;
@@ -8509,20 +8563,64 @@
         font-size: 14.5px !important;
         width: 100%;
     }
-    /* Skeleton-loading placeholder shown on Odometer/Quantity while Save
-       is submitting — hides the real value behind an animated shimmer bar
-       instead of a spinner, so the field visually reads as "still working"
-       until the record is created and the page navigates away. */
-    #sf_fillup_form_root .sf-form-input.sf-saving-skeleton {
-        color: transparent !important;
-        background: linear-gradient(90deg, #e3e5e8 25%, #f2f3f5 37%, #e3e5e8 63%) !important;
-        background-size: 400% 100% !important;
-        animation: sf-saving-shimmer 1.2s ease-in-out infinite;
-        border-radius: 4px;
+    /* A long unbroken run of characters (no spaces) has no default break
+       opportunity, so the textarea just let it overflow past the box
+       instead of continuing on the next line — force a break mid-word
+       when needed, same as any normal comment field. */
+    #sf_fillup_form_root .sf-form-textarea {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        /* Overrides the shared .sf-form-textarea base rule's fixed
+           height:34px + overflow:hidden (which was clipping/hiding text
+           past 2 lines) — height (and overflow-y, once the ~5 line cap is
+           hit) is driven by JS (sf_fillup_form.js measures scrollHeight
+           on every notes change), so neither can carry !important here —
+           that would block the inline style JS sets from taking effect. */
+        height: auto;
+        min-height: 60px;
+        overflow-x: hidden;
+        overflow-y: hidden;
+        resize: none !important;
     }
-    @keyframes sf-saving-shimmer {
-        0% { background-position: 100% 0; }
-        100% { background-position: 0 0; }
+    /* Loading-in-progress indicator while Save is submitting — a full-page
+       lightened overlay with a thin bar that sweeps twice, centered on
+       screen so it's visible no matter how far down the form the user
+       has scrolled (a bar tied to the Odometer/Quantity row only showed
+       up if that row happened to still be in view). The actual field
+       values stay fully visible/normal underneath; fields are simply
+       disabled, not hidden behind a skeleton. */
+    #sf_fillup_form_root .sf-saving-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1650;
+        background: rgba(255, 255, 255, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-saving-bar {
+        position: relative;
+        width: 140px;
+        height: 4px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: rgba(17, 43, 60, 0.15);
+    }
+    #sf_fillup_form_root .sf-saving-bar::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -40%;
+        width: 40%;
+        height: 100%;
+        background: #112b3c;
+        border-radius: 2px;
+        animation: sf-saving-sweep 0.6s ease-in-out 2;
+    }
+    @keyframes sf-saving-sweep {
+        0% { left: -40%; }
+        100% { left: 100%; }
     }
     /* The blanket "padding: 2px 0" above wipes out the desktop's own
        padding-right:44px reserved for the suffix badge (Km/Ltr) — without
@@ -8610,23 +8708,31 @@
     #sf_fillup_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-mob-odo-suffix {
         display: flex !important;
     }
-    /* "Last Odo: ..." hint used to live inside the same bordered box as
-       the Odometer input (a sibling div under the shared bordered
-       parent), making the box taller than Quantity's and, when the text
-       wrapped to 2 lines, overlapping the row below. It's now a separate
-       unbordered grid cell (.sf-odo-hint-cell, JS-side) directly under
-       the Odometer box — normal flow, so it always pushes later rows
-       down by exactly as much room as it needs, and the Odometer box
-       itself is back to the same plain height as Quantity's. */
-    #sf_fillup_form_root .sf-odo-hint-cell {
-        margin-top: -4px;
+    /* "Last Odo: ..." hint sits right under the Odometer box specifically
+       (not the whole Odometer/Quantity row) — pinned via absolute
+       positioning off the field's own border, with the field given a
+       fixed bit of reserved margin-bottom so later rows don't overlap
+       it. This only works cleanly because the Odometer box itself no
+       longer grows with its value (reverted to a fixed single line), so
+       a fixed reserved-space amount is safe; previously, when Quantity
+       (its grid row sibling) grew taller, the whole row's height grew
+       with it and pushed this hint down away from the Odometer box. */
+    #sf_fillup_form_root .sf-form-field:has(.sf-mob-odo-suffix) {
+        margin-bottom: 80px;
     }
-    #sf_fillup_form_root .sf-odo-hint-cell .sf-task-recurring-hint {
+    #sf_fillup_form_root .sf-odo-hint-below {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        margin-top: 4px;
+    }
+    #sf_fillup_form_root .sf-odo-hint-below .sf-task-recurring-hint {
         margin: 0 !important;
     }
     /* Last Odo turns red alongside the box border + warning text when the
        jump since the last reading is unusually large. */
-    #sf_fillup_form_root .sf-odo-hint-cell .sf-task-recurring-hint.sf-hint-danger {
+    #sf_fillup_form_root .sf-odo-hint-below .sf-task-recurring-hint.sf-hint-danger {
         color: #dc3545;
     }
     /* Price/Ltr and Total Cost aren't in a .sf-input-suffix-wrap (that
@@ -8963,6 +9069,107 @@
         height: 1px;
         background: #e5e7eb;
         margin: 4px 0 16px;
+    }
+    /* Add Receipt sheet (mobile "+" attachment button) — Take Photo /
+       Choose from Gallery / Upload File options. */
+    #sf_fillup_form_root .sf-mob-receipt-sheet {
+        min-height: 0;
+    }
+    #sf_fillup_form_root .sf-mob-receipt-option {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 4px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f1f3;
+    }
+    #sf_fillup_form_root .sf-mob-receipt-option:last-child {
+        border-bottom: none;
+    }
+    #sf_fillup_form_root .sf-mob-receipt-icon {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #f0f1f3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_fillup_form_root .sf-mob-receipt-title {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: #112b3c;
+    }
+    #sf_fillup_form_root .sf-mob-receipt-sub {
+        font-size: 12.5px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    /* Delete-fillup confirmation — centered modal (not a bottom sheet),
+       yellow warning triangle + "Are you sure?" copy, matching the
+       reference; kept separate from the shared .sf-confirm-* dialog used
+       elsewhere so its colors/copy don't leak into other delete flows. */
+    #sf_fillup_form_root .sf-fu-delete-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1700;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+    #sf_fillup_form_root .sf-fu-delete-dialog {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 28px 22px 22px;
+        width: 100%;
+        max-width: 340px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    #sf_fillup_form_root .sf-fu-delete-icon {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 14px;
+    }
+    #sf_fillup_form_root .sf-fu-delete-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #112b3c;
+        margin-bottom: 10px;
+    }
+    #sf_fillup_form_root .sf-fu-delete-text {
+        font-size: 13.5px;
+        color: #545458;
+        line-height: 1.5;
+        margin-bottom: 22px;
+    }
+    #sf_fillup_form_root .sf-fu-delete-actions {
+        display: flex;
+        gap: 12px;
+    }
+    #sf_fillup_form_root .sf-fu-delete-btn-no,
+    #sf_fillup_form_root .sf-fu-delete-btn-yes {
+        padding: 12px 0;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+    }
+    #sf_fillup_form_root .sf-fu-delete-btn-no {
+        flex: 0 0 auto;
+        width: 30%;
+        background: #ffffff;
+        color: #112b3c;
+        border: 1px solid #c8ccd4;
+    }
+    #sf_fillup_form_root .sf-fu-delete-btn-yes {
+        flex: 1 1 auto;
+        background: #14325c;
+        color: #ffffff;
     }
     #sf_fillup_form_root .sf-dd-search {
         flex: 0 0 auto;

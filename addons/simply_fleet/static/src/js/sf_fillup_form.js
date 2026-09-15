@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onWillStart, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onWillStart, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -59,10 +59,17 @@ class SfFillupFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Fill-up' : 'Add Fill-up'"/></span>
         </div>
         <div class="sf-hdr-right">
-            <span class="sf-mob-gear-btn sf-mob-only" aria-label="Settings" t-on-click="onOpenSettingsSheet">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94z M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>
-            </span>
-            <button class="sf-save-btn" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <t t-if="!state.resId">
+                <span class="sf-mob-gear-btn sf-mob-only" aria-label="Settings" t-on-click="onOpenSettingsSheet">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94z M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>
+                </span>
+            </t>
+            <button class="sf-save-btn" t-att-class="state.saving ? 'sf-save-btn-saving' : ''" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <t t-if="state.resId">
+                <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </span>
+            </t>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
@@ -185,10 +192,10 @@ class SfFillupFormView extends Component {
                             <label class="sf-form-label"><t t-esc="state.entryMode === 'trip' ? 'Trip Distance' : 'Odometer'"/></label>
                             <div class="sf-input-suffix-wrap">
                                 <t t-if="state.entryMode === 'trip'">
-                                    <input class="sf-form-input" t-att-class="(((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Trip Distance" t-att-value="state.tripDistanceValue" t-on-input="onTripDistanceChange"/>
+                                    <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" type="number" placeholder="Trip Distance" t-att-value="state.tripDistanceValue" t-on-input="onTripDistanceChange"/>
                                 </t>
                                 <t t-else="">
-                                    <input class="sf-form-input" t-att-class="(((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Odometer" t-att-value="state.form.odometer" t-on-input="onOdometerChange"/>
+                                    <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.odometer) or showHighOdometerWarning) ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" type="number" placeholder="Odometer" t-att-value="state.form.odometer" t-on-input="onOdometerChange"/>
                                 </t>
                                 <span class="sf-input-suffix sf-mob-odo-suffix">Km</span>
                             </div>
@@ -205,11 +212,28 @@ class SfFillupFormView extends Component {
                             <t t-if="odometerConflictMessage">
                                 <div class="sf-required-msg sf-desktop-only"><t t-esc="odometerConflictMessage"/></div>
                             </t>
+                            <div class="sf-odo-hint-below sf-mob-only">
+                                <div class="sf-task-recurring-hint" t-att-class="showHighOdometerWarning ? 'sf-hint-danger' : ''" style="margin-left:0;">
+                                    <t t-if="state.form.previous_odometer">
+                                        Last Odo: <t t-esc="state.form.previous_odometer"/> Km
+                                        <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
+                                    </t>
+                                    <t t-else=""><span class="sf-mob-hide-text">No previous fill-up recorded for this vehicle.</span></t>
+                                </div>
+                                <t t-if="showHighOdometerWarning">
+                                    <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                                </t>
+                            </div>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Quantity</label>
                             <div class="sf-input-suffix-wrap">
-                                <input class="sf-form-input" t-att-class="(state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : '') + (state.saving ? ' sf-saving-skeleton' : '')" t-att-disabled="state.saving" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
+                                <t t-if="isMobileView">
+                                    <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="quantityField" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" placeholder="Quantity" t-on-input="(ev) => this.onField('liters', ev.target.value)"><t t-esc="state.form.liters"/></textarea>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
+                                </t>
                                 <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/><svg class="sf-mob-only" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
                                 <t t-if="state.showQtyUnitDropdown">
                                     <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
@@ -220,19 +244,6 @@ class SfFillupFormView extends Component {
                                 </t>
                             </div>
                         </div>
-                        <div class="sf-odo-hint-cell sf-mob-only">
-                            <div class="sf-task-recurring-hint" t-att-class="showHighOdometerWarning ? 'sf-hint-danger' : ''" style="margin-left:0;">
-                                <t t-if="state.form.previous_odometer">
-                                    Last Odo: <t t-esc="state.form.previous_odometer"/> Km
-                                    <t t-if="state.form.previous_odometer_date"> (Dt: <t t-esc="state.form.previous_odometer_date"/>)</t>
-                                </t>
-                                <t t-else=""><span class="sf-mob-hide-text">No previous fill-up recorded for this vehicle.</span></t>
-                            </div>
-                            <t t-if="showHighOdometerWarning">
-                                <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
-                            </t>
-                        </div>
-
                         <div class="sf-form-field sf-form-field-span2 sf-mob-only">
                             <t t-if="state.mobInfoTooltip === 'partial'">
                                 <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as 'n/a' until a full tank fill-up is performed.</div>
@@ -302,12 +313,22 @@ class SfFillupFormView extends Component {
                         <div class="sf-mob-section-title sf-mob-only">Cost Information</div>
                         <div class="sf-form-field">
                             <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/Ltr' : 'Cost/unit Ltr'"/></label>
-                            <input class="sf-form-input" type="number" placeholder="Cost/unit Ltr" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
+                            <t t-if="isMobileView">
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="priceField" placeholder="Cost/unit Ltr" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"><t t-esc="state.form.price_per_liter"/></textarea>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-form-input" type="number" placeholder="Cost/unit Ltr" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
+                            </t>
                             <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-form-label">Total Cost</label>
-                            <input class="sf-form-input" type="text" readonly="readonly" placeholder="Total Cost" t-att-value="totalAmountDisplay"/>
+                            <t t-if="isMobileView">
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="totalCostField" readonly="readonly" placeholder="Total Cost"><t t-esc="totalAmountDisplay"/></textarea>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-form-input" type="text" readonly="readonly" placeholder="Total Cost" t-att-value="totalAmountDisplay"/>
+                            </t>
                             <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
                         <div class="sf-form-field sf-mob-only">
@@ -326,7 +347,7 @@ class SfFillupFormView extends Component {
                         <t t-if="showMobCardNumberField">
                             <div class="sf-form-field sf-mob-only">
                                 <label class="sf-form-label"><t t-esc="mobCardNumberPlaceholder"/></label>
-                                <input class="sf-form-input" type="text" placeholder=" " t-att-inputmode="isMobCardNumberDigitsOnly ? 'numeric' : 'text'" t-att-maxlength="isMobCardNumberMax4 ? 4 : null" t-att-value="state.form.card_number" t-on-input="onMobCardNumberInput"/>
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="cardNumberField" placeholder=" " t-att-inputmode="isMobCardNumberDigitsOnly ? 'numeric' : 'text'" t-att-maxlength="isMobCardNumberMax4 ? 4 : null" t-on-input="onMobCardNumberInput"><t t-esc="state.form.card_number"/></textarea>
                             </div>
                         </t>
 
@@ -361,17 +382,27 @@ class SfFillupFormView extends Component {
                         <t t-if="state.form.fuel_type === 'petrol'">
                             <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
                                 <label class="sf-form-label">Octane</label>
-                                <input class="sf-form-input" type="text" inputmode="numeric" placeholder=" " t-att-value="state.form.octane" t-on-input="onMobOctaneInput"/>
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="octaneField" inputmode="numeric" placeholder=" " t-on-input="onMobOctaneInput"><t t-esc="state.form.octane"/></textarea>
                             </div>
                         </t>
 
                         <div class="sf-form-field sf-mob-fuelbrand-field">
                             <label class="sf-form-label">Fuel Brand</label>
-                            <input class="sf-form-input" type="text" placeholder="Fuel Brand" t-att-value="state.form.fuel_brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"/>
+                            <t t-if="isMobileView">
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fuelBrandField" placeholder="Fuel Brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"><t t-esc="state.form.fuel_brand"/></textarea>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-form-input" type="text" placeholder="Fuel Brand" t-att-value="state.form.fuel_brand" t-on-input="(ev) => this.onField('fuel_brand', ev.target.value)"/>
+                            </t>
                         </div>
                         <div class="sf-form-field sf-mob-fillingstation-field">
                             <label class="sf-form-label">Filling Station</label>
-                            <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
+                            <t t-if="isMobileView">
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="fillingStationField" placeholder="Filling Station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"><t t-esc="state.form.filling_station"/></textarea>
+                            </t>
+                            <t t-else="">
+                                <input class="sf-form-input" type="text" placeholder="Filling Station" t-att-value="state.form.filling_station" t-on-input="(ev) => this.onField('filling_station', ev.target.value)"/>
+                            </t>
                         </div>
                         <div class="sf-mob-filling-hint sf-mob-only">Filling station names are automatically filled in the paid version.</div>
 
@@ -395,7 +426,7 @@ class SfFillupFormView extends Component {
                                     <i class="fa fa-info-circle sf-info-icon"/>
                                 </span>
                             </label>
-                            <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.driver_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
+                            <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
                                 <option value="">Select driver</option>
                                 <t t-foreach="state.drivers" t-as="d" t-key="d.id">
                                     <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
@@ -408,7 +439,7 @@ class SfFillupFormView extends Component {
                         <div class="sf-mob-section-title sf-mob-only">Comments &amp; Attachments</div>
                         <div class="sf-form-field sf-form-field-span2">
                             <label class="sf-form-label"><t t-esc="isMobileView ? 'Add comments...' : 'Comments'"/></label>
-                            <textarea class="sf-form-textarea" t-att-placeholder="isMobileView ? 'Add comments...' : 'Comments'" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+                            <textarea class="sf-form-textarea" t-ref="commentsTextarea" t-att-placeholder="isMobileView ? 'Add comments...' : 'Comments'" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
                         </div>
 
                         <div class="sf-form-field sf-form-field-span2">
@@ -428,7 +459,7 @@ class SfFillupFormView extends Component {
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                     <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
                                 </t>
-                                <button type="button" class="sf-mob-attach-btn" t-on-click="onClickAttachmentZone">
+                                <button type="button" class="sf-mob-attach-btn" t-on-click="onClickMobAttachButton">
                                     <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
                                         <rect x="4" y="14" width="24" height="24" rx="2" fill="#000000"/>
                                         <path d="M9 32l5.5-7 3.5 4 4.5-6 6.5 9H9z" fill="#ffffff"/>
@@ -439,6 +470,8 @@ class SfFillupFormView extends Component {
                                 </button>
                             </div>
                             <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                            <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="attachmentInputCamera" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                            <input type="file" accept="image/*" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInputGallery" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <t t-if="state.form.attachments.length">
                                 <div class="sf-attach-list sf-desktop-only">
                                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
@@ -498,6 +531,40 @@ class SfFillupFormView extends Component {
                 </label>
             </div>
         </t>
+        <t t-if="state.showAddReceiptSheet">
+            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAddReceiptSheet"/>
+            <div class="sf-mob-settings-sheet sf-mob-receipt-sheet sf-mob-only">
+                <div class="sf-dd-handle-wrap" t-on-click="onCloseAddReceiptSheet"><div class="sf-dd-handle"/></div>
+                <div class="sf-mob-settings-title">Add Receipt</div>
+                <div class="sf-mob-receipt-option" t-on-click="onClickTakePhoto">
+                    <span class="sf-mob-receipt-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </span>
+                    <div class="sf-mob-receipt-text">
+                        <div class="sf-mob-receipt-title">Take Photo</div>
+                        <div class="sf-mob-receipt-sub">Capture with camera</div>
+                    </div>
+                </div>
+                <div class="sf-mob-receipt-option" t-on-click="onClickChooseGallery">
+                    <span class="sf-mob-receipt-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </span>
+                    <div class="sf-mob-receipt-text">
+                        <div class="sf-mob-receipt-title">Choose from Gallery</div>
+                        <div class="sf-mob-receipt-sub">Select an image</div>
+                    </div>
+                </div>
+                <div class="sf-mob-receipt-option" t-on-click="onClickUploadFile">
+                    <span class="sf-mob-receipt-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </span>
+                    <div class="sf-mob-receipt-text">
+                        <div class="sf-mob-receipt-title">Upload File</div>
+                        <div class="sf-mob-receipt-sub">PDF or document</div>
+                    </div>
+                </div>
+            </div>
+        </t>
         <t t-if="state.viewingAttachment">
             <div class="sf-mob-attach-viewer sf-mob-only">
                 <div class="sf-mob-attach-viewer-toolbar">
@@ -516,6 +583,26 @@ class SfFillupFormView extends Component {
                 </div>
             </div>
         </t>
+        <t t-if="state.showDeleteConfirm">
+            <div class="sf-fu-delete-overlay" t-on-click="onCloseDeleteConfirm">
+                <div class="sf-fu-delete-dialog" t-on-click.stop="() => {}">
+                    <div class="sf-fu-delete-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-fu-delete-title">Are you sure?</div>
+                    <div class="sf-fu-delete-text">This action cannot be undone. All values and associated fields will be lost</div>
+                    <div class="sf-fu-delete-actions">
+                        <button class="sf-fu-delete-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                        <button class="sf-fu-delete-btn-yes" t-on-click="onConfirmDeleteFillup">Yes, delete it</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+        <t t-if="state.saving">
+            <div class="sf-saving-overlay sf-mob-only">
+                <div class="sf-saving-bar"/>
+            </div>
+        </t>
     </t>
 </div>`;
 
@@ -524,6 +611,78 @@ class SfFillupFormView extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.attachmentInputRef = useRef("attachmentInput");
+        this.attachmentInputCameraRef = useRef("attachmentInputCamera");
+        this.attachmentInputGalleryRef = useRef("attachmentInputGallery");
+        this.commentsTextareaRef = useRef("commentsTextarea");
+        /* Comments grows with its content instead of clipping/hiding text
+           past a fixed height (the CSS box has overflow:hidden so JS has
+           to drive the actual pixel height) — re-measured whenever notes
+           changes, whether typed, loaded from an existing record, or set
+           programmatically (Copy from previous, AI scan). Caps at ~5
+           lines; past that it stops growing and scrolls internally
+           instead (the caret naturally stays in view as you keep typing,
+           scrolling earlier lines up and out of sight at the top). */
+        useEffect(
+            () => {
+                const el = this.commentsTextareaRef.el;
+                if (!el) return;
+                const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 18;
+                const maxHeight = Math.round(lineHeight * 5) + 4;
+                el.style.height = "auto";
+                const needed = el.scrollHeight;
+                if (needed > maxHeight) {
+                    el.style.height = maxHeight + "px";
+                    el.style.overflowY = "auto";
+                } else {
+                    el.style.height = needed + "px";
+                    el.style.overflowY = "hidden";
+                }
+            },
+            () => [this.state.form.notes]
+        );
+        /* Odometer/Quantity/Price/Total Cost (mobile) — same "grow with
+           content" treatment as Comments, but uncapped: a very long
+           number just keeps pushing the box taller across more lines
+           instead of stopping and scrolling (there's no realistic upper
+           bound on digits the way there is on free-text comments). */
+        this.quantityFieldRef = useRef("quantityField");
+        this.priceFieldRef = useRef("priceField");
+        this.totalCostFieldRef = useRef("totalCostField");
+        this.cardNumberFieldRef = useRef("cardNumberField");
+        this.octaneFieldRef = useRef("octaneField");
+        this.fuelBrandFieldRef = useRef("fuelBrandField");
+        this.fillingStationFieldRef = useRef("fillingStationField");
+        const autoGrow = (ref) => {
+            const el = ref.el;
+            if (!el) return;
+            el.style.height = "auto";
+            el.style.height = el.scrollHeight + "px";
+        };
+        /* Same idea as Comments' 5-line cap, just a different line count —
+           grows normally up to maxLines, then stops and scrolls instead
+           (caret stays in view, earlier lines scroll out of sight). */
+        const autoGrowCapped = (ref, maxLines) => {
+            const el = ref.el;
+            if (!el) return;
+            const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 18;
+            const maxHeight = Math.round(lineHeight * maxLines) + 4;
+            el.style.height = "auto";
+            const needed = el.scrollHeight;
+            if (needed > maxHeight) {
+                el.style.height = maxHeight + "px";
+                el.style.overflowY = "auto";
+            } else {
+                el.style.height = needed + "px";
+                el.style.overflowY = "hidden";
+            }
+        };
+        useEffect(() => autoGrow(this.quantityFieldRef), () => [this.state.form.liters]);
+        useEffect(() => autoGrow(this.priceFieldRef), () => [this.state.form.price_per_liter]);
+        useEffect(() => autoGrow(this.totalCostFieldRef), () => [this.totalAmountDisplay]);
+        useEffect(() => autoGrow(this.cardNumberFieldRef), () => [this.state.form.card_number]);
+        useEffect(() => autoGrow(this.octaneFieldRef), () => [this.state.form.octane]);
+        useEffect(() => autoGrow(this.fuelBrandFieldRef), () => [this.state.form.fuel_brand]);
+        useEffect(() => autoGrowCapped(this.fillingStationFieldRef, 2), () => [this.state.form.filling_station]);
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
                 this.state.showVehicleDropdown = false;
@@ -595,6 +754,8 @@ class SfFillupFormView extends Component {
             fillupDateCalendarMonth: new Date(),
             showSettingsSheet: false,
             saving: false,
+            showDeleteConfirm: false,
+            showAddReceiptSheet: false,
             viewingAttachment: null,
             entryMode: "odometer",
             tripDistanceValue: "",
@@ -858,7 +1019,7 @@ class SfFillupFormView extends Component {
     /* Suffix badge stays compact regardless of which unit is picked —
        the dropdown list itself still shows the full names. */
     get qtyUnitShort() {
-        return { "Liters": "Ltr", "Gallons (US)": "Gal(US)", "Gallons (UK)": "Gal(UK)" }[this.state.qtyUnit] || "Ltr";
+        return { "Liters": "Ltr", "Gallons (US)": "Gal", "Gallons (UK)": "Gal" }[this.state.qtyUnit] || "Ltr";
     }
     onToggleQtyUnitDropdown(ev) {
         if (ev) ev.stopPropagation();
@@ -1171,6 +1332,28 @@ class SfFillupFormView extends Component {
     onClickAttachmentZone() {
         if (this.attachmentInputRef.el) this.attachmentInputRef.el.click();
     }
+    /* Mobile "+" button opens the Add Receipt sheet (Take Photo / Choose
+       from Gallery / Upload File) instead of going straight to a native
+       file picker — each option triggers its own hidden input pre-set
+       with the right accept/capture attributes. */
+    onClickMobAttachButton() {
+        this.state.showAddReceiptSheet = true;
+    }
+    onCloseAddReceiptSheet() {
+        this.state.showAddReceiptSheet = false;
+    }
+    onClickTakePhoto() {
+        this.state.showAddReceiptSheet = false;
+        if (this.attachmentInputCameraRef.el) this.attachmentInputCameraRef.el.click();
+    }
+    onClickChooseGallery() {
+        this.state.showAddReceiptSheet = false;
+        if (this.attachmentInputGalleryRef.el) this.attachmentInputGalleryRef.el.click();
+    }
+    onClickUploadFile() {
+        this.state.showAddReceiptSheet = false;
+        if (this.attachmentInputRef.el) this.attachmentInputRef.el.click();
+    }
     onAttachmentDrop(ev) {
         const files = ev.dataTransfer && ev.dataTransfer.files;
         if (files && files.length) this._addAttachmentFiles(files);
@@ -1232,6 +1415,20 @@ class SfFillupFormView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
     }
 
+    onOpenDeleteConfirm() {
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteFillup() {
+        this.state.showDeleteConfirm = false;
+        await this.orm.unlink("simply.fleet.fuel.log", [this.state.resId]);
+        const closeNotif = this.notification.add("FillUp Deleted", { type: "success" });
+        setTimeout(closeNotif, 3000);
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
+    }
+
     async onSave() {
         this.state.attemptedSave = true;
         const f = this.state.form;
@@ -1240,6 +1437,10 @@ class SfFillupFormView extends Component {
            save again, see the next. Each repeated Save click closes the
            previous validation toast first so they don't stack up. */
         if (this._closeValidationNotif) { this._closeValidationNotif(); this._closeValidationNotif = null; }
+        if (!f.vehicle_id) {
+            this._closeValidationNotif = this.notification.add("Please select a vehicle", { type: "danger" });
+            return;
+        }
         if (!parseFloat(f.odometer)) {
             this._closeValidationNotif = this.notification.add("Odometer cannot be empty", { type: "danger" });
             return;
@@ -1252,10 +1453,12 @@ class SfFillupFormView extends Component {
             this._closeValidationNotif = this.notification.add("Qty need a valid value", { type: "danger" });
             return;
         }
-        if (!f.driver_id) {
-            return;
-        }
         this.state.saving = true;
+        /* Local saves usually resolve almost instantly, which meant the
+           shimmer set/unset within the same paint frame and never actually
+           became visible — give the browser one tick to render it before
+           firing the real save request. */
+        await new Promise(resolve => setTimeout(resolve, 400));
         const vals = {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
             datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
