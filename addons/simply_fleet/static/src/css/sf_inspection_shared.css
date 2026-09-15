@@ -7723,9 +7723,24 @@
         transform: translateX(-100%);
         transition: transform 0.25s ease;
         z-index: 1400 !important;
+        overflow-y: auto !important;
     }
     #sf-nav-sidebar.sf-mobile-open {
         transform: translateX(0);
+    }
+    /* The whole drawer scrolls as one unit — the footer (Help/About/
+       Privacy/Logout + Billing) must flow naturally below expanded nav
+       content, not stay pinned at a fixed spot while only the nav list
+       scrolls inside its own separate region. Previously .sf-sb-nav had
+       flex:1 + its own overflow-y:auto, which boxed it into a fixed
+       height and left the footer parked below that box regardless of
+       how tall an expanded group (e.g. Setup) grew. */
+    #sf-nav-sidebar .sf-sb-nav {
+        flex: 0 0 auto !important;
+        overflow: visible !important;
+    }
+    #sf-nav-sidebar .sf-sb-footer {
+        flex: 0 0 auto !important;
     }
     #sf-nav-sidebar .sf-sb-lbl,
     #sf-nav-sidebar .sf-sb-arr,
@@ -7783,42 +7798,119 @@
         display: none !important;
     }
 
+    /* Light drawer theme (reference design): white sidebar surface with
+       navy icons/text and a solid navy "pill" for the active item —
+       distinct from the always-visible desktop rail, which stays on its
+       existing dark theme (unaffected — everything here is scoped inside
+       this mobile-only media query). !important is required throughout
+       because the base sidebar CSS is injected into <head> by JS
+       (injectSFSidebarCSS) after this stylesheet loads, so at equal
+       selector specificity the JS rule would otherwise win regardless of
+       the media query. */
+    #sf-nav-sidebar {
+        background: #ffffff !important;
+    }
+    #sf-nav-sidebar .sf-sb-nav {
+        padding-top: 10px !important;
+    }
+    #sf-nav-sidebar .sf-sb-item {
+        color: #16283a !important;
+        margin: 2px 12px !important;
+        border-radius: 10px !important;
+    }
+    #sf-nav-sidebar .sf-sb-item:hover {
+        background: #f0f2f5 !important;
+        color: #16283a !important;
+    }
+    #sf-nav-sidebar .sf-sb-item.sf-active {
+        background: #16283a !important;
+        color: #ffffff !important;
+    }
+    #sf-nav-sidebar .sf-sb-item.sf-active::before,
+    #sf-nav-sidebar .sf-sb-item:hover::before {
+        content: none !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci {
+        color: #16283a !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci:hover,
+    #sf-nav-sidebar .sf-sb-ci.sf-active {
+        background: #f0f2f5 !important;
+        color: #16283a !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci.sf-active::before,
+    #sf-nav-sidebar .sf-sb-ci:hover::before {
+        content: none !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci-badge {
+        background: #eef0f2 !important;
+        color: #16283a !important;
+    }
+
+    /* Sub-items show a plain bullet instead of their own icon, shifted
+       further in under the parent row (reference: Services > Service
+       Log / Service Tasks). The bullet uses ::after + order:-1 to land
+       visually first without colliding with ::before, which is already
+       repurposed above to kill the desktop accent bar on hover/active. */
+    #sf-nav-sidebar .sf-sb-ci .fi,
+    #sf-nav-sidebar .sf-sb-ci .sf-sb-ci-svg {
+        display: none !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci {
+        padding-left: 52px !important;
+        padding-top: 7px !important;
+        padding-bottom: 7px !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci + .sf-sb-ci {
+        margin-top: 0 !important;
+    }
+    #sf-nav-sidebar .sf-sb-ci::after {
+        content: "\2022";
+        order: -1;
+        margin-right: 10px;
+        font-size: 16px;
+        line-height: 1;
+        color: #16283a;
+        flex-shrink: 0;
+    }
+
     /* Profile header */
     #sf-nav-sidebar .sf-sb-profile {
+        flex-direction: column !important;
         align-items: center;
-        gap: 10px;
-        padding: 20px 20px 14px 20px;
-        border-bottom: 1px solid #1a3d52;
+        gap: 8px;
+        padding: 24px 20px 16px 20px;
+        border-bottom: 1px solid #b6bcc4 !important;
         flex-shrink: 0;
     }
     #sf-nav-sidebar .sf-sb-profile-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #1a3d52;
-        color: #DEE2E4;
+        width: 56px;
+        height: 56px;
+        color: #16283a !important;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
+        font-size: 48px;
         flex-shrink: 0;
     }
     #sf-nav-sidebar .sf-sb-profile-name {
-        flex: 1 1 auto;
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 600;
+        color: #16283a !important;
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        max-width: 100%;
     }
     #sf-nav-sidebar .sf-sb-profile-badge {
-        background: #FFCB53;
-        color: #112B3C;
-        font-size: 10px;
-        font-weight: 700;
-        border-radius: 10px;
-        padding: 2px 9px;
+        background: #ffffff !important;
+        color: #16283a !important;
+        border: 1px solid #c7ccd1;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 12px;
+        padding: 3px 14px;
         flex-shrink: 0;
     }
 
@@ -7826,7 +7918,7 @@
     #sf-nav-sidebar .sf-sb-footer {
         flex-direction: column;
         flex-shrink: 0;
-        border-top: 1px solid #1a3d52;
+        border-top: 1px solid #b6bcc4 !important;
     }
     #sf-nav-sidebar .sf-sb-footer-links {
         display: flex;
@@ -7835,13 +7927,13 @@
         padding: 14px 20px;
     }
     #sf-nav-sidebar .sf-sb-footer-link {
-        color: #9db0c2;
+        color: #5b6b7a !important;
         font-size: 12.5px;
         text-decoration: none;
         cursor: pointer;
     }
     #sf-nav-sidebar .sf-sb-footer-link:hover {
-        color: #FFCB53;
+        color: #16283a !important;
     }
     #sf-nav-sidebar .sf-sb-footer-billing {
         background: #0d2030;
