@@ -7811,19 +7811,24 @@
         background: #ffffff !important;
     }
     #sf-nav-sidebar .sf-sb-nav {
-        padding-top: 10px !important;
+        padding-top: 4px !important;
     }
     #sf-nav-sidebar .sf-sb-item {
         color: #16283a !important;
-        margin: 2px 12px !important;
-        border-radius: 10px !important;
+        margin: 1px 12px !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+        border-radius: 5px !important;
+    }
+    #sf-nav-sidebar .sf-sb-item .fi {
+        font-size: 17px !important;
     }
     #sf-nav-sidebar .sf-sb-item:hover {
         background: #f0f2f5 !important;
         color: #16283a !important;
     }
     #sf-nav-sidebar .sf-sb-item.sf-active {
-        background: #16283a !important;
+        background: #254b80 !important;
         color: #ffffff !important;
     }
     #sf-nav-sidebar .sf-sb-item.sf-active::before,
@@ -7874,7 +7879,9 @@
         flex-shrink: 0;
     }
 
-    /* Profile header */
+    /* Profile header — sticky at the top of the drawer's single scroll
+       region (#sf-nav-sidebar has overflow-y:auto) so avatar/name/badge
+       stay put while the nav list + footer scroll underneath it. */
     #sf-nav-sidebar .sf-sb-profile {
         flex-direction: column !important;
         align-items: center;
@@ -7882,15 +7889,22 @@
         padding: 24px 20px 16px 20px;
         border-bottom: 1px solid #b6bcc4 !important;
         flex-shrink: 0;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 2 !important;
+        background: #ffffff !important;
     }
     #sf-nav-sidebar .sf-sb-profile-avatar {
         width: 56px;
         height: 56px;
+        border-radius: 50%;
+        border: 1.5px solid #16283a;
+        background: #ffffff !important;
         color: #16283a !important;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 48px;
+        font-size: 26px;
         flex-shrink: 0;
     }
     #sf-nav-sidebar .sf-sb-profile-name {
@@ -8265,6 +8279,226 @@
 
     /* Floating Add button replaces the header's "Add Fill-up" button */
     #sf_fillup_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
+        cursor: pointer;
+    }
+
+    /* ============================================================
+       Vehicles list (sf_vehicles_shell) — mobile layout
+       Same pattern as the Fill-ups shell above: the desktop table,
+       filter dropdowns and side detail panel are hidden; a dedicated
+       search bar, status chip row and white rounded card list take
+       over, plus a floating Add button (reuses .sf-mobile-fab).
+       ============================================================ */
+    #sf_vehicles_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_vehicles_shell_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #DFE3EE !important;
+        flex-shrink: 1 !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+    }
+    /* .sf-inspection-page is display:flex;flex-direction:column with no
+       flex-shrink protection on its children — when the on-screen
+       keyboard shrinks the layout viewport height, every child
+       (header, search bar, chips, card list) was compressing
+       proportionally instead of just the scrollable card list area
+       shrinking. Locking the fixed-size chrome to its own size and
+       letting .sf-card (above) be the flexible/scrollable region fixes
+       that "everything squeezes" behaviour. */
+    #sf_vehicles_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+    }
+    #sf_vehicles_shell_root .sf-mvc-searchbar,
+    #sf_vehicles_shell_root .sf-mvc-divider,
+    #sf_vehicles_shell_root .sf-mvc-chip-row {
+        flex-shrink: 0 !important;
+    }
+    #sf_vehicles_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+    #sf_vehicles_shell_root .sf-hdr .sf-add-btn,
+    #sf_vehicles_shell_root .sf-fbar,
+    #sf_vehicles_shell_root .sf-mileage-stat-row,
+    #sf_vehicles_shell_root .sf-table-wrapper,
+    #sf_vehicles_shell_root .sf-pgbar,
+    #sf_vehicles_shell_root .sf-log-detail-panel {
+        display: none !important;
+    }
+
+    /* Search bar — separate element from the desktop .sf-finput (which
+       stays hidden above) so its placeholder/styling can differ without
+       touching the desktop input at all. */
+    #sf_vehicles_shell_root .sf-mvc-searchbar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 12px 0 12px;
+        padding: 0 12px;
+        height: 51px;
+        background: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #e1e4ea;
+        color: #6c757d;
+    }
+    #sf_vehicles_shell_root .sf-mvc-searchbar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 16px;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_vehicles_shell_root .sf-mvc-searchbar input::placeholder {
+        color: #9ca3af;
+    }
+    /* Full-bleed divider under the search bar, edge to edge — a plain
+       border on the bar itself would only span its own inset width. */
+    #sf_vehicles_shell_root .sf-mvc-divider {
+        display: block !important;
+        margin-top: 8px;
+        border-bottom: 1px solid #c3cad6;
+    }
+
+    /* Status filter chips — plain checkbox pills bound to state.
+       All three are selected by default, matching the reference where
+       every chip shows checked/active on first load. */
+    #sf_vehicles_shell_root .sf-mvc-chip-row {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 12px 8px 12px;
+        overflow-x: auto;
+    }
+    #sf_vehicles_shell_root .sf-mvc-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        height: 40px;
+        padding: 0 20px;
+        border-radius: 5px;
+        border: 1px solid #c3cad6;
+        background: #ffffff;
+        color: #495057;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    #sf_vehicles_shell_root .sf-mvc-chip svg {
+        display: none;
+    }
+    #sf_vehicles_shell_root .sf-mvc-chip-active {
+        background: #14325c;
+        border-color: #14325c;
+        color: #ffffff;
+    }
+    #sf_vehicles_shell_root .sf-mvc-chip-active svg {
+        display: block;
+    }
+
+    /* Card list */
+    #sf_vehicles_shell_root .sf-mobile-vehicle-list {
+        display: block !important;
+        padding: 10px 12px 90px 12px;
+    }
+    #sf_vehicles_shell_root .sf-mvc-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px rgba(17, 43, 60, 0.08);
+        cursor: pointer;
+    }
+    #sf_vehicles_shell_root .sf-mvc-avatar {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eef0f2;
+    }
+    #sf_vehicles_shell_root .sf-mvc-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_vehicles_shell_root .sf-mvc-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_vehicles_shell_root .sf-mvc-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_vehicles_shell_root .sf-mvc-badge {
+        flex-shrink: 0;
+        background: #eef0f2;
+        color: #495057;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 3px 10px;
+    }
+    #sf_vehicles_shell_root .sf-mvc-sub,
+    #sf_vehicles_shell_root .sf-mvc-license {
+        font-size: 13.5px;
+        color: #495057;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_vehicles_shell_root .sf-mvc-empty {
+        padding: 48px 24px;
+        text-align: center;
+    }
+    #sf_vehicles_shell_root .sf-mvc-empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #112b3c;
+    }
+    #sf_vehicles_shell_root .sf-mobile-fab {
         display: flex !important;
         align-items: center;
         gap: 6px;
