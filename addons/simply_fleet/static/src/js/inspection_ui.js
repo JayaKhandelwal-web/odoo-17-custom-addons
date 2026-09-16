@@ -8277,7 +8277,7 @@
             '#' + SF_SB_ID + ' .sf-sb-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 0 4px;}',
             '#' + SF_SB_ID + ' .sf-sb-arr{flex-shrink:0;transition:transform .2s;display:flex;align-items:center;justify-content:center;margin-left:auto;width:10px;height:10px;overflow:hidden;}',
             '#' + SF_SB_ID + ' .sf-sb-arr .fi{font-size:10px;line-height:1;width:10px;height:10px;display:flex;align-items:center;justify-content:center;}',
-            '#' + SF_SB_ID + ' .sf-sb-item.sf-open .sf-sb-arr{transform:rotate(90deg);}',
+            '#' + SF_SB_ID + ' .sf-sb-item.sf-open .sf-sb-arr{transform:rotate(180deg);}',
             /* submenu */
             '#' + SF_SB_ID + ' .sf-sb-sub{overflow:hidden;max-height:0;transition:max-height .25s ease;}',
             '#' + SF_SB_ID + ' .sf-sb-sub.sf-open{max-height:600px;padding-top:6px;}',
@@ -8307,6 +8307,26 @@
 
     function _sfIsMobile() {
         return window.innerWidth <= 767;
+    }
+
+    /* Odoo's own viewport meta tag has no maximum-scale, so mobile
+       browsers auto zoom the whole page in when a focused input's
+       effective font-size reads under 16px anywhere on the page — even
+       after fixing the specific input's own CSS, the browser can still
+       zoom on focus. Locking maximum-scale/user-scalable stops that,
+       scoped to mobile widths only so desktop's own zooming/pinch
+       behavior is unaffected. */
+    var _sfOrigViewportContent = null;
+    function _sfLockMobileZoom() {
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (!vp) return;
+        if (_sfOrigViewportContent === null) _sfOrigViewportContent = vp.getAttribute('content') || '';
+        if (_sfIsMobile()) {
+            var wanted = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+            if (vp.getAttribute('content') !== wanted) vp.setAttribute('content', wanted);
+        } else if (vp.getAttribute('content') !== _sfOrigViewportContent) {
+            vp.setAttribute('content', _sfOrigViewportContent);
+        }
     }
 
     function _sfEnsureBackdrop() {
@@ -8575,7 +8595,7 @@
             row.className = 'sf-sb-item';
             row.setAttribute('data-sf-xml', item.xmlid || '');
             row.innerHTML = '<i class="' + item.icon + '"></i><span class="sf-sb-lbl">' + item.label + '</span>' +
-                            (item.expandable ? '<span class="sf-sb-arr"><i class="fi fi-rr-angle-right"></i></span>' : '');
+                            (item.expandable ? '<span class="sf-sb-arr"><i class="fi fi-rr-angle-small-down"></i></span>' : '');
 
             if (item.expandable) {
                 var exp = !!_sfSbExp[item.id];
@@ -8731,6 +8751,7 @@
         injectSFSidebarCSS();
         buildSFSidebar();
         _sfEnsureHamburger();
+        _sfLockMobileZoom();
 
         /* Inject company name into navbar (replaces module submenu) */
         if (!document.getElementById('sf-navbar-company')) {
