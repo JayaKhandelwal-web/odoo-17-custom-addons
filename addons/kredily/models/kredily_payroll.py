@@ -1,5 +1,5 @@
 from odoo import models, fields, api
-from datetime import date
+from datetime import date, timedelta
 import calendar
 
 
@@ -83,9 +83,11 @@ class KredilyPayroll(models.Model):
         esi = sum(registers.mapped('esi_employee'))
         pt = sum(registers.mapped('pt'))
         payslips_generated = payroll_completed
+        missing_pan_count = len(registers.filtered(lambda r: not r.pan_number))
+        missing_bank_count = len(registers.filtered(lambda r: not r.bank_account))
 
         months = []
-        for i in range(-2, 3):
+        for i in range(0, 7):
             m = period_start.month + i
             y = period_start.year
             while m < 1:
@@ -101,8 +103,43 @@ class KredilyPayroll(models.Model):
                 'active': (y == period_start.year and m == period_start.month),
             })
 
+        # Avg Presence: share of (employee x weekday) slots this month-to-date
+        # that have at least one check-in, across all currently active employees.
+        month_start = date(period_start.year, period_start.month, 1)
+        today = date.today()
+        cursor_date = month_start
+        weekdays_elapsed = 0
+        while cursor_date <= min(today, period_end):
+            if cursor_date.weekday() < 5:
+                weekdays_elapsed += 1
+            cursor_date += timedelta(days=1)
+        if weekdays_elapsed and total_employees:
+            month_attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', 'in', active_employees.ids),
+                ('check_in', '>=', fields.Datetime.to_datetime(month_start)),
+                ('check_in', '<', fields.Datetime.to_datetime(today + timedelta(days=1))),
+            ], ['employee_id', 'check_in'])
+            present_pairs = len({
+                (a['employee_id'][0], fields.Datetime.context_timestamp(self, a['check_in']).date())
+                for a in month_attendances
+            })
+            avg_presence_pct = min(100, round(100 * present_pairs / (weekdays_elapsed * total_employees)))
+        else:
+            avg_presence_pct = 0
+
+        # Attrition (30D): employees whose departure was recorded in the last
+        # 30 days, against the workforce base (still-active + those departures).
+        cutoff = today - timedelta(days=30)
+        departed_30d = self.env['hr.employee'].search_count([
+            ('active', '=', False), ('departure_date', '>=', cutoff), ('departure_date', '<=', today),
+        ])
+        attrition_base = total_employees + departed_30d
+        attrition_pct = round(100 * departed_30d / attrition_base) if attrition_base else 0
+
         return {
             'payroll_id': record.id,
+            'avg_presence_pct': avg_presence_pct,
+            'attrition_pct': attrition_pct,
             'period_start': fields.Date.to_string(period_start),
             'period_end': fields.Date.to_string(period_end),
             'period_label': period_start.strftime('%B %Y'),
@@ -124,4 +161,6 @@ class KredilyPayroll(models.Model):
             'payslips_generated': payslips_generated,
             'months': months,
             'pending_count': pending_count,
+            'missing_pan_count': missing_pan_count,
+            'missing_bank_count': missing_bank_count,
         }

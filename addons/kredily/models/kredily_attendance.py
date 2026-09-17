@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from datetime import timedelta
 import calendar
 
 LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Comp Off', 'LOP']
@@ -42,7 +43,9 @@ class KredilyAttendanceEntry(models.Model):
                 rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
-    def _to_dict(self):
+    def _to_dict(self, present=0):
+        paid_days = present
+        working_days = present + self.total_lop
         return {
             'id': self.id,
             'entry_id': self.entry_id,
@@ -51,6 +54,10 @@ class KredilyAttendanceEntry(models.Model):
             'employee_name': self.employee_name,
             'absent_dates': self.absent_dates or '',
             'absent_days': self.absent_days,
+            'working_days': working_days,
+            'anomalies': 0,
+            'present': present,
+            'paid_days': paid_days,
             'penalty_deduction': self.penalty_deduction,
             'total_lop': self.total_lop,
         }
@@ -68,15 +75,42 @@ class KredilyAttendanceEntry(models.Model):
         offset = (page - 1) * per_page
         records = self.search(domain, offset=offset, limit=per_page)
         pages = max(1, -(-total // per_page))
-        return {'rows': [r._to_dict() for r in records], 'total': total, 'page': page, 'pages': pages}
+
+        presence_by_emp = {}
+        ps, pe = payroll.period_start, payroll.period_end
+        emp_ids = records.mapped('employee_id').ids
+        if emp_ids and ps and pe:
+            attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', 'in', emp_ids),
+                ('check_in', '>=', fields.Datetime.to_datetime(ps)),
+                ('check_in', '<', fields.Datetime.to_datetime(pe) + timedelta(days=1)),
+            ], ['employee_id', 'check_in'])
+            days_by_emp = {}
+            for a in attendances:
+                emp_id = a['employee_id'][0]
+                day = fields.Datetime.context_timestamp(self, a['check_in']).date()
+                days_by_emp.setdefault(emp_id, set()).add(day)
+            presence_by_emp = {emp_id: len(days) for emp_id, days in days_by_emp.items()}
+
+        rows = [r._to_dict(present=presence_by_emp.get(r.employee_id.id, 0)) for r in records]
+        return {'rows': rows, 'total': total, 'page': page, 'pages': pages}
 
     @api.model
     def update_entry(self, record_id, total_lop):
         record = self.browse(record_id)
-        if record.exists():
-            record.write({'total_lop': total_lop})
-            return record._to_dict()
-        return False
+        if not record.exists():
+            return False
+        record.write({'total_lop': total_lop})
+        present = 0
+        ps, pe = record.payroll_id.period_start, record.payroll_id.period_end
+        if record.employee_id and ps and pe:
+            attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', '=', record.employee_id.id),
+                ('check_in', '>=', fields.Datetime.to_datetime(ps)),
+                ('check_in', '<', fields.Datetime.to_datetime(pe) + timedelta(days=1)),
+            ], ['check_in'])
+            present = len({fields.Datetime.context_timestamp(self, a['check_in']).date() for a in attendances})
+        return record._to_dict(present=present)
 
     def _seed_data(self, payroll):
         existing_emp_ids = self.search([('payroll_id', '=', payroll.id)]).mapped('employee_id').ids
