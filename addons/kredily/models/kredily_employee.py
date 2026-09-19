@@ -75,6 +75,7 @@ class HrEmployee(models.Model):
     kredily_pf_number = fields.Char(string="PF Number")
     kredily_pf_date_joined = fields.Date(string="PF Date Joined")
     kredily_uan = fields.Char(string="UAN")
+    kredily_aadhaar_number = fields.Char(string="Aadhaar Number")
     kredily_eps_number = fields.Char(string="EPS Number")
     kredily_vpf = fields.Float(string="VPF", default=0.0)
     kredily_pf_eff_date = fields.Date(string="PF Effective Date")

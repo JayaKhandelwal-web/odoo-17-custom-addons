@@ -38,7 +38,7 @@ class KredilySalaryRevision(models.Model):
     # ── seeding ────────────────────────────────────────────────
     def _seed_data(self, payroll):
         """Only create rows for employees that have a contract with wage > 0."""
-        period_label = payroll.name or ''
+        period_label = payroll.period_start.strftime('%d/%m/%Y') if payroll.period_start else (payroll.name or '')
         try:
             contracts = self.env['hr.contract'].search(
                 [('state', 'in', ['open', 'pending', 'draft']), ('wage', '>', 0)],

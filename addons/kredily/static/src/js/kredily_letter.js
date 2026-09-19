@@ -144,6 +144,22 @@ export class KredilyLetter extends Component {
         onWillStart(async () => {
             const res = await this.rpc('/kredily/letter/types', {});
             this.state.letterTypes = res || [];
+            const ctx = (this.props.action && this.props.action.context) || {};
+            if (ctx.open_tab === 'requests' || ctx.open_tab === 'settings') {
+                await this.setTab(ctx.open_tab);
+            }
+            if (ctx.prefill_letter_type) {
+                this.state.generateForm.letter_type = ctx.prefill_letter_type;
+                try {
+                    const tpls = await this.rpc('/kredily/letter/templates/list', { letter_type: ctx.prefill_letter_type });
+                    this.state.templatesForType = tpls || [];
+                } catch (e) {
+                    console.error('Error loading templates for prefill:', e);
+                }
+                if (ctx.prefill_template_id) {
+                    this.state.generateForm.template_id = ctx.prefill_template_id;
+                }
+            }
         });
 
         onMounted(() => {

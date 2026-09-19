@@ -493,6 +493,8 @@ export class KredilyDashboard extends Component {
                 famModalOpen: false,
                 famKind: 'member',
                 famForm: {},
+                docTab: 'ids',
+                policies: [],
                 docModalOpen: false,
                 docForm: {},
                 updateModalOpen: false,
@@ -1127,6 +1129,11 @@ export class KredilyDashboard extends Component {
                 attrition_pct: 0,
             },
             p2Tab: 'hub',
+            myPay: { loaded: false, loading: false, data: null, tab: 'hub', search: '', fy: '', taxTab: 'summary', tax: null, structure: null, bank: null, declTab: 'overview', formTab: '12bb', declOpen: true, scheme: 'New Tax Scheme', idModal: { open: false, aadhaar: '', saving: false, error: '' } },
+            pplTab: 'structures',
+            complianceTab: 'filings',
+            complianceAuditRows: [],
+            complianceAuditTotal: 0,
             p2Activity: [],
             p2ActivityLoading: false,
             trendsLoading: false,
@@ -1135,6 +1142,7 @@ export class KredilyDashboard extends Component {
             peopleV2Tab: 'overview',
             orgChart: { loading: false, loaded: false, employees: [], zoom: 1 },
             lifecycleNudgeMsg: '',
+            onbNewIds: [],
             peopleTabFilter: 'active',
             peopleTabSearch: '',
             peopleTabPage: 1,
@@ -1265,8 +1273,9 @@ export class KredilyDashboard extends Component {
             poSelectedIds: [], poSelectedNetPay: 0,
             poShowPerPageDrop: false,
             poCounts: { paid: 0, initiated: 0, failed: 0, unpaid: 0, pending: 0, uncertain: 0, approval_pending: 0 },
-            poShowStatusModal: false, poStatusEditRow: null,
+            poShowStatusModal: false, poStatusEditRow: null, poBulkMode: false,
             poStatusNewValue: '', poStatusTransactionRef: '', poStatusReason: '',
+            poModeFilter: '', poShowModeDrop: false,
 
             // Employee autocomplete (Adhoc dialog)
             empSuggestions: [],
@@ -1306,9 +1315,9 @@ export class KredilyDashboard extends Component {
             asRows: [],
             asColumnsDropdownOpen: false,
             asVisibleColumns: {
-                ctc: false, overtime: false, basic: false, hra: false,
-                employee_pf: false, employee_esi: false, esi_employer: false, pf_employer: false,
-                special: false, medical_allowance: false, hostel_allowance: false, petrol_allowance: false,
+                ctc: true, overtime: true, basic: true, hra: true,
+                employee_pf: false, employee_esi: false, esi_employer: true, pf_employer: true,
+                special: true, medical_allowance: false, hostel_allowance: false, petrol_allowance: false,
             },
             // Inline cell edit
             asCellEdit: { rowId: null, field: null, val: '' },
@@ -1352,6 +1361,7 @@ export class KredilyDashboard extends Component {
             csDescriptionInput: '',
             csEarningsInput: [],
             csDeductionsInput: [],
+            csPreviewCtc: 1200000,
             csStructures: [
                 { id: 1,  name: 'Sample Salary Structure 1',  employees: 94, isDefault: true,
                   earnings: [
@@ -1604,6 +1614,7 @@ export class KredilyDashboard extends Component {
             declPerPage: 10,
             declTotal: 0,
             declRows: [],
+            declTaxSchemeRows: [],
             declSelectedIds: [],
             declLoading: false,
             declSortCol: '',
@@ -1984,6 +1995,9 @@ export class KredilyDashboard extends Component {
         }
         if (tab === 'audit') {
             this.loadAuditHistory();
+        }
+        if (tab === 'declaration' && this.state.declPageTab === 'tax_scheme') {
+            this._loadDeclarations();
         }
     }
 
@@ -5673,6 +5687,17 @@ export class KredilyDashboard extends Component {
         window.location.href = `/kredily/pay_register/payslip_pdf?record_id=${row.id}`;
     }
 
+    prBulkDownload() {
+        const ids = this.state.prSelectedIds.length
+            ? this.state.prSelectedIds
+            : this.state.prList.filter(r => r.payroll_status === 'completed').map(r => r.id);
+        if (!ids.length) {
+            alert('Run payroll for at least one employee before downloading payslips.');
+            return;
+        }
+        window.location.href = `/kredily/pay_register/payslip_bulk_pdf?payroll_id=${this.state.payrollId}&record_ids=${ids.join(',')}`;
+    }
+
     prLopImport() { /* import logic */ }
 
     get payslipEligibleRows() {
@@ -5826,9 +5851,36 @@ export class KredilyDashboard extends Component {
         return `${start} – ${end} of ${poTotal}`;
     }
 
+    get poPageNumbers() {
+        const max = Math.min(this.state.poPages, 3);
+        const nums = [];
+        for (let i = 1; i <= max; i++) nums.push(i);
+        return nums;
+    }
+
     async poGoPage(p) {
         if (p < 1 || p > this.state.poPages) return;
         await this._loadPayout(p);
+    }
+
+    get poPaymentModes() {
+        const modes = new Set(this.state.poList.map(r => r.payment_mode).filter(Boolean));
+        return [...modes];
+    }
+
+    get filteredPoList() {
+        if (!this.state.poModeFilter) return this.state.poList;
+        return this.state.poList.filter(r => r.payment_mode === this.state.poModeFilter);
+    }
+
+    togglePoModeDrop(ev) {
+        ev.stopPropagation();
+        this.state.poShowModeDrop = !this.state.poShowModeDrop;
+    }
+
+    setPoModeFilter(mode) {
+        this.state.poModeFilter = mode;
+        this.state.poShowModeDrop = false;
     }
 
     toggleAllPo(ev) {
@@ -5852,20 +5904,50 @@ export class KredilyDashboard extends Component {
     }
 
     openPoStatusModal(row) {
+        this.state.poBulkMode = false;
         this.state.poStatusEditRow = row;
         this.state.poStatusNewValue = row.payout_pay_status;
         this.state.poStatusTransactionRef = row.payout_transaction_ref || '';
         this.state.poStatusReason = '';
         this.state.poShowStatusModal = true;
     }
+    openPoBulkStatusModal() {
+        if (!this.state.poSelectedIds.length) return;
+        this.state.poBulkMode = true;
+        this.state.poStatusEditRow = null;
+        this.state.poStatusNewValue = 'paid';
+        this.state.poStatusTransactionRef = '';
+        this.state.poStatusReason = '';
+        this.state.poShowStatusModal = true;
+    }
     closePoStatusModal() {
         this.state.poShowStatusModal = false;
         this.state.poStatusEditRow = null;
+        this.state.poBulkMode = false;
     }
     onPoStatusNewValueChange(ev) { this.state.poStatusNewValue = ev.target.value; }
     onPoStatusTransactionInput(ev) { this.state.poStatusTransactionRef = ev.target.value; }
     onPoStatusReasonInput(ev) { this.state.poStatusReason = ev.target.value; }
     async savePoStatus() {
+        if (this.state.poBulkMode) {
+            const ids = this.state.poSelectedIds;
+            for (const id of ids) {
+                try {
+                    const updated = await this.rpc('/kredily/payout/update_status', {
+                        record_id: id,
+                        new_status: this.state.poStatusNewValue,
+                        transaction_ref: this.state.poStatusTransactionRef,
+                        reason: this.state.poStatusReason,
+                    });
+                    if (updated) {
+                        const idx = this.state.poList.findIndex(r => r.id === id);
+                        if (idx !== -1) this.state.poList[idx] = updated;
+                    }
+                } catch (e) { console.error('Payout bulk status update error', e); }
+            }
+            this.closePoStatusModal();
+            return;
+        }
         const row = this.state.poStatusEditRow;
         if (!row) return;
         try {
@@ -6553,6 +6635,30 @@ export class KredilyDashboard extends Component {
         this.state.declPage = 1;
         this.state.declSelectedIds = [];
         if (tab === 'deduction') this.state.dedInnerTab = 'sec80c';
+        if (tab === 'tax_scheme') this._loadDeclarations();
+    }
+
+    async _loadDeclarations() {
+        try {
+            const r = await this.rpc('/kredily/declaration/list', {
+                financial_year: this.state.declFinYear,
+                page: this.state.declPage,
+                per_page: this.state.declPerPage,
+                search: this.state.declSearch,
+            });
+            this.state.declTaxSchemeRows = r.rows || [];
+        } catch (e) { console.error('Declaration load error:', e); }
+    }
+
+    async declSetStatus(row, status) {
+        try {
+            const r = await this.rpc('/kredily/declaration/set_status', { decl_id: row.id, status });
+            if (r && r.success) {
+                row.status = r.status;
+                const labels = { pending: 'Pending', submitted: 'Submitted', approved: 'Approved', rejected: 'Rejected' };
+                row.status_label = labels[r.status] || r.status;
+            }
+        } catch (e) { console.error('Declaration status update error:', e); }
     }
 
     setDedInnerTab(tab) {
@@ -6563,8 +6669,9 @@ export class KredilyDashboard extends Component {
     }
 
     declToggleAll(ev) {
+        const rows = this.state.declPageTab === 'tax_scheme' ? this.state.declTaxSchemeRows : this.state.declRows;
         if (ev.target.checked) {
-            this.state.declSelectedIds = this.state.declRows.map(r => r.id);
+            this.state.declSelectedIds = rows.map(r => r.id);
         } else {
             this.state.declSelectedIds = [];
         }
@@ -6574,6 +6681,18 @@ export class KredilyDashboard extends Component {
         const idx = this.state.declSelectedIds.indexOf(id);
         if (idx === -1) this.state.declSelectedIds.push(id);
         else this.state.declSelectedIds.splice(idx, 1);
+    }
+
+    onDeclSearch(ev) {
+        this.state.declSearch = ev.target.value;
+        if (this.state.declPageTab === 'tax_scheme') this._loadDeclarations();
+    }
+
+    async declBulkApprove() {
+        const rows = this.state.declTaxSchemeRows.filter(r => this.state.declSelectedIds.includes(r.id));
+        for (const row of rows) {
+            await this.declSetStatus(row, 'approved');
+        }
     }
 
     getDeclTabLabel() {
@@ -6653,6 +6772,19 @@ export class KredilyDashboard extends Component {
         this.state.asImportMsgType = 'kd-as-import-msg-info';
     }
 
+    asExport() {
+        const rows = this.state.asRows;
+        if (!rows.length) return;
+        const header = ['ID', 'Employee Name', 'Rules Applied', 'CTC / Wage', 'Overtime', 'Basic'];
+        const body = rows.map(r => [r.emp_code, r.name, (r.rules_applied || []).join('; '), r.ctc, r.overtime, r.basic]);
+        const csv = [header, ...body].map(row => row.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'salary_view.csv';
+        a.click();
+    }
+
     onAsSearch(ev) {
         this.state.asSearch = ev.target.value;
         clearTimeout(this._asSearchTimer);
@@ -6706,7 +6838,7 @@ export class KredilyDashboard extends Component {
     }
 
     asFormatVal(val) {
-        if (val === null || val === undefined) return '';
+        if (val === null || val === undefined || val === 0) return '—';
         return this.formatNumber(val);
     }
 
@@ -6836,6 +6968,35 @@ export class KredilyDashboard extends Component {
     get csSelectedStructure() {
         if (!this.state.csSelectedId) return null;
         return this.state.csStructures.find(s => s.id === this.state.csSelectedId) || null;
+    }
+
+    get csPreviewCtcDisplay() {
+        return this.formatNumber(this.state.csPreviewCtc);
+    }
+
+    onCsPreviewCtcInput(ev) {
+        const digits = ev.target.value.replace(/[^0-9]/g, '');
+        this.state.csPreviewCtc = digits ? parseInt(digits, 10) : 0;
+    }
+
+    // Sample breakup: only the earning(s) whose calculation is "Balancing
+    // Amount of CTC" are shown, each at a flat 100% of the entered CTC.
+    get csPreviewBreakup() {
+        const s = this.csSelectedStructure;
+        if (!s) return [];
+        const earnings = s.earnings || [];
+        const monthlyCtc = Math.round((this.state.csPreviewCtc || 0) / 12);
+        return earnings
+            .filter(e => /balancing amount of ctc/i.test((e.calc || '').trim()))
+            .map(e => ({ name: e.name, pct: 100, amount: monthlyCtc }));
+    }
+
+    openCsAssign() {
+        if (this.state.p2Tab === 'people') {
+            this.setPplTab('view');
+        } else {
+            this.setSetupTab('assign_structure');
+        }
     }
 
     selectCsStructure(id) {
@@ -7413,10 +7574,27 @@ export class KredilyDashboard extends Component {
                 }]);
             }
 
+            // hr_employee_approval creates every employee inactive (pending approval), which hides
+            // them from the People list. Adding a person from this screen is the approval, so activate now.
+            try {
+                await this.orm.call('hr.employee', 'action_approve', [[empId]]);
+            } catch (e) {
+                console.error('Auto-approve failed; employee stays pending:', e);
+            }
+
             this.state.showOnboardEmpModal = false;
             document.body.style.overflow = '';
-            if (this.state.dashRole === 'ceo') this.loadPeopleOverview();
-            this.state.peopleDiscover.loaded = false;
+            this.state.onbNewIds = [...this.state.onbNewIds, empId];
+            // Show the new person right away: bump every headcount, land on the People tab,
+            // then reload from the server so the card and counts reflect real data.
+            const ov = this.state.peopleOverview;
+            if (ov && typeof ov.total_employees === 'number') ov.total_employees += 1;
+            if (this.state.data && typeof this.state.data.total_employees === 'number') this.state.data.total_employees += 1;
+            if (this.state.activeApp === 'people_discover') this.state.peopleV2Tab = 'people';
+            await Promise.all([this.loadPeopleDiscover(), this.loadPeopleOverview()]);
+            const rows = this.state.peopleDiscover.rows;
+            const idx = rows.findIndex((r) => r.id === empId);
+            if (idx > 0) rows.unshift(...rows.splice(idx, 1));
         } catch (e) {
             console.error('Onboard employee error:', e);
             this.state.onboardEmpError = 'Could not create employee. Please try again.';
@@ -9128,8 +9306,226 @@ export class KredilyDashboard extends Component {
         return this.state.payrollTrend.some((m) => m.value > 0);
     }
 
+    async loadMyPay() {
+        this.state.myPay.loading = true;
+        try {
+            this.state.myPay.data = await this.rpc('/kredily/my_pay/hub', {});
+            this.state.myPay.loaded = true;
+        } catch (e) {
+            console.error('My Pay load error:', e);
+        }
+        this.state.myPay.loading = false;
+    }
+
+    get myPayFyOptions() {
+        const list = (this.state.myPay.data && this.state.myPay.data.payslips) || [];
+        return [...new Set(list.map((p) => p.fy))];
+    }
+
+    get myPayPayslips() {
+        const list = (this.state.myPay.data && this.state.myPay.data.payslips) || [];
+        const q = (this.state.myPay.search || '').toLowerCase().trim();
+        const fy = this.state.myPay.fy || (list[0] && list[0].fy);
+        return list.filter((p) => p.fy === fy && (!q || p.title.toLowerCase().includes(q)));
+    }
+
+    onMyPaySearch(ev) {
+        this.state.myPay.search = ev.target.value;
+    }
+
+    onMyPayFy(ev) {
+        this.state.myPay.fy = ev.target.value;
+    }
+
+    downloadMyPayslip(id) {
+        window.location.href = `/kredily/pay_register/payslip_pdf?record_id=${id}`;
+    }
+
+    downloadAllMyPayslips() {
+        const rows = this.myPayPayslips;
+        if (!rows.length) return;
+        const d = this.state.myPay.data;
+        window.location.href = `/kredily/pay_register/payslip_bulk_pdf?payroll_id=${d.payroll_id}&record_ids=${rows.map((r) => r.id).join(',')}`;
+    }
+
+    async loadMyPayTax() {
+        try {
+            this.state.myPay.tax = await this.rpc('/kredily/my_pay/tax', {});
+        } catch (e) {
+            console.error('My Pay tax load error:', e);
+        }
+    }
+
+    async loadMyPayStructure() {
+        try {
+            this.state.myPay.structure = await this.rpc('/kredily/my_pay/structure', {});
+        } catch (e) {
+            console.error('My Pay structure load error:', e);
+        }
+    }
+
+    async loadMyPayBank() {
+        try {
+            this.state.myPay.bank = await this.rpc('/kredily/my_pay/bank', {});
+        } catch (e) {
+            console.error('My Pay bank load error:', e);
+        }
+    }
+
+    openIdentityModal() {
+        this.state.myPay.idModal = { open: true, aadhaar: '', saving: false, error: '' };
+    }
+
+    closeIdentityModal() {
+        this.state.myPay.idModal.open = false;
+    }
+
+    onIdentityAadhaarInput(ev) {
+        const digits = ev.target.value.replace(/\D/g, '').slice(0, 12);
+        this.state.myPay.idModal.aadhaar = digits;
+        ev.target.value = digits;
+    }
+
+    async saveIdentity() {
+        const m = this.state.myPay.idModal;
+        m.saving = true;
+        m.error = '';
+        try {
+            const res = await this.rpc('/kredily/my_pay/identity/save', { aadhaar: m.aadhaar });
+            if (res && res.success) {
+                m.open = false;
+                await this.loadMyPayBank();
+            } else {
+                m.error = (res && res.error) || 'Could not save.';
+            }
+        } catch (e) {
+            console.error('Identity save error:', e);
+            m.error = 'Could not save. Please try again.';
+        }
+        m.saving = false;
+    }
+
+    setMyPayTaxTab(tab) {
+        this.state.myPay.taxTab = tab;
+    }
+
+    get myPayTaxRows() {
+        const t = this.state.myPay.tax;
+        if (!t || !t.found) return [];
+        const c = t.computation;
+        const row = (label, amount, cls = '') => ({ label, amount, cls });
+        return [
+            row('Gross Salary', c.gross),
+            row('Exemptions (HRA + LTA + Reimbursements)', c.exemptions),
+            row('HRA Exemption', c.hra, 'sub'),
+            row('LTA Exemption', c.lta, 'sub'),
+            row('Reimbursement Exemption', c.reimb, 'sub'),
+            row('Income from Salary (A – B)', c.income_from_salary, 'strong'),
+            row('Deductions (PT + Standard Deduction)', c.deductions),
+            row('Professional Tax', c.pt, 'sub'),
+            row('Standard Deduction', c.std_deduction, 'sub'),
+            row('Net Salary Income (C – D)', c.net_salary, 'strong'),
+            row('Other Income (House Property + Previous Employer)', c.other_income),
+            row('Income / Loss from House Property', c.house_property, 'sub'),
+            row('Income from Previous Employer', c.prev_employer_income, 'sub'),
+            row('Gross Total Income (E + F)', c.gross_total, 'strong'),
+            row('Total Deductions Under Chapter VI-A', c.chapter_via),
+            row('80C (PF, LIC, ELSS, etc.)', c.c80, 'sub'),
+            row('80D (Health Insurance)', c.d80, 'sub'),
+            row('80CCD(1B) (NPS)', c.nps, 'sub'),
+            row('Other Deductions', c.other_ded, 'sub'),
+            row('Taxable Income (G – H)', c.taxable, 'strong'),
+            row('Tax on Income', c.tax_on_income),
+            row('Rebate under 87A', c.rebate, 'sub'),
+            row('Relief under Section 89', c.relief89, 'sub'),
+            row('Surcharge', c.surcharge, 'sub'),
+            row('Education Cess (4%)', c.cess, 'sub'),
+            row('Total Tax Payable', c.total_tax, 'strong'),
+            row('Tax Paid to Previous Employer', c.prev_tax, 'sub'),
+            row('Balance Tax Payable', c.balance_tax, 'strong'),
+        ];
+    }
+
+    get myPayFySpaced() {
+        const t = this.state.myPay.tax;
+        return t && t.fy_label ? t.fy_label.replace('FY ', '').replace('–', ' - ') : '';
+    }
+
+    get myPayFyShort() {
+        const t = this.state.myPay.tax;
+        const m = t && t.fy_label ? t.fy_label.match(/(\d{4})\D+(\d{4})/) : null;
+        return m ? `FY ${m[1]}-${m[2].slice(2)}` : '';
+    }
+
+    get myPayDeclRows() {
+        const zero = (label) => ({ label, amount: 0, status: 'No Entry Yet' });
+        return [
+            zero('Income/Loss from House Property'),
+            zero('Income From Previous Employer'),
+            zero('LTA'),
+            zero('Reimbursements'),
+        ];
+    }
+
+    toggleMySchemeChange() {
+        const m = this.state.myPay;
+        m.scheme = m.scheme === 'New Tax Scheme' ? 'Old Tax Scheme' : 'New Tax Scheme';
+    }
+
+    downloadForm12BB() {
+        const t = this.state.myPay.tax;
+        const fy = (t && t.fy_label) || '';
+        const lines = [
+            'Form 12BB - Investment Declaration', `FY,${fy}`, `Tax Scheme,${this.state.myPay.scheme}`,
+            'Section,Declared Amount,Status', 'HRA,0,No Entry Yet',
+            ...this.myPayDeclRows.map((r) => `"${r.label}",${r.amount},${r.status}`),
+        ];
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        a.download = 'Form_12BB.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    downloadMyPayTaxComputation() {
+        const rows = this.myPayTaxRows;
+        if (!rows.length) return;
+        const csv = ['Tax Head,Amount', ...rows.map((r) => `"${r.label}",${r.amount}`)].join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = 'Tax_Computation.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    exportMyPayTax() {
+        const t = this.state.myPay.tax;
+        if (!t || !t.found) return;
+        const lines = [['Component', ...t.months].join(',')];
+        for (const r of t.rows) lines.push([`"${r.label}"`, ...r.values].join(','));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        a.download = 'Tax_Projection_Sheet.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    setMyPayTab(tab) {
+        this.state.myPay.tab = tab;
+        if (tab === 'tax' && !this.state.myPay.tax) this.loadMyPayTax();
+        if (tab === 'structure' && !this.state.myPay.structure) this.loadMyPayStructure();
+        if (tab === 'bank' && !this.state.myPay.bank) this.loadMyPayBank();
+    }
+
+    fmtInr(n) {
+        return '₹' + Number(n || 0).toLocaleString('en-IN');
+    }
+
     setDashRole(role) {
         this.state.dashRole = role;
+        if (role === 'employee' && !this.state.myPay.loaded && !this.state.myPay.loading) {
+            this.loadMyPay();
+        }
         if (role === 'employee' && !this.state.attDailyLog.rows.length && !this.state.attDailyLog.firstPunch) {
             this.loadAttDailyLog();
         }
@@ -9645,6 +10041,16 @@ export class KredilyDashboard extends Component {
         if (!this.state.setupSettingsLoaded) this.loadPayrollSettings();
     }
 
+    get onbRecentRows() {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 30);
+        const cutoffIso = cutoff.toISOString().slice(0, 10);
+        return this.state.peopleDiscover.rows
+            .filter((r) => this.state.onbNewIds.includes(r.id)
+                || (r.date_of_joining_raw && r.date_of_joining_raw >= cutoffIso))
+            .sort((a, b) => (b.date_of_joining_raw || '').localeCompare(a.date_of_joining_raw || '') || b.id - a.id);
+    }
+
     get pendingOnboardingRows() {
         return this.state.peopleDiscover.rows.filter((r) => r.signed_in === 'No');
     }
@@ -9802,6 +10208,9 @@ export class KredilyDashboard extends Component {
     openPayrollV2() {
         this._applyActiveApp('payroll_v2');
         this._syncAppHash('payroll_v2');
+        if (this.state.dashRole === 'employee' && !this.state.myPay.loaded && !this.state.myPay.loading) {
+            this.loadMyPay();
+        }
         if (!this.state.p2Activity.length) {
             this.loadP2Activity();
         }
@@ -9939,8 +10348,51 @@ export class KredilyDashboard extends Component {
         return this.state.letterRequests.slice(0, 5);
     }
 
-    setP2Tab(tab) {
+    async setP2Tab(tab) {
         this.state.p2Tab = tab;
+        if (tab === 'register') await this._loadPayRegister();
+        if (tab === 'payout') await this._loadPayout();
+        if (tab === 'people') await this.setPplTab(this.state.pplTab);
+        if (tab === 'declarations' && this.state.declPageTab === 'tax_scheme') await this._loadDeclarations();
+        if (tab === 'compliance') this.setComplianceTab(this.state.complianceTab);
+    }
+
+    async setPplTab(tab) {
+        this.state.pplTab = tab;
+        if (tab === 'structures') await this.loadSalaryStructures();
+        if (tab === 'view') await this._loadAssignStructure(1);
+        if (tab === 'revisions') await this._loadSalaryRevision();
+    }
+
+    openPayrollSetting(key) {
+        this.openSidebarModule('payroll');
+        if (key === 'pay' || key === 'pfesi' || key === 'pt') {
+            this.setMainTab('setup');
+            this.setSetupTab('payroll_settings');
+        } else {
+            this.setMainTab('advanced');
+        }
+    }
+
+    setComplianceTab(tab) {
+        this.state.complianceTab = tab;
+        if (tab === 'filings') this._loadComplianceAuditLog();
+        if (tab === 'jv') this._loadJvOutput();
+    }
+
+    async _loadComplianceAuditLog() {
+        try {
+            const r = await this.rpc('/kredily/compliance/audit_log/list', { page: 1, per_page: 25 });
+            this.state.complianceAuditRows = r.rows || [];
+            this.state.complianceAuditTotal = r.total || 0;
+        } catch (e) { console.error('Compliance audit log load error:', e); }
+    }
+
+    complianceDownload(kind) {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.download = `${kind}.xlsx`;
+        a.click();
     }
 
     toggleP2MonthPicker() {
@@ -10346,6 +10798,7 @@ export class KredilyDashboard extends Component {
 
     setMyProfileV2Tab(tab) {
         this.state.myProfileV2.tab = tab;
+        if (tab === 'documents' && !this.state.myProfileV2.policies.length) this.loadMyPolicies();
     }
 
     openAddEducationModal() {
@@ -10425,9 +10878,35 @@ export class KredilyDashboard extends Component {
         }
     }
 
-    openAddDocumentModal() {
-        this.state.myProfileV2.docForm = { category: 'id_proof', doc_type: '', doc_id_number: '', description: '' };
+    openAddDocumentModal(category = 'id_proof') {
+        this.state.myProfileV2.docForm = { category, doc_type: '', doc_id_number: '', description: '' };
         this.state.myProfileV2.docModalOpen = true;
+    }
+
+    async loadMyPolicies() {
+        try {
+            const res = await this.rpc('/kredily/my_profile/policies', {});
+            this.state.myProfileV2.policies = res.rows || [];
+        } catch (e) {
+            console.error('Policies load error:', e);
+        }
+    }
+
+    async acceptMyPolicy(id) {
+        try {
+            await this.rpc('/kredily/my_profile/policy/accept', { policy_id: id });
+            await this.loadMyPolicies();
+        } catch (e) {
+            console.error('Policy accept error:', e);
+        }
+    }
+
+    myDocsByCategory(cat) {
+        return this.state.myProfileV2.data.documents.filter((d) => d.category === cat);
+    }
+
+    myProofLinked(flag) {
+        return this.state.myProfileV2.data.documents.some((d) => d[flag]);
     }
 
     closeDocumentModal() {

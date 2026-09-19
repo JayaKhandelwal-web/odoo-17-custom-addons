@@ -1,8 +1,11 @@
 import base64
+import csv
 import io
+import json
 import logging
 import datetime
 import re
+import zipfile
 from odoo import http, fields
 from odoo.http import request
 
@@ -60,6 +63,233 @@ class KredilyController(http.Controller):
     @http.route('/kredily/dashboard/data', type='json', auth='user')
     def dashboard_data(self, period_start=None):
         return request.env['kredily.payroll'].get_dashboard_data(period_start)
+
+    @staticmethod
+    def _parse_hhmm(text, fmt):
+        try:
+            t = datetime.datetime.strptime((text or '').strip(), fmt)
+            return t.hour * 60 + t.minute
+        except (ValueError, TypeError):
+            return None
+
+    @http.route('/kredily/dashboard/attendance_snapshot', type='json', auth='user')
+    def dashboard_attendance_snapshot(self):
+        env = request.env
+        COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32',
+                  '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+
+        def _emp_chip(emp):
+            first = (emp.name or '?').strip().split(' ')[0]
+            return {
+                'id': emp.id,
+                'name': emp.name,
+                'initial': first[0].upper() if first else '?',
+                'color': COLORS[emp.id % len(COLORS)],
+            }
+
+        today = fields.Date.context_today(request.env.user)
+        start = fields.Datetime.to_datetime(today)
+        end = start + datetime.timedelta(days=1)
+
+        employees = env['hr.employee'].search([('active', '=', True)])
+        default_rule = env['kredily.attendance.rule'].search([('is_default', '=', True)], limit=1)
+
+        on_leave_apps = env['kredily.leave.application'].sudo().search([
+            ('status', '=', 'approved'),
+            ('start_date', '<=', today), ('end_date', '>=', today),
+        ])
+        on_leave_employees = on_leave_apps.mapped('employee_id').filtered(lambda e: e.id in employees.ids)
+
+        attendances = env['hr.attendance'].search([
+            ('employee_id', 'in', employees.ids),
+            ('check_in', '>=', start), ('check_in', '<', end),
+        ], order='check_in asc')
+        first_check_in = {}
+        for att in attendances:
+            first_check_in.setdefault(att.employee_id.id, att.check_in)
+
+        on_leave_ids = set(on_leave_employees.ids)
+        late_employees = env['hr.employee']
+        absent_employees = env['hr.employee']
+        for emp in employees:
+            if emp.id in on_leave_ids:
+                continue
+            check_in = first_check_in.get(emp.id)
+            if not check_in:
+                absent_employees |= emp
+                continue
+            rule = emp.kredily_attendance_rule_id or default_rule
+            if not rule:
+                continue
+            expected_min = self._parse_hhmm(rule.in_time, '%I:%M %p')
+            grace_min = self._parse_hhmm(rule.in_time_grace, '%H:%M') or 0
+            if expected_min is None:
+                continue
+            local_dt = fields.Datetime.context_timestamp(emp, check_in)
+            actual_min = local_dt.hour * 60 + local_dt.minute
+            if actual_min > expected_min + grace_min:
+                late_employees |= emp
+
+        return {
+            'total_employees': len(employees),
+            'late_count': len(late_employees),
+            'late_list': [_emp_chip(e) for e in late_employees[:6]],
+            'on_leave_count': len(on_leave_employees),
+            'on_leave_list': [_emp_chip(e) for e in on_leave_employees[:6]],
+            'absent_count': len(absent_employees),
+            'absent_list': [_emp_chip(e) for e in absent_employees[:6]],
+        }
+
+    @http.route('/kredily/people/overview', type='json', auth='user')
+    def people_overview(self):
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+
+        employees = env['hr.employee'].search([('active', '=', True)])
+        total = len(employees)
+
+        department_count = env['hr.department'].search_count([])
+        location_count = env['hr.work.location'].search_count([])
+        signed_in_count = len(employees.filtered(lambda e: bool(e.user_id)))
+
+        cutoff_30 = today - datetime.timedelta(days=30)
+        new_joiners_30d = len(employees.filtered(
+            lambda e: e.create_date and e.create_date.date() >= cutoff_30))
+
+        tenure_years = []
+        for e in employees:
+            if e.create_date:
+                tenure_years.append((today - e.create_date.date()).days / 365.0)
+        avg_tenure_years = round(sum(tenure_years) / len(tenure_years), 1) if tenure_years else 0.0
+
+        female_count = len(employees.filtered(lambda e: e.gender == 'female'))
+        male_count = len(employees.filtered(lambda e: e.gender == 'male'))
+        other_count = total - female_count - male_count
+
+        missing_pan = 0
+        if 'pan_number' in env['kredily.pay.register']._fields:
+            missing_pan_regs = env['kredily.pay.register'].search([
+                ('employee_id', 'in', employees.ids), ('pan_number', '=', False),
+            ])
+            missing_pan = len(missing_pan_regs.mapped('employee_id'))
+
+        draft_contracts = env['hr.contract'].search([
+            ('employee_id', 'in', employees.ids), ('state', '=', 'draft'),
+        ])
+        prejoiner_emps = draft_contracts.mapped('employee_id')
+        onboarding_emps = employees.filtered(lambda e: e.create_date and e.create_date.date() >= cutoff_30)
+        notice_emps = employees.filtered(lambda e: e.departure_date and e.departure_date >= today)
+        active_emps = employees - onboarding_emps - notice_emps
+
+        cutoff_90 = today - datetime.timedelta(days=90)
+        exited_emps = env['hr.employee'].search([
+            ('active', '=', False), ('departure_date', '>=', cutoff_90), ('departure_date', '<=', today),
+        ])
+
+        prejoiners = len(prejoiner_emps)
+        onboarding = len(onboarding_emps)
+        notice = len(notice_emps)
+        active_confirmed = len(active_emps)
+        exited_90d = len(exited_emps)
+
+        COLORS = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32',
+                  '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+
+        def _lifecycle_chip(emp):
+            first = (emp.name or '?').strip().split(' ')[0]
+            return {
+                'id': emp.id,
+                'name': emp.name,
+                'initial': first[0].upper() if first else '?',
+                'color': COLORS[emp.id % len(COLORS)],
+                'role': emp.job_title or '',
+            }
+
+        dept_counts = {}
+        for e in employees:
+            name = e.department_id.name if e.department_id else 'Unassigned'
+            dept_counts[name] = dept_counts.get(name, 0) + 1
+        dept_breakdown = sorted(dept_counts.items(), key=lambda kv: kv[1], reverse=True)
+
+        tenure_buckets = {'0-1y': 0, '1-3y': 0, '3-5y': 0, '5y+': 0}
+        for y in tenure_years:
+            if y < 1:
+                tenure_buckets['0-1y'] += 1
+            elif y < 3:
+                tenure_buckets['1-3y'] += 1
+            elif y < 5:
+                tenure_buckets['3-5y'] += 1
+            else:
+                tenure_buckets['5y+'] += 1
+
+        type_counts = {}
+        for e in employees:
+            label = dict(e._fields['employee_type'].selection).get(e.employee_type, 'Employee') if e.employee_type else 'Employee'
+            type_counts[label] = type_counts.get(label, 0) + 1
+
+        return {
+            'total_employees': total,
+            'department_count': department_count,
+            'location_count': location_count,
+            'signed_in_count': signed_in_count,
+            'new_joiners_30d': new_joiners_30d,
+            'avg_tenure_years': avg_tenure_years,
+            'gender': {'female': female_count, 'male': male_count, 'other': other_count},
+            'profile_gaps_count': missing_pan,
+            'lifecycle': {
+                'prejoiners': prejoiners, 'onboarding': onboarding,
+                'active': active_confirmed, 'notice': notice, 'exited_90d': exited_90d,
+                'prejoiners_list': [_lifecycle_chip(e) for e in prejoiner_emps[:10]],
+                'onboarding_list': [_lifecycle_chip(e) for e in onboarding_emps[:10]],
+                'active_list': [_lifecycle_chip(e) for e in active_emps[:10]],
+                'notice_list': [_lifecycle_chip(e) for e in notice_emps[:10]],
+                'exited_list': [_lifecycle_chip(e) for e in exited_emps[:10]],
+            },
+            'dept_breakdown': [{'name': n, 'count': c} for n, c in dept_breakdown],
+            'tenure_breakdown': tenure_buckets,
+            'employment_type_breakdown': [{'name': n, 'count': c} for n, c in type_counts.items()],
+        }
+
+    @http.route('/kredily/onboarding/import_employees', type='http', auth='user', methods=['POST'], csrf=False)
+    def onboarding_import_employees(self, **kwargs):
+        upload = request.httprequest.files.get('file')
+        result = {'created': 0, 'skipped': 0, 'errors': []}
+        if not upload or not upload.filename:
+            result['errors'].append('No file received.')
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+        if not upload.filename.lower().endswith('.csv'):
+            result['errors'].append('Only .csv files are supported right now. Export your sheet as CSV (File > Save As > CSV) and try again.')
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+        try:
+            content = upload.read().decode('utf-8-sig', errors='ignore')
+            reader = csv.DictReader(io.StringIO(content))
+            fieldnames = {(f or '').strip().lower(): f for f in (reader.fieldnames or [])}
+            name_key = fieldnames.get('name')
+            email_key = fieldnames.get('email') or fieldnames.get('work email') or fieldnames.get('work_email')
+            phone_key = fieldnames.get('phone') or fieldnames.get('mobile')
+            if not name_key:
+                result['errors'].append("The CSV needs a 'Name' column.")
+                return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            Employee = request.env['hr.employee'].sudo()
+            for row in reader:
+                name = (row.get(name_key) or '').strip()
+                if not name:
+                    result['skipped'] += 1
+                    continue
+                if Employee.search([('name', '=', name)], limit=1):
+                    result['skipped'] += 1
+                    continue
+                vals = {'name': name}
+                if email_key and (row.get(email_key) or '').strip():
+                    vals['work_email'] = row.get(email_key).strip()
+                if phone_key and (row.get(phone_key) or '').strip():
+                    vals['mobile_phone'] = row.get(phone_key).strip()
+                Employee.create(vals)
+                result['created'] += 1
+        except Exception as e:
+            _logger.exception('Onboarding CSV import failed')
+            result['errors'].append('Could not read the file: %s' % str(e))
+        return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
 
     @http.route('/kredily/setup/payroll_settings/get', type='json', auth='user')
     def payroll_settings_get(self):
@@ -393,6 +623,29 @@ class KredilyController(http.Controller):
             ]
         )
 
+    @http.route('/kredily/pay_register/payslip_bulk_pdf', type='http', auth='user', methods=['GET'], csrf=False)
+    def pay_register_payslip_bulk_pdf(self, payroll_id, record_ids='', **kwargs):
+        Register = request.env['kredily.pay.register']
+        if record_ids:
+            ids = [int(x) for x in record_ids.split(',') if x.strip().isdigit()]
+            recs = Register.browse(ids).filtered(lambda r: r.payroll_status == 'completed')
+        else:
+            recs = Register.search([('payroll_id', '=', int(payroll_id)), ('payroll_status', '=', 'completed')])
+        if not recs:
+            return request.make_response('No payslips available to download.', status=404)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for rec in recs:
+                safe_name = re.sub(r'[^A-Za-z0-9_-]+', '_', rec.employee_name or 'employee')
+                zf.writestr(f'Payslip_{safe_name}_{rec.entry_id or rec.id}.pdf', rec._payslip_pdf())
+        return request.make_response(
+            buf.getvalue(),
+            headers=[
+                ('Content-Type', 'application/zip'),
+                ('Content-Disposition', 'attachment; filename="Payslips.zip"'),
+            ]
+        )
+
     # ── Payout ─────────────────────────────────────────────────
     @http.route('/kredily/payout/list', type='json', auth='user')
     def payout_list(self, payroll_id, page=1, per_page=20, search=''):
@@ -413,6 +666,22 @@ class KredilyController(http.Controller):
     def salary_revision_list(self, payroll_id, page=1, per_page=20, search=''):
         return request.env['kredily.salary.revision'].get_list(
             payroll_id, page=page, per_page=per_page, search=search)
+
+    # ── Declarations ───────────────────────────────────────────
+    @http.route('/kredily/declaration/list', type='json', auth='user')
+    def declaration_list(self, financial_year, page=1, per_page=20, search=''):
+        return request.env['kredily.declaration'].get_list(
+            financial_year, page=page, per_page=per_page, search=search)
+
+    @http.route('/kredily/declaration/set_status', type='json', auth='user')
+    def declaration_set_status(self, decl_id, status):
+        return request.env['kredily.declaration'].set_status(decl_id, status)
+
+    # ── Compliance ─────────────────────────────────────────────
+    @http.route('/kredily/compliance/audit_log/list', type='json', auth='user')
+    def compliance_audit_log_list(self, page=1, per_page=25, search=''):
+        return request.env['kredily.compliance.audit.log'].get_list(
+            page=page, per_page=per_page, search=search)
 
     # ── Tax Override ───────────────────────────────────────────
     @http.route('/kredily/tax_override/list', type='json', auth='user')
@@ -621,6 +890,36 @@ class KredilyController(http.Controller):
         settings = env['kredily.payroll.settings'].get_settings()
         allow_override = settings.get('allow_individual_pf_esi_override', True)
 
+        # Read each structure's real Basic / HRA percentages from its rules
+        # (instead of hardcoding 45%), cached per structure since many
+        # employees typically share the same structure.
+        struct_pct_cache = {}
+
+        def _rule_frac(rule):
+            if rule.amount_select != 'percentage':
+                return None
+            base = (rule.amount_percentage_base or '').lower()
+            frac = rule.amount_percentage / 100.0
+            return (frac, 'basic' if 'basic' in base else 'wage')
+
+        def _structure_pcts(struct):
+            if not struct:
+                return (0.45, None)
+            if struct.id in struct_pct_cache:
+                return struct_pct_cache[struct.id]
+            basic_pct = 0.45
+            hra_frac = None
+            for rule in struct.rule_ids:
+                name = (rule.name or '').lower()
+                if name == 'basic':
+                    r = _rule_frac(rule)
+                    if r:
+                        basic_pct = r[0]
+                elif name == 'hra':
+                    hra_frac = _rule_frac(rule)
+            struct_pct_cache[struct.id] = (basic_pct, hra_frac)
+            return (basic_pct, hra_frac)
+
         rows = []
         for emp in employees:
             contract = env['hr.contract'].search(
@@ -650,10 +949,16 @@ class KredilyController(http.Controller):
             struct_name = struct.name if struct else 'Sample Salary Structure'
             struct_color = STRUCT_COLORS[struct.id % len(STRUCT_COLORS)] if struct else '#1565c0'
 
-            # Basic = 45% of monthly gross, HRA not previewed here
-            monthly_basic = round(monthly * 0.45) if monthly else 0
+            # Basic / HRA read from the employee's actual assigned structure
+            basic_pct, hra_frac = _structure_pcts(struct)
+            monthly_basic = round(monthly * basic_pct) if monthly else 0
             basic = round(monthly_basic * 12) if annual else monthly_basic
-            hra = 0
+            if hra_frac:
+                frac, base = hra_frac
+                monthly_hra = round((monthly_basic if base == 'basic' else monthly) * frac)
+            else:
+                monthly_hra = 0
+            hra = round(monthly_hra * 12) if annual else monthly_hra
 
             pf_has = settings.get('has_pf', True)
             if allow_override and (not emp.kredily_pf_applicable or emp.kredily_pf_override):
@@ -677,7 +982,9 @@ class KredilyController(http.Controller):
             else:
                 employee_esi = None
                 esi_emp = None
-            special = 0
+            # Special Allowances: balancing amount of CTC, same "Balancing
+            # Amount of CTC" formula used by the standard structure template.
+            special = max(0, round(ctc - basic - hra - pf_emp - (esi_emp or 0)))
 
             parts = emp.name.strip().split()
             initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper()
@@ -1172,12 +1479,16 @@ class KredilyController(http.Controller):
                 else:
                     earnings.append(rule_data)
                     
+            is_system = bool(env['ir.model.data'].search_count([
+                ('model', '=', 'hr.payroll.structure'), ('res_id', '=', s.id),
+            ]))
             rows.append({
                 'id': s.id,
                 'name': s.name,
                 'description': s.note or '',
                 'employees': emp_count,
                 'isDefault': (s.id == default_struct_id),
+                'isSystem': is_system,
                 'earnings': earnings,
                 'deductions': deductions
             })
@@ -2174,6 +2485,7 @@ class KredilyController(http.Controller):
             'use_for_permanent_address': r.use_for_permanent_address,
             'attachment_filename': r.attachment_filename or '',
             'has_attachment': bool(r.attachment),
+            'uploaded_on': r.create_date.strftime('%d/%m/%Y') if r.create_date else '',
         } for r in records]
 
     def _get_files_list(self, emp):
@@ -2563,6 +2875,254 @@ class KredilyController(http.Controller):
     def kredily_my_employee_id(self):
         emp = request.env.user.employee_id
         return {'employee_id': emp.id if emp else False, 'name': emp.name if emp else ''}
+
+    @http.route('/kredily/my_pay/hub', type='json', auth='user')
+    def my_pay_hub(self):
+        """Employee-facing Payroll 2.0 Hub: latest payslip + financial-year-to-date totals."""
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'found': False}
+        regs = env['kredily.pay.register'].search(
+            [('employee_id', '=', emp.id)], order='id desc')
+        regs = regs.sorted(key=lambda r: r.payroll_id.period_start or datetime.date.min, reverse=True)
+        if not regs:
+            return {'found': False, 'employee_name': emp.name}
+        latest = regs[0]
+        start = latest.payroll_id.period_start
+        fy_year = start.year if start.month >= 4 else start.year - 1
+        fy_start = datetime.date(fy_year, 4, 1)
+        fy_regs = regs.filtered(lambda r: r.payroll_id.period_start and r.payroll_id.period_start >= fy_start)
+        gross = latest.gross or 0
+        net = latest.net_pay or 0
+        return {
+            'found': True,
+            'employee_name': emp.name,
+            'period_label': start.strftime('%b %Y').upper(),
+            'period_short': start.strftime('%b %Y'),
+            'fy_label': 'FY %02d-%02d' % (fy_year % 100, (fy_year + 1) % 100),
+            'net_pay': round(net),
+            'gross': round(gross),
+            'deductions': round(gross - net),
+            'working_days': int(latest.working_days or 0),
+            'total_days': int(latest.working_days or 0) + int(latest.lop or 0),
+            'fy_earned': round(sum(fy_regs.mapped('gross'))),
+            'fy_tds': round(sum(fy_regs.mapped('income_tax'))),
+            'fy_take_home': round(sum(fy_regs.mapped('net_pay'))),
+            'fy_pf': round(sum(fy_regs.mapped('pf_employee')) + sum(fy_regs.mapped('pf_employer'))),
+            'payroll_id': latest.payroll_id.id,
+            'latest_record_id': latest.id,
+            'payslips': [{
+                'id': r.id,
+                'month': r.payroll_id.period_start.strftime('%b').upper(),
+                'year': r.payroll_id.period_start.year,
+                'title': 'Payslip · ' + r.payroll_id.period_start.strftime('%b %Y'),
+                'fy': '%d-%02d' % (
+                    r.payroll_id.period_start.year if r.payroll_id.period_start.month >= 4 else r.payroll_id.period_start.year - 1,
+                    (r.payroll_id.period_start.year + 1 if r.payroll_id.period_start.month >= 4 else r.payroll_id.period_start.year) % 100),
+                'gross': round(r.gross or 0),
+                'deductions': round((r.gross or 0) - (r.net_pay or 0)),
+                'net': round(r.net_pay or 0),
+            } for r in regs if r.payroll_id.period_start],
+        }
+
+    @http.route('/kredily/my_pay/structure', type='json', auth='user')
+    def my_pay_structure(self):
+        """Employee Salary Structure tab: current breakup + revision history."""
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'found': False}
+
+        def lakh(v):
+            return '₹%s L' % (('%.2f' % (v / 100000.0)).rstrip('0').rstrip('.'))
+
+        def dfmt(d):
+            return d.strftime('%-d %b %Y') if d else ''
+
+        reg = env['kredily.pay.register'].search(
+            [('employee_id', '=', emp.id)], order='id desc')
+        reg = reg.sorted(key=lambda r: r.payroll_id.period_start or datetime.date.min, reverse=True)[:1]
+        comps = [('Basic', 'basic'), ('HRA', 'hra'), ('Special Allowances', 'special_allowance'),
+                 ('Medical Allowance', 'medical_allowance'), ('Hotel Allowance', 'hotel_allowance'),
+                 ('Petrol Allowance', 'petrol_allowance_1'), ('Petrol', 'petrol'), ('Overtime', 'overtime')]
+        rows = []
+        if reg:
+            for label, fname in comps:
+                m = round(getattr(reg, fname, 0) or 0)
+                if m:
+                    rows.append({'label': label, 'monthly': m, 'annual': m * 12})
+            if rows:
+                total = sum(r['monthly'] for r in rows)
+                rows.append({'label': 'Gross', 'monthly': total, 'annual': total * 12, 'bold': True})
+
+        history = []
+        contracts = env['hr.contract'].sudo().search(
+            [('employee_id', '=', emp.id), ('state', '!=', 'cancel')], order='date_start desc')
+        for c in contracts:
+            ctc = (c.wage or 0) * 12
+            history.append({
+                'title': lakh(ctc),
+                'sub': '%s · %s' % (dfmt(c.date_start), lakh(ctc)),
+                'kind': 'revision',
+            })
+        doj = emp.kredily_date_of_joining or (contracts[-1].date_start if contracts else False)
+        role = (emp.job_id.name if emp.job_id else '') or emp.job_title or ''
+        history.append({
+            'title': 'Joined',
+            'sub': ' · '.join([p for p in (dfmt(doj), role) if p]),
+            'kind': 'joined',
+        })
+        return {'found': True, 'rows': rows, 'history': history}
+
+    @http.route('/kredily/my_pay/bank', type='json', auth='user')
+    def my_pay_bank(self):
+        """Employee Bank & Account tab: salary bank, identity/statutory numbers, addresses."""
+        emp = request.env.user.employee_id
+        if not emp:
+            return {'found': False}
+        emp = emp.sudo()
+
+        def join(*parts):
+            return ', '.join(p for p in parts if p)
+
+        acct = emp.kredily_account_number or ''
+        return {
+            'found': True,
+            'bank': {
+                'holder': emp.kredily_bank_account_holder_name or '',
+                'bank_name': emp.kredily_bank_name or '',
+                'branch': emp.kredily_branch_name or '',
+                'ifsc': emp.kredily_ifsc_code or '',
+                'account_masked': ('•' * max(len(acct) - 4, 0) + acct[-4:]) if acct else '',
+            } if (acct or emp.kredily_bank_name) else None,
+            'pan': emp.kredily_pan_number or '',
+            'aadhaar': ('XXXX XXXX ' + emp.kredily_aadhaar_number[-4:]) if emp.kredily_aadhaar_number else '',
+            'uan': emp.kredily_uan or '',
+            'esi': emp.kredily_esi_number or '',
+            'current_address': join(emp.kredily_curr_address_line1, emp.kredily_curr_address_line2,
+                                    emp.kredily_curr_city, emp.kredily_curr_state, emp.kredily_curr_pincode),
+            'permanent_address': join(emp.kredily_perm_address_line1, emp.kredily_perm_address_line2,
+                                      emp.kredily_perm_city, emp.kredily_perm_state, emp.kredily_perm_pincode),
+        }
+
+    @http.route('/kredily/my_profile/policies', type='json', auth='user')
+    def my_profile_policies(self):
+        env = request.env
+        emp = env.user.employee_id
+        policies = env['kredily.company.policy'].sudo().search([], order='id asc')
+        accepted = {}
+        if emp:
+            for a in env['kredily.policy.acceptance'].sudo().search([('employee_id', '=', emp.id)]):
+                accepted[a.policy_id.id] = a.accepted_on
+        return {'rows': [{
+            'id': p.id,
+            'name': p.name or '',
+            'added': p.create_date.strftime('%d/%m/%Y') if p.create_date else '',
+            'accepted': accepted[p.id].strftime('%d/%m/%Y') if p.id in accepted else '',
+        } for p in policies]}
+
+    @http.route('/kredily/my_profile/policy/accept', type='json', auth='user')
+    def my_profile_policy_accept(self, policy_id):
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'success': False}
+        Acc = env['kredily.policy.acceptance'].sudo()
+        if not Acc.search_count([('employee_id', '=', emp.id), ('policy_id', '=', int(policy_id))]):
+            Acc.create({'employee_id': emp.id, 'policy_id': int(policy_id)})
+        return {'success': True}
+
+    @http.route('/kredily/my_pay/identity/save', type='json', auth='user')
+    def my_pay_identity_save(self, aadhaar=''):
+        emp = request.env.user.employee_id
+        if not emp:
+            return {'success': False, 'error': 'No employee linked to your user.'}
+        digits = re.sub(r'\s+', '', aadhaar or '')
+        if digits and not re.fullmatch(r'\d{12}', digits):
+            return {'success': False, 'error': 'Aadhaar must be exactly 12 digits.'}
+        emp.sudo().write({'kredily_aadhaar_number': digits or False})
+        return {'success': True}
+
+    @http.route('/kredily/my_pay/tax', type='json', auth='user')
+    def my_pay_tax(self):
+        """Employee Tax Center: month-wise projection sheet + FY tax computation."""
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'found': False}
+        regs = env['kredily.pay.register'].search([('employee_id', '=', emp.id)])
+        regs = regs.filtered(lambda r: r.payroll_id.period_start)
+        if not regs:
+            return {'found': False}
+        latest = max(regs.mapped('payroll_id.period_start'))
+        fy_year = latest.year if latest.month >= 4 else latest.year - 1
+        months = [(fy_year, m) for m in range(4, 13)] + [(fy_year + 1, m) for m in range(1, 4)]
+        by_month = {}
+        for r in regs:
+            ps = r.payroll_id.period_start
+            by_month[(ps.year, ps.month)] = r
+        components = [
+            ('Gross', 'gross'), ('Basic', 'basic'), ('HRA', 'hra'), ('Overtime', 'overtime'),
+            ('Petrol', 'petrol'), ('Hotel Allowance', 'hotel_allowance'),
+            ('Medical Allowance', 'medical_allowance'), ('Petrol Allowance', 'petrol_allowance_1'),
+            ('Special Allowances', 'special_allowance'), ('PF Employee', 'pf_employee'),
+            ('ESI Employee', 'esi_employee'), ('Income Tax', 'income_tax'), ('Net Pay', 'net_pay'),
+        ]
+        always = {'gross', 'basic', 'hra', 'overtime', 'special_allowance', 'pf_employee',
+                  'esi_employee', 'income_tax', 'net_pay'}
+        rows = []
+        for label, fname in components:
+            vals = [round(getattr(by_month[k], fname, 0) or 0) if k in by_month else 0 for k in months]
+            if fname in always or any(vals):
+                rows.append({'label': label, 'values': vals, 'bold': fname in ('gross', 'net_pay')})
+        gross_total = sum(round(r.gross or 0) for k, r in by_month.items() if k in months)
+        tax_paid = sum(round(r.income_tax or 0) for k, r in by_month.items() if k in months)
+        return {
+            'found': True,
+            'fy_label': 'FY %d–%d' % (fy_year, fy_year + 1),
+            'months': [datetime.date(y, m, 1).strftime('%b').upper() for y, m in months],
+            'rows': rows,
+            'computation': self._my_pay_tax_computation(
+                gross_total, tax_paid,
+                sum(round(r.pt or 0) for k, r in by_month.items() if k in months)),
+        }
+
+    @staticmethod
+    def _my_pay_tax_computation(gross, tax_paid, pt):
+        """New-regime computation (slabs, 87A rebate and 4% cess), mirroring the Tax Computation sheet."""
+        std_deduction = 75000
+        income_from_salary = gross
+        deductions = pt + std_deduction
+        net_salary = income_from_salary - deductions
+        gross_total = net_salary
+        taxable = gross_total
+        base = max(taxable, 0)
+        slabs = [(400000, 0.0), (800000, 0.05), (1200000, 0.10), (1600000, 0.15),
+                 (2000000, 0.20), (2400000, 0.25), (float('inf'), 0.30)]
+        tax, lower = 0.0, 0
+        for upper, rate in slabs:
+            if base > lower:
+                tax += (min(base, upper) - lower) * rate
+            lower = upper
+        rebate = min(tax, 60000) if base <= 1200000 else 0
+        after_rebate = tax - rebate
+        cess = round(after_rebate * 0.04)
+        total_tax = round(after_rebate) + cess
+        return {
+            'gross': gross, 'exemptions': 0, 'hra': 0, 'lta': 0, 'reimb': 0,
+            'income_from_salary': income_from_salary,
+            'deductions': deductions, 'pt': pt, 'std_deduction': std_deduction,
+            'net_salary': net_salary,
+            'other_income': 0, 'house_property': 0, 'prev_employer_income': 0,
+            'gross_total': gross_total,
+            'chapter_via': 0, 'c80': 0, 'd80': 0, 'nps': 0, 'other_ded': 0,
+            'taxable': taxable,
+            'tax_on_income': round(tax), 'rebate': round(rebate), 'relief89': 0, 'surcharge': 0,
+            'cess': cess, 'total_tax': total_tax,
+            'prev_tax': 0, 'balance_tax': max(total_tax - tax_paid, 0),
+            'tax_paid': tax_paid,
+        }
 
     @http.route('/kredily/attendance/anomaly_count', type='json', auth='user')
     def attendance_anomaly_count(self, employee_id):

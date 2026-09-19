@@ -41,3 +41,6 @@ access_kredily_leave_application_user,kredily.leave.application user,model_kredi
 access_kredily_holiday_user,kredily.holiday user,model_kredily_holiday,base.group_user,1,1,1,1
 access_kredily_letter_template_user,kredily.letter.template user,model_kredily_letter_template,base.group_user,1,1,1,1
 access_kredily_letter_request_user,kredily.letter.request user,model_kredily_letter_request,base.group_user,1,1,1,1
+access_kredily_declaration_user,kredily.declaration user,model_kredily_declaration,base.group_user,1,1,1,0
+access_kredily_compliance_audit_log_user,kredily.compliance.audit.log user,model_kredily_compliance_audit_log,base.group_user,1,1,1,0
+access_kredily_policy_acceptance_user,kredily.policy.acceptance user,model_kredily_policy_acceptance,base.group_user,1,1,1,0

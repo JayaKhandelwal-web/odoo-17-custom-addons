@@ -2506,14 +2506,6 @@
                                 <i class="fa fa-search search-icon"></i>
                                 <input type="text" placeholder="Search..." t-on-keyup="onSearch"/>
                             </div>
-
-                            <button class="icon-text-btn">
-                                <span class="icon-circle blue-circle"><i class="fa fa-check"></i></span> Bulk Edit
-                            </button>
-
-                            <button class="icon-text-btn" t-on-click="() => this.onBulkAction('invite')">
-                                <span class="icon-circle blue-circle"><i class="fa fa-envelope"></i></span> Mail
-                            </button>
                         </div>
 
                         <div class="action-right">
