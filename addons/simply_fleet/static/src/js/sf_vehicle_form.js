@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, useExternalListener, onWillStart, xml } from "@odoo/owl";
+import { Component, useState, useRef, useExternalListener, onWillStart, onWillUnmount, useEffect, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -31,25 +31,95 @@ const PRIMARY_METER_OPTIONS = [
     { value: "miles", label: "Miles" },
     { value: "hours", label: "Hours" },
 ];
+/* Mobile Fuel Type picker only offers these two — the full 7-option list
+   (CNG/Electric/Hybrid/LPG/Other) stays available on desktop's <select>. */
+const MOBILE_FUEL_TYPE_OPTIONS = [
+    { value: "diesel", label: "Diesel" },
+    { value: "petrol", label: "Gas/Petrol" },
+];
 
 let _docSeq = 1;
 let _specSeq = 1;
 let _docDetailSeq = 1;
+let _docImageSeq = 1;
 
 class SfVehicleFormView extends Component {
     static components = {};
 
     static template = xml`
-<div class="sf-inspection-page" id="sf_vehicle_form_root">
-    <div class="sf-hdr">
+<div class="sf-inspection-page" id="sf_vehicle_form_root" t-att-class="state.activeTab === 'documents' and state.mobDocDetailOpen ? 'sf-mob-doc-detail-active' : ''">
+    <div class="sf-hdr" t-att-class="state.activeTab === 'documents' and state.mobDocDetailOpen ? 'sf-mob-hidden' : ''">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Vehicle' : 'Add Vehicle'"/></span>
         </div>
         <div class="sf-hdr-right">
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
+            <t t-if="state.resId">
+                <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </span>
+            </t>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
+
+    <t t-if="state.activeTab === 'documents' and state.mobDocDetailOpen">
+        <div class="sf-hdr sf-mob-only">
+            <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCloseDocDetailMobile" aria-label="Back">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div class="sf-title-wrap">
+                <span class="sf-title"><t t-esc="(selectedDocument and selectedDocument.id) ? (selectedDocument.document_name_label || 'Untitled Document') : 'New Document'"/></span>
+            </div>
+            <t t-if="selectedDocument and selectedDocument.document_name_label and selectedDocument.file_name">
+                <button class="sf-save-btn" t-on-click="onSaveDocumentMobile">Save</button>
+            </t>
+            <t t-if="selectedDocument and selectedDocument.id">
+                <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onConfirmDeleteDoc">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </span>
+            </t>
+        </div>
+    </t>
+
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-confirm-dialog sf-confirm-dialog-center" t-on-click.stop="() => {}">
+                <div class="sf-confirm-icon sf-confirm-icon-center">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-title">Are you sure?</div>
+                <div class="sf-confirm-text sf-confirm-text-center">
+                    Deleting this vehicle will delete all fill-ups, services, expenses, inspections and reminders associated with it. You can change the status to Inactive instead.
+                </div>
+                <div class="sf-confirm-actions sf-confirm-actions-center">
+                    <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmDeleteVehicle">Yes, delete it</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showInactivateConfirm">
+        <div class="sf-confirm-overlay" t-on-click="onCancelInactivate">
+            <div class="sf-confirm-dialog sf-confirm-dialog-center" t-on-click.stop="() => {}">
+                <div class="sf-confirm-icon sf-confirm-icon-center">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-confirm-title">Are you sure?</div>
+                <div class="sf-confirm-text sf-confirm-text-center">
+                    Inactivating a vehicle will delete its reminders and scheduled inspections, unassign any users and parts linked to it, and unlink any associated small equipment.
+                </div>
+                <div class="sf-confirm-actions sf-confirm-actions-center">
+                    <button class="sf-confirm-btn-no" t-on-click="onCancelInactivate">Cancel</button>
+                    <button class="sf-confirm-btn-yes" t-on-click="onConfirmInactivate">OK</button>
+                </div>
+            </div>
+        </div>
+    </t>
 
     <t t-if="state.loading">
         <div class="sf-card sf-form-card">
@@ -58,36 +128,56 @@ class SfVehicleFormView extends Component {
     </t>
     <t t-else="">
         <div class="sf-card sf-form-card" id="sf_vehicle_form_card">
-            <div class="sf-vehicle-tabs">
+            <div class="sf-vehicle-tabs" t-att-class="state.activeTab === 'documents' and state.mobDocDetailOpen ? 'sf-mob-hidden' : ''">
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'details' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('details')">
-                    Vehicle Details
+                    <span class="sf-desktop-only">Vehicle Details</span>
+                    <span class="sf-mob-only">DETAILS</span>
                     <t t-if="hasDetailsError">
                         <i class="fa fa-exclamation-triangle sf-tab-error-icon" title="This tab has required or invalid fields"/>
                     </t>
                 </button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'specs' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('specs')">
-                    Vehicle Specifications
+                    <span class="sf-desktop-only">Vehicle Specifications</span>
+                    <span class="sf-mob-only">SPECS</span>
                     <t t-if="hasSpecsError">
                         <i class="fa fa-exclamation-triangle sf-tab-error-icon" title="This tab has required or invalid fields"/>
                     </t>
                 </button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')">
-                    <t t-esc="state.documents.length"/> Documents Added
+                    <span class="sf-desktop-only"><t t-esc="state.documents.length"/> Documents Added</span>
+                    <span class="sf-mob-only">DOCS</span>
                     <t t-if="hasDocumentsError">
                         <i class="fa fa-exclamation-triangle sf-tab-error-icon" title="This tab has required or invalid fields"/>
                     </t>
                 </button>
-                <button type="button" class="sf-tab" t-att-class="state.activeTab === 'users' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('users')">User Assignment</button>
+                <button type="button" class="sf-tab sf-desktop-only" t-att-class="state.activeTab === 'users' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('users')">User Assignment</button>
             </div>
 
             <div class="sf-vehicle-form-body">
 
             <!-- ═══════════════ VEHICLE DETAILS TAB ═══════════════ -->
             <t t-if="state.activeTab === 'details'">
+                <div class="sf-mob-only sf-mob-image-box" t-on-click="onClickPhotoZone">
+                    <t t-if="state.form.photoPreview">
+                        <img t-att-src="state.form.photoPreview"/>
+                    </t>
+                    <t t-else="">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Add Image</span>
+                    </t>
+                </div>
+                <div class="sf-mob-only sf-mob-section-card sf-mob-summary-card">
+                    <div class="sf-mob-section-title sf-mob-section-title-first">Vehicle Summary</div>
+                    <div class="sf-mob-summary-row">
+                        <span class="sf-mob-summary-label">Current Odo:</span>
+                        <span class="sf-mob-summary-value"><t t-esc="currentOdometerDisplay"/></span>
+                    </div>
+                </div>
+
                 <div class="sf-vehicle-details-row">
                     <div class="sf-vehicle-details-col sf-vehicle-details-col-primary">
                       <div class="sf-vehicle-photo-row">
-                        <div class="sf-photo-block">
+                        <div class="sf-photo-block sf-desktop-only">
                             <div class="sf-photo-upload-circle" t-on-click="onClickPhotoZone">
                                 <t t-if="state.form.photoPreview">
                                     <img t-att-src="state.form.photoPreview"/>
@@ -97,11 +187,14 @@ class SfVehicleFormView extends Component {
                                     <span class="sf-photo-upload-label">Upload Photo</span>
                                 </t>
                             </div>
-                            <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="photoInput" t-on-change="onPhotoFileChange" style="display:none;"/>
                         </div>
+                        <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="photoInput" t-on-change="onPhotoFileChange" style="display:none;"/>
                         <div class="sf-vehicle-fields-col">
 
-                        <div class="sf-form-field">
+                        <div class="sf-mob-section-card sf-mob-basic-details-card">
+                        <div class="sf-mob-section-title sf-mob-only">Basic Details</div>
+
+                        <div class="sf-form-field sf-form-field-span2" style="order:1;">
                             <label class="sf-form-label">Vehicle Name</label>
                             <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Vehicle Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
                             <t t-if="state.attemptedSave and !state.form.name">
@@ -109,7 +202,7 @@ class SfVehicleFormView extends Component {
                             </t>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-desktop-only" style="order:5;">
                             <label class="sf-form-label">Vehicle Type</label>
                             <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.vehicle_type_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('vehicle_type_id', ev.target.value)">
                                 <option value="" t-att-selected="state.form.vehicle_type_id === ''">Select Vehicle Type</option>
@@ -122,22 +215,41 @@ class SfVehicleFormView extends Component {
                             </t>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-mob-only" style="order:5;position:relative;">
+                            <label class="sf-form-label">Vehicle Type</label>
+                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-att-class="state.attemptedSave and !state.form.vehicle_type_id ? 'sf-input-invalid' : ''" t-on-click.stop="onToggleVehicleTypeDropdown">
+                                <t t-esc="selectedVehicleTypeLabel"/>
+                            </button>
+                            <t t-if="state.showVehicleTypeDropdown">
+                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                    <t t-foreach="state.vehicleTypes" t-as="vt" t-key="vt.id">
+                                        <div class="sf-mob-inline-panel-item" t-att-class="this.isSel(vt.id, state.form.vehicle_type_id) ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectVehicleType(vt.id)"><t t-esc="vt.name"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-if="state.attemptedSave and !state.form.vehicle_type_id">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
+                        </div>
+
+                        <div class="sf-form-field" style="order:2;">
                             <label class="sf-form-label">Make</label>
                             <input class="sf-form-input" type="text" placeholder="Make" t-att-value="state.form.brand" t-on-input="(ev) => this.onField('brand', ev.target.value)"/>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field" style="order:3;">
                             <label class="sf-form-label">Model</label>
                             <input class="sf-form-input" type="text" placeholder="Model" t-att-value="state.form.model" t-on-input="(ev) => this.onField('model', ev.target.value)"/>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field" style="order:4;">
                             <label class="sf-form-label">Year</label>
                             <input class="sf-form-input" type="number" placeholder="Year" t-att-value="state.form.year" t-on-input="(ev) => this.onField('year', ev.target.value)"/>
                         </div>
 
-                        <div class="sf-form-field">
+                        </div>
+
+                        <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Current Odometer</label>
                             <t t-if="!state.showOdoEdit">
                                 <div class="sf-odo-display-row">
@@ -156,19 +268,105 @@ class SfVehicleFormView extends Component {
                             </t>
                         </div>
 
-                        </div>
                       </div>
+                    </div>
                     </div>
 
                     <div class="sf-vehicle-details-col">
+                        <div class="sf-mob-section-card sf-mob-status-card" style="order:1;">
+                        <div class="sf-mob-section-title sf-mob-only">Vehicle Status</div>
+                        <div class="sf-form-field sf-desktop-only">
+                            <label class="sf-form-label">Status</label>
+                            <div>
+                                <label class="sf-toggle-switch">
+                                    <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                    <span class="sf-toggle-slider"></span>
+                                </label>
+                                <span class="sf-toggle-status-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
+                            </div>
+                        </div>
+
+                        <div class="sf-mob-only sf-mob-status-wrap">
+                            <t t-if="state.statusTooltip === 'active'">
+                                <div class="sf-mob-info-banner">Active vehicles can be used for operations and data entry. Inactive vehicles are disabled and cannot be used.</div>
+                            </t>
+                            <div class="sf-mob-status-row">
+                                <span class="sf-mob-status-label">Status:
+                                    <button type="button" class="sf-info-icon-wrap" t-on-click.stop="() => this.onToggleStatusTooltip('active')">
+                                        <i class="fa fa-info-circle sf-info-icon"/>
+                                    </button>
+                                </span>
+                                <span class="sf-mob-status-value">
+                                    <t t-esc="state.form.active ? 'Active' : 'Inactive'"/>
+                                    <label class="sf-toggle-switch">
+                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onToggleActiveMob(ev)"/>
+                                        <span class="sf-toggle-slider"></span>
+                                    </label>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="sf-form-field sf-desktop-only">
+                            <label class="sf-form-label">Operational Status</label>
+                            <div>
+                                <label class="sf-toggle-switch">
+                                    <input type="checkbox" t-att-checked="!state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', !ev.target.checked)"/>
+                                    <span class="sf-toggle-slider"></span>
+                                </label>
+                                <span class="sf-toggle-status-label"><t t-esc="state.form.out_of_service ? 'Out of Service' : 'In Service'"/></span>
+                            </div>
+                        </div>
+
+                        <div class="sf-mob-only sf-mob-status-wrap">
+                            <t t-if="state.statusTooltip === 'operational'">
+                                <div class="sf-mob-info-banner">In Service vehicles are operational and available for use. Out of Service vehicles are temporarily unavailable due to maintenance or issues.</div>
+                            </t>
+                            <div class="sf-mob-status-row" t-att-class="!state.form.active ? 'sf-mob-status-row-disabled' : ''">
+                                <span class="sf-mob-status-label">Operational Status:
+                                    <button type="button" class="sf-info-icon-wrap" t-on-click.stop="() => this.onToggleStatusTooltip('operational')">
+                                        <i class="fa fa-info-circle sf-info-icon"/>
+                                    </button>
+                                </span>
+                                <span class="sf-mob-status-value">
+                                    <t t-esc="state.form.out_of_service ? 'Out of Service' : 'In Service'"/>
+                                    <label class="sf-toggle-switch">
+                                        <input type="checkbox" t-att-checked="!state.form.out_of_service" t-att-disabled="!state.form.active" t-on-change="(ev) => this.onField('out_of_service', !ev.target.checked)"/>
+                                        <span class="sf-toggle-slider"></span>
+                                    </label>
+                                </span>
+                            </div>
+                        </div>
+
+                        <label class="sf-mf-checkbox-row2 sf-desktop-only" style="margin-top:4px;">
+                            <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
+                            Vehicle out of service
+                        </label>
+                        </div>
+
+                        <div class="sf-mob-section-card sf-mob-reg-card" style="order:2;">
+                        <div class="sf-mob-section-title sf-mob-only">Registration &amp; Identification</div>
                         <div class="sf-form-field">
-                            <label class="sf-form-label">License #</label>
-                            <input class="sf-form-input" type="text" placeholder="License #" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
+                            <label class="sf-form-label">License</label>
+                            <input class="sf-form-input" type="text" placeholder="License" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
                         </div>
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">VIN / Serial #</label>
-                            <input class="sf-form-input" type="text" placeholder="VIN / Serial #" t-att-value="state.form.chassis_number" t-on-input="(ev) => this.onField('chassis_number', ev.target.value)"/>
+                            <div class="sf-vin-input-wrap">
+                                <input class="sf-form-input" type="text" placeholder="VIN / Serial #" t-att-value="state.form.chassis_number" t-on-input="(ev) => this.onField('chassis_number', ev.target.value)"/>
+                                <button type="button" class="sf-vin-scan-btn sf-mob-only" aria-label="Scan VIN" t-on-click="onClickScanVin">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 7V4a1 1 0 0 1 1-1h3"/>
+                                        <path d="M17 3h3a1 1 0 0 1 1 1v3"/>
+                                        <path d="M21 17v3a1 1 0 0 1-1 1h-3"/>
+                                        <path d="M7 21H4a1 1 0 0 1-1-1v-3"/>
+                                        <line x1="8" y1="8" x2="8" y2="16"/>
+                                        <line x1="11" y1="8" x2="11" y2="16"/>
+                                        <line x1="14" y1="8" x2="14" y2="16"/>
+                                        <line x1="17" y1="8" x2="17" y2="16"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="sf-form-field">
@@ -198,28 +396,79 @@ class SfVehicleFormView extends Component {
                                 </t>
                             </div>
                         </div>
-
-                        <div class="sf-form-field">
-                            <label class="sf-form-label">Status</label>
-                            <div>
-                                <label class="sf-toggle-switch">
-                                    <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
-                                    <span class="sf-toggle-slider"></span>
-                                </label>
-                                <span class="sf-toggle-status-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
-                            </div>
                         </div>
-
-                        <label class="sf-mf-checkbox-row2" style="margin-top:4px;">
-                            <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
-                            Vehicle out of service
-                        </label>
                     </div>
                 </div>
 
-                <div class="sf-vehicle-divider-full"></div>
+                <div class="sf-mob-only sf-mob-section-card sf-mob-config-card">
+                    <div class="sf-mob-section-title sf-mob-section-title-first">Vehicle Configuration</div>
+                    <div class="sf-form-field" style="position:relative;">
+                        <label class="sf-form-label">Fuel Type</label>
+                        <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleFuelTypeDropdown">
+                            <t t-esc="selectedFuelTypeLabel"/>
+                        </button>
+                        <t t-if="state.showFuelTypeDropdown">
+                            <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                <t t-foreach="mobileFuelTypeOptions" t-as="ft" t-key="ft.value">
+                                    <div class="sf-mob-inline-panel-item" t-att-class="state.form.fuel_type === ft.value ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectFuelType(ft.value)"><t t-esc="ft.label"/></div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sf-form-field" style="position:relative;">
+                        <label class="sf-form-label">Primary Meter</label>
+                        <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onTogglePrimaryMeterDropdown">
+                            <t t-esc="selectedPrimaryMeterLabel"/>
+                        </button>
+                        <t t-if="state.showPrimaryMeterDropdown">
+                            <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                <t t-foreach="primaryMeterOptions" t-as="pm" t-key="pm.value">
+                                    <div class="sf-mob-inline-panel-item" t-att-class="state.form.primary_meter === pm.value ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectPrimaryMeter(pm.value)"><t t-esc="pm.label"/></div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Purchase Price</label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" type="number" placeholder="0" t-att-value="state.form.purchase_price" t-on-input="(ev) => this.onField('purchase_price', ev.target.value)"/>
+                            <span class="sf-input-suffix sf-mob-currency-suffix">INR</span>
+                        </div>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Starting Odo</label>
+                        <div class="sf-input-suffix-wrap">
+                            <input class="sf-form-input" type="number" placeholder="Starting Odo" t-att-value="state.form.initial_odometer" t-on-input="(ev) => this.onField('initial_odometer', ev.target.value)"/>
+                            <span class="sf-input-suffix sf-mob-odo-suffix">Km</span>
+                        </div>
+                    </div>
+                </div>
 
-                <div class="sf-vehicle-details-row">
+                <div class="sf-mob-only sf-mob-section-card sf-mob-assoc-card">
+                    <div class="sf-mob-section-title sf-mob-section-title-first">Associations</div>
+                    <div class="sf-mob-assoc-row" t-on-click="onOpenAssignedUsersSheet">
+                        <div class="sf-mob-assoc-label">Assigned Operators</div>
+                        <t t-if="assignedUsersList.length === 0">
+                            <div class="sf-mob-assoc-empty sf-mob-assoc-empty-clickable">No operators assigned</div>
+                        </t>
+                        <t t-else="">
+                            <div class="sf-mob-assoc-value"><t t-esc="assignedUsersList.length"/> operator<t t-if="assignedUsersList.length !== 1">s</t> assigned</div>
+                        </t>
+                    </div>
+                    <div class="sf-mob-assoc-row" t-on-click="onOpenLinkedEquipmentSheet">
+                        <div class="sf-mob-assoc-label">Linked Small Equipment</div>
+                        <t t-if="state.linkedEquipment.length === 0">
+                            <div class="sf-mob-assoc-empty sf-mob-assoc-empty-clickable">No linked equipment</div>
+                        </t>
+                        <t t-else="">
+                            <div class="sf-mob-assoc-value"><t t-esc="state.linkedEquipment.length"/> linked</div>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="sf-vehicle-divider-full sf-desktop-only"></div>
+
+                <div class="sf-vehicle-details-row sf-desktop-only">
                     <div class="sf-vehicle-details-col sf-vehicle-details-col-primary">
                       <div class="sf-vehicle-photo-row">
                         <div class="sf-photo-block-spacer"></div>
@@ -270,41 +519,42 @@ class SfVehicleFormView extends Component {
             <!-- ═══════════════ VEHICLE SPECIFICATIONS TAB ═══════════════ -->
             <t t-if="state.activeTab === 'specs'">
                 <div class="sf-vehicle-specs-wrap">
-                    <div class="sf-vehicle-specs-heading">Vehicle Specifications</div>
-                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr"></div>
-                    <div class="sf-mileage-top-row">
-                        <div class="sf-form-field sf-form-field-vehicle">
+                    <div class="sf-mob-section-card sf-mob-specs-card">
+                    <div class="sf-vehicle-specs-heading sf-desktop-only">Vehicle Specifications</div>
+                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr sf-desktop-only"></div>
+                    <div class="sf-mob-section-title sf-mob-only">Vehicle Dimensions</div>
+                    <div class="sf-mileage-top-row sf-specs-dim-grid">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-width">
                             <label class="sf-form-label">Width</label>
-                            <input class="sf-form-input" type="number" placeholder="Width" t-att-value="state.form.spec_width" t-on-input="(ev) => this.onField('spec_width', ev.target.value)"/>
+                            <input class="sf-form-input" type="text" placeholder="Width" t-att-value="state.form.spec_width" t-on-input="(ev) => this.onField('spec_width', ev.target.value)"/>
                         </div>
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-height">
                             <label class="sf-form-label">Height</label>
-                            <input class="sf-form-input" type="number" placeholder="Height" t-att-value="state.form.spec_height" t-on-input="(ev) => this.onField('spec_height', ev.target.value)"/>
+                            <input class="sf-form-input" type="text" placeholder="Height" t-att-value="state.form.spec_height" t-on-input="(ev) => this.onField('spec_height', ev.target.value)"/>
                         </div>
-                    </div>
-                    <div class="sf-mileage-top-row">
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-length">
                             <label class="sf-form-label">Length</label>
-                            <input class="sf-form-input" type="number" placeholder="Length" t-att-value="state.form.spec_length" t-on-input="(ev) => this.onField('spec_length', ev.target.value)"/>
+                            <input class="sf-form-input" type="text" placeholder="Length" t-att-value="state.form.spec_length" t-on-input="(ev) => this.onField('spec_length', ev.target.value)"/>
                         </div>
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-weight">
                             <label class="sf-form-label">Weight</label>
-                            <input class="sf-form-input" type="number" placeholder="Weight" t-att-value="state.form.spec_weight" t-on-input="(ev) => this.onField('spec_weight', ev.target.value)"/>
+                            <input class="sf-form-input" type="text" placeholder="Weight" t-att-value="state.form.spec_weight" t-on-input="(ev) => this.onField('spec_weight', ev.target.value)"/>
+                        </div>
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-cargo">
+                            <label class="sf-form-label">Cargo Volume</label>
+                            <input class="sf-form-input" type="text" placeholder="Cargo Volume" t-att-value="state.form.spec_cargo_volume" t-on-input="(ev) => this.onField('spec_cargo_volume', ev.target.value)"/>
+                        </div>
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-payload">
+                            <label class="sf-form-label">Max Payload</label>
+                            <input class="sf-form-input" type="text" placeholder="Max Payload" t-att-value="state.form.spec_max_payload" t-on-input="(ev) => this.onField('spec_max_payload', ev.target.value)"/>
                         </div>
                     </div>
-                    <div class="sf-mileage-top-row">
-                        <div class="sf-form-field sf-form-field-vehicle">
-                            <label class="sf-form-label">Cargo Volume</label>
-                            <input class="sf-form-input" type="number" placeholder="Cargo Volume" t-att-value="state.form.spec_cargo_volume" t-on-input="(ev) => this.onField('spec_cargo_volume', ev.target.value)"/>
-                        </div>
-                        <div class="sf-form-field sf-form-field-vehicle">
-                            <label class="sf-form-label">Max Payload</label>
-                            <input class="sf-form-input" type="number" placeholder="Max Payload" t-att-value="state.form.spec_max_payload" t-on-input="(ev) => this.onField('spec_max_payload', ev.target.value)"/>
-                        </div>
                     </div>
 
-                    <div class="sf-vehicle-specs-heading">Tire Information</div>
-                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr"></div>
+                    <div class="sf-mob-section-card sf-mob-specs-card">
+                    <div class="sf-vehicle-specs-heading sf-desktop-only">Tire Information</div>
+                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr sf-desktop-only"></div>
+                    <div class="sf-mob-section-title sf-mob-only">Tire Specifications</div>
                     <div class="sf-mileage-top-row">
                         <div class="sf-form-field sf-form-field-vehicle">
                             <label class="sf-form-label">Front Tire Info</label>
@@ -325,59 +575,67 @@ class SfVehicleFormView extends Component {
                             <input class="sf-form-input" type="number" placeholder="Rear Tire PSI" t-att-value="state.form.rear_tire_psi" t-on-input="(ev) => this.onField('rear_tire_psi', ev.target.value)"/>
                         </div>
                     </div>
+                    </div>
 
-                    <div class="sf-vehicle-specs-heading">Fluid Information</div>
-                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr"></div>
-                    <div class="sf-mileage-top-row">
-                        <div class="sf-form-field sf-form-field-vehicle">
+                    <div class="sf-mob-section-card sf-mob-specs-card">
+                    <div class="sf-vehicle-specs-heading sf-desktop-only">Fluid Information</div>
+                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr sf-desktop-only"></div>
+                    <div class="sf-mob-section-title sf-mob-only">Fluids &amp; Capacity</div>
+                    <div class="sf-mileage-top-row sf-specs-fluid-grid">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-fuel-quality">
                             <label class="sf-form-label">Fuel Quality</label>
                             <input class="sf-form-input" type="text" placeholder="Fuel Quality" t-att-value="state.form.fuel_quality" t-on-input="(ev) => this.onField('fuel_quality', ev.target.value)"/>
                         </div>
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-oil">
                             <label class="sf-form-label">Oil</label>
                             <input class="sf-form-input" type="text" placeholder="Oil" t-att-value="state.form.oil" t-on-input="(ev) => this.onField('oil', ev.target.value)"/>
                         </div>
-                    </div>
-                    <div class="sf-mileage-top-row">
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-oil-capacity">
                             <label class="sf-form-label">Oil Capacity</label>
-                            <input class="sf-form-input" type="number" placeholder="Oil Capacity" t-att-value="state.form.oil_capacity" t-on-input="(ev) => this.onField('oil_capacity', ev.target.value)"/>
+                            <input class="sf-form-input" type="text" placeholder="Oil Capacity" t-att-value="state.form.oil_capacity" t-on-input="(ev) => this.onField('oil_capacity', ev.target.value)"/>
                         </div>
-                        <div class="sf-form-field sf-form-field-vehicle">
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-fuel-tank">
                             <label class="sf-form-label">Fuel Tank Capacity</label>
-                            <div class="sf-input-suffix-wrap">
-                                <input class="sf-form-input" t-att-class="state.attemptedSave and state.form.fuel_tank_capacity === '' ? 'sf-input-invalid' : ''" type="number" placeholder="Fuel Tank Capacity" t-att-value="state.form.fuel_tank_capacity" t-on-input="(ev) => this.onField('fuel_tank_capacity', ev.target.value)"/>
-                                <span class="sf-input-suffix">L</span>
-                            </div>
+                            <input class="sf-form-input" t-att-class="state.attemptedSave and state.form.fuel_tank_capacity === '' ? 'sf-input-invalid' : ''" type="text" placeholder="Fuel Tank Capacity" t-att-value="state.form.fuel_tank_capacity" t-on-input="(ev) => this.onField('fuel_tank_capacity', ev.target.value)"/>
                             <t t-if="state.attemptedSave and state.form.fuel_tank_capacity === ''">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
                         </div>
                     </div>
+                    </div>
 
-                    <div class="sf-vehicle-specs-heading">Custom Specifications</div>
-                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr"></div>
+                    <div class="sf-mob-section-card sf-mob-specs-card">
+                    <div class="sf-vehicle-specs-heading sf-desktop-only">Custom Specifications</div>
+                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr sf-desktop-only"></div>
+                    <div class="sf-mob-section-title sf-mob-only">Custom Specifications</div>
                     <t t-foreach="state.form.customSpecs" t-as="cs" t-key="cs.key">
-                        <div class="sf-mileage-top-row sf-custom-spec-row">
+                        <div class="sf-mileage-top-row sf-custom-spec-row sf-desktop-only">
                             <div class="sf-form-field sf-custom-spec-field">
                                 <label class="sf-form-label">Detail Title</label>
-                                <input class="sf-form-input" type="text" t-att-value="cs.name" t-on-input="(ev) => this.onCustomSpecField(cs, 'name', ev.target.value)"/>
+                                <input class="sf-form-input" type="text" placeholder="Detail Title" t-att-value="cs.name" t-on-input="(ev) => this.onCustomSpecField(cs, 'name', ev.target.value)"/>
                             </div>
                             <div class="sf-form-field sf-custom-spec-field">
                                 <label class="sf-form-label">Detail</label>
-                                <input class="sf-form-input" type="text" t-att-value="cs.value" t-on-input="(ev) => this.onCustomSpecField(cs, 'value', ev.target.value)"/>
+                                <input class="sf-form-input" type="text" placeholder="Detail" t-att-value="cs.value" t-on-input="(ev) => this.onCustomSpecField(cs, 'value', ev.target.value)"/>
                             </div>
                             <button type="button" class="sf-task-remove-btn sf-custom-spec-remove" t-on-click="() => this.onRemoveCustomSpec(cs)">&#10005;</button>
                         </div>
                     </t>
-                    <button type="button" class="sf-add-outline-btn" t-on-click="onAddCustomSpec">+ Add Fields</button>
+                    <t t-if="state.form.customSpecs.length">
+                        <div class="sf-mob-only sf-mob-specs-summary" t-on-click="onOpenAddSpecSheet">
+                            <t t-esc="state.form.customSpecs.length"/> specification<t t-if="state.form.customSpecs.length !== 1">s</t> added
+                        </div>
+                    </t>
+                    <button type="button" class="sf-add-outline-btn sf-desktop-only" t-on-click="onAddCustomSpec">+ Add Fields</button>
+                    <button type="button" class="sf-mob-add-specs-btn sf-mob-only" t-on-click="onOpenAddSpecSheet">Add Specifications</button>
+                    </div>
                 </div>
             </t>
 
             <!-- ═══════════════ DOCUMENTS ADDED TAB ═══════════════ -->
             <t t-if="state.activeTab === 'documents'">
                 <div class="sf-doc-master-detail">
-                    <div class="sf-doc-list">
+                    <div class="sf-doc-list sf-desktop-only">
                         <t t-foreach="state.documents" t-as="doc" t-key="doc.key">
                             <div class="sf-doc-list-item" t-att-class="doc.key === state.selectedDocKey ? 'sf-doc-list-item-active' : ''" t-on-click="() => this.onSelectDocument(doc.key)">
                                 <t t-esc="doc.document_name_label || 'Untitled Document'"/>
@@ -386,9 +644,39 @@ class SfVehicleFormView extends Component {
                         <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+ Add New Document</div>
                     </div>
 
+                    <t t-if="!state.mobDocDetailOpen">
+                        <div class="sf-mob-only sf-mob-doc-list-wrap">
+                            <t t-foreach="state.documents" t-as="doc" t-key="doc.key">
+                                <div class="sf-mob-doc-card" t-on-click="() => this.onSelectDocument(doc.key)">
+                                    <div class="sf-mob-doc-icon">
+                                        <svg width="55" height="55" viewBox="0 0 24 24" fill="none">
+                                            <path d="M5 4v13h13" stroke="#14325c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <rect x="9" y="2" width="12" height="12" rx="2.5" fill="#14325c"/>
+                                            <text x="15" y="10.3" font-size="4.6" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, sans-serif">PDF</text>
+                                        </svg>
+                                    </div>
+                                    <div class="sf-mob-doc-info">
+                                        <div class="sf-mob-doc-name"><t t-esc="doc.document_name_label || 'Untitled Document'"/></div>
+                                        <div class="sf-mob-doc-date"><t t-esc="this.docCardDateDisplay(doc)"/></div>
+                                        <div class="sf-mob-doc-updated">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            Updated: <t t-esc="this.docCardDateDisplay(doc)"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-if="state.documents.length === 0">
+                                <div class="sf-dd-empty">No documents added yet</div>
+                            </t>
+                            <button type="button" class="sf-mob-doc-fab" t-on-click="onAddNewDocument" aria-label="Add Document">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            </button>
+                        </div>
+                    </t>
+
                     <t t-if="selectedDocument">
-                        <div class="sf-doc-detail">
-                            <div class="sf-form-field">
+                        <div class="sf-doc-detail" t-att-class="!state.mobDocDetailOpen ? 'sf-mob-doc-detail-hidden' : ''">
+                            <div class="sf-form-field sf-mob-doc-name-field">
                                 <label class="sf-form-label">Document Name</label>
                                 <input class="sf-form-input" t-att-class="state.attemptedSave and !selectedDocument.document_name_label ? 'sf-input-invalid' : ''" type="text" placeholder="Document Name" t-att-value="selectedDocument.document_name_label" t-on-input="(ev) => this.onDocInlineField(selectedDocument, 'document_name_label', ev.target.value)"/>
                                 <t t-if="state.attemptedSave and !selectedDocument.document_name_label">
@@ -396,13 +684,13 @@ class SfVehicleFormView extends Component {
                                 </t>
                             </div>
 
-                            <label class="sf-mf-checkbox-row2">
+                            <label class="sf-mf-checkbox-row2 sf-desktop-only">
                                 <input type="checkbox" t-att-checked="selectedDocument.available_to_driver" t-on-change="(ev) => this.onDocInlineField(selectedDocument, 'available_to_driver', ev.target.checked)"/>
                                 Make this document available to the driver/operator
                             </label>
 
                             <t t-if="selectedDocument.file_name">
-                                <div class="sf-doc-preview-row">
+                                <div class="sf-doc-preview-row sf-desktop-only">
                                     <div class="sf-doc-preview-box">
                                         <t t-if="selectedDocument.file_data">
                                             <div class="sf-doc-preview-imgwrap">
@@ -423,24 +711,144 @@ class SfVehicleFormView extends Component {
                                     </div>
                                     <button type="button" class="sf-add-outline-btn" t-on-click="onClickDocChangeZone">Change</button>
                                 </div>
+
+                                <div class="sf-mob-only sf-mob-doc-preview-wrap">
+                                    <t t-if="currentDocPhoto">
+                                        <div class="sf-mob-doc-preview-imgwrap">
+                                            <img t-att-src="'data:image/*;base64,' + currentDocPhoto.file_data" t-attf-style="transform: rotate({{currentDocPhoto.rotation}}deg);"/>
+                                            <span class="sf-mob-doc-preview-badge"><t t-esc="state.docPreviewIndex + 1"/> of <t t-esc="currentDocPhotoCount"/></span>
+                                            <div class="sf-mob-doc-preview-actions">
+                                                <button type="button" class="sf-mob-doc-preview-action-btn" t-on-click="onClickDocAddPhoto" aria-label="Add photo">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                                </button>
+                                                <button type="button" class="sf-mob-doc-preview-action-btn" t-on-click="onShareDocFile" aria-label="Share">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                                                </button>
+                                            </div>
+                                            <div class="sf-mob-doc-rotate-row">
+                                                <div class="sf-mob-doc-rotate-group">
+                                                    <button type="button" class="sf-mob-doc-rotate-btn" t-on-click="() => this.onRotateDocPreview(-90)" aria-label="Rotate left">
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                                                    </button>
+                                                    <button type="button" class="sf-mob-doc-rotate-btn" t-on-click="() => this.onRotateDocPreview(90)" aria-label="Rotate right">
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
+                                                    </button>
+                                                </div>
+                                                <div class="sf-mob-doc-nav-group">
+                                                    <t t-if="state.docPreviewIndex > 0">
+                                                        <button type="button" class="sf-mob-doc-rotate-btn" t-on-click="onDocPhotoPrev" aria-label="Previous photo">
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                                        </button>
+                                                    </t>
+                                                    <t t-if="state.docPreviewIndex &lt; currentDocPhotoCount - 1">
+                                                        <button type="button" class="sf-mob-doc-rotate-btn" t-on-click="onDocPhotoNext" aria-label="Next photo">
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                                        </button>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="sf-doc-preview-filename"><t t-esc="selectedDocument.file_name"/></div>
+                                    </t>
+                                    <div class="sf-mob-specs-summary sf-mob-doc-fields-summary" t-on-click="onOpenDocDetailSheet">
+                                        <t t-esc="selectedDocument.customDetails.length"/> field<t t-if="selectedDocument.customDetails.length !== 1">s</t> added
+                                    </div>
+                                </div>
                             </t>
                             <t t-else="">
-                                <div class="sf-attach-dropzone" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onDocFileDrop" t-on-click="onClickDocChangeZone">
-                                    <span>Drag &amp; drop your file here <a class="sf-attach-browse-link" t-on-click.stop="onClickDocChangeZone">or click to select file</a></span>
+                                <div class="sf-attach-dropzone sf-mob-doc-dropzone" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onDocFileDrop" t-on-click="onClickDocChangeZone">
+                                    <t t-if="state.docImporting">
+                                        <span class="sf-mob-doc-importing sf-mob-only">
+                                            <span class="sf-mob-doc-spinner"/>
+                                            <span class="sf-mob-doc-importing-text">Please wait while we import the document</span>
+                                        </span>
+                                    </t>
+                                    <t t-else="">
+                                        <span class="sf-mob-doc-upload-icon sf-mob-only">
+                                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M14.5 2H6.5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7.5z"/>
+                                                <path d="M14.5 2v5.5H20"/>
+                                                <path d="M9 13.2l3-3 3 3"/>
+                                                <line x1="12" y1="10.2" x2="12" y2="15.7"/>
+                                                <path d="M9.3 17.3h5.4"/>
+                                            </svg>
+                                        </span>
+                                    </t>
+                                    <span class="sf-desktop-only">Drag &amp; drop your file here <a class="sf-attach-browse-link" t-on-click.stop="onClickDocChangeZone">or click to select file</a></span>
                                 </div>
                                 <t t-if="state.attemptedSave and !selectedDocument.file_name">
                                     <div class="sf-required-msg">This is required</div>
                                 </t>
                             </t>
-                            <input type="file" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
 
-                            <div class="sf-doc-updated-row">
+                            <t t-if="state.showDocUploadSheet">
+                                <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseDocUploadSheet"/>
+                                <div class="sf-mob-settings-sheet sf-mob-doc-upload-sheet sf-mob-only">
+                                    <div class="sf-dd-handle-wrap" t-on-click="onCloseDocUploadSheet"><div class="sf-dd-handle"/></div>
+                                    <div class="sf-mob-doc-upload-title">Select action</div>
+                                    <div class="sf-mob-doc-upload-options">
+                                        <div class="sf-mob-doc-upload-option" t-on-click="onClickDocTakePhoto">
+                                            <span class="sf-mob-doc-upload-icon-circle sf-mob-doc-upload-icon-camera">
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                            </span>
+                                            <span>Camera</span>
+                                        </div>
+                                        <div class="sf-mob-doc-upload-option" t-on-click="onClickDocChooseGallery">
+                                            <span class="sf-mob-doc-upload-icon-circle sf-mob-doc-upload-icon-gallery">
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                            </span>
+                                            <span>Gallery</span>
+                                        </div>
+                                        <div class="sf-mob-doc-upload-option" t-on-click="onClickDocUploadFile">
+                                            <span class="sf-mob-doc-upload-icon-circle sf-mob-doc-upload-icon-files">
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                            </span>
+                                            <span>Files</span>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sf-mob-doc-upload-cancel" t-on-click="onCloseDocUploadSheet">Cancel</button>
+                                </div>
+                            </t>
+
+                            <t t-if="state.showDocDetailSheet">
+                                <div class="sf-confirm-overlay" t-on-click="onCloseDocDetailSheet">
+                                    <div class="sf-mob-doc-details-modal" t-on-click.stop="() => {}">
+                                        <div class="sf-mob-settings-title">Details</div>
+                                        <t t-if="selectedDocument">
+                                            <t t-foreach="selectedDocument.customDetails" t-as="cd" t-key="cd.key">
+                                                <div class="sf-mob-doc-detail-row">
+                                                    <div class="sf-form-field">
+                                                        <label class="sf-form-label">Details Title</label>
+                                                        <input class="sf-form-input" type="text" placeholder="Details Title" t-att-value="cd.title" t-on-input="(ev) => this.onDocDetailField(cd, 'title', ev.target.value)"/>
+                                                    </div>
+                                                    <div class="sf-form-field">
+                                                        <label class="sf-form-label">Detail</label>
+                                                        <input class="sf-form-input" type="text" placeholder="Detail" t-att-value="cd.value" t-on-input="(ev) => this.onDocDetailField(cd, 'value', ev.target.value)"/>
+                                                    </div>
+                                                    <button type="button" class="sf-mob-existing-spec-remove" t-on-click="() => this.onRemoveDocDetail(selectedDocument, cd)">&#10005;</button>
+                                                </div>
+                                            </t>
+                                            <button type="button" class="sf-mob-doc-add-details-btn" t-att-disabled="!this.canAddMoreDocDetails" t-on-click="() => this.onAddDocDetail(selectedDocument)">
+                                                Add Details
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                            </button>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                            <input type="file" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
+                            <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="docFileInputCamera" t-on-change="onDocFileChange" style="display:none;"/>
+                            <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="docFileInputGallery" t-on-change="onDocFileChange" style="display:none;"/>
+
+                            <div class="sf-doc-updated-row sf-desktop-only">
                                 <span class="sf-form-label">Updated Date</span>
                                 <span><t t-esc="docUpdatedDateDisplay(selectedDocument)"/></span>
                             </div>
 
                             <t t-foreach="selectedDocument.customDetails" t-as="cd" t-key="cd.key">
-                                <div class="sf-mileage-top-row sf-custom-spec-row">
+                                <div class="sf-mileage-top-row sf-custom-spec-row sf-desktop-only">
                                     <div class="sf-form-field sf-custom-spec-field">
                                         <label class="sf-form-label">Detail Title</label>
                                         <input class="sf-form-input" type="text" t-att-value="cd.title" t-on-input="(ev) => this.onDocDetailField(cd, 'title', ev.target.value)"/>
@@ -452,12 +860,12 @@ class SfVehicleFormView extends Component {
                                     <button type="button" class="sf-task-remove-btn sf-custom-spec-remove" t-on-click="() => this.onRemoveDocDetail(selectedDocument, cd)">&#10005;</button>
                                 </div>
                             </t>
-                            <div>
+                            <div class="sf-desktop-only">
                                 <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onAddDocDetail(selectedDocument)">+ Add Details</button>
                             </div>
 
-                            <div class="sf-vehicle-divider-full sf-doc-details-hr"></div>
-                            <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onRemoveDocumentInline(selectedDocument)">Remove Document</button>
+                            <div class="sf-vehicle-divider-full sf-doc-details-hr sf-desktop-only"></div>
+                            <button type="button" class="sf-add-outline-btn sf-desktop-only" t-on-click="() => this.onRemoveDocumentInline(selectedDocument)">Remove Document</button>
                         </div>
                     </t>
                 </div>
@@ -559,6 +967,100 @@ class SfVehicleFormView extends Component {
             </div>
         </div>
     </t>
+
+    <t t-if="state.showVinScanner">
+        <div class="sf-vin-scan-overlay">
+            <div class="sf-vin-scan-header">
+                <button type="button" class="sf-vin-scan-back" t-on-click="onCloseVinScanner" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <span class="sf-vin-scan-title">Scan VIN/Serial #</span>
+            </div>
+            <div class="sf-vin-scan-video-wrap">
+                <video t-ref="vinVideoEl" class="sf-vin-scan-video" autoplay="autoplay" playsinline="playsinline" muted="muted"></video>
+                <div class="sf-vin-scan-frame">
+                    <span class="sf-vin-scan-line"></span>
+                </div>
+            </div>
+            <div class="sf-vin-scan-footer">
+                <button type="button" class="sf-vin-scan-torch" t-att-class="state.vinTorchOn ? 'sf-vin-scan-torch-on' : ''" t-on-click="onToggleVinTorch" aria-label="Toggle flashlight">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.showAssignedUsersSheet">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAssignedUsersSheet"/>
+        <div class="sf-mob-settings-sheet sf-mob-info-sheet sf-mob-only">
+            <div class="sf-dd-handle-wrap" t-on-click="onCloseAssignedUsersSheet"><div class="sf-dd-handle"/></div>
+            <div class="sf-mob-settings-title">Assigned Users</div>
+            <div class="sf-mob-info-sheet-text">Assign users by logging into our web app at <strong>simplyfleet.app</strong></div>
+        </div>
+    </t>
+
+    <t t-if="state.showLinkedEquipmentSheet">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseLinkedEquipmentSheet"/>
+        <div class="sf-mob-settings-sheet sf-mob-info-sheet sf-mob-only">
+            <div class="sf-dd-handle-wrap" t-on-click="onCloseLinkedEquipmentSheet"><div class="sf-dd-handle"/></div>
+            <div class="sf-mob-settings-title">Linked Small Equipment</div>
+            <t t-if="state.linkedEquipment.length">
+                <div class="sf-mob-equip-list">
+                    <t t-foreach="state.linkedEquipment" t-as="eq" t-key="eq.id">
+                        <div class="sf-mob-equip-row">
+                            <span class="sf-mob-equip-avatar">
+                                <t t-if="eq.image_1920">
+                                    <img t-att-src="'data:image/png;base64,' + eq.image_1920"/>
+                                </t>
+                                <t t-else="">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="15" height="10" rx="1"/><path d="M16 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg>
+                                </t>
+                            </span>
+                            <span class="sf-mob-equip-text">
+                                <span class="sf-mob-equip-name"><t t-esc="eq.name"/></span>
+                                <span class="sf-mob-equip-sub"><t t-esc="this.equipmentSubtext(eq)"/></span>
+                            </span>
+                        </div>
+                    </t>
+                </div>
+            </t>
+            <div class="sf-mob-info-sheet-text">Link equipment by logging into our web app at <strong>simplyfleet.app</strong></div>
+        </div>
+    </t>
+
+    <t t-if="state.showAddSpecSheet">
+        <div class="sf-confirm-overlay" t-on-click="onCloseAddSpecSheet">
+            <div class="sf-mob-add-spec-modal" t-on-click.stop="() => {}">
+                <div class="sf-dd-handle-wrap" t-on-click="onCloseAddSpecSheet"><div class="sf-dd-handle"/></div>
+                <div class="sf-mob-settings-title">Additional Specifications</div>
+                <t t-if="state.form.customSpecs.length">
+                    <div class="sf-mob-add-spec-fields sf-mob-existing-spec-header">
+                        <span class="sf-mob-existing-spec-label">Detail Title</span>
+                        <span class="sf-mob-existing-spec-label">Detail</span>
+                    </div>
+                    <t t-foreach="state.form.customSpecs" t-as="cs" t-key="cs.key">
+                        <div class="sf-mob-existing-spec-row">
+                            <div class="sf-mob-existing-spec-value"><t t-esc="cs.name"/></div>
+                            <div class="sf-mob-existing-spec-value"><t t-esc="cs.value"/></div>
+                            <button type="button" class="sf-mob-existing-spec-remove" t-on-click="() => this.onRemoveCustomSpec(cs)">&#10005;</button>
+                        </div>
+                    </t>
+                </t>
+                <div class="sf-mob-add-spec-sub">Add New Specification</div>
+                <div class="sf-mob-add-spec-fields">
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Detail Title</label>
+                        <input class="sf-form-input" type="text" placeholder="Detail Title" t-att-value="state.newSpecTitle" t-on-input="(ev) => this.state.newSpecTitle = ev.target.value"/>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Detail</label>
+                        <input class="sf-form-input" type="text" placeholder="Detail" t-att-value="state.newSpecDetail" t-on-input="(ev) => this.state.newSpecDetail = ev.target.value"/>
+                    </div>
+                </div>
+                <button type="button" class="sf-mob-add-specs-btn" t-att-disabled="!state.newSpecTitle.trim()" t-on-click="onSaveNewSpec">Save Specification</button>
+            </div>
+        </div>
+    </t>
 </div>`;
 
     setup() {
@@ -567,9 +1069,35 @@ class SfVehicleFormView extends Component {
         this.notification = useService("notification");
         this.photoInputRef = useRef("photoInput");
         this.docFileInputRef = useRef("docFileInput");
+        this.docFileInputCameraRef = useRef("docFileInputCamera");
+        this.docFileInputGalleryRef = useRef("docFileInputGallery");
+        this.vinVideoRef = useRef("vinVideoEl");
+        this._vinStream = null;
+        useEffect(
+            () => {
+                if (this.vinVideoRef.el && this._vinStream) {
+                    this.vinVideoRef.el.srcObject = this._vinStream;
+                }
+            },
+            () => [this.state.showVinScanner, this.vinVideoRef.el]
+        );
+        onWillUnmount(() => {
+            if (this._vinStream) {
+                this._vinStream.getTracks().forEach((t) => t.stop());
+                this._vinStream = null;
+            }
+        });
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.dd.open = null;
+            }
+            if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
+                this.state.showVehicleTypeDropdown = false;
+                this.state.showFuelTypeDropdown = false;
+                this.state.showPrimaryMeterDropdown = false;
+            }
+            if (!ev.target.closest(".sf-info-icon-wrap")) {
+                this.state.statusTooltip = null;
             }
         });
 
@@ -580,8 +1108,16 @@ class SfVehicleFormView extends Component {
             activeTab: "details",
             attemptedSave: false,
             showOdoEdit: false,
+            showVehicleTypeDropdown: false,
+            showFuelTypeDropdown: false,
+            showPrimaryMeterDropdown: false,
+            showAssignedUsersSheet: false,
             originalOdometer: 0,
             showOdoOverrideConfirm: false,
+            showDeleteConfirm: false,
+            showInactivateConfirm: false,
+            showVinScanner: false,
+            vinTorchOn: false,
 
             vehicleTypes: [],
             groups: [],
@@ -590,9 +1126,21 @@ class SfVehicleFormView extends Component {
             userSearchText: "",
 
             dd: { open: null, search: "" },
+            statusTooltip: null,
 
             documents: [],
             selectedDocKey: "",
+            linkedEquipment: [],
+            showLinkedEquipmentSheet: false,
+            showAddSpecSheet: false,
+            mobDocDetailOpen: false,
+            showDocUploadSheet: false,
+            docImporting: false,
+            docPreviewIndex: 0,
+            docUploadMode: "replace",
+            showDocDetailSheet: false,
+            newSpecTitle: "",
+            newSpecDetail: "",
             deletedDocumentIds: [],
             showImageViewer: false,
             imageViewerZoom: 100,
@@ -609,7 +1157,7 @@ class SfVehicleFormView extends Component {
                 group_id: "",
                 assigned_user_ids: [],
                 initial_odometer: "",
-                fuel_type: "",
+                fuel_type: "diesel",
                 fuel_tank_capacity: "",
                 purchase_price: "",
                 primary_meter: "km",
@@ -655,6 +1203,17 @@ class SfVehicleFormView extends Component {
         if (idx !== -1) this.state.form.customSpecs.splice(idx, 1);
     }
     onCustomSpecField(cs, key, value) { cs[key] = value; }
+    onOpenAddSpecSheet() {
+        this.state.newSpecTitle = "";
+        this.state.newSpecDetail = "";
+        this.state.showAddSpecSheet = true;
+    }
+    onCloseAddSpecSheet() { this.state.showAddSpecSheet = false; }
+    onSaveNewSpec() {
+        if (!this.state.newSpecTitle.trim()) return;
+        this.state.form.customSpecs.push({ key: "cs" + (_specSeq++), name: this.state.newSpecTitle, value: this.state.newSpecDetail });
+        this.state.showAddSpecSheet = false;
+    }
 
     _newDocument() {
         return {
@@ -666,8 +1225,10 @@ class SfVehicleFormView extends Component {
             file_name: "",
             file_data: "",
             fileChanged: false,
+            previewRotation: 0,
             updated_date: this._todayLocal(),
             customDetails: [],
+            extraImages: [],
         };
     }
     _parseDocDetails(raw) {
@@ -750,6 +1311,13 @@ class SfVehicleFormView extends Component {
                 ["id", "document_name_id", "file_name", "document_file", "available_to_driver", "custom_details", "write_date"],
                 { limit: 0 }
             );
+            const docIds = docs.map(d => d.id);
+            const extraImageRecs = docIds.length ? await this.orm.searchRead(
+                "simply.fleet.document.image",
+                [["document_id", "in", docIds]],
+                ["id", "document_id", "image", "file_name", "sequence"],
+                { limit: 0, order: "sequence, id" }
+            ) : [];
             this.state.documents = docs.map(d => ({
                 key: "d" + (_docSeq++),
                 id: d.id,
@@ -759,10 +1327,28 @@ class SfVehicleFormView extends Component {
                 file_name: d.file_name || "",
                 file_data: d.document_file || "",
                 fileChanged: false,
+                previewRotation: 0,
                 updated_date: d.write_date ? d.write_date.slice(0, 10) : "",
                 customDetails: this._parseDocDetails(d.custom_details),
+                extraImages: extraImageRecs
+                    .filter(img => Array.isArray(img.document_id) && img.document_id[0] === d.id)
+                    .map(img => ({
+                        key: "di" + (_docImageSeq++),
+                        id: img.id,
+                        file_data: img.image || "",
+                        file_name: img.file_name || "",
+                        rotation: 0,
+                        removed: false,
+                    })),
             }));
             if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
+
+            this.state.linkedEquipment = await this.orm.searchRead(
+                "simply.fleet.equipment",
+                [["linked_vehicle_id", "=", this.state.resId]],
+                ["id", "name", "equipment_type_id", "license_number", "image_1920"],
+                { limit: 0 }
+            );
         }
 
         this.state.loading = false;
@@ -770,6 +1356,61 @@ class SfVehicleFormView extends Component {
 
     isSel(id, formVal) { return String(id) === String(formVal); }
     onField(key, value) { this.state.form[key] = value; }
+    /* Scan VIN — opens a live camera view for the user to line up the
+       VIN/barcode. No OCR/barcode-decoding library is wired up yet, so
+       this doesn't auto-fill the field — it's a real camera feed (with
+       working flashlight toggle where supported), not a placeholder. */
+    async onClickScanVin() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.notification.add("Camera not available on this device", { type: "danger" });
+            return;
+        }
+        try {
+            this._vinStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: "environment" } },
+                audio: false,
+            });
+        } catch (e) {
+            this.notification.add("Camera access denied or unavailable", { type: "danger" });
+            return;
+        }
+        this.state.vinTorchOn = false;
+        this.state.showVinScanner = true;
+    }
+    onCloseVinScanner() {
+        this.state.showVinScanner = false;
+        if (this._vinStream) {
+            this._vinStream.getTracks().forEach((t) => t.stop());
+            this._vinStream = null;
+        }
+    }
+    async onToggleVinTorch() {
+        if (!this._vinStream) return;
+        const track = this._vinStream.getVideoTracks()[0];
+        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+        if (!caps.torch) {
+            this.notification.add("Flashlight not supported on this device", { type: "info" });
+            return;
+        }
+        this.state.vinTorchOn = !this.state.vinTorchOn;
+        try {
+            await track.applyConstraints({ advanced: [{ torch: this.state.vinTorchOn }] });
+        } catch (e) {
+            this.state.vinTorchOn = !this.state.vinTorchOn;
+        }
+    }
+    onToggleActiveMob(ev) {
+        if (!ev.target.checked) {
+            this.state.showInactivateConfirm = true;
+            return;
+        }
+        this.onField('active', true);
+    }
+    onCancelInactivate() { this.state.showInactivateConfirm = false; }
+    onConfirmInactivate() {
+        this.state.showInactivateConfirm = false;
+        this.onField('active', false);
+    }
     onSelectTab(tab) { this.state.activeTab = tab; }
 
     /* ── Vehicle Details ─────────────────────────────────────── */
@@ -804,6 +1445,61 @@ class SfVehicleFormView extends Component {
         const g = this.state.groups.find(g => this.isSel(g.id, this.state.form.group_id));
         return g ? g.name : "Select or Create a Group";
     }
+
+    get selectedVehicleTypeLabel() {
+        if (!this.state.form.vehicle_type_id) return "Select Vehicle Type";
+        const vt = this.state.vehicleTypes.find(vt => this.isSel(vt.id, this.state.form.vehicle_type_id));
+        return vt ? vt.name : "Select Vehicle Type";
+    }
+    onToggleVehicleTypeDropdown() {
+        this.state.showFuelTypeDropdown = false;
+        this.state.showPrimaryMeterDropdown = false;
+        this.state.showVehicleTypeDropdown = !this.state.showVehicleTypeDropdown;
+    }
+    onSelectVehicleType(id) {
+        this.onField("vehicle_type_id", id);
+        this.state.showVehicleTypeDropdown = false;
+    }
+
+    get mobileFuelTypeOptions() { return MOBILE_FUEL_TYPE_OPTIONS; }
+    get selectedFuelTypeLabel() {
+        const opt = MOBILE_FUEL_TYPE_OPTIONS.find(o => o.value === this.state.form.fuel_type)
+            || FUEL_TYPE_OPTIONS.find(o => o.value === this.state.form.fuel_type);
+        return opt ? opt.label : "Select Fuel Type";
+    }
+    onToggleFuelTypeDropdown() {
+        this.state.showVehicleTypeDropdown = false;
+        this.state.showPrimaryMeterDropdown = false;
+        this.state.showFuelTypeDropdown = !this.state.showFuelTypeDropdown;
+    }
+    onSelectFuelType(value) {
+        this.onField("fuel_type", value);
+        this.state.showFuelTypeDropdown = false;
+    }
+
+    get selectedPrimaryMeterLabel() {
+        const opt = PRIMARY_METER_OPTIONS.find(o => o.value === this.state.form.primary_meter);
+        return opt ? opt.label : "Select Primary Meter";
+    }
+    onTogglePrimaryMeterDropdown() {
+        this.state.showVehicleTypeDropdown = false;
+        this.state.showFuelTypeDropdown = false;
+        this.state.showPrimaryMeterDropdown = !this.state.showPrimaryMeterDropdown;
+    }
+    onSelectPrimaryMeter(value) {
+        this.onField("primary_meter", value);
+        this.state.showPrimaryMeterDropdown = false;
+    }
+    onOpenAssignedUsersSheet() { this.state.showAssignedUsersSheet = true; }
+    onCloseAssignedUsersSheet() { this.state.showAssignedUsersSheet = false; }
+    onOpenLinkedEquipmentSheet() { this.state.showLinkedEquipmentSheet = true; }
+    onCloseLinkedEquipmentSheet() { this.state.showLinkedEquipmentSheet = false; }
+    equipmentSubtext(eq) {
+        const parts = [];
+        if (Array.isArray(eq.equipment_type_id)) parts.push(eq.equipment_type_id[1]);
+        if (eq.license_number) parts.push(eq.license_number);
+        return parts.join(" • ");
+    }
     onSelectGroup(id) {
         this.state.form.group_id = id;
         this.state.dd.open = null;
@@ -827,6 +1523,9 @@ class SfVehicleFormView extends Component {
     onToggleDd(kind) {
         this.state.dd.open = this.state.dd.open === kind ? null : kind;
         this.state.dd.search = "";
+    }
+    onToggleStatusTooltip(kind) {
+        this.state.statusTooltip = this.state.statusTooltip === kind ? null : kind;
     }
     onDdSearchInput(ev) { this.state.dd.search = ev.target.value; }
     async onCreateDdOption(kind) {
@@ -877,11 +1576,30 @@ class SfVehicleFormView extends Component {
     get selectedDocument() {
         return this.state.documents.find(d => d.key === this.state.selectedDocKey) || this.state.documents[0];
     }
-    onSelectDocument(key) { this.state.selectedDocKey = key; }
+    onSelectDocument(key) {
+        this.state.selectedDocKey = key;
+        this.state.mobDocDetailOpen = true;
+        this.state.docPreviewIndex = 0;
+        const doc = this.selectedDocument;
+        /* Snapshot an already-saved document's fields on open, so that
+           leaving via Back (instead of the navbar Save icon) can revert
+           any edits instead of silently letting them ride along on the
+           next unrelated Save. */
+        this._docEditSnapshot = doc && doc.id ? { key: doc.key, data: JSON.parse(JSON.stringify(doc)) } : null;
+    }
     onAddNewDocument() {
         const doc = this._newDocument();
         this.state.documents.push(doc);
         this.state.selectedDocKey = doc.key;
+        this.state.mobDocDetailOpen = true;
+        this.state.docPreviewIndex = 0;
+        this._docEditSnapshot = null;
+    }
+    docCardDateDisplay(doc) {
+        if (!doc || !doc.updated_date) return "-";
+        const d = new Date(doc.updated_date + "T00:00:00");
+        if (isNaN(d)) return "-";
+        return `${d.getDate()} ${d.toLocaleDateString("en-US", { month: "short" })} ${d.getFullYear()}`;
     }
     onDocInlineField(doc, key, value) { doc[key] = value; }
     onAddDocDetail(doc) {
@@ -899,7 +1617,39 @@ class SfVehicleFormView extends Component {
         return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     }
 
+    get isMobileView() {
+        return window.innerWidth <= 767;
+    }
+    /* Mobile taps the dropzone → "Select action" sheet (Camera / Gallery /
+       Files), matching the Fill-up form's Add Receipt pattern, instead of
+       going straight to a native file picker. Desktop keeps the direct
+       click-to-browse behavior. */
     onClickDocChangeZone() {
+        this.state.docUploadMode = "replace";
+        if (this.isMobileView) {
+            this.state.showDocUploadSheet = true;
+            return;
+        }
+        if (this.docFileInputRef.el) this.docFileInputRef.el.click();
+    }
+    /* Mobile preview's "+" icon — adds another photo alongside the
+       existing one instead of replacing it (only meaningful once a
+       primary file is already set; before that it behaves like Change). */
+    onClickDocAddPhoto() {
+        this.state.docUploadMode = "add";
+        this.state.showDocUploadSheet = true;
+    }
+    onCloseDocUploadSheet() { this.state.showDocUploadSheet = false; }
+    onClickDocTakePhoto() {
+        this.state.showDocUploadSheet = false;
+        if (this.docFileInputCameraRef.el) this.docFileInputCameraRef.el.click();
+    }
+    onClickDocChooseGallery() {
+        this.state.showDocUploadSheet = false;
+        if (this.docFileInputGalleryRef.el) this.docFileInputGalleryRef.el.click();
+    }
+    onClickDocUploadFile() {
+        this.state.showDocUploadSheet = false;
         if (this.docFileInputRef.el) this.docFileInputRef.el.click();
     }
     onDocFileDrop(ev) {
@@ -914,13 +1664,24 @@ class SfVehicleFormView extends Component {
     _setDocFile(file) {
         const doc = this.selectedDocument;
         if (!doc) return;
+        this.state.docImporting = true;
         const reader = new FileReader();
         reader.onload = () => {
-            doc.file_name = file.name;
-            doc.file_data = reader.result.split(",")[1];
-            doc.fileChanged = true;
+            const base64 = reader.result.split(",")[1];
+            if (this.state.docUploadMode === "add" && doc.file_data) {
+                doc.extraImages.push({ key: "di" + (_docImageSeq++), id: false, file_data: base64, file_name: file.name, rotation: 0, removed: false });
+                this.state.docPreviewIndex = doc.extraImages.filter(i => !i.removed).length;
+            } else {
+                doc.file_name = file.name;
+                doc.file_data = base64;
+                doc.fileChanged = true;
+                this.state.docPreviewIndex = 0;
+            }
             doc.updated_date = this._todayLocal();
+            this.state.docImporting = false;
+            this.state.docUploadMode = "replace";
         };
+        reader.onerror = () => { this.state.docImporting = false; };
         reader.readAsDataURL(file);
     }
     onClearDocFile(doc) {
@@ -928,6 +1689,67 @@ class SfVehicleFormView extends Component {
         doc.file_data = "";
         doc.fileChanged = true;
     }
+    /* ── Multi-photo carousel (mobile) ────────────────────────── */
+    get currentDocPhotoCount() {
+        const doc = this.selectedDocument;
+        if (!doc) return 0;
+        return (doc.file_data ? 1 : 0) + doc.extraImages.filter(i => !i.removed).length;
+    }
+    get currentDocPhoto() {
+        const doc = this.selectedDocument;
+        if (!doc) return null;
+        const idx = this.state.docPreviewIndex;
+        const extras = doc.extraImages.filter(i => !i.removed);
+        if (doc.file_data) {
+            if (idx === 0) return { file_data: doc.file_data, rotation: doc.previewRotation || 0, isPrimary: true };
+            const extra = extras[idx - 1];
+            return extra ? { file_data: extra.file_data, rotation: extra.rotation || 0, isPrimary: false, ref: extra } : null;
+        }
+        const extra = extras[idx];
+        return extra ? { file_data: extra.file_data, rotation: extra.rotation || 0, isPrimary: false, ref: extra } : null;
+    }
+    onDocPhotoPrev() {
+        if (this.state.docPreviewIndex > 0) this.state.docPreviewIndex--;
+    }
+    onDocPhotoNext() {
+        if (this.state.docPreviewIndex < this.currentDocPhotoCount - 1) this.state.docPreviewIndex++;
+    }
+    onRotateDocPreview(delta) {
+        const photo = this.currentDocPhoto;
+        const doc = this.selectedDocument;
+        if (!photo || !doc) return;
+        if (photo.isPrimary) {
+            doc.previewRotation = ((doc.previewRotation || 0) + delta + 360) % 360;
+        } else if (photo.ref) {
+            photo.ref.rotation = ((photo.ref.rotation || 0) + delta + 360) % 360;
+        }
+    }
+    async onShareDocFile() {
+        const doc = this.selectedDocument;
+        const photo = this.currentDocPhoto;
+        if (!doc || !photo) return;
+        try {
+            const byteChars = atob(photo.file_data);
+            const byteNumbers = new Array(byteChars.length);
+            for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+            const file = new File([new Uint8Array(byteNumbers)], doc.file_name || "document", { type: "image/png" });
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file] });
+            } else {
+                this.notification.add("Sharing not supported on this device", { type: "info" });
+            }
+        } catch (e) {
+            this.notification.add("Unable to share this file", { type: "danger" });
+        }
+    }
+    onOpenDocDetailSheet() { this.state.showDocDetailSheet = true; }
+    get canAddMoreDocDetails() {
+        const doc = this.selectedDocument;
+        if (!doc || !doc.customDetails.length) return true;
+        const last = doc.customDetails[doc.customDetails.length - 1];
+        return !!(last.title || "").trim();
+    }
+    onCloseDocDetailSheet() { this.state.showDocDetailSheet = false; }
 
     /* ── Document image viewer (lightbox) ─────────────────────── */
     onOpenImageViewer() {
@@ -963,6 +1785,22 @@ class SfVehicleFormView extends Component {
             this.state.selectedDocKey = this.state.documents.length ? this.state.documents[0].key : "";
         }
     }
+    async onConfirmDeleteDoc() {
+        const doc = this.selectedDocument;
+        if (!doc) return;
+        if (doc.id) {
+            try {
+                await this.orm.unlink("simply.fleet.document", [doc.id]);
+            } catch (e) {
+                this.notification.add("Failed to delete document", { type: "danger" });
+                return;
+            }
+        }
+        const idx = this.state.documents.findIndex(d => d.key === doc.key);
+        if (idx !== -1) this.state.documents.splice(idx, 1);
+        this.state.selectedDocKey = this.state.documents.length ? this.state.documents[0].key : "";
+        this.state.mobDocDetailOpen = false;
+    }
 
     async _resolveNamedRecord(model, listStateKey, label) {
         const name = (label || "").trim();
@@ -976,28 +1814,91 @@ class SfVehicleFormView extends Component {
     }
     async _saveDocuments(vehicleId) {
         for (const d of this.state.documents) {
-            const documentNameId = await this._resolveNamedRecord("simply.fleet.document.name", "documentNames", d.document_name_label);
-            const vals = {
-                document_name_id: documentNameId,
-                available_to_driver: !!d.available_to_driver,
-                custom_details: JSON.stringify(d.customDetails.filter(cd => cd.title || cd.value).map(cd => ({ title: cd.title, value: cd.value }))),
-            };
-            if (d.fileChanged) {
-                vals.document_file = d.file_data;
-                vals.file_name = d.file_name;
-            }
-            if (d.id) {
-                await this.orm.write("simply.fleet.document", [d.id], vals);
-            } else {
-                vals.vehicle_id = vehicleId;
-                const [newId] = await this.orm.create("simply.fleet.document", [vals]);
-                d.id = newId;
-            }
+            await this._saveOneDocument(d, vehicleId);
         }
         if (this.state.deletedDocumentIds.length) {
             await this.orm.unlink("simply.fleet.document", this.state.deletedDocumentIds);
             this.state.deletedDocumentIds = [];
         }
+    }
+    async _saveOneDocument(d, vehicleId) {
+        const documentNameId = await this._resolveNamedRecord("simply.fleet.document.name", "documentNames", d.document_name_label);
+        const vals = {
+            document_name_id: documentNameId,
+            available_to_driver: !!d.available_to_driver,
+            custom_details: JSON.stringify(d.customDetails.filter(cd => cd.title || cd.value).map(cd => ({ title: cd.title, value: cd.value }))),
+        };
+        if (d.fileChanged) {
+            vals.document_file = d.file_data;
+            vals.file_name = d.file_name;
+        }
+        if (d.id) {
+            await this.orm.write("simply.fleet.document", [d.id], vals);
+        } else {
+            vals.vehicle_id = vehicleId;
+            const [newId] = await this.orm.create("simply.fleet.document", [vals]);
+            d.id = newId;
+        }
+        d.fileChanged = false;
+        await this._saveDocExtraImages(d);
+    }
+    /* Mobile "New Document" header Save — persists just this one document
+       immediately (rather than waiting for the whole vehicle Save), then
+       returns to the Docs list, matching the reference flow. Only shown
+       once a name and file are present. Requires the vehicle itself to
+       already be saved (has an id) since the document needs a
+       vehicle_id; for a brand-new unsaved vehicle it just stages the
+       document locally like before. */
+    async onSaveDocumentMobile() {
+        const doc = this.selectedDocument;
+        if (!doc || !doc.document_name_label || !doc.file_name) return;
+        if (this.state.resId) {
+            try {
+                await this._saveOneDocument(doc, this.state.resId);
+                this.notification.add("Document saved", { type: "success" });
+            } catch (e) {
+                this.notification.add("Failed to save document", { type: "danger" });
+                return;
+            }
+        }
+        this._docEditSnapshot = null;
+        this.state.mobDocDetailOpen = false;
+    }
+    /* Back button on the mobile document detail/"New Document" screen —
+       reached only when the user leaves WITHOUT tapping the navbar Save
+       (Save exits straight to mobDocDetailOpen=false above, bypassing
+       this). A brand-new document is discarded outright rather than left
+       as a partial "Untitled Document" stub; an already-saved document
+       has its fields reverted to the snapshot taken when it was opened,
+       so edits never silently ride along on some later unrelated Save. */
+    onCloseDocDetailMobile() {
+        const doc = this.selectedDocument;
+        if (doc && !doc.id) {
+            const idx = this.state.documents.findIndex(d => d.key === doc.key);
+            if (idx !== -1) this.state.documents.splice(idx, 1);
+            this.state.selectedDocKey = this.state.documents.length ? this.state.documents[0].key : "";
+        } else if (doc && this._docEditSnapshot && this._docEditSnapshot.key === doc.key) {
+            Object.assign(doc, JSON.parse(JSON.stringify(this._docEditSnapshot.data)));
+        }
+        this._docEditSnapshot = null;
+        this.state.mobDocDetailOpen = false;
+    }
+    async _saveDocExtraImages(d) {
+        for (const img of d.extraImages) {
+            if (img.removed) {
+                if (img.id) await this.orm.unlink("simply.fleet.document.image", [img.id]);
+                continue;
+            }
+            if (!img.id) {
+                const [newId] = await this.orm.create("simply.fleet.document.image", [{
+                    document_id: d.id,
+                    image: img.file_data,
+                    file_name: img.file_name,
+                }]);
+                img.id = newId;
+            }
+        }
+        d.extraImages = d.extraImages.filter(img => !img.removed);
     }
     get hasDocumentsError() {
         if (!this.state.attemptedSave) return false;
@@ -1017,6 +1918,15 @@ class SfVehicleFormView extends Component {
     /* ── Save / Cancel ────────────────────────────────────────── */
     async onCancel() {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_vehicles_shell" });
+    }
+
+    onOpenDeleteConfirm() { this.state.showDeleteConfirm = true; }
+    onCloseDeleteConfirm() { this.state.showDeleteConfirm = false; }
+    async onConfirmDeleteVehicle() {
+        if (!this.state.resId) return;
+        await this.orm.unlink("simply.fleet.vehicle", [this.state.resId]);
+        this.state.showDeleteConfirm = false;
+        await this.onCancel();
     }
 
     async onSave() {
@@ -1069,25 +1979,25 @@ class SfVehicleFormView extends Component {
             assigned_user_ids: [[6, 0, f.assigned_user_ids]],
             initial_odometer: f.initial_odometer !== "" ? parseFloat(f.initial_odometer) : 0,
             fuel_type: f.fuel_type || false,
-            fuel_tank_capacity: parseFloat(f.fuel_tank_capacity),
+            fuel_tank_capacity: f.fuel_tank_capacity || false,
             purchase_price: f.purchase_price !== "" ? parseFloat(f.purchase_price) : 0,
             primary_meter: f.primary_meter || "km",
             active: f.active,
             state: f.out_of_service ? "maintenance" : "active",
             image_1920: f.image_1920 || false,
-            spec_width: f.spec_width !== "" ? parseFloat(f.spec_width) : 0,
-            spec_height: f.spec_height !== "" ? parseFloat(f.spec_height) : 0,
-            spec_length: f.spec_length !== "" ? parseFloat(f.spec_length) : 0,
-            spec_weight: f.spec_weight !== "" ? parseFloat(f.spec_weight) : 0,
-            spec_cargo_volume: f.spec_cargo_volume !== "" ? parseFloat(f.spec_cargo_volume) : 0,
-            spec_max_payload: f.spec_max_payload !== "" ? parseFloat(f.spec_max_payload) : 0,
+            spec_width: f.spec_width || false,
+            spec_height: f.spec_height || false,
+            spec_length: f.spec_length || false,
+            spec_weight: f.spec_weight || false,
+            spec_cargo_volume: f.spec_cargo_volume || false,
+            spec_max_payload: f.spec_max_payload || false,
             front_tire_info: f.front_tire_info || false,
             front_tire_psi: f.front_tire_psi !== "" ? parseFloat(f.front_tire_psi) : 0,
             rear_tire_info: f.rear_tire_info || false,
             rear_tire_psi: f.rear_tire_psi !== "" ? parseFloat(f.rear_tire_psi) : 0,
             fuel_quality: f.fuel_quality || false,
             oil: f.oil || false,
-            oil_capacity: f.oil_capacity !== "" ? parseFloat(f.oil_capacity) : 0,
+            oil_capacity: f.oil_capacity || false,
             custom_specs: JSON.stringify(f.customSpecs.filter(cs => cs.name || cs.value).map(cs => ({ name: cs.name, value: cs.value }))),
         };
 

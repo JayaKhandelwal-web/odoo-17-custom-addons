@@ -97,6 +97,7 @@ class Document(models.Model):
    expiry_date = fields.Date(string='Expiry Date', tracking=True)
    document_file = fields.Binary(string='Document File', required=True, attachment=True)
    file_name = fields.Char(string='File Name')
+   image_ids = fields.One2many('simply.fleet.document.image', 'document_id', string='Additional Photos')
    notes = fields.Text(string='Notes')
    
    # Changed from Char to Many2one field to select from predefined authorities
@@ -188,3 +189,14 @@ class Document(models.Model):
                            pass
                        if reminder.reminder_type in ['notification', 'both']:
                            pass
+
+
+class DocumentImage(models.Model):
+   _name = 'simply.fleet.document.image'
+   _description = 'Vehicle Document Additional Photo'
+   _order = 'sequence, id'
+
+   document_id = fields.Many2one('simply.fleet.document', string='Document', required=True, ondelete='cascade')
+   image = fields.Binary(string='Photo', required=True, attachment=True)
+   file_name = fields.Char(string='File Name')
+   sequence = fields.Integer(string='Sequence', default=10)
