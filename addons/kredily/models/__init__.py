@@ -22,6 +22,8 @@ from . import kredily_leave_rule
 from . import kredily_leave_application
 from . import kredily_pay_register
 from . import kredily_salary_revision
+from . import kredily_declaration
+from . import kredily_compliance_audit_log
 from . import kredily_salary_hold
 from . import kredily_tax_override
 from . import kredily_payout_settings

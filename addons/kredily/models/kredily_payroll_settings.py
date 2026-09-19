@@ -23,6 +23,12 @@ class KredilyPayrollSettings(models.Model):
     pay_days_effective_date = fields.Date(string='Pay Days Calculation Effective Date')
     access_control_effective_date = fields.Date(string='Access Control Effective Date')
 
+    dir_show_department = fields.Boolean(string='Show Department in Directory', default=False)
+    dir_show_designation = fields.Boolean(string='Show Designation in Directory', default=False)
+    dir_show_email = fields.Boolean(string='Show Work Email in Directory', default=False)
+    dir_show_phone = fields.Boolean(string='Show Phone Number in Directory', default=False)
+    dir_show_location = fields.Boolean(string='Show Work Location in Directory', default=False)
+
     @api.model
     def _get_record(self):
         rec = self.search([], limit=1)
@@ -49,6 +55,11 @@ class KredilyPayrollSettings(models.Model):
             'esi_effective_date': rec.esi_effective_date and rec.esi_effective_date.strftime('%Y-%m-%d') or '',
             'pay_days_effective_date': rec.pay_days_effective_date and rec.pay_days_effective_date.strftime('%Y-%m-%d') or '',
             'access_control_effective_date': rec.access_control_effective_date and rec.access_control_effective_date.strftime('%Y-%m-%d') or '',
+            'dir_show_department': rec.dir_show_department,
+            'dir_show_designation': rec.dir_show_designation,
+            'dir_show_email': rec.dir_show_email,
+            'dir_show_phone': rec.dir_show_phone,
+            'dir_show_location': rec.dir_show_location,
         }
 
     @api.model
@@ -82,5 +93,9 @@ class KredilyPayrollSettings(models.Model):
             write_vals['pay_days_effective_date'] = vals['pay_days_effective_date'] or False
         if 'access_control_effective_date' in vals:
             write_vals['access_control_effective_date'] = vals['access_control_effective_date'] or False
+        for key in ('dir_show_department', 'dir_show_designation', 'dir_show_email',
+                    'dir_show_phone', 'dir_show_location'):
+            if key in vals:
+                write_vals[key] = bool(vals[key])
         rec.write(write_vals)
         return self.get_settings()

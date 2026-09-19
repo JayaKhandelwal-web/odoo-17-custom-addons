@@ -57,9 +57,11 @@ class KredilyPayRegister(models.Model):
     avatar_color = fields.Char(string='Avatar Color', default='#4f46e5')
     change_type = fields.Selection([
         ('new', 'New'),
-        ('salary_struct_change', 'Salary Struct. Change'),
+        ('salary_struct_change', 'CTC Changed'),
         ('lop_change', 'LOP Change'),
         ('bank_change', 'Bank Change'),
+        ('missing_pan', 'Missing PAN'),
+        ('incomplete_profile', 'Incomplete Profile'),
     ], string='Change Type', default='new')
     change_count = fields.Integer(string='Change Count', default=1)
     location = fields.Char(string='Location')
@@ -118,9 +120,31 @@ class KredilyPayRegister(models.Model):
                 rec.entry_id = f"AT{rec.employee_id.id}" if rec.employee_id else f"AT{rec.id}"
         return records
 
-    def _to_dict(self):
+    def _compute_change_badge(self, pan_number, pf_number, esic_number, uan_number):
+        """Live completeness check, shown as the "Changes" badge in Pay
+        Register. PAN missing is called out on its own (it blocks statutory
+        filing); other missing identifiers are lumped into a generic
+        "Incomplete Profile" badge. Falls back to the stored change_type
+        (e.g. salary/LOP/bank changes recorded elsewhere) when the profile
+        is complete."""
+        missing = [v for v in (pan_number, self.bank_account, self.ifsc_code,
+                                self.department, self.designation,
+                                pf_number, esic_number, uan_number) if not v]
+        if not pan_number:
+            return 'missing_pan', 'Missing PAN', len(missing)
+        if missing:
+            return 'incomplete_profile', 'Incomplete Profile', len(missing)
         change_label = dict(self._fields['change_type'].selection).get(self.change_type, '')
+        return self.change_type, change_label, self.change_count
+
+    def _to_dict(self):
         status_label = dict(self._fields['payroll_status'].selection).get(self.payroll_status, '')
+        pan_number = self.employee_id.kredily_pan_number if self.employee_id else self.pan_number
+        pf_number = self.employee_id.kredily_pf_number if self.employee_id else self.pf_number
+        esic_number = self.employee_id.kredily_esi_number if self.employee_id else self.esic_number
+        uan_number = self.employee_id.kredily_uan if self.employee_id else self.uan_number
+        change_type, change_label, change_count = self._compute_change_badge(
+            pan_number, pf_number, esic_number, uan_number)
         return {
             'id': self.id,
             'entry_id': self.entry_id,
@@ -129,17 +153,17 @@ class KredilyPayRegister(models.Model):
             'employee_name': self.employee_name,
             'avatar_initials': self.avatar_initials or _initials(self.employee_name),
             'avatar_color': self.avatar_color or '#4f46e5',
-            'change_type': self.change_type,
+            'change_type': change_type,
             'change_label': change_label,
-            'change_count': self.change_count,
+            'change_count': change_count,
             'location': self.location or '',
             'pt_location': self.pt_location or '',
             'department': self.department or '',
             'designation': self.designation or '',
-            'pan_number': self.pan_number or '',
-            'pf_number': self.pf_number or '',
-            'esic_number': self.esic_number or '',
-            'uan_number': self.uan_number or '',
+            'pan_number': pan_number or '',
+            'pf_number': pf_number or '',
+            'esic_number': esic_number or '',
+            'uan_number': uan_number or '',
             'bank_name': self.bank_name or '',
             'ifsc_code': self.ifsc_code or '',
             'bank_account': self.bank_account or '',
@@ -811,10 +835,10 @@ class KredilyPayRegister(models.Model):
                         'pt_location': pt_location,
                         'department': department,
                         'designation': designation,
-                        'pan_number': '',
-                        'pf_number': '',
-                        'esic_number': '',
-                        'uan_number': '',
+                        'pan_number': emp.kredily_pan_number or '',
+                        'pf_number': emp.kredily_pf_number or '',
+                        'esic_number': emp.kredily_esi_number or '',
+                        'uan_number': emp.kredily_uan or '',
                         'bank_name': bank_name,
                         'ifsc_code': ifsc_code,
                         'bank_account': bank_account,
