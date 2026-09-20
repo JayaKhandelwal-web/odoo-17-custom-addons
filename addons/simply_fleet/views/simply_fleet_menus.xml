@@ -214,7 +214,7 @@
             id="menu_simply_fleet_vehicle_inspection"
             name="Inspection Submissions"
             parent="menu_simply_fleet_inspections"
-            action="action_sf_inspection_submissions_client"
+            action="action_simply_fleet_vehicle_inspection"
             sequence="40"/>
 
         <menuitem

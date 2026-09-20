@@ -3,6 +3,69 @@
    Scope: .sf-inspection-page (root class on all 4 OWL components)
    ================================================================ */
 
+/* ── Inspection Submissions standard list: remove blank space ─────────
+   Shrink-wrap the action, content, and renderer so no empty area appears
+   below the records. The action_manager background (gray) fills the rest.
+   Specificity (0,3,0) beats cached JS-injected rules (0,2,0) with !important.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* action_manager background so the area below the shrunken action is gray */
+.o_web_client .o_action_manager:has(.o_sf_insp_sub_tree) {
+    background: #f2f4f7 !important;
+}
+
+/* shrink the action itself — no longer flex:1 filling the viewport */
+.o_web_client .o_action_manager .o_sf_insp_sub_tree {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+
+/* shrink .o_content to wrap its children */
+.o_web_client .o_sf_insp_sub_tree > .o_content {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #f2f4f7 !important;
+}
+
+/* shrink the list renderer to auto height */
+.o_web_client .o_sf_insp_sub_tree .o_list_renderer {
+    background: #f2f4f7 !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+}
+
+/* ── Inspection Submissions: hide internal OWL sidebar ─────────
+   Odoo's own dark navigation sidebar handles module navigation.
+   Showing the OWL sidebar too creates an unwanted double-sidebar.
+   The sf-inspection-page (content area) fills the full width once
+   the sidebar is removed from the flex row.
+   ──────────────────────────────────────────────────────────────── */
+#sf_insp_submissions_root {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    height: 100%;
+    overflow: hidden;
+}
+#sf_insp_submissions_root .sf-sidebar {
+    display: none !important;
+}
+#sf_insp_submissions_root .sf-main-layout {
+    gap: 0 !important;
+    flex: 1 1 0%;
+    overflow: hidden;
+}
+#sf_insp_submissions_root .sf-inspection-page {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+
 .sf-inspection-page {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 14px;
@@ -101,13 +164,7 @@
 }
 
 .sf-inspection-page .sf-explore-link {
-    color: #0d6efd;
-    font-size: 13px;
-    cursor: pointer;
-    text-decoration: none;
-}
-.sf-inspection-page .sf-explore-link:hover {
-    text-decoration: underline;
+    display: none !important;
 }
 
 /* ── Stat cards row ──────────────────────────────────────────── */
@@ -1090,11 +1147,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: #DFE3EE;
+    background: #f4f8fc;
+    border: 2.5px solid #5BB8F5;
     flex-shrink: 0;
+}
+.sf-inspection-page .sf-asset-avatar img {
+    width: 26px !important;
+    height: 26px !important;
+    object-fit: contain;
 }
 
 /* Checkmark SVG — matching SimplyFleet gray checkmark font icons */
@@ -2747,6 +2810,21 @@
     column-gap: 60px;
     row-gap: 10px;
     align-content: start;
+}
+
+/* Fill-up form desktop: show paired fields side by side (Date|Time, Odometer|Qty, etc.) */
+#sf_fillup_form_root .sf-form-2col-fields {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+    row-gap: 16px;
+}
+
+/* Vehicle field matches the left-column width (same as Date field).
+   Date sits in 1fr of 1fr|1fr inside the 2fr cell of the outer 2fr|1.3fr grid.
+   Date width ≈ (2/3.3) × card_width / 2 = card_width × 0.303, minus gap offsets.
+   Exact: width = card_width × (1/3.3) − (60/3.3 + 14) = 30.3% − 32px */
+#sf_fillup_form_root .sf-form-field-vehicle {
+    width: calc(30.3% - 32px);
 }
 
 #sf_trip_form_root .sf-form-2col-fields .sf-form-field:not(.sf-form-field-span2) {
@@ -10757,3 +10835,500 @@
 }
 
 
+
+/* ============================================================
+   Dark Mode overrides — must be in THIS file to win over the
+   !important rules above (sf_inspection_shared.css loads after
+   night_mode.scss, so only higher-specificity selectors here win)
+   ============================================================ */
+body.knk_night_mode .sf-card {
+    background: #1e2130 !important;
+    border-color: #2e3347 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-stat-row {
+    background: #1a1d2b !important;
+    border-bottom-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-stat-label {
+    color: #94a2c7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-stat-value {
+    color: #e0e6f7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-fbar {
+    background: #1e2130 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-finput {
+    background: #2c3147 !important;
+    color: #c9d1e0 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-tbl {
+    background: #1e2130 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-tbl thead tr,
+body.knk_night_mode .sf-inspection-page .sf-col-row {
+    background: #242733 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-tbl th {
+    color: #94a2c7 !important;
+    border-color: #2e3347 !important;
+    background: #242733 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-tbl td,
+body.knk_night_mode .sf-inspection-page .sf-row td {
+    color: #c9d1e0 !important;
+    border-color: #2e3347 !important;
+    background: #1e2130 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-row:hover td {
+    background: #242733 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-table-wrapper,
+body.knk_night_mode .sf-inspection-page .sf-log-table-col,
+body.knk_night_mode .sf-inspection-page .sf-log-list-panel {
+    background: #1e2130 !important;
+}
+body.knk_night_mode .o_content:has(.sf-inspection-page),
+body.knk_night_mode .o_action_manager:has(.sf-inspection-page) {
+    background: #191c24 !important;
+}
+
+/* Pagination bar dark mode */
+body.knk_night_mode .sf-inspection-page .sf-pgbar {
+    background-color: #1e2130 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-link {
+    background-color: #242733 !important;
+    color: #c9d1e0 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-link:hover {
+    background-color: #2c3147 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.active .page-link {
+    background-color: #4e6ef2 !important;
+    border-color: #4e6ef2 !important;
+    color: #fff !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.disabled .page-link {
+    background-color: #1e2130 !important;
+    color: #5a6480 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pg-sel {
+    background-color: #2c3147 !important;
+    color: #c9d1e0 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-pg-info {
+    color: #94a2c7 !important;
+}
+
+/* Stat chips — make card transparent so it blends with stat-row, no visible box */
+body.knk_night_mode .sf-inspection-page .sf-stat-card {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* Hide Explore link & make Fill-ups title white in dark mode */
+body.knk_night_mode .sf-inspection-page .sf-explore-link {
+    display: none !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-title {
+    color: #ffffff !important;
+    margin-left: 10px !important;
+}
+
+/* Global: all text white in dark mode */
+body.knk_night_mode .sf-inspection-page,
+body.knk_night_mode .sf-inspection-page span,
+body.knk_night_mode .sf-inspection-page div,
+body.knk_night_mode .sf-inspection-page td,
+body.knk_night_mode .sf-inspection-page th,
+body.knk_night_mode .sf-inspection-page p,
+body.knk_night_mode .sf-inspection-page label,
+body.knk_night_mode .sf-inspection-page select,
+body.knk_night_mode .sf-inspection-page input,
+body.knk_night_mode .sf-inspection-page button {
+    color: #e0e6f0 !important;
+}
+
+/* Restore specific colours that must stay distinct */
+body.knk_night_mode .sf-inspection-page .sf-add-btn { color: #ffffff !important; }
+body.knk_night_mode .sf-inspection-page .sf-badge-success { color: #4caf7d !important; }
+body.knk_night_mode .sf-inspection-page .sf-badge-danger  { color: #f87171 !important; }
+body.knk_night_mode .sf-inspection-page .sf-badge-warning { color: #fcd34d !important; }
+body.knk_night_mode .sf-inspection-page .sf-badge-info    { color: #38bdf8 !important; }
+body.knk_night_mode .sf-inspection-page .sf-badge-secondary { color: #94a3b8 !important; }
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.active .page-link { color: #ffffff !important; }
+body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.disabled .page-link { color: #5a6480 !important; }
+
+/* Mobile FAB button — dark in dark mode */
+body.knk_night_mode .sf-inspection-page .sf-mobile-fab {
+    background: #2c3147 !important;
+    color: #c9d1e0 !important;
+    border-color: #3d4466 !important;
+}
+
+/* Cancel button dark mode */
+body.knk_night_mode .sf-inspection-page .sf-cancel-btn {
+    background: #2c3147 !important;
+    color: #c9d1e0 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-cancel-btn:hover {
+    background: #3a4160 !important;
+}
+
+/* Desktop quantity unit dropdown */
+.sf-qty-unit-desktop-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #ffffff;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    z-index: 200;
+    min-width: 140px;
+    overflow: hidden;
+}
+.sf-qty-unit-desktop-item {
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #112b3c;
+    cursor: pointer;
+}
+.sf-qty-unit-desktop-item:hover,
+.sf-qty-unit-desktop-item-active {
+    background: #f0f4ff;
+    color: #4e6ef2;
+    font-weight: 500;
+}
+body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-panel {
+    background: #2c3147 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item {
+    color: #c9d1e0 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item:hover,
+body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item-active {
+    background: #3a4160 !important;
+    color: #ffffff !important;
+}
+
+/* Custom time picker */
+.sf-time-picker-wrap { position: relative; }
+.sf-time-input-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    color: #112b3c;
+    box-sizing: border-box;
+    user-select: none;
+}
+.sf-time-input-row:hover { border-color: #4e6ef2; }
+.sf-time-clock-icon { color: #6c757d; display: flex; align-items: center; }
+.sf-time-picker-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    background: #fff;
+    border: 1px solid #e1e4ea;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+    z-index: 300;
+    padding: 12px 16px 16px;
+    min-width: 200px;
+}
+.sf-time-picker-cols {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sf-time-picker-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.sf-time-picker-arrow {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6c757d;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    line-height: 1;
+}
+.sf-time-picker-arrow:hover { background: #f0f4ff; color: #4e6ef2; }
+.sf-time-picker-val {
+    font-size: 22px;
+    font-weight: 600;
+    color: #112b3c;
+    min-width: 44px;
+    text-align: center;
+    background: #f5f7fa;
+    border-radius: 6px;
+    padding: 4px 0;
+}
+.sf-time-picker-sep { font-size: 22px; font-weight: 600; color: #112b3c; margin-bottom: 2px; }
+.sf-time-picker-ampm-col { gap: 6px; margin-left: 4px; }
+.sf-time-picker-ampm-btn {
+    padding: 5px 10px;
+    border: 1px solid #e1e4ea;
+    border-radius: 6px;
+    background: none;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6c757d;
+    cursor: pointer;
+}
+.sf-time-picker-ampm-btn:hover { border-color: #4e6ef2; color: #4e6ef2; }
+.sf-time-picker-ampm-active { background: #4e6ef2 !important; color: #fff !important; border-color: #4e6ef2 !important; }
+
+/* Time picker dark mode */
+body.knk_night_mode .sf-inspection-page .sf-time-input-row {
+    background: #1e2130 !important; border-color: #2e3347 !important; color: #e0e6f0 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-time-clock-icon { color: #5a6480 !important; }
+body.knk_night_mode .sf-inspection-page .sf-time-picker-panel {
+    background: #242733 !important; border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-time-picker-val { background: #1e2130 !important; color: #e0e6f0 !important; }
+body.knk_night_mode .sf-inspection-page .sf-time-picker-sep { color: #e0e6f0 !important; }
+body.knk_night_mode .sf-inspection-page .sf-time-picker-arrow { color: #94a2c7 !important; }
+body.knk_night_mode .sf-inspection-page .sf-time-picker-arrow:hover { background: #2c3147 !important; color: #4e6ef2 !important; }
+body.knk_night_mode .sf-inspection-page .sf-time-picker-ampm-btn { border-color: #2e3347 !important; color: #94a2c7 !important; }
+
+/* Dual fuel toggle row */
+.sf-dual-fuel-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+}
+.sf-dual-fuel-toggle-label {
+    font-size: 13px;
+    color: #495057;
+}
+.sf-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+}
+.sf-toggle-switch input { opacity: 0; width: 0; height: 0; }
+.sf-toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: #c9cdd6;
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.sf-toggle-slider::before {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+}
+.sf-toggle-switch input:checked + .sf-toggle-slider { background: #4e6ef2; }
+.sf-toggle-switch input:checked + .sf-toggle-slider::before { transform: translateX(18px); }
+
+body.knk_night_mode .sf-inspection-page .sf-dual-fuel-toggle-label { color: #94a2c7 !important; }
+body.knk_night_mode .sf-inspection-page .sf-toggle-slider { background: #3d4466 !important; }
+body.knk_night_mode .sf-inspection-page .sf-toggle-switch input:checked + .sf-toggle-slider { background: #4e6ef2 !important; }
+
+/* Locked (read-only) fuel type display */
+.sf-fuel-type-locked {
+    display: flex;
+    align-items: center;
+    background: #f2f4f7;
+    color: #495057;
+    cursor: default;
+    user-select: none;
+    width: 100%;
+}
+body.knk_night_mode .sf-inspection-page .sf-fuel-type-locked {
+    background: #1a1d2e !important;
+    color: #94a2c7 !important;
+    border-color: #2e3347 !important;
+}
+
+/* Add Fields / Add Details / Remove Document outline buttons dark mode */
+body.knk_night_mode .sf-inspection-page .sf-add-outline-btn {
+    background: #2c3147 !important;
+    color: #c9d1e0 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-add-outline-btn:hover {
+    background: #3a4160 !important;
+}
+
+/* Documents tab sidebar list dark mode */
+body.knk_night_mode .sf-inspection-page .sf-doc-list {
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-doc-list-item {
+    color: #94a2c7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-doc-list-item:hover {
+    background: #242733 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-doc-list-item-active {
+    background: #2c3147 !important;
+    color: #e0e6f0 !important;
+    border-left-color: #4e6ef2 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-doc-list-add {
+    color: #4e6ef2 !important;
+}
+
+/* User Assignment tab dark mode */
+body.knk_night_mode .sf-inspection-page .sf-userassign-box {
+    background: #1e2130 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-search-inner {
+    background: #1e2130 !important;
+    color: #e0e6f0 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-selectall-inner {
+    background: #1e2130 !important;
+    color: #e0e6f0 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-item {
+    color: #c9d1e0 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-item:hover {
+    background: #242733 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-empty {
+    color: #5a6480 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-userassign-heading {
+    color: #94a2c7 !important;
+}
+
+/* Vehicle form tabs dark mode */
+body.knk_night_mode #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab,
+body.knk_night_mode #sf_equipment_form_root .sf-vehicle-tabs .sf-tab,
+body.knk_night_mode #sf_user_form_root .sf-vehicle-tabs .sf-tab {
+    background: #1e2130 !important;
+    color: #94a2c7 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active,
+body.knk_night_mode #sf_equipment_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active,
+body.knk_night_mode #sf_user_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active {
+    background: #242733 !important;
+    color: #e0e6f0 !important;
+    border-color: #2e3347 !important;
+}
+
+/* Vehicle photo upload circle dark mode */
+body.knk_night_mode .sf-inspection-page .sf-photo-upload-circle {
+    background: #1e2130 !important;
+    border-color: #3d4466 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-photo-upload-circle svg {
+    color: #94a2c7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-photo-upload-label {
+    color: #94a2c7 !important;
+}
+
+/* Vehicles page stat row (Active Vehicles / Vehicle Downtime) dark mode */
+body.knk_night_mode .sf-inspection-page .sf-mileage-stat-row {
+    background: #1e2130 !important;
+    border-color: #2e3347 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-mileage-stat-label {
+    color: #94a2c7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-mileage-stat-value {
+    color: #e0e6f0 !important;
+}
+
+/* Km / Ltr suffix buttons dark mode */
+body.knk_night_mode .sf-inspection-page .sf-input-suffix {
+    background: #2c3147 !important;
+    border-color: #3d4466 !important;
+    color: #c9d1e0 !important;
+}
+
+/* Attachments drop zone dark mode */
+body.knk_night_mode .sf-inspection-page .sf-attach-dropzone {
+    background: #1e2130 !important;
+    border-color: #3d4466 !important;
+    color: #94a2c7 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-attach-browse-link {
+    color: #4e6ef2 !important;
+}
+
+/* Vehicle status badges in Add Fill-up dropdown */
+body.knk_night_mode .sf-inspection-page .sf-dd-status-active {
+    background: #1a4d2e !important;
+    color: #4ade80 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-status-inactive {
+    background: #2d3748 !important;
+    color: #94a3b8 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-status-maintenance {
+    background: #4d1a1a !important;
+    color: #f87171 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-status-progress {
+    background: #4d3a0a !important;
+    color: #fcd34d !important;
+}
+
+/* Dark mode: vehicle dropdown panel and items */
+body.knk_night_mode .sf-inspection-page .sf-dd-panel {
+    background: #1e2736 !important;
+    border-color: #2d3748 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-item {
+    color: #e2e8f0 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-item:hover {
+    background: #263446 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-veh-name {
+    color: #e2e8f0 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-veh-type {
+    color: #94a3b8 !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-item-active {
+    background: #2d4a7a !important;
+    color: #93c5fd !important;
+}
+body.knk_night_mode .sf-inspection-page .sf-dd-item-active .sf-dd-veh-name {
+    color: #93c5fd !important;
+}

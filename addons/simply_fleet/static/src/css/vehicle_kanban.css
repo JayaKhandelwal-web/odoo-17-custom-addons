@@ -151,3 +151,10 @@
         margin-bottom: 24px !important; /* Even more spacing on mobile */
     }
 }
+
+/* Force uppercase on vehicle name input */
+.o_form_view .o_field_widget[name="name"] input,
+.o_form_view .o_field_widget[name="name"] textarea,
+.o_list_view .o_field_widget[name="name"] input {
+    text-transform: uppercase;
+}

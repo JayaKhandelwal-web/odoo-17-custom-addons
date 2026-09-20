@@ -18,16 +18,13 @@ import { useService } from "@web/core/utils/hooks";
 
 /* Matches the reference app: only these two fuel types are offered here. */
 const FUEL_TYPES = [
-    { value: "petrol", label: "Gas/Petrol" },
+    { value: "petrol", label: "Petrol" },
     { value: "diesel", label: "Diesel" },
+    { value: "cng", label: "CNG" },
+    { value: "def", label: "DEF/AdBlue" },
 ];
 
-/* Both map to "petrol_pump" — this form has no tanker-selection UI, and
-   "diesel_tanker" as station_type would silently trigger the separate
-   simply_fleet_diesel_tanker addon's inventory deduction/stock check
-   against a random tanker record, which doesn't apply to fill-ups made
-   through this general external-station form. */
-const FUEL_TO_STATION = { diesel: "petrol_pump", petrol: "petrol_pump" };
+const FUEL_TO_STATION = { petrol: "petrol_pump", cng: "petrol_pump", def: "petrol_pump" };
 
 /* Vehicle status badge shown in the vehicle dropdown — driven by
    simply.fleet.vehicle.state, not the archive (active) flag. */
@@ -183,9 +180,35 @@ class SfFillupFormView extends Component {
                                 </t>
                             </div>
                         </div>
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-time-picker-wrap" t-on-click.stop="() => {}">
                             <label class="sf-form-label">Time</label>
-                            <input class="sf-form-input" type="time" t-att-value="timeValue" t-on-change="onTimeChange"/>
+                            <div class="sf-time-input-row" t-on-click.stop="onToggleTimePicker">
+                                <span class="sf-time-display"><t t-esc="timeDisplay12h"/></span>
+                                <span class="sf-time-clock-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </span>
+                            </div>
+                            <t t-if="state.showTimePicker">
+                                <div class="sf-time-picker-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-time-picker-cols">
+                                        <div class="sf-time-picker-col">
+                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('hour', 1)">▲</button>
+                                            <div class="sf-time-picker-val"><t t-esc="timePickerHour"/></div>
+                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('hour', -1)">▼</button>
+                                        </div>
+                                        <div class="sf-time-picker-sep">:</div>
+                                        <div class="sf-time-picker-col">
+                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('minute', 1)">▲</button>
+                                            <div class="sf-time-picker-val"><t t-esc="timePickerMinute"/></div>
+                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('minute', -1)">▼</button>
+                                        </div>
+                                        <div class="sf-time-picker-col sf-time-picker-ampm-col">
+                                            <button class="sf-time-picker-ampm-btn" t-att-class="timePickerAmPm === 'AM' ? 'sf-time-picker-ampm-active' : ''" t-on-click="() => this.onTimePickerAmPm('AM')">AM</button>
+                                            <button class="sf-time-picker-ampm-btn" t-att-class="timePickerAmPm === 'PM' ? 'sf-time-picker-ampm-active' : ''" t-on-click="() => this.onTimePickerAmPm('PM')">PM</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
                         </div>
 
                         <div class="sf-form-field">
@@ -239,6 +262,11 @@ class SfFillupFormView extends Component {
                                     <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
                                         <t t-foreach="qtyUnitOptions" t-as="u" t-key="u">
                                             <div class="sf-mob-qty-unit-item" t-att-class="u === state.qtyUnit ? 'sf-mob-qty-unit-item-active' : ''" t-on-click="() => this.onSelectQtyUnit(u)"><t t-esc="u"/></div>
+                                        </t>
+                                    </div>
+                                    <div class="sf-qty-unit-desktop-panel sf-desktop-only" t-on-click.stop="() => {}">
+                                        <t t-foreach="qtyUnitOptions" t-as="u" t-key="u">
+                                            <div class="sf-qty-unit-desktop-item" t-att-class="u === state.qtyUnit ? 'sf-qty-unit-desktop-item-active' : ''" t-on-click="() => this.onSelectQtyUnit(u)"><t t-esc="u"/></div>
                                         </t>
                                     </div>
                                 </t>
@@ -356,11 +384,19 @@ class SfFillupFormView extends Component {
                         <div class="sf-mob-section-title sf-mob-only">Fuel Information</div>
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Fuel Type</label>
-                            <select class="sf-form-select" t-on-change="onFuelTypeChange">
-                                <t t-foreach="fuelTypes" t-as="ft" t-key="ft.value">
-                                    <option t-att-value="ft.value" t-att-selected="ft.value === state.form.fuel_type"><t t-esc="ft.label"/></option>
-                                </t>
-                            </select>
+                            <t t-if="fuelTypeLocked">
+                                <div class="sf-form-input sf-fuel-type-locked"><t t-esc="selectedFuelTypeLabel"/></div>
+                            </t>
+                            <t t-else="">
+                                <select class="sf-form-select" t-on-change="onFuelTypeChange">
+                                    <t t-if="!state.form.fuel_type">
+                                        <option value="" selected="selected">Select Fuel Type</option>
+                                    </t>
+                                    <t t-foreach="availableFuelTypes" t-as="ft" t-key="ft.value">
+                                        <option t-att-value="ft.value" t-att-selected="ft.value === state.form.fuel_type"><t t-esc="ft.label"/></option>
+                                    </t>
+                                </select>
+                            </t>
                         </div>
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Octane</label>
@@ -368,15 +404,21 @@ class SfFillupFormView extends Component {
                         </div>
                         <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
                             <label class="sf-form-label">Fuel Type</label>
-                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleFuelTypeDropdown">
-                                <t t-esc="selectedFuelTypeLabel"/>
-                            </button>
-                            <t t-if="state.showFuelTypeDropdown">
-                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
-                                    <t t-foreach="fuelTypes" t-as="ft" t-key="ft.value">
-                                        <div class="sf-mob-inline-panel-item" t-att-class="ft.value === state.form.fuel_type ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectFuelType(ft.value)"><t t-esc="ft.label"/></div>
-                                    </t>
-                                </div>
+                            <t t-if="fuelTypeLocked">
+                                <div class="sf-form-input sf-fuel-type-locked"><t t-esc="selectedFuelTypeLabel"/></div>
+                            </t>
+                            <t t-else="">
+                                <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleFuelTypeDropdown">
+                                    <t t-esc="selectedFuelTypeLabel"/>
+                                </button>
+                                <t t-if="state.showFuelTypeDropdown">
+                                    <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                        <t t-foreach="availableFuelTypes" t-as="ft" t-key="ft.value">
+                                            <div class="sf-mob-inline-panel-item" t-att-class="ft.value === state.form.fuel_type ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectFuelType(ft.value)"><t t-esc="ft.label"/></div>
+                                        </t>
+                                    </div>
+                                </t>
+
                             </t>
                         </div>
                         <t t-if="state.form.fuel_type === 'petrol'">
@@ -384,6 +426,30 @@ class SfFillupFormView extends Component {
                                 <label class="sf-form-label">Octane</label>
                                 <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="octaneField" inputmode="numeric" placeholder=" " t-on-input="onMobOctaneInput"><t t-esc="state.form.octane"/></textarea>
                             </div>
+                        </t>
+
+                        <t t-if="state.form.fuel_type === 'diesel'">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Fuel Station Type</label>
+                                <select class="sf-form-select" t-on-change="onStationTypeChange">
+                                    <option value="" t-att-selected="!state.form.station_type">Select Station Type</option>
+                                    <option value="petrol_pump" t-att-selected="state.form.station_type === 'petrol_pump'">Petrol Pump</option>
+                                    <option value="diesel_tanker" t-att-selected="state.form.station_type === 'diesel_tanker'">Diesel Tanker</option>
+                                </select>
+                            </div>
+                            <t t-if="state.form.station_type === 'diesel_tanker'">
+                                <div class="sf-form-field">
+                                    <label class="sf-form-label">Select Tanker</label>
+                                    <select class="sf-form-select" t-on-change="(ev) => this.onField('diesel_tanker_id', ev.target.value)">
+                                        <option value="" t-att-selected="!state.form.diesel_tanker_id">Select Tanker</option>
+                                        <t t-foreach="state.tankers" t-as="tk" t-key="tk.id">
+                                            <option t-att-value="tk.id" t-att-selected="this.isSel(tk.id, state.form.diesel_tanker_id)">
+                                                <t t-esc="tk.name"/> — <t t-esc="tk.current_fuel_level.toFixed(0)"/>L available
+                                            </option>
+                                        </t>
+                                    </select>
+                                </div>
+                            </t>
                         </t>
 
                         <div class="sf-form-field sf-mob-fuelbrand-field">
@@ -688,6 +754,7 @@ class SfFillupFormView extends Component {
                 this.state.showVehicleDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showFillupDateCalendar = false;
+            if (!ev.target.closest(".sf-time-picker-wrap")) this.state.showTimePicker = false;
             if (!ev.target.closest(".sf-mob-filled-by-row")) this.state.showDriverDropdown = false;
             if (!ev.target.closest(".sf-info-icon-wrap")) this.state.mobInfoTooltip = null;
             if (!ev.target.closest(".sf-mob-qty-suffix") && !ev.target.closest(".sf-mob-qty-unit-panel")) this.state.showQtyUnitDropdown = false;
@@ -731,6 +798,7 @@ class SfFillupFormView extends Component {
             loading: true,
             resId: params.resId || false,
             vehicles: [],
+            tankers: [],
             drivers: [],
             transactionTypes: [],
             showVehicleDropdown: false,
@@ -752,6 +820,7 @@ class SfFillupFormView extends Component {
             attemptedSave: false,
             showFillupDateCalendar: false,
             fillupDateCalendarMonth: new Date(),
+            showTimePicker: false,
             showSettingsSheet: false,
             saving: false,
             showDeleteConfirm: false,
@@ -763,7 +832,8 @@ class SfFillupFormView extends Component {
             form: {
                 vehicle_id: "",
                 datetime: this._nowLocal(),
-                station_type: "petrol_pump",
+                station_type: "",
+                diesel_tanker_id: "",
                 filling_station: "",
                 transaction_type_id: "",
                 card_number: "",
@@ -799,15 +869,16 @@ class SfFillupFormView extends Component {
     }
 
     async _load() {
-        const [vehicles, drivers, transactionTypes] = await Promise.all([
+        const [vehicles, drivers, transactionTypes, tankers] = await Promise.all([
             this.orm.searchRead(
                 "simply.fleet.vehicle",
                 [],
-                ["id", "name", "vehicle_type_id", "state", "initial_odometer"],
+                ["id", "name", "vehicle_type_id", "state", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def"],
                 { limit: 0, context: { active_test: false } }
             ),
             this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name", "work_email"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.diesel.tanker", [["active", "=", true]], ["id", "name", "current_fuel_level", "capacity", "state"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles.map(v => ({
             ...v,
@@ -815,10 +886,11 @@ class SfFillupFormView extends Component {
         }));
         this.state.drivers = drivers;
         this.state.transactionTypes = transactionTypes;
+        this.state.tankers = tankers;
 
         if (this.state.resId) {
             const [rec] = await this.orm.read("simply.fleet.fuel.log", [this.state.resId], [
-                "vehicle_id", "datetime", "station_type", "filling_station", "transaction_type_id",
+                "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
                 "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
                 "liters", "price_per_liter", "driver_id", "odometer", "previous_odometer",
                 "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
@@ -828,6 +900,7 @@ class SfFillupFormView extends Component {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
                 station_type: rec.station_type || this.state.form.station_type,
+                diesel_tanker_id: Array.isArray(rec.diesel_tanker_id) ? rec.diesel_tanker_id[0] : "",
                 filling_station: rec.filling_station || "",
                 transaction_type_id: Array.isArray(rec.transaction_type_id) ? rec.transaction_type_id[0] : "",
                 card_number: rec.card_number || "",
@@ -891,6 +964,28 @@ class SfFillupFormView extends Component {
     }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
     get fuelTypes() { return FUEL_TYPES; }
+    /* True when the selected vehicle has a fixed single fuel type — the dropdown
+       is replaced with a read-only display. False for dual-fuel vehicles (user
+       must pick which fuel they filled) and when no vehicle is selected. */
+    get fuelTypeLocked() {
+        const v = this.selectedVehicle;
+        if (!v || !v.fuel_type) return false;
+        // Dual-fuel or DEF-enabled diesel: user must pick, so not locked
+        if (v.dual_fuel || v.has_def) return false;
+        return true;
+    }
+    /* Restrict dropdown to only the fuel types the vehicle actually uses. */
+    get availableFuelTypes() {
+        const v = this.selectedVehicle;
+        if (v && v.dual_fuel && v.fuel_type && v.fuel_type_secondary) {
+            const allowed = new Set([v.fuel_type, v.fuel_type_secondary]);
+            return FUEL_TYPES.filter(ft => allowed.has(ft.value));
+        }
+        if (v && v.has_def && v.fuel_type === 'diesel') {
+            return FUEL_TYPES.filter(ft => ft.value === 'diesel' || ft.value === 'def');
+        }
+        return FUEL_TYPES;
+    }
 
     /* Label/placeholder for the field next to Transaction Type change to
        match what's actually being recorded — a check has a check number,
@@ -1015,11 +1110,11 @@ class SfFillupFormView extends Component {
     onToggleMobInfo(key) {
         this.state.mobInfoTooltip = this.state.mobInfoTooltip === key ? null : key;
     }
-    get qtyUnitOptions() { return ["Liters", "Gallons (US)", "Gallons (UK)"]; }
+    get qtyUnitOptions() { return ["Liters", "Kilograms"]; }
     /* Suffix badge stays compact regardless of which unit is picked —
        the dropdown list itself still shows the full names. */
     get qtyUnitShort() {
-        return { "Liters": "Ltr", "Gallons (US)": "Gal", "Gallons (UK)": "Gal" }[this.state.qtyUnit] || "Ltr";
+        return { "Liters": "Ltr", "Kilograms": "Kg" }[this.state.qtyUnit] || "Ltr";
     }
     onToggleQtyUnitDropdown(ev) {
         if (ev) ev.stopPropagation();
@@ -1066,9 +1161,11 @@ class SfFillupFormView extends Component {
     async onSelectVehicleFromDropdown(id) {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;
-        /* Fuel Type is left as-is (defaults to "diesel") — it no longer
-           follows the vehicle's own fuel type record, since the user picks
-           it manually here regardless of which vehicle is selected. */
+        const v = this.state.vehicles.find(x => x.id === id);
+        if (v && v.fuel_type) {
+            // Dual-fuel or DEF: leave blank so user must pick which they filled
+            this.state.form.fuel_type = (v.dual_fuel || v.has_def) ? "" : v.fuel_type;
+        }
         await this._recomputePreviousOdometer();
     }
 
@@ -1084,6 +1181,67 @@ class SfFillupFormView extends Component {
     async onTimeChange(ev) {
         this.state.form.datetime = (this.dateValue || this._nowLocal().slice(0, 10)) + "T" + ev.target.value;
         await this._recomputePreviousOdometer();
+    }
+
+    /* Custom time picker (clock icon dropdown) */
+    get timeDisplay12h() {
+        const t = this.timeValue; // "HH:MM"
+        if (!t) return "-- : -- --";
+        const [hStr, mStr] = t.split(":");
+        let h = parseInt(hStr);
+        const ampm = h >= 12 ? "PM" : "AM";
+        if (h === 0) h = 12;
+        else if (h > 12) h -= 12;
+        return `${String(h).padStart(2, "0")} : ${mStr} ${ampm}`;
+    }
+    get timePickerHour() {
+        const t = this.timeValue;
+        if (!t) return "12";
+        let h = parseInt(t.split(":")[0]);
+        if (h === 0) h = 12;
+        else if (h > 12) h -= 12;
+        return String(h).padStart(2, "0");
+    }
+    get timePickerMinute() {
+        const t = this.timeValue;
+        if (!t) return "00";
+        return t.split(":")[1] || "00";
+    }
+    get timePickerAmPm() {
+        const t = this.timeValue;
+        if (!t) return "AM";
+        return parseInt(t.split(":")[0]) >= 12 ? "PM" : "AM";
+    }
+    onToggleTimePicker() {
+        this.state.showTimePicker = !this.state.showTimePicker;
+    }
+    _setTime(h24, min) {
+        const hh = String(h24).padStart(2, "0");
+        const mm = String(min).padStart(2, "0");
+        this.state.form.datetime = (this.dateValue || this._nowLocal().slice(0, 10)) + "T" + hh + ":" + mm;
+    }
+    onTimePickerStep(part, dir) {
+        const t = this.timeValue || "00:00";
+        let [h, m] = t.split(":").map(Number);
+        if (part === "hour") {
+            // work in 12h space
+            let h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+            const isPm = h >= 12;
+            h12 = ((h12 - 1 + dir + 12) % 12) + 1;
+            h = isPm ? (h12 === 12 ? 12 : h12 + 12) : (h12 === 12 ? 0 : h12);
+        } else {
+            m = (m + dir + 60) % 60;
+        }
+        this._setTime(h, m);
+    }
+    onTimePickerAmPm(ampm) {
+        const t = this.timeValue || "00:00";
+        let [h, m] = t.split(":").map(Number);
+        const curAmPm = h >= 12 ? "PM" : "AM";
+        if (ampm !== curAmPm) {
+            h = ampm === "PM" ? (h === 0 ? 12 : h + 12) : (h === 12 ? 0 : h - 12);
+        }
+        this._setTime(h, m);
     }
 
     /* Custom calendar dropdown for Date (native <input type="date"> replaced
@@ -1202,13 +1360,16 @@ class SfFillupFormView extends Component {
         });
     }
 
-    /* Station Type has no field of its own on this form (matching the
-       reference layout), but is still required server-side — keep it in
-       sync with the fuel type being filled so the stored value stays
-       meaningful (mirrors fuel_log.py's diesel_tanker/petrol_pump split). */
+    onStationTypeChange(ev) {
+        this.state.form.station_type = ev.target.value;
+        if (ev.target.value !== 'diesel_tanker') {
+            this.state.form.diesel_tanker_id = "";
+        }
+    }
     onFuelTypeChange(ev) {
         this.state.form.fuel_type = ev.target.value;
-        this.state.form.station_type = FUEL_TO_STATION[this.state.form.fuel_type] || this.state.form.station_type;
+        this.state.form.station_type = FUEL_TO_STATION[this.state.form.fuel_type] || "";
+        this.state.form.diesel_tanker_id = "";
     }
     get selectedFuelTypeLabel() {
         const ft = this.fuelTypes.find(f => f.value === this.state.form.fuel_type);
@@ -1453,6 +1614,21 @@ class SfFillupFormView extends Component {
             this._closeValidationNotif = this.notification.add("Qty need a valid value", { type: "danger" });
             return;
         }
+        if (!f.fuel_type) {
+            this._closeValidationNotif = this.notification.add("Please select a Fuel Type", { type: "danger" });
+            return;
+        }
+        if (f.fuel_type === 'diesel' && !f.station_type) {
+            this._closeValidationNotif = this.notification.add("Please select a Fuel Station Type", { type: "danger" });
+            return;
+        }
+        if (f.station_type === 'diesel_tanker' && !f.diesel_tanker_id) {
+            this._closeValidationNotif = this.notification.add("Please select a Diesel Tanker", { type: "danger" });
+            return;
+        }
+        if (!f.driver_id) {
+            return;
+        }
         this.state.saving = true;
         /* Local saves usually resolve almost instantly, which meant the
            shimmer set/unset within the same paint frame and never actually
@@ -1463,6 +1639,7 @@ class SfFillupFormView extends Component {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
             datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
             station_type: f.station_type || false,
+            diesel_tanker_id: f.diesel_tanker_id ? parseInt(f.diesel_tanker_id) : false,
             filling_station: f.filling_station || false,
             transaction_type_id: f.transaction_type_id ? parseInt(f.transaction_type_id) : false,
             card_number: f.card_number || false,

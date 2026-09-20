@@ -254,6 +254,11 @@ class Vehicle(models.Model):
         tracking=True,
         help='Enable if this vehicle runs on two fuel types (e.g. Petrol + LPG)'
     )
+    has_def = fields.Boolean(
+        string='Uses DEF/AdBlue',
+        tracking=True,
+        help='Enable if this diesel vehicle uses DEF/AdBlue (SCR system)'
+    )
     fuel_type_secondary = fields.Selection([
         ('petrol', 'Petrol'),
         ('diesel', 'Diesel'),
@@ -476,13 +481,23 @@ class Vehicle(models.Model):
 
     # CRUD Methods
     @api.model_create_multi
+    @api.onchange('name')
+    def _onchange_name_uppercase(self):
+        if self.name:
+            self.name = self.name.upper()
+
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get('name'):
+                vals['name'] = vals['name'].upper()
             if not vals.get('ref'):
                 vals['ref'] = self.env['ir.sequence'].next_by_code('simply.fleet.vehicle')
         return super().create(vals_list)
 
     def write(self, vals):
+        if vals.get('name'):
+            vals['name'] = vals['name'].upper()
         result = super().write(vals)
         if 'fuel_type' in vals:
             for vehicle in self:

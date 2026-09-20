@@ -12,7 +12,7 @@ services:
       - ./odoo.conf:/etc/odoo/odoo.conf
     restart: always
   db:
-    image: postgres:16
+    image: postgres:13
     environment:
       - POSTGRES_USER=odoo
       - POSTGRES_PASSWORD=odoo
@@ -26,4 +26,4 @@ volumes:
     name: odoo17-docker_odoo-web-data
   odoo-db-data:
     external: true
-    name: odoo17-docker_odoo-db-data
+    name: odoo-17-docker_odoo-db-data

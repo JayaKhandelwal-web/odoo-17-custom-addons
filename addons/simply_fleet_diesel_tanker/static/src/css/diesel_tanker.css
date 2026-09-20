@@ -2,6 +2,231 @@
    Diesel Tanker Module CSS
    ================================================================ */
 
+/* ================================================================
+   SF Tanker Custom Shell View
+   ================================================================ */
+
+/* ── grid of cards ── */
+.sf-tk-root { min-height: 100vh; }
+
+.sf-tk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    padding: 20px 24px;
+}
+
+/* ── individual card ── */
+.sf-tk-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #eaedf2;
+    padding: 18px 20px 14px;
+    cursor: pointer;
+    transition: box-shadow .2s, transform .15s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.sf-tk-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,.10);
+    transform: translateY(-2px);
+}
+
+/* card header */
+.sf-tk-card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.sf-tk-card-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #112b3c;
+    letter-spacing: .2px;
+}
+
+/* status badge */
+.sf-tk-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+.sf-tk-badge-full   { background: #d4edda; color: #155724; }
+.sf-tk-badge-medium { background: #fff3cd; color: #856404; }
+.sf-tk-badge-low    { background: #ffe0b2; color: #7a3c00; }
+.sf-tk-badge-empty  { background: #f8d7da; color: #721c24; }
+.sf-tk-badge-lg { font-size: 12px; padding: 4px 14px; }
+
+/* gauge */
+.sf-tk-gauge-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.sf-tk-gauge-track {
+    flex: 1;
+    height: 10px;
+    background: #eaecf0;
+    border-radius: 99px;
+    overflow: hidden;
+}
+.sf-tk-gauge-track-lg { height: 14px; }
+.sf-tk-gauge-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width .4s ease;
+}
+.sf-tk-fill-full   { background: linear-gradient(90deg, #28a745, #34ce57); }
+.sf-tk-fill-medium { background: linear-gradient(90deg, #ffc107, #ffda6a); }
+.sf-tk-fill-low    { background: linear-gradient(90deg, #fd7e14, #ffa94d); }
+.sf-tk-fill-empty  { background: linear-gradient(90deg, #dc3545, #e8707d); }
+
+.sf-tk-gauge-pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: #495057;
+    min-width: 36px;
+    text-align: right;
+}
+
+/* level numbers */
+.sf-tk-level-row {
+    font-size: 14px;
+    color: #495057;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+.sf-tk-level-cur { font-weight: 700; font-size: 18px; color: #112b3c; }
+.sf-tk-level-sep { color: #adb5bd; font-size: 14px; }
+.sf-tk-level-cap { color: #6c757d; font-size: 13px; }
+
+/* stats row */
+.sf-tk-stats-row {
+    display: flex;
+    gap: 0;
+    border-top: 1px solid #f0f2f5;
+    padding-top: 12px;
+    margin-bottom: 6px;
+}
+.sf-tk-stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sf-tk-stat + .sf-tk-stat {
+    border-left: 1px solid #f0f2f5;
+    padding-left: 12px;
+}
+.sf-tk-stat-lbl { font-size: 10px; font-weight: 600; color: #adb5bd; text-transform: uppercase; letter-spacing: .4px; }
+.sf-tk-stat-val { font-size: 12px; font-weight: 600; color: #495057; }
+
+.sf-tk-card-edit-hint {
+    font-size: 10px;
+    color: #c0c7d0;
+    text-align: right;
+    margin-top: 4px;
+}
+
+/* ── empty state ── */
+.sf-tk-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px 60px;
+    text-align: center;
+    color: #adb5bd;
+}
+.sf-tk-empty-icon { margin-bottom: 20px; color: #c8d0db; }
+.sf-tk-empty-title { font-size: 18px; font-weight: 700; color: #495057; margin-bottom: 8px; }
+.sf-tk-empty-sub { font-size: 14px; color: #6c757d; max-width: 320px; line-height: 1.55; margin-bottom: 24px; }
+.sf-tk-empty-btn { padding: 10px 24px !important; font-size: 14px !important; }
+
+/* ── form view ── */
+.sf-tk-form-id {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6c757d;
+    background: #f0f2f5;
+    border-radius: 6px;
+    padding: 2px 10px;
+    margin-left: 8px;
+}
+
+/* live gauge preview in form */
+.sf-tk-preview-gauge {
+    padding: 16px 0 4px;
+    margin-bottom: 4px;
+}
+.sf-tk-preview-gauge-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.sf-tk-preview-pct {
+    font-size: 22px;
+    font-weight: 800;
+    color: #112b3c;
+}
+.sf-tk-preview-levels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 6px;
+}
+
+.sf-form-unit { font-size: 11px; color: #adb5bd; font-weight: 400; margin-left: 4px; }
+.sf-form-section-divider { height: 1px; background: #f0f2f5; margin: 12px -20px 20px; }
+.sf-tk-field-warn { display: block; font-size: 11px; color: #dc3545; margin-top: 4px; }
+
+/* ── dark mode ── */
+body.knk_night_mode .sf-tk-card {
+    background: #1e2130 !important;
+    border-color: #2e3347 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3) !important;
+}
+body.knk_night_mode .sf-tk-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,.4) !important;
+}
+body.knk_night_mode .sf-tk-card-name { color: #e0e6f0 !important; }
+body.knk_night_mode .sf-tk-gauge-track { background: #2e3347 !important; }
+body.knk_night_mode .sf-tk-gauge-pct { color: #94a2c7 !important; }
+body.knk_night_mode .sf-tk-level-cur { color: #e0e6f0 !important; }
+body.knk_night_mode .sf-tk-level-cap { color: #5a6480 !important; }
+body.knk_night_mode .sf-tk-stats-row { border-color: #2e3347 !important; }
+body.knk_night_mode .sf-tk-stat + .sf-tk-stat { border-color: #2e3347 !important; }
+body.knk_night_mode .sf-tk-stat-val { color: #c9d1e0 !important; }
+body.knk_night_mode .sf-tk-card-edit-hint { color: #3d4466 !important; }
+body.knk_night_mode .sf-tk-form-id { background: #2c3147 !important; color: #94a2c7 !important; }
+body.knk_night_mode .sf-tk-preview-pct { color: #e0e6f0 !important; }
+body.knk_night_mode .sf-tk-preview-levels { color: #5a6480 !important; }
+body.knk_night_mode .sf-form-section-divider { background: #2e3347 !important; }
+body.knk_night_mode .sf-tk-empty-title { color: #94a2c7 !important; }
+body.knk_night_mode .sf-tk-empty-sub { color: #5a6480 !important; }
+body.knk_night_mode .sf-tk-empty-icon { color: #2e3347 !important; }
+
+/* badge dark overrides */
+body.knk_night_mode .sf-tk-badge-full   { background: #1a3d28 !important; color: #56d679 !important; }
+body.knk_night_mode .sf-tk-badge-medium { background: #3d3100 !important; color: #ffd54f !important; }
+body.knk_night_mode .sf-tk-badge-low    { background: #3d2000 !important; color: #ffb74d !important; }
+body.knk_night_mode .sf-tk-badge-empty  { background: #3d0c14 !important; color: #ef9a9a !important; }
+
+@media (max-width: 600px) {
+    .sf-tk-grid { grid-template-columns: 1fr; padding: 12px 16px; gap: 12px; }
+    .sf-tk-stat-lbl { font-size: 9px; }
+    .sf-tk-stat-val { font-size: 11px; }
+}
+
+
 /* --- Existing: Progress button in breadcrumbs (fuel log list) --- */
 #diesel_tanker_progress_button {
     transition: all 0.2s ease;

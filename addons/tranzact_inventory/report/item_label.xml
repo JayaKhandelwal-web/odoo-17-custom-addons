@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 50x25mm Paper Format — DPI=130, margins=1mm (same proven config as custom_product_label) -->
+    <record id="paperformat_tranzact_label_50x25" model="report.paperformat">
+        <field name="name">TranZact 50x25mm Label</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_height">25</field>
+        <field name="page_width">50</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">1</field>
+        <field name="margin_bottom">1</field>
+        <field name="margin_left">1</field>
+        <field name="margin_right">1</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">130</field>
+    </record>
+
+    <!-- Report Action -->
+    <record id="action_report_tranzact_item_label" model="ir.actions.report">
+        <field name="name">50x25mm Label</field>
+        <field name="model">tranzact.item</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">tranzact_inventory.report_tranzact_item_label</field>
+        <field name="report_file">tranzact_inventory.report_tranzact_item_label</field>
+        <field name="paperformat_id" ref="tranzact_inventory.paperformat_tranzact_label_50x25"/>
+        <field name="print_report_name">'TranZact Label - %s' % (object.name)</field>
+    </record>
+
+    <!-- Label Template — modeled after custom_product_label (proven to fill 50x25mm correctly) -->
+    <template id="report_tranzact_item_label">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
+                     style="width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important;">
+                    <div class="page" style="font-family: Arial, sans-serif; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; text-align: center; page-break-inside: avoid; overflow: hidden;">
+
+                        <!-- Item Name — no side padding so full width is used -->
+                        <div style="font-size: 18pt; line-height: 1; text-align: center; white-space: nowrap; overflow: hidden; width: 100%; padding: 0; margin-bottom: 0.8mm; box-sizing: border-box;">
+                            <span style="font-weight: bold;">Name : </span><t t-esc="o.name"/>
+                        </div>
+
+                        <!-- Barcode Image -->
+                        <t t-if="o.barcode">
+                            <div style="text-align: center; margin: 0.5mm 0; width: 100%;">
+                                <t t-set="bc_b64" t-value="o.get_barcode_image_b64()"/>
+                                <img t-if="bc_b64"
+                                     t-att-src="'data:image/png;base64,' + bc_b64"
+                                     style="width: 100%; height: 11.5mm; display: block; margin: 0; image-rendering: pixelated;"/>
+                            </div>
+                            <!-- Barcode Number -->
+                            <div style="text-align: center; font-family: 'Courier New', monospace; font-size: 15pt; line-height: 1; margin-top: 0.5mm; width: 100%;">
+                                <t t-esc="o.barcode"/>
+                            </div>
+                        </t>
+
+                        <!-- HSN + Location Footer -->
+                        <div style="text-align: center; font-size: 18pt; line-height: 1; margin-top: 0.8mm; white-space: nowrap; overflow: hidden; width: 100%; padding: 0; box-sizing: border-box;">
+                            <t t-if="o.hsn_code">
+                                <span style="font-weight: bold;">HSN: </span><t t-esc="o.hsn_code"/>
+                            </t>
+                            <t t-if="o.hsn_code and o.location_id">  |  </t>
+                            <t t-if="o.location_id">
+                                <span style="font-weight: bold;">Location: </span><t t-esc="o.location_id.name"/>
+                            </t>
+                        </div>
+
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>
