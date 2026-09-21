@@ -1978,6 +1978,27 @@ class KredilyController(http.Controller):
     def leave_apply(self, vals):
         return request.env['kredily.leave.application'].sudo().apply(vals)
 
+    @http.route('/kredily/leave/my_balance', type='json', auth='user')
+    def leave_my_balance(self):
+        """Leave balance per leave type for the logged-in user's employee record."""
+        env = request.env
+        employee = env['hr.employee'].search([('user_id', '=', env.user.id)], limit=1)
+        if not employee:
+            return {'rows': []}
+        leave_types = env['hr.leave.type'].with_context(employee_id=employee.id).search([])
+        rows = []
+        for lt in leave_types:
+            total = lt.max_leaves or 0.0
+            used = lt.leaves_taken or 0.0
+            rows.append({
+                'id': lt.id,
+                'name': lt.name,
+                'total': total,
+                'used': used,
+                'remaining': lt.virtual_remaining_leaves or 0.0,
+            })
+        return {'rows': rows}
+
     @http.route('/kredily/leave/my_applications', type='json', auth='user')
     def leave_my_applications(self, employee_id):
         return {'rows': request.env['kredily.leave.application'].sudo().get_list(employee_id)}
@@ -2570,8 +2591,12 @@ class KredilyController(http.Controller):
                 return {'success': False, 'error': 'Please enter a valid Indian number'}
             if alt_phone_val and not re.match(r'^\d{10}$', alt_phone_val):
                 return {'success': False, 'error': 'Please enter a valid Indian number'}
+            # Only check values that are actually being changed, so an unchanged phone/email
+            # isn't rejected because of an unrelated duplicate record.
+            new_phone = vals.get('work_phone') if (vals.get('work_phone') or '') != (emp.work_phone or '') else ''
+            new_email = vals.get('work_email') if (vals.get('work_email') or '').strip().lower() != (emp.work_email or '').strip().lower() else ''
             dup_messages = self._employee_duplicate_messages(
-                request.env, vals.get('work_phone'), vals.get('work_email'), exclude_id=emp.id,
+                request.env, new_phone, new_email, exclude_id=emp.id,
                 phone_message='Already in use', email_message='Email already in use')
             if dup_messages:
                 return {'success': False, 'error': ' '.join(dup_messages)}
@@ -4606,6 +4631,18 @@ class KredilyController(http.Controller):
             if name.strip():
                 env['kredily.sub.department'].create({'department_id': dept.id, 'name': name.strip()})
         return {'success': True, 'id': dept.id}
+
+    @http.route('/kredily/company/sub_department/add', type='json', auth='user')
+    def kredily_company_sub_department_add(self, department_id, name):
+        env = request.env
+        dept = env['hr.department'].browse(int(department_id))
+        name = (name or '').strip()
+        if not dept.exists() or not name:
+            return {'success': False, 'error': 'Invalid department or name'}
+        Sub = env['kredily.sub.department']
+        if not Sub.search_count([('department_id', '=', dept.id), ('name', '=ilike', name)]):
+            Sub.create({'department_id': dept.id, 'name': name})
+        return {'success': True}
 
     @http.route('/kredily/company/department/update', type='json', auth='user')
     def kredily_company_department_update(self, record_id, vals):

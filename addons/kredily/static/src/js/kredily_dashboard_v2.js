@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount } from "@odoo/owl";
+import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount, useEffect } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
@@ -16,6 +16,39 @@ function _ensureKredilyFont() {
         link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap';
         document.head.appendChild(link);
     }
+}
+
+// Onboarding draft (active tab/step + the "Add Individually" list) survives a page refresh.
+const ONB_DRAFT_KEY = 'kd_onb_draft';
+function _loadOnbDraft() {
+    try {
+        const d = JSON.parse(localStorage.getItem(ONB_DRAFT_KEY) || 'null');
+        if (d && typeof d === 'object') {
+            if (d.quickAdd) d.quickAdd.saving = false;
+            return d;
+        }
+    } catch (e) { /* ignore corrupt draft */ }
+    return {};
+}
+function _saveOnbDraft(draft) {
+    try {
+        localStorage.setItem(ONB_DRAFT_KEY, JSON.stringify(draft));
+    } catch (e) { /* storage unavailable */ }
+}
+
+// Live weather for the top bar (Open-Meteo, no API key). Coordinates are the company's city.
+const WEATHER_PLACE = { city: 'Bhopal', lat: 23.2599, lon: 77.4126 };
+function _weatherFromCode(code) {
+    if (code === 0) return ['\u2600\uFE0F', 'Clear'];
+    if (code === 1) return ['\u{1F324}\uFE0F', 'Mostly clear'];
+    if (code === 2) return ['\u26C5', 'Partly cloudy'];
+    if (code === 3) return ['\u2601\uFE0F', 'Overcast'];
+    if (code === 45 || code === 48) return ['\u{1F32B}\uFE0F', 'Fog'];
+    if (code >= 51 && code <= 57) return ['\u{1F326}\uFE0F', 'Drizzle'];
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['\u{1F327}\uFE0F', 'Rain'];
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['\u2744\uFE0F', 'Snow'];
+    if (code >= 95) return ['\u26C8\uFE0F', 'Thunderstorm'];
+    return ['\u{1F321}\uFE0F', 'Weather'];
 }
 
 const MONTHS = [
@@ -405,6 +438,7 @@ export class KredilyDashboard extends Component {
             { key: 'date_of_joining', label: 'Date of Joining' },
         ];
 
+        const _onbDraft = _loadOnbDraft();
         this.state = useState({
             // Navigation
             notActivatedCount: 87,
@@ -471,7 +505,7 @@ export class KredilyDashboard extends Component {
                 dirStatusFilter: 'all',
                 dirDeptFilter: 'all',
                 dirColumnsMenuOpen: false,
-                dirColumns: { department: true, designation: true, status: true },
+                dirColumns: { department: true, designation: true, grade: true, manager: true, email: true, phone: true, status: true },
                 dirViewMode: 'table',
                 favorites: JSON.parse(localStorage.getItem('kd_directory_favorites') || '[]'),
                 dirFavoritesOnly: false,
@@ -486,6 +520,10 @@ export class KredilyDashboard extends Component {
             },
             myProfileV2: {
                 tab: 'personal',
+                empId: null,
+                viewingOther: false,
+                editSection: null,
+                basicForm: {},
                 data: null,
                 loading: false,
                 eduModalOpen: false,
@@ -563,6 +601,12 @@ export class KredilyDashboard extends Component {
             editDepartmentForm: {},
             addingDepartment: false,
             newDepartmentForm: {},
+            subDeptModal: null,
+            designationModal: null,
+            onbQuickAdd: _onbDraft.quickAdd || null,
+            myLeaveBalance: [],
+            personPanel: null,
+            liveWeather: null,
             companyCustomFields: [],
             editingCustomFieldId: null,
             editCustomFieldForm: {},
@@ -1189,8 +1233,8 @@ export class KredilyDashboard extends Component {
             holidaysList: [],
             upcomingBirthdays: [],
             dashRole: 'ceo',
-            onbTab: 'ai_setup',
-            onbStep: 1,
+            onbTab: _onbDraft.tab || 'ai_setup',
+            onbStep: _onbDraft.step || 1,
             onbCountsLoaded: false,
             onbCounts: { designations: 0, locations: 0, attendanceRules: 0, leaveTypes: 0, holidaysTotal: 0 },
             onbDesignations: [],
@@ -1674,6 +1718,7 @@ export class KredilyDashboard extends Component {
                 console.error('Employee name lookup error:', e);
             }
             await this.loadData();
+            this.loadMyLeaveBalance();
             const ctx = this.props.action && this.props.action.context;
             const initialModule = ctx && ctx.open_module;
             const hashApp = this.router.current.hash.kd_app;
@@ -1704,6 +1749,27 @@ export class KredilyDashboard extends Component {
         });
 
         onMounted(() => {
+            this._loadLiveWeather();
+            this._weatherTimer = setInterval(() => this._loadLiveWeather(), 15 * 60 * 1000);
+        });
+        onWillUnmount(() => clearInterval(this._weatherTimer));
+
+        useEffect(
+            () => {
+                const q = this.state.onbQuickAdd;
+                _saveOnbDraft({
+                    tab: this.state.onbTab,
+                    step: this.state.onbStep,
+                    quickAdd: q ? { first: q.first, last: q.last, contact: q.contact, rows: q.rows.map((r) => ({ ...r })), error: '', saving: false } : null,
+                });
+            },
+            () => {
+                const q = this.state.onbQuickAdd;
+                return [this.state.onbTab, this.state.onbStep, q && q.first, q && q.last, q && q.contact, q && q.rows.length];
+            }
+        );
+
+        onMounted(() => {
             this._attTimerId = setInterval(() => {
                 if (this.state.clockedIn && this.state.attClockInIso) {
                     this.state.attElapsedSeconds = Math.max(0, Math.floor((Date.now() - new Date(this.state.attClockInIso).getTime()) / 1000));
@@ -1724,11 +1790,14 @@ export class KredilyDashboard extends Component {
             if (target === 'people_discover' && !this.state.peopleDiscover.loaded) {
                 this.loadPeopleDiscover();
             }
+            if (target === 'people_discover' && !this.state.peopleOverview.total_employees) {
+                this.loadPeopleOverview();
+            }
             if (target === 'company_v2' && !this.state.companyProfile) {
                 this.loadCompanyProfile();
             }
-            if (target === 'my_profile_v2' && this.state.myEmployeeId && !this.state.myProfileV2.data) {
-                this.loadMyProfileV2();
+            if (target === 'my_profile_v2' && !this.state.myProfileV2.data) {
+                this._initProfileV2();
             }
             if (target === 'onboarding_v2' && !this.state.peopleDiscover.loaded) {
                 this.loadPeopleDiscover();
@@ -7403,6 +7472,139 @@ export class KredilyDashboard extends Component {
         return `${s.getDate()} ${MONTHS[s.getMonth()].slice(0,3)} - ${e.getDate()} ${MONTHS[e.getMonth()].slice(0,3)}, ${e.getFullYear()}`;
     }
 
+    // ── Onboarding > AI Setup > Add Individually (quick multi-add) ──
+
+    async loadMyLeaveBalance() {
+        try {
+            const res = await this.rpc('/kredily/leave/my_balance', {});
+            this.state.myLeaveBalance = res.rows || [];
+        } catch (e) {
+            console.error('My leave balance load error:', e);
+        }
+    }
+
+    fmtLeaveDays(n) {
+        const v = Math.round((Number(n) || 0) * 100) / 100;
+        return String(v);
+    }
+
+    leaveBalancePct(row) {
+        return row.total > 0 ? Math.max(0, Math.min(100, Math.round((row.used / row.total) * 100))) : 0;
+    }
+
+    openOnbFilePicker(ev) {
+        if (ev.target && ev.target.classList && ev.target.classList.contains('onb-file-input')) return;
+        const zone = ev.currentTarget;
+        const input = zone && zone.querySelector('.onb-file-input');
+        if (input) input.click();
+    }
+
+    openQuickAdd() {
+        this.state.onbQuickAdd = { first: '', last: '', contact: '', rows: [], error: '', saving: false };
+    }
+
+    closeQuickAdd() {
+        this.state.onbQuickAdd = null;
+    }
+
+    clearQuickAddError() {
+        if (this.state.onbQuickAdd) this.state.onbQuickAdd.error = '';
+    }
+
+    onQuickAddKeydown(ev) {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            this.addQuickAddRow();
+        }
+    }
+
+    _parseQuickContact(raw) {
+        const v = (raw || '').trim();
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { email: v.toLowerCase() };
+        const digits = v.replace(/[\s\-()]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '');
+        if (/^\d{10}$/.test(digits)) return { phone: digits };
+        return null;
+    }
+
+    addQuickAddRow() {
+        const q = this.state.onbQuickAdd;
+        if (!q) return false;
+        const first = q.first.trim();
+        const last = q.last.trim();
+        const contact = q.contact.trim();
+        if (!first || !last || !contact) {
+            q.error = 'First name, last name and phone number / email are all required.';
+            return false;
+        }
+        const parsed = this._parseQuickContact(contact);
+        if (!parsed) {
+            q.error = 'Enter a valid 10-digit phone number or email address.';
+            return false;
+        }
+        const key = parsed.email || parsed.phone;
+        if (q.rows.some((r) => (r.email || r.phone) === key)) {
+            q.error = 'This phone number / email is already in the list.';
+            return false;
+        }
+        q.rows.push({ name: `${first} ${last}`, contact, ...parsed });
+        q.first = '';
+        q.last = '';
+        q.contact = '';
+        q.error = '';
+        return true;
+    }
+
+    removeQuickAddRow(idx) {
+        if (this.state.onbQuickAdd) this.state.onbQuickAdd.rows.splice(idx, 1);
+    }
+
+    async saveQuickAdd() {
+        const q = this.state.onbQuickAdd;
+        if (!q || q.saving) return;
+        if ((q.first + q.last + q.contact).trim() && !this.addQuickAddRow()) return;
+        if (!q.rows.length) {
+            this.state.onbQuickAdd = null;
+            return;
+        }
+        q.saving = true;
+        q.error = '';
+        const failed = [];
+        const createdIds = [];
+        for (const row of q.rows) {
+            try {
+                const vals = { name: row.name };
+                if (row.email) vals.work_email = row.email;
+                if (row.phone) vals.mobile_phone = row.phone;
+                const [empId] = await this.orm.create('hr.employee', [vals]);
+                try {
+                    await this.orm.call('hr.employee', 'action_approve', [[empId]]);
+                } catch (e) {
+                    console.error('Auto-approve failed; employee stays pending:', e);
+                }
+                createdIds.push(empId);
+            } catch (e) {
+                console.error('Quick add employee failed:', e);
+                failed.push(row);
+            }
+        }
+        if (createdIds.length) {
+            this.state.onbNewIds = [...this.state.onbNewIds, ...createdIds];
+            if (this.state.data && typeof this.state.data.total_employees === 'number') {
+                this.state.data.total_employees += createdIds.length;
+            }
+            const ov = this.state.peopleOverview;
+            if (ov && typeof ov.total_employees === 'number') ov.total_employees += createdIds.length;
+            await Promise.all([this.loadPeopleDiscover(), this.loadPeopleOverview()]);
+        }
+        if (failed.length) {
+            q.rows = failed;
+            q.saving = false;
+            q.error = `${createdIds.length} added, ${failed.length} failed \u2014 please review the list below and try again.`;
+            return;
+        }
+        this.state.onbQuickAdd = null;
+    }
+
     onAddEmployee() {
         this.action.doAction('kredily.action_kredily_directory', {
             additionalContext: { open_onboard: true },
@@ -7642,6 +7844,22 @@ export class KredilyDashboard extends Component {
         } catch (e) {
             console.error('Error searching employees:', e);
         }
+    }
+
+    openPersonPanel(ev, person) {
+        if (ev) ev.stopPropagation();
+        this.state.personPanel = person;
+    }
+
+    closePersonPanel() {
+        this.state.personPanel = null;
+    }
+
+    openPersonFullProfile() {
+        const p = this.state.personPanel;
+        if (!p) return;
+        this.state.personPanel = null;
+        this.openEmployeeProfileV2(p.id);
     }
 
     onDashboardSearchResultClick(empId) {
@@ -8111,6 +8329,74 @@ export class KredilyDashboard extends Component {
             this.state.companyDepartments = this.state.companyDepartments.filter(d => d.id !== recordId);
         } catch (e) {
             console.error('Error deleting department:', e);
+        }
+    }
+
+    openSubDeptModal(dept) {
+        this.state.subDeptModal = { deptId: dept.id, deptName: dept.name, name: '', saving: false };
+    }
+
+    closeSubDeptModal() {
+        this.state.subDeptModal = null;
+    }
+
+    onSubDeptKeydown(ev) {
+        if (ev.key === 'Enter') {
+            this.saveSubDeptModal();
+        } else if (ev.key === 'Escape') {
+            this.closeSubDeptModal();
+        }
+    }
+
+    openDesignationModal() {
+        this.state.designationModal = { name: '', saving: false };
+    }
+
+    closeDesignationModal() {
+        this.state.designationModal = null;
+    }
+
+    onDesignationKeydown(ev) {
+        if (ev.key === 'Enter') {
+            this.saveDesignationModal();
+        } else if (ev.key === 'Escape') {
+            this.closeDesignationModal();
+        }
+    }
+
+    async saveDesignationModal() {
+        const m = this.state.designationModal;
+        if (!m || m.saving) return;
+        const name = (m.name || '').trim();
+        if (!name) return;
+        m.saving = true;
+        try {
+            await this.rpc('/kredily/company/designation/add', { vals: { name } });
+            const rows = await this.orm.searchRead('hr.job', [], ['id', 'name']);
+            this.state.onbDesignations = rows;
+            this.state.onbCounts.designations = rows.length;
+            this.state.designationModal = null;
+        } catch (e) {
+            console.error('Error adding designation:', e);
+            m.saving = false;
+            alert('Failed to add designation.');
+        }
+    }
+
+    async saveSubDeptModal() {
+        const m = this.state.subDeptModal;
+        if (!m || m.saving) return;
+        const name = (m.name || '').trim();
+        if (!name) return;
+        m.saving = true;
+        try {
+            await this.rpc('/kredily/company/sub_department/add', { department_id: m.deptId, name });
+            await this.loadCompanyDepartments();
+            this.state.subDeptModal = null;
+        } catch (e) {
+            console.error('Error adding sub-department:', e);
+            m.saving = false;
+            alert('Failed to add sub-department.');
         }
     }
 
@@ -9582,7 +9868,7 @@ export class KredilyDashboard extends Component {
         if (!this.state.peopleDiscover.loaded) {
             this.loadPeopleDiscover();
         }
-        if (this.state.dashRole === 'ceo' && !this.state.peopleOverview.total_employees) {
+        if (!this.state.peopleOverview.total_employees) {
             this.loadPeopleOverview();
         }
     }
@@ -10770,24 +11056,70 @@ export class KredilyDashboard extends Component {
         }
     }
 
-    async openMyProfileV2() {
-        this._applyActiveApp('my_profile_v2');
-        this._syncAppHash('my_profile_v2');
-        this.state.myProfileV2.tab = 'personal';
+    async _resolveMyEmployeeId() {
         if (!this.state.myEmployeeId) {
             const res = await this.rpc('/kredily/my_employee_id', {});
             this.state.myEmployeeId = (res && res.employee_id) || null;
             this.state.myEmployeeName = (res && res.name) || '';
         }
-        if (this.state.myEmployeeId && !this.state.myProfileV2.data) {
+        return this.state.myEmployeeId;
+    }
+
+    async openMyProfileV2() {
+        this._applyActiveApp('my_profile_v2');
+        this._syncAppHash('my_profile_v2');
+        this.state.myProfileV2.tab = 'personal';
+        try { sessionStorage.removeItem('kd_profile_view_emp'); } catch (e) { /* ignore */ }
+        const myId = await this._resolveMyEmployeeId();
+        if (this.state.myProfileV2.viewingOther || this.state.myProfileV2.empId !== myId) {
+            this.state.myProfileV2.data = null;
+        }
+        this.state.myProfileV2.viewingOther = false;
+        this.state.myProfileV2.empId = myId;
+        if (myId && !this.state.myProfileV2.data) {
             this.loadMyProfileV2();
         }
+    }
+
+    // Admin view: open any employee's full profile in the profile page.
+    async openEmployeeProfileV2(empId) {
+        const id = parseInt(empId, 10);
+        if (!id) return;
+        const myId = await this._resolveMyEmployeeId();
+        this._applyActiveApp('my_profile_v2');
+        this._syncAppHash('my_profile_v2');
+        this.state.myProfileV2.tab = 'personal';
+        this.state.myProfileV2.data = null;
+        this.state.myProfileV2.empId = id;
+        this.state.myProfileV2.viewingOther = id !== myId;
+        try {
+            if (id !== myId) sessionStorage.setItem('kd_profile_view_emp', String(id));
+            else sessionStorage.removeItem('kd_profile_view_emp');
+        } catch (e) { /* ignore */ }
+        this.loadMyProfileV2();
+    }
+
+    // Used on a page refresh straight onto the profile app: restore whose profile was open.
+    async _initProfileV2() {
+        let viewId = null;
+        try { viewId = parseInt(sessionStorage.getItem('kd_profile_view_emp') || '', 10) || null; } catch (e) { /* ignore */ }
+        const myId = await this._resolveMyEmployeeId();
+        this.state.myProfileV2.empId = viewId || myId;
+        this.state.myProfileV2.viewingOther = !!viewId && viewId !== myId;
+        if (this.state.myProfileV2.empId) this.loadMyProfileV2();
+    }
+
+    backToDirectoryFromProfile() {
+        this.state.myProfileV2.data = null;
+        this.state.myProfileV2.viewingOther = false;
+        try { sessionStorage.removeItem('kd_profile_view_emp'); } catch (e) { /* ignore */ }
+        this.openPeopleDiscover();
     }
 
     async loadMyProfileV2() {
         this.state.myProfileV2.loading = true;
         try {
-            const res = await this.rpc('/kredily/directory/employee_profile', { employee_id: this.state.myEmployeeId });
+            const res = await this.rpc('/kredily/directory/employee_profile', { employee_id: this.state.myProfileV2.empId });
             this.state.myProfileV2.data = res;
         } catch (e) {
             console.error('Error loading my profile:', e);
@@ -10798,6 +11130,7 @@ export class KredilyDashboard extends Component {
 
     setMyProfileV2Tab(tab) {
         this.state.myProfileV2.tab = tab;
+        this.state.myProfileV2.editSection = null;
         if (tab === 'documents' && !this.state.myProfileV2.policies.length) this.loadMyPolicies();
     }
 
@@ -10816,7 +11149,7 @@ export class KredilyDashboard extends Component {
     async saveEducation() {
         try {
             const res = await this.rpc('/kredily/directory/education/add', {
-                employee_id: this.state.myEmployeeId,
+                employee_id: this.state.myProfileV2.empId,
                 vals: this.state.myProfileV2.eduForm,
             });
             this.state.myProfileV2.data.education.push(res.record);
@@ -10854,7 +11187,7 @@ export class KredilyDashboard extends Component {
         }
         try {
             const res = await this.rpc('/kredily/directory/family/add', {
-                employee_id: this.state.myEmployeeId,
+                employee_id: this.state.myProfileV2.empId,
                 kind: this.state.myProfileV2.famKind,
                 vals: this.state.myProfileV2.famForm,
             });
@@ -10920,7 +11253,7 @@ export class KredilyDashboard extends Component {
         }
         try {
             const res = await this.rpc('/kredily/directory/document/add', {
-                employee_id: this.state.myEmployeeId,
+                employee_id: this.state.myProfileV2.empId,
                 vals: this.state.myProfileV2.docForm,
             });
             this.state.myProfileV2.data.documents.push(res.record);
@@ -10939,6 +11272,56 @@ export class KredilyDashboard extends Component {
         } catch (e) {
             console.error('Error deleting document:', e);
         }
+    }
+
+    startEditBasicInfo() {
+        const d = this.state.myProfileV2.data;
+        if (!this.state.onboardOptionsLoaded) this.loadOnboardOptions();
+        this.state.myProfileV2.basicForm = {
+            employee_code: d.raw_employee_code || '',
+            employee_type: d.raw_employee_type || '',
+            date_of_joining: d.raw_date_of_joining || '',
+            work_location: d.raw_work_location || '',
+            work_experience_years: d.work_experience_years || 0,
+            work_experience_months: d.work_experience_months || 0,
+            probation_period: d.probation_period || '',
+            probation_status: d.raw_probation_status || '',
+            billing_status: d.raw_billing_status || 'non_billable',
+        };
+        this.state.myProfileV2.editSection = 'basic_info';
+    }
+
+    cancelEditBasicInfo() {
+        this.state.myProfileV2.editSection = null;
+        this.state.myProfileV2.basicForm = {};
+    }
+
+    async saveBasicInfo() {
+        this.state.myProfileV2.saving = true;
+        try {
+            const res = await this.rpc('/kredily/directory/update_profile', {
+                employee_id: this.state.myProfileV2.empId,
+                section: 'basic_info',
+                vals: { ...this.state.myProfileV2.basicForm },
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to save basic info.');
+                return;
+            }
+            await this.loadMyProfileV2();
+            this.cancelEditBasicInfo();
+        } catch (e) {
+            console.error('Error saving basic info:', e);
+            alert('Failed to save basic info.');
+        } finally {
+            this.state.myProfileV2.saving = false;
+        }
+    }
+
+    startEditProfileSection(section) {
+        this.openUpdateInfoModal();
+        this.state.myProfileV2.updateModalOpen = false;
+        this.state.myProfileV2.editSection = section;
     }
 
     openUpdateInfoModal() {
@@ -10962,6 +11345,7 @@ export class KredilyDashboard extends Component {
 
     closeUpdateInfoModal() {
         this.state.myProfileV2.updateModalOpen = false;
+        this.state.myProfileV2.editSection = null;
     }
 
     onUpdateFormDisabledChange(ev) {
@@ -10970,32 +11354,44 @@ export class KredilyDashboard extends Component {
 
     async saveUpdateInfo() {
         const f = this.state.myProfileV2.updateForm;
+        const d = this.state.myProfileV2.data;
+        const section = this.state.myProfileV2.editSection;
+        // Only send what is actually being edited / changed, so an unrelated field
+        // (e.g. an email that already exists elsewhere) can't block the save.
+        const contactChanged = ['work_email', 'private_email', 'work_phone', 'mobile_phone']
+            .some((k) => (f[k] || '') !== (d[k] || ''));
+        const savePersonal = section !== 'contact';
+        const saveContact = section === 'contact' || (!section && contactChanged);
         this.state.myProfileV2.saving = true;
         try {
-            const personalRes = await this.rpc('/kredily/directory/update_profile', {
-                employee_id: this.state.myEmployeeId,
-                section: 'personal',
-                vals: {
-                    first_name: f.first_name, middle_name: f.middle_name, last_name: f.last_name,
-                    dob: f.dob, gender: f.gender, blood_group: f.blood_group, marital: f.marital,
-                    disabled: f.disabled,
-                },
-            });
-            if (!personalRes.success) {
-                alert(personalRes.error || 'Failed to save personal info.');
-                return;
+            if (savePersonal) {
+                const personalRes = await this.rpc('/kredily/directory/update_profile', {
+                    employee_id: this.state.myProfileV2.empId,
+                    section: 'personal',
+                    vals: {
+                        first_name: f.first_name, middle_name: f.middle_name, last_name: f.last_name,
+                        dob: f.dob, gender: f.gender, blood_group: f.blood_group, marital: f.marital,
+                        disabled: f.disabled,
+                    },
+                });
+                if (!personalRes.success) {
+                    alert(personalRes.error || 'Failed to save personal info.');
+                    return;
+                }
             }
-            const contactRes = await this.rpc('/kredily/directory/update_profile', {
-                employee_id: this.state.myEmployeeId,
-                section: 'contact',
-                vals: {
-                    work_email: f.work_email, private_email: f.private_email,
-                    work_phone: f.work_phone, mobile_phone: f.mobile_phone,
-                },
-            });
-            if (!contactRes.success) {
-                alert(contactRes.error || 'Failed to save contact info.');
-                return;
+            if (saveContact) {
+                const contactRes = await this.rpc('/kredily/directory/update_profile', {
+                    employee_id: this.state.myProfileV2.empId,
+                    section: 'contact',
+                    vals: {
+                        work_email: f.work_email, private_email: f.private_email,
+                        work_phone: f.work_phone, mobile_phone: f.mobile_phone,
+                    },
+                });
+                if (!contactRes.success) {
+                    alert(contactRes.error || 'Failed to save contact info.');
+                    return;
+                }
             }
             await this.loadMyProfileV2();
             this.closeUpdateInfoModal();
@@ -11098,6 +11494,17 @@ export class KredilyDashboard extends Component {
 
     setDirDeptFilter(val) {
         this.state.peopleDiscover.dirDeptFilter = val;
+    }
+
+    get dirColumnDefs() {
+        return [
+            ['department', 'Department'],
+            ['designation', 'Designation'],
+            ['grade', 'Grade'],
+            ['manager', 'Employee Manager'],
+            ['email', 'Email'],
+            ['phone', 'Phone'],
+        ];
     }
 
     toggleDirColumnsMenu() {
@@ -11326,6 +11733,21 @@ export class KredilyDashboard extends Component {
     setScene(scene) {
         this.state.scene = scene;
         localStorage.setItem('kd_scene', scene);
+    }
+
+    async _loadLiveWeather() {
+        try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${WEATHER_PLACE.lat}&longitude=${WEATHER_PLACE.lon}&current=temperature_2m,weather_code&timezone=auto`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const data = await res.json();
+            const cur = data && data.current;
+            if (!cur) return;
+            const [icon, label] = _weatherFromCode(cur.weather_code);
+            this.state.liveWeather = { temp: Math.round(cur.temperature_2m), icon, label, city: WEATHER_PLACE.city };
+        } catch (e) {
+            // offline or blocked: just don't show the chip
+        }
     }
 
     setWeather(weather) {
