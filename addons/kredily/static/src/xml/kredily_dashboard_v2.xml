@@ -511,6 +511,39 @@
     <!-- Home Dashboard Module (new, redesigned) -->
     <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2') &amp;&amp; state.uiVersion === 'new'">
 
+      <!-- People 2.0: employee quick-view drawer -->
+      <t t-if="state.personPanel">
+        <div class="knd2-scene-overlay knd2-pp-overlay" t-on-click="closePersonPanel"/>
+        <aside class="knd2-pp-drawer" role="dialog">
+          <button type="button" class="knd2-pp-close" title="Close" t-on-click="closePersonPanel">&#10005;</button>
+          <div class="knd2-pp-banner"/>
+          <div class="knd2-pp-avatar" t-att-style="'background:' + state.personPanel.avatar_color">
+            <t t-esc="state.personPanel.avatar"/>
+            <span class="knd2-pp-dot" t-att-style="'background:' + (state.personPanel.signed_in === 'Yes' ? '#16a34a' : '#f59e0b')"/>
+          </div>
+          <div class="knd2-pp-namerow">
+            <div>
+              <div class="knd2-pp-name" t-esc="state.personPanel.name"/>
+              <div class="knd2-pp-role">&#183; <t t-esc="[state.personPanel.designation, state.personPanel.department].filter(v => v).join(' &#183; ')"/></div>
+            </div>
+            <span t-att-class="'knd2-pp-status' + (state.personPanel.status === 'Active' ? '' : ' inactive')"><span class="knd2-pp-status-dot"/><t t-esc="state.personPanel.status"/></span>
+          </div>
+          <button type="button" class="knd2-pp-fullbtn" t-on-click="openPersonFullProfile">&#128100; View full profile</button>
+          <div class="knd2-pp-actions">
+            <a t-att-href="'mailto:' + (state.personPanel.email || '')" class="knd2-pp-act knd2-pp-act-msg">&#128172; Message</a>
+            <a t-att-href="'tel:' + (state.personPanel.phone || '')" class="knd2-pp-act">&#128222; Call</a>
+          </div>
+          <div class="knd2-pp-section">PROFILE</div>
+          <div class="knd2-pp-list">
+            <div class="knd2-pp-item"><span class="knd2-pp-ico">&#129706;</span><span t-esc="(state.personPanel.emp_code || '—') + ' · ' + (state.personPanel.manager &amp;&amp; state.personPanel.manager !== 'No Manager' ? state.personPanel.manager : '—')"/></div>
+            <div class="knd2-pp-item"><span class="knd2-pp-ico">&#9993;&#65039;</span><span t-esc="state.personPanel.email || '—'"/></div>
+            <div class="knd2-pp-item"><span class="knd2-pp-ico">&#128222;</span><span t-esc="state.personPanel.phone || '—'"/></div>
+            <div class="knd2-pp-item"><span class="knd2-pp-ico">&#128205;</span><span t-esc="state.personPanel.location || '—'"/></div>
+            <div class="knd2-pp-item"><span class="knd2-pp-ico">&#8987;</span><span t-esc="(personTenureLabel(state.personPanel) ? personTenureLabel(state.personPanel).replace('y', ' years') : '—') + ' · ' + (state.personPanel.signed_in === 'Yes' ? 'Signed in' : 'Away')"/></div>
+          </div>
+        </aside>
+      </t>
+
       <!-- Onboard Employee modal -->
       <t t-if="state.showOnboardEmpModal">
         <div class="knd2-scene-overlay koe-overlay" t-on-click="closeOnboardEmployeeModal"/>
@@ -724,12 +757,12 @@
       </t>
 
       <!-- Top Bar -->
-      <header class="knd2-topbar">
+      <header t-att-class="'knd2-topbar' + (state.sidebarCollapsed ? ' knd2-topbar-collapsed' : '')">
           <button type="button" class="knd2-tb-menu" title="Collapse sidebar" t-on-click="toggleSidebarCollapse">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 16 16" width="16" height="16"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
           </button>
           <div class="knd2-tb-brand" title="Kredily HRMS">
-            <img class="knd2-tb-brand-logo-img" src="/kredily/static/src/img/kredily_logo.svg" alt="Kredily"/>
+            <img class="knd2-tb-brand-logo-img" src="/kredily/static/src/img/kredily_logo_ref.svg" alt="Kredily"/>
           </div>
           <div class="knd2-tb-search">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 16 16" width="16" height="16"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
@@ -753,6 +786,11 @@
           <div class="knd2-tb-roles">
             <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
             <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'ceo' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('ceo')">CEO</button>
+          </div>
+          <div class="knd2-tb-livewx" t-if="state.liveWeather" t-att-title="state.liveWeather.label + ' · ' + state.liveWeather.city">
+            <span class="knd2-tb-livewx-ico" t-esc="state.liveWeather.icon"/>
+            <span class="knd2-tb-livewx-temp"><t t-esc="state.liveWeather.temp"/>&#176;C</span>
+            <span class="knd2-tb-livewx-city" t-esc="state.liveWeather.city"/>
           </div>
           <div class="knd2-scene-wrap">
             <button type="button" class="knd2-tb-icon-btn knd2-tb-weather" title="Scene &amp; Weather" t-on-click="toggleSceneMenu">
@@ -954,22 +992,6 @@
           </div>
         </div>
 
-        <div class="knd2-promo-row">
-          <div class="mkt-banner mkt-banner-blue">
-            <div class="mkt-banner-category">Employee Protection</div>
-            <div class="mkt-banner-title">Kredily Protect &#128737;&#65039;</div>
-            <div class="mkt-banner-sub">&#8377;2,394/emp/yr &#183; Group health &amp; accidental cover for all <t t-esc="state.data.total_employees"/> employees</div>
-            <button type="button" class="mkt-banner-btn mkt-banner-btn-green" t-on-click="() => this.openSidebarModule('insurance')">Secure Now &#8594;</button>
-          </div>
-          <div class="mkt-banner mkt-banner-green">
-            <div class="mkt-banner-category">Salary Advance</div>
-            <div class="mkt-banner-title">&#8377;5,00,000 Instantly &#128184;</div>
-            <div class="mkt-banner-sub">0% interest &#183; No paperwork &#183; Repay directly from salary</div>
-            <div class="mkt-banner-badge">Enabled for <t t-esc="state.data.total_employees"/> employees</div>
-            <button type="button" class="mkt-banner-btn mkt-banner-btn-orange" t-on-click="() => this.openSidebarModule('payroll')">Manage &#8594;</button>
-          </div>
-        </div>
-
         <div class="p2-kpi" style="margin-bottom:18px;grid-template-columns:repeat(5,1fr);">
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Headcount</div>
@@ -1095,23 +1117,6 @@
         </t>
 
         <t t-if="state.dashRole === 'employee'">
-        <div class="knd2-promo-row">
-          <div class="mkt-banner mkt-banner-green">
-            <div class="mkt-banner-category">Salary Advance</div>
-            <div class="mkt-banner-title">&#8377;5,00,000 Instantly &#128184;</div>
-            <div class="mkt-banner-sub">0% interest &#183; Repay from salary &#183; No paperwork</div>
-            <div class="mkt-banner-badge">&#10003; You are eligible</div>
-            <button type="button" class="mkt-banner-btn mkt-banner-btn-orange" t-on-click="() => this.openSidebarModule('payroll')">Apply &#8594;</button>
-          </div>
-          <div class="mkt-banner mkt-banner-purple">
-            <div class="mkt-banner-category">Employee Perks</div>
-            <div class="mkt-banner-title">Kredily Bazaar &#128722;</div>
-            <div class="mkt-banner-sub">Exclusive deals, rewards &amp; lifestyle offers</div>
-            <div class="mkt-banner-badge">NEW &#183; Up to 20% off</div>
-            <button type="button" class="mkt-banner-btn mkt-banner-btn-purple">Shop &#8594;</button>
-          </div>
-        </div>
-
         <div class="p2-kpi" style="margin-bottom:18px;grid-template-columns:repeat(3,1fr);">
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Days Present</div>
@@ -1189,6 +1194,27 @@
         </div>
         </div>
 
+        <div class="p2-card onb-lb" style="margin-bottom:18px;" t-if="state.dashRole === 'employee'">
+          <div class="p2-card-title">&#127966; My Leave Balance</div>
+          <t t-if="!state.myLeaveBalance.length">
+            <div class="onb-lb-empty">No leave types available.</div>
+          </t>
+          <div class="onb-lb-tiles" t-if="state.myLeaveBalance.length">
+            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-tile">
+              <div class="onb-lb-num" t-esc="fmtLeaveDays(lb.remaining)"/>
+              <div class="onb-lb-name" t-esc="lb.name"/>
+              <div class="onb-lb-used" t-esc="'Used: ' + fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
+            </div>
+          </div>
+          <div class="onb-lb-rows" t-if="state.myLeaveBalance.length">
+            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-row">
+              <span class="onb-lb-row-name" t-esc="lb.name"/>
+              <div class="onb-lb-bar"><div class="onb-lb-bar-fill" t-att-style="'width:' + leaveBalancePct(lb) + '%'"/></div>
+              <span class="onb-lb-row-val" t-esc="fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
+            </div>
+          </div>
+        </div>
+
         <t t-if="state.dashRole === 'ceo'">
         <div class="knd2-promo-row" style="margin-bottom:18px;align-items:stretch;">
           <div class="p2-card" style="flex:1;">
@@ -1246,14 +1272,6 @@
         </div>
 
         <t t-if="state.dashRole === 'employee'">
-        <div class="p2-card" style="margin-top:18px;">
-          <div class="p2-card-title">&#127966; My Leave Balance</div>
-          <div style="display:flex;gap:24px;">
-            <div><div class="p2-kpi-val" style="font-size:20px;">0</div><div class="p2-kpi-sub">Earned</div></div>
-            <div><div class="p2-kpi-val" style="font-size:20px;">0</div><div class="p2-kpi-sub">Casual</div></div>
-          </div>
-        </div>
-
         <div class="p2-card" style="margin-top:18px;">
           <div class="p2-card-title">
             &#128197; My Attendance &#183; Today
@@ -1553,9 +1571,9 @@
                 <div class="knd2-ppl-card-role" t-if="p.designation || p.department">&#183; <t t-esc="p.designation || p.department || ''"/></div>
                 <div class="knd2-ppl-card-tenure" t-if="personTenureLabel(p)">&#183; <t t-esc="personTenureLabel(p)"/></div>
                 <div class="knd2-ppl-card-actions">
-                  <a t-att-href="'mailto:' + (p.email || '')" class="knd2-ppl-card-action" title="Message" t-on-click="(ev) => ev.stopPropagation()"><i class="fa fa-comment-o"/></a>
-                  <a t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" title="Call" t-on-click="(ev) => ev.stopPropagation()"><i class="fa fa-phone"/></a>
-                  <i class="fa fa-external-link knd2-ppl-card-action" title="View profile" t-on-click="(ev) => { ev.stopPropagation(); this.onDashboardSearchResultClick(p.id); }"/>
+                  <a t-att-href="'mailto:' + (p.email || '')" class="knd2-ppl-card-action" title="Message" t-on-click="(ev) => ev.stopPropagation()">&#128172;</a>
+                  <a t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" title="Call" t-on-click="(ev) => ev.stopPropagation()">&#128222;</a>
+                  <span class="knd2-ppl-card-action knd2-ppl-card-action-view" title="View" t-on-click="(ev) => this.openPersonPanel(ev, p)">&#8599;</span>
                 </div>
               </div>
               <div class="knd2-ppl-empty" t-if="!peopleTabPaged.length">No employees found.</div>
@@ -1816,8 +1834,9 @@
                 <div class="knd2-ppl-card-tenure" t-if="state.setupSettings.dirShowLocation &amp;&amp; p.location">&#183; <t t-esc="p.location"/></div>
                 <div class="knd2-ppl-card-tenure" t-if="personTenureLabel(p)">&#183; <t t-esc="personTenureLabel(p)"/></div>
                 <div class="knd2-ppl-card-actions">
-                  <a t-if="state.setupSettings.dirShowEmail" t-att-href="'mailto:' + (p.email || '')" class="knd2-ppl-card-action" title="Message" t-on-click="(ev) => ev.stopPropagation()"><i class="fa fa-comment-o"/></a>
-                  <a t-if="state.setupSettings.dirShowPhone" t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" title="Call" t-on-click="(ev) => ev.stopPropagation()"><i class="fa fa-phone"/></a>
+                  <a t-att-href="'mailto:' + (p.email || '')" class="knd2-ppl-card-action" title="Message" t-on-click="(ev) => ev.stopPropagation()">&#128172;</a>
+                  <a t-if="state.setupSettings.dirShowPhone" t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" title="Call" t-on-click="(ev) => ev.stopPropagation()">&#128222;</a>
+                  <span class="knd2-ppl-card-action knd2-ppl-card-action-view" title="View" t-on-click="(ev) => this.openPersonPanel(ev, p)">&#8599;</span>
                   <i class="fa fa-pencil knd2-ppl-card-action" title="View profile" t-on-click="(ev) => { ev.stopPropagation(); this.onDashboardSearchResultClick(p.id); }"/>
                 </div>
               </div>
@@ -1949,19 +1968,12 @@
                     <button type="button" class="knd2-ppl-dir-tool" title="Columns" t-on-click="toggleDirColumnsMenu"><i class="fa fa-columns"/></button>
                     <t t-if="state.peopleDiscover.dirColumnsMenuOpen">
                       <div class="knd2-scene-overlay" t-on-click="closeDirColumnsMenu"/>
-                      <div class="knd2-ppl-filter-menu">
-                        <div class="knd2-scene-label">Show Columns</div>
-                        <label class="knd2-ppl-col-check">
-                          <input type="checkbox" t-att-checked="state.peopleDiscover.dirColumns.department" t-on-change="() => this.toggleDirColumn('department')"/>
-                          Department
-                        </label>
-                        <label class="knd2-ppl-col-check">
-                          <input type="checkbox" t-att-checked="state.peopleDiscover.dirColumns.designation" t-on-change="() => this.toggleDirColumn('designation')"/>
-                          Designation
-                        </label>
-                        <label class="knd2-ppl-col-check">
-                          <input type="checkbox" t-att-checked="state.peopleDiscover.dirColumns.status" t-on-change="() => this.toggleDirColumn('status')"/>
-                          Status
+                      <div class="knd2-ppl-filter-menu knd2-cc-menu">
+                        <div class="knd2-cc-title"><i class="fa fa-columns"/> Choose Columns</div>
+                        <div class="knd2-cc-note">ID, Employee, Status &amp; Action are pinned and always shown.</div>
+                        <label class="knd2-cc-row" t-foreach="dirColumnDefs" t-as="cd" t-key="cd[0]">
+                          <input type="checkbox" class="knd2-cc-check" t-att-checked="state.peopleDiscover.dirColumns[cd[0]]" t-on-change="() => this.toggleDirColumn(cd[0])"/>
+                          <span t-esc="cd[1]"/>
                         </label>
                       </div>
                     </t>
@@ -1984,6 +1996,10 @@
                     <th>Employee Name</th>
                     <th t-if="state.peopleDiscover.dirColumns.department">Department</th>
                     <th t-if="state.peopleDiscover.dirColumns.designation">Designation</th>
+                    <th t-if="state.peopleDiscover.dirColumns.grade">Grade</th>
+                    <th t-if="state.peopleDiscover.dirColumns.manager">Employee Manager</th>
+                    <th t-if="state.peopleDiscover.dirColumns.email">Email</th>
+                    <th t-if="state.peopleDiscover.dirColumns.phone">Phone</th>
                     <th t-if="state.peopleDiscover.dirColumns.status">Status</th>
                     <th>Action</th>
                   </tr>
@@ -2003,6 +2019,10 @@
                     </td>
                     <td t-if="state.peopleDiscover.dirColumns.department" t-esc="d.department"/>
                     <td t-if="state.peopleDiscover.dirColumns.designation" t-esc="d.designation"/>
+                    <td t-if="state.peopleDiscover.dirColumns.grade" t-esc="d.grade || '—'"/>
+                    <td t-if="state.peopleDiscover.dirColumns.manager" t-esc="d.manager &amp;&amp; d.manager !== 'No Manager' ? d.manager : '—'"/>
+                    <td t-if="state.peopleDiscover.dirColumns.email" t-esc="d.email || '—'"/>
+                    <td t-if="state.peopleDiscover.dirColumns.phone" t-esc="d.phone || '—'"/>
                     <td t-if="state.peopleDiscover.dirColumns.status">
                       <span t-att-class="'knd2-ppl-status-pill' + (d.status === 'Active' ? ' active' : '')">&#9679; <t t-esc="d.status"/></span>
                     </td>
@@ -2015,7 +2035,7 @@
                     </td>
                   </tr>
                   <tr t-if="!directoryFilteredRows.length">
-                    <td colspan="7" class="knd2-ppl-empty-line" style="text-align:center; padding:24px;">No employees found.</td>
+                    <td colspan="11" class="knd2-ppl-empty-line" style="text-align:center; padding:24px;">No employees found.</td>
                   </tr>
                 </tbody>
               </table>
@@ -2057,9 +2077,7 @@
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button>
-          </div>
-          <div class="knd2-ppl-tabs knd2-cp2-tabs-row2">
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button>
+            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">Plan</button>
           </div>
 
           <t t-if="state.companyProfileTab === 'overview' &amp;&amp; state.companyProfile">
@@ -2100,9 +2118,44 @@
               <div class="knd2-cpv2-card knd2-cp2-details-card">
                 <div class="knd2-cpv2-section-title-row">
                   <span>Company Details</span>
-                  <i class="fa fa-pencil knd2-cp2-edit-icon" t-on-click="startEditCompanyProfile"/>
+                  <i class="fa fa-pencil knd2-cp2-edit-icon" t-if="!state.companyProfileEditing" t-on-click="startEditCompanyProfile"/>
                 </div>
-                <div class="knd2-cpv2-grid">
+                <div class="knd2-ce-form" t-if="state.companyProfileEditing">
+                  <div class="knd2-ce-grid">
+                    <label class="knd2-ce-field"><span>Registered Company Name</span><input type="text" t-model="state.companyProfileForm.name"/></label>
+                    <label class="knd2-ce-field"><span>Brand Name</span><input type="text" t-model="state.companyProfileForm.brand_name"/></label>
+                    <label class="knd2-ce-field"><span>Company Official Email</span><input type="text" t-model="state.companyProfileForm.email"/></label>
+                    <label class="knd2-ce-field"><span>Company Official Contact</span><input type="text" t-model="state.companyProfileForm.phone"/></label>
+                    <label class="knd2-ce-field"><span>Website</span><input type="text" t-model="state.companyProfileForm.website"/></label>
+                    <div class="knd2-ce-field">
+                      <span>Domain Name</span>
+                      <input type="text" t-model="state.companyProfileForm.domain_name"/>
+                      <a class="knd2-ce-link" t-on-click="focusDomainNameInput">Change Domain name</a>
+                    </div>
+                    <label class="knd2-ce-field">
+                      <span>Industry Type</span>
+                      <select t-model="state.companyProfileForm.industry_type">
+                        <option value="">Select</option>
+                        <option value="IT / Software">IT / Software</option>
+                        <option value="Automobile">Automobile</option>
+                        <option value="Manufacturing">Manufacturing</option>
+                        <option value="Retail">Retail</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Education">Education</option>
+                        <option value="Hospitality">Hospitality</option>
+                        <option value="Construction">Construction</option>
+                        <option value="Travel &amp; Tourism">Travel &amp; Tourism</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="knd2-ce-actions">
+                    <button type="button" class="knd2-ce-cancel" t-on-click="cancelEditCompanyProfile">&#10005; Cancel</button>
+                    <button type="button" class="knd2-ce-save" t-on-click="saveCompanyProfile">&#10003; Save</button>
+                  </div>
+                </div>
+                <div class="knd2-cpv2-grid" t-if="!state.companyProfileEditing">
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Registered Company Name</div><div class="knd2-cpv2-value" t-esc="state.companyProfile.name || '--'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Brand Name</div><div class="knd2-cpv2-value" t-esc="state.companyProfile.brand_name || '--'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Company Official Email</div><div class="knd2-cpv2-value" t-esc="state.companyProfile.email || '--'"/></div>
@@ -2985,53 +3038,6 @@
             </div>
           </t>
 
-          <t t-if="state.companyProfileEditing">
-            <div class="knd2-scene-overlay" t-on-click="cancelEditCompanyProfile"/>
-            <div class="knd2-mp-modal knd2-mp-modal-wide">
-              <div class="knd2-mp-modal-header">
-                <span>COMPANY DETAILS</span>
-                <button type="button" class="knd2-mp-modal-close" t-on-click="cancelEditCompanyProfile">&#10005;</button>
-              </div>
-              <div class="knd2-mp-form-row">
-                <div class="knd2-mp-form-group"><label>Registered Company Name</label><input type="text" t-model="state.companyProfileForm.name"/></div>
-                <div class="knd2-mp-form-group"><label>Brand Name</label><input type="text" t-model="state.companyProfileForm.brand_name"/></div>
-              </div>
-              <div class="knd2-mp-form-row">
-                <div class="knd2-mp-form-group"><label>Company Official Email</label><input type="text" t-model="state.companyProfileForm.email"/></div>
-                <div class="knd2-mp-form-group"><label>Company Official Contact</label><input type="text" t-model="state.companyProfileForm.phone"/></div>
-              </div>
-              <div class="knd2-mp-form-row">
-                <div class="knd2-mp-form-group"><label>Website</label><input type="text" t-model="state.companyProfileForm.website"/></div>
-                <div class="knd2-mp-form-group">
-                  <label>Domain Name</label>
-                  <input type="text" t-model="state.companyProfileForm.domain_name"/>
-                  <span class="knd2-mp-link-action" t-on-click="focusDomainNameInput">Change Domain name</span>
-                </div>
-              </div>
-              <div class="knd2-mp-form-group">
-                <label>Industry Type</label>
-                <select t-model="state.companyProfileForm.industry_type">
-                  <option value="">Select</option>
-                  <option value="IT / Software">IT / Software</option>
-                  <option value="Automobile">Automobile</option>
-                  <option value="Manufacturing">Manufacturing</option>
-                  <option value="Retail">Retail</option>
-                  <option value="Healthcare">Healthcare</option>
-                  <option value="Finance">Finance</option>
-                  <option value="Education">Education</option>
-                  <option value="Hospitality">Hospitality</option>
-                  <option value="Construction">Construction</option>
-                  <option value="Travel &amp; Tourism">Travel &amp; Tourism</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div class="knd2-mp-modal-actions">
-                <button type="button" class="knd2-mp-btn-cancel" t-on-click="cancelEditCompanyProfile">&#10005; Cancel</button>
-                <button type="button" class="knd2-mp-btn-save" t-on-click="saveCompanyProfile">&#10003; Save</button>
-              </div>
-            </div>
-          </t>
-
           <t t-if="state.companyProfileTab === 'address'">
             <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
               <div class="knd2-cpv2-section-title-row">
@@ -3208,9 +3214,13 @@
       </t>
 
       <t t-elif="state.activeApp === 'my_profile_v2'">
-        <div class="knd2-ppl-page" t-if="state.myProfileV2.data">
+        <div class="knd2-ppl-page knd2-mp-page" t-if="state.myProfileV2.data">
+          <div class="knd2-mp-adminbar" t-if="state.myProfileV2.viewingOther">
+            <button type="button" class="knd2-mp-back" t-on-click="backToDirectoryFromProfile">&#8592; Directory</button>
+            <span class="knd2-mp-adminnote">Admin view &#8212; you are viewing <b t-esc="state.myProfileV2.data.name"/>'s profile</span>
+          </div>
           <div class="knd2-mp-header">
-            <img class="knd2-mp-avatar" t-att-src="'/web/image/hr.employee/' + state.myEmployeeId + '/image_128'" alt=""/>
+            <img class="knd2-mp-avatar" t-att-src="'/web/image/hr.employee/' + state.myProfileV2.empId + '/image_128'" alt=""/>
             <div class="knd2-mp-header-info">
               <div class="knd2-mp-name" t-esc="state.myProfileV2.data.name"/>
               <div class="knd2-mp-subline">
@@ -3261,10 +3271,63 @@
 
           <t t-if="state.myProfileV2.tab === 'personal'">
             <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
-              <div class="knd2-cpv2-section-title">Personal Info</div>
-              <div class="knd2-cpv2-grid">
+              <div class="knd2-cpv2-section-title-row">
+                <span>Personal Info</span>
+                <i class="fa fa-pencil knd2-cp2-edit-icon" title="Edit" t-if="state.myProfileV2.editSection !== 'personal'" t-on-click="() => this.startEditProfileSection('personal')"/>
+              </div>
+              <div class="knd2-ce-form" t-if="state.myProfileV2.editSection === 'personal'">
+                <div class="knd2-ce-grid knd2-ce-grid-3">
+                  <label class="knd2-ce-field"><span>First Name</span><input type="text" t-model="state.myProfileV2.updateForm.first_name"/></label>
+                  <label class="knd2-ce-field"><span>Middle Name</span><input type="text" t-model="state.myProfileV2.updateForm.middle_name"/></label>
+                  <label class="knd2-ce-field"><span>Last Name</span><input type="text" t-model="state.myProfileV2.updateForm.last_name"/></label>
+                  <label class="knd2-ce-field"><span>Date of Birth</span><input type="date" t-model="state.myProfileV2.updateForm.dob"/></label>
+                  <label class="knd2-ce-field">
+                    <span>Gender</span>
+                    <select t-model="state.myProfileV2.updateForm.gender">
+                      <option value="">Select</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label class="knd2-ce-field">
+                    <span>Blood Group</span>
+                    <select t-model="state.myProfileV2.updateForm.blood_group">
+                      <option value="">Select</option>
+                      <option value="a+">A+</option>
+                      <option value="a-">A-</option>
+                      <option value="b+">B+</option>
+                      <option value="b-">B-</option>
+                      <option value="ab+">AB+</option>
+                      <option value="ab-">AB-</option>
+                      <option value="o+">O+</option>
+                      <option value="o-">O-</option>
+                    </select>
+                  </label>
+                  <label class="knd2-ce-field">
+                    <span>Marital Status</span>
+                    <select t-model="state.myProfileV2.updateForm.marital">
+                      <option value="">Select</option>
+                      <option value="single">Single</option>
+                      <option value="married">Married</option>
+                      <option value="cohabitant">Legal Cohabitant</option>
+                      <option value="widower">Widower</option>
+                      <option value="divorced">Divorced</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="knd2-mp-checkbox-row" style="margin-top: 16px;">
+                  <input type="checkbox" t-att-checked="state.myProfileV2.updateForm.disabled === 'yes'" t-on-change="onUpdateFormDisabledChange"/>
+                  Is Employee Disabled
+                </label>
+                <div class="knd2-ce-actions">
+                  <button type="button" class="knd2-ce-cancel" t-on-click="closeUpdateInfoModal">&#10005; Cancel</button>
+                  <button type="button" class="knd2-ce-save" t-on-click="saveUpdateInfo" t-att-disabled="state.myProfileV2.saving"><t t-esc="state.myProfileV2.saving ? 'Saving…' : '✓ Save'"/></button>
+                </div>
+              </div>
+              <div class="knd2-cpv2-grid knd2-cpv2-grid-3" t-if="state.myProfileV2.editSection !== 'personal'">
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Name</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.name || '—'"/></div>
-                <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Date of Birth</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.dob || '—'"/></div>
+                <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Date of Birth</div><div class="knd2-cpv2-value"><t t-esc="state.myProfileV2.data.dob || '—'"/> <span class="knd2-mp-verified" t-if="state.myProfileV2.data.dob">&#10003;</span></div></div>
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Gender</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.gender || '—'"/></div>
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Blood Group</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.blood_group || '—'"/></div>
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Marital Status</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.marital_status || '—'"/></div>
@@ -3272,8 +3335,23 @@
               </div>
             </div>
             <div class="knd2-cpv2-card">
-              <div class="knd2-cpv2-section-title">Contact Info</div>
-              <div class="knd2-cpv2-grid">
+              <div class="knd2-cpv2-section-title-row">
+                <span>Contact Info</span>
+                <i class="fa fa-pencil knd2-cp2-edit-icon" title="Edit" t-if="state.myProfileV2.editSection !== 'contact'" t-on-click="() => this.startEditProfileSection('contact')"/>
+              </div>
+              <div class="knd2-ce-form" t-if="state.myProfileV2.editSection === 'contact'">
+                <div class="knd2-ce-grid">
+                  <label class="knd2-ce-field"><span>Official Email ID</span><input type="text" t-model="state.myProfileV2.updateForm.work_email"/></label>
+                  <label class="knd2-ce-field"><span>Personal Email ID</span><input type="text" t-model="state.myProfileV2.updateForm.private_email"/></label>
+                  <label class="knd2-ce-field"><span>Work Phone</span><input type="text" t-model="state.myProfileV2.updateForm.work_phone"/></label>
+                  <label class="knd2-ce-field"><span>Mobile Number</span><input type="text" t-model="state.myProfileV2.updateForm.mobile_phone"/></label>
+                </div>
+                <div class="knd2-ce-actions">
+                  <button type="button" class="knd2-ce-cancel" t-on-click="closeUpdateInfoModal">&#10005; Cancel</button>
+                  <button type="button" class="knd2-ce-save" t-on-click="saveUpdateInfo" t-att-disabled="state.myProfileV2.saving"><t t-esc="state.myProfileV2.saving ? 'Saving…' : '✓ Save'"/></button>
+                </div>
+              </div>
+              <div class="knd2-cpv2-grid knd2-cpv2-grid-3" t-if="state.myProfileV2.editSection !== 'contact'">
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Official Email ID</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.work_email || '—'"/></div>
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Personal Email ID</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.private_email || '—'"/></div>
                 <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Work Phone</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.work_phone || '—'"/></div>
@@ -3285,8 +3363,56 @@
           <t t-if="state.myProfileV2.tab === 'work'">
             <div class="knd2-mp-work-row">
               <div class="knd2-cpv2-card knd2-mp-work-main">
-                <div class="knd2-cpv2-section-title">Basic Info</div>
-                <div class="knd2-cpv2-grid">
+                <div class="knd2-cpv2-section-title-row">
+                  <span>Basic Info</span>
+                  <i class="fa fa-pencil knd2-cp2-edit-icon" title="Edit" t-if="state.myProfileV2.editSection !== 'basic_info'" t-on-click="startEditBasicInfo"/>
+                </div>
+                <div class="knd2-ce-form" t-if="state.myProfileV2.editSection === 'basic_info'">
+                  <div class="knd2-ce-grid">
+                    <label class="knd2-ce-field"><span>Employee ID</span><input type="text" t-model="state.myProfileV2.basicForm.employee_code"/></label>
+                    <label class="knd2-ce-field"><span>Date of Joining</span><input type="date" t-model="state.myProfileV2.basicForm.date_of_joining"/></label>
+                    <label class="knd2-ce-field"><span>Probation Period (days)</span><input type="text" t-model="state.myProfileV2.basicForm.probation_period"/></label>
+                    <label class="knd2-ce-field">
+                      <span>Employee Type</span>
+                      <select t-model="state.myProfileV2.basicForm.employee_type">
+                        <option value="">Select</option>
+                        <option value="full_time">Full Time</option>
+                        <option value="part_time">Part Time</option>
+                        <option value="contract">Contract</option>
+                        <option value="intern">Intern</option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field">
+                      <span>Work Location</span>
+                      <select t-model="state.myProfileV2.basicForm.work_location">
+                        <option value="">Select</option>
+                        <option t-foreach="state.onboardOptions.locations" t-as="loc" t-key="loc.id" t-att-value="loc.id"><t t-esc="loc.name"/></option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field">
+                      <span>Probation Status</span>
+                      <select t-model="state.myProfileV2.basicForm.probation_status">
+                        <option value="">Select</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="pending">Pending</option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field"><span>Work Experience (years)</span><input type="number" min="0" t-model="state.myProfileV2.basicForm.work_experience_years"/></label>
+                    <label class="knd2-ce-field"><span>Work Experience (months)</span><input type="number" min="0" max="11" t-model="state.myProfileV2.basicForm.work_experience_months"/></label>
+                    <label class="knd2-ce-field">
+                      <span>Billing Status</span>
+                      <select t-model="state.myProfileV2.basicForm.billing_status">
+                        <option value="billable">Billable</option>
+                        <option value="non_billable">Non-Billable</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="knd2-ce-actions">
+                    <button type="button" class="knd2-ce-cancel" t-on-click="cancelEditBasicInfo">&#10005; Cancel</button>
+                    <button type="button" class="knd2-ce-save" t-on-click="saveBasicInfo" t-att-disabled="state.myProfileV2.saving"><t t-esc="state.myProfileV2.saving ? 'Saving…' : '✓ Save'"/></button>
+                  </div>
+                </div>
+                <div class="knd2-cpv2-grid" t-if="state.myProfileV2.editSection !== 'basic_info'">
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Employee ID</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.employee_code || '—'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Date of Joining</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.date_of_joining || '—'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Probation Period</div><div class="knd2-cpv2-value"><t t-esc="state.myProfileV2.data.probation_period || 0"/> days</div></div>
@@ -3786,11 +3912,48 @@
                     </div>
                   </div>
 
-                  <div class="p2-card" style="margin-bottom:16px;">
+                  <div class="p2-card onb-qa" style="margin-bottom:16px;" t-if="state.onbQuickAdd">
+                    <div class="p2-card-title">1. Add employees</div>
+                    <div class="onb-qa-note">Upload your employee data to continue. We recommend including a phone number or email, salary or other employee details for a smoother setup.</div>
+                    <div class="onb-qa-form">
+                      <label class="onb-qa-field">
+                        <span>First Name <b>*</b></span>
+                        <input type="text" class="onb-qa-input" placeholder="e.g. Riya" t-model="state.onbQuickAdd.first" t-on-keydown="onQuickAddKeydown" t-on-input="clearQuickAddError"/>
+                      </label>
+                      <label class="onb-qa-field">
+                        <span>Last Name <b>*</b></span>
+                        <input type="text" class="onb-qa-input" placeholder="e.g. Sharma" t-model="state.onbQuickAdd.last" t-on-keydown="onQuickAddKeydown" t-on-input="clearQuickAddError"/>
+                      </label>
+                      <label class="onb-qa-field">
+                        <span>Phone Number / Email ID <b>*</b></span>
+                        <input type="text" class="onb-qa-input" placeholder="10-digit phone or email" t-model="state.onbQuickAdd.contact" t-on-keydown="onQuickAddKeydown" t-on-input="clearQuickAddError"/>
+                      </label>
+                    </div>
+                    <div t-if="state.onbQuickAdd.error" class="onb-qa-error" t-esc="state.onbQuickAdd.error"/>
+                    <button type="button" class="onb-qa-addbtn" t-on-click="addQuickAddRow">&#65291; Add Employee</button>
+                    <div class="onb-qa-table">
+                      <div class="onb-qa-th"><span>NAME</span><span>PHONE NUMBER / EMAIL</span><span>REMOVE</span></div>
+                      <div t-if="!state.onbQuickAdd.rows.length" class="onb-qa-empty">No employees added yet &#8212; add as many as you like above.</div>
+                      <div t-foreach="state.onbQuickAdd.rows" t-as="row" t-key="row_index" class="onb-qa-tr">
+                        <span t-esc="row.name"/>
+                        <span t-esc="row.contact"/>
+                        <span><button type="button" class="onb-qa-remove" title="Remove" t-on-click="() => this.removeQuickAddRow(row_index)">&#10005;</button></span>
+                      </div>
+                    </div>
+                    <div class="onb-qa-footer">
+                      <span class="p2-link" t-on-click="openAppLauncher">Skip to Dashboard</span>
+                      <span class="onb-qa-actions">
+                        <button type="button" class="onb-qa-cancel" t-on-click="closeQuickAdd">Cancel</button>
+                        <button type="button" class="onb-qa-done" t-att-disabled="state.onbQuickAdd.saving" t-on-click="saveQuickAdd"><t t-esc="state.onbQuickAdd.saving ? 'Saving…' : 'Done'"/></button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="p2-card" style="margin-bottom:16px;" t-if="!state.onbQuickAdd">
                     <div class="p2-card-title">Smart Upload <span class="p2-link" t-on-click="downloadOnboardingTemplate">&#8595; Download Template</span></div>
                     <div t-attf-class="onb-drop-zone {{ state.onbDragging ? 'dragging' : '' }}"
                          t-on-dragover="onOnbDragOver" t-on-dragleave="onOnbDragLeave" t-on-drop="onOnbDrop"
-                         t-on-click="() => this.el.querySelector('.onb-file-input').click()">
+                         t-on-click="openOnbFilePicker">
                       <input type="file" class="onb-file-input" accept=".csv" style="display:none;" t-on-change="onOnbFileInput"/>
                       <t t-if="state.onbUploading">
                         <div class="onb-drop-icon">&#8987;</div>
@@ -3818,7 +3981,7 @@
                       <span class="onb-export-chip">GreytHR</span>
                       <span class="onb-export-chip">Keka</span>
                       <span class="onb-export-chip">Darwinbox</span>
-                      <span class="p2-link" style="margin-left:auto;" t-on-click="openPeopleDiscover">+ Add Individually</span>
+                      <span class="p2-link" style="margin-left:auto;" t-on-click="openQuickAdd">+ Add Individually</span>
                     </div>
                   </div>
 
@@ -3837,7 +4000,7 @@
                   </div>
 
                   <div style="text-align:center;margin-top:14px;">
-                    <span class="p2-link" t-on-click="() => this.setOnbTab('hub')">Skip to Dashboard</span>
+                    <span class="p2-link" t-on-click="openAppLauncher">Skip to Dashboard</span>
                   </div>
                 </t>
 
@@ -4087,35 +4250,69 @@
 
             <div class="p2-hub" style="margin-bottom:16px;">
               <div class="p2-hub-main">
-                <div class="p2-card">
-                  <div class="p2-card-title">Departments <button type="button" class="btn bs bxs" t-on-click="() => this.openSidebarModule('company')">+ Add</button></div>
+                <div class="p2-card onb-dept-card">
+                  <div class="p2-card-title">Departments <span style="margin-left:auto;"><button type="button" class="btn bs bxs onb-card-add" t-on-click="() => this.openSidebarModule('company')">&#65291; Add</button></span></div>
                   <t t-if="!state.companyDepartments.length">
                     <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading departments&#8230;</div>
                   </t>
-                  <div t-foreach="state.companyDepartments" t-as="dept" t-key="dept.id" style="padding:9px 0;border-bottom:1px solid #f2f2f7;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                      <span class="onb-dept-row" style="padding:0;border:none;">
-                        <span class="onb-dept-icon">&#128193;</span>
-                        <span style="font-weight:700;font-size:13px;" t-esc="dept.name"/>
-                      </span>
-                      <span class="p2-link" style="white-space:nowrap;" t-on-click="() => this.openSidebarModule('company')">+ Sub Department</span>
-                    </div>
-                    <div t-if="dept.sub_departments &amp;&amp; dept.sub_departments.length" style="margin-left:24px;margin-top:4px;">
-                      <div t-foreach="dept.sub_departments" t-as="sub" t-key="sub.id" style="font-size:12.5px;color:var(--ink-muted);padding:2px 0;">&#8618; <t t-esc="sub.name"/></div>
+                  <div class="onb-dept-scroll" style="height:360px;overflow-y:auto;">
+                    <div t-foreach="state.companyDepartments" t-as="dept" t-key="dept.id" style="padding:7px 0;border-top:1px solid var(--edge-hair, #f2f2f7);">
+                      <div class="onb-rdy" style="padding:0;">
+                        <div class="onb-rdy-name">&#128450;&#65039; <t t-esc="dept.name"/></div>
+                        <div style="flex:1 1 0%;"></div>
+                        <button type="button" class="onb-kmini" title="Add sub-department" t-on-click="() => this.openSubDeptModal(dept)">&#65291; Sub Department</button>
+                      </div>
+                      <t t-if="dept.sub_departments &amp;&amp; dept.sub_departments.length">
+                        <div t-foreach="dept.sub_departments" t-as="sub" t-key="sub.id" style="padding-left:22px;font-size:12px;color:var(--ink-muted);line-height:1.8;">&#8627; <t t-esc="sub.name"/></div>
+                      </t>
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="p2-hub-side">
+              <div class="p2-hub-side onb-desig-side">
                 <div class="p2-card">
-                  <div class="p2-card-title">Designations <button type="button" class="btn bs bxs" t-on-click="() => this.openSidebarModule('company')">+ Add</button></div>
+                  <div class="p2-card-title">Designations <span style="margin-left:auto;"><button type="button" class="btn bs bxs onb-card-add" t-on-click="openDesignationModal">&#65291; Add</button></span></div>
                   <t t-if="!state.onbDesignations.length">
-                    <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading&#8230;</div>
+                    <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading designations&#8230;</div>
                   </t>
-                  <div t-foreach="state.onbDesignations" t-as="desig" t-key="desig.id" style="font-weight:700;font-size:13px;padding:9px 0;border-bottom:1px solid #f2f2f7;" t-esc="desig.name"/>
+                  <div class="onb-dept-scroll" style="height:360px;overflow-y:auto;">
+                    <div t-foreach="state.onbDesignations" t-as="desig" t-key="desig.id" style="padding:7px 0;border-top:1px solid var(--edge-hair, #f2f2f7);">
+                      <div class="onb-rdy" style="padding:0;">
+                        <div class="onb-rdy-name">&#128450;&#65039; <t t-esc="desig.name"/></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <t t-if="state.subDeptModal">
+              <div class="knd2-scene-overlay knd2-cf-overlay" t-on-click="closeSubDeptModal"/>
+              <div class="onb-subdept-modal" role="dialog">
+                <div class="onb-subdept-title">Add sub-department in <t t-esc="state.subDeptModal.deptName"/></div>
+                <input type="text" class="onb-subdept-input" placeholder="Name" autofocus="autofocus"
+                       t-model="state.subDeptModal.name"
+                       t-on-keydown="onSubDeptKeydown"/>
+                <div class="onb-subdept-actions">
+                  <button type="button" class="onb-subdept-cancel" t-on-click="closeSubDeptModal">Cancel</button>
+                  <button type="button" class="onb-subdept-add" t-att-disabled="!state.subDeptModal.name.trim() || state.subDeptModal.saving" t-on-click="saveSubDeptModal">Add</button>
+                </div>
+              </div>
+            </t>
+
+            <t t-if="state.designationModal">
+              <div class="knd2-scene-overlay knd2-cf-overlay" t-on-click="closeDesignationModal"/>
+              <div class="onb-subdept-modal" role="dialog">
+                <div class="onb-subdept-title">Add designation</div>
+                <input type="text" class="onb-subdept-input" placeholder="Name" autofocus="autofocus"
+                       t-model="state.designationModal.name"
+                       t-on-keydown="onDesignationKeydown"/>
+                <div class="onb-subdept-actions">
+                  <button type="button" class="onb-subdept-cancel" t-on-click="closeDesignationModal">Cancel</button>
+                  <button type="button" class="onb-subdept-add" t-att-disabled="!state.designationModal.name.trim() || state.designationModal.saving" t-on-click="saveDesignationModal">Add</button>
+                </div>
+              </div>
+            </t>
 
             <div class="p2-card">
               <div class="p2-card-title">Work locations</div>
@@ -4186,7 +4383,7 @@
                     <div class="p2-ai-icon">&#127919;</div>
                     <div class="p2-ai-body">
                       <div class="p2-ai-label">Do this next</div>
-                      <div class="p2-ai-text" t-esc="onbTasksDone === onbJourneyTasks.length ? 'All steps done — run your first live payroll to finish.' : (onbJourneyTasks.find(t => t.status !== 'done') || {}).title"/>
+                      <div class="p2-ai-text">All steps done — run your first live payroll to finish.</div>
                     </div>
                   </div>
                   <button type="button" class="btn bp bsm" style="margin-top:12px;width:100%;justify-content:center;" t-on-click="() => this.setOnbTab('journey')">Go &#8594;</button>
@@ -17957,4 +18154,3 @@
 </t>
 
 </templates>
-
