@@ -27,6 +27,7 @@ access_kredily_employee_file_user,kredily.employee.file user,model_kredily_emplo
 access_kredily_company_address_user,kredily.company.address user,model_kredily_company_address,base.group_user,1,1,1,1
 access_kredily_sub_department_user,kredily.sub.department user,model_kredily_sub_department,base.group_user,1,1,1,1
 access_kredily_employee_custom_field_user,kredily.employee.custom.field user,model_kredily_employee_custom_field,base.group_user,1,1,1,1
+access_kredily_employee_custom_field_value_user,kredily.employee.custom.field.value user,model_kredily_employee_custom_field_value,base.group_user,1,1,1,1
 access_kredily_announcement_user,kredily.announcement user,model_kredily_announcement,base.group_user,1,1,1,1
 access_kredily_employee_grade_user,kredily.employee.grade user,model_kredily_employee_grade,base.group_user,1,1,1,1
 access_kredily_company_policy_user,kredily.company.policy user,model_kredily_company_policy,base.group_user,1,1,1,1
@@ -44,3 +45,7 @@ access_kredily_letter_request_user,kredily.letter.request user,model_kredily_let
 access_kredily_declaration_user,kredily.declaration user,model_kredily_declaration,base.group_user,1,1,1,0
 access_kredily_compliance_audit_log_user,kredily.compliance.audit.log user,model_kredily_compliance_audit_log,base.group_user,1,1,1,0
 access_kredily_policy_acceptance_user,kredily.policy.acceptance user,model_kredily_policy_acceptance,base.group_user,1,1,1,0
+access_kredily_expense_claim_user,kredily.expense.claim user,model_kredily_expense_claim,base.group_user,1,1,1,0
+access_kredily_pms_review_cycle_user,kredily.pms.review.cycle user,model_kredily_pms_review_cycle,base.group_user,1,1,1,0
+access_kredily_export_file_user,kredily.export.file user,model_kredily_export_file,base.group_user,1,1,1,0
+access_kredily_regularisation_request_user,kredily.regularisation.request user,model_kredily_regularisation_request,base.group_user,1,1,1,0

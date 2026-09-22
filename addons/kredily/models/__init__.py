@@ -3,6 +3,7 @@ from . import kredily_company
 from . import kredily_company_address
 from . import kredily_sub_department
 from . import kredily_employee_custom_field
+from . import kredily_employee_custom_field_value
 from . import kredily_employee_grade
 from . import kredily_company_policy
 from . import kredily_company_person
@@ -19,6 +20,7 @@ from . import kredily_adhoc
 from . import kredily_attendance
 from . import kredily_attendance_rule
 from . import kredily_leave_rule
+from . import kredily_leave_type_ext
 from . import kredily_leave_application
 from . import kredily_pay_register
 from . import kredily_salary_revision
@@ -32,4 +34,8 @@ from . import kredily_deletion_request
 from . import kredily_effective_date_log
 from . import kredily_holiday
 from . import kredily_letter
+from . import kredily_expense_claim
+from . import kredily_pms_review_cycle
+from . import kredily_export_file
+from . import kredily_regularisation_request
 from . import hr_attendance_index

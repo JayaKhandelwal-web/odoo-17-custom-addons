@@ -36,21 +36,6 @@ function _saveOnbDraft(draft) {
     } catch (e) { /* storage unavailable */ }
 }
 
-// Live weather for the top bar (Open-Meteo, no API key). Coordinates are the company's city.
-const WEATHER_PLACE = { city: 'Bhopal', lat: 23.2599, lon: 77.4126 };
-function _weatherFromCode(code) {
-    if (code === 0) return ['\u2600\uFE0F', 'Clear'];
-    if (code === 1) return ['\u{1F324}\uFE0F', 'Mostly clear'];
-    if (code === 2) return ['\u26C5', 'Partly cloudy'];
-    if (code === 3) return ['\u2601\uFE0F', 'Overcast'];
-    if (code === 45 || code === 48) return ['\u{1F32B}\uFE0F', 'Fog'];
-    if (code >= 51 && code <= 57) return ['\u{1F326}\uFE0F', 'Drizzle'];
-    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['\u{1F327}\uFE0F', 'Rain'];
-    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['\u2744\uFE0F', 'Snow'];
-    if (code >= 95) return ['\u26C8\uFE0F', 'Thunderstorm'];
-    return ['\u{1F321}\uFE0F', 'Weather'];
-}
-
 const MONTHS = [
     "January","February","March","April","May","June",
     "July","August","September","October","November","December"
@@ -472,6 +457,17 @@ export class KredilyDashboard extends Component {
                 perPage: 25,
             },
             attRule: { loading: false, data: null, subTab: 'schedule' },
+            attHub: { loaded: false, loading: false, data: null },
+            attRequests: { loaded: false, loading: false, rows: [] },
+            attRequestModalOpen: false,
+            attRequestForm: {},
+            attInsights: { loaded: false, loading: false, data: null },
+            attCC: { loaded: false, loading: false, data: null, search: '', statusFilter: '', loadedAt: null, tick: 0 },
+            attCCTab: 'hub',
+            attCCLogs: {
+                loaded: false, loading: false, rows: [], total: 0, page: 1, perPage: 25,
+                search: '', date: new Date().toISOString().slice(0, 10), dateLabel: '',
+            },
             selfieModalOpen: false,
             selfieStage: 'camera',
             selfieCapturedData: '',
@@ -538,6 +534,18 @@ export class KredilyDashboard extends Component {
                 updateModalOpen: false,
                 updateForm: {},
                 saving: false,
+                leaveTab: 'balances',
+                leaveRequests: { loading: false, loaded: false, rows: [], search: '' },
+                expenseTab: 'hub',
+                expenseHub: { loaded: false, loading: false, data: null },
+                expenseClaims: { loading: false, loaded: false, rows: [], search: '' },
+                expenseModalOpen: false,
+                expenseForm: {},
+                pms: { loaded: false, loading: false, data: null },
+                fileManager: { loaded: false, loading: false, rows: [], search: '' },
+                resignationModalOpen: false,
+                resignationForm: { date: '' },
+                resignationApplying: false,
             },
             myNetwork: {
                 manager: null,
@@ -606,7 +614,6 @@ export class KredilyDashboard extends Component {
             onbQuickAdd: _onbDraft.quickAdd || null,
             myLeaveBalance: [],
             personPanel: null,
-            liveWeather: null,
             companyCustomFields: [],
             editingCustomFieldId: null,
             editCustomFieldForm: {},
@@ -1748,12 +1755,6 @@ export class KredilyDashboard extends Component {
             document.body.classList.add('kredily-force-fullscreen');
         });
 
-        onMounted(() => {
-            this._loadLiveWeather();
-            this._weatherTimer = setInterval(() => this._loadLiveWeather(), 15 * 60 * 1000);
-        });
-        onWillUnmount(() => clearInterval(this._weatherTimer));
-
         useEffect(
             () => {
                 const q = this.state.onbQuickAdd;
@@ -1775,12 +1776,16 @@ export class KredilyDashboard extends Component {
                     this.state.attElapsedSeconds = Math.max(0, Math.floor((Date.now() - new Date(this.state.attClockInIso).getTime()) / 1000));
                 }
             }, 1000);
+            this._attCCTickId = setInterval(() => {
+                if (this.state.attCC.loadedAt) this.state.attCC.tick = (this.state.attCC.tick || 0) + 1;
+            }, 15000);
         });
 
         onWillUnmount(() => {
             document.body.classList.remove('kredily-force-fullscreen');
             this._stopSelfieCamera();
             clearInterval(this._attTimerId);
+            clearInterval(this._attCCTickId);
         });
 
         const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2'];
@@ -9005,6 +9010,27 @@ export class KredilyDashboard extends Component {
         this.state.companyProfileEditing = true;
     }
 
+    onCompanyLogoChange(ev) {
+        const file = ev.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            alert('Please choose an image file.');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            const base64 = reader.result.split(',')[1];
+            try {
+                await this.rpc('/kredily/company/profile/logo', { image_base64: base64 });
+                this.state.companyProfile.logo_url = `/web/image/res.company/${this.state.companyProfile.id}/logo?v=${Date.now()}`;
+            } catch (e) {
+                console.error('Error updating company logo:', e);
+                alert('Failed to update logo.');
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
     focusDomainNameInput(ev) {
         const input = ev.target.previousElementSibling;
         if (input) input.focus();
@@ -9815,6 +9841,9 @@ export class KredilyDashboard extends Component {
         if (role === 'employee' && !this.state.attDailyLog.rows.length && !this.state.attDailyLog.firstPunch) {
             this.loadAttDailyLog();
         }
+        if (role !== 'employee' && this.state.activeApp === 'attendance_v2' && !this.state.attCC.loaded && !this.state.attCC.loading) {
+            this.loadAttCommandCenter();
+        }
     }
 
     async loadHolidays() {
@@ -10488,7 +10517,138 @@ export class KredilyDashboard extends Component {
     openAttendanceV2() {
         this._applyActiveApp('attendance_v2');
         this._syncAppHash('attendance_v2');
-        this.loadClockStatus();
+        if (this.state.dashRole === 'employee') {
+            this.loadClockStatus();
+            if (!this.state.attHub.loaded && !this.state.attHub.loading) this.loadAttHubSummary();
+            if (!this.state.myLeaveBalance.length) this.loadMyLeaveBalance();
+        } else if (!this.state.attCC.loaded && !this.state.attCC.loading) {
+            this.loadAttCommandCenter();
+        }
+    }
+
+    attCCAvatarGradient(index) {
+        const pairs = [
+            ['#5b5bff', '#8a4dff'], ['#22c55e', '#16a34a'], ['#3b82f6', '#2563eb'],
+            ['#f97316', '#ea580c'], ['#ec4899', '#db2777'], ['#14b8a6', '#0d9488'],
+            ['#8b5cf6', '#7c3aed'],
+        ];
+        const [a, b] = pairs[index % pairs.length];
+        return `linear-gradient(135deg, ${a}, ${b})`;
+    }
+
+    attCCStatusDotColor(status) {
+        return { Present: '#22c55e', Late: '#f59e0b', Absent: '#ef4444', 'On Leave': '#8a4dff', WFH: '#3b82f6' }[status] || '#ef4444';
+    }
+
+    get attCCUpdatedLabel() {
+        void this.state.attCC.tick;
+        if (!this.state.attCC.loadedAt) return 'JUST NOW';
+        const secs = Math.max(0, Math.floor((Date.now() - this.state.attCC.loadedAt) / 1000));
+        if (secs < 10) return 'JUST NOW';
+        if (secs < 60) return `${secs}S AGO`;
+        const mins = Math.floor(secs / 60);
+        if (mins < 60) return `${mins}M AGO`;
+        const hours = Math.floor(mins / 60);
+        return `${hours}H AGO`;
+    }
+
+    async loadAttCommandCenter() {
+        this.state.attCC.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/command_center', {
+                search: this.state.attCC.search, status_filter: this.state.attCC.statusFilter,
+            });
+            if (res && !res.error) this.state.attCC.data = res;
+            this.state.attCC.loaded = true;
+            this.state.attCC.loadedAt = Date.now();
+        } catch (e) {
+            console.error('Command center load error:', e);
+        } finally {
+            this.state.attCC.loading = false;
+        }
+    }
+
+    onAttCCSearch(ev) {
+        this.state.attCC.search = ev.target.value;
+        this.loadAttCommandCenter();
+    }
+
+    onAttCCStatusFilter(ev) {
+        this.state.attCC.statusFilter = ev.target.value;
+        this.loadAttCommandCenter();
+    }
+
+    setAttCCTab(tab) {
+        this.state.attCCTab = tab;
+        if (tab === 'logs' && !this.state.attCCLogs.loaded && !this.state.attCCLogs.loading) {
+            this.loadAttCCLogsDaily();
+        }
+    }
+
+    async loadAttCCLogsDaily() {
+        this.state.attCCLogs.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/logs_daily', {
+                date: this.state.attCCLogs.date,
+                search: this.state.attCCLogs.search,
+                page: this.state.attCCLogs.page,
+                per_page: this.state.attCCLogs.perPage,
+            });
+            this.state.attCCLogs.rows = res.rows || [];
+            this.state.attCCLogs.total = res.total || 0;
+            this.state.attCCLogs.dateLabel = res.date_label || '';
+            this.state.attCCLogs.loaded = true;
+        } catch (e) {
+            console.error('Daily logs load error:', e);
+        } finally {
+            this.state.attCCLogs.loading = false;
+        }
+    }
+
+    onAttCCLogsSearch(ev) {
+        this.state.attCCLogs.search = ev.target.value;
+        this.state.attCCLogs.page = 1;
+        this.loadAttCCLogsDaily();
+    }
+
+    onAttCCLogsDateChange(ev) {
+        this.state.attCCLogs.date = ev.target.value;
+        this.loadAttCCLogsDaily();
+    }
+
+    attCCLogsShiftDay(delta) {
+        const d = new Date(this.state.attCCLogs.date);
+        d.setDate(d.getDate() + delta);
+        this.state.attCCLogs.date = d.toISOString().slice(0, 10);
+        this.loadAttCCLogsDaily();
+    }
+
+    attCCLogsToday() {
+        this.state.attCCLogs.date = new Date().toISOString().slice(0, 10);
+        this.loadAttCCLogsDaily();
+    }
+
+    setAttCCLogsPage(p) {
+        this.state.attCCLogs.page = p;
+        this.loadAttCCLogsDaily();
+    }
+
+    onAttCCLogsPerPage(ev) {
+        this.state.attCCLogs.perPage = parseInt(ev.target.value, 10);
+        this.state.attCCLogs.page = 1;
+        this.loadAttCCLogsDaily();
+    }
+
+    get attCCLogsPageCount() {
+        return Math.max(1, Math.ceil(this.state.attCCLogs.total / this.state.attCCLogs.perPage));
+    }
+
+    get attCCLogsPageNumbers() {
+        const total = this.attCCLogsPageCount;
+        const cur = this.state.attCCLogs.page;
+        const start = Math.max(1, Math.min(cur - 2, total - 4));
+        const end = Math.min(total, start + 4);
+        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
     }
 
     openPayrollV2() {
@@ -10780,6 +10940,86 @@ export class KredilyDashboard extends Component {
         }
         if (tab === 'my_rule' && !this.state.attRule.data) {
             this.loadAttRule();
+        }
+        if (tab === 'hub' && !this.state.attHub.loaded && !this.state.attHub.loading) {
+            this.loadAttHubSummary();
+        }
+        if (tab === 'hub' && !this.state.myLeaveBalance.length) {
+            this.loadMyLeaveBalance();
+        }
+        if (tab === 'my_requests' && !this.state.attRequests.loaded) {
+            this.loadAttMyRequests();
+        }
+        if (tab === 'my_insights' && !this.state.attInsights.loaded && !this.state.attInsights.loading) {
+            this.loadAttMyInsights();
+        }
+    }
+
+    async loadAttHubSummary() {
+        this.state.attHub.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_hub_summary', {});
+            if (res && !res.error) this.state.attHub.data = res;
+            this.state.attHub.loaded = true;
+        } catch (e) {
+            console.error('Attendance hub summary load error:', e);
+        } finally {
+            this.state.attHub.loading = false;
+        }
+    }
+
+    async loadAttMyRequests() {
+        this.state.attRequests.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_requests', {});
+            this.state.attRequests.rows = res.rows || [];
+            this.state.attRequests.loaded = true;
+        } catch (e) {
+            console.error('Attendance requests load error:', e);
+        } finally {
+            this.state.attRequests.loading = false;
+        }
+    }
+
+    openAttRequestModal() {
+        this.state.attRequestForm = { attendance_date: '', requested_in_time: '', requested_out_time: '', reason: '' };
+        this.state.attRequestModalOpen = true;
+    }
+
+    closeAttRequestModal() {
+        this.state.attRequestModalOpen = false;
+    }
+
+    async saveAttRequest() {
+        if (!this.state.attRequestForm.attendance_date) {
+            alert('Please select the attendance date.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/attendance/my_requests/add', { vals: this.state.attRequestForm });
+            if (!res.success) {
+                alert(res.error || 'Failed to submit request.');
+                return;
+            }
+            this.state.attRequestModalOpen = false;
+            this.state.attRequests.loaded = false;
+            await this.loadAttMyRequests();
+        } catch (e) {
+            console.error('Error saving regularisation request:', e);
+            alert('Failed to submit request.');
+        }
+    }
+
+    async loadAttMyInsights() {
+        this.state.attInsights.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_insights', {});
+            if (res && !res.error) this.state.attInsights.data = res;
+            this.state.attInsights.loaded = true;
+        } catch (e) {
+            console.error('Attendance insights load error:', e);
+        } finally {
+            this.state.attInsights.loading = false;
         }
     }
 
@@ -11132,6 +11372,174 @@ export class KredilyDashboard extends Component {
         this.state.myProfileV2.tab = tab;
         this.state.myProfileV2.editSection = null;
         if (tab === 'documents' && !this.state.myProfileV2.policies.length) this.loadMyPolicies();
+        if (tab === 'attendance' && !['calendar', 'logs', 'my_rule', 'my_requests'].includes(this.state.attV2Tab)) {
+            this.setAttV2Tab('logs');
+        }
+        if (tab === 'leave' && !this.state.myLeaveBalance.length) this.loadMyLeaveBalance();
+        if (tab === 'payroll' && !this.state.myPay.loaded && !this.state.myPay.loading) this.loadMyPay();
+        if (tab === 'expense' && !this.state.myProfileV2.expenseHub.loaded && !this.state.myProfileV2.expenseHub.loading) this.loadMyExpenseHub();
+        if (tab === 'pms' && !this.state.myProfileV2.pms.loaded && !this.state.myProfileV2.pms.loading) this.loadMyPmsAppraisal();
+        if (tab === 'file_manager' && !this.state.myProfileV2.fileManager.loaded && !this.state.myProfileV2.fileManager.loading) this.loadFileManager();
+    }
+
+    setMyProfileLeaveTab(tab) {
+        this.state.myProfileV2.leaveTab = tab;
+        if (tab === 'requests' && !this.state.myProfileV2.leaveRequests.loaded) this.loadMyProfileLeaveRequests();
+    }
+
+    async loadMyProfileLeaveRequests() {
+        this.state.myProfileV2.leaveRequests.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave/my_applications', { employee_id: this.state.myProfileV2.empId });
+            this.state.myProfileV2.leaveRequests.rows = res.rows || [];
+            this.state.myProfileV2.leaveRequests.loaded = true;
+        } catch (e) {
+            console.error('My leave requests load error:', e);
+        } finally {
+            this.state.myProfileV2.leaveRequests.loading = false;
+        }
+    }
+
+    setMyProfileExpenseTab(tab) {
+        this.state.myProfileV2.expenseTab = tab;
+        if (tab === 'claims' && !this.state.myProfileV2.expenseClaims.loaded) this.loadMyExpenseClaims();
+    }
+
+    async loadMyExpenseHub() {
+        this.state.myProfileV2.expenseHub.loading = true;
+        try {
+            const res = await this.rpc('/kredily/expense/my_hub', { employee_id: this.state.myProfileV2.empId });
+            this.state.myProfileV2.expenseHub.data = res;
+            this.state.myProfileV2.expenseHub.loaded = true;
+        } catch (e) {
+            console.error('Expense hub load error:', e);
+        } finally {
+            this.state.myProfileV2.expenseHub.loading = false;
+        }
+    }
+
+    async loadMyExpenseClaims() {
+        this.state.myProfileV2.expenseClaims.loading = true;
+        try {
+            const res = await this.rpc('/kredily/expense/my_claims', {
+                employee_id: this.state.myProfileV2.empId,
+                search: this.state.myProfileV2.expenseClaims.search,
+            });
+            this.state.myProfileV2.expenseClaims.rows = res.rows || [];
+            this.state.myProfileV2.expenseClaims.loaded = true;
+        } catch (e) {
+            console.error('Expense claims load error:', e);
+        } finally {
+            this.state.myProfileV2.expenseClaims.loading = false;
+        }
+    }
+
+    onExpenseClaimsSearch(ev) {
+        this.state.myProfileV2.expenseClaims.search = ev.target.value;
+        this.loadMyExpenseClaims();
+    }
+
+    openAddExpenseClaimModal() {
+        this.state.myProfileV2.expenseForm = {
+            category: 'other', merchant: '', amount: '', claim_date: '', notes: '',
+        };
+        this.state.myProfileV2.expenseModalOpen = true;
+    }
+
+    closeExpenseClaimModal() {
+        this.state.myProfileV2.expenseModalOpen = false;
+    }
+
+    async saveExpenseClaim() {
+        const f = this.state.myProfileV2.expenseForm;
+        if (!f.amount || Number(f.amount) <= 0) {
+            alert('Please enter a valid amount.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/expense/claim/add', {
+                employee_id: this.state.myProfileV2.empId,
+                vals: f,
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to save claim.');
+                return;
+            }
+            this.state.myProfileV2.expenseModalOpen = false;
+            this.state.myProfileV2.expenseHub.loaded = false;
+            this.state.myProfileV2.expenseClaims.loaded = false;
+            await this.loadMyExpenseHub();
+            if (this.state.myProfileV2.expenseTab === 'claims') await this.loadMyExpenseClaims();
+        } catch (e) {
+            console.error('Error saving expense claim:', e);
+            alert('Failed to save claim.');
+        }
+    }
+
+    async loadMyPmsAppraisal() {
+        this.state.myProfileV2.pms.loading = true;
+        try {
+            const res = await this.rpc('/kredily/pms/my_appraisal', { employee_id: this.state.myProfileV2.empId });
+            this.state.myProfileV2.pms.data = res;
+            this.state.myProfileV2.pms.loaded = true;
+        } catch (e) {
+            console.error('PMS appraisal load error:', e);
+        } finally {
+            this.state.myProfileV2.pms.loading = false;
+        }
+    }
+
+    async loadFileManager() {
+        this.state.myProfileV2.fileManager.loading = true;
+        try {
+            const res = await this.rpc('/kredily/filemanager/list', { search: this.state.myProfileV2.fileManager.search });
+            this.state.myProfileV2.fileManager.rows = res.rows || [];
+            this.state.myProfileV2.fileManager.loaded = true;
+        } catch (e) {
+            console.error('File manager load error:', e);
+        } finally {
+            this.state.myProfileV2.fileManager.loading = false;
+        }
+    }
+
+    onFileManagerSearch(ev) {
+        this.state.myProfileV2.fileManager.search = ev.target.value;
+        this.loadFileManager();
+    }
+
+    openApplyResignationModal() {
+        this.state.myProfileV2.resignationForm = { date: '' };
+        this.state.myProfileV2.resignationModalOpen = true;
+    }
+
+    closeApplyResignationModal() {
+        this.state.myProfileV2.resignationModalOpen = false;
+    }
+
+    async applyResignation() {
+        const date = this.state.myProfileV2.resignationForm.date;
+        if (!date) {
+            alert('Please select a resignation date.');
+            return;
+        }
+        this.state.myProfileV2.resignationApplying = true;
+        try {
+            const res = await this.rpc('/kredily/exit/apply_resignation', {
+                employee_id: this.state.myProfileV2.empId,
+                resignation_date: date,
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to submit resignation.');
+                return;
+            }
+            this.state.myProfileV2.resignationModalOpen = false;
+            await this.loadMyProfileV2();
+        } catch (e) {
+            console.error('Error applying for resignation:', e);
+            alert('Failed to submit resignation.');
+        } finally {
+            this.state.myProfileV2.resignationApplying = false;
+        }
     }
 
     openAddEducationModal() {
@@ -11212,7 +11620,11 @@ export class KredilyDashboard extends Component {
     }
 
     openAddDocumentModal(category = 'id_proof') {
-        this.state.myProfileV2.docForm = { category, doc_type: '', doc_id_number: '', description: '' };
+        this.state.myProfileV2.docForm = {
+            category, doc_type: '', doc_id_number: '', description: '',
+            use_for_photo_id: false, use_for_dob: false,
+            use_for_current_address: false, use_for_permanent_address: false,
+        };
         this.state.myProfileV2.docModalOpen = true;
     }
 
@@ -11339,8 +11751,26 @@ export class KredilyDashboard extends Component {
             private_email: d.private_email || '',
             work_phone: d.work_phone || '',
             mobile_phone: d.mobile_phone || '',
+            curr_address_line1: d.curr_address_line1 || '',
+            curr_address_line2: d.curr_address_line2 || '',
+            curr_city: d.curr_city || '',
+            curr_state: d.curr_state || '',
+            curr_country: d.curr_country || '',
+            curr_pincode: d.curr_pincode || '',
+            same_as_current: !!d.same_as_current,
+            perm_address_line1: d.perm_address_line1 || '',
+            perm_address_line2: d.perm_address_line2 || '',
+            perm_city: d.perm_city || '',
+            perm_state: d.perm_state || '',
+            perm_country: d.perm_country || '',
+            perm_pincode: d.perm_pincode || '',
+            customFieldValues: Object.fromEntries((d.custom_fields || []).map((f) => [f.id, f.value || ''])),
         };
         this.state.myProfileV2.updateModalOpen = true;
+    }
+
+    onCustomFieldValueChange(fieldId, ev) {
+        this.state.myProfileV2.updateForm.customFieldValues[fieldId] = ev.target.value;
     }
 
     closeUpdateInfoModal() {
@@ -11352,6 +11782,10 @@ export class KredilyDashboard extends Component {
         this.state.myProfileV2.updateForm.disabled = ev.target.checked ? 'yes' : 'no';
     }
 
+    onUpdateFormSameAsCurrentChange(ev) {
+        this.state.myProfileV2.updateForm.same_as_current = ev.target.checked;
+    }
+
     async saveUpdateInfo() {
         const f = this.state.myProfileV2.updateForm;
         const d = this.state.myProfileV2.data;
@@ -11360,8 +11794,9 @@ export class KredilyDashboard extends Component {
         // (e.g. an email that already exists elsewhere) can't block the save.
         const contactChanged = ['work_email', 'private_email', 'work_phone', 'mobile_phone']
             .some((k) => (f[k] || '') !== (d[k] || ''));
-        const savePersonal = section !== 'contact';
+        const savePersonal = section === 'personal' || !section;
         const saveContact = section === 'contact' || (!section && contactChanged);
+        const saveAddress = section === 'address';
         this.state.myProfileV2.saving = true;
         try {
             if (savePersonal) {
@@ -11393,6 +11828,44 @@ export class KredilyDashboard extends Component {
                     return;
                 }
             }
+            if (saveAddress) {
+                const addressRes = await this.rpc('/kredily/directory/update_profile', {
+                    employee_id: this.state.myProfileV2.empId,
+                    section: 'address',
+                    vals: {
+                        curr_address_line1: f.curr_address_line1,
+                        curr_address_line2: f.curr_address_line2,
+                        curr_city: f.curr_city,
+                        curr_state: f.curr_state,
+                        curr_country: f.curr_country,
+                        curr_pincode: f.curr_pincode,
+                        same_as_current: f.same_as_current,
+                        perm_address_line1: f.perm_address_line1,
+                        perm_address_line2: f.perm_address_line2,
+                        perm_city: f.perm_city,
+                        perm_state: f.perm_state,
+                        perm_country: f.perm_country,
+                        perm_pincode: f.perm_pincode,
+                    },
+                });
+                if (!addressRes.success) {
+                    alert(addressRes.error || 'Failed to save address.');
+                    return;
+                }
+            }
+            if (section === 'custom_fields') {
+                for (const [fieldId, value] of Object.entries(f.customFieldValues || {})) {
+                    const cfRes = await this.rpc('/kredily/directory/employee_custom_field/update', {
+                        employee_id: this.state.myProfileV2.empId,
+                        field_id: fieldId,
+                        value,
+                    });
+                    if (!cfRes.success) {
+                        alert(cfRes.error || 'Failed to save custom fields.');
+                        return;
+                    }
+                }
+            }
             await this.loadMyProfileV2();
             this.closeUpdateInfoModal();
         } catch (e) {
@@ -11420,6 +11893,28 @@ export class KredilyDashboard extends Component {
 
     get myProfileV2TenurePercent() {
         return Math.min(100, Math.round((this.myProfileV2TenureMonths / 12) * 100));
+    }
+
+    get attTrendSvgPoints() {
+        const trend = (this.state.attInsights.data && this.state.attInsights.data.trend) || [];
+        if (!trend.length) return '';
+        const maxHours = Math.max(8, ...trend.map((t) => t.hours || 0));
+        const stepX = trend.length > 1 ? 300 / (trend.length - 1) : 0;
+        return trend.map((t, i) => {
+            const x = i * stepX;
+            const y = 90 - ((t.hours || 0) / maxHours) * 80;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+    }
+
+    get attTrendFirstLastDates() {
+        const trend = (this.state.attInsights.data && this.state.attInsights.data.trend) || [];
+        if (!trend.length) return { first: '', mid: '', last: '' };
+        return {
+            first: trend[0].date,
+            mid: trend[Math.floor(trend.length / 2)].date,
+            last: trend[trend.length - 1].date,
+        };
     }
 
     get myProfileV2CompletePercent() {
@@ -11733,21 +12228,6 @@ export class KredilyDashboard extends Component {
     setScene(scene) {
         this.state.scene = scene;
         localStorage.setItem('kd_scene', scene);
-    }
-
-    async _loadLiveWeather() {
-        try {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${WEATHER_PLACE.lat}&longitude=${WEATHER_PLACE.lon}&current=temperature_2m,weather_code&timezone=auto`;
-            const res = await fetch(url);
-            if (!res.ok) return;
-            const data = await res.json();
-            const cur = data && data.current;
-            if (!cur) return;
-            const [icon, label] = _weatherFromCode(cur.weather_code);
-            this.state.liveWeather = { temp: Math.round(cur.temperature_2m), icon, label, city: WEATHER_PLACE.city };
-        } catch (e) {
-            // offline or blocked: just don't show the chip
-        }
     }
 
     setWeather(weather) {
