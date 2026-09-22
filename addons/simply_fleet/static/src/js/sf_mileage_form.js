@@ -27,6 +27,9 @@ class SfMileageFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_mileage_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Mileage' : 'Add Mileage'"/></span>
         </div>
@@ -42,7 +45,18 @@ class SfMileageFormView extends Component {
         </div>
     </t>
     <t t-else="">
+        <!-- Mobile-only vehicle bar — reuses the same dropdown state/panel
+             as the desktop field below (see .sf-dd-wrap there); it's a
+             sibling trigger, not a duplicate panel. -->
+        <div class="sf-mob-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
+            <span class="sf-mob-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/></span>
+            <span class="sf-mob-veh-name"><t t-esc="selectedVehicle ? selectedVehicle.name : 'Select vehicle'"/></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+
         <div class="sf-card sf-form-card">
+            <div class="sf-mob-section-card" t-att-class="!state.form.vehicle_id ? 'sf-mob-empty-card' : ''">
+            <div class="sf-mob-section-title sf-mob-only">Mileage Details</div>
             <div class="sf-mileage-top-row">
                 <div class="sf-form-field sf-form-field-vehicle">
                     <label class="sf-form-label">Vehicle</label>
@@ -51,14 +65,18 @@ class SfMileageFormView extends Component {
                             <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search vehicles'"/></span>
                         </button>
                         <t t-if="state.showVehicleDropdown">
-                            <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                            <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                <div class="sf-dd-title sf-mob-only">All vehicles</div>
                                 <div class="sf-dd-search">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    <label class="sf-dd-search-label">Search</label>
                                 </div>
                                 <div class="sf-dd-list">
                                     <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
                                         <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                                            <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                             <div class="sf-dd-veh-info">
                                                 <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                                 <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
@@ -79,7 +97,7 @@ class SfMileageFormView extends Component {
                 </div>
 
                 <t t-if="state.form.vehicle_id">
-                    <div class="sf-form-field sf-form-field-vehicle">
+                    <div class="sf-form-field sf-form-field-vehicle sf-desktop-only">
                         <label class="sf-form-label">Entered By
                             <span class="sf-info-icon-wrap" t-on-mouseenter="onInfoIconEnter" t-on-mouseleave="onInfoIconLeave">
                                 <i class="fa fa-info-circle sf-info-icon"/>
@@ -95,11 +113,45 @@ class SfMileageFormView extends Component {
                             <div class="sf-required-msg">This is required</div>
                         </t>
                     </div>
+
+                    <div class="sf-form-field sf-form-field-vehicle sf-mob-only sf-mileage-enteredby-field">
+                        <label class="sf-form-label">Entered by</label>
+                        <div class="sf-mob-filled-by-row">
+                            <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Unassigned User'"/></span>
+                            <a class="sf-mob-filled-by-change" t-on-click="onToggleDriverDropdown">Change</a>
+                        </div>
+                        <t t-if="state.showDriverDropdown">
+                            <div class="sf-dd-panel sf-mob-only" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                <div class="sf-dd-title">Select user</div>
+                                <div class="sf-dd-search">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                    <input type="text" t-att-value="state.driverSearchText" t-on-input="onDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    <label class="sf-dd-search-label">Search</label>
+                                </div>
+                                <div class="sf-dd-list">
+                                    <t t-foreach="filteredDrivers" t-as="d" t-key="d.id">
+                                        <div class="sf-dd-item sf-mob-driver-item" t-att-class="this.isSel(d.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectDriver(d.id)">
+                                            <span class="sf-mob-driver-avatar">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            </span>
+                                            <span class="sf-mob-driver-info">
+                                                <span class="sf-mob-driver-name"><t t-esc="d.name"/></span>
+                                            </span>
+                                        </div>
+                                    </t>
+                                    <t t-if="filteredDrivers.length === 0">
+                                        <div class="sf-dd-empty">No matches</div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
                 </t>
             </div>
 
             <t t-if="state.form.vehicle_id">
-                <div class="sf-form-field sf-form-field-vehicle">
+                <div class="sf-form-field sf-form-field-vehicle sf-mileage-date-field">
                     <label class="sf-form-label">Date</label>
                     <div class="sf-cal-wrap">
                         <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleMileageDateCalendar">
@@ -141,7 +193,12 @@ class SfMileageFormView extends Component {
                         </t>
                     </div>
                 </div>
+            </t>
+            </div>
 
+            <t t-if="state.form.vehicle_id">
+            <div class="sf-mob-section-card">
+            <div class="sf-mob-section-title sf-mob-only">Odometer Reading</div>
                 <div class="sf-mileage-odo-row">
                     <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Starting Odo</label>
@@ -190,13 +247,20 @@ class SfMileageFormView extends Component {
                         </t>
                     </div>
                 </t>
+            </div>
 
+            <div class="sf-mob-section-card">
+            <div class="sf-mob-section-title sf-mob-only">Comments</div>
                 <div class="sf-form-field sf-mileage-comments-field">
                     <label class="sf-form-label">Comments</label>
                     <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
                 </div>
+            </div>
             </t>
         </div>
+        <t t-if="state.showVehicleDropdown">
+            <div class="sf-dd-backdrop sf-mob-only"/>
+        </t>
     </t>
 
     <!-- Rendered with position:fixed (viewport-relative) rather than the
@@ -216,11 +280,44 @@ class SfMileageFormView extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         useExternalListener(window, "click", (ev) => {
-            if (!ev.target.closest(".sf-dd-wrap")) {
+            if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
                 this.state.showVehicleDropdown = false;
+            }
+            if (!ev.target.closest(".sf-mob-filled-by-row") && !ev.target.closest(".sf-dd-panel")) {
+                this.state.showDriverDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showMileageDateCalendar = false;
         });
+
+        /* Mobile bottom-sheet drag (vehicle picker) — imperative, not
+           state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleDropdown = false;
+                this.state.showDriverDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         const params = this.props.action && this.props.action.params || {};
         this.state = useState({
@@ -230,6 +327,9 @@ class SfMileageFormView extends Component {
             drivers: [],
             showVehicleDropdown: false,
             vehicleSearchText: "",
+            showDriverDropdown: false,
+            driverSearchText: "",
+            dropdownExpanded: false,
             attemptedSave: false,
             showMileageDateCalendar: false,
             mileageDateCalendarMonth: new Date(),
@@ -422,8 +522,41 @@ class SfMileageFormView extends Component {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
         this.state.vehicleSearchText = "";
+        this.state.dropdownExpanded = false;
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
+
+    get selectedDriverName() {
+        const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.driver_id));
+        return d ? d.name : "";
+    }
+    onToggleDriverDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showDriverDropdown = !this.state.showDriverDropdown;
+        this.state.dropdownExpanded = false;
+        this.state.driverSearchText = "";
+    }
+    onDriverSearchInput(ev) { this.state.driverSearchText = ev.target.value; }
+    get filteredDrivers() {
+        const kw = (this.state.driverSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.drivers;
+        return this.state.drivers.filter(d => (d.name || "").toLowerCase().includes(kw));
+    }
+    onSelectDriver(id) {
+        this.state.form.driver_id = id;
+        this.state.showDriverDropdown = false;
+    }
 
     onInfoIconEnter(ev) {
         const rect = ev.currentTarget.getBoundingClientRect();

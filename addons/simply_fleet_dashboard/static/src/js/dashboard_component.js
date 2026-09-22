@@ -36,7 +36,6 @@ const MOBILE_WIDGET_DEFS = [
     { key: 'vehicle_downtime', label: 'Vehicle Downtime' },
 ];
 const MOBILE_WIDGET_STORAGE_KEY = 'sf_dashboard_mobile_widget_visibility';
-const MOBILE_WIDGET_ORDER_KEY = 'sf_dashboard_mobile_widget_order';
 
 export class FleetDashboard extends Component {
     setup() {
@@ -66,6 +65,7 @@ export class FleetDashboard extends Component {
             showDateDropdown: false,
             showScannerSheet: false,
             showConfigureWidgets: false,
+            showQuickActions: false,
             widgetVisible: this._loadWidgetVisibility(),
             widgetOrder: this._loadWidgetOrder(),
             groupSearchText: '',
@@ -110,37 +110,48 @@ export class FleetDashboard extends Component {
             }
         };
 
-        /* Configure Widgets drag handle — reorders state.widgetOrder live as
-           the pointer crosses other rows' vertical midpoints, using the
-           rendered .sf_mob_cw_row elements' own positions (rendered in
-           widgetOrder order) rather than tracking pixel offsets. */
+        /* Configure Widgets drag handle — the dragged row follows the pointer
+           directly via a CSS transform (smooth, no re-render mid-drag), while
+           the target drop slot is tracked separately using the *other* rows'
+           positions. The actual state.widgetOrder reorder — which triggers a
+           re-render and would otherwise make the row "jump" mid-drag — is
+           only committed once, on pointerup. */
         this._cwDragMove = (ev) => {
-            if (!this._cwDragKey || !this._cwDragListEl) return;
+            if (!this._cwDragKey || !this._cwDragRow) return;
+            const dy = ev.clientY - this._cwDragStartY;
+            this._cwDragRow.style.transform = `translateY(${dy}px)`;
+
             const rows = Array.from(this._cwDragListEl.querySelectorAll(".sf_mob_cw_row"));
-            const y = ev.clientY;
-            let targetIndex = rows.length - 1;
-            for (let i = 0; i < rows.length; i++) {
-                const rect = rows[i].getBoundingClientRect();
-                if (y < rect.top + rect.height / 2) {
+            const otherRows = rows.filter((r) => r !== this._cwDragRow);
+            let targetIndex = otherRows.length;
+            for (let i = 0; i < otherRows.length; i++) {
+                const rect = otherRows[i].getBoundingClientRect();
+                if (ev.clientY < rect.top + rect.height / 2) {
                     targetIndex = i;
                     break;
                 }
             }
-            const order = this.state.widgetOrder;
-            const currentIndex = order.indexOf(this._cwDragKey);
-            if (currentIndex !== -1 && targetIndex !== currentIndex) {
-                order.splice(currentIndex, 1);
-                order.splice(targetIndex, 0, this._cwDragKey);
-            }
+            this._cwDragTargetIndex = targetIndex;
         };
         this._cwDragUp = () => {
             window.removeEventListener("pointermove", this._cwDragMove);
             window.removeEventListener("pointerup", this._cwDragUp);
-            if (this._cwDragRow) this._cwDragRow.classList.remove("sf_mob_cw_row_dragging");
+            if (this._cwDragRow) {
+                this._cwDragRow.classList.remove("sf_mob_cw_row_dragging");
+                this._cwDragRow.style.transform = "";
+            }
+            if (this._cwDragKey && this._cwDragTargetIndex !== undefined) {
+                const order = this.state.widgetOrder;
+                const currentIndex = order.indexOf(this._cwDragKey);
+                if (currentIndex !== -1) {
+                    order.splice(currentIndex, 1);
+                    order.splice(this._cwDragTargetIndex, 0, this._cwDragKey);
+                }
+            }
             this._cwDragKey = null;
             this._cwDragRow = null;
             this._cwDragListEl = null;
-            localStorage.setItem(MOBILE_WIDGET_ORDER_KEY, JSON.stringify(this.state.widgetOrder));
+            this._cwDragTargetIndex = undefined;
         };
 
         onWillStart(async () => {
@@ -159,10 +170,10 @@ export class FleetDashboard extends Component {
             this._onWindowFocus = () => this._refreshDashboard();
             window.addEventListener("focus", this._onWindowFocus);
             /* Our mobile header duplicates Odoo's native top navbar (which
-               already renders its own menu-toggle icon), causing a doubled
-               hamburger on small screens. Hide the native navbar only while
-               this action is mounted; onMobileMenuToggle still forwards
-               clicks to its toggle so menu access keeps working. */
+               already renders its own menu-toggle icon) — hide the native
+               navbar only while this action is mounted. There's no menu
+               access from this header at all (by design); the burger
+               drawer isn't part of this mobile experience. */
             document.body.classList.add("sf_dashboard_mobile_active");
         });
 
@@ -608,11 +619,6 @@ export class FleetDashboard extends Component {
         });
     }
 
-    onMobileMenuToggle() {
-        const toggle = document.querySelector(".o_mobile_menu_toggle, .o_menu_toggle, .o_burger_menu_toggle");
-        if (toggle) toggle.click();
-    }
-
     onDdHandlePointerDown(ev) {
         const panel = ev.currentTarget.closest(".sf-dd-panel");
         if (!panel) return;
@@ -640,14 +646,53 @@ export class FleetDashboard extends Component {
         this.notification.add("Receipt/invoice scanning is coming soon.", { type: "info" });
     }
 
-    openNewVehicle() {
+    toggleQuickActions() {
+        this.state.showQuickActions = !this.state.showQuickActions;
+    }
+
+    _openQuickForm(tag) {
+        this.state.showQuickActions = false;
+        this.actionService.doAction({ type: "ir.actions.client", tag, params: {} });
+    }
+
+    quickAddMileage() {
+        this._openQuickForm("sf_mileage_form");
+    }
+
+    quickAddFillup() {
+        this._openQuickForm("sf_fillup_form");
+    }
+
+    quickAddService() {
+        this._openQuickForm("sf_service_form");
+    }
+
+    quickAddExpense() {
+        this._openQuickForm("sf_expense_form");
+    }
+
+    quickStartTrip() {
+        this._openQuickForm("sf_trip_form");
+    }
+
+    quickAddInspection() {
+        this.state.showQuickActions = false;
         this.actionService.doAction({
             type: "ir.actions.act_window",
-            name: "New Vehicle",
-            res_model: "simply.fleet.vehicle",
+            name: "New Inspection",
+            res_model: "simply.fleet.vehicle.inspection",
             views: [[false, "form"]],
             target: "current",
         });
+    }
+
+    quickAddIssue() {
+        this._openQuickForm("sf_issue_form");
+    }
+
+    quickVoiceLog() {
+        this.state.showQuickActions = false;
+        this.notification.add("Voice log is coming soon.", { type: "info" });
     }
 
     _loadWidgetVisibility() {
@@ -665,16 +710,10 @@ export class FleetDashboard extends Component {
     }
 
     _loadWidgetOrder() {
-        let stored = [];
-        try {
-            stored = JSON.parse(localStorage.getItem(MOBILE_WIDGET_ORDER_KEY) || "[]");
-        } catch {
-            stored = [];
-        }
-        const allKeys = MOBILE_WIDGET_DEFS.map((w) => w.key);
-        const valid = stored.filter((k) => allKeys.includes(k));
-        const missing = allKeys.filter((k) => !valid.includes(k));
-        return [...valid, ...missing];
+        /* Always start from the default order on reload — dragging still
+           reorders state.widgetOrder live for the current session, it just
+           doesn't carry over to the next page load. */
+        return MOBILE_WIDGET_DEFS.map((w) => w.key);
     }
 
     get configureWidgetsList() {
@@ -691,7 +730,6 @@ export class FleetDashboard extends Component {
 
     closeConfigureWidgets() {
         localStorage.setItem(MOBILE_WIDGET_STORAGE_KEY, JSON.stringify(this.state.widgetVisible));
-        localStorage.setItem(MOBILE_WIDGET_ORDER_KEY, JSON.stringify(this.state.widgetOrder));
         this.state.showConfigureWidgets = false;
     }
 
@@ -704,6 +742,8 @@ export class FleetDashboard extends Component {
         this._cwDragKey = key;
         this._cwDragRow = ev.currentTarget.closest(".sf_mob_cw_row");
         this._cwDragListEl = this._cwDragRow ? this._cwDragRow.closest(".sf_mob_cw_list") : null;
+        this._cwDragStartY = ev.clientY;
+        this._cwDragTargetIndex = this.state.widgetOrder.indexOf(key);
         if (this._cwDragRow) this._cwDragRow.classList.add("sf_mob_cw_row_dragging");
         window.addEventListener("pointermove", this._cwDragMove);
         window.addEventListener("pointerup", this._cwDragUp);

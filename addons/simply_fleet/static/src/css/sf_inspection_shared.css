@@ -7859,6 +7859,11 @@
 #sf_fillup_shell_root .sf-mobile-fab {
     display: none;
 }
+#sf_mileage_shell_root .sf-mobile-mileage-list,
+#sf_mileage_shell_root .sf-fbar-mobile-icon,
+#sf_mileage_shell_root .sf-mobile-fab {
+    display: none;
+}
 
 /* Profile header + footer links/Billing button that inspection_ui.js adds
    to the sidebar DOM for the mobile drawer — irrelevant on the desktop
@@ -8510,6 +8515,337 @@
 
     /* Floating Add button replaces the header's "Add Fill-up" button */
     #sf_fillup_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
+        cursor: pointer;
+    }
+
+    /* ============================================================
+       Daily Mileage list (sf_mileage_shell) — mobile layout
+       Same recipe as the Fill-ups shell above: desktop table + filter
+       dropdowns + side detail panel hidden; a card list (vehicle avatar,
+       registration, date, odometer, distance) plus a floating Add button
+       take over.
+       ============================================================ */
+    #sf_mileage_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_mileage_shell_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    #sf_mileage_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+    }
+    #sf_mileage_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+    #sf_mileage_shell_root .sf-hdr .sf-explore-link,
+    #sf_mileage_shell_root .sf-hdr .sf-add-btn,
+    #sf_mileage_shell_root .sf-mileage-stat-row,
+    #sf_mileage_shell_root .sf-finput,
+    #sf_mileage_shell_root .sf-morefilter-btn,
+    #sf_mileage_shell_root .sf-morebtn,
+    #sf_mileage_shell_root .sf-table-wrapper,
+    #sf_mileage_shell_root .sf-pg-sel-wrap {
+        display: none !important;
+    }
+
+    /* Filter bar → two pill dropdowns with a leading vehicle icon,
+       "All vehicles" shown before "All groups" (matches reference order;
+       flex order only — underlying markup/handlers are unchanged). */
+    #sf_mileage_shell_root .sf-fbar {
+        background: #DFE3EE !important;
+        border: none !important;
+        border-bottom: 2px solid #6b6b6b !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    #sf_mileage_shell_root .sf-fbar-mobile-icon {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        color: #495057;
+        border: 2px solid #4a90d9;
+        flex: 0 0 auto;
+        order: 0;
+    }
+    #sf_mileage_shell_root .sf-dd-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_mileage_shell_root .sf-dd-wrap:nth-of-type(1) {
+        order: 2; /* Group dropdown */
+    }
+    #sf_mileage_shell_root .sf-dd-wrap:nth-of-type(2) {
+        order: 1; /* Vehicle dropdown */
+    }
+    #sf_mileage_shell_root .sf-fselect {
+        width: 100% !important;
+        height: 40px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 30px !important;
+        font-size: 15.5px !important;
+        font-weight: 600 !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 6px center / 13px !important;
+    }
+
+    /* Vehicle/Group picker → draggable bottom sheet instead of the
+       desktop's small absolute-positioned dropdown. */
+    #sf_mileage_shell_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_mileage_shell_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_mileage_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_mileage_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_mileage_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_mileage_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_mileage_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_mileage_shell_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_mileage_shell_root .sf-dd-search input {
+        font-size: 14.5px !important;
+    }
+    #sf_mileage_shell_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_mileage_shell_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_mileage_shell_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_mileage_shell_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_mileage_shell_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_mileage_shell_root .sf-dd-list > .sf-dd-item:first-child {
+        display: none !important;
+    }
+    #sf_mileage_shell_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_mileage_shell_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_mileage_shell_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_mileage_shell_root .sf-dd-veh-type,
+    #sf_mileage_shell_root .sf-dd-status {
+        display: none !important;
+    }
+
+    #sf_mileage_shell_root .sf-log-panels-row,
+    #sf_mileage_shell_root .sf-log-table-col {
+        display: block !important;
+        overflow-y: auto !important;
+    }
+    #sf_mileage_shell_root .sf-log-detail-panel {
+        display: none !important;
+    }
+
+    /* Card list — each mileage entry is its own white rounded card
+       floating on the grey page background. */
+    #sf_mileage_shell_root .sf-mobile-mileage-list {
+        display: block !important;
+        background: #DFE3EE;
+        padding: 10px 12px;
+    }
+    #sf_mileage_shell_root .sf-mmc-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        margin-bottom: 10px;
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px rgba(17, 43, 60, 0.08);
+        cursor: pointer;
+    }
+    #sf_mileage_shell_root .sf-mmc-avatar {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+        border: 2px solid #4a90d9;
+        background: #d3e4f6;
+    }
+    #sf_mileage_shell_root .sf-mmc-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_mileage_shell_root .sf-mmc-vehicle {
+        font-size: 19.5px;
+        font-weight: 700;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_mileage_shell_root .sf-mmc-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 4px;
+    }
+    #sf_mileage_shell_root .sf-mmc-line > span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_mileage_shell_root .sf-mmc-line > span:first-child {
+        min-width: 0;
+    }
+    #sf_mileage_shell_root .sf-mmc-date {
+        font-size: 15.5px;
+        color: #5c5c5c;
+    }
+    #sf_mileage_shell_root .sf-mmc-odo {
+        font-size: 15.5px;
+        color: #1a1a1a;
+    }
+    #sf_mileage_shell_root .sf-mmc-distance {
+        font-size: 15px;
+        color: #1a1a1a;
+        flex-shrink: 0;
+    }
+    #sf_mileage_shell_root .sf-mmc-empty {
+        padding: 48px 24px;
+        text-align: center;
+    }
+    #sf_mileage_shell_root .sf-mmc-empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #112b3c;
+        margin-bottom: 6px;
+    }
+    #sf_mileage_shell_root .sf-mmc-empty-desc {
+        font-size: 13px;
+        color: #6c757d;
+    }
+
+    /* No page-number bar on mobile — the card list scrolls endlessly
+       instead (see mobilePaged/_onMobileListScroll in sf_mileage_shell.js). */
+    #sf_mileage_shell_root .sf-pgbar {
+        display: none !important;
+    }
+
+    /* Floating Add button replaces the header's "Add Mileage" button */
+    #sf_mileage_shell_root .sf-mobile-fab {
         display: flex !important;
         align-items: center;
         gap: 6px;
@@ -9839,6 +10175,488 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    /* ============================================================
+       Add/Edit Daily Mileage form (sf_mileage_form) — mobile layout
+       Same recipe as the Fill-up form above: navy sticky header with a
+       back arrow, a vehicle-picker bar up top, and each logical group
+       (Mileage Details / Odometer Reading / Comments) as its own
+       titled card. Unlike fillup's grid-based .sf-mob-section-card,
+       this form's fields already lay out via flex rows
+       (.sf-mileage-top-row / .sf-mileage-odo-row), so the section
+       card here is a plain block wrapper, not a grid. */
+    .o_action_manager:has(#sf_mileage_form_root),
+    .o_content:has(#sf_mileage_form_root) {
+        overflow-y: auto !important;
+        height: auto !important;
+        max-height: 100vh !important;
+        background: #DFE3EE !important;
+    }
+    #sf_mileage_form_root {
+        background: #DFE3EE !important;
+        padding-bottom: 80px;
+        margin: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    #sf_mileage_form_root .sf-mob-only {
+        display: block;
+    }
+    #sf_mileage_form_root .sf-desktop-only {
+        display: none !important;
+    }
+
+    #sf_mileage_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+    #sf_mileage_form_root .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_mileage_form_root .sf-title-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_mileage_form_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_mileage_form_root .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+        gap: 16px;
+        flex: 0 0 auto;
+    }
+    #sf_mileage_form_root .sf-cancel-btn {
+        display: none !important;
+    }
+    #sf_mileage_form_root .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+
+    /* Vehicle bar — same look as the Fill-ups list filter bar icon. */
+    #sf_mileage_form_root .sf-mob-veh-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #DFE3EE;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_mileage_form_root .sf-mob-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_mileage_form_root .sf-mob-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+    /* Not display:none on the whole wrapper — the vehicle dropdown panel
+       lives inside this same div, and a display:none ancestor would stop
+       it from rendering too, even though it's position:fixed. Only the
+       label + desktop toggle button are hidden; the mobile top bar opens
+       the very same panel. */
+    #sf_mileage_form_root .sf-form-field-vehicle {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+    #sf_mileage_form_root .sf-form-field-vehicle .sf-form-label,
+    #sf_mileage_form_root .sf-form-field-vehicle .sf-dd-toggle {
+        display: none !important;
+    }
+
+    /* Vehicle/Group picker → draggable bottom sheet. */
+    #sf_mileage_form_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_mileage_form_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_mileage_form_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_mileage_form_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_mileage_form_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_mileage_form_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_mileage_form_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_mileage_form_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_mileage_form_root .sf-dd-search input {
+        font-size: 14.5px !important;
+    }
+    #sf_mileage_form_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_mileage_form_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_mileage_form_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_mileage_form_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_mileage_form_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_mileage_form_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_mileage_form_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_mileage_form_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_mileage_form_root .sf-dd-veh-type,
+    #sf_mileage_form_root .sf-dd-status {
+        display: none !important;
+    }
+
+    /* Entered By — display + "Change" link instead of the desktop select;
+       shares the same boxed-field/legend-label treatment as the inputs
+       above, so no border of its own here. */
+    #sf_mileage_form_root .sf-mob-filled-by-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    #sf_mileage_form_root .sf-mob-filled-by-name {
+        font-size: 14px;
+        color: #112b3c;
+    }
+    #sf_mileage_form_root .sf-mob-filled-by-change {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2a63c6;
+        cursor: pointer;
+    }
+    #sf_mileage_form_root .sf-mob-driver-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    #sf_mileage_form_root .sf-mob-driver-avatar {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #000000;
+        border: 1.5px solid #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_mileage_form_root .sf-mob-driver-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    #sf_mileage_form_root .sf-mob-driver-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Main card becomes an invisible pass-through — each group is its
+       own floating card (.sf-mob-section-card below) instead. */
+    #sf_mileage_form_root .sf-form-card {
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+    /* Flex column (not block) so the Mileage Details card can reorder its
+       direct children below via `order` — Date shows above Entered By on
+       mobile (reference layout) while desktop's DOM order/row layout is
+       untouched, since these order rules only apply inside this media
+       query. */
+    #sf_mileage_form_root .sf-mob-section-card {
+        display: flex !important;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1.5px solid #6a7381;
+        border-radius: 14px;
+        padding: 4px 16px 16px;
+        margin: 0 10px 14px;
+    }
+    /* Mileage Details card: Date above Entered By (title stays first via
+       its default order: 0). */
+    #sf_mileage_form_root .sf-mileage-date-field {
+        order: 1;
+    }
+    #sf_mileage_form_root .sf-mileage-top-row {
+        order: 2;
+    }
+    /* Before a vehicle is picked, the Vehicle field is hidden (mobile
+       shows it via the top bar instead) and Entered By/Date both wait on
+       vehicle_id too — leaving nothing but this card's own title. Collapse
+       the card's chrome (no box/border, title hidden) rather than
+       `display: none` the whole thing — the vehicle picker's bottom-sheet
+       panel lives inside this same card (shared with the top bar's
+       trigger), and a `display: none` ancestor would hide that panel too,
+       even though it renders as `position: fixed`. */
+    #sf_mileage_form_root .sf-mob-section-card.sf-mob-empty-card {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+    #sf_mileage_form_root .sf-mob-section-card.sf-mob-empty-card .sf-mob-section-title {
+        display: none !important;
+    }
+    #sf_mileage_form_root .sf-mob-section-title {
+        display: block !important;
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+        padding-top: 16px;
+    }
+    #sf_mileage_form_root .sf-mileage-top-row,
+    #sf_mileage_form_root .sf-mileage-odo-row {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    /* Date / Entered By — plain "label + rule" row (no outlined box),
+       matching the reference: a small grey label with a hairline divider
+       trailing it, then the bold value below. Distinct from the boxed
+       Starting/Ending Odo + Comments fields further down, which keep the
+       outlined look. */
+    #sf_mileage_form_root .sf-mileage-date-field,
+    #sf_mileage_form_root .sf-mileage-enteredby-field {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin-top: 16px !important;
+    }
+    #sf_mileage_form_root .sf-mileage-date-field .sf-form-label,
+    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-form-label {
+        position: static !important;
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: transparent !important;
+        padding: 0 !important;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: #6c757d;
+    }
+    #sf_mileage_form_root .sf-mileage-date-field .sf-form-label::after,
+    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-form-label::after {
+        content: "";
+        flex: 1 1 auto;
+        height: 1px;
+        background: #d0d3d8;
+    }
+    #sf_mileage_form_root .sf-mileage-date-field .sf-cal-toggle {
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        color: #112b3c !important;
+        padding: 0 !important;
+    }
+    #sf_mileage_form_root .sf-mileage-date-field .sf-cal-placeholder {
+        font-weight: 400 !important;
+        color: #8a8f98 !important;
+    }
+    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-mob-filled-by-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: #112b3c;
+    }
+
+    /* Outlined "fieldset/legend" look for every real input field — border
+       on the field wrapper, label sits overlapping the top border. */
+    #sf_mileage_form_root .sf-form-field {
+        position: relative;
+        border: 1px solid #6b6b6b;
+        border-radius: 10px;
+        padding: 16px 12px 10px;
+        margin-top: 12px;
+        min-width: 0;
+        flex: 1 1 220px;
+    }
+    #sf_mileage_form_root .sf-form-field:has(.sf-mf-checkbox-row2),
+    #sf_mileage_form_root .sf-mf-checkbox-row2 {
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        margin-top: 6px;
+        flex: 1 1 100%;
+    }
+    #sf_mileage_form_root .sf-form-input {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+    #sf_mileage_form_root input.sf-form-input[type="number"] {
+        -moz-appearance: textfield;
+    }
+    #sf_mileage_form_root input.sf-form-input[type="number"]::-webkit-outer-spin-button,
+    #sf_mileage_form_root input.sf-form-input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_mileage_form_root .sf-input-suffix-wrap {
+        min-width: 0;
+        height: 100%;
+    }
+    #sf_mileage_form_root .sf-input-suffix-wrap .sf-form-input {
+        flex: 1 1 auto;
+    }
+    #sf_mileage_form_root .sf-mileage-comments-field {
+        width: 100% !important;
+        flex: 1 1 100%;
+    }
+    #sf_mileage_form_root .sf-form-label {
+        position: absolute;
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+    }
+    #sf_mileage_form_root .sf-form-input,
+    #sf_mileage_form_root .sf-form-select,
+    #sf_mileage_form_root .sf-cal-toggle,
+    #sf_mileage_form_root .sf-form-textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+    #sf_mileage_form_root .sf-form-textarea {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        height: auto;
+        min-height: 60px;
+        overflow-x: hidden;
+        overflow-y: hidden;
+        resize: none !important;
     }
 
     /* ============================================================
