@@ -40,6 +40,9 @@ class KredilyAttendanceRule(models.Model):
     max_breaks_count = fields.Integer(string="Maximum No. of Breaks Value", default=2)
     auto_clock_out_enabled = fields.Boolean(string="Auto Clock-out", default=True)
 
+    ar_limit_backdated_enabled = fields.Boolean(string="Limit Backdated AR Applications", default=False)
+    ar_limit_per_month_enabled = fields.Boolean(string="Limit AR Applications per Month", default=False)
+
     # Advanced Rules
     clock_device = fields.Selection([
         ('mobile', 'Mobile'), ('web', 'Web'), ('both', 'Both'),
@@ -129,6 +132,8 @@ class KredilyAttendanceRule(models.Model):
             'max_breaks_enabled': self.max_breaks_enabled,
             'max_breaks_count': self.max_breaks_count,
             'auto_clock_out_enabled': self.auto_clock_out_enabled,
+            'ar_limit_backdated_enabled': self.ar_limit_backdated_enabled,
+            'ar_limit_per_month_enabled': self.ar_limit_per_month_enabled,
             'clock_device': self.clock_device,
             'overtime_enabled': self.overtime_enabled,
             'overtime_approval_enabled': self.overtime_approval_enabled,
