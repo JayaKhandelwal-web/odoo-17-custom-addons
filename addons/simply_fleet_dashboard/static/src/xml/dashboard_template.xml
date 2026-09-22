@@ -275,11 +275,6 @@
             <!-- ── Mobile-only dashboard (hidden on desktop) ─────────────── -->
             <div class="sf_mob_header sf-mob-only">
                 <div class="sf_mob_header_left">
-                    <button type="button" class="sf_mob_icon_btn sf_mob_hamburger_btn" t-on-click="onMobileMenuToggle" aria-label="Menu">
-                        <span class="sf_mob_hamburger_bar"/>
-                        <span class="sf_mob_hamburger_bar"/>
-                        <span class="sf_mob_hamburger_bar"/>
-                    </button>
                     <div class="sf_mob_title">Dashboard</div>
                 </div>
                 <button type="button" class="sf_mob_icon_btn" t-on-click="onToggleScannerSheet" aria-label="Scan">
@@ -410,7 +405,60 @@
                 </t>
             </div>
 
-            <button type="button" class="sf_mob_fab sf-mob-only" t-on-click="openNewVehicle" aria-label="Add">
+            <div class="sf_mob_qa_backdrop sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_qa_backdrop_open' : ''" t-att-style="!state.showQuickActions ? 'pointer-events:none' : ''" t-on-click="toggleQuickActions"/>
+
+            <div class="sf_mob_qa_menu sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_qa_open' : ''">
+                <div class="sf_mob_qa_row" t-on-click="quickAddMileage">
+                    <span class="sf_mob_qa_label">Mileage</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_slate">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l3.5-5"/><path d="M4.9 19a9 9 0 1 1 14.2 0"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddFillup">
+                    <span class="sf_mob_qa_label">Fill-Up</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="18" rx="2"/><line x1="3" y1="9" x2="13" y2="9"/><path d="M13 7h3a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddService">
+                    <span class="sf_mob_qa_label">Service</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_grey">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.2L3 17.6V21h3.4l6-6.1a4 4 0 0 0 5.2-5.6l-2.6 2.6-2-2z"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddExpense">
+                    <span class="sf_mob_qa_label">Expense</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M14.5 9.8c0-1-.9-1.8-2.5-1.8s-2.5.8-2.5 1.8 1 1.4 2.5 1.7c1.5.3 2.5.7 2.5 1.7s-1 1.8-2.5 1.8-2.5-.8-2.5-1.8"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickStartTrip">
+                    <span class="sf_mob_qa_label">Start Trip</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="7" x2="12" y2="13.5"/><circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddInspection">
+                    <span class="sf_mob_qa_label">Inspection</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="6"/><path d="M8 12.5l2.5 2.5L16.5 9"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddIssue">
+                    <span class="sf_mob_qa_label">Issue</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_orange">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="16.7" r="0.8" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickVoiceLog">
+                    <span class="sf_mob_qa_label">Voice Log</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_purple">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+                    </span>
+                </div>
+            </div>
+
+            <button type="button" class="sf_mob_fab sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_fab_open' : ''" t-on-click="toggleQuickActions" aria-label="Add">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
 

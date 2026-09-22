@@ -648,8 +648,8 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
     /* Odoo's BurgerMenu component renders its own mobile menu-toggle icon
        (.o_mobile_menu_toggle, shown below 768px via Bootstrap's d-md-none) —
        it's a separate top-level component, not nested in .o_main_navbar.
-       Our custom sf_mob_header replaces it while this action is open;
-       onMobileMenuToggle still forwards clicks to it so menu access works. */
+       Hide both while this action is open — there's no app-menu access
+       from the mobile dashboard header at all, by design. */
     body.sf_dashboard_mobile_active .o_main_navbar,
     body.sf_dashboard_mobile_active .o_mobile_menu_toggle {
         display: none !important;
@@ -701,22 +701,6 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
         margin-left: auto;
     }
 
-    /* Solid CSS bars instead of an SVG-stroke glyph — avoids the
-       anti-aliasing "ghosting" some mobile browsers show on thin
-       multi-line SVG icons at small sizes. */
-    .sf_mob_hamburger_btn {
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .sf_mob_hamburger_bar {
-        display: block;
-        width: 20px;
-        height: 2px;
-        border-radius: 1px;
-        background: #ffffff;
-    }
-
     .sf_mob_header .sf_mob_icon_btn svg {
         display: block;
         width: 22px;
@@ -729,6 +713,12 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
         font-size: 17px;
         font-weight: 600;
         line-height: 1;
+        /* Odoo's own native mobile menu-toggle icon can still render in this
+           corner despite our hide rule above (it's a portal-rendered
+           component, not reliably suppressible from here) — push the title
+           clear of it rather than fight that further. */
+        margin-left: 34px;
+        margin-top: -2px;
     }
 
     .sf_mob_filter_bar.sf-mob-only {
@@ -1042,7 +1032,7 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
         bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
         width: 52px;
         height: 52px;
-        border-radius: 50%;
+        border-radius: 14px;
         border: none;
         background: #1b2a4a;
         color: #ffffff;
@@ -1054,7 +1044,90 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
     .sf_mob_fab.sf-mob-only svg {
         width: 22px;
         height: 22px;
+        transition: transform 0.2s ease;
     }
+
+    /* A 45deg-rotated "+" reads as "x" — no separate close icon needed. */
+    .sf_mob_fab.sf_mob_fab_open svg {
+        transform: rotate(45deg);
+    }
+
+    .sf_mob_qa_backdrop.sf-mob-only {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(245, 246, 248, 0.88);
+        z-index: 1040;
+        opacity: 0;
+        transition: opacity 0.22s ease;
+    }
+
+    .sf_mob_qa_backdrop.sf_mob_qa_backdrop_open {
+        opacity: 1;
+    }
+
+    /* Shutter reveal: clip-path's top inset animates 100% -> 0%, so the
+       visible area grows from the bottom edge upward on open, and closing
+       (0% -> 100%) hides content starting from the top edge down — a real
+       shutter, not a plain fade. */
+    .sf_mob_qa_menu.sf-mob-only {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 16px;
+        position: fixed;
+        right: 18px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+        z-index: 1045;
+        clip-path: inset(100% 0 0 0);
+        pointer-events: none;
+        transition: clip-path 0.28s ease;
+    }
+
+    .sf_mob_qa_menu.sf_mob_qa_open {
+        clip-path: inset(0 0 0 0);
+        pointer-events: auto;
+    }
+
+    .sf_mob_qa_row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+    }
+
+    .sf_mob_qa_label {
+        color: #1f2937;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+
+    .sf_mob_qa_icon {
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .sf_mob_qa_icon svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .sf_mob_qa_icon_slate { background: #64748b; }
+    .sf_mob_qa_icon_amber { background: #f59e0b; }
+    .sf_mob_qa_icon_grey { background: #6b7280; }
+    .sf_mob_qa_icon_green { background: #10b981; }
+    .sf_mob_qa_icon_red { background: #ef4444; }
+    .sf_mob_qa_icon_orange { background: #f97316; }
+    .sf_mob_qa_icon_purple { background: #7c3aed; }
 
     .sf_mob_sheet_backdrop.sf-mob-only {
         display: block;
@@ -1257,10 +1330,18 @@ input.sf_filter_select::-webkit-calendar-picker-indicator {
 
     .sf_mob_cw_row_dragging {
         position: relative;
-        z-index: 1;
-        background: #f5f6f8;
+        z-index: 5;
+        background: #d1d5db;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
         border-radius: 6px;
+    }
+
+    .sf_mob_cw_row_dragging .sf_mob_cw_label {
+        color: #6b7280;
+    }
+
+    .sf_mob_cw_row_dragging .sf_mob_cw_checkbox {
+        border-color: #6b7280;
     }
 
     .sf_mob_cw_row_dragging .sf_mob_cw_handle {
