@@ -55,7 +55,7 @@ class SfMileageFormView extends Component {
         </div>
 
         <div class="sf-card sf-form-card">
-            <div class="sf-mob-section-card" t-att-class="!state.form.vehicle_id ? 'sf-mob-empty-card' : ''">
+            <div class="sf-mob-section-card">
             <div class="sf-mob-section-title sf-mob-only">Mileage Details</div>
             <div class="sf-mileage-top-row">
                 <div class="sf-form-field sf-form-field-vehicle">
@@ -96,7 +96,6 @@ class SfMileageFormView extends Component {
                     </t>
                 </div>
 
-                <t t-if="state.form.vehicle_id">
                     <div class="sf-form-field sf-form-field-vehicle sf-desktop-only">
                         <label class="sf-form-label">Entered By
                             <span class="sf-info-icon-wrap" t-on-mouseenter="onInfoIconEnter" t-on-mouseleave="onInfoIconLeave">
@@ -147,10 +146,8 @@ class SfMileageFormView extends Component {
                             </div>
                         </t>
                     </div>
-                </t>
             </div>
 
-            <t t-if="state.form.vehicle_id">
                 <div class="sf-form-field sf-form-field-vehicle sf-mileage-date-field">
                     <label class="sf-form-label">Date</label>
                     <div class="sf-cal-wrap">
@@ -193,10 +190,8 @@ class SfMileageFormView extends Component {
                         </t>
                     </div>
                 </div>
-            </t>
             </div>
 
-            <t t-if="state.form.vehicle_id">
             <div class="sf-mob-section-card">
             <div class="sf-mob-section-title sf-mob-only">Odometer Reading</div>
                 <div class="sf-mileage-odo-row">
@@ -204,9 +199,9 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Starting Odo</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.showDistanceInput and !state.form.start_km) or startOdoConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Starting Odo" t-att-value="state.form.start_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('start_km', ev.target.value)"/>
-                            <span class="sf-input-suffix">Km</span>
+                            <span class="sf-input-suffix">Kilometers</span>
                         </div>
-                        <t t-if="lastOdoHint">
+                        <t t-if="lastOdoHint and !state.form.showDistanceInput">
                             <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
                         </t>
                         <t t-if="showHighStartOdoWarning">
@@ -223,7 +218,7 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Ending Odo</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="odometerConflictMessage ? 'sf-input-invalid' : ''" type="number" placeholder="Ending Odo" t-att-value="state.form.end_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('end_km', ev.target.value)"/>
-                            <span class="sf-input-suffix">Km</span>
+                            <span class="sf-input-suffix">Kilometers</span>
                         </div>
                         <t t-if="odometerConflictMessage">
                             <div class="sf-required-msg"><t t-esc="odometerConflictMessage"/></div>
@@ -240,8 +235,11 @@ class SfMileageFormView extends Component {
                         <label class="sf-form-label">Distance</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.distance ? 'sf-input-invalid' : ''" type="number" placeholder="Distance" t-att-value="state.form.distance" t-on-input="onDistanceChange"/>
-                            <span class="sf-input-suffix">Km</span>
+                            <span class="sf-input-suffix">Kilometers</span>
                         </div>
+                        <t t-if="lastOdoHint">
+                            <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
+                        </t>
                         <t t-if="state.attemptedSave and !state.form.distance">
                             <div class="sf-required-msg">This is required</div>
                         </t>
@@ -256,7 +254,6 @@ class SfMileageFormView extends Component {
                     <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
                 </div>
             </div>
-            </t>
         </div>
         <t t-if="state.showVehicleDropdown">
             <div class="sf-dd-backdrop sf-mob-only"/>
