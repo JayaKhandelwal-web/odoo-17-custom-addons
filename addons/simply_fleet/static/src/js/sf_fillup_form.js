@@ -212,7 +212,7 @@ class SfFillupFormView extends Component {
                             </t>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? 'sf-mob-odo-has-hint' : ''">
                             <label class="sf-form-label"><t t-esc="state.entryMode === 'trip' ? 'Trip Distance' : 'Odometer'"/></label>
                             <div class="sf-input-suffix-wrap">
                                 <t t-if="state.entryMode === 'trip'">

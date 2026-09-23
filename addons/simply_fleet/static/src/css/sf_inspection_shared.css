@@ -7992,7 +7992,8 @@
        same job the hamburger drawer would — showing both looked like an
        overlapping double-icon at the top-left corner. */
     body:has(#sf_fillup_form_root) #sf-sb-hamburger,
-    body:has(#sf_vehicle_form_root) #sf-sb-hamburger {
+    body:has(#sf_vehicle_form_root) #sf-sb-hamburger,
+    body:has(#sf_mileage_form_root) #sf-sb-hamburger {
         display: none !important;
     }
     #sf-sb-hamburger span {
@@ -9612,8 +9613,16 @@
        longer grows with its value (reverted to a fixed single line), so
        a fixed reserved-space amount is safe; previously, when Quantity
        (its grid row sibling) grew taller, the whole row's height grew
-       with it and pushed this hint down away from the Odometer box. */
+       with it and pushed this hint down away from the Odometer box.
+       Only reserved when there's actually a hint/warning to show
+       (.sf-mob-odo-has-hint, set in JS from previous_odometer /
+       showHighOdometerWarning) — otherwise the hint text is fully
+       `display:none` (.sf-mob-hide-text) and reserving 80px just left a
+       big empty gap before Partial Tank with nothing in it. */
     #sf_fillup_form_root .sf-form-field:has(.sf-mob-odo-suffix) {
+        margin-bottom: 12px;
+    }
+    #sf_fillup_form_root .sf-form-field.sf-mob-odo-has-hint:has(.sf-mob-odo-suffix) {
         margin-bottom: 80px;
     }
     #sf_fillup_form_root .sf-odo-hint-below {
@@ -10285,19 +10294,24 @@
         font-size: 15.5px;
         color: #112b3c;
     }
-    /* Not display:none on the whole wrapper — the vehicle dropdown panel
+    /* `.sf-form-field-vehicle` is a generic class copy-pasted onto several
+       fields (Date, Entered By, Starting/Ending Odo) that have nothing to
+       do with the vehicle picker — scoping this to :has(.sf-dd-toggle)
+       targets only the actual Vehicle field, so those other fields keep
+       their normal label and outlined box instead of losing them too.
+       Not display:none on the whole wrapper — the vehicle dropdown panel
        lives inside this same div, and a display:none ancestor would stop
        it from rendering too, even though it's position:fixed. Only the
        label + desktop toggle button are hidden; the mobile top bar opens
        the very same panel. */
-    #sf_mileage_form_root .sf-form-field-vehicle {
+    #sf_mileage_form_root .sf-form-field-vehicle:has(.sf-dd-toggle) {
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
         min-height: 0 !important;
     }
-    #sf_mileage_form_root .sf-form-field-vehicle .sf-form-label,
-    #sf_mileage_form_root .sf-form-field-vehicle .sf-dd-toggle {
+    #sf_mileage_form_root .sf-form-field-vehicle:has(.sf-dd-toggle) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field-vehicle:has(.sf-dd-toggle) .sf-dd-toggle {
         display: none !important;
     }
 
@@ -10495,6 +10509,9 @@
         padding: 4px 16px 16px;
         margin: 0 10px 14px;
     }
+    #sf_mileage_form_root .sf-card.sf-form-card > .sf-mob-section-card:first-child {
+        margin-top: 14px;
+    }
     /* Mileage Details card: Date above Entered By (title stays first via
        its default order: 0). */
     #sf_mileage_form_root .sf-mileage-date-field {
@@ -10502,82 +10519,85 @@
     }
     #sf_mileage_form_root .sf-mileage-top-row {
         order: 2;
+        display: block;
     }
-    /* Before a vehicle is picked, the Vehicle field is hidden (mobile
-       shows it via the top bar instead) and Entered By/Date both wait on
-       vehicle_id too — leaving nothing but this card's own title. Collapse
-       the card's chrome (no box/border, title hidden) rather than
-       `display: none` the whole thing — the vehicle picker's bottom-sheet
-       panel lives inside this same card (shared with the top bar's
-       trigger), and a `display: none` ancestor would hide that panel too,
-       even though it renders as `position: fixed`. */
-    #sf_mileage_form_root .sf-mob-section-card.sf-mob-empty-card {
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: transparent !important;
-    }
-    #sf_mileage_form_root .sf-mob-section-card.sf-mob-empty-card .sf-mob-section-title {
-        display: none !important;
+    /* The Vehicle field (search dropdown) is redundant on mobile — the top
+       bar (.sf-mob-veh-bar) drives the same picker — but its wrapper can't
+       be `display: none`, since the dropdown panel it holds renders via
+       `position: fixed` and a hidden ancestor would hide that too. Using
+       `display: contents` instead drops the wrapper's own box (so it no
+       longer occupies space in the row and can't push Entered By down)
+       while leaving the panel free to render normally. */
+    #sf_mileage_form_root .sf-mileage-top-row > .sf-form-field-vehicle:not(.sf-mileage-enteredby-field):not(.sf-desktop-only) {
+        display: contents;
     }
     #sf_mileage_form_root .sf-mob-section-title {
         display: block !important;
         font-size: 15px;
         font-weight: 700;
         color: #112b3c;
-        padding-top: 16px;
+        padding-top: 2px;
     }
     #sf_mileage_form_root .sf-mileage-top-row,
     #sf_mileage_form_root .sf-mileage-odo-row {
         flex-wrap: wrap;
         gap: 12px;
     }
+    /* Desktop's .sf-mileage-odo-row sets margin-top: 18px (unscoped base
+       rule) to clear its own label row — on mobile the "Odometer Reading"
+       section title already provides that separation, so the extra
+       margin here just looked like a stray gap underneath the title. */
+    #sf_mileage_form_root .sf-mileage-odo-row {
+        margin-top: 4px !important;
+    }
 
-    /* Date / Entered By — plain "label + rule" row (no outlined box),
-       matching the reference: a small grey label with a hairline divider
-       trailing it, then the bold value below. Distinct from the boxed
-       Starting/Ending Odo + Comments fields further down, which keep the
-       outlined look. */
+    /* Date / Entered By now use the same outlined "fieldset/legend" box as
+       every other field (Starting/Ending Odo, Comments) and as Fill-up's
+       Date/Filled By fields — matching that reference look consistently
+       instead of a separate plain "label + rule" treatment.
+       Both fields also carry `.sf-form-field-vehicle` (borrowed from the
+       Vehicle picker field), which resets border/padding to 0 with
+       `!important` — same specificity as the generic `.sf-form-field` box
+       rule below, so being `!important` too it wins outright regardless
+       of source order. Comments never had that class, which is exactly
+       why it already rendered correctly boxed while these two didn't.
+       Re-declaring the box properties here, `!important` + after
+       `.sf-form-field-vehicle` in source order, restores it for just
+       these two fields without touching the Vehicle field itself or
+       risking the desktop layout by removing the class in the template. */
     #sf_mileage_form_root .sf-mileage-date-field,
     #sf_mileage_form_root .sf-mileage-enteredby-field {
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 0 !important;
-        margin-top: 16px !important;
+        border: 1px solid #6b6b6b !important;
+        border-radius: 10px !important;
+        padding: 16px 12px 10px !important;
+        min-height: 58px !important;
+        box-sizing: border-box !important;
     }
-    #sf_mileage_form_root .sf-mileage-date-field .sf-form-label,
-    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-form-label {
-        position: static !important;
-        display: flex !important;
+    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-mob-filled-by-row {
+        height: 100%;
         align-items: center;
-        gap: 10px;
-        background: transparent !important;
-        padding: 0 !important;
-        margin-bottom: 8px;
-        font-size: 12px;
-        color: #6c757d;
     }
-    #sf_mileage_form_root .sf-mileage-date-field .sf-form-label::after,
-    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-form-label::after {
-        content: "";
-        flex: 1 1 auto;
-        height: 1px;
-        background: #d0d3d8;
+    #sf_mileage_form_root .sf-mileage-date-field {
+        margin-top: 20px !important;
+        margin-bottom: 5px !important;
+        width: 100% !important;
+        flex: 1 1 100% !important;
     }
-    #sf_mileage_form_root .sf-mileage-date-field .sf-cal-toggle {
-        font-size: 15px !important;
-        font-weight: 600 !important;
-        color: #112b3c !important;
-        padding: 0 !important;
+    #sf_mileage_form_root .sf-mileage-enteredby-field {
+        margin-top: 16px !important;
+        width: 100% !important;
+        flex: 1 1 100% !important;
     }
-    #sf_mileage_form_root .sf-mileage-date-field .sf-cal-placeholder {
-        font-weight: 400 !important;
-        color: #8a8f98 !important;
-    }
-    #sf_mileage_form_root .sf-mileage-enteredby-field .sf-mob-filled-by-name {
-        font-size: 15px;
-        font-weight: 600;
-        color: #112b3c;
+
+    /* The generic `.sf-form-field { flex: 1 1 220px }` below assumes a row
+       layout, where 220px sets a field's *width*. Date (and Distance, when
+       shown) sit directly inside `.sf-mob-section-card`, which is a
+       *column*-direction flex container — there, flex-basis sets *height*
+       instead, forcing a bogus 220px-tall box. Comments already opts out
+       of this (`flex: 1 1 100%` below); do the same here for any field
+       that's a direct child of the card rather than nested in a row. */
+    #sf_mileage_form_root .sf-mob-section-card > .sf-form-field-vehicle {
+        flex: 0 0 auto !important;
     }
 
     /* Outlined "fieldset/legend" look for every real input field — border
@@ -10598,6 +10618,9 @@
         padding: 0;
         margin-top: 6px;
         flex: 1 1 100%;
+    }
+    #sf_mileage_form_root .sf-mf-checkbox-row2 input[type="checkbox"] {
+        accent-color: #14325c;
     }
     #sf_mileage_form_root .sf-form-input {
         min-width: 0;
@@ -10621,21 +10644,90 @@
     }
     #sf_mileage_form_root .sf-input-suffix-wrap .sf-form-input {
         flex: 1 1 auto;
+        padding-right: 104px !important;
+    }
+    /* Plain text "Kilometers" unit label, not the pill-chip look
+       (background/border) the base .sf-input-suffix rule gives every
+       other module's suffix. Widened clearance above (padding-right)
+       keeps it from ever sitting under a typed value; pointer-events:none
+       plus a solid background stops it from visually "selecting" or
+       intercepting taps meant for the input underneath.
+       Hidden until the field is focused or has a value — same recipe
+       Fill-up uses for its own Odometer "Km" suffix (.sf-mob-odo-suffix) —
+       so an empty box doesn't show a unit label next to nothing. */
+    #sf_mileage_form_root .sf-input-suffix {
+        display: none;
+        background: #ffffff !important;
+        border-left: none !important;
+        border-radius: 0 !important;
+        color: #8a8f98 !important;
+        font-size: 14.5px !important;
+        pointer-events: none;
+    }
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-input:focus) .sf-input-suffix,
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-input-suffix {
+        display: flex !important;
+    }
+    /* "Last Odo: ..." hint sits below the Starting Odo (or Distance, when
+       the "enter total distance" toggle is on) box itself, outside its
+       border, not squeezed inside the box under the input — pinned via
+       absolute positioning off the field's own border (same recipe
+       Fill-up uses for its own Odometer hint), with the field given a
+       bit of reserved margin-bottom so whatever follows doesn't overlap
+       it. */
+    #sf_mileage_form_root .sf-form-field:has(.sf-task-recurring-hint) {
+        margin-bottom: 28px !important;
+    }
+    #sf_mileage_form_root .sf-task-recurring-hint {
+        position: absolute;
+        top: 100%;
+        left: 12px;
+        right: 12px;
+        margin-top: 4px !important;
+        white-space: normal;
     }
     #sf_mileage_form_root .sf-mileage-comments-field {
         width: 100% !important;
         flex: 1 1 100%;
     }
+    /* Floating label (matches Fill-up's Odometer/Quantity/Price fields):
+       sits inside the box like a placeholder by default, then "drags" up
+       onto the top border once the field is focused or has a value.
+       Date/Entered By stay permanently in the floated position (they
+       always have a value/toggle, never an empty state) via the
+       .sf-cal-toggle / .sf-mob-filled-by-row selectors below — same
+       unconditional treatment Fill-up itself uses for its own Date and
+       Filled By fields. */
     #sf_mileage_form_root .sf-form-label {
         position: absolute;
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        font-weight: 400;
+        color: #6c757d;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-select) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-cal-toggle) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-mob-filled-by-row) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-textarea:focus) .sf-form-label,
+    #sf_mileage_form_root .sf-form-field:has(.sf-form-textarea:not(:placeholder-shown)) .sf-form-label {
         top: -9px;
         left: 10px;
         background: #ffffff;
         padding: 0 6px;
         font-size: 12px;
-        font-weight: 400;
-        color: #6c757d;
-        white-space: nowrap;
+        color: #5e5c62;
+    }
+    #sf_mileage_form_root .sf-form-input::placeholder,
+    #sf_mileage_form_root .sf-form-textarea::placeholder {
+        color: transparent !important;
     }
     #sf_mileage_form_root .sf-form-input,
     #sf_mileage_form_root .sf-form-select,
