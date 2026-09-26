@@ -34,7 +34,12 @@ class SfMileageFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Mileage' : 'Add Mileage'"/></span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-save-btn" t-on-click="onSave">Save</button>
+            <button class="sf-save-btn" t-att-class="state.saving ? 'sf-save-btn-saving' : ''" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <t t-if="state.resId">
+                <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </span>
+            </t>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
@@ -92,7 +97,7 @@ class SfMileageFormView extends Component {
                         </t>
                     </div>
                     <t t-if="state.attemptedSave and !state.form.vehicle_id">
-                        <div class="sf-required-msg">This is required</div>
+                        <div class="sf-required-msg sf-desktop-only">This is required</div>
                     </t>
                 </div>
 
@@ -102,15 +107,12 @@ class SfMileageFormView extends Component {
                                 <i class="fa fa-info-circle sf-info-icon"/>
                             </span>
                         </label>
-                        <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.driver_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
+                        <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
                             <option value="">Select driver</option>
                             <t t-foreach="state.drivers" t-as="d" t-key="d.id">
                                 <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
                             </t>
                         </select>
-                        <t t-if="state.attemptedSave and !state.form.driver_id">
-                            <div class="sf-required-msg">This is required</div>
-                        </t>
                     </div>
 
                     <div class="sf-form-field sf-form-field-vehicle sf-mob-only sf-mileage-enteredby-field">
@@ -136,6 +138,9 @@ class SfMileageFormView extends Component {
                                             </span>
                                             <span class="sf-mob-driver-info">
                                                 <span class="sf-mob-driver-name"><t t-esc="d.name"/></span>
+                                                <t t-if="d.work_email">
+                                                    <span class="sf-mob-driver-email"><t t-esc="d.work_email"/></span>
+                                                </t>
                                             </span>
                                         </div>
                                     </t>
@@ -201,25 +206,36 @@ class SfMileageFormView extends Component {
                             <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.showDistanceInput and !state.form.start_km) or startOdoConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Starting Odo" t-att-value="state.form.start_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('start_km', ev.target.value)"/>
                             <span class="sf-input-suffix">Kilometers</span>
                         </div>
-                        <t t-if="lastOdoHint and !state.form.showDistanceInput">
+                        <t t-if="lastOdoHint and !state.form.showDistanceInput and !state.resId">
                             <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
                         </t>
-                        <t t-if="showHighStartOdoWarning">
+                        <t t-if="showHighStartOdoWarning and !state.resId">
                             <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
                         </t>
                         <t t-if="state.attemptedSave and !state.form.showDistanceInput and !state.form.start_km">
-                            <div class="sf-required-msg">This is required</div>
+                            <div class="sf-required-msg sf-desktop-only">This is required</div>
                         </t>
                         <t t-if="startOdoConflictMessage">
                             <div class="sf-required-msg"><t t-esc="startOdoConflictMessage"/></div>
                         </t>
                     </div>
-                    <div class="sf-form-field sf-form-field-vehicle">
+                    <div class="sf-form-field sf-form-field-vehicle sf-mileage-ending-odo-field">
                         <label class="sf-form-label">Ending Odo</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="odometerConflictMessage ? 'sf-input-invalid' : ''" type="number" placeholder="Ending Odo" t-att-value="state.form.end_km" t-att-disabled="state.form.showDistanceInput" t-on-input="(ev) => this.onField('end_km', ev.target.value)"/>
                             <span class="sf-input-suffix">Kilometers</span>
                         </div>
+                        <!-- Editing an existing (non-distance) record shows the
+                             "Last Odo" hint/warning here instead of under
+                             Starting Odo — both fields already hold real saved
+                             values on edit, unlike a new entry where Starting
+                             Odo is the one being actively filled in. -->
+                        <t t-if="lastOdoHint and !state.form.showDistanceInput and state.resId">
+                            <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
+                        </t>
+                        <t t-if="showHighStartOdoWarning and state.resId">
+                            <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                        </t>
                         <t t-if="odometerConflictMessage">
                             <div class="sf-required-msg"><t t-esc="odometerConflictMessage"/></div>
                         </t>
@@ -231,7 +247,7 @@ class SfMileageFormView extends Component {
                 </div>
 
                 <t t-if="state.form.showDistanceInput">
-                    <div class="sf-form-field sf-form-field-vehicle">
+                    <div class="sf-form-field sf-form-field-vehicle sf-mileage-distance-field">
                         <label class="sf-form-label">Distance</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.distance ? 'sf-input-invalid' : ''" type="number" placeholder="Distance" t-att-value="state.form.distance" t-on-input="onDistanceChange"/>
@@ -240,8 +256,11 @@ class SfMileageFormView extends Component {
                         <t t-if="lastOdoHint">
                             <div class="sf-task-recurring-hint" style="margin-left:0;"><t t-esc="lastOdoHint"/></div>
                         </t>
+                        <t t-if="showHighDistanceWarning">
+                            <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                        </t>
                         <t t-if="state.attemptedSave and !state.form.distance">
-                            <div class="sf-required-msg">This is required</div>
+                            <div class="sf-required-msg sf-desktop-only">This is required</div>
                         </t>
                     </div>
                 </t>
@@ -250,8 +269,8 @@ class SfMileageFormView extends Component {
             <div class="sf-mob-section-card">
             <div class="sf-mob-section-title sf-mob-only">Comments</div>
                 <div class="sf-form-field sf-mileage-comments-field">
-                    <label class="sf-form-label">Comments</label>
-                    <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
+                    <label class="sf-form-label">Add comments...</label>
+                    <textarea class="sf-form-textarea" placeholder="Add comments..." t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
                 </div>
             </div>
         </div>
@@ -268,6 +287,26 @@ class SfMileageFormView extends Component {
     <t t-if="state.tooltipVisible">
         <div class="sf-sf-tooltip-fixed" t-att-style="tooltipStyle">
             This list contains all the users assigned to this vehicle + all the admins in the organization
+        </div>
+    </t>
+    <t t-if="state.saving">
+        <div class="sf-saving-overlay sf-mob-only">
+            <div class="sf-saving-bar"/>
+        </div>
+    </t>
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-mob-delete-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-mob-delete-dialog" t-on-click.stop="() => {}">
+                <div class="sf-mob-delete-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-mob-delete-title">Are you sure?</div>
+                <div class="sf-mob-delete-text">This action cannot be undone. All values and associated fields will be lost</div>
+                <div class="sf-mob-delete-actions">
+                    <button class="sf-mob-delete-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-mob-delete-btn-yes" t-on-click="onConfirmDeleteMileage">Yes, delete it</button>
+                </div>
+            </div>
         </div>
     </t>
 </div>`;
@@ -328,6 +367,8 @@ class SfMileageFormView extends Component {
             driverSearchText: "",
             dropdownExpanded: false,
             attemptedSave: false,
+            saving: false,
+            showDeleteConfirm: false,
             showMileageDateCalendar: false,
             mileageDateCalendarMonth: new Date(),
             tooltipVisible: false,
@@ -365,7 +406,7 @@ class SfMileageFormView extends Component {
                 ["id", "name", "vehicle_type_id", "state", "driver_id", "initial_odometer"],
                 { limit: 0, context: { active_test: false } }
             ),
-            this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name", "work_email"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles.map(v => ({
             ...v,
@@ -375,16 +416,27 @@ class SfMileageFormView extends Component {
 
         if (this.state.resId) {
             const [rec] = await this.orm.read("simply.fleet.mileage", [this.state.resId], [
-                "vehicle_id", "driver_id", "date", "start_km", "end_km", "comments",
+                "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments", "is_distance_entry",
             ]);
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 driver_id: Array.isArray(rec.driver_id) ? rec.driver_id[0] : "",
                 date: rec.date || this.state.form.date,
-                start_km: rec.start_km || "",
-                end_km: rec.end_km || "",
                 comments: rec.comments || "",
+                showDistanceInput: !!rec.is_distance_entry,
+                /* Distance-mode records store 0/distance in start_km/end_km
+                   (see onSave) — only surface them in the Starting/Ending
+                   Odo fields when the record was actually entered that way,
+                   otherwise route the value into the Distance field instead. */
+                start_km: rec.is_distance_entry ? "" : (rec.start_km || ""),
+                end_km: rec.is_distance_entry ? "" : (rec.end_km || ""),
+                distance: rec.is_distance_entry ? (rec.distance || "") : "",
             });
+            /* "Last Odo" hint/warning only otherwise gets computed when the
+               user re-picks a vehicle from the dropdown — an edit load
+               never triggers that, so without this the hint/warning simply
+               never showed on an existing record. */
+            if (this.state.form.vehicle_id) await this._recomputeLastOdo();
         }
 
         this.state.loading = false;
@@ -428,6 +480,16 @@ class SfMileageFormView extends Component {
         if (this.state.form.start_km === "") return false;
         const start = parseFloat(this.state.form.start_km) || 0;
         return start > this.state.form.lastOdoValue;
+    }
+    /* Same non-blocking heads-up as Starting Odo, but for the Distance
+       field — the value entered there is saved straight into end_km
+       (see onSave), so it's checked against the last known reading the
+       same way. */
+    get showHighDistanceWarning() {
+        if (this.state.form.lastOdoValue === null) return false;
+        if (this.state.form.distance === "") return false;
+        const distance = parseFloat(this.state.form.distance) || 0;
+        return distance > this.state.form.lastOdoValue;
     }
     get odometerConflictMessage() {
         const start = parseFloat(this.state.form.start_km) || 0;
@@ -584,7 +646,16 @@ class SfMileageFormView extends Component {
         const vehicle = this.selectedVehicle;
         if (!vehicle) return;
         this.state.form.driver_id = Array.isArray(vehicle.driver_id) ? vehicle.driver_id[0] : "";
+        await this._recomputeLastOdo();
+    }
 
+    /* Same "last known odometer" lookup as _recomputeDefaults, split out
+       so _load() can call it when opening an existing record for edit —
+       without touching driver_id, which must stay whatever was actually
+       saved on the record, not reset to the vehicle's current default. */
+    async _recomputeLastOdo() {
+        const vehicle = this.selectedVehicle;
+        if (!vehicle) return;
         const domain = [["vehicle_id", "=", parseInt(this.state.form.vehicle_id)]];
         if (this.state.resId) domain.push(["id", "!=", this.state.resId]);
         const lastEntry = await this.orm.searchRead(
@@ -623,15 +694,56 @@ class SfMileageFormView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell" });
     }
 
+    onOpenDeleteConfirm() {
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteMileage() {
+        this.state.showDeleteConfirm = false;
+        await this.orm.unlink("simply.fleet.mileage", [this.state.resId]);
+        const closeNotif = this.notification.add("Daily Mileage Deleted", { type: "success" });
+        setTimeout(closeNotif, 3000);
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell" });
+    }
+
     async onSave() {
         this.state.attemptedSave = true;
         const f = this.state.form;
-        if (!f.vehicle_id) return;
-        if (!f.driver_id) return;
-        if (!f.showDistanceInput && !parseFloat(f.start_km)) return;
-        if (f.showDistanceInput && !parseFloat(f.distance)) return;
-        if (this.startOdoConflictMessage) return;
-        if (this.odometerConflictMessage) return;
+        /* Surfaced one at a time, in field order, so the user isn't hit
+           with every "This is required" message at once — fix the first,
+           save again, see the next. Each repeated Save click closes the
+           previous validation toast first so they don't stack up. Same
+           recipe as the Fill-up form's onSave. */
+        if (this._closeValidationNotif) { this._closeValidationNotif(); this._closeValidationNotif = null; }
+        if (!f.vehicle_id) {
+            this._closeValidationNotif = this.notification.add("Please select a vehicle", { type: "danger" });
+            return;
+        }
+        if (!f.showDistanceInput && !parseFloat(f.start_km)) {
+            this._closeValidationNotif = this.notification.add("Odometer cannot be empty", { type: "danger" });
+            return;
+        }
+        if (f.showDistanceInput && !parseFloat(f.distance)) {
+            this._closeValidationNotif = this.notification.add("Distance cannot be empty", { type: "danger" });
+            return;
+        }
+        if (this.startOdoConflictMessage) {
+            this._closeValidationNotif = this.notification.add(this.startOdoConflictMessage, { type: "danger" });
+            return;
+        }
+        if (this.odometerConflictMessage) {
+            this._closeValidationNotif = this.notification.add(this.odometerConflictMessage, { type: "danger" });
+            return;
+        }
+
+        this.state.saving = true;
+        /* Local saves usually resolve almost instantly, which meant the
+           overlay set/unset within the same paint frame and never actually
+           became visible — give the browser one tick to render it before
+           firing the real save request (same trick Fill-up's onSave uses). */
+        await new Promise(resolve => setTimeout(resolve, 400));
 
         const vals = {
             vehicle_id: parseInt(f.vehicle_id),
@@ -639,6 +751,7 @@ class SfMileageFormView extends Component {
             date: f.date || false,
             start_km: f.showDistanceInput ? 0 : (parseFloat(f.start_km) || 0),
             end_km: f.showDistanceInput ? (parseFloat(f.distance) || 0) : (parseFloat(f.end_km) || 0),
+            is_distance_entry: f.showDistanceInput,
             comments: f.comments || false,
         };
 
