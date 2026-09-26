@@ -16,6 +16,8 @@ function sfCalYearOptions(centerYear) {
     return years;
 }
 
+const MOBILE_PAGE_CHUNK = 20;
+
 const MORE_FILTER_CATEGORIES = [
     "Date", "Odo", "Service Station", "Service Task", "Parts Consumed",
     "Total Cost", "Labor Cost", "Parts Cost", "Transaction Type",
@@ -100,6 +102,9 @@ class SfServiceShellView extends Component {
                     <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedLogConfirm">Delete Selected</button>
                 </t>
                 <t t-else="">
+                <span class="sf-fbar-mobile-icon sf-mob-only">
+                    <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/>
+                </span>
                 <input class="sf-finput" type="text"
                        placeholder="Filter By Keyword"
                        t-att-value="state.logKeyword"
@@ -133,7 +138,7 @@ class SfServiceShellView extends Component {
                     <t t-if="state.showLogVehicleDropdown">
                         <div class="sf-dd-panel" t-on-click.stop="() => {}">
                             <div class="sf-dd-list">
-                                <div class="sf-dd-item" t-att-class="!state.logFilterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle('')">Search assets</div>
+                                <div class="sf-dd-item" t-att-class="!state.logFilterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle('')">All assets</div>
                                 <t t-foreach="state.logVehicles" t-as="v" t-key="v.id">
                                     <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isLogVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle(v.id)">
                                         <div class="sf-dd-veh-info">
@@ -147,6 +152,9 @@ class SfServiceShellView extends Component {
                         </div>
                     </t>
                 </div>
+                <t t-if="state.showLogGroupDropdown or state.showLogVehicleDropdown">
+                    <div class="sf-dd-backdrop"/>
+                </t>
                 <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                     More Filters
@@ -172,6 +180,11 @@ class SfServiceShellView extends Component {
                 </t>
             </div>
 
+            <div class="sf-mob-only sf-mvc-searchbar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" placeholder="Search By Service Name" t-att-value="state.logKeyword" t-on-input="onLogFilter"/>
+            </div>
+
             <div class="sf-stat-row">
                 <div class="sf-stat-card">
                     <div class="sf-stat-label">Cost</div>
@@ -192,7 +205,7 @@ class SfServiceShellView extends Component {
             </div>
 
             <div class="sf-log-panels-row">
-            <div class="sf-log-table-col">
+            <div class="sf-log-table-col" t-ref="logTableCol">
             <t t-if="state.logLoading">
                 <div class="sf-loading">Loading&#8230;</div>
             </t>
@@ -292,6 +305,31 @@ class SfServiceShellView extends Component {
                             </t>
                         </tbody>
                     </table>
+                </div>
+
+                <div class="sf-mob-only sf-mobile-service-list">
+                    <t t-if="logMobilePaged.length === 0">
+                        <div class="sf-mmc-empty">
+                            <div class="sf-mmc-empty-title">No Services Yet</div>
+                            <div class="sf-mmc-empty-desc">Vehicle service records will appear here once logged.</div>
+                        </div>
+                    </t>
+                    <t t-foreach="logMobilePaged" t-as="s" t-key="s.id">
+                        <div class="sf-mmc-row" t-on-click="() => this.onEditService(s.id)">
+                            <span class="sf-mmc-avatar">
+                                <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                            </span>
+                            <div class="sf-mmc-main">
+                                <div class="sf-mmc-vehicle"><t t-esc="s.vehicle_name"/></div>
+                                <div class="sf-mmc-line">
+                                    <span class="sf-mmc-date"><t t-esc="s.date_display"/></span>
+                                    <span class="sf-mmc-odo">Odo: <t t-esc="s.odo_display"/></span>
+                                </div>
+                                <div class="sf-mmc-cost"><t t-esc="s.total_display"/></div>
+                                <div class="sf-mmc-tasks"><t t-esc="s.service_task_display || '-'"/></div>
+                            </div>
+                        </div>
+                    </t>
                 </div>
 
                 <t t-if="logTotal > 0">
@@ -437,6 +475,11 @@ class SfServiceShellView extends Component {
             </t>
             </div>
         </div>
+
+        <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddService" aria-label="Add Service">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add</span>
+        </button>
 
         <!-- ═══════════════ DELETE CONFIRM MODAL ═══════════════ -->
         <t t-if="state.showDeleteConfirm">
@@ -991,6 +1034,7 @@ class SfServiceShellView extends Component {
         this.action = useService("action");
         this.logSelectAllRef = useRef("logSelectAllChk");
         this.tasksSelectAllRef = useRef("tasksSelectAllChk");
+        this.logTableColRef = useRef("logTableCol");
         useExternalListener(window, "click", (ev) => {
             this.state.tasksKebabOpenId = false;
             if (!ev.target.closest(".sf-dd-wrap")) {
@@ -1019,6 +1063,7 @@ class SfServiceShellView extends Component {
             logFilterVehicle: "",
             logPage: 1,
             logPageSize: 10,
+            logMobileVisibleCount: MOBILE_PAGE_CHUNK,
             logSortAsc: false,
             logSelectedId: false,
             logDetail: null,
@@ -1088,6 +1133,8 @@ class SfServiceShellView extends Component {
             } else {
                 await this._loadLog();
             }
+            const scrollEl = this.logTableColRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onLogMobileListScroll(scrollEl));
         });
     }
 
@@ -1455,6 +1502,20 @@ class SfServiceShellView extends Component {
         const s = (this.state.logPage - 1) * this.state.logPageSize;
         return this.logFiltered.slice(s, s + this.state.logPageSize);
     }
+    /* Mobile card list — infinite scroll instead of numbered pages. */
+    get logMobilePaged() {
+        return this.logFiltered.slice(0, this.state.logMobileVisibleCount);
+    }
+    _onLogMobileListScroll(el) {
+        if (this.state.logMobileVisibleCount >= this.logFiltered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.logMobileVisibleCount = Math.min(
+                this.state.logMobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.logFiltered.length
+            );
+        }
+    }
     get logPageNums() {
         const t = this.logTotalPages, p = this.state.logPage;
         const s = Math.max(1, Math.min(p - 2, t - 4));
@@ -1474,9 +1535,9 @@ class SfServiceShellView extends Component {
         return g ? g.name : "All Groups";
     }
     get selectedLogVehicleLabel() {
-        if (!this.state.logFilterVehicle) return "Search assets";
+        if (!this.state.logFilterVehicle) return "All assets";
         const v = this.state.logVehicles.find(v => String(v.id) === String(this.state.logFilterVehicle));
-        return v ? v.name : "Search assets";
+        return v ? v.name : "All assets";
     }
     get filteredLogGroupOptions() {
         const kw = (this.state.logGroupSearchText || "").toLowerCase().trim();

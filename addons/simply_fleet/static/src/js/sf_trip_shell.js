@@ -18,6 +18,8 @@ const STATUS_META = {
     cancelled:   { label: "Cancelled",   cls: "sf-dd-status-inactive" },
 };
 
+const MOBILE_PAGE_CHUNK = 20;
+
 /* Vehicle status badge shown in the vehicle dropdown — driven by
    simply.fleet.vehicle.state, not the archive (active) flag. */
 const VEHICLE_STATUS_META = {
@@ -107,6 +109,9 @@ class SfTripShellView extends Component {
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
             </t>
             <t t-else="">
+            <span class="sf-fbar-mobile-icon sf-mob-only">
+                <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/>
+            </span>
             <input class="sf-finput" type="text"
                    placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
@@ -116,10 +121,13 @@ class SfTripShellView extends Component {
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
                 <t t-if="state.showGroupDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title sf-mob-only">All groups</div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">Search</label>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -138,17 +146,27 @@ class SfTripShellView extends Component {
                     <span><t t-esc="selectedVehicleLabel"/></span>
                 </button>
                 <t t-if="state.showVehicleDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title sf-mob-only">All vehicles</div>
+                        <div class="sf-dd-search">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">name, make, model or lic</label>
+                        </div>
                         <div class="sf-dd-list">
-                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">Search vehicles</div>
-                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                            <t t-foreach="filteredVehicleOptions" t-as="v" t-key="v.id">
                                 <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                    <span class="sf-dd-veh-icon sf-mob-only"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                     <div class="sf-dd-veh-info">
                                         <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                         <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
                                     </div>
                                     <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
                                 </div>
+                            </t>
+                            <t t-if="filteredVehicleOptions.length === 0">
+                                <div class="sf-dd-empty">No matches</div>
                             </t>
                         </div>
                     </div>
@@ -171,6 +189,9 @@ class SfTripShellView extends Component {
                     </div>
                 </t>
             </div>
+            <t t-if="state.showGroupDropdown or state.showVehicleDropdown">
+                <div class="sf-dd-backdrop"/>
+            </t>
             <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 More Filters
@@ -202,6 +223,15 @@ class SfTripShellView extends Component {
                 </t>
             </div>
             <button class="sf-morebtn">&#8942;</button>
+            </t>
+        </div>
+
+        <div class="sf-mob-only sf-trip-chip-row">
+            <t t-foreach="statusFilterOptions" t-as="s" t-key="s.value">
+                <button type="button" t-attf-class="sf-mvc-chip {{state.mobileStatusFilters.includes(s.value) ? 'sf-mvc-chip-active' : ''}}" t-on-click="() => this.onToggleMobileStatusFilter(s.value)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <t t-esc="s.label"/>
+                </button>
             </t>
         </div>
 
@@ -313,8 +343,66 @@ class SfTripShellView extends Component {
                 </table>
             </div>
 
+            <div class="sf-mob-only sf-trip-ongoing-section">
+                <div class="sf-trip-ongoing-title">Ongoing Trip</div>
+                <div class="sf-trip-add-link-row">
+                    <a class="sf-trip-add-link" t-on-click="onAddTrip">+ Add New Trip</a>
+                </div>
+                <t t-foreach="ongoingTrips" t-as="t" t-key="t.id">
+                    <div class="sf-trip-mmc-row" t-on-click="() => this.onEditTrip(t.id)">
+                        <span class="sf-trip-mmc-avatar">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                        </span>
+                        <div class="sf-trip-mmc-main">
+                            <div class="sf-trip-mmc-top">
+                                <span class="sf-trip-mmc-vehicle"><t t-esc="t.vehicle_name"/></span>
+                                <span t-att-class="'sf-dd-status ' + this.statusMeta(t.status).cls"><t t-esc="this.statusMeta(t.status).label"/></span>
+                            </div>
+                            <div class="sf-trip-mmc-date"><t t-esc="t.departure_display"/></div>
+                            <div class="sf-trip-mmc-line">
+                                <span>Distance : <t t-esc="t.distance_display"/></span>
+                                <span>Duration : <t t-esc="t.duration_display"/></span>
+                            </div>
+                            <div class="sf-trip-mmc-line"><span>Trip By : <t t-esc="t.driver_name"/></span></div>
+                            <div class="sf-trip-mmc-route"><t t-esc="(t.departure_location || '-') + ' - ' + (t.arrival_location || '-')"/></div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+
+            <div class="sf-mob-only sf-trip-alltrips-title">All Trips</div>
+
+            <div class="sf-mob-only sf-mobile-trip-list" t-ref="mobileTripList">
+                <t t-if="mobilePaged.length === 0">
+                    <div class="sf-mmc-empty">
+                        <div class="sf-mmc-empty-title">No Trips Yet</div>
+                        <div class="sf-mmc-empty-desc">Vehicle trip records will appear here once logged.</div>
+                    </div>
+                </t>
+                <t t-foreach="mobilePaged" t-as="t" t-key="t.id">
+                    <div class="sf-trip-mmc-row" t-on-click="() => this.onEditTrip(t.id)">
+                        <span class="sf-trip-mmc-avatar">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                        </span>
+                        <div class="sf-trip-mmc-main">
+                            <div class="sf-trip-mmc-top">
+                                <span class="sf-trip-mmc-vehicle"><t t-esc="t.vehicle_name"/></span>
+                                <span t-att-class="'sf-dd-status ' + this.statusMeta(t.status).cls"><t t-esc="this.statusMeta(t.status).label"/></span>
+                            </div>
+                            <div class="sf-trip-mmc-date"><t t-esc="t.departure_display"/></div>
+                            <div class="sf-trip-mmc-line">
+                                <span>Distance : <t t-esc="t.distance_display"/></span>
+                                <span>Duration : <t t-esc="t.duration_display"/></span>
+                            </div>
+                            <div class="sf-trip-mmc-line"><span>Trip By : <t t-esc="t.driver_name"/></span></div>
+                            <div class="sf-trip-mmc-route"><t t-esc="(t.departure_location || '-') + ' - ' + (t.arrival_location || '-')"/></div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+
             <t t-if="total > 0">
-                <div class="sf-pgbar">
+                <div class="sf-pgbar sf-desktop-only">
                     <ul class="pagination sf-pagination">
                         <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
                             <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
@@ -438,6 +526,11 @@ class SfTripShellView extends Component {
         </t>
         </div>
     </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddTrip" aria-label="Add Trip">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add</span>
+    </button>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -865,7 +958,38 @@ class SfTripShellView extends Component {
         this.action = useService("action");
         this.selectAllRef = useRef("selectAllChk");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileTripList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. Same recipe as sf_mileage_shell. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         this.state = useState({
             loading: true,
@@ -886,6 +1010,11 @@ class SfTripShellView extends Component {
             draggingKey: null,
             filterVehicle: "",
             filterStatuses: [],
+            /* Mobile-only status filter (independent of the desktop dropdown's
+               filterStatuses) — plain checkable chips, all selected by
+               default, same pattern as sf_vehicles_shell's mobileStatusFilters. */
+            mobileStatusFilters: ["draft", "in_progress", "completed", "cancelled"],
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             page: 1,
             pageSize: 10,
             sortAsc: false,
@@ -905,6 +1034,8 @@ class SfTripShellView extends Component {
             showVehicleDropdown: false,
             showStatusDropdown: false,
             groupSearchText: "",
+            vehicleSearchText: "",
+            dropdownExpanded: false,
 
             showMoreFilters: false,
             moreFilterCategory: "Date",
@@ -924,6 +1055,8 @@ class SfTripShellView extends Component {
         onMounted(async () => {
             this._syncSelectAllIndeterminate();
             await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
         });
         onPatched(() => this._syncSelectAllIndeterminate());
     }
@@ -1011,6 +1144,34 @@ class SfTripShellView extends Component {
         if (kw) list = list.filter(r => (r.vehicle_name || "").toLowerCase().includes(kw));
         list = this._applyMoreFilters(list);
         return this.state.sortAsc ? list.slice().reverse() : list;
+    }
+
+    /* ── Mobile card list — separate status chip row (mobileStatusFilters)
+       layered on top of the shared vehicle/group filters above, plus its
+       own infinite-scroll chunk instead of the desktop's numbered pages. */
+    get mobileFiltered() {
+        return this.filtered.filter(r => this.state.mobileStatusFilters.includes(r.status));
+    }
+    get mobilePaged() {
+        return this.mobileFiltered.slice(0, this.state.mobileVisibleCount);
+    }
+    get ongoingTrips() {
+        return this.mobileFiltered.filter(r => r.status === "in_progress").slice(0, 3);
+    }
+    onToggleMobileStatusFilter(value) {
+        const ids = this.state.mobileStatusFilters;
+        const i = ids.indexOf(value);
+        if (i === -1) ids.push(value); else ids.splice(i, 1);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.mobileFiltered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.mobileFiltered.length
+            );
+        }
     }
 
     _matchNumeric(fieldVal, op, val1, val2) {
@@ -1134,9 +1295,9 @@ class SfTripShellView extends Component {
         return g ? g.name : "All Groups";
     }
     get selectedVehicleLabel() {
-        if (!this.state.filterVehicle) return "Search vehicles";
+        if (!this.state.filterVehicle) return "All vehicles";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
-        return v ? v.name : "Search vehicles";
+        return v ? v.name : "All vehicles";
     }
     get statusFilterOptions() { return STATUS_FILTER_OPTIONS; }
     get selectedStatusLabel() {
@@ -1154,18 +1315,39 @@ class SfTripShellView extends Component {
         if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
         return list;
     }
+    get filteredVehicleOptions() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        let list = this.state.vehicles;
+        if (kw) list = list.filter(v => (v.name || "").toLowerCase().includes(kw));
+        return list;
+    }
     onToggleGroupDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = false;
         this.state.showStatusDropdown = false;
         this.state.showGroupDropdown = !this.state.showGroupDropdown;
         this.state.groupSearchText = "";
+        this.state.dropdownExpanded = false;
     }
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showGroupDropdown = false;
         this.state.showStatusDropdown = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
+        this.state.dropdownExpanded = false;
+    }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
     }
     onToggleStatusDropdown(ev) {
         if (ev) ev.stopPropagation();

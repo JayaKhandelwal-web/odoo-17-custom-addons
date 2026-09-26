@@ -246,7 +246,7 @@ class SfMileageShellView extends Component {
                                 <span class="sf-mmc-distance">Distance: <t t-esc="m.distance_display"/></span>
                             </div>
                             <div class="sf-mmc-line">
-                                <span class="sf-mmc-odo">Odo: <t t-esc="m.end_km_display !== '-' ? m.end_km_display : m.start_km_display"/></span>
+                                <span class="sf-mmc-odo">Odo: <t t-esc="m.is_distance_entry ? '-' : (m.end_km_display !== '-' ? m.end_km_display : m.start_km_display)"/></span>
                             </div>
                         </div>
                     </div>
@@ -689,7 +689,7 @@ class SfMileageShellView extends Component {
                 this.orm.searchRead(
                     "simply.fleet.mileage",
                     [],
-                    ["id", "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments"],
+                    ["id", "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments", "is_distance_entry"],
                     { order: "date desc, id desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),

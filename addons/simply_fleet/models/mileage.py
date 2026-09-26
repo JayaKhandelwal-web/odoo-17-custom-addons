@@ -34,6 +34,15 @@ class SimplyFleetMileage(models.Model):
         store=True,
         digits=(10, 1),
     )
+    is_distance_entry = fields.Boolean(
+        string='Entered as Total Distance',
+        default=False,
+        help="Set when this record was entered via the \"Enter total "
+             "distance driven\" toggle instead of separate Starting/Ending "
+             "Odometer values — start_km/end_km still hold the underlying "
+             "0/distance pair for the distance computation, but the UI "
+             "needs this flag to know which fields to show again on edit.",
+    )
     comments = fields.Char(string='Comments')
 
     @api.depends('start_km', 'end_km')
