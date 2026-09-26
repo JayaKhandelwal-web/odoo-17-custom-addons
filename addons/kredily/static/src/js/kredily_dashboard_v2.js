@@ -154,7 +154,7 @@ const PLAN_CONFIG = {
 };
 
 const RULE_FIELD_MAP = {
-    name: 'name', description: 'description',
+    name: 'name', description: 'description', effectiveDate: 'effective_date',
     inTime: 'in_time', outTime: 'out_time',
     autoDeduction: 'auto_deduction', manualDeductionDate: 'manual_deduction_date',
     anomalyTracking: 'anomaly_tracking',
@@ -166,7 +166,8 @@ const RULE_FIELD_MAP = {
     autoClockOutEnabled: 'auto_clock_out_enabled',
     clockDevice: 'clock_device',
     overtimeEnabled: 'overtime_enabled', overtimeApprovalEnabled: 'overtime_approval_enabled',
-    shift24HoursEnabled: 'shift_24_hours_enabled', ipRestrictionEnabled: 'ip_restriction_enabled',
+    shift24HoursEnabled: 'shift_24_hours_enabled', webClockEnabled: 'web_clock_enabled',
+    liveGpsTrackingEnabled: 'live_gps_tracking_enabled', ipRestrictionEnabled: 'ip_restriction_enabled',
     kredEyeEnabled: 'kredeye_enabled', autoClockInOutEnabled: 'auto_clock_in_out_enabled',
     selfieAttendanceEnabled: 'selfie_attendance_enabled', geoFencingEnabled: 'geo_fencing_enabled',
     attendanceRadius: 'attendance_radius', mapType: 'map_type',
@@ -411,10 +412,14 @@ export class KredilyDashboard extends Component {
             { key: 'name', label: 'Employee Name' },
             { key: 'department', label: 'Department' },
             { key: 'location', label: 'Location' },
-            { key: 'comp_off', label: 'Comp Off' },
-            { key: 'office_staff_leave', label: 'Office Staff Leave' },
-            { key: 'sick_leave', label: 'Sick Leave' },
         ];
+
+        this.leaveBalRiskLabels = {
+            no_policy: 'No policy',
+            under_utilised: 'Under-utilised',
+            on_track: 'On track',
+            over_utilised: 'Over-utilised',
+        };
 
         this.leaveAssignColumnDefs = [
             { key: 'sub_department', label: 'Sub Department' },
@@ -464,9 +469,44 @@ export class KredilyDashboard extends Component {
             attInsights: { loaded: false, loading: false, data: null },
             attCC: { loaded: false, loading: false, data: null, search: '', statusFilter: '', loadedAt: null, tick: 0 },
             attCCTab: 'hub',
+            attCCApprovals: {
+                loaded: false, loading: false, rows: [], total: 0, search: '', statusTab: 'open',
+                month: new Date().getMonth() + 1, year: new Date().getFullYear(), selectedIds: [],
+            },
+            attCCAnalytics: { loaded: false, loading: false, data: null },
+            attCCDevices: {
+                loaded: false, loading: false, devices: [], subTab: 'management',
+                logsDate: new Date().toISOString().slice(0, 10), logsDateLabel: '', logsRows: [], logsLoading: false,
+                logsFilters: { serial: '', date: '', status: '' }, logsFilterOpen: '', logsSortBy: '', logsSortDir: 'asc', logsPage: 1, logsPerPage: 10,
+            },
+            leaveV2Tab: 'hub',
+            leaveHub: { loaded: false, loading: false, data: {} },
+            leaveApprovals: {
+                loaded: false, loading: false, rows: [], total: 0, page: 1, pages: 1, perPage: 25,
+                search: '', statusFilter: 'pending', sortBy: 'id', sortDir: 'desc',
+                selectedIds: [], showPerPageMenu: false, showFilterMenu: false,
+            },
+            leaveV2Rules: {
+                loaded: false, loading: false, list: [], activeSubTab: 'rules',
+                showEditModal: false, editMode: 'create', editRuleId: null, editForm: {}, editError: '', editSaving: false,
+                showAssignModal: false, assignRuleId: null, assignRuleName: '', assignEffectiveDate: '',
+                assignSearch: '', assignRows: [], assignSelectedIds: [], assignLoading: false, assignSaving: false,
+                assignSortBy: 'id', assignSortDir: 'asc', assignPage: 1, assignPerPage: 50, assignTotal: 0, assignPages: 1,
+                assignRuleCounts: {}, assignFilters: { department: [], location: [], grade: [] },
+                assignFilterOptions: { departments: [], locations: [], grades: [] }, assignFiltersLoaded: false,
+                showAssignFilterMenu: null, showPerPageMenuAssign: false,
+            },
+            leaveV2Assignments: {
+                loaded: false, loading: false, rows: [], total: 0, page: 1, perPage: 25, pages: 1,
+                search: '', selectedIds: [], ruleChips: {}, showPerPageMenu: false,
+                showAssignPopup: false, assignPopupRuleId: '', assignPopupEffectiveDate: '', assignPopupSaving: false,
+                showBulkDeleteConfirm: false, bulkDeleting: false, importing: false,
+            },
             attCCLogs: {
                 loaded: false, loading: false, rows: [], total: 0, page: 1, perPage: 25,
-                search: '', date: new Date().toISOString().slice(0, 10), dateLabel: '',
+                search: '', date: new Date().toISOString().slice(0, 10), dateLabel: '', view: 'table',
+                monthLoaded: false, monthLoading: false, monthRows: [], monthDays: [], monthLabel: '',
+                subTab: 'daily', penaltyMonthDate: new Date().toISOString().slice(0, 10),
             },
             selfieModalOpen: false,
             selfieStage: 'camera',
@@ -671,6 +711,18 @@ export class KredilyDashboard extends Component {
                 financialYearCycle: false,
                 skipLevelApproval: false,
             },
+            leaveSettingsV2: {
+                loading: false,
+                loaded: false,
+                yearStartMonth: 1,
+                carryForwardExpiry: 'end_of_leave_year',
+                skipLevelApproval: false,
+                peerToPeerDonation: false,
+                savingCycle: false,
+                savingApproval: false,
+                cycleSaved: false,
+                approvalSaved: false,
+            },
             leaveAnalytics: {
                 view: 'Weekly',
                 rangeOffset: 0,
@@ -686,14 +738,12 @@ export class KredilyDashboard extends Component {
                 rows: [],
                 selectedIds: [],
             },
+            leaveBalTypes: [],
             leaveBalColumns: {
                 id: true,
                 name: true,
                 department: true,
                 location: true,
-                comp_off: true,
-                office_staff_leave: true,
-                sick_leave: true,
             },
             leaveBalColumnsDropdownOpen: false,
             leaveAssignColumnsDropdownOpen: false,
@@ -878,6 +928,15 @@ export class KredilyDashboard extends Component {
             myEmployeeId: null,
             myEmployeeName: '',
             myAnomalyCount: 0,
+            myLeaveApply: {
+                leaveType: '',
+                startDate: '',
+                endDate: '',
+                reason: '',
+                error: '',
+                submitting: false,
+                submitted: false,
+            },
             leaveEmpDetail: {
                 show: false,
                 employeeId: null,
@@ -966,6 +1025,8 @@ export class KredilyDashboard extends Component {
                 pages: 1,
                 total: 0,
                 selectedIds: [],
+                search: '',
+                monthDate: new Date().toISOString().slice(0, 10),
             },
             overtimeLogs: {
                 loading: false,
@@ -976,6 +1037,8 @@ export class KredilyDashboard extends Component {
                 pages: 0,
                 total: 0,
                 selectedIds: [],
+                search: '',
+                monthDate: new Date().toISOString().slice(0, 10),
             },
             attSettings: {
                 mobilePunchIn: true,
@@ -989,7 +1052,11 @@ export class KredilyDashboard extends Component {
                 arPerMonthLimit: '',
                 manualPenaltyDeduction: false,
                 compOffReminder: false,
-                skipLevelApproval: false,
+                skipLevelApproval: true,
+                pendingApprovalDigest: false,
+                anomalyAlertSlack: false,
+                dailyAttendanceReportReminder: false,
+                lateEarlyPunchReminder: false,
             },
             attCycleEditMode: false,
             attCycleDayDropOpen: false,
@@ -1012,6 +1079,7 @@ export class KredilyDashboard extends Component {
                 editingDescription: false,
                 name: '',
                 description: '',
+                effectiveDate: '',
                 inTime: '10:30 AM',
                 outTime: '07:30 PM',
                 autoDeduction: false,
@@ -1047,6 +1115,15 @@ export class KredilyDashboard extends Component {
                 overtimeIgnoreTillDropOpen: false,
                 rulesErrorMessage: '',
                 shift24HoursEnabled: false,
+                webClockEnabled: false,
+                liveGpsTrackingEnabled: false,
+                ccTab: 'schedule',
+                ccSearch: '',
+                assignModal: {
+                    open: false, search: '', rows: [], selectedIds: [], loading: false, effectiveDate: '',
+                    department: '', grade: '', location: '', sortBy: 'id', sortDir: 'asc', page: 1, perPage: 50,
+                    departments: [], grades: [], locations: [],
+                },
                 ipRestrictionEnabled: false,
                 kredEyeEnabled: false,
                 autoClockInOutEnabled: false,
@@ -1180,6 +1257,13 @@ export class KredilyDashboard extends Component {
                 attrition_pct: 0,
             },
             p2Tab: 'hub',
+            p2CfgSection: '',
+            p2Pfesi: {
+                loading: false, editPf: false, editEsi: false, search: '', importMsg: '',
+                pf: { enabled: true, effDate: '', formula: 'basic_12', ceiling: true, inCtc: true, edli: false },
+                esi: { enabled: true, effDate: '', inCtc: true, override: true, wageBased: false },
+                draftPf: {}, draftEsi: {},
+            },
             myPay: { loaded: false, loading: false, data: null, tab: 'hub', search: '', fy: '', taxTab: 'summary', tax: null, structure: null, bank: null, declTab: 'overview', formTab: '12bb', declOpen: true, scheme: 'New Tax Scheme', idModal: { open: false, aadhaar: '', saving: false, error: '' } },
             pplTab: 'structures',
             complianceTab: 'filings',
@@ -1307,6 +1391,8 @@ export class KredilyDashboard extends Component {
             // Pay Register
             prList: [], prTotal: 0, prPage: 1, prPages: 1,
             prSearch: '', prHasChanges: true,
+            prStatusFilter: '', prDeptFilter: '', prDepartments: [],
+            prLopOpen: false, prLopRows: [], prLopFileName: '', prLopMsg: '', prLopOk: true,
             prSelectedIds: [], prSelectedNetPay: 0,
             prLopEditId: null, prLopEditVal: '',
             prFilterCol: 'dept_pan',
@@ -1327,6 +1413,7 @@ export class KredilyDashboard extends Component {
             poShowStatusModal: false, poStatusEditRow: null, poBulkMode: false,
             poStatusNewValue: '', poStatusTransactionRef: '', poStatusReason: '',
             poModeFilter: '', poShowModeDrop: false,
+            poSortCol: '', poSortDir: 'asc', poColFilters: {}, poFilterOpen: '',
 
             // Employee autocomplete (Adhoc dialog)
             empSuggestions: [],
@@ -1338,6 +1425,8 @@ export class KredilyDashboard extends Component {
             wgTab: 'hourly_wage',
             wgList: [], wgTotal: 0, wgPage: 1, wgPages: 1,
             wgSearch: '', wgPerPage: 20,
+            wgSortCol: '', wgSortDir: 'asc',
+            wgImportMsg: '', wgImportOk: true,
             wgSelectedIds: [],
             wgShowPerPageDropdown: false,
             wgShowConfirmModal: false,
@@ -1348,6 +1437,7 @@ export class KredilyDashboard extends Component {
             // Salary on Hold
             shList: [], shTotal: 0, shPage: 1, shPages: 1,
             shSearch: '', shPerPage: 20, shSelectedIds: [],
+            shSortCol: '', shSortDir: 'asc',
             shShowDropdown: false,
             shShowDialog: false,
             shDialogEmpName: '', shDialogEmpId: null,
@@ -1360,10 +1450,17 @@ export class KredilyDashboard extends Component {
             asSearch: '',
             asPage: 1,
             asPages: 1,
+            asPerPage: 100000,
             asTotal: 0,
             asSelectedIds: [],
             asLoading: false,
             asRows: [],
+            // People & Salaries → Salary View: filters + dynamic component columns
+            asDeptId: '',
+            asFilterStructId: '',
+            asDepartments: [],
+            asFilterStructures: [],
+            asComponents: [],
             asColumnsDropdownOpen: false,
             asVisibleColumns: {
                 ctc: true, overtime: true, basic: true, hra: true,
@@ -1788,7 +1885,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -1820,6 +1917,9 @@ export class KredilyDashboard extends Component {
             if (target === 'letter_v2' && !this.state.letterDataLoaded) {
                 this.loadLetterData();
             }
+            if (target === 'leave_v2' && !this.state.leaveHub.loaded && !this.state.leaveHub.loading) {
+                this.loadLeaveV2Hub();
+            }
             if (target === 'launcher') {
                 this.loadLauncherExtras();
             }
@@ -1842,6 +1942,7 @@ export class KredilyDashboard extends Component {
         this._closeDropdowns = () => {
             this.state.srShowDropdown = false;
             this.state.shShowDropdown = false;
+            this.state.poFilterOpen = '';
             this.state.showEmpSuggestions = false;
             this.state.shShowEmpSuggestions = false;
             this.state.prShowFilterDrop = false;
@@ -1859,6 +1960,11 @@ export class KredilyDashboard extends Component {
             this.state.attRules.timePickerField = null;
             this.state.attRules.overtimeRoundUpDropOpen = false;
             this.state.attRules.overtimeIgnoreTillDropOpen = false;
+            this.state.leaveApprovals.showFilterMenu = false;
+            this.state.leaveApprovals.showPerPageMenu = false;
+            this.state.leaveV2Rules.showAssignFilterMenu = null;
+            this.state.leaveV2Rules.showPerPageMenuAssign = false;
+            this.state.leaveV2Assignments.showPerPageMenu = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -2112,6 +2218,8 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/attendance/overtime/logs', {
                 page: o.page || 1,
                 per_page: o.perPage,
+                month: o.monthDate.slice(0, 7),
+                search: o.search,
             });
             o.rows = res.rows;
             o.total = res.total;
@@ -2235,6 +2343,8 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/attendance/compoff/logs', {
                 page: c.page,
                 per_page: c.perPage,
+                month: c.monthDate.slice(0, 7),
+                search: c.search,
             });
             c.rows = res.rows;
             c.total = res.total;
@@ -2296,6 +2406,7 @@ export class KredilyDashboard extends Component {
                 deduction: (7 + (idx % 4) * 6.5).toFixed(1),
                 month: 'Mar 2025',
                 appliedOn: '02-04-2025',
+                reverted: idx % 9 === 0,
             }));
         } catch (e) {
             console.error('Error loading penalty logs:', e);
@@ -2373,6 +2484,175 @@ export class KredilyDashboard extends Component {
         const ids = this.state.penaltyLogs.selectedIds;
         this.state.penaltyLogs.allRows = this.state.penaltyLogs.allRows.filter(r => !ids.includes(r.id));
         this.state.penaltyLogs.selectedIds = [];
+    }
+
+    setAttCCLogsSubTab(tab) {
+        this.state.attCCLogs.subTab = tab;
+        if (tab === 'compoff' && !this.state.compOffLogs.loaded && !this.state.compOffLogs.loading) {
+            this.loadCompOffLogs();
+        }
+        if (tab === 'overtime' && !this.state.overtimeLogs.loaded && !this.state.overtimeLogs.loading) {
+            this.loadOvertimeLogs();
+        }
+        if (tab === 'penalty' && !this.state.penaltyLogs.allRows.length && !this.state.penaltyLogs.loading) {
+            this.loadPenaltyLogs();
+        }
+    }
+
+    onRevertCCPenalty(id) {
+        const row = this.state.penaltyLogs.allRows.find((r) => r.id === id);
+        if (row) row.reverted = true;
+        this.state.penaltyLogs.selectedIds = this.state.penaltyLogs.selectedIds.filter((i) => i !== id);
+    }
+
+    onBulkRevertCCPenalty() {
+        const ids = this.state.penaltyLogs.selectedIds;
+        this.state.penaltyLogs.allRows.forEach((r) => { if (ids.includes(r.id)) r.reverted = true; });
+        this.state.penaltyLogs.selectedIds = [];
+    }
+
+    onPenaltyPerPageChange(ev) {
+        this.state.penaltyLogs.perPage = parseInt(ev.target.value, 10) || 20;
+        this.state.penaltyLogs.page = 1;
+    }
+
+    onCompOffSearch(ev) {
+        const c = this.state.compOffLogs;
+        c.search = ev.target.value;
+        c.page = 1;
+        clearTimeout(this._compOffSearchTimer);
+        this._compOffSearchTimer = setTimeout(() => this.loadCompOffLogs(), 300);
+    }
+
+    onCompOffPerPageChange(ev) {
+        const c = this.state.compOffLogs;
+        c.perPage = parseInt(ev.target.value, 10) || 20;
+        c.page = 1;
+        this.loadCompOffLogs();
+    }
+
+    get compOffMonthLabel() {
+        const d = new Date(`${this.state.compOffLogs.monthDate}T00:00:00`);
+        return d.toLocaleString('default', { month: 'long', year: 'numeric' });
+    }
+
+    compOffShiftMonth(delta) {
+        const c = this.state.compOffLogs;
+        const d = new Date(`${c.monthDate}T00:00:00`);
+        d.setMonth(d.getMonth() + delta, 1);
+        c.monthDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+        c.page = 1;
+        c.selectedIds = [];
+        this.loadCompOffLogs();
+    }
+
+    get compOffPageNumbers() {
+        const total = this.state.compOffLogs.pages;
+        const pages = [];
+        for (let i = 1; i <= Math.min(total, 5); i++) pages.push(i);
+        if (total > 5) {
+            if (this.state.compOffLogs.page > 6) pages.push('...');
+            pages.push(total);
+        }
+        return pages;
+    }
+
+    onRevertCompOff(id) {
+        const row = this.state.compOffLogs.rows.find((r) => r.id === id);
+        if (row) row.reverted = true;
+        this.state.compOffLogs.selectedIds = this.state.compOffLogs.selectedIds.filter((i) => i !== id);
+    }
+
+    onBulkRevertCompOff() {
+        const c = this.state.compOffLogs;
+        c.rows.forEach((r) => { if (c.selectedIds.includes(r.id)) r.reverted = true; });
+        c.selectedIds = [];
+    }
+
+    onOvertimeSearch(ev) {
+        const o = this.state.overtimeLogs;
+        o.search = ev.target.value;
+        o.page = 1;
+        clearTimeout(this._overtimeSearchTimer);
+        this._overtimeSearchTimer = setTimeout(() => this.loadOvertimeLogs(), 300);
+    }
+
+    onOvertimePerPageChange(ev) {
+        const o = this.state.overtimeLogs;
+        o.perPage = parseInt(ev.target.value, 10) || 20;
+        o.page = 1;
+        this.loadOvertimeLogs();
+    }
+
+    get overtimeMonthLabel() {
+        const d = new Date(`${this.state.overtimeLogs.monthDate}T00:00:00`);
+        return d.toLocaleString('default', { month: 'long', year: 'numeric' });
+    }
+
+    overtimeShiftMonth(delta) {
+        const o = this.state.overtimeLogs;
+        const d = new Date(`${o.monthDate}T00:00:00`);
+        d.setMonth(d.getMonth() + delta, 1);
+        o.monthDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+        o.page = 1;
+        o.selectedIds = [];
+        this.loadOvertimeLogs();
+    }
+
+    get overtimePageNumbers() {
+        const total = this.state.overtimeLogs.pages;
+        const pages = [];
+        for (let i = 1; i <= Math.min(total, 5); i++) pages.push(i);
+        if (total > 5) {
+            if (this.state.overtimeLogs.page > 6) pages.push('...');
+            pages.push(total);
+        }
+        return pages;
+    }
+
+    get overtimeSelectableIds() {
+        return this.state.overtimeLogs.rows.filter((r) => r.status === 'Open').map((r) => r.id);
+    }
+
+    get overtimeOpenSelectAll() {
+        const ids = this.overtimeSelectableIds;
+        return ids.length > 0 && ids.every((id) => this.state.overtimeLogs.selectedIds.includes(id));
+    }
+
+    toggleSelectAllOvertimeOpen(ev) {
+        const o = this.state.overtimeLogs;
+        const ids = this.overtimeSelectableIds;
+        o.selectedIds = ev.target.checked
+            ? [...new Set([...o.selectedIds, ...ids])]
+            : o.selectedIds.filter((id) => !ids.includes(id));
+    }
+
+    setOvertimeStatus(id, status) {
+        const o = this.state.overtimeLogs;
+        const row = o.rows.find((r) => r.id === id);
+        if (row) row.status = status;
+        o.selectedIds = o.selectedIds.filter((i) => i !== id);
+    }
+
+    setOvertimeBulkStatus(status) {
+        const o = this.state.overtimeLogs;
+        o.rows.forEach((r) => { if (o.selectedIds.includes(r.id) && r.status === 'Open') r.status = status; });
+        o.selectedIds = [];
+    }
+
+    penaltyInitials(name) {
+        return (name || '').trim().split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    get penaltyMonthLabel() {
+        const d = new Date(`${this.state.attCCLogs.penaltyMonthDate}T00:00:00`);
+        return d.toLocaleString('default', { month: 'long', year: 'numeric' });
+    }
+
+    penaltyShiftMonth(delta) {
+        const d = new Date(`${this.state.attCCLogs.penaltyMonthDate}T00:00:00`);
+        d.setMonth(d.getMonth() + delta, 1);
+        this.state.attCCLogs.penaltyMonthDate = d.toISOString().slice(0, 10);
     }
 
     async loadAttLogs() {
@@ -2528,7 +2808,8 @@ export class KredilyDashboard extends Component {
     }
 
     get leaveBalVisibleColCount() {
-        return Object.values(this.state.leaveBalColumns).filter(Boolean).length + 1;
+        // +1 checkbox column, +2 for the Used % and Risk summary columns
+        return Object.values(this.state.leaveBalColumns).filter(Boolean).length + this.state.leaveBalTypes.length + 3;
     }
 
     get leaveAssignVisibleColCount() {
@@ -2743,6 +3024,51 @@ export class KredilyDashboard extends Component {
 
     onApplyForLeaveClick() {
         this.openApplyLeaveModal();
+    }
+
+    onMyLeaveApplyFieldChange(field, ev) {
+        this.state.myLeaveApply[field] = ev.target.value;
+        this.state.myLeaveApply.submitted = false;
+    }
+
+    async submitMyLeaveApply() {
+        const m = this.state.myLeaveApply;
+        if (!m.leaveType) { m.error = 'Please select a leave type.'; return; }
+        if (!m.startDate) { m.error = 'Please select a start date.'; return; }
+        if (!m.endDate) { m.error = 'Please select an end date.'; return; }
+        if (!m.reason || !m.reason.trim()) { m.error = 'Please write a reason.'; return; }
+        m.error = '';
+        m.submitting = true;
+        try {
+            const employeeId = await this._resolveMyEmployeeId();
+            if (!employeeId) {
+                m.error = 'Could not find your employee record.';
+                return;
+            }
+            const res = await this.rpc('/kredily/leave/apply', {
+                vals: {
+                    employee_id: employeeId,
+                    leave_type: m.leaveType,
+                    start_date: m.startDate,
+                    end_date: m.endDate,
+                    reason: m.reason,
+                },
+            });
+            if (res.success) {
+                m.leaveType = '';
+                m.startDate = '';
+                m.endDate = '';
+                m.reason = '';
+                m.submitted = true;
+            } else {
+                m.error = res.error || 'Failed to submit leave application.';
+            }
+        } catch (e) {
+            m.error = 'Failed to submit leave application.';
+            console.error('Error applying for leave:', e);
+        } finally {
+            m.submitting = false;
+        }
     }
 
     async loadMyAnomalyCount() {
@@ -3954,6 +4280,7 @@ export class KredilyDashboard extends Component {
         const r = this.state.attRules;
         r.name = rule.name;
         r.description = rule.description;
+        r.effectiveDate = rule.effective_date || '';
         r.isDefault = rule.is_default;
         r.inTime = rule.in_time;
         r.outTime = rule.out_time;
@@ -3983,6 +4310,8 @@ export class KredilyDashboard extends Component {
         r.overtimeRoundUpFrom = rule.overtime_round_up_from;
         r.overtimeIgnoreUpTill = rule.overtime_ignore_up_till;
         r.shift24HoursEnabled = rule.shift_24_hours_enabled;
+        r.webClockEnabled = rule.web_clock_enabled;
+        r.liveGpsTrackingEnabled = rule.live_gps_tracking_enabled;
         r.ipRestrictionEnabled = rule.ip_restriction_enabled;
         r.kredEyeEnabled = rule.kredeye_enabled;
         r.autoClockInOutEnabled = rule.auto_clock_in_out_enabled;
@@ -4306,6 +4635,8 @@ export class KredilyDashboard extends Component {
             overtime_round_up_from: r.overtimeRoundUpFrom,
             overtime_ignore_up_till: r.overtimeIgnoreUpTill,
             shift_24_hours_enabled: r.shift24HoursEnabled,
+            web_clock_enabled: r.webClockEnabled,
+            live_gps_tracking_enabled: r.liveGpsTrackingEnabled,
             ip_restriction_enabled: r.ipRestrictionEnabled,
             kredeye_enabled: r.kredEyeEnabled,
             auto_clock_in_out_enabled: r.autoClockInOutEnabled,
@@ -4361,6 +4692,14 @@ export class KredilyDashboard extends Component {
 
     toggleAttSetting(key) {
         this.state.attSettings[key] = !this.state.attSettings[key];
+    }
+    onEditAttCycleFrom() {
+        const val = prompt('Attendance cycle start day (1-31):', this.state.attSettings.cycleFrom);
+        const num = parseInt(val, 10);
+        if (num >= 1 && num <= 31) this.state.attSettings.cycleFrom = num;
+    }
+    onDownloadBiometricPackage(name) {
+        alert(`${name} package isn't available in this preview environment yet.`);
     }
     onBackdatedARDaysChange(ev) {
         this.state.attSettings.backdatedARDays = ev.target.value;
@@ -4939,7 +5278,10 @@ export class KredilyDashboard extends Component {
 
     async setSetupTab(tab) {
         this.state.activeSetupTab = tab;
-        if (tab === 'assign_structure') await this._loadAssignStructure(1);
+        if (tab === 'assign_structure') {
+            this.state.asPerPage = 100000;
+            await this._loadAssignStructure(1);
+        }
         if (tab === 'create_structure') await this.loadSalaryStructures();
     }
 
@@ -5155,11 +5497,20 @@ export class KredilyDashboard extends Component {
         } else if (step === 'salary_revision') {
             await this._loadSalaryRevision();
         } else if (step === 'salary_hold') {
-            await this._loadSalaryHold();
+            // The Reimagined page offers 25 / 50 / 100 rows per page.
+            if (this.state.p2Tab === 'run' && ![25, 50, 100].includes(this.state.shPerPage)) {
+                this.state.shPerPage = 25;
+            }
+            await this._loadSalaryHold(1);
         } else if (step === 'tax_override') {
             await this._loadTaxOverride();
         } else if (step === 'wage_inputs') {
-            await this._loadWageInputs();
+            // The Reimagined page offers 25 / 50 / 100 rows per page.
+            if (this.state.p2Tab === 'run' && ![25, 50, 100].includes(this.state.wgPerPage)) {
+                this.state.wgPerPage = 25;
+            }
+            this.state.wgImportMsg = '';
+            await this._loadWageInputs(1);
         }
     }
 
@@ -5494,6 +5845,59 @@ export class KredilyDashboard extends Component {
         await this._loadSalaryHold(1);
     }
 
+    get shRows() {
+        const col = this.state.shSortCol;
+        const rows = [...this.state.shList];
+        if (!col) return rows;
+        const dir = this.state.shSortDir === 'asc' ? 1 : -1;
+        return rows.sort((a, b) =>
+            String(a[col] ?? '').localeCompare(String(b[col] ?? ''), undefined, { numeric: true }) * dir);
+    }
+
+    get shPageNumbers() {
+        const { shPage, shPages } = this.state;
+        const first = Math.max(1, Math.min(shPage - 2, shPages - 4));
+        const out = [];
+        for (let i = first; i <= Math.min(shPages, first + 4); i++) out.push(i);
+        return out;
+    }
+
+    shSort(col) {
+        if (this.state.shSortCol === col) {
+            this.state.shSortDir = this.state.shSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.state.shSortCol = col;
+            this.state.shSortDir = 'asc';
+        }
+    }
+
+    async toggleShPayAction(row) {
+        const next = row.pay_action === 'on_hold' ? 'pay' : 'on_hold';
+        try {
+            await this.rpc('/kredily/salary_hold/update', { record_id: row.id, pay_action: next });
+            await this._loadSalaryHold();
+        } catch (e) { console.error('SH update error:', e); }
+    }
+
+    async shExport() {
+        let rows = this.state.shList;
+        try {
+            const r = await this.rpc('/kredily/salary_hold/list', {
+                payroll_id: this.state.payrollId, page: 1, per_page: 100000, search: this.state.shSearch,
+            });
+            rows = r.rows || rows;
+        } catch (e) { console.error('SH export fetch error:', e); }
+        if (!rows.length) return;
+        const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [['ID', 'Employee', 'Pay Action', 'Start Period'],
+            ...rows.map(r => [r.entry_id, r.employee_name, r.pay_action_label, r.start_period])]
+            .map(row => row.map(q).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = 'salary_on_hold.csv';
+        a.click();
+    }
+
     async deleteShEntry(id) {
         try {
             await this.rpc('/kredily/salary_hold/delete', { record_id: id });
@@ -5602,7 +6006,9 @@ export class KredilyDashboard extends Component {
             const r = await this.rpc('/kredily/pay_register/list', {
                 payroll_id: this.state.payrollId, page: p, per_page: 100,
                 search: this.state.prSearch,
+                ...this._prFilterParams(),
             });
+            this.state.prDepartments = r.departments || [];
             this.state.prList = r.rows || [];
             this.state.prTotal = r.total || 0;
             this.state.prPage = r.page || 1;
@@ -5613,6 +6019,24 @@ export class KredilyDashboard extends Component {
 
     onPrSearch(ev) {
         this.state.prSearch = ev.target.value;
+        this._loadPayRegister(1);
+    }
+
+    // Status / Department filters only apply on the Reimagined Pay Register tab.
+    _prFilterParams() {
+        if (this.state.p2Tab !== 'register') return {};
+        return { status_filter: this.state.prStatusFilter, department: this.state.prDeptFilter };
+    }
+
+    get prFilterCount() {
+        return (this.state.prStatusFilter ? 1 : 0) + (this.state.prDeptFilter ? 1 : 0);
+    }
+
+    onPrStatusFilter(ev) { this.state.prStatusFilter = ev.target.value; this._loadPayRegister(1); }
+    onPrDeptFilter(ev) { this.state.prDeptFilter = ev.target.value; this._loadPayRegister(1); }
+    clearPrFilters() {
+        this.state.prStatusFilter = '';
+        this.state.prDeptFilter = '';
         this._loadPayRegister(1);
     }
 
@@ -5869,16 +6293,111 @@ export class KredilyDashboard extends Component {
            For now we just log the intent. */
         console.log(`[Statutory] download ${key} as ${format.toUpperCase()}`);
     }
-    prExport() {
-        const list = this.state.prList;
-        if (!list.length) return;
-        const header = ['ID','Employee Name','Change','Location','LOP','Net Pay','Status'];
-        const rows = list.map(r => [r.emp_code, r.employee_name, r.change_label, r.location, r.lop, r.net_pay, r.status_label]);
-        const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+    async prExport() {
+        let rows = this.state.prList;
+        try {
+            const r = await this.rpc('/kredily/pay_register/list', {
+                payroll_id: this.state.payrollId, page: 1, per_page: 100000,
+                search: this.state.prSearch, ...this._prFilterParams(),
+            });
+            rows = r.rows || rows;
+        } catch (e) { console.error('PR export fetch error', e); }
+        if (!rows.length) return;
+        const header = ['ID', 'Employee Name', 'Department', 'Designation', 'Location', 'Gross', 'Basic', 'HRA',
+                        'Overtime', 'Special Allowances', 'PF Employer', 'PF Employee', 'ESI Employer',
+                        'ESI Employee', 'PT', 'Income Tax', 'LOP', 'Net Pay', 'Status'];
+        const body = rows.map(r => [r.emp_code || r.entry_id, r.employee_name, r.department, r.designation, r.location,
+            r.gross, r.basic, r.hra, r.overtime, r.special_allowance, r.pf_employer, r.pf_employee,
+            r.esi_employer, r.esi_employee, r.pt, r.income_tax, r.lop, r.net_pay, r.status_label]);
+        const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [header, ...body].map(row => row.map(q).join(',')).join('\n');
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
         a.download = 'pay_register.csv';
         a.click();
+    }
+
+    // ── LOP Import ────────────────────────────────────────────
+
+    openPrLopImport() {
+        this.state.prLopOpen = true;
+        this.state.prLopRows = [];
+        this.state.prLopFileName = '';
+        this.state.prLopMsg = '';
+    }
+
+    closePrLopImport() { this.state.prLopOpen = false; }
+
+    prLopTemplate() {
+        const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [['ID', 'Employee', 'LOP Days'], ...this.state.prList.map(r => [r.entry_id, r.employee_name, ''])]
+            .map(row => row.map(q).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = 'lop_import_template.csv';
+        a.click();
+    }
+
+    prLopChooseFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.csv';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const rows = this._csvRows(await file.text()).slice(1)
+                .map(r => ({ id: r[0], employee: r[1], lop: r[2] }))
+                .filter(r => (r.id || r.employee));
+            this.state.prLopRows = rows;
+            this.state.prLopFileName = file.name;
+            this.state.prLopOk = rows.length > 0;
+            this.state.prLopMsg = rows.length ? '' : 'No data rows found. Use the template.';
+        };
+        input.click();
+    }
+
+    async prLopApply() {
+        if (!this.state.prLopRows.length) return;
+        try {
+            const res = await this.rpc('/kredily/pay_register/import_lop', {
+                payroll_id: this.state.payrollId, rows: this.state.prLopRows,
+            });
+            const skipped = res.skipped || [];
+            this.state.prLopOk = res.updated > 0;
+            this.state.prLopMsg = `Updated LOP for ${res.updated} employee(s).`
+                + (skipped.length ? ` Skipped ${skipped.length}: ${skipped.slice(0, 3).join('; ')}${skipped.length > 3 ? '\u2026' : ''}` : '');
+            this.state.prLopRows = [];
+            this.state.prLopFileName = '';
+            await this._loadPayRegister(this.state.prPage);
+        } catch (e) {
+            console.error('LOP import error', e);
+            this.state.prLopOk = false;
+            this.state.prLopMsg = 'Import failed. Please check the file and try again.';
+        }
+    }
+
+    // Minimal CSV reader (quoted fields, "" escapes) -> array of string arrays.
+    _csvRows(text) {
+        const rows = [];
+        let row = [], cell = '', inQ = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inQ) {
+                if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                else if (ch === '"') inQ = false;
+                else cell += ch;
+            } else if (ch === '"') inQ = true;
+            else if (ch === ',') { row.push(cell); cell = ''; }
+            else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(cell); cell = '';
+                if (row.some(c => c.trim())) rows.push(row);
+                row = [];
+            } else cell += ch;
+        }
+        row.push(cell);
+        if (row.some(c => c.trim())) rows.push(row);
+        return rows;
     }
 
     // ── Payout ────────────────────────────────────────────────
@@ -5947,6 +6466,82 @@ export class KredilyDashboard extends Component {
         return this.state.poList.filter(r => r.payment_mode === this.state.poModeFilter);
     }
 
+    // ---- Reimagined Payout grid: sorting, column filters, status chips ----
+
+    get poColumns() {
+        return [
+            { key: 'id', label: 'ID', sort: true, filter: true },
+            { key: 'department', label: 'Department', sort: true, filter: true },
+            { key: 'designation', label: 'Designation', sort: true, filter: true },
+            { key: 'location', label: 'Location', sort: true, filter: true },
+            { key: 'payment_mode', label: 'Payment Mode', sort: true, filter: true },
+            { key: 'bank', label: 'Bank', sort: true, filter: true },
+            { key: 'ifsc', label: 'IFSC', sort: false, filter: true },
+            { key: 'account', label: 'Account No.', sort: false, filter: true },
+            { key: 'payout_date', label: 'Payout Date', sort: true, filter: true },
+            { key: 'utr', label: 'UTR No.', sort: false, filter: true },
+            { key: 'txn', label: 'Txn Details', sort: false, filter: true },
+            { key: 'net_pay', label: 'Net Pay', sort: false, filter: false },
+        ];
+    }
+
+    poCellValue(row, key) {
+        switch (key) {
+            case 'id': return row.emp_code || row.entry_id || '';
+            case 'bank': return row.bank_name || row.bank_branch_name || '';
+            case 'ifsc': return row.ifsc_code || '';
+            case 'account': return row.bank_account || '';
+            case 'utr': return row.utr_no || '';
+            case 'txn': return row.payout_transaction_ref || '';
+            case 'status': return row.status_label || '';
+            default: return row[key] ?? '';
+        }
+    }
+
+    get poRows() {
+        let rows = this.filteredPoList;
+        const filters = this.state.poColFilters;
+        for (const key of Object.keys(filters)) {
+            const q = (filters[key] || '').trim().toLowerCase();
+            if (q) rows = rows.filter(r => String(this.poCellValue(r, key)).toLowerCase().includes(q));
+        }
+        const col = this.state.poSortCol;
+        if (col) {
+            const dir = this.state.poSortDir === 'asc' ? 1 : -1;
+            rows = [...rows].sort((a, b) =>
+                String(this.poCellValue(a, col)).localeCompare(String(this.poCellValue(b, col)), undefined, { numeric: true }) * dir);
+        }
+        return rows;
+    }
+
+    poSort(col) {
+        if (this.state.poSortCol === col) {
+            this.state.poSortDir = this.state.poSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.state.poSortCol = col;
+            this.state.poSortDir = 'asc';
+        }
+    }
+
+    poToggleColFilter(key) {
+        this.state.poFilterOpen = this.state.poFilterOpen === key ? '' : key;
+    }
+
+    poSetColFilter(key, val) {
+        this.state.poColFilters = { ...this.state.poColFilters, [key]: val };
+    }
+
+    poChipClass(status) {
+        return { paid: 'cg', failed: 'cr', initiated: 'cw', pending: 'cw',
+                 uncertain: 'cw', approval_pending: 'cw' }[status] || 'ci';
+    }
+
+    toggleAllPoUnpaid(ev) {
+        this.state.poSelectedIds = ev.target.checked
+            ? this.poRows.filter(r => r.payout_pay_status === 'unpaid').map(r => r.id) : [];
+        this._recalcPoNetPay();
+    }
+
     togglePoModeDrop(ev) {
         ev.stopPropagation();
         this.state.poShowModeDrop = !this.state.poShowModeDrop;
@@ -5980,7 +6575,7 @@ export class KredilyDashboard extends Component {
     openPoStatusModal(row) {
         this.state.poBulkMode = false;
         this.state.poStatusEditRow = row;
-        this.state.poStatusNewValue = row.payout_pay_status;
+        this.state.poStatusNewValue = '';
         this.state.poStatusTransactionRef = row.payout_transaction_ref || '';
         this.state.poStatusReason = '';
         this.state.poShowStatusModal = true;
@@ -5989,7 +6584,7 @@ export class KredilyDashboard extends Component {
         if (!this.state.poSelectedIds.length) return;
         this.state.poBulkMode = true;
         this.state.poStatusEditRow = null;
-        this.state.poStatusNewValue = 'paid';
+        this.state.poStatusNewValue = '';
         this.state.poStatusTransactionRef = '';
         this.state.poStatusReason = '';
         this.state.poShowStatusModal = true;
@@ -6003,6 +6598,7 @@ export class KredilyDashboard extends Component {
     onPoStatusTransactionInput(ev) { this.state.poStatusTransactionRef = ev.target.value; }
     onPoStatusReasonInput(ev) { this.state.poStatusReason = ev.target.value; }
     async savePoStatus() {
+        if (!this.state.poStatusNewValue) return;
         if (this.state.poBulkMode) {
             const ids = this.state.poSelectedIds;
             for (const id of ids) {
@@ -6397,6 +6993,140 @@ export class KredilyDashboard extends Component {
         await this._loadWageInputs(1);
     }
 
+    // ── Reimagined Wage based inputs ──────────────────────────
+
+    get wgRows() {
+        const col = this.state.wgSortCol;
+        const rows = [...this.state.wgList];
+        if (!col) return rows;
+        const dir = this.state.wgSortDir === 'asc' ? 1 : -1;
+        return rows.sort((a, b) =>
+            String(a[col] ?? '').localeCompare(String(b[col] ?? ''), undefined, { numeric: true }) * dir);
+    }
+
+    wgSort(col) {
+        if (this.state.wgSortCol === col) {
+            this.state.wgSortDir = this.state.wgSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.state.wgSortCol = col;
+            this.state.wgSortDir = 'asc';
+        }
+    }
+
+    get wgP2WageLabel() {
+        return { hourly_wage: 'Hourly Wage', daily_wage: 'Daily Wage', job_based_wage: 'Job Rate' }[this.state.wgTab] || 'Wage';
+    }
+
+    get wgP2UnitsLabel() {
+        return {
+            hourly_wage: 'No. of Hours Worked',
+            daily_wage: 'No. of Days Worked',
+            job_based_wage: 'No. of Jobs Worked',
+        }[this.state.wgTab] || 'Units Worked';
+    }
+
+    get wgEmptyText() {
+        return {
+            hourly_wage: 'No hourly wage employees for this cycle',
+            daily_wage: 'No daily wage employees for this cycle',
+            job_based_wage: 'No job wage employees for this cycle',
+        }[this.state.wgTab] || 'No employees for this cycle';
+    }
+
+    get wgEmptyIcon() {
+        return { hourly_wage: '\u23F1', daily_wage: '\u{1F4C5}', job_based_wage: '\u2699' }[this.state.wgTab] || '\u2699';
+    }
+
+    async wgResetRow(row) {
+        try {
+            const updated = await this.rpc('/kredily/wage_input/update', {
+                record_id: row.id, wage_amount: 0, hours_or_days: 0, overtime_amount: 0, overtime_hours: 0,
+            });
+            if (updated) {
+                const idx = this.state.wgList.findIndex(r => r.id === row.id);
+                if (idx !== -1) this.state.wgList[idx] = updated;
+            }
+        } catch (e) { console.error('WG reset error', e); }
+    }
+
+    _wgCsvHeader() {
+        return ['ID', 'Employee', this.wgP2WageLabel, this.wgP2UnitsLabel, 'Overtime Amount', 'Overtime Hours'];
+    }
+
+    async wgExportCsv() {
+        let rows = this.state.wgList;
+        try {
+            const r = await this.rpc('/kredily/wage_input/list', {
+                payroll_id: this.state.payrollId, tab: this.state.wgTab,
+                page: 1, per_page: 100000, search: this.state.wgSearch,
+            });
+            rows = r.rows || rows;
+        } catch (e) { console.error('WG export fetch error', e); }
+        // Header-only file when empty, so it doubles as the import template.
+        const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [this._wgCsvHeader(),
+            ...rows.map(r => [r.entry_id, r.employee_name, r.wage_amount, r.hours_or_days,
+                              r.overtime_amount, r.overtime_hours])]
+            .map(row => row.map(q).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = `${this.state.wgTab}_inputs.csv`;
+        a.click();
+    }
+
+    wgImportOpen() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.csv';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const rows = this._wgParseCsv(await file.text());
+                if (!rows.length) throw new Error('empty');
+                const res = await this.rpc('/kredily/wage_input/import', {
+                    payroll_id: this.state.payrollId, tab: this.state.wgTab, rows,
+                });
+                const skipped = (res.skipped || []).length;
+                this.state.wgImportOk = true;
+                this.state.wgImportMsg = `Imported ${res.updated} row(s)` + (skipped ? `, skipped ${skipped} not matching an employee on this tab.` : '.');
+                await this._loadWageInputs(1);
+            } catch (err) {
+                console.error('WG import error', err);
+                this.state.wgImportOk = false;
+                this.state.wgImportMsg = 'Could not import that file. Use the exported CSV as the template.';
+            }
+        };
+        input.click();
+    }
+
+    // Minimal CSV reader (quoted fields, "" escapes). Skips the header row.
+    _wgParseCsv(text) {
+        const rows = [];
+        let row = [], cell = '', inQ = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inQ) {
+                if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                else if (ch === '"') inQ = false;
+                else cell += ch;
+            } else if (ch === '"') inQ = true;
+            else if (ch === ',') { row.push(cell); cell = ''; }
+            else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(cell); cell = '';
+                if (row.some(c => c.trim())) rows.push(row);
+                row = [];
+            } else cell += ch;
+        }
+        row.push(cell);
+        if (row.some(c => c.trim())) rows.push(row);
+        return rows.slice(1).map(r => ({
+            id: r[0], employee: r[1], wage_amount: r[2], hours_or_days: r[3],
+            overtime_amount: r[4], overtime_hours: r[5],
+        }));
+    }
+
     wgExport() { this.state.wgShowExportModal = true; }
     closeWgExportModal() { this.state.wgShowExportModal = false; }
     wgImport() { /* placeholder */ }
@@ -6682,10 +7412,14 @@ export class KredilyDashboard extends Component {
         try {
             const r = await this.rpc('/kredily/assign_structure/list', {
                 page: p,
-                per_page: 100000,
+                per_page: this.state.asPerPage,
                 search: this.state.asSearch,
                 annual: this.state.asAnnual,
+                department_id: this.state.asDeptId || null,
+                structure_id: this.state.asFilterStructId || null,
             });
+            this.state.asComponents  = r.components  || [];
+            this.state.asDepartments = r.departments || [];
             this.state.asRows      = r.rows  || [];
             this.state.asTotal     = r.total || 0;
             this.state.asPage      = r.page  || 1;
@@ -6846,12 +7580,37 @@ export class KredilyDashboard extends Component {
         this.state.asImportMsgType = 'kd-as-import-msg-info';
     }
 
-    asExport() {
-        const rows = this.state.asRows;
+    // Every row matching the current search / department / structure filters (all pages).
+    async _fetchAllAsRows() {
+        const r = await this.rpc('/kredily/assign_structure/list', {
+            page: 1,
+            per_page: 100000,
+            search: this.state.asSearch,
+            annual: this.state.asAnnual,
+            department_id: this.state.asDeptId || null,
+            structure_id: this.state.asFilterStructId || null,
+        });
+        return r || { rows: [], components: [] };
+    }
+
+    async asExport() {
+        let rows = this.state.asRows;
+        let comps = this.state.asComponents;
+        try {
+            const all = await this._fetchAllAsRows();
+            rows = all.rows || rows;
+            comps = all.components || comps;
+        } catch (e) {
+            console.error('AS export fetch error:', e);
+        }
         if (!rows.length) return;
-        const header = ['ID', 'Employee Name', 'Rules Applied', 'CTC / Wage', 'Overtime', 'Basic'];
-        const body = rows.map(r => [r.emp_code, r.name, (r.rules_applied || []).join('; '), r.ctc, r.overtime, r.basic]);
-        const csv = [header, ...body].map(row => row.join(',')).join('\n');
+        const header = ['ID', 'Employee Name', 'Structure', 'CTC / Wage', ...comps];
+        const body = rows.map(r => [
+            r.entry_id || r.emp_code, r.name, (r.rules_applied || []).join('; '), r.ctc,
+            ...comps.map(c => (r.comps && r.comps[c]) || 0),
+        ]);
+        const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [header, ...body].map(row => row.map(q).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -6863,6 +7622,69 @@ export class KredilyDashboard extends Component {
         this.state.asSearch = ev.target.value;
         clearTimeout(this._asSearchTimer);
         this._asSearchTimer = setTimeout(() => this._loadAssignStructure(1), 350);
+    }
+
+    get asShowingLabel() {
+        const { asTotal, asPage, asRows, asPerPage } = this.state;
+        if (!asTotal || !asRows.length) return 'Showing 0–0 of 0';
+        const start = (asPage - 1) * asPerPage + 1;
+        return `Showing ${start}–${start + asRows.length - 1} of ${asTotal}`;
+    }
+
+    // Three-page window around the current page, followed by "…" (jump to last) when more remain.
+    get asPageNumbers() {
+        const { asPage, asPages } = this.state;
+        const first = Math.max(1, Math.min(asPage - 1, asPages - 2));
+        const out = [];
+        for (let i = first; i <= Math.min(asPages, first + 2); i++) out.push(i);
+        return out;
+    }
+
+    get asHasMorePages() {
+        const nums = this.asPageNumbers;
+        return nums.length > 0 && nums[nums.length - 1] < this.state.asPages;
+    }
+
+    onAsPerPage(ev) {
+        this.state.asPerPage = parseInt(ev.target.value, 10) || 25;
+        this._loadAssignStructure(1);
+    }
+
+    onAsDeptChange(ev) {
+        this.state.asDeptId = ev.target.value;
+        this._loadAssignStructure(1);
+    }
+
+    onAsStructFilterChange(ev) {
+        this.state.asFilterStructId = ev.target.value;
+        this._loadAssignStructure(1);
+    }
+
+    async _loadAsFilterStructures() {
+        try {
+            this.state.asFilterStructures = await this.rpc('/kredily/assign_structure/structures', {}) || [];
+        } catch (e) {
+            this.state.asFilterStructures = [];
+        }
+    }
+
+    // People & Salaries has no checkbox column: click rows to pick employees,
+    // otherwise "Assign Structure" applies to everyone in the current view.
+    async asOpenAssign() {
+        if (!this.state.asSelectedIds.length) {
+            try {
+                const all = await this._fetchAllAsRows();
+                this.state.asSelectedIds = (all.rows || []).map(r => r.id);
+            } catch (e) {
+                this.state.asSelectedIds = this.state.asRows.map(r => r.id);
+            }
+        }
+        return this.openAssignStructureDialog();
+    }
+
+    asFormatMoney(val) {
+        if (val === null || val === undefined || val === 0) return '—';
+        return '₹' + this.formatNumber(val);
     }
 
     toggleAllAs(ev) {
@@ -6901,7 +7723,7 @@ export class KredilyDashboard extends Component {
     get asPaginationLabel() {
         const { asTotal, asPage, asRows } = this.state;
         if (!asTotal) return '0 to 0 of 0';
-        const start = (asPage - 1) * 100000 + 1;
+        const start = (asPage - 1) * this.state.asPerPage + 1;
         const end   = start + asRows.length - 1;
         return `${start} to ${end} of ${asTotal}`;
     }
@@ -9066,27 +9888,45 @@ export class KredilyDashboard extends Component {
     async loadLeaveBalance() {
         this.state.leaveBalance.loading = true;
         try {
-            const res = await this.rpc('/kredily/directory/data', {
-                search: '', filters: {}, page: 1, per_page: 1000, sort_by: 'name', sort_dir: 'asc',
+            const [dirRes, balRes] = await Promise.all([
+                this.rpc('/kredily/directory/data', {
+                    search: '', filters: {}, page: 1, per_page: 1000, sort_by: 'name', sort_dir: 'asc',
+                }),
+                this.rpc('/kredily/leave/balance_bulk', {}),
+            ]);
+            this.state.leaveBalTypes = balRes.leave_types;
+            const balByEmp = {};
+            balRes.rows.forEach(r => { balByEmp[r.employee_id] = r; });
+            this.state.leaveBalance.rows = dirRes.rows.map(emp => {
+                const bal = balByEmp[emp.id] || { balances: {}, used_pct: 0, risk: 'no_policy' };
+                return {
+                    id: emp.emp_code || emp.id,
+                    recId: emp.id,
+                    name: emp.name,
+                    avatar: emp.avatar,
+                    avatarColor: emp.avatar_color,
+                    department: emp.department,
+                    location: emp.location,
+                    balances: bal.balances,
+                    usedPct: bal.used_pct,
+                    risk: bal.risk,
+                };
             });
-            this.state.leaveBalance.rows = res.rows.map(emp => ({
-                id: emp.emp_code || emp.id,
-                recId: emp.id,
-                name: emp.name,
-                avatar: emp.avatar,
-                avatarColor: emp.avatar_color,
-                department: emp.department,
-                location: emp.location,
-                compOff: '-',
-                officeStaffLeave: '-',
-                sickLeave: '-',
-            }));
             this.state.leaveBalance.loaded = true;
         } catch (e) {
             console.error('Error loading leave balance:', e);
         } finally {
             this.state.leaveBalance.loading = false;
         }
+    }
+
+    leaveBalCellValue(brow, leaveTypeId) {
+        const b = brow.balances && brow.balances[leaveTypeId];
+        return b ? b.remaining : 0;
+    }
+
+    leaveBalRiskLabel(risk) {
+        return this.leaveBalRiskLabels[risk] || risk;
     }
 
     _applyLeaveRuleDetails(id, r) {
@@ -9841,6 +10681,9 @@ export class KredilyDashboard extends Component {
         if (role === 'employee' && !this.state.attDailyLog.rows.length && !this.state.attDailyLog.firstPunch) {
             this.loadAttDailyLog();
         }
+        if (role === 'employee' && !this.state.leaveV2Rules.loaded && !this.state.leaveV2Rules.loading) {
+            this.loadLeaveV2Rules();
+        }
         if (role !== 'employee' && this.state.activeApp === 'attendance_v2' && !this.state.attCC.loaded && !this.state.attCC.loading) {
             this.loadAttCommandCenter();
         }
@@ -10526,6 +11369,963 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    // ── Leave 2.0 ──────────────────────────────────────────────
+
+    openLeaveV2() {
+        this._applyActiveApp('leave_v2');
+        this._syncAppHash('leave_v2');
+        if (!this.state.leaveHub.loaded && !this.state.leaveHub.loading) {
+            this.loadLeaveV2Hub();
+        }
+    }
+
+    async loadLeaveV2Hub() {
+        this.state.leaveHub.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave_v2/hub', {});
+            this.state.leaveHub.data = res || {};
+            this.state.leaveHub.loaded = true;
+        } catch (e) {
+            console.error('Leave 2.0 hub load error:', e);
+        } finally {
+            this.state.leaveHub.loading = false;
+        }
+    }
+
+    setLeaveV2Tab(tab) {
+        this.state.leaveV2Tab = tab;
+        if (tab === 'approvals' && !this.state.leaveApprovals.loaded && !this.state.leaveApprovals.loading) {
+            this.loadLeaveV2Approvals();
+        }
+        if (tab === 'leave_rules' && !this.state.leaveV2Rules.loaded && !this.state.leaveV2Rules.loading) {
+            this.loadLeaveV2Rules();
+        }
+        if (tab === 'balances' && !this.state.leaveBalance.loaded) {
+            this.loadLeaveBalance();
+        }
+        if (tab === 'settings' && !this.state.leaveSettingsV2.loaded && !this.state.leaveSettingsV2.loading) {
+            this.loadLeaveSettingsV2();
+        }
+    }
+
+    async loadLeaveSettingsV2() {
+        const s = this.state.leaveSettingsV2;
+        s.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave/settings/get', {});
+            s.yearStartMonth = res.year_start_month;
+            s.carryForwardExpiry = res.carry_forward_expiry;
+            s.skipLevelApproval = res.skip_level_approval;
+            s.peerToPeerDonation = res.peer_to_peer_donation;
+            s.loaded = true;
+        } catch (e) {
+            console.error('Error loading leave settings:', e);
+        } finally {
+            s.loading = false;
+        }
+    }
+
+    onLeaveCycleYearStartChange(ev) {
+        this.state.leaveSettingsV2.yearStartMonth = parseInt(ev.target.value, 10);
+    }
+
+    onLeaveCycleCarryForwardChange(ev) {
+        this.state.leaveSettingsV2.carryForwardExpiry = ev.target.value;
+    }
+
+    async saveLeaveCycle() {
+        const s = this.state.leaveSettingsV2;
+        s.savingCycle = true;
+        s.cycleSaved = false;
+        try {
+            await this.rpc('/kredily/leave/settings/save', {
+                vals: { year_start_month: s.yearStartMonth, carry_forward_expiry: s.carryForwardExpiry },
+            });
+            s.cycleSaved = true;
+        } finally {
+            s.savingCycle = false;
+        }
+    }
+
+    toggleLeaveV2SkipLevelApproval() {
+        this.state.leaveSettingsV2.skipLevelApproval = !this.state.leaveSettingsV2.skipLevelApproval;
+    }
+
+    async saveLeaveApprovalWorkflow() {
+        const s = this.state.leaveSettingsV2;
+        s.savingApproval = true;
+        s.approvalSaved = false;
+        try {
+            await this.rpc('/kredily/leave/settings/save', {
+                vals: { skip_level_approval: s.skipLevelApproval },
+            });
+            s.approvalSaved = true;
+        } finally {
+            s.savingApproval = false;
+        }
+    }
+
+    async toggleLeaveV2PeerToPeerDonation() {
+        const s = this.state.leaveSettingsV2;
+        s.peerToPeerDonation = !s.peerToPeerDonation;
+        await this.rpc('/kredily/leave/settings/save', {
+            vals: { peer_to_peer_donation: s.peerToPeerDonation },
+        });
+    }
+
+    async loadLeaveV2Approvals(page) {
+        const a = this.state.leaveApprovals;
+        a.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave_v2/approvals', {
+                search: a.search,
+                status_filter: a.statusFilter,
+                sort_by: a.sortBy,
+                sort_dir: a.sortDir,
+                page: page || a.page,
+                per_page: a.perPage,
+            });
+            a.rows = res.rows || [];
+            a.total = res.total || 0;
+            a.page = res.page || 1;
+            a.pages = res.pages || 1;
+            a.loaded = true;
+        } catch (e) {
+            console.error('Leave 2.0 approvals load error:', e);
+        } finally {
+            a.loading = false;
+        }
+    }
+
+    onLeaveApprovalsSearch(ev) {
+        this.state.leaveApprovals.search = ev.target.value;
+        this.loadLeaveV2Approvals(1);
+    }
+
+    setLeaveApprovalsStatusFilter(status) {
+        this.state.leaveApprovals.statusFilter = status;
+        this.state.leaveApprovals.showFilterMenu = false;
+        this.loadLeaveV2Approvals(1);
+    }
+
+    toggleLeaveApprovalsFilterMenu(ev) {
+        ev.stopPropagation();
+        this.state.leaveApprovals.showFilterMenu = !this.state.leaveApprovals.showFilterMenu;
+        this.state.leaveApprovals.showPerPageMenu = false;
+    }
+
+    toggleLeaveApprovalsPerPageMenu(ev) {
+        ev.stopPropagation();
+        this.state.leaveApprovals.showPerPageMenu = !this.state.leaveApprovals.showPerPageMenu;
+        this.state.leaveApprovals.showFilterMenu = false;
+    }
+
+    setLeaveApprovalsPerPage(n) {
+        this.state.leaveApprovals.perPage = n;
+        this.state.leaveApprovals.showPerPageMenu = false;
+        this.loadLeaveV2Approvals(1);
+    }
+
+    setLeaveApprovalsSort(field) {
+        const a = this.state.leaveApprovals;
+        if (a.sortBy === field) {
+            a.sortDir = a.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            a.sortBy = field;
+            a.sortDir = 'asc';
+        }
+        this.loadLeaveV2Approvals(1);
+    }
+
+    leaveApprovalsGoPage(p) {
+        if (p < 1 || p > this.state.leaveApprovals.pages) return;
+        this.loadLeaveV2Approvals(p);
+    }
+
+    get leaveApprovalsPageNumbers() {
+        const total = this.state.leaveApprovals.pages;
+        const cur = this.state.leaveApprovals.page;
+        const start = Math.max(1, Math.min(cur - 2, total - 4));
+        const end = Math.min(total, start + 4);
+        return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+    }
+
+    toggleAllLeaveApprovals(ev) {
+        this.state.leaveApprovals.selectedIds = ev.target.checked
+            ? this.state.leaveApprovals.rows.map((r) => r.id) : [];
+    }
+
+    toggleLeaveApprovalRow(id) {
+        const ids = this.state.leaveApprovals.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+    }
+
+    isLeaveApprovalSelected(id) {
+        return this.state.leaveApprovals.selectedIds.includes(id);
+    }
+
+    async approveAllLeaveApplications() {
+        try {
+            await this.rpc('/kredily/leave_v2/approve_all', {});
+            await this.loadLeaveV2Approvals(1);
+            await this.loadLeaveV2Hub();
+        } catch (e) {
+            console.error('Leave 2.0 approve-all error:', e);
+        }
+    }
+
+    exportLeaveApprovals() {
+        const rows = this.state.leaveApprovals.rows;
+        if (!rows.length) return;
+        const header = ['ID', 'Employee', 'Department', 'Leave Type', 'From', 'To', 'Days', 'Reason', 'Status', 'Actioned By'];
+        const csvRows = rows.map((r) => [
+            r.code, r.employee_name, r.department, r.leave_type, r.start_date, r.end_date,
+            r.total_days, r.reason, r.status_label, r.actioned_by,
+        ]);
+        const esc = (c) => `"${String(c ?? '').replace(/"/g, '""')}"`;
+        const csv = [header, ...csvRows].map((row) => row.map(esc).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'leave_approvals.csv'; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    async decideLeaveApplication(id, decision) {
+        try {
+            await this.rpc('/kredily/leave_v2/decide', { application_id: id, decision });
+            await this.loadLeaveV2Approvals();
+            await this.loadLeaveV2Hub();
+        } catch (e) {
+            console.error('Leave 2.0 decision error:', e);
+        }
+    }
+
+    openLeaveRulesManager() {
+        this.openSidebarModule('leave');
+        this.setLeaveSubTab('rules');
+    }
+
+    // ── Leave 2.0 · Leave Rules ──────────────────────────────────
+
+    async loadLeaveV2Rules() {
+        const s = this.state.leaveV2Rules;
+        s.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave/rules/list', {});
+            s.list = res.rules || [];
+            s.loaded = true;
+        } catch (e) {
+            console.error('Leave 2.0 rules load error:', e);
+        } finally {
+            s.loading = false;
+        }
+    }
+
+    setLeaveV2RulesSubTab(tab) {
+        this.state.leaveV2Rules.activeSubTab = tab;
+        if (tab === 'assignments' && !this.state.leaveV2Assignments.loaded && !this.state.leaveV2Assignments.loading) {
+            this.loadLeaveV2Assignments();
+        }
+    }
+
+    // ── Leave 2.0 · Assignments (employee-centric view) ──────────
+
+    async loadLeaveV2Assignments(page) {
+        const s = this.state.leaveV2Assignments;
+        s.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: s.search, filters: {}, page: page || s.page, per_page: s.perPage,
+                sort_by: 'name', sort_dir: 'asc',
+            });
+            s.rows = res.rows || [];
+            s.total = res.total || 0;
+            s.page = res.page || 1;
+            s.pages = Math.max(1, Math.ceil(s.total / s.perPage));
+            s.loaded = true;
+            await this._loadLeaveV2AssignmentChips();
+        } catch (e) {
+            console.error('Leave 2.0 assignments load error:', e);
+        } finally {
+            s.loading = false;
+        }
+    }
+
+    async _loadLeaveV2AssignmentChips() {
+        const s = this.state.leaveV2Assignments;
+        const ids = s.rows.map((r) => r.id);
+        if (!ids.length) return;
+        try {
+            const chips = await this.rpc('/kredily/leave/rules/employee_rule_names', { employee_ids: ids });
+            s.ruleChips = { ...s.ruleChips, ...chips };
+        } catch (e) {
+            console.error('Leave 2.0 assignment chips error:', e);
+        }
+    }
+
+    onLeaveV2AssignmentsSearch(ev) {
+        this.state.leaveV2Assignments.search = ev.target.value;
+        this.loadLeaveV2Assignments(1);
+    }
+
+    leaveV2AssignmentsGoPage(p) {
+        if (p < 1 || p > this.state.leaveV2Assignments.pages) return;
+        this.loadLeaveV2Assignments(p);
+    }
+
+    get leaveV2AssignmentsPageNumbers() {
+        const total = this.state.leaveV2Assignments.pages;
+        const cur = this.state.leaveV2Assignments.page;
+        const start = Math.max(1, Math.min(cur - 2, total - 4));
+        const end = Math.min(total, start + 4);
+        return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+    }
+
+    setLeaveV2AssignmentsPerPage(n) {
+        this.state.leaveV2Assignments.perPage = n;
+        this.state.leaveV2Assignments.showPerPageMenu = false;
+        this.loadLeaveV2Assignments(1);
+    }
+
+    toggleLeaveV2AssignmentsPerPageMenu(ev) {
+        ev.stopPropagation();
+        this.state.leaveV2Assignments.showPerPageMenu = !this.state.leaveV2Assignments.showPerPageMenu;
+    }
+
+    toggleAllLeaveV2AssignmentsPage(ev) {
+        const s = this.state.leaveV2Assignments;
+        const pageIds = s.rows.map((r) => r.id);
+        if (ev.target.checked) {
+            s.selectedIds = [...new Set([...s.selectedIds, ...pageIds])];
+        } else {
+            s.selectedIds = s.selectedIds.filter((id) => !pageIds.includes(id));
+        }
+    }
+
+    get leaveV2AssignmentsPageAllSelected() {
+        const s = this.state.leaveV2Assignments;
+        return s.rows.length > 0 && s.rows.every((r) => s.selectedIds.includes(r.id));
+    }
+
+    toggleLeaveV2AssignmentRow(id) {
+        const ids = this.state.leaveV2Assignments.selectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+    }
+
+    isLeaveV2AssignmentSelected(id) {
+        return this.state.leaveV2Assignments.selectedIds.includes(id);
+    }
+
+    async openLeaveV2AssignRulesPopup() {
+        const s = this.state.leaveV2Assignments;
+        if (!s.selectedIds.length) return;
+        if (!this.state.leaveV2Rules.loaded) {
+            await this.loadLeaveV2Rules();
+        }
+        s.assignPopupRuleId = this.state.leaveV2Rules.list[0] ? this.state.leaveV2Rules.list[0].id : '';
+        s.assignPopupEffectiveDate = new Date().toISOString().slice(0, 10);
+        s.showAssignPopup = true;
+    }
+
+    closeLeaveV2AssignRulesPopup() {
+        this.state.leaveV2Assignments.showAssignPopup = false;
+    }
+
+    onLeaveV2AssignPopupField(field, value) {
+        this.state.leaveV2Assignments[field] = value;
+    }
+
+    async confirmLeaveV2AssignRulesPopup() {
+        const s = this.state.leaveV2Assignments;
+        if (!s.assignPopupRuleId) return;
+        s.assignPopupSaving = true;
+        try {
+            await this.rpc('/kredily/leave/rules/bulk_add_employees', {
+                rule_id: s.assignPopupRuleId,
+                employee_ids: s.selectedIds,
+                effective_date: s.assignPopupEffectiveDate,
+            });
+            await this._loadLeaveV2AssignmentChips();
+            s.selectedIds = [];
+            s.showAssignPopup = false;
+        } catch (e) {
+            console.error('Leave 2.0 bulk assign error:', e);
+        } finally {
+            s.assignPopupSaving = false;
+        }
+    }
+
+    async removeLeaveV2AssignmentChip(empId, ruleId) {
+        try {
+            await this.rpc('/kredily/leave/rules/remove_employee_rule', { rule_id: ruleId, employee_id: empId });
+            const s = this.state.leaveV2Assignments;
+            s.ruleChips[empId] = (s.ruleChips[empId] || []).filter((c) => c.rule_id !== ruleId);
+        } catch (e) {
+            console.error('Leave 2.0 remove chip error:', e);
+        }
+    }
+
+    openLeaveV2BulkDeleteConfirm() {
+        if (!this.state.leaveV2Assignments.selectedIds.length) return;
+        this.state.leaveV2Assignments.showBulkDeleteConfirm = true;
+    }
+
+    closeLeaveV2BulkDeleteConfirm() {
+        this.state.leaveV2Assignments.showBulkDeleteConfirm = false;
+    }
+
+    async confirmLeaveV2BulkDelete() {
+        const s = this.state.leaveV2Assignments;
+        s.bulkDeleting = true;
+        try {
+            await this.rpc('/kredily/leave/rules/bulk_delete_employee_rules', { employee_ids: s.selectedIds });
+            await this._loadLeaveV2AssignmentChips();
+            s.selectedIds = [];
+            s.showBulkDeleteConfirm = false;
+        } catch (e) {
+            console.error('Leave 2.0 bulk delete error:', e);
+        } finally {
+            s.bulkDeleting = false;
+        }
+    }
+
+    downloadLeaveV2AssignmentsTemplate() {
+        const header = ['Employee ID', 'Employee Name', 'Rules (semicolon-separated)'];
+        const example = ['101', 'John Doe', 'Casual Leave;Sick Leave'];
+        const csv = [header, example].map((row) => row.map((c) => `"${c}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'leave_rule_assignment_template.csv'; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    exportLeaveV2Assignments() {
+        const s = this.state.leaveV2Assignments;
+        if (!s.rows.length) return;
+        const header = ['ID', 'Employee Name', 'Department', 'Manager', 'Rules Applied'];
+        const rows = s.rows.map((r) => [
+            r.emp_code || r.id, r.name, r.department, r.manager,
+            (s.ruleChips[r.id] || []).map((c) => c.name).join(';'),
+        ]);
+        const esc = (c) => `"${String(c ?? '').replace(/"/g, '""')}"`;
+        const csv = [header, ...rows].map((row) => row.map(esc).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'leave_rule_assignments.csv'; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    triggerLeaveV2Import() {
+        const input = document.getElementById('kdlv-assignments-import-input');
+        if (input) input.click();
+    }
+
+    async onLeaveV2ImportFile(ev) {
+        const file = ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        const s = this.state.leaveV2Assignments;
+        s.importing = true;
+        try {
+            const text = await file.text();
+            const lines = text.split(/\r?\n/).filter((l) => l.trim());
+            lines.shift(); // header
+            const byRule = {}; // ruleName -> Set(employeeId)
+            for (const line of lines) {
+                const cols = line.match(/(".*?"|[^,]+)(?=,|$)/g) || [];
+                const clean = cols.map((c) => c.replace(/^"|"$/g, '').trim());
+                const empId = parseInt(clean[0], 10);
+                const ruleNames = (clean[2] || '').split(';').map((r) => r.trim()).filter(Boolean);
+                if (!empId || !ruleNames.length) continue;
+                for (const rn of ruleNames) {
+                    if (!byRule[rn]) byRule[rn] = [];
+                    byRule[rn].push(empId);
+                }
+            }
+            if (!this.state.leaveV2Rules.loaded) {
+                await this.loadLeaveV2Rules();
+            }
+            for (const ruleName of Object.keys(byRule)) {
+                let rule = this.state.leaveV2Rules.list.find(
+                    (r) => r.name.toLowerCase() === ruleName.toLowerCase());
+                if (!rule) {
+                    const createRes = await this.rpc('/kredily/leave/rules/create', {});
+                    const updateRes = await this.rpc('/kredily/leave/rules/update', {
+                        rule_id: createRes.rule.id, vals: { name: ruleName },
+                    });
+                    rule = updateRes.rule;
+                    this.state.leaveV2Rules.list.push(rule);
+                }
+                await this.rpc('/kredily/leave/rules/bulk_add_employees', {
+                    rule_id: rule.id, employee_ids: byRule[ruleName],
+                });
+            }
+            await this._loadLeaveV2AssignmentChips();
+        } catch (e) {
+            console.error('Leave 2.0 import error:', e);
+        } finally {
+            s.importing = false;
+        }
+    }
+
+    leaveV2RuleIcon(name) {
+        const n = (name || '').toLowerCase();
+        const MAP = [
+            [['casual'], { icon: '●', bg: '#f3e8ff', color: '#a855f7' }],
+            [['comp off', 'comp-off'], { icon: '⚡', bg: '#fff7ed', color: '#f97316' }],
+            [['earned'], { icon: '🌿', bg: '#dcfce7', color: '#16a34a' }],
+            [['event'], { icon: '🎉', bg: '#fce7f3', color: '#db2777' }],
+            [['office staff'], { icon: '📅', bg: '#ede9fd', color: '#6d3fe0' }],
+            [['loss of pay', 'lop'], { icon: '➖', bg: '#f1f5f9', color: '#64748b' }],
+            [['maternity'], { icon: '🤰', bg: '#fce7f3', color: '#db2777' }],
+            [['on duty', 'duty'], { icon: '💼', bg: '#dbeafe', color: '#2563eb' }],
+            [['paternity'], { icon: '🧍', bg: '#ede9fd', color: '#6d3fe0' }],
+            [['sick'], { icon: '🩺', bg: '#dbeafe', color: '#2563eb' }],
+            [['work from home', 'wfh'], { icon: '🏠', bg: '#fff7ed', color: '#f97316' }],
+        ];
+        for (const [keys, val] of MAP) {
+            if (keys.some((k) => n.includes(k))) return val;
+        }
+        return { icon: '📅', bg: '#ede9fd', color: '#6d3fe0' };
+    }
+
+    get leaveV2TypePresets() {
+        return [
+            'Casual Leave', 'Sick Leave', 'Earned Leave', 'Maternity Leave', 'Paternity Leave',
+            'Comp Off', 'Loss Of Pay', 'Work From Home', 'ON Duty Leave', 'Event Leave',
+            'Office Staff Leave', 'Custom type...',
+        ];
+    }
+
+    _blankLeaveV2RuleForm() {
+        return {
+            name: '', leaveTypePreset: '', customTypeName: '',
+            shortName: '', description: '',
+            leavesAllowed: '0', weekendsCountAsLeave: false, holidaysBetweenLeave: false,
+            accrualBasis: true, presentDayBasis: false, accrualFrequency: 'Monthly', accrualPeriod: 'Start',
+            carryForwardEnabled: false, leaveEncashEnabled: false,
+            allowedUnderProbation: false, allowedUnderNotice: false,
+            maxLeavesAllowedInMonth: '0', continuousLeavesAllowed: '0',
+            negativeLeavesAllowed: false,
+            futureDatedLeavesAllowed: false, futureDatedLeavesAllowedAfter: '0',
+            backdatedLeavesAllowed: false, backdatedLeavesAllowedUpTo: '0',
+            applyLeavesForNextYearTill: '',
+        };
+    }
+
+    openLeaveV2NewRule() {
+        const s = this.state.leaveV2Rules;
+        s.editMode = 'create';
+        s.editRuleId = null;
+        s.editForm = this._blankLeaveV2RuleForm();
+        s.editError = '';
+        s.showEditModal = true;
+    }
+
+    openLeaveV2EditRule(rule) {
+        const s = this.state.leaveV2Rules;
+        s.editMode = 'edit';
+        s.editRuleId = rule.id;
+        const isPreset = this.leaveV2TypePresets.slice(0, -1).includes(rule.name);
+        s.editForm = {
+            name: rule.name,
+            leaveTypePreset: isPreset ? rule.name : (rule.name ? 'Custom type...' : ''),
+            customTypeName: isPreset ? '' : rule.name,
+            shortName: rule.shortName,
+            description: rule.description,
+            leavesAllowed: rule.leavesAllowed,
+            weekendsCountAsLeave: rule.weekendsCountAsLeave,
+            holidaysBetweenLeave: rule.holidaysBetweenLeave,
+            accrualBasis: rule.accrualBasis,
+            presentDayBasis: rule.presentDayBasis,
+            accrualFrequency: rule.accrualFrequency,
+            accrualPeriod: rule.accrualPeriod,
+            carryForwardEnabled: rule.carryForwardEnabled,
+            leaveEncashEnabled: rule.leaveEncashEnabled,
+            allowedUnderProbation: rule.allowedUnderProbation,
+            allowedUnderNotice: rule.allowedUnderNotice,
+            maxLeavesAllowedInMonth: rule.maxLeavesAllowedInMonth,
+            continuousLeavesAllowed: rule.continuousLeavesAllowed,
+            negativeLeavesAllowed: rule.negativeLeavesAllowed,
+            futureDatedLeavesAllowed: rule.futureDatedLeavesAllowed,
+            futureDatedLeavesAllowedAfter: rule.futureDatedLeavesAllowedAfter,
+            backdatedLeavesAllowed: rule.backdatedLeavesAllowed,
+            backdatedLeavesAllowedUpTo: rule.backdatedLeavesAllowedUpTo,
+            applyLeavesForNextYearTill: rule.applyLeavesForNextYearTill,
+        };
+        s.editError = '';
+        s.showEditModal = true;
+    }
+
+    closeLeaveV2EditModal() {
+        this.state.leaveV2Rules.showEditModal = false;
+    }
+
+    onLeaveV2EditField(field, value) {
+        this.state.leaveV2Rules.editForm[field] = value;
+    }
+
+    toggleLeaveV2EditBool(field) {
+        const f = this.state.leaveV2Rules.editForm;
+        f[field] = !f[field];
+    }
+
+    onLeaveV2LeaveTypeSelect(value) {
+        const f = this.state.leaveV2Rules.editForm;
+        f.leaveTypePreset = value;
+        if (value === 'Custom type...') {
+            f.customTypeName = '';
+        } else {
+            f.name = value;
+            f.customTypeName = '';
+        }
+    }
+
+    onLeaveV2CustomTypeName(value) {
+        const f = this.state.leaveV2Rules.editForm;
+        f.customTypeName = value;
+        f.name = value;
+    }
+
+    async saveLeaveV2EditRule() {
+        const s = this.state.leaveV2Rules;
+        const f = s.editForm;
+        if (!f.name || !f.name.trim()) {
+            s.editError = 'Please enter a leave name.';
+            return;
+        }
+        s.editSaving = true;
+        const vals = {
+            name: f.name,
+            short_name: f.shortName,
+            description: f.description,
+            leaves_allowed: f.leavesAllowed,
+            weekends_count_as_leave: f.weekendsCountAsLeave,
+            holidays_between_leave: f.holidaysBetweenLeave,
+            accrual_basis: f.accrualBasis,
+            present_day_basis: f.presentDayBasis,
+            accrual_frequency: f.accrualFrequency,
+            accrual_period: f.accrualPeriod,
+            carry_forward_enabled: f.carryForwardEnabled,
+            leave_encash_enabled: f.leaveEncashEnabled,
+            allowed_under_probation: f.allowedUnderProbation,
+            allowed_under_notice: f.allowedUnderNotice,
+            max_leaves_allowed_in_month: f.maxLeavesAllowedInMonth,
+            continuous_leaves_allowed: f.continuousLeavesAllowed,
+            negative_leaves_allowed: f.negativeLeavesAllowed,
+            future_dated_leaves_allowed: f.futureDatedLeavesAllowed,
+            future_dated_leaves_allowed_after: f.futureDatedLeavesAllowedAfter,
+            backdated_leaves_allowed: f.backdatedLeavesAllowed,
+            backdated_leaves_allowed_up_to: f.backdatedLeavesAllowedUpTo,
+            apply_leaves_for_next_year_till: f.applyLeavesForNextYearTill || false,
+        };
+        try {
+            let ruleId = s.editRuleId;
+            if (s.editMode === 'create') {
+                const createRes = await this.rpc('/kredily/leave/rules/create', {});
+                if (!createRes.success) {
+                    s.editError = 'Failed to create rule.';
+                    s.editSaving = false;
+                    return;
+                }
+                ruleId = createRes.rule.id;
+            }
+            const res = await this.rpc('/kredily/leave/rules/update', { rule_id: ruleId, vals });
+            if (res.success) {
+                if (s.editMode === 'create') {
+                    s.list.push(res.rule);
+                } else {
+                    const idx = s.list.findIndex((r) => r.id === ruleId);
+                    if (idx !== -1) s.list[idx] = res.rule;
+                }
+                s.showEditModal = false;
+            } else {
+                s.editError = res.error || 'Failed to save.';
+            }
+        } catch (e) {
+            s.editError = 'Failed to save.';
+            console.error('Leave 2.0 update rule error:', e);
+        } finally {
+            s.editSaving = false;
+        }
+    }
+
+    onLeaveV2AssignEffectiveDate(value) {
+        this.state.leaveV2Rules.assignEffectiveDate = value;
+    }
+
+    async openLeaveV2AssignModal(rule) {
+        const s = this.state.leaveV2Rules;
+        s.assignRuleId = rule.id;
+        s.assignRuleName = rule.name;
+        s.assignEffectiveDate = new Date().toISOString().slice(0, 10);
+        s.assignSearch = '';
+        s.assignSortBy = 'id';
+        s.assignSortDir = 'asc';
+        s.assignPage = 1;
+        s.assignPerPage = 50;
+        s.assignTotal = 0;
+        s.assignPages = 1;
+        s.assignSelectedIds = [...(rule.assignedEmployeeIds || [])];
+        s.assignRuleCounts = {};
+        s.assignFilters = { department: [], location: [], grade: [] };
+        s.showAssignFilterMenu = null;
+        s.showAssignModal = true;
+        if (!s.assignFiltersLoaded) {
+            this.loadLeaveV2AssignFilterOptions();
+        }
+        await this.loadLeaveV2AssignRows();
+    }
+
+    closeLeaveV2AssignModal() {
+        this.state.leaveV2Rules.showAssignModal = false;
+    }
+
+    async loadLeaveV2AssignFilterOptions() {
+        const s = this.state.leaveV2Rules;
+        try {
+            const res = await this.rpc('/kredily/directory/filters', {});
+            s.assignFilterOptions = {
+                departments: res.departments || [],
+                locations: res.locations || [],
+                grades: res.grades || [],
+            };
+            s.assignFiltersLoaded = true;
+        } catch (e) {
+            console.error('Leave 2.0 assign filter options error:', e);
+        }
+    }
+
+    async loadLeaveV2AssignRows(page) {
+        const s = this.state.leaveV2Rules;
+        s.assignLoading = true;
+        try {
+            const sortMap = { id: 'id', name: 'name', department: 'department' };
+            const res = await this.rpc('/kredily/directory/data', {
+                search: s.assignSearch,
+                filters: {
+                    department: s.assignFilters.department,
+                    location: s.assignFilters.location,
+                    grade: s.assignFilters.grade,
+                },
+                page: page || s.assignPage,
+                per_page: s.assignPerPage,
+                sort_by: sortMap[s.assignSortBy] || 'name',
+                sort_dir: s.assignSortDir,
+            });
+            s.assignRows = res.rows || [];
+            s.assignTotal = res.total || 0;
+            s.assignPage = res.page || 1;
+            s.assignPages = Math.max(1, Math.ceil(s.assignTotal / s.assignPerPage));
+            if (['grade', 'location', 'rulesApplied'].includes(s.assignSortBy)) {
+                this._sortLeaveV2AssignRowsClientSide();
+            }
+            await this._loadLeaveV2AssignRuleCounts();
+        } catch (e) {
+            console.error('Leave 2.0 assign rows load error:', e);
+        } finally {
+            s.assignLoading = false;
+        }
+    }
+
+    async _loadLeaveV2AssignRuleCounts() {
+        const s = this.state.leaveV2Rules;
+        const ids = s.assignRows.map((r) => r.id);
+        if (!ids.length) return;
+        try {
+            const counts = await this.rpc('/kredily/leave/rules/employee_counts', { employee_ids: ids });
+            s.assignRuleCounts = { ...s.assignRuleCounts, ...counts };
+        } catch (e) {
+            console.error('Leave 2.0 assign rule counts error:', e);
+        }
+    }
+
+    _sortLeaveV2AssignRowsClientSide() {
+        const s = this.state.leaveV2Rules;
+        const field = s.assignSortBy;
+        const dir = s.assignSortDir === 'desc' ? -1 : 1;
+        const val = (r) => (field === 'rulesApplied' ? (s.assignRuleCounts[r.id] || 0) : (r[field] || ''));
+        s.assignRows = [...s.assignRows].sort((a, b) => {
+            const va = val(a), vb = val(b);
+            return va < vb ? -1 * dir : va > vb ? 1 * dir : 0;
+        });
+    }
+
+    onLeaveV2AssignSearch(ev) {
+        this.state.leaveV2Rules.assignSearch = ev.target.value;
+        this.loadLeaveV2AssignRows(1);
+    }
+
+    setLeaveV2AssignSort(field) {
+        const s = this.state.leaveV2Rules;
+        if (s.assignSortBy === field) {
+            s.assignSortDir = s.assignSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            s.assignSortBy = field;
+            s.assignSortDir = 'asc';
+        }
+        if (['grade', 'location', 'rulesApplied'].includes(field)) {
+            this._sortLeaveV2AssignRowsClientSide();
+        } else {
+            this.loadLeaveV2AssignRows(1);
+        }
+    }
+
+    leaveV2AssignGoPage(p) {
+        if (p < 1 || p > this.state.leaveV2Rules.assignPages) return;
+        this.loadLeaveV2AssignRows(p);
+    }
+
+    get leaveV2AssignPageNumbers() {
+        const total = this.state.leaveV2Rules.assignPages;
+        const cur = this.state.leaveV2Rules.assignPage;
+        const start = Math.max(1, Math.min(cur - 2, total - 4));
+        const end = Math.min(total, start + 4);
+        return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+    }
+
+    setLeaveV2AssignPerPage(n) {
+        this.state.leaveV2Rules.assignPerPage = n;
+        this.state.leaveV2Rules.showPerPageMenuAssign = false;
+        this.loadLeaveV2AssignRows(1);
+    }
+
+    toggleLeaveV2AssignPerPageMenu(ev) {
+        ev.stopPropagation();
+        const s = this.state.leaveV2Rules;
+        s.showPerPageMenuAssign = !s.showPerPageMenuAssign;
+        s.showAssignFilterMenu = null;
+    }
+
+    toggleLeaveV2AssignFilterMenu(col, ev) {
+        ev.stopPropagation();
+        const s = this.state.leaveV2Rules;
+        s.showAssignFilterMenu = s.showAssignFilterMenu === col ? null : col;
+        s.showPerPageMenuAssign = false;
+    }
+
+    setLeaveV2AssignFilterTab(col) {
+        this.state.leaveV2Rules.showAssignFilterMenu = col;
+    }
+
+    toggleLeaveV2AssignFilterValue(col, id) {
+        const s = this.state.leaveV2Rules;
+        const arr = s.assignFilters[col];
+        const idx = arr.indexOf(id);
+        if (idx === -1) arr.push(id); else arr.splice(idx, 1);
+        this.loadLeaveV2AssignRows(1);
+    }
+
+    isLeaveV2AssignFilterActive(col, id) {
+        return this.state.leaveV2Rules.assignFilters[col].includes(id);
+    }
+
+    toggleLeaveV2AssignEmployee(id) {
+        const ids = this.state.leaveV2Rules.assignSelectedIds;
+        const idx = ids.indexOf(id);
+        if (idx === -1) ids.push(id); else ids.splice(idx, 1);
+    }
+
+    isLeaveV2AssignSelected(id) {
+        return this.state.leaveV2Rules.assignSelectedIds.includes(id);
+    }
+
+    toggleAllLeaveV2AssignPage(ev) {
+        const s = this.state.leaveV2Rules;
+        const pageIds = s.assignRows.map((r) => r.id);
+        if (ev.target.checked) {
+            s.assignSelectedIds = [...new Set([...s.assignSelectedIds, ...pageIds])];
+        } else {
+            s.assignSelectedIds = s.assignSelectedIds.filter((id) => !pageIds.includes(id));
+        }
+    }
+
+    get leaveV2AssignPageAllSelected() {
+        const s = this.state.leaveV2Rules;
+        return s.assignRows.length > 0 && s.assignRows.every((r) => s.assignSelectedIds.includes(r.id));
+    }
+
+    async selectAllLeaveV2Assign() {
+        const s = this.state.leaveV2Rules;
+        try {
+            const res = await this.rpc('/kredily/directory/data', {
+                search: s.assignSearch,
+                filters: {
+                    department: s.assignFilters.department,
+                    location: s.assignFilters.location,
+                    grade: s.assignFilters.grade,
+                },
+                page: 1, per_page: Math.max(1, s.assignTotal), sort_by: 'name', sort_dir: 'asc',
+            });
+            s.assignSelectedIds = (res.rows || []).map((r) => r.id);
+        } catch (e) {
+            console.error('Leave 2.0 select-all error:', e);
+        }
+    }
+
+    clearLeaveV2AssignSelection() {
+        this.state.leaveV2Rules.assignSelectedIds = [];
+    }
+
+    exportLeaveV2AssignRows() {
+        const s = this.state.leaveV2Rules;
+        if (!s.assignRows.length) return;
+        const header = ['ID', 'Employee', 'Department', 'Grade', 'Location', 'Rules Applied'];
+        const rows = s.assignRows.map((r) => [
+            r.emp_code || r.id, r.name, r.department, r.grade, r.location, s.assignRuleCounts[r.id] || 0,
+        ]);
+        const esc = (c) => `"${String(c ?? '').replace(/"/g, '""')}"`;
+        const csv = [header, ...rows].map((row) => row.map(esc).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'leave_rule_assignment.csv'; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    async saveLeaveV2Assign() {
+        const s = this.state.leaveV2Rules;
+        if (!s.assignSelectedIds.length) return;
+        s.assignSaving = true;
+        try {
+            const res = await this.rpc('/kredily/leave/rules/assign', {
+                rule_id: s.assignRuleId,
+                employee_ids: s.assignSelectedIds,
+                effective_date: s.assignEffectiveDate,
+            });
+            if (res.success) {
+                const idx = s.list.findIndex((r) => r.id === s.assignRuleId);
+                if (idx !== -1) s.list[idx] = res.rule;
+                s.showAssignModal = false;
+            }
+        } catch (e) {
+            console.error('Leave 2.0 assign save error:', e);
+        } finally {
+            s.assignSaving = false;
+        }
+    }
+
+    get leaveTypeDonut() {
+        const rows = this.state.leaveHub.data.leave_type_distribution || [];
+        const colors = ['#5b5bff', '#7c4dff', '#22c55e', '#eab308', '#ef4444', '#0ea5e9'];
+        return this._fixedOrderDonut(rows.map((r, i) => ({ name: r.name, count: r.count, color: colors[i % colors.length] })));
+    }
+
+    get leaveMonthlyVolumeMax() {
+        const rows = this.state.leaveHub.data.monthly_volume || [];
+        return Math.max(1, ...rows.map((r) => r.count || 0));
+    }
+
+    get leaveDeptMax() {
+        const rows = this.state.leaveHub.data.dept_breakdown || [];
+        return Math.max(1, ...rows.map((r) => r.count || 0));
+    }
+
     attCCAvatarGradient(index) {
         const pairs = [
             ['#5b5bff', '#8a4dff'], ['#22c55e', '#16a34a'], ['#3b82f6', '#2563eb'],
@@ -10583,6 +12383,568 @@ export class KredilyDashboard extends Component {
         if (tab === 'logs' && !this.state.attCCLogs.loaded && !this.state.attCCLogs.loading) {
             this.loadAttCCLogsDaily();
         }
+        if (tab === 'approvals' && !this.state.attCCApprovals.loaded && !this.state.attCCApprovals.loading) {
+            this.loadAttCCApprovals();
+        }
+        if (tab === 'rules' && this.state.attRules.groups.length === 0 && !this.state.attRules.rulesLoading) {
+            this.loadAttendanceRules();
+        }
+        if (tab === 'analytics' && !this.state.attCCAnalytics.loaded && !this.state.attCCAnalytics.loading) {
+            this.loadAttCCAnalytics();
+        }
+        if (tab === 'devices' && !this.state.attCCDevices.loaded && !this.state.attCCDevices.loading) {
+            this.loadAttCCDevices();
+        }
+    }
+
+    async loadAttCCAnalytics() {
+        this.state.attCCAnalytics.loading = true;
+        try {
+            this.state.attCCAnalytics.data = await this.rpc('/kredily/attendance/analytics', {});
+            this.state.attCCAnalytics.loaded = true;
+        } catch (e) {
+            console.error('Analytics load error:', e);
+        } finally {
+            this.state.attCCAnalytics.loading = false;
+        }
+    }
+
+    get attCCPresenceTrendPath() {
+        const data = (this.state.attCCAnalytics.data && this.state.attCCAnalytics.data.presence_trend) || [];
+        if (!data.length) return '';
+        const stepX = data.length > 1 ? 320 / (data.length - 1) : 0;
+        const maxPct = Math.max(...data.map((d) => d.pct), 1);
+        return data.map((d, i) => {
+            const x = i * stepX;
+            const y = 120 - (d.pct / maxPct) * 100;
+            return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+    }
+
+    get attCCPresenceTrendAreaPath() {
+        const line = this.attCCPresenceTrendPath;
+        return line ? `${line} L320,130 L0,130 Z` : '';
+    }
+
+    get attCCPresenceTrendLabels() {
+        const data = (this.state.attCCAnalytics.data && this.state.attCCAnalytics.data.presence_trend) || [];
+        if (!data.length) return [];
+        const first = data[0], mid = data[Math.floor(data.length / 2)], last = data[data.length - 1];
+        return [first.date, mid.date, last.date];
+    }
+
+    attCCDeptGradient(index) {
+        const stops = [
+            ['rgb(34, 197, 94)', 'rgb(22, 163, 74)'],
+            ['rgb(34, 197, 94)', 'rgb(13, 148, 136)'],
+            ['rgb(91, 91, 255)', 'rgb(34, 197, 94)'],
+            ['rgb(91, 91, 255)', 'rgb(138, 77, 255)'],
+            ['rgb(138, 77, 255)', 'rgb(91, 91, 255)'],
+            ['rgb(245, 158, 11)', 'rgb(138, 77, 255)'],
+            ['rgb(249, 115, 22)', 'rgb(245, 158, 11)'],
+        ];
+        const [from, to] = stops[index % stops.length];
+        return `linear-gradient(90deg, ${from}, ${to})`;
+    }
+
+    attCCDeptColor(index) {
+        const colors = ['#22c55e', '#0ea5a5', '#3b82f6', '#6d3fe0', '#8a4dff', '#f59e0b', '#f97316'];
+        return colors[index % colors.length];
+    }
+
+    setAttCCDevicesSubTab(tab) {
+        this.state.attCCDevices.subTab = tab;
+        if (tab === 'logs' && !this.state.attCCDevices.logsRows.length && !this.state.attCCDevices.logsLoading) {
+            this.loadAttCCBiometricLogs();
+        }
+    }
+
+    async loadAttCCDevices() {
+        this.state.attCCDevices.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/devices/list', {});
+            this.state.attCCDevices.devices = res.devices || [];
+            this.state.attCCDevices.loaded = true;
+        } catch (e) {
+            console.error('Devices load error:', e);
+        } finally {
+            this.state.attCCDevices.loading = false;
+        }
+    }
+
+    async onAddDevice() {
+        const name = prompt('Device name:');
+        if (!name) return;
+        const serial = prompt('Serial number:');
+        if (!serial) return;
+        const res = await this.rpc('/kredily/attendance/devices/add', { name, serial_number: serial });
+        if (res.success) {
+            this.state.attCCDevices.devices.push(res.device);
+        } else {
+            alert(res.error || 'Failed to add device.');
+        }
+    }
+
+    async deleteAttCCDevice(id) {
+        if (!confirm('Delete this device?')) return;
+        await this.rpc('/kredily/attendance/devices/delete', { device_id: id });
+        this.state.attCCDevices.devices = this.state.attCCDevices.devices.filter((d) => d.id !== id);
+    }
+
+    async loadAttCCBiometricLogs() {
+        this.state.attCCDevices.logsLoading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/biometric_logs', { date: this.state.attCCDevices.logsDate });
+            this.state.attCCDevices.logsRows = res.rows || [];
+            this.state.attCCDevices.logsDateLabel = res.date_label || '';
+            this.state.attCCDevices.logsPage = 1;
+        } catch (e) {
+            console.error('Biometric logs load error:', e);
+        } finally {
+            this.state.attCCDevices.logsLoading = false;
+        }
+    }
+
+    get devLogsFiltered() {
+        const d = this.state.attCCDevices;
+        const f = d.logsFilters;
+        const serial = f.serial.trim().toLowerCase();
+        const date = f.date.trim().toLowerCase();
+        const rows = d.logsRows.filter((r) => (
+            (!serial || (r.serial_number || '').toLowerCase().includes(serial))
+            && (!date || (r.log_date || '').toLowerCase().includes(date))
+            && (!f.status || r.raw_status === f.status)
+        ));
+        if (d.logsSortBy) {
+            const dir = d.logsSortDir === 'desc' ? -1 : 1;
+            const key = (r) => (d.logsSortBy === 'punches' ? r.total_punches : `${r.log_date_iso} ${r.attempt_iso}`);
+            rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * dir);
+        }
+        return rows;
+    }
+
+    get devLogsTotalPages() {
+        const d = this.state.attCCDevices;
+        return Math.max(1, Math.ceil(this.devLogsFiltered.length / d.logsPerPage));
+    }
+
+    get devLogsPageRows() {
+        const d = this.state.attCCDevices;
+        const start = (d.logsPage - 1) * d.logsPerPage;
+        return this.devLogsFiltered.slice(start, start + d.logsPerPage);
+    }
+
+    get devLogsPageNumbers() {
+        const pages = [];
+        for (let i = 1; i <= this.devLogsTotalPages; i++) pages.push(i);
+        return pages;
+    }
+
+    setDevLogsPage(p) {
+        if (p >= 1 && p <= this.devLogsTotalPages) this.state.attCCDevices.logsPage = p;
+    }
+
+    onDevLogsPerPage(ev) {
+        const d = this.state.attCCDevices;
+        d.logsPerPage = parseInt(ev.target.value, 10) || 10;
+        d.logsPage = 1;
+    }
+
+    setDevLogsSort(field) {
+        const d = this.state.attCCDevices;
+        if (d.logsSortBy === field) {
+            d.logsSortDir = d.logsSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            d.logsSortBy = field;
+            d.logsSortDir = 'asc';
+        }
+    }
+
+    toggleDevLogsFilter(col) {
+        const d = this.state.attCCDevices;
+        d.logsFilterOpen = d.logsFilterOpen === col ? '' : col;
+    }
+
+    closeDevLogsFilter() {
+        this.state.attCCDevices.logsFilterOpen = '';
+    }
+
+    onDevLogsFilterInput(ev) {
+        const d = this.state.attCCDevices;
+        d.logsFilters[ev.target.dataset.field] = ev.target.value;
+        d.logsPage = 1;
+    }
+
+    clearDevLogsFilter(col) {
+        const d = this.state.attCCDevices;
+        d.logsFilters[col] = '';
+        d.logsFilterOpen = '';
+        d.logsPage = 1;
+    }
+
+    onAttCCDevicesLogsDateChange(ev) {
+        this.state.attCCDevices.logsDate = ev.target.value;
+        this.loadAttCCBiometricLogs();
+    }
+
+    shiftAttCCDevicesLogsDate(delta) {
+        const d = new Date(`${this.state.attCCDevices.logsDate}T00:00:00`);
+        d.setDate(d.getDate() + delta);
+        this.state.attCCDevices.logsDate = d.toISOString().slice(0, 10);
+        this.loadAttCCBiometricLogs();
+    }
+
+    setAttCCRulesTab(tab) {
+        this.state.attRules.ccTab = tab;
+    }
+
+    get attCCRulesFiltered() {
+        const q = (this.state.attRules.ccSearch || '').toLowerCase().trim();
+        if (!q) return this.state.attRules.groups;
+        return this.state.attRules.groups.filter((g) => (g.name || '').toLowerCase().includes(q));
+    }
+
+    get ruleSelectedEmployeeCount() {
+        const grp = this.state.attRules.groups.find((g) => g.id === this.state.attRules.selectedGroupId);
+        return grp ? (grp.employeeCount || 0) : 0;
+    }
+
+    get ruleFullDayMinutes() {
+        return this._hoursStrToMinutes(this.state.attRules.fullDayHours);
+    }
+
+    get ruleHalfDayMinutes() {
+        return this._hoursStrToMinutes(this.state.attRules.halfDayHours);
+    }
+
+    _hoursStrToMinutes(str) {
+        const m = /^(\d{1,3}):(\d{2})$/.exec((str || '').trim());
+        if (!m) return 0;
+        return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    _minutesToHoursStr(mins) {
+        const total = Math.max(0, parseInt(mins, 10) || 0);
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    // <input type="time"> works in 24h "HH:MM"; the rule stores "hh:mm AM/PM".
+    _clockTo24(value) {
+        const m = /^(\d{1,2}):(\d{2})\s*([AP]M)?$/i.exec((value || '').trim());
+        if (!m) return '';
+        let h = parseInt(m[1], 10) % 12;
+        if (m[3] && m[3].toUpperCase() === 'PM') h += 12;
+        if (!m[3]) h = parseInt(m[1], 10);
+        return `${String(h).padStart(2, '0')}:${m[2]}`;
+    }
+
+    _clock24ToRuleTime(value) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec((value || '').trim());
+        if (!m) return null;
+        const h = parseInt(m[1], 10);
+        const meridiem = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 || 12;
+        return `${String(h12).padStart(2, '0')}:${m[2]} ${meridiem}`;
+    }
+
+    get ruleInTime24() {
+        return this._clockTo24(this.state.attRules.inTime);
+    }
+
+    get ruleOutTime24() {
+        return this._clockTo24(this.state.attRules.outTime);
+    }
+
+    onRuleClockChange(ev) {
+        const value = this._clock24ToRuleTime(ev.target.value);
+        if (value) this.updateGeneralField(ev.target.dataset.field, value);
+    }
+
+    ruleFieldMinutes(field) {
+        return this._hoursStrToMinutes(this.state.attRules[field]);
+    }
+
+    onRuleMinutesChange(ev) {
+        this.updateGeneralField(ev.target.dataset.field, this._minutesToHoursStr(ev.target.value));
+    }
+
+    onFullDayMinutesChange(ev) {
+        this.updateGeneralField('fullDayHours', this._minutesToHoursStr(ev.target.value));
+    }
+
+    onHalfDayMinutesChange(ev) {
+        this.updateGeneralField('halfDayHours', this._minutesToHoursStr(ev.target.value));
+    }
+
+    async duplicateAttRule() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const res = await this.rpc('/kredily/attendance/rules/duplicate', { rule_id: this.state.attRules.selectedGroupId });
+        if (res.success) {
+            this.state.attRules.groups.push({
+                id: res.rule.id, name: res.rule.name, employeeCount: res.rule.employee_count, isDefault: res.rule.is_default,
+            });
+            await this.selectRuleGroup(res.rule.id);
+        } else {
+            alert(res.error || 'Failed to duplicate rule.');
+        }
+    }
+
+    async openRuleAssignModal() {
+        if (!this.state.attRules.selectedGroupId) return;
+        const m = this.state.attRules.assignModal;
+        m.open = true;
+        m.search = '';
+        m.department = '';
+        m.grade = '';
+        m.location = '';
+        m.sortBy = 'id';
+        m.sortDir = 'asc';
+        m.page = 1;
+        m.selectedIds = [];
+        m.effectiveDate = new Date().toISOString().slice(0, 10);
+        m.loading = true;
+        try {
+            const [data, filters] = await Promise.all([
+                this.rpc('/kredily/directory/data', {
+                    search: '', filters: {}, page: 1, per_page: 5000, sort_by: 'name', sort_dir: 'asc',
+                }),
+                this.rpc('/kredily/directory/filters', {}),
+            ]);
+            m.rows = (data && data.rows) || [];
+            m.departments = (filters.departments || []).map((d) => d.name);
+            m.grades = (filters.grades || []).map((g) => g.name);
+            m.locations = (filters.locations || []).map((l) => l.name);
+        } catch (e) {
+            console.error('Assign rule employee load error:', e);
+            m.rows = [];
+        } finally {
+            m.loading = false;
+        }
+    }
+
+    closeRuleAssignModal() {
+        this.state.attRules.assignModal.open = false;
+    }
+
+    onRuleAssignSearch(ev) {
+        this.state.attRules.assignModal.search = ev.target.value;
+        this.state.attRules.assignModal.page = 1;
+    }
+
+    onRuleAssignFilter(ev) {
+        this.state.attRules.assignModal[ev.target.dataset.field] = ev.target.value;
+        this.state.attRules.assignModal.page = 1;
+    }
+
+    get ruleAssignTotalPages() {
+        const m = this.state.attRules.assignModal;
+        return Math.max(1, Math.ceil(this.ruleAssignRows.length / m.perPage));
+    }
+
+    get ruleAssignPageRows() {
+        const m = this.state.attRules.assignModal;
+        const start = (m.page - 1) * m.perPage;
+        return this.ruleAssignRows.slice(start, start + m.perPage);
+    }
+
+    get ruleAssignPageNumbers() {
+        const total = this.ruleAssignTotalPages;
+        const pages = [];
+        for (let i = 1; i <= total; i++) pages.push(i);
+        return pages;
+    }
+
+    setRuleAssignPage(p) {
+        if (p >= 1 && p <= this.ruleAssignTotalPages) this.state.attRules.assignModal.page = p;
+    }
+
+    onRuleAssignPerPage(ev) {
+        const m = this.state.attRules.assignModal;
+        m.perPage = parseInt(ev.target.value, 10) || 50;
+        m.page = 1;
+    }
+
+    setRuleAssignSort(field) {
+        const m = this.state.attRules.assignModal;
+        if (m.sortBy === field) {
+            m.sortDir = m.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            m.sortBy = field;
+            m.sortDir = 'asc';
+        }
+    }
+
+    get ruleAssignRows() {
+        const m = this.state.attRules.assignModal;
+        const q = (m.search || '').trim().toLowerCase();
+        const key = { id: 'emp_code', name: 'name', department: 'department', grade: 'grade' }[m.sortBy] || 'name';
+        const val = (r) => String((key === 'emp_code' ? (r.emp_code || r.id) : r[key]) || '').toLowerCase();
+        const rows = m.rows.filter((r) => (
+            (!q || (r.name || '').toLowerCase().includes(q) || String(r.emp_code || r.id).toLowerCase().includes(q))
+            && (!m.department || r.department === m.department)
+            && (!m.grade || r.grade === m.grade)
+            && (!m.location || r.location === m.location)
+        ));
+        rows.sort((a, b) => {
+            const x = val(a);
+            const y = val(b);
+            return (x < y ? -1 : x > y ? 1 : 0) * (m.sortDir === 'desc' ? -1 : 1);
+        });
+        return rows;
+    }
+
+    get ruleAssignAllSelected() {
+        const rows = this.ruleAssignPageRows;
+        const sel = this.state.attRules.assignModal.selectedIds;
+        return rows.length > 0 && rows.every((r) => sel.includes(r.id));
+    }
+
+    toggleRuleAssignSelect(id) {
+        const m = this.state.attRules.assignModal;
+        const idx = m.selectedIds.indexOf(id);
+        if (idx === -1) m.selectedIds.push(id); else m.selectedIds.splice(idx, 1);
+    }
+
+    selectAllRuleAssignFiltered() {
+        const m = this.state.attRules.assignModal;
+        m.selectedIds = [...new Set([...m.selectedIds, ...this.ruleAssignRows.map((r) => r.id)])];
+    }
+
+    toggleAllRuleAssign(ev) {
+        const m = this.state.attRules.assignModal;
+        const ids = this.ruleAssignPageRows.map((r) => r.id);
+        m.selectedIds = ev.target.checked
+            ? [...new Set([...m.selectedIds, ...ids])]
+            : m.selectedIds.filter((id) => !ids.includes(id));
+    }
+
+    clearRuleAssignSelection() {
+        this.state.attRules.assignModal.selectedIds = [];
+    }
+
+    onRuleAssignDateChange(ev) {
+        this.state.attRules.assignModal.effectiveDate = ev.target.value;
+    }
+
+    async confirmRuleAssign() {
+        const m = this.state.attRules.assignModal;
+        if (!m.selectedIds.length) {
+            alert('Please select at least one employee.');
+            return;
+        }
+        const res = await this.rpc('/kredily/attendance/rules/assign', {
+            employee_ids: m.selectedIds, rule_id: this.state.attRules.selectedGroupId, effective_date: m.effectiveDate,
+        });
+        if (res.success) {
+            const grp = this.state.attRules.groups.find((g) => g.id === this.state.attRules.selectedGroupId);
+            if (grp) grp.employeeCount = (grp.employeeCount || 0) + res.count;
+            m.open = false;
+        } else {
+            alert(res.error || 'Failed to assign rule.');
+        }
+    }
+
+    get attCCApprovalsMonthLabel() {
+        const d = new Date(this.state.attCCApprovals.year, this.state.attCCApprovals.month - 1, 1);
+        return d.toLocaleString('default', { month: 'long', year: 'numeric' });
+    }
+
+    async loadAttCCApprovals() {
+        this.state.attCCApprovals.loading = true;
+        try {
+            const res = await this.rpc('/kredily/attendance/regularisation_queue', {
+                search: this.state.attCCApprovals.search,
+                status: this.state.attCCApprovals.statusTab,
+                month: this.state.attCCApprovals.month,
+                year: this.state.attCCApprovals.year,
+            });
+            this.state.attCCApprovals.rows = (res && res.rows) || [];
+            this.state.attCCApprovals.total = (res && res.total) || 0;
+            this.state.attCCApprovals.selectedIds = [];
+            this.state.attCCApprovals.loaded = true;
+        } catch (e) {
+            console.error('Regularisation queue load error:', e);
+        } finally {
+            this.state.attCCApprovals.loading = false;
+        }
+    }
+
+    onAttCCApprovalsSearch(ev) {
+        this.state.attCCApprovals.search = ev.target.value;
+        this.loadAttCCApprovals();
+    }
+
+    setAttCCApprovalsStatusTab(tab) {
+        this.state.attCCApprovals.statusTab = tab;
+        this.loadAttCCApprovals();
+    }
+
+    prevAttCCApprovalsMonth() {
+        let { month, year } = this.state.attCCApprovals;
+        month -= 1;
+        if (month < 1) { month = 12; year -= 1; }
+        this.state.attCCApprovals.month = month;
+        this.state.attCCApprovals.year = year;
+        this.loadAttCCApprovals();
+    }
+
+    nextAttCCApprovalsMonth() {
+        let { month, year } = this.state.attCCApprovals;
+        month += 1;
+        if (month > 12) { month = 1; year += 1; }
+        this.state.attCCApprovals.month = month;
+        this.state.attCCApprovals.year = year;
+        this.loadAttCCApprovals();
+    }
+
+    resetAttCCApprovalsFilters() {
+        const now = new Date();
+        Object.assign(this.state.attCCApprovals, {
+            search: '', statusTab: 'open', month: now.getMonth() + 1, year: now.getFullYear(), selectedIds: [],
+        });
+        this.loadAttCCApprovals();
+    }
+
+    toggleAttCCApprovalSelect(id) {
+        const sel = this.state.attCCApprovals.selectedIds;
+        const idx = sel.indexOf(id);
+        if (idx === -1) sel.push(id); else sel.splice(idx, 1);
+    }
+
+    toggleAttCCApprovalSelectAll(ev) {
+        this.state.attCCApprovals.selectedIds = ev.target.checked ? this.state.attCCApprovals.rows.map((r) => r.id) : [];
+    }
+
+    async bulkApproveAttCCApprovals() {
+        if (!this.state.attCCApprovals.selectedIds.length) return;
+        try {
+            await this.rpc('/kredily/attendance/regularisation_queue/bulk_approve', {
+                ids: this.state.attCCApprovals.selectedIds,
+            });
+            await this.loadAttCCApprovals();
+        } catch (e) {
+            console.error('Bulk approve error:', e);
+        }
+    }
+
+    async approveAttCCApproval(id) {
+        try {
+            await this.rpc('/kredily/attendance/regularisation_queue/action', { id, action: 'approve' });
+            await this.loadAttCCApprovals();
+        } catch (e) {
+            console.error('Approve error:', e);
+        }
+    }
+
+    async rejectAttCCApproval(id) {
+        try {
+            await this.rpc('/kredily/attendance/regularisation_queue/action', { id, action: 'reject' });
+            await this.loadAttCCApprovals();
+        } catch (e) {
+            console.error('Reject error:', e);
+        }
     }
 
     async loadAttCCLogsDaily() {
@@ -10608,7 +12970,11 @@ export class KredilyDashboard extends Component {
     onAttCCLogsSearch(ev) {
         this.state.attCCLogs.search = ev.target.value;
         this.state.attCCLogs.page = 1;
-        this.loadAttCCLogsDaily();
+        if (this.state.attCCLogs.view === 'calendar') {
+            this.loadAttCCLogsMonthly();
+        } else {
+            this.loadAttCCLogsDaily();
+        }
     }
 
     onAttCCLogsDateChange(ev) {
@@ -10626,6 +12992,38 @@ export class KredilyDashboard extends Component {
     attCCLogsToday() {
         this.state.attCCLogs.date = new Date().toISOString().slice(0, 10);
         this.loadAttCCLogsDaily();
+    }
+
+    setAttCCLogsView(view) {
+        this.state.attCCLogs.view = view;
+        if (view === 'calendar' && !this.state.attCCLogs.monthLoaded && !this.state.attCCLogs.monthLoading) {
+            this.loadAttCCLogsMonthly();
+        }
+    }
+
+    async loadAttCCLogsMonthly() {
+        this.state.attCCLogs.monthLoading = true;
+        try {
+            const d = new Date(`${this.state.attCCLogs.date}T00:00:00`);
+            const res = await this.rpc('/kredily/attendance/logs_monthly', {
+                month: d.getMonth() + 1, year: d.getFullYear(), search: this.state.attCCLogs.search,
+            });
+            this.state.attCCLogs.monthRows = res.rows || [];
+            this.state.attCCLogs.monthDays = res.days || [];
+            this.state.attCCLogs.monthLabel = res.month_label || '';
+            this.state.attCCLogs.monthLoaded = true;
+        } catch (e) {
+            console.error('Monthly logs load error:', e);
+        } finally {
+            this.state.attCCLogs.monthLoading = false;
+        }
+    }
+
+    attCCLogsShiftMonth(delta) {
+        const d = new Date(`${this.state.attCCLogs.date}T00:00:00`);
+        d.setMonth(d.getMonth() + delta, 1);
+        this.state.attCCLogs.date = d.toISOString().slice(0, 10);
+        this.loadAttCCLogsMonthly();
     }
 
     setAttCCLogsPage(p) {
@@ -10796,6 +13194,7 @@ export class KredilyDashboard extends Component {
 
     async setP2Tab(tab) {
         this.state.p2Tab = tab;
+        this.state.p2CfgSection = '';
         if (tab === 'register') await this._loadPayRegister();
         if (tab === 'payout') await this._loadPayout();
         if (tab === 'people') await this.setPplTab(this.state.pplTab);
@@ -10806,7 +13205,11 @@ export class KredilyDashboard extends Component {
     async setPplTab(tab) {
         this.state.pplTab = tab;
         if (tab === 'structures') await this.loadSalaryStructures();
-        if (tab === 'view') await this._loadAssignStructure(1);
+        if (tab === 'view') {
+            if (this.state.asPerPage === 100000) this.state.asPerPage = 25;
+            this._loadAsFilterStructures();
+            await this._loadAssignStructure(1);
+        }
         if (tab === 'revisions') await this._loadSalaryRevision();
     }
 
@@ -10818,6 +13221,235 @@ export class KredilyDashboard extends Component {
         } else {
             this.setMainTab('advanced');
         }
+    }
+
+    get p2PfFormulas() {
+        return [
+            { value: 'basic_12', label: '(Basic) * 12%' },
+            { value: 'basic_sa_12', label: '(Basic + Special Allowance) * 12%' },
+            { value: 'basic_da_12', label: '(Basic + DA) * 12%' },
+        ];
+    }
+
+    p2PfFormulaLabel(value) {
+        const f = this.p2PfFormulas.find((x) => x.value === value);
+        return f ? f.label : '(Basic) * 12%';
+    }
+
+    async openP2CfgSection(key) {
+        if (key !== 'pfesi') {
+            this.openPayrollSetting(key);
+            return;
+        }
+        this.state.p2CfgSection = 'pfesi';
+        await this.loadP2Pfesi();
+    }
+
+    closeP2CfgSection() {
+        this.state.p2CfgSection = '';
+    }
+
+    async loadP2Pfesi() {
+        const p = this.state.p2Pfesi;
+        p.loading = true;
+        p.editPf = false;
+        p.editEsi = false;
+        p.importMsg = '';
+        try {
+            const res = await this.rpc('/kredily/setup/payroll_settings/get', {});
+            const today = this._todayIso();
+            p.pf = {
+                enabled: !!res.has_pf,
+                effDate: res.pf_effective_date || today,
+                formula: res.employee_contribution || 'basic_12',
+                ceiling: !!res.pf_ceiling,
+                inCtc: !!res.pf_in_ctc,
+                edli: !!res.pf_edli_in_ctc,
+            };
+            p.esi = {
+                enabled: !!res.has_esi,
+                effDate: res.esi_effective_date || today,
+                inCtc: !!res.esi_in_ctc,
+                override: !!res.allow_individual_pf_esi_override,
+                wageBased: !!res.esi_wage_based,
+            };
+            await this.loadPFESIOverview();
+        } catch (e) {
+            console.error('PF & ESI settings load error:', e);
+        } finally {
+            p.loading = false;
+        }
+    }
+
+    startEditP2Pfesi(section) {
+        const p = this.state.p2Pfesi;
+        if (section === 'pf') { p.draftPf = { ...p.pf }; p.editPf = true; }
+        else { p.draftEsi = { ...p.esi }; p.editEsi = true; }
+    }
+
+    cancelEditP2Pfesi(section) {
+        const p = this.state.p2Pfesi;
+        if (section === 'pf') p.editPf = false; else p.editEsi = false;
+    }
+
+    toggleP2Pfesi(section, key) {
+        const p = this.state.p2Pfesi;
+        if (section === 'pf' ? !p.editPf : !p.editEsi) return;
+        const d = section === 'pf' ? p.draftPf : p.draftEsi;
+        d[key] = !d[key];
+    }
+
+    onP2PfesiField(ev) {
+        const p = this.state.p2Pfesi;
+        const d = ev.target.dataset.section === 'pf' ? p.draftPf : p.draftEsi;
+        d[ev.target.dataset.key] = ev.target.value;
+    }
+
+    async saveP2Pfesi(section) {
+        const p = this.state.p2Pfesi;
+        const d = section === 'pf' ? p.draftPf : p.draftEsi;
+        if (!d.effDate) {
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Select an effective date.' };
+            return;
+        }
+        const vals = section === 'pf'
+            ? {
+                has_pf: d.enabled, pf_effective_date: d.effDate, employee_contribution: d.formula,
+                pf_ceiling: d.ceiling, pf_in_ctc: d.inCtc, pf_edli_in_ctc: d.edli,
+            }
+            : {
+                has_esi: d.enabled, esi_effective_date: d.effDate, esi_in_ctc: d.inCtc,
+                allow_individual_pf_esi_override: d.override, esi_wage_based: d.wageBased,
+            };
+        try {
+            await this.rpc('/kredily/setup/payroll_settings/save', { vals });
+        } catch (e) {
+            console.error('PF & ESI settings save error:', e);
+            this.state.asPopup = { type: 'error', title: 'Error', message: 'Could not save settings.' };
+            return;
+        }
+        if (section === 'pf') {
+            p.pf = { ...d };
+            p.editPf = false;
+        } else {
+            p.esi = { ...d };
+            p.editEsi = false;
+            this.state.allowIndividualOverride = d.override;
+        }
+    }
+
+    openP2IndivEdit(row) {
+        if (!this.state.p2Pfesi.esi.override) return;
+        this.openIndivModal(row);
+    }
+
+    onP2PfesiSearch(ev) {
+        this.state.p2Pfesi.search = ev.target.value;
+    }
+
+    get p2PfesiRows() {
+        const q = (this.state.p2Pfesi.search || '').trim().toLowerCase();
+        const rows = this.state.overviewEmployees || [];
+        if (!q) return rows;
+        return rows.filter((r) => (r.name || '').toLowerCase().includes(q)
+            || String(r.emp_code || r.id).toLowerCase().includes(q));
+    }
+
+    exportP2Pfesi() {
+        const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const header = ['ID', 'Employee', 'PF', 'PF Number', 'UAN', 'ESI', 'ESI Number'];
+        const lines = [header.map(esc).join(',')];
+        for (const r of this.p2PfesiRows) {
+            lines.push([
+                r.emp_code || r.id, r.name, r.pfApplicable ? 'Yes' : 'No', r.pfNumber, r.uan,
+                r.esiApplicable ? 'Yes' : 'No', r.esiNumber,
+            ].map(esc).join(','));
+        }
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pf_esi_employee_overrides.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+    }
+
+    _parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let quoted = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (quoted) {
+                if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                else if (ch === '"') quoted = false;
+                else cell += ch;
+            } else if (ch === '"') {
+                quoted = true;
+            } else if (ch === ',') {
+                row.push(cell); cell = '';
+            } else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(cell); cell = '';
+                if (row.some((c) => c !== '')) rows.push(row);
+                row = [];
+            } else {
+                cell += ch;
+            }
+        }
+        row.push(cell);
+        if (row.some((c) => c !== '')) rows.push(row);
+        return rows;
+    }
+
+    async importP2Pfesi(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        const p = this.state.p2Pfesi;
+        if (!p.esi.override) {
+            p.importMsg = 'Import blocked: individual override is off, so company defaults apply to all employees.';
+            return;
+        }
+        const table = this._parseCsv(await file.text());
+        if (table.length < 2) {
+            p.importMsg = 'Import failed: the file has no data rows.';
+            return;
+        }
+        const head = table[0].map((h) => h.trim().toLowerCase());
+        const col = (name) => head.indexOf(name);
+        const idCol = col('id');
+        if (idCol === -1) {
+            p.importMsg = 'Import failed: an "ID" column is required (use the Export file as a template).';
+            return;
+        }
+        const pfCol = col('pf number');
+        const uanCol = col('uan');
+        const esiCol = col('esi number');
+        const byCode = new Map(this.state.overviewEmployees.map((r) => [String(r.emp_code || r.id), r]));
+        let updated = 0;
+        let skipped = 0;
+        for (const cells of table.slice(1)) {
+            const emp = byCode.get(String(cells[idCol] || '').trim());
+            if (!emp) { skipped++; continue; }
+            const vals = {};
+            if (pfCol !== -1) vals.pfNumber = (cells[pfCol] || '').trim();
+            if (uanCol !== -1) vals.uan = (cells[uanCol] || '').trim();
+            if (esiCol !== -1) vals.esiNumber = (cells[esiCol] || '').trim();
+            if (!Object.keys(vals).length) { skipped++; continue; }
+            try {
+                const row = await this.rpc('/kredily/pf_esi_overview/update_individual', { employee_id: emp.id, vals });
+                const idx = this.state.overviewEmployees.findIndex((e) => e.id === emp.id);
+                if (idx !== -1 && row) this.state.overviewEmployees[idx] = row;
+                updated++;
+            } catch (e) {
+                console.error('PF & ESI import row error:', e);
+                skipped++;
+            }
+        }
+        p.importMsg = `Import complete: ${updated} updated, ${skipped} skipped.`;
     }
 
     setComplianceTab(tab) {
