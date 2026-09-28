@@ -15516,198 +15516,154 @@
   <!-- ══ Individual PF & ESI Modal ══ -->
   <t t-if="state.indivModalOpen">
     <div class="kd-indiv-overlay" t-on-click.self="() => this.closeIndivModal()">
-      <div class="kd-indiv-modal">
+      <div class="kd-indiv-modal-v2">
 
         <!-- Modal Header -->
-        <div class="kd-indiv-header">
-          <span>Individual PF &amp; ESI Settings</span>
-          <span class="kd-indiv-close" t-on-click="() => this.closeIndivModal()">&#x2715;</span>
+        <div class="kd-indiv-v2-header">
+          <div>
+            <div class="kd-indiv-v2-title">Edit PF &amp; ESI</div>
+            <div class="kd-indiv-v2-subtitle">
+              <t t-esc="state.indivModalEmpName"/> &#183; <t t-esc="state.indivModalEmpCode"/>
+            </div>
+          </div>
+          <span class="kd-indiv-v2-close" t-on-click="() => this.closeIndivModal()">&#x2715;</span>
         </div>
 
         <!-- Modal Body -->
-        <div class="kd-indiv-body">
-          <div class="kd-indiv-emp-name" t-esc="state.indivModalEmpName"/>
+        <div class="kd-indiv-v2-body">
+          <div class="kd-indiv-v2-grid">
 
-          <!-- ── Simplified view when PF Applicable is OFF ── -->
-          <t t-if="!state.indivPfApplicable">
-            <div class="kd-indiv-simple-body">
-              <div class="kd-indiv-row kd-indiv-simple-row">
-                <label class="kd-indiv-lbl">PF Applicable</label>
-                <div t-att-class="'kd-pill-toggle ' + (state.indivPfApplicable ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivPfApplicable = !this.state.indivPfApplicable; }">
-                  <span class="kd-pill-text" t-esc="state.indivPfApplicable ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
+            <!-- ── Provident Fund Card ── -->
+            <div class="kd-indiv-v2-card">
+              <div class="kd-indiv-v2-card-head">
+                <span class="kd-indiv-v2-card-icon">&#128188;</span>
+                <span class="kd-indiv-v2-card-title">Provident Fund</span>
+                <span t-att-class="'pfx-sw' + (state.indivPfApplicable ? ' on' : '')"
+                      t-on-click="() => { this.state.indivPfApplicable = !this.state.indivPfApplicable; }"/>
               </div>
-              <div class="kd-indiv-row kd-indiv-simple-row">
-                <label class="kd-indiv-lbl">ESI Applicable</label>
-                <div t-att-class="'kd-pill-toggle ' + (state.indivEsiApplicable ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivEsiApplicable = !this.state.indivEsiApplicable; }">
-                  <span class="kd-pill-text" t-esc="state.indivEsiApplicable ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
+
+              <t t-if="!state.indivPfApplicable">
+                <div class="kd-indiv-v2-empty">PF not applicable for this employee.</div>
+              </t>
+              <t t-else="">
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">PF Number</label>
+                  <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                         t-att-value="state.indivPfNumber" t-on-input="onIndivPfNumberInput"/>
                 </div>
-              </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">UAN</label>
+                  <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                         t-att-value="state.indivUan" t-on-input="onIndivUanInput"/>
+                </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">EPS Number</label>
+                  <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                         t-att-value="state.indivEpsNumber" t-on-input="onIndivEpsNumberInput"/>
+                </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">VPF</label>
+                  <input class="kd-indiv-v2-field-input" type="number" placeholder="&#8212;"
+                         t-att-value="state.indivVpf" t-on-input="onIndivVpfInput"/>
+                </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">PF Date Joined</label>
+                  <input class="kd-indiv-v2-field-input" type="date" t-att-value="state.indivPfDateJoined"
+                         t-on-change="onIndivPfDateJoinedChange"/>
+                </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">Effective Date</label>
+                  <input class="kd-indiv-v2-field-input" type="date" required="required"
+                         t-att-value="state.indivPfEffDate" t-on-change="onIndivPfEffDateChange"/>
+                </div>
+
+                <div class="kd-indiv-v2-toggle-row">
+                  <span class="kd-indiv-v2-toggle-lbl">Override company formula</span>
+                  <span t-att-class="'pfx-sw' + (state.indivPfOverride ? ' on' : '')"
+                        t-on-click="() => { this.state.indivPfOverride = !this.state.indivPfOverride; }"/>
+                </div>
+                <t t-if="state.indivPfOverride">
+                  <div class="kd-indiv-v2-field">
+                    <label class="kd-indiv-v2-field-lbl">PF Employee Formula</label>
+                    <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                           t-att-value="state.indivPfEmployee" t-on-input="onIndivPfEmployeeInput"/>
+                  </div>
+                  <div class="kd-indiv-v2-field">
+                    <label class="kd-indiv-v2-field-lbl">PF Employer Formula</label>
+                    <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                           t-att-value="state.indivPfEmployer" t-on-input="onIndivPfEmployerInput"/>
+                  </div>
+                </t>
+
+                <div class="kd-indiv-v2-toggle-row">
+                  <span class="kd-indiv-v2-toggle-lbl">Exclude PF from CTC</span>
+                  <span t-att-class="'pfx-sw' + (state.indivExcludePfFromCTC ? ' on' : '')"
+                        t-on-click="() => { this.state.indivExcludePfFromCTC = !this.state.indivExcludePfFromCTC; }"/>
+                </div>
+                <div class="kd-indiv-v2-toggle-row">
+                  <span class="kd-indiv-v2-toggle-lbl">Statutory minimum</span>
+                  <span t-att-class="'pfx-sw' + (state.indivStatutoryMinimum ? ' on' : '')"
+                        t-on-click="() => { this.state.indivStatutoryMinimum = !this.state.indivStatutoryMinimum; }"/>
+                </div>
+                <div class="kd-indiv-v2-toggle-row">
+                  <span class="kd-indiv-v2-toggle-lbl">EDLI &amp; Admin Charges</span>
+                  <span t-att-class="'pfx-sw' + (state.indivEdliAdminCharges ? ' on' : '')"
+                        t-on-click="() => { this.state.indivEdliAdminCharges = !this.state.indivEdliAdminCharges; }"/>
+                </div>
+              </t>
             </div>
-          </t>
 
-          <!-- ── Full form when PF Applicable is ON ── -->
-          <t t-if="state.indivPfApplicable">
+            <!-- ── ESI Card ── -->
+            <div class="kd-indiv-v2-card">
+              <div class="kd-indiv-v2-card-head">
+                <span class="kd-indiv-v2-card-icon">&#127973;</span>
+                <span class="kd-indiv-v2-card-title">ESI</span>
+                <span t-att-class="'pfx-sw' + (state.indivEsiApplicable ? ' on' : '')"
+                      t-on-click="() => { this.state.indivEsiApplicable = !this.state.indivEsiApplicable; }"/>
+              </div>
 
-          <!-- ── PF Section ── -->
-          <div class="kd-indiv-section">
-            <!-- Left column -->
-            <div class="kd-indiv-col">
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Applicable</label>
-                <div t-att-class="'kd-pill-toggle ' + (state.indivPfApplicable ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivPfApplicable = !this.state.indivPfApplicable; }">
-                  <span class="kd-pill-text" t-esc="state.indivPfApplicable ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
+              <t t-if="!state.indivEsiApplicable">
+                <div class="kd-indiv-v2-empty">ESI not applicable for this employee.</div>
+              </t>
+              <t t-else="">
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">ESI Number</label>
+                  <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                         t-att-value="state.indivEsiNumber" t-on-input="onIndivEsiNumberInput"/>
                 </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Number</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivPfNumber"
-                       t-on-input="onIndivPfNumberInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Date Joined</label>
-                <input class="kd-indiv-input" type="date" t-att-value="state.indivPfDateJoined"
-                       t-on-change="onIndivPfDateJoinedChange"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">UAN</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivUan"
-                       t-on-input="onIndivUanInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">EPS Number</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivEpsNumber"
-                       t-on-input="onIndivEpsNumberInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">VPF</label>
-                <input class="kd-indiv-input kd-indiv-input-sm" type="number" t-att-value="state.indivVpf"
-                       t-on-input="onIndivVpfInput"/>
-              </div>
+                <div class="kd-indiv-v2-field">
+                  <label class="kd-indiv-v2-field-lbl">Effective Date</label>
+                  <input class="kd-indiv-v2-field-input" type="date" required="required"
+                         t-att-value="state.indivEsiEffDate" t-on-change="onIndivEsiEffDateChange"/>
+                </div>
+
+                <div class="kd-indiv-v2-toggle-row">
+                  <span class="kd-indiv-v2-toggle-lbl">Override company formula</span>
+                  <span t-att-class="'pfx-sw' + (state.indivEsiOverride ? ' on' : '')"
+                        t-on-click="() => { this.state.indivEsiOverride = !this.state.indivEsiOverride; }"/>
+                </div>
+                <t t-if="state.indivEsiOverride">
+                  <div class="kd-indiv-v2-field">
+                    <label class="kd-indiv-v2-field-lbl">ESI Employee Formula</label>
+                    <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                           t-att-value="state.indivEsiEmployee" t-on-input="onIndivEsiEmployeeInput"/>
+                  </div>
+                  <div class="kd-indiv-v2-field">
+                    <label class="kd-indiv-v2-field-lbl">ESI Employer Formula</label>
+                    <input class="kd-indiv-v2-field-input" type="text" placeholder="&#8212;"
+                           t-att-value="state.indivEsiEmployer" t-on-input="onIndivEsiEmployerInput"/>
+                  </div>
+                </t>
+              </t>
             </div>
 
-            <!-- Right column -->
-            <div class="kd-indiv-col">
-              <div class="kd-indiv-row kd-indiv-row-right">
-                <label class="kd-indiv-lbl">Effective Date:</label>
-                <span class="kd-eff-date-wrap kd-indiv-date">
-                  <input class="kd-indiv-input kd-eff-date-input" type="date" t-att-value="state.indivPfEffDate"
-                         t-on-change="onIndivPfEffDateChange"/>
-                  <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.indivPfEffDate)"/>
-                </span>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Override</label>
-                <div t-att-class="'kd-pill-toggle kd-pill-sm ' + (state.indivPfOverride ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivPfOverride = !this.state.indivPfOverride; }">
-                  <span class="kd-pill-text" t-esc="state.indivPfOverride ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Employee</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivPfEmployee"
-                       t-on-input="onIndivPfEmployeeInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">PF Employer</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivPfEmployer"
-                       t-on-input="onIndivPfEmployerInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">Exclude PF from CTC</label>
-                <div t-att-class="'kd-pill-toggle kd-pill-sm ' + (state.indivExcludePfFromCTC ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivExcludePfFromCTC = !this.state.indivExcludePfFromCTC; }">
-                  <span class="kd-pill-text" t-esc="state.indivExcludePfFromCTC ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">Statutory Minimum</label>
-                <div t-att-class="'kd-pill-toggle kd-pill-sm ' + (state.indivStatutoryMinimum ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivStatutoryMinimum = !this.state.indivStatutoryMinimum; }">
-                  <span class="kd-pill-text" t-esc="state.indivStatutoryMinimum ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">EDLI &amp; Admin Charges</label>
-                <div t-att-class="'kd-pill-toggle kd-pill-sm ' + (state.indivEdliAdminCharges ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivEdliAdminCharges = !this.state.indivEdliAdminCharges; }">
-                  <span class="kd-pill-text" t-esc="state.indivEdliAdminCharges ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-            </div>
           </div>
-
-          <!-- ── ESI Section ── -->
-          <div class="kd-indiv-section kd-indiv-esi-section">
-            <!-- Left column -->
-            <div class="kd-indiv-col">
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">ESI Applicable</label>
-                <div t-att-class="'kd-pill-toggle ' + (state.indivEsiApplicable ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivEsiApplicable = !this.state.indivEsiApplicable; }">
-                  <span class="kd-pill-text" t-esc="state.indivEsiApplicable ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">ESI Number</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiNumber"
-                       t-on-input="onIndivEsiNumberInput"/>
-              </div>
-            </div>
-
-            <!-- Right column -->
-            <div class="kd-indiv-col">
-              <div class="kd-indiv-row kd-indiv-row-right">
-                <label class="kd-indiv-lbl">Effective Date:</label>
-                <span class="kd-eff-date-wrap kd-indiv-date">
-                  <input class="kd-indiv-input kd-eff-date-input" type="date" t-att-value="state.indivEsiEffDate"
-                         t-on-change="onIndivEsiEffDateChange"/>
-                  <span class="kd-eff-date-text" t-esc="this.formatDDMMYYYY(state.indivEsiEffDate)"/>
-                </span>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">ESI Override</label>
-                <div t-att-class="'kd-pill-toggle kd-pill-sm ' + (state.indivEsiOverride ? 'kd-pill-on' : 'kd-pill-off')"
-                     t-on-click="() => { this.state.indivEsiOverride = !this.state.indivEsiOverride; }">
-                  <span class="kd-pill-text" t-esc="state.indivEsiOverride ? 'Yes' : 'No'"/>
-                  <span class="kd-pill-knob"/>
-                </div>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">ESI Employee</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiEmployee"
-                       t-on-input="onIndivEsiEmployeeInput"/>
-              </div>
-              <div class="kd-indiv-row">
-                <label class="kd-indiv-lbl">ESI Employer</label>
-                <input class="kd-indiv-input" type="text" t-att-value="state.indivEsiEmployer"
-                       t-on-input="onIndivEsiEmployerInput"/>
-              </div>
-            </div>
-          </div>
-
-          </t><!-- end t-if indivPfApplicable -->
         </div>
 
         <!-- Modal Footer -->
-        <div class="kd-indiv-footer">
-          <button class="kd-indiv-btn-cancel" t-on-click="() => this.closeIndivModal()">
-            &#x2715; CANCEL
-          </button>
-          <button class="kd-indiv-btn-save" t-on-click="() => this.saveIndivModal()">
-            &#x2714; SAVE
-          </button>
+        <div class="kd-indiv-v2-footer">
+          <button class="kd-indiv-v2-btn-cancel" t-on-click="() => this.closeIndivModal()">Cancel</button>
+          <button class="kd-indiv-v2-btn-save" t-on-click="() => this.saveIndivModal()">Save</button>
         </div>
 
       </div>
