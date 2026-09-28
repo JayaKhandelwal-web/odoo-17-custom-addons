@@ -853,8 +853,13 @@ class SfServiceFormView extends Component {
             <div class="sf-tpl-modal-overlay">
                 <div class="sf-task-modal">
                     <div class="sf-task-modal-hdr">
-                        <span><t t-esc="state.newTask.id ? 'Edit Service Task' : 'Add Service Task'"/></span>
-                        <button class="sf-mf-close" t-on-click="onCloseAddTask">&#10005;</button>
+                        <button type="button" class="sf-mob-tm-back sf-mob-only" t-on-click="onCloseAddTask" aria-label="Back">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <span class="sf-desktop-only"><t t-esc="state.newTask.id ? 'Edit Service Task' : 'Add Service Task'"/></span>
+                        <span class="sf-mob-tm-title sf-mob-only">Service Task</span>
+                        <button class="sf-mf-close sf-desktop-only" t-on-click="onCloseAddTask">&#10005;</button>
+                        <button type="button" class="sf-mob-tm-save sf-mob-only" t-on-click="onSaveNewTask" aria-label="Save"></button>
                     </div>
                     <div class="sf-task-modal-body">
                         <div class="sf-form-grid">
@@ -868,14 +873,30 @@ class SfServiceFormView extends Component {
                                 </div>
                             </div>
                             <div class="sf-form-col">
-                                <div class="sf-form-field">
-                                    <label class="sf-form-label">Service Task Category</label>
+                                <div class="sf-form-field sf-mob-tm-cat-field">
+                                    <label class="sf-form-label sf-desktop-only">Service Task Category</label>
+                                    <t t-if="state.newTask.category_id">
+                                        <label class="sf-form-label sf-mob-only sf-mob-tm-cat-float-label">Service Task Category</label>
+                                    </t>
                                     <div class="sf-tpl-select-wrap sf-part-category-wrap">
-                                        <button type="button" class="sf-form-select sf-tpl-select-btn" t-on-click="onToggleTaskCategoryDropdown">
+                                        <button type="button" class="sf-form-select sf-tpl-select-btn sf-desktop-only" t-on-click="onToggleTaskCategoryDropdown">
                                             <span><t t-esc="taskCategoryName"/></span>
                                         </button>
+                                        <t t-if="!state.newTask.category_id">
+                                            <button type="button" class="sf-mob-tm-cat-btn sf-mob-only" t-on-click="onToggleTaskCategoryDropdown">
+                                                <span class="sf-mob-tm-cat-label">Service Task Category</span>
+                                                <span class="sf-mob-tm-cat-value">Select</span>
+                                            </button>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="sf-mob-tm-cat-filled-row sf-mob-only">
+                                                <span class="sf-mob-tm-cat-filled-value"><t t-esc="taskCategoryMobileValue"/></span>
+                                                <span class="sf-mob-tm-cat-clear" t-on-click="onClearTaskCategoryMobile">&#10005;</span>
+                                                <span class="sf-mob-tm-cat-modify" t-on-click="onToggleTaskCategoryDropdown">Modify</span>
+                                            </div>
+                                        </t>
                                         <t t-if="state.showTaskCategoryDropdown">
-                                            <div class="sf-tpl-dropdown">
+                                            <div class="sf-tpl-dropdown sf-desktop-only">
                                                 <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddTaskCategoryModal">Create a new Service Task Category</div>
                                                 <t t-if="state.taskCategories.length === 0">
                                                     <div class="sf-tpl-dropdown-empty">No options</div>
@@ -886,19 +907,42 @@ class SfServiceFormView extends Component {
                                                     </div>
                                                 </t>
                                             </div>
+                                            <div class="sf-dd-backdrop sf-mob-only"/>
+                                            <div class="sf-dd-panel sf-mob-only" t-on-click.stop="() => {}">
+                                                <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                                <div class="sf-mob-tm-cat-sheet-hdr">
+                                                    <div class="sf-dd-title sf-mob-tm-cat-sheet-title">Service Task Category</div>
+                                                    <a class="sf-mob-tm-cat-new" t-on-click="onOpenAddTaskCategoryModal">+ New Category</a>
+                                                </div>
+                                                <div class="sf-dd-search">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                                    <input type="text" t-att-value="state.taskCategorySearch" t-on-input="(ev) => state.taskCategorySearch = ev.target.value" placeholder="Search" autofocus="autofocus"/>
+                                                    <label class="sf-dd-search-label">Search</label>
+                                                </div>
+                                                <div class="sf-dd-list">
+                                                    <t t-foreach="filteredTaskCategoriesMobile" t-as="c" t-key="c.id">
+                                                        <div class="sf-dd-item" t-on-click="() => this.onSelectTaskCategory(c)">
+                                                            <span><t t-esc="c.name"/></span>
+                                                        </div>
+                                                    </t>
+                                                    <t t-if="filteredTaskCategoriesMobile.length === 0">
+                                                        <div class="sf-dd-empty">No matches</div>
+                                                    </t>
+                                                </div>
+                                            </div>
                                         </t>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-mob-tm-comments-field">
                             <label class="sf-form-label">Comments</label>
                             <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"/>
                         </div>
 
                         <div class="sf-task-parts-box">
-                            <div class="sf-task-parts-hint">These will be suggested as defaults when this task is used in a work order.</div>
+                            <div class="sf-task-parts-hint sf-desktop-only">These will be suggested as defaults when this task is used in a work order.</div>
                             <div class="sf-form-label">Suggested Parts</div>
                             <t t-if="state.newTask.parts.length === 0">
                                 <div class="sf-tpl-lib-empty">No parts added yet.</div>
@@ -928,9 +972,9 @@ class SfServiceFormView extends Component {
                             <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
                         </div>
 
-                        <div class="sf-form-field">
+                        <div class="sf-form-field sf-mob-tm-labor-field">
                             <label class="sf-form-label">Est. Labor Time</label>
-                            <div class="sf-labor-time-row">
+                            <div class="sf-labor-time-row sf-desktop-only">
                                 <select class="sf-form-select" t-on-change="(ev) => state.newTask.hours = ev.target.value">
                                     <t t-foreach="hourOptions" t-as="h" t-key="h">
                                         <option t-att-value="h" t-att-selected="h === state.newTask.hours"><t t-esc="h"/></option>
@@ -944,19 +988,41 @@ class SfServiceFormView extends Component {
                                 </select>
                                 <span>min</span>
                             </div>
+                            <div class="sf-mob-tm-labor-row sf-mob-only">
+                                <div class="sf-mob-tm-labor-col">
+                                    <span class="sf-mob-tm-labor-caption">Hours</span>
+                                    <select class="sf-mob-tm-labor-select" t-on-change="(ev) => state.newTask.hours = ev.target.value">
+                                        <t t-foreach="hourOptions" t-as="h" t-key="h">
+                                            <option t-att-value="h" t-att-selected="h === state.newTask.hours"><t t-esc="h + 'h'"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="sf-mob-tm-labor-col">
+                                    <span class="sf-mob-tm-labor-caption">Minutes</span>
+                                    <select class="sf-mob-tm-labor-select" t-on-change="(ev) => state.newTask.minutes = ev.target.value">
+                                        <t t-foreach="minuteOptions" t-as="m" t-key="m">
+                                            <option t-att-value="m" t-att-selected="m === state.newTask.minutes"><t t-esc="(m &lt; 10 ? '0' + m : m) + 'm'"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
-                        <label class="sf-mf-checkbox-row2">
-                            <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => state.newTask.is_recurring = ev.target.checked"/>
-                            Recurring task
-                        </label>
-                        <div class="sf-task-recurring-hint">Recurring reminders can only be set for recurring service tasks</div>
-                        <label class="sf-mf-checkbox-row2">
-                            <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => state.newTask.apply_to_all = ev.target.checked"/>
-                            Apply to all assets
-                        </label>
+                        <div class="sf-mob-section-card sf-mob-tm-checks-box">
+                            <label class="sf-mf-checkbox-row2 sf-mob-tm-check-recurring">
+                                <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => state.newTask.is_recurring = ev.target.checked"/>
+                                Recurring task
+                            </label>
+                            <div class="sf-task-recurring-hint sf-desktop-only">Recurring reminders can only be set for recurring service tasks</div>
+                            <label class="sf-mf-checkbox-row2 sf-mob-tm-check-applyall">
+                                <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => state.newTask.apply_to_all = ev.target.checked"/>
+                                Apply to all assets
+                            </label>
+                        </div>
+
+                        <div class="sf-mob-tm-footnote sf-mob-only">* You can set reminders for recurring tasks only</div>
                     </div>
-                    <div class="sf-task-modal-footer">
+                    <div class="sf-task-modal-footer sf-desktop-only">
                         <button class="sf-save-btn" t-on-click="onSaveNewTask">Save</button>
                     </div>
                 </div>
@@ -1021,6 +1087,82 @@ class SfServiceFormView extends Component {
                         <button class="sf-save-btn" t-on-click="onConfirmTaskPicker">Ok</button>
                     </div>
                 </div>
+            </div>
+        </t>
+
+        <t t-if="state.showMobTaskPicker">
+            <div class="sf-mob-tp-screen">
+                <div class="sf-mob-tp-hdr">
+                    <div class="sf-mob-tp-hdr-left" t-on-click="onConfirmTaskPicker">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12203a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        <span class="sf-mob-tp-title">Service Tasks</span>
+                    </div>
+                    <t t-if="state.mobTaskPickerTab === 'add'">
+                        <a class="sf-mob-tp-new-task" t-on-click="() => this.onOpenAddTask(false, true)">+ New Task</a>
+                    </t>
+                </div>
+
+                <div class="sf-mob-tp-tabs">
+                    <div t-attf-class="sf-mob-tp-tab-slider{{ state.mobTaskPickerTab === 'templates' ? ' sf-mob-tp-tab-slider-right' : '' }}"></div>
+                    <button type="button" t-att-class="'sf-mob-tp-tab' + (state.mobTaskPickerTab === 'add' ? ' sf-mob-tp-tab-active' : '')" t-on-click="() => this.onMobTaskPickerTab('add')">ADD TASKS</button>
+                    <button type="button" t-att-class="'sf-mob-tp-tab' + (state.mobTaskPickerTab === 'templates' ? ' sf-mob-tp-tab-active' : '')" t-on-click="() => this.onMobTaskPickerTab('templates')">TEMPLATES</button>
+                </div>
+
+                <t t-if="state.mobTaskPickerTab === 'add'">
+                    <div class="sf-mob-tp-search-wrap">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9f9fa4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input class="sf-mob-tp-search" placeholder="Search"
+                               t-att-value="state.taskPickerSearch" t-on-input="(ev) => state.taskPickerSearch = ev.target.value"/>
+                        <span class="sf-mob-tp-search-label">Search</span>
+                    </div>
+                    <div class="sf-mob-tp-list">
+                        <t t-if="pickerGroups.length === 0">
+                            <div class="sf-tpl-lib-empty">No tasks found.</div>
+                        </t>
+                        <t t-foreach="pickerGroups" t-as="grp" t-key="grp.name">
+                            <div class="sf-mob-tp-group-hdr"><t t-esc="grp.name"/></div>
+                            <t t-foreach="grp.tasks" t-as="tk" t-key="tk.id">
+                                <div class="sf-mob-tp-row">
+                                    <button type="button"
+                                            t-att-class="'sf-mob-tp-add-btn' + (state.taskPickerSelected.includes(tk.id) ? ' sf-mob-tp-add-btn-added' : '')"
+                                            t-on-click="() => this.onToggleTaskPickerSelect(tk.id)">
+                                        <t t-if="state.taskPickerSelected.includes(tk.id)">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </t>
+                                        <t t-else="">+</t>
+                                    </button>
+                                    <div class="sf-mob-tp-row-text">
+                                        <div class="sf-mob-tp-row-name"><t t-esc="tk.name"/></div>
+                                        <div class="sf-mob-tp-row-sub">Last service: -</div>
+                                    </div>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="sf-mob-tp-tpl-hint">Select a template to quickly add multiple service tasks</div>
+                    <div class="sf-mob-tp-search-wrap">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9f9fa4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input class="sf-mob-tp-search" placeholder="Search"
+                               t-att-value="state.templateSearch" t-on-input="(ev) => state.templateSearch = ev.target.value"/>
+                        <span class="sf-mob-tp-search-label">Search</span>
+                    </div>
+                    <div class="sf-mob-tp-list">
+                        <t t-if="filteredMobTemplates.length === 0">
+                            <div class="sf-tpl-lib-empty">No templates found.</div>
+                        </t>
+                        <t t-foreach="filteredMobTemplates" t-as="tpl" t-key="tpl.id">
+                            <div class="sf-mob-tp-tpl-row" t-on-click="() => this.onMobApplyTemplate(tpl.id)">
+                                <div class="sf-mob-tp-row-text">
+                                    <div class="sf-mob-tp-row-name"><t t-esc="tpl.name"/></div>
+                                    <div class="sf-mob-tp-row-sub"><t t-esc="tpl.task_count"/> <t t-esc="tpl.task_count === 1 ? 'task' : 'tasks'"/> included</div>
+                                </div>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                            </div>
+                        </t>
+                    </div>
+                </t>
             </div>
         </t>
 
@@ -1441,19 +1583,34 @@ class SfServiceFormView extends Component {
 
         <t t-if="state.showAddTaskCategoryModal">
             <div class="sf-tpl-modal-overlay">
-                <div class="sf-add-category-modal">
-                    <div class="sf-task-modal-hdr">
+                <div class="sf-add-category-modal sf-mob-tm-newcat-modal">
+                    <div class="sf-task-modal-hdr sf-desktop-only">
                         <span>Add Service Task Category</span>
                         <button class="sf-mf-close" t-on-click="onCloseAddTaskCategoryModal">&#10005;</button>
                     </div>
-                    <div class="sf-task-modal-body">
+                    <div class="sf-task-modal-body sf-desktop-only">
                         <div class="sf-form-field">
                             <label class="sf-form-label">Service Task Category</label>
                             <input class="sf-form-input" type="text" placeholder="Service Task Category" t-att-value="state.newTaskCategoryName" t-on-input="(ev) => state.newTaskCategoryName = ev.target.value"/>
                         </div>
                     </div>
-                    <div class="sf-task-modal-footer">
+                    <div class="sf-task-modal-footer sf-desktop-only">
                         <button class="sf-save-btn" t-on-click="onSaveNewTaskCategory">Save</button>
+                    </div>
+
+                    <div class="sf-mob-tm-newcat-hdr sf-mob-only">
+                        <span class="sf-mob-tm-newcat-title">New Category</span>
+                    </div>
+                    <div class="sf-mob-tm-newcat-body sf-mob-only">
+                        <div class="sf-mob-tm-newcat-input-wrap">
+                            <input class="sf-mob-tm-newcat-input" type="text" placeholder="Category Name" t-att-value="state.newTaskCategoryName" t-on-input="(ev) => state.newTaskCategoryName = ev.target.value"/>
+                            <span class="sf-mob-tm-newcat-input-label">Category Name</span>
+                        </div>
+                        <div class="sf-mob-tm-newcat-hint">e.g. Electrical, Exhaust, Suspension</div>
+                    </div>
+                    <div class="sf-mob-tm-newcat-footer sf-mob-only">
+                        <button type="button" class="sf-mob-tm-newcat-cancel" t-on-click="onCloseAddTaskCategoryModal">Cancel</button>
+                        <button type="button" t-attf-class="sf-mob-tm-newcat-create{{ !state.newTaskCategoryName ? ' sf-mob-tm-newcat-create-disabled' : '' }}" t-att-disabled="!state.newTaskCategoryName" t-on-click="onSaveNewTaskCategory">Create</button>
                     </div>
                 </div>
             </div>
@@ -1587,6 +1744,11 @@ class SfServiceFormView extends Component {
             taskPickerSearch: "",
             taskPickerSelected: [],
 
+            // Mobile full-screen "Service Tasks" picker (Simply Fleet reference look)
+            showMobTaskPicker: false,
+            mobTaskPickerTab: "add",
+            templateSearch: "",
+
             // Per-line "Parts & Notes" picker modal
             showLinePartsModal: false,
             linePartsLineKey: null,
@@ -1604,6 +1766,7 @@ class SfServiceFormView extends Component {
             showAddCategoryModal: false,
             newCategoryName: "",
             showTaskCategoryDropdown: false,
+            taskCategorySearch: "",
             showAddTaskCategoryModal: false,
             newTaskCategoryName: "",
             newPart: this._blankPart(),
@@ -1665,7 +1828,7 @@ class SfServiceFormView extends Component {
             ),
             this.orm.searchRead("simply.fleet.service.task", [], ["id", "name", "category_id"], { limit: 0 }),
             this.orm.searchRead("res.users", [], ["id", "name", "login", "email"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.service.template", [], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.service.template", [], ["id", "name", "task_count"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.service.task.category", [], ["id", "name"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles.map(v => ({
@@ -2357,10 +2520,26 @@ class SfServiceFormView extends Component {
         const cat = this.state.taskCategories.find(c => this.isSel(c.id, this.state.newTask.category_id));
         return cat ? cat.name : "Select or Create a Category";
     }
-    onToggleTaskCategoryDropdown() { this.state.showTaskCategoryDropdown = !this.state.showTaskCategoryDropdown; }
+    get taskCategoryMobileValue() {
+        const cat = this.state.taskCategories.find(c => this.isSel(c.id, this.state.newTask.category_id));
+        return cat ? cat.name : "Select";
+    }
+    get filteredTaskCategoriesMobile() {
+        const kw = (this.state.taskCategorySearch || "").toLowerCase().trim();
+        if (!kw) return this.state.taskCategories;
+        return this.state.taskCategories.filter(c => (c.name || "").toLowerCase().includes(kw));
+    }
+    onToggleTaskCategoryDropdown() {
+        this.state.showTaskCategoryDropdown = !this.state.showTaskCategoryDropdown;
+        this.state.taskCategorySearch = "";
+    }
     onSelectTaskCategory(cat) {
         this.state.newTask.category_id = cat.id;
         this.state.showTaskCategoryDropdown = false;
+    }
+    onClearTaskCategoryMobile(ev) {
+        ev.stopPropagation();
+        this.state.newTask.category_id = "";
     }
     onOpenAddTaskCategoryModal() {
         this.state.showTaskCategoryDropdown = false;
@@ -2515,7 +2694,12 @@ class SfServiceFormView extends Component {
     onOpenTaskPicker() {
         this.state.taskPickerSearch = "";
         this.state.taskPickerSelected = [];
-        this.state.showTaskPickerModal = true;
+        if (this.isMobileView) {
+            this.state.mobTaskPickerTab = "add";
+            this.state.showMobTaskPicker = true;
+        } else {
+            this.state.showTaskPickerModal = true;
+        }
     }
     onCloseTaskPicker() { this.state.showTaskPickerModal = false; }
     onToggleTaskPickerSelect(taskId) {
@@ -2529,6 +2713,13 @@ class SfServiceFormView extends Component {
             this.state.lines.push(this._newLine(taskId));
         });
         this.state.showTaskPickerModal = false;
+        this.state.showMobTaskPicker = false;
+    }
+
+    onMobTaskPickerTab(tab) { this.state.mobTaskPickerTab = tab; }
+    async onMobApplyTemplate(templateId) {
+        await this.onSelectTemplate(templateId);
+        this.state.showMobTaskPicker = false;
     }
 
     get filteredLibraryTasks() {
@@ -2565,6 +2756,11 @@ class SfServiceFormView extends Component {
     }
     get hourOptions() { return Array.from({ length: 13 }, (_, i) => i); }
     get minuteOptions() { return [0, 15, 30, 45]; }
+    get filteredMobTemplates() {
+        const kw = (this.state.templateSearch || "").toLowerCase().trim();
+        if (!kw) return this.state.templates;
+        return this.state.templates.filter(t => (t.name || "").toLowerCase().includes(kw));
+    }
 
     isGroupExpanded(name) { return this.state.tplLibraryExpanded[name] !== false; }
     onToggleLibraryGroup(name) {
@@ -2625,7 +2821,7 @@ class SfServiceFormView extends Component {
             name: this.state.newTemplate.name,
             task_line_ids: taskLineVals,
         }]);
-        this.state.templates = await this.orm.searchRead("simply.fleet.service.template", [], ["id", "name"], { limit: 0 });
+        this.state.templates = await this.orm.searchRead("simply.fleet.service.template", [], ["id", "name", "task_count"], { limit: 0 });
         this.state.showCreateTemplateModal = false;
         await this.onSelectTemplate(templateId[0]);
     }
@@ -2635,7 +2831,7 @@ class SfServiceFormView extends Component {
         this.state.addTaskReturnToPicker = !!returnToPicker;
         this.state.showTaskCategoryDropdown = false;
         this.state.attemptedSaveTask = false;
-        if (returnToPicker) this.state.showTaskPickerModal = false;
+        if (returnToPicker) { this.state.showTaskPickerModal = false; this.state.showMobTaskPicker = false; }
         this.state.newTask = {
             id: false, name: "", category_id: "", comments: "",
             hours: 0, minutes: 0, is_recurring: false, apply_to_all: true,
@@ -2762,7 +2958,11 @@ class SfServiceFormView extends Component {
                 this.state.newTemplate.taskIds.push(newTaskId);
             }
         } else if (this.state.addTaskReturnToPicker) {
-            this.state.showTaskPickerModal = true;
+            if (this.isMobileView) {
+                this.state.showMobTaskPicker = true;
+            } else {
+                this.state.showTaskPickerModal = true;
+            }
             if (!this.state.taskPickerSelected.includes(newTaskId)) {
                 this.state.taskPickerSelected.push(newTaskId);
             }
