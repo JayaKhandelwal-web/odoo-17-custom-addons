@@ -3416,6 +3416,203 @@
 }
 
 /* ================================================================
+   Mobile full-screen "Service Tasks" picker (Simply Fleet reference)
+   ================================================================ */
+.sf-mob-tp-screen {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    z-index: 1070;
+    display: flex;
+    flex-direction: column;
+}
+.sf-mob-tp-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    flex: 0 0 auto;
+}
+.sf-mob-tp-hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+.sf-mob-tp-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #12203a;
+}
+.sf-mob-tp-new-task {
+    color: #112a4c;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+}
+.sf-mob-tp-tabs {
+    position: relative;
+    display: flex;
+    margin: 0 16px 14px 16px;
+    padding: 4px;
+    background: #eef1f5;
+    border-radius: 10px;
+    flex: 0 0 auto;
+}
+.sf-mob-tp-tab-slider {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    height: calc(100% - 8px);
+    background: #12294f;
+    border-radius: 8px;
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 0;
+}
+.sf-mob-tp-tab-slider-right {
+    transform: translateX(100%);
+}
+.sf-mob-tp-tab {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    text-align: center;
+    padding: 11px 0;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #556173;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: color 0.28s ease;
+}
+.sf-mob-tp-tab-active {
+    color: #ffffff;
+}
+.sf-mob-tp-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 16px 12px 16px;
+    padding: 0 14px;
+    height: 44px;
+    border: 1px solid #6b6b6b;
+    border-radius: 8px;
+    flex: 0 0 auto;
+    transition: border-color 0.15s ease;
+}
+.sf-mob-tp-search {
+    border: none;
+    outline: none;
+    flex: 1 1 auto;
+    font-size: 14px;
+    color: #12203a;
+    background: transparent;
+}
+.sf-mob-tp-search::placeholder {
+    color: transparent;
+}
+.sf-mob-tp-search-label {
+    position: absolute;
+    left: 38px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: #9f9fa4;
+    pointer-events: none;
+    transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.sf-mob-tp-search-wrap:has(.sf-mob-tp-search:focus),
+.sf-mob-tp-search-wrap:has(.sf-mob-tp-search:not(:placeholder-shown)) {
+    border-color: #1a1a1a;
+}
+.sf-mob-tp-search-wrap:has(.sf-mob-tp-search:focus) .sf-mob-tp-search-label,
+.sf-mob-tp-search-wrap:has(.sf-mob-tp-search:not(:placeholder-shown)) .sf-mob-tp-search-label {
+    top: 0;
+    left: 12px;
+    background: #ffffff;
+    padding: 0 6px;
+    font-size: 11.5px;
+    color: #5e5c62;
+}
+.sf-mob-tp-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.sf-mob-tp-group-hdr {
+    background: #eef1f5;
+    color: #6c757d;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    border-top: 1px solid #d6d8de;
+    border-bottom: 1px solid #d6d8de;
+}
+.sf-mob-tp-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 9px 16px;
+    border-bottom: 1px solid #d6d8de;
+}
+.sf-mob-tp-add-btn {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid #1a1a1a;
+    background: #ffffff;
+    color: #1a1a1a;
+    font-size: 17px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+}
+.sf-mob-tp-add-btn-added {
+    background: #0d6efd;
+    border-color: #0d6efd;
+}
+.sf-mob-tp-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sf-mob-tp-row-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #12203a;
+}
+.sf-mob-tp-row-sub {
+    font-size: 12px;
+    color: #8a94a6;
+    margin-top: 2px;
+}
+.sf-mob-tp-tpl-hint {
+    padding: 0 16px 14px 16px;
+    font-size: 13px;
+    color: #6c757d;
+    line-height: 1.4;
+    flex: 0 0 auto;
+}
+.sf-mob-tp-tpl-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #d6d8de;
+    cursor: pointer;
+}
+
+/* ================================================================
    Service Template selector, Create Template modal, Add Task modal
    ================================================================ */
 .sf-tpl-select-wrap {
@@ -10443,6 +10640,381 @@
         font-weight: 600;
         color: #2a63c6;
         cursor: pointer;
+    }
+
+    /* ============================================================
+       Add/Edit Service Task modal ("+ New Task" from the mobile task
+       picker, or "Create a new Service Task") — full-screen sheet on
+       mobile with a navy header, matching the other mobile forms.
+       Desktop keeps the centered floating .sf-task-modal untouched;
+       everything here is scoped to .sf-task-modal specifically since
+       .sf-tpl-modal-overlay is shared with other (still-centered)
+       modals like the duration picker.
+       ============================================================ */
+    #sf_service_form_root .sf-tpl-modal-overlay:has(.sf-task-modal) {
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        padding: 0;
+        z-index: 1080;
+        display: block;
+    }
+    /* "New Category" is opened from inside the full-screen Add Task
+       modal above (z-index 1080) — without a higher z-index here it was
+       rendering underneath that modal and appearing to not open at all. */
+    #sf_service_form_root .sf-tpl-modal-overlay:has(.sf-mob-tm-newcat-modal) {
+        z-index: 1700;
+    }
+    #sf_service_form_root .sf-task-modal {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    /* The main Add/Edit Service form's own mobile layout force-hides
+       every .sf-form-col (its desktop 2-column grid is fully replaced
+       by .sf-mob-svc-card there) — but this Add Task modal reuses the
+       same .sf-form-col class for its Name/Category pair, so it was
+       getting hidden too. Re-show it here specifically. */
+    #sf_service_form_root .sf-task-modal .sf-form-col {
+        display: flex !important;
+        flex-direction: column;
+        gap: 10px;
+    }
+    /* Desktop shows Name/Category side by side (2-col grid with a 60px
+       gap) — on a narrow phone that leaves each field far too little
+       room, so stack them full-width instead, matching the reference. */
+    #sf_service_form_root .sf-task-modal .sf-form-grid {
+        display: block !important;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-modal-hdr {
+        background: #14325c;
+        padding: 14px 16px;
+        border-bottom: none;
+        justify-content: flex-start;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+    }
+    #sf_service_form_root .sf-mob-tm-back {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-tm-title {
+        flex: 1 1 auto;
+        color: #ffffff;
+        font-size: 17px;
+        font-weight: 600;
+    }
+    #sf_service_form_root .sf-mob-tm-save {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px;
+        border: none;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-modal-body {
+        padding: 16px;
+        gap: 0;
+    }
+
+    /* Visual order on mobile: name+category, comments, suggested parts,
+       labor time, checkboxes card, footnote — DOM order stays exactly
+       as the desktop layout expects (checkboxes physically last), this
+       just repaints the sequence for the mobile flex column. */
+    #sf_service_form_root .sf-task-modal-body > .sf-form-grid { order: 1; }
+    #sf_service_form_root .sf-task-modal-body > .sf-mob-tm-checks-box { order: 2; }
+    #sf_service_form_root .sf-task-modal-body > .sf-mob-tm-comments-field { order: 3; }
+    #sf_service_form_root .sf-task-modal-body > .sf-task-parts-box { order: 4; }
+    #sf_service_form_root .sf-task-modal-body > .sf-mob-tm-labor-field { order: 5; }
+    #sf_service_form_root .sf-task-modal-body > .sf-mob-tm-footnote { order: 6; }
+
+    #sf_service_form_root .sf-mob-tm-cat-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-label {
+        color: #6c757d;
+        font-size: 14.5px;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-value {
+        color: #1a1a1a;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    /* Selected-category state: floating label pinned to the box border
+       (same recipe as the other floated field labels), value + Clear
+       (X) + Modify on one row below it. */
+    #sf_service_form_root .sf-mob-tm-cat-field .sf-mob-tm-cat-float-label {
+        position: absolute;
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+        display: block;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-filled-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-filled-value {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 14.5px;
+        font-weight: 600;
+        color: #12203a;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-clear {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #8a94a6;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-modify {
+        flex: 0 0 auto;
+        color: #0d6efd;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-sheet-hdr {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 18px 14px;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-sheet-title {
+        padding: 0 !important;
+        flex: 1 1 auto;
+    }
+    #sf_service_form_root .sf-mob-tm-cat-new {
+        flex: 0 0 auto;
+        color: #1a1a1a;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        margin-top: 4px;
+    }
+
+    /* "New Category" dialog opened from the mobile category picker —
+       centered card (reuses .sf-add-category-modal's existing 480px/95vw
+       sizing), just a different header/body/footer than the desktop
+       "Add Service Task Category" version it replaces on mobile. */
+    #sf_service_form_root .sf-mob-tm-newcat-hdr {
+        padding: 22px 20px 4px;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-title {
+        font-size: 19px;
+        font-weight: 700;
+        color: #12203a;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-body {
+        padding: 14px 20px 4px;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input-wrap {
+        position: relative;
+        transition: border-color 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input {
+        display: block;
+        width: 100%;
+        height: 46px;
+        padding: 0 14px;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        font-size: 14.5px;
+        color: #12203a;
+        background: #ffffff;
+        box-sizing: border-box;
+        outline: none;
+        font-family: inherit;
+        transition: border-color 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input::placeholder {
+        color: transparent;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input:focus,
+    #sf_service_form_root .sf-mob-tm-newcat-input:not(:placeholder-shown) {
+        border-color: #1a1a1a;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input-label {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 14.5px;
+        color: #8a94a6;
+        pointer-events: none;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-input-wrap:has(.sf-mob-tm-newcat-input:focus) .sf-mob-tm-newcat-input-label,
+    #sf_service_form_root .sf-mob-tm-newcat-input-wrap:has(.sf-mob-tm-newcat-input:not(:placeholder-shown)) .sf-mob-tm-newcat-input-label {
+        top: 0;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 11.5px;
+        color: #5e5c62;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-hint {
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: #8a94a6;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-footer {
+        display: flex;
+        gap: 12px;
+        padding: 20px;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-cancel {
+        flex: 1 1 0;
+        height: 44px;
+        border: 1px solid #12203a;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #12203a;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-create {
+        flex: 1 1 0;
+        height: 44px;
+        border: none;
+        border-radius: 8px;
+        background: #12294f;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    #sf_service_form_root .sf-mob-tm-newcat-create-disabled {
+        background: #e3e5e9;
+        color: #a7acb5;
+        cursor: default;
+    }
+
+    #sf_service_form_root .sf-mob-tm-comments-field {
+        margin-top: 18px !important;
+        margin-bottom: 18px !important;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-parts-box {
+        background: #eef1f5;
+        border: none;
+        border-radius: 10px;
+        padding: 14px;
+        margin-top: 0;
+        gap: 4px;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-parts-box .sf-form-label {
+        position: static !important;
+        display: block;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 700;
+        color: #556173;
+        letter-spacing: 0.03em;
+        margin-bottom: 4px;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-parts-box .sf-tpl-lib-empty {
+        padding: 0;
+        color: #8a94a6;
+    }
+    #sf_service_form_root .sf-task-modal .sf-task-select-part-link {
+        margin-top: 4px;
+    }
+
+    #sf_service_form_root .sf-mob-tm-labor-field {
+        background: #eef1f5;
+        border: none !important;
+        border-radius: 10px;
+        padding: 14px !important;
+        margin-top: 12px !important;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-field .sf-form-label {
+        position: static !important;
+        display: block;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 700;
+        color: #556173;
+        letter-spacing: 0.03em;
+        margin-bottom: 10px;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-row {
+        display: flex;
+        gap: 12px;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-col {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-caption {
+        display: block;
+        font-size: 11.5px;
+        color: #8a94a6;
+        border-bottom: 1px solid #d8dce3;
+        padding-bottom: 4px;
+        margin-bottom: 6px;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-select {
+        width: 100%;
+        border: 1px solid #d8dce3 !important;
+        border-radius: 8px;
+        background: #ffffff !important;
+        padding: 8px 10px !important;
+        font-size: 14px !important;
+        color: #12203a;
+    }
+
+    #sf_service_form_root .sf-mob-tm-checks-box {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 14px;
+    }
+    #sf_service_form_root .sf-mob-tm-checks-box .sf-mf-checkbox-row2 {
+        margin: 0;
+        font-size: 14.5px;
+    }
+
+    #sf_service_form_root .sf-mob-tm-footnote {
+        font-size: 12px;
+        font-style: italic;
+        color: #8a94a6;
+        margin-top: 14px;
     }
 
     /* ============================================================
