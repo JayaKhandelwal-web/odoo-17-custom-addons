@@ -27,6 +27,9 @@ class KredilyLeaveRuleType(models.Model):
     all_remaining_leaves = fields.Boolean(default=False)
     disabled = fields.Boolean(default=False)
     employees = fields.Char(default='No Employees')
+    assigned_employee_ids = fields.Many2many(
+        'hr.employee', 'kredily_leave_rule_employee_rel', 'rule_id', 'employee_id',
+        string='Assigned Employees')
 
     # Advanced Settings
     max_leaves_allowed_in_month = fields.Char(default='4')
@@ -44,6 +47,13 @@ class KredilyLeaveRuleType(models.Model):
     ], default='February')
 
     def _to_dict(self):
+        emp_count = len(self.assigned_employee_ids)
+        if emp_count == 0:
+            employees_label = 'No Employees'
+        elif emp_count == 1:
+            employees_label = '1 Employee'
+        else:
+            employees_label = '%d Employees' % emp_count
         return {
             'id': self.id,
             'name': self.name,
@@ -64,7 +74,9 @@ class KredilyLeaveRuleType(models.Model):
             'carryForwardEnabled': self.carry_forward_enabled,
             'allRemainingLeaves': self.all_remaining_leaves,
             'disabled': self.disabled,
-            'employees': self.employees or 'No Employees',
+            'employees': employees_label,
+            'employeeCount': emp_count,
+            'assignedEmployeeIds': self.assigned_employee_ids.ids,
             'maxLeavesAllowedInMonth': self.max_leaves_allowed_in_month,
             'continuousLeavesAllowed': self.continuous_leaves_allowed,
             'negativeLeavesAllowed': self.negative_leaves_allowed,

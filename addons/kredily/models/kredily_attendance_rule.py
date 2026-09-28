@@ -17,6 +17,7 @@ class KredilyAttendanceRule(models.Model):
     name = fields.Char(required=True, default='New Rule')
     description = fields.Char(default='This is a default description for the Attendance. You can customise this.')
     is_default = fields.Boolean(string="Company Default", default=False)
+    effective_date = fields.Date(string="Effective Date")
 
     # General Rules - Shift Timings
     in_time = fields.Char(string="In Time", default='10:30 AM')
@@ -61,6 +62,8 @@ class KredilyAttendanceRule(models.Model):
     overtime_round_up_from = fields.Integer(string="Round Up From (In Minutes)", default=31)
     overtime_ignore_up_till = fields.Integer(string="Ignore up Till (In Minutes)", default=15)
     shift_24_hours_enabled = fields.Boolean(string="Enable 24 Hours Shift", default=False)
+    web_clock_enabled = fields.Boolean(string="Enable Web Clock", default=False)
+    live_gps_tracking_enabled = fields.Boolean(string="Enable Live GPS Tracking (Android)", default=False)
     ip_restriction_enabled = fields.Boolean(string="Enable IP Restriction", default=False)
     kredeye_enabled = fields.Boolean(string="Enable KredEYE", default=False)
     auto_clock_in_out_enabled = fields.Boolean(string="Enable Auto Clock IN/OUT Rule", default=False)
@@ -113,6 +116,7 @@ class KredilyAttendanceRule(models.Model):
             'id': self.id,
             'name': self.name,
             'description': self.description or '',
+            'effective_date': self.effective_date.isoformat() if self.effective_date else '',
             'is_default': self.is_default,
             'employee_count': self.employee_count,
             'in_time': self.in_time or '',
@@ -145,6 +149,8 @@ class KredilyAttendanceRule(models.Model):
             'overtime_round_up_from': self.overtime_round_up_from,
             'overtime_ignore_up_till': self.overtime_ignore_up_till,
             'shift_24_hours_enabled': self.shift_24_hours_enabled,
+            'web_clock_enabled': self.web_clock_enabled,
+            'live_gps_tracking_enabled': self.live_gps_tracking_enabled,
             'ip_restriction_enabled': self.ip_restriction_enabled,
             'kredeye_enabled': self.kredeye_enabled,
             'auto_clock_in_out_enabled': self.auto_clock_in_out_enabled,
