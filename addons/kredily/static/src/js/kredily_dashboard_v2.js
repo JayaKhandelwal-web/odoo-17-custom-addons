@@ -5201,6 +5201,7 @@ export class KredilyDashboard extends Component {
             indivModalOpen: true,
             indivModalEmpId: emp.id,
             indivModalEmpName: emp.name,
+            indivModalEmpCode: emp.emp_code || emp.id,
             indivPfApplicable: emp.pfApplicable !== undefined ? emp.pfApplicable : true,
             indivPfEffDate: emp.indivPfEffDate || this._todayIso(),
             indivPfNumber: emp.pfNumber || '',

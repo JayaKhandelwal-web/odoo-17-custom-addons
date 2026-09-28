@@ -1411,7 +1411,7 @@ class KredilyController(http.Controller):
             'color': COLORS[emp.id % len(COLORS)],
             'pfApplicable': emp.kredily_pf_applicable,
             'pfNumber': emp.kredily_pf_number or '',
-            'pfDateJoined': joined_date.strftime('%b %d, %Y') if joined_date else '',
+            'pfDateJoined': joined_date.isoformat() if joined_date else '',
             'uan': emp.kredily_uan or '',
             'epsNum': emp.kredily_eps_number or '',
             'pfOverride': emp.kredily_pf_override,
