@@ -1,6 +1,8 @@
 from odoo import models, fields, api
 import calendar
 
+from .kredily_salary_formula import standard_breakup, esi_wage_eligible
+
 _COLORS = [
     '#4f46e5', '#16a34a', '#dc2626', '#2563eb', '#0891b2',
     '#7c3aed', '#d97706', '#059669', '#db2777', '#ea580c',
@@ -194,7 +196,7 @@ class KredilyPayRegister(models.Model):
         }
 
     @api.model
-    def get_list(self, payroll_id, page=1, per_page=100, search='', status_filter=''):
+    def get_list(self, payroll_id, page=1, per_page=100, search='', status_filter='', department=''):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1, 'net_pay_total': 0}
@@ -202,9 +204,13 @@ class KredilyPayRegister(models.Model):
         self._compute_payroll(payroll_id)
         domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
-            domain += ['|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search)]
+            domain += ['|', '|', '|', ('employee_name', 'ilike', search), ('entry_id', 'ilike', search),
+                       ('department', 'ilike', search),
+                       ('employee_id.kredily_employee_code', 'ilike', search)]
         if status_filter:
             domain += [('payroll_status', '=', status_filter)]
+        if department:
+            domain += [('department', '=', department)]
         total = self.search_count(domain)
         offset = (page - 1) * per_page
         records = self.search(domain, offset=offset, limit=per_page)
@@ -216,7 +222,57 @@ class KredilyPayRegister(models.Model):
             'page': page,
             'pages': pages,
             'net_pay_total': int(net_total),
+            'departments': sorted({d for d in self.search(
+                [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]).mapped('department') if d}),
         }
+
+    @api.model
+    def import_lop(self, payroll_id, rows):
+        """LOP Import: set each employee's LOP days for this cycle from an uploaded sheet
+        (rows: {id, employee, lop}) and recalculate. Matched by ID (AT..) or name.
+        Already-processed (completed) rows are locked and reported as skipped."""
+        payroll = self.env['kredily.payroll'].browse(payroll_id)
+        if not payroll.exists():
+            return {'updated': 0, 'skipped': []}
+        self._seed_data(payroll)
+        Att = self.env['kredily.attendance.entry']
+        Att._seed_data(payroll)
+        records = self.search([('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)])
+        by_key = {}
+        for r in records:
+            by_key[(r.entry_id or '').strip().lower()] = r
+            by_key[(r.employee_name or '').strip().lower()] = r
+        updated_emp_ids, skipped = [], []
+        for row in rows or []:
+            key = str(row.get('id') or '').strip().lower()
+            name = str(row.get('employee') or '').strip().lower()
+            rec = by_key.get(key) or by_key.get(name)
+            label = row.get('id') or row.get('employee') or '?'
+            if not rec or not rec.employee_id:
+                skipped.append('%s (no such employee)' % label)
+                continue
+            if rec.payroll_status == 'completed':
+                skipped.append('%s (payroll already run)' % label)
+                continue
+            try:
+                days = int(round(float(str(row.get('lop') or 0).replace(',', '').strip() or 0)))
+            except ValueError:
+                skipped.append('%s (invalid LOP)' % label)
+                continue
+            if days < 0:
+                skipped.append('%s (invalid LOP)' % label)
+                continue
+            entry = Att.search([('payroll_id', '=', payroll_id),
+                                ('employee_id', '=', rec.employee_id.id)], limit=1)
+            if entry:
+                entry.write({'total_lop': days})
+            else:
+                Att.create({'payroll_id': payroll_id, 'employee_id': rec.employee_id.id,
+                            'employee_name': rec.employee_name, 'total_lop': days})
+            updated_emp_ids.append(rec.employee_id.id)
+        if updated_emp_ids:
+            self._compute_payroll(payroll_id, employee_ids=updated_emp_ids)
+        return {'updated': len(updated_emp_ids), 'skipped': skipped}
 
     def _to_payout_dict(self):
         status_labels = {
@@ -236,6 +292,7 @@ class KredilyPayRegister(models.Model):
             'designation': self.designation or '',
             'location': self.location or '',
             'payment_mode': self.payment_mode or '',
+            'bank_name': self.bank_name or '',
             'bank_branch_name': self.bank_branch_name or '',
             'ifsc_code': self.ifsc_code or '',
             'bank_account': self.bank_account or '',
@@ -411,6 +468,7 @@ class KredilyPayRegister(models.Model):
         for row in rows:
             emp = row.employee_id
             contract = contract_by_emp.get(emp.id) if emp else False
+            ctc_known = True
             if emp and emp.id in revision_by_emp:
                 gross = revision_by_emp[emp.id]
             elif contract and contract.wage:
@@ -419,7 +477,11 @@ class KredilyPayRegister(models.Model):
                 # or the wage can change after the row was first created.
                 gross = float(contract.wage)
             else:
+                # No revision / contract wage: row.gross is all we have. It is
+                # kept as the CTC input and never overwritten below, otherwise
+                # each recompute would apply the formula to its own output.
                 gross = row.gross
+                ctc_known = False
             is_on_hold = bool(emp and hold_by_emp.get(emp.id) == 'on_hold')
 
             lop_days = lop_days_by_emp.get(emp.id, 0) if emp else 0
@@ -430,18 +492,15 @@ class KredilyPayRegister(models.Model):
             adhoc_earn = adhoc_earn_by_name.get(row.employee_name, 0.0)
             adhoc_deduct = adhoc_deduct_by_name.get(row.employee_name, 0.0)
 
-            # Evaluate the employee's assigned structure (if any) with this
-            # row's gross, using the same rule engine Run Payroll relies on.
-            # A rule whose name isn't a known column (and isn't the
-            # 'Overtime' placeholder rule - real overtime pay comes from
-            # logged attendance overtime, not the structure) is folded into
-            # special_allowance (earnings) or left as an extra deduction, so
-            # nothing silently disappears.
+            # The company salary formula (kredily_salary_formula.standard_breakup)
+            # decides Basic / HRA / PF / ESI / Special Allowance / Gross / Net
+            # for everyone, whatever structure they are on. The assigned
+            # structure is still evaluated for what the formula does not
+            # cover: Professional Tax, Income Tax and any custom deduction.
             struct_amounts = {}
             extra_deduction = 0.0
             structure = contract.struct_id if contract else False
             if structure:
-                extra_earning = 0.0
                 for rule_res in structure.kredily_compute_rules(gross, employee=emp):
                     rule_name_lower = (rule_res['name'] or '').strip().lower()
                     if rule_name_lower == 'overtime':
@@ -451,86 +510,34 @@ class KredilyPayRegister(models.Model):
                     if field:
                         struct_amounts[field] = struct_amounts.get(field, 0.0) + amt
                     elif rule_res['category_code'] in ('BASIC', 'ALW') and not rule_res['is_employer_contribution']:
-                        extra_earning += amt
+                        continue  # extra earnings are absorbed by Special Allowance
                     else:
                         extra_deduction += amt
-                if extra_earning:
-                    struct_amounts['special_allowance'] = struct_amounts.get('special_allowance', 0.0) + extra_earning
 
             # PF/ESI applicability: company-level has_pf/has_esi setting, plus
             # (only when individual overrides are allowed) each employee's own
             # "PF Override" / "ESI Override" toggle (Directory > Verify >
-            # Individual PF & ESI Settings), which can disable the deduction
-            # for them regardless of company settings or what the structure
-            # defines.
+            # Individual PF & ESI Settings). ESI also needs CTC <= the ESI
+            # wage limit.
             allow_override = settings.get('allow_individual_pf_esi_override', True)
             pf_has = settings.get('has_pf', True)
             if allow_override and emp and (not emp.kredily_pf_applicable or emp.kredily_pf_override):
                 pf_has = False
-            esi_has = bool(settings.get('has_esi', True) and gross and gross <= 21000)
+            esi_has = bool(settings.get('has_esi', True) and esi_wage_eligible(gross))
             if allow_override and emp and (not emp.kredily_esi_applicable or emp.kredily_esi_override):
                 esi_has = False
 
-            if not allow_override:
-                # Individual overrides disabled: ignore any structure-defined
-                # split and use the fixed CTC breakup instead - Basic 45% of
-                # annual CTC, PF 12% of Basic (both sides, uncapped), ESI
-                # 3.25%/0.75% of annual CTC, Special Allowance absorbs the
-                # remainder so Basic + Special + PF Employer + ESI Employer
-                # always equals CTC exactly.
-                annual_ctc = round(gross * 12, 2)
-                basic = round(annual_ctc * 0.45, 2)
-                pf_employer = round(basic * 0.12, 2) if pf_has else 0.0
-                pf_employee = pf_employer
-                esi_employer = round(annual_ctc * 0.0325, 2) if esi_has else 0.0
-                esi_employee = round(annual_ctc * 0.0075, 2) if esi_has else 0.0
-                special_allowance = round(annual_ctc - (basic + pf_employer + esi_employer), 2)
-                annual_gross = round(basic + special_allowance + pf_employee + esi_employee, 2)
-                annual_net_pay = round(annual_gross - (pf_employee + esi_employee), 2)
-                net_pay_baseline = round(annual_net_pay / 12, 2)
-                hra = hotel_allowance = medical_allowance = petrol = petrol_allowance_1 = 0.0
-            else:
-                basic = struct_amounts.get('basic')
-                if basic is None:
-                    basic = round(gross * 0.45, 2) if gross else 0.0
-                else:
-                    basic = round(basic, 2)
-
-                special_allowance = struct_amounts.get('special_allowance')
-                if special_allowance is None:
-                    special_allowance = round(gross - basic, 2) if gross else 0.0
-                else:
-                    special_allowance = round(special_allowance, 2)
-
-                hra = round(struct_amounts.get('hra', 0.0), 2)
-                hotel_allowance = round(struct_amounts.get('hotel_allowance', 0.0), 2)
-                medical_allowance = round(struct_amounts.get('medical_allowance', 0.0), 2)
-                petrol = round(struct_amounts.get('petrol', 0.0), 2)
-                petrol_allowance_1 = round(struct_amounts.get('petrol_allowance_1', 0.0), 2)
-
-                # Standard formula when not overridden: PF = 12% of Basic
-                # (capped at 15,000), ESI = 0.75%/3.25% of Gross, only while
-                # Gross <= 21,000.
-                pf_wage = min(basic, 15000) if settings.get('pf_ceiling', True) else basic
-                if pf_has:
-                    pf_employee = (round(abs(struct_amounts['pf_employee']), 2) if 'pf_employee' in struct_amounts
-                                    else round(pf_wage * 0.12, 2))
-                    pf_employer = (round(struct_amounts['pf_employer'], 2) if 'pf_employer' in struct_amounts
-                                    else pf_employee)
-                else:
-                    pf_employee = 0.0
-                    pf_employer = 0.0
-
-                if esi_has:
-                    esi_employee = (round(abs(struct_amounts['esi_employee']), 2) if 'esi_employee' in struct_amounts
-                                     else round(gross * 0.0075, 2))
-                    esi_employer = (round(struct_amounts['esi_employer'], 2) if 'esi_employer' in struct_amounts
-                                     else round(gross * 0.0325, 2))
-                else:
-                    esi_employee = 0.0
-                    esi_employer = 0.0
-
-                net_pay_baseline = gross - pf_employee - esi_employee
+            parts = standard_breakup(gross, pf_applicable=pf_has, esi_applicable=esi_has)
+            basic = round(parts['basic'], 2)
+            hra = 0.0
+            hotel_allowance = medical_allowance = petrol = petrol_allowance_1 = 0.0
+            pf_employer = round(parts['pf_employer'], 2)
+            pf_employee = round(parts['pf_employee'], 2)
+            esi_employer = round(parts['esi_employer'], 2)
+            esi_employee = round(parts['esi_employee'], 2)
+            special_allowance = round(gross - (basic + pf_employer + esi_employer), 2)
+            formula_gross = round(basic + special_allowance + esi_employer + esi_employee, 2)
+            net_pay_baseline = round(formula_gross - (pf_employee + esi_employee), 2)
 
             pt = 0.0
             if emp and settings.get('has_pt', False):
@@ -555,7 +562,7 @@ class KredilyPayRegister(models.Model):
             # the normally-computed reference value, since it reflects the
             # employee's CTC/structure, not whether they're being paid.
             row.write({
-                'gross': gross,
+                'gross': formula_gross if ctc_known else row.gross,
                 'basic': basic,
                 'hra': hra,
                 'hotel_allowance': hotel_allowance,
@@ -654,7 +661,19 @@ class KredilyPayRegister(models.Model):
         company = self.env.company
 
         def fmt(v):
-            return '{:.1f}'.format(v or 0)
+            n = int(round(v or 0))
+            sign = '-' if n < 0 else ''
+            s = str(abs(n))
+            if len(s) > 3:
+                last3, rest = s[-3:], s[:-3]
+                groups = []
+                while len(rest) > 2:
+                    groups.insert(0, rest[-2:])
+                    rest = rest[:-2]
+                if rest:
+                    groups.insert(0, rest)
+                s = ','.join(groups) + ',' + last3
+            return sign + s
 
         earnings = [
             ('Basic', self.basic), ('HRA', self.hra), ('Overtime', self.overtime),
@@ -682,9 +701,16 @@ class KredilyPayRegister(models.Model):
         buf = io.BytesIO()
         doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=18 * mm, bottomMargin=18 * mm,
                                  leftMargin=16 * mm, rightMargin=16 * mm)
-        elements = [
-            Paragraph(company.name or 'Company', title_style),
-        ]
+        elements = []
+        if company.logo:
+            import base64
+            from reportlab.platypus import Image
+            logo_buf = io.BytesIO(base64.b64decode(company.logo))
+            logo_img = Image(logo_buf, width=20 * mm, height=20 * mm)
+            logo_img.hAlign = 'CENTER'
+            elements.append(logo_img)
+            elements.append(Spacer(1, 4))
+        elements.append(Paragraph(company.name or 'Company', title_style))
         addr_bits = [company.street, company.city, company.state_id.name if company.state_id else '', company.zip]
         addr = ', '.join(b for b in addr_bits if b)
         if addr:
@@ -708,9 +734,8 @@ class KredilyPayRegister(models.Model):
             ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
             ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
             ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#333333')),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-            ('TOPPADDING', (0, 0), (-1, -1), 4),
-            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#333333')),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+            ('TOPPADDING', (0, 0), (-1, -1), 5),
         ]))
         elements.append(emp_table)
         elements.append(Spacer(1, 12))
@@ -809,17 +834,21 @@ class KredilyPayRegister(models.Model):
                         ifsc_code = bank.bank_id.bic or ''
             except Exception:
                 pass
-            gross = round(wage * 1.1, 2) if wage else 0
-            basic = round(gross * 0.45, 2) if gross else 0
-            special_allowance = round(gross - basic, 2) if gross else 0
-            pf_employee = round(min(wage, 15000) * 0.12, 2) if wage else 0
-            pf_employer = pf_employee
-            if wage and wage <= 21000:
-                esi_employee = round(wage * 0.0075, 2)
-                esi_employer = round(wage * 0.0325, 2)
-            else:
-                esi_employee = 0
-                esi_employer = 0
+            seed_settings = self.env['kredily.payroll.settings'].get_settings()
+            seed_pf = bool(seed_settings.get('has_pf', True))
+            seed_esi = bool(seed_settings.get('has_esi', True) and esi_wage_eligible(wage))
+            if seed_settings.get('allow_individual_pf_esi_override', True):
+                seed_pf = seed_pf and bool(emp.kredily_pf_applicable and not emp.kredily_pf_override)
+                seed_esi = seed_esi and bool(emp.kredily_esi_applicable and not emp.kredily_esi_override)
+            parts = standard_breakup(wage, pf_applicable=seed_pf, esi_applicable=seed_esi)
+            basic = round(parts['basic'], 2)
+            pf_employee = round(parts['pf_employee'], 2)
+            pf_employer = round(parts['pf_employer'], 2)
+            esi_employee = round(parts['esi_employee'], 2)
+            esi_employer = round(parts['esi_employer'], 2)
+            special_allowance = round(wage - (basic + pf_employer + esi_employer), 2) if wage else 0
+            gross = round(basic + special_allowance + esi_employer + esi_employee, 2) if wage else 0
+            seed_net = round(gross - (pf_employee + esi_employee), 2) if wage else 0
             try:
                 with self.env.cr.savepoint():
                     self.create({
@@ -862,7 +891,7 @@ class KredilyPayRegister(models.Model):
                         'esi_employer': esi_employer,
                         'pt': 0.0,
                         'lop': 0.0,
-                        'net_pay': wage,
+                        'net_pay': seed_net,
                         'payroll_status': 'pending',
                         'has_payment_icon': False,
                     })

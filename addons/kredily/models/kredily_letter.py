@@ -6,6 +6,8 @@ from xml.sax.saxutils import escape as xml_escape
 
 from odoo import models, fields, api
 
+from .kredily_salary_formula import standard_breakup, esi_wage_eligible
+
 BLOCK_TAGS = {'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote'}
 INLINE_TAG_MAP = {'b': 'b', 'strong': 'b', 'i': 'i', 'em': 'i', 'u': 'u'}
 
@@ -466,14 +468,14 @@ def _salary_breakdown(employee):
         monthly = float(contract.wage)
     else:
         monthly = float(_DUMMY_WAGES[employee.id % len(_DUMMY_WAGES)])
-    monthly_pf = round(min(monthly, 15000) * 0.12) if monthly else 0
-    monthly_basic = round(monthly)
+    parts = standard_breakup(monthly, pf_applicable=True,
+                             esi_applicable=esi_wage_eligible(monthly))
     return {
-        'monthly_basic': monthly_basic,
+        'monthly_basic': round(parts['basic']),
         'monthly_hra': 0,
-        'monthly_special_allowance': 0,
-        'monthly_pf': monthly_pf,
-        'monthly_ctc': monthly_basic,
+        'monthly_special_allowance': round(parts['special_allowance']),
+        'monthly_pf': round(parts['pf_employer']),
+        'monthly_ctc': round(monthly),
         'annual_ctc': round(monthly * 12),
     }
 

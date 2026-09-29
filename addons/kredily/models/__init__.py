@@ -38,4 +38,5 @@ from . import kredily_expense_claim
 from . import kredily_pms_review_cycle
 from . import kredily_export_file
 from . import kredily_regularisation_request
+from . import kredily_biometric_device
 from . import hr_attendance_index

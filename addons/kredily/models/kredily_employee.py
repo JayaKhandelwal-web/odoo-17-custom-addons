@@ -1,4 +1,5 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
 
 
 class HrEmployee(models.Model):
@@ -140,6 +141,42 @@ class HrEmployee(models.Model):
             # back can each compute the same "next" number.
             to_assign.flush_recordset(['kredily_employee_code'])
         return records
+
+    @api.constrains('work_email', 'private_email', 'work_phone', 'mobile_phone')
+    def _check_kredily_unique_contact_details(self):
+        # Last-line-of-defense uniqueness check that applies no matter how the
+        # record is written - the UI-level duplicate checks in the controller
+        # give a nicer, earlier error, but this constraint is what makes the
+        # rule actually universal (backend form, import, RPC, everything).
+        # Checked against inactive employees too (active_test=False), since
+        # hr_employee_approval creates new hires inactive until approved and
+        # a duplicate must still be caught during that pending window.
+        Employee = self.env['hr.employee'].sudo().with_context(active_test=False)
+        for emp in self:
+            emails = {(emp.work_email or '').strip().lower(), (emp.private_email or '').strip().lower()}
+            emails.discard('')
+            for email in emails:
+                dupe = Employee.search([
+                    ('id', '!=', emp.id),
+                    '|', ('work_email', '=ilike', email), ('private_email', '=ilike', email),
+                ], limit=1)
+                if dupe:
+                    raise ValidationError(_(
+                        '"%(value)s" is already used as an email address by %(name)s. '
+                        'Each employee must have a unique email address.'
+                    ) % {'value': email, 'name': dupe.name})
+            phones = {(emp.work_phone or '').strip(), (emp.mobile_phone or '').strip()}
+            phones.discard('')
+            for phone in phones:
+                dupe = Employee.search([
+                    ('id', '!=', emp.id),
+                    '|', ('work_phone', '=', phone), ('mobile_phone', '=', phone),
+                ], limit=1)
+                if dupe:
+                    raise ValidationError(_(
+                        '"%(value)s" is already used as a phone number by %(name)s. '
+                        'Each employee must have a unique phone number.'
+                    ) % {'value': phone, 'name': dupe.name})
 
     def unlink(self):
         deleted_codes = sorted({
