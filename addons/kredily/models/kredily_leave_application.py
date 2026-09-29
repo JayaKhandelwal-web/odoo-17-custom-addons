@@ -27,6 +27,7 @@ class KredilyLeaveApplication(models.Model):
         ('rejected', 'Rejected'),
     ], default='pending', required=True)
     manager_id = fields.Many2one('hr.employee', string='Reporting Manager')
+    actioned_by_id = fields.Many2one('hr.employee', string='Actioned By')
     total_days = fields.Float(compute='_compute_total_days', store=True)
 
     @api.depends('start_date', 'end_date', 'start_half', 'end_half')

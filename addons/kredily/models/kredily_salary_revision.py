@@ -154,11 +154,57 @@ class KredilyWageInput(models.Model):
             'overtime_hours': self.overtime_hours,
         }
 
+    # A wage-input tab lists the employees whose current salary structure is of
+    # that wage type (e.g. a structure named "Hourly Wage" -> Hourly Wage tab).
+    _TAB_KEYWORD = {'hourly_wage': 'hourly', 'daily_wage': 'daily', 'job_based_wage': 'job'}
+
+    @api.model
+    def _eligible_employees(self, tab):
+        keyword = self._TAB_KEYWORD.get(tab)
+        if not keyword:
+            return self.env['hr.employee']
+        Contract = self.env['hr.contract']
+        emp_ids = set()
+        for c in Contract.search([('state', 'not in', ['cancel']),
+                                  ('struct_id.name', 'ilike', keyword)]):
+            latest = Contract.search(
+                [('employee_id', '=', c.employee_id.id), ('state', 'not in', ['cancel'])],
+                order='date_start desc', limit=1)
+            if latest.struct_id and keyword in (latest.struct_id.name or '').lower():
+                emp_ids.add(c.employee_id.id)
+        return self.env['hr.employee'].browse(list(emp_ids)).filtered('active')
+
+    @api.model
+    def _sync_rows(self, payroll_id, tab):
+        """Make sure every eligible employee has an input row for this cycle."""
+        eligible = self._eligible_employees(tab)
+        existing = set(self.search([('payroll_id', '=', payroll_id), ('tab', '=', tab)])
+                       .mapped('employee_id').ids)
+        payroll = self.env['kredily.payroll'].browse(payroll_id)
+        for emp in eligible.filtered(lambda e: e.id not in existing):
+            self.create({
+                'payroll_id': payroll.id,
+                'employee_id': emp.id,
+                'entry_id': f'AT{emp.id}',
+                'employee_name': emp.name or '',
+                'avatar_initials': _initials(emp.name),
+                'avatar_color': _COLORS[emp.id % len(_COLORS)],
+                'tab': tab,
+            })
+        return eligible
+
     @api.model
     def get_list(self, payroll_id, tab='hourly_wage', page=1, per_page=20, search=''):
-        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab), ('employee_id.active', '=', True)]
+        payroll = self.env['kredily.payroll'].browse(payroll_id)
+        if not payroll.exists():
+            return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
+        eligible = self._sync_rows(payroll_id, tab)
+        domain = [('payroll_id', '=', payroll_id), ('tab', '=', tab),
+                  ('employee_id', 'in', eligible.ids)]
         if search:
-            domain += [('employee_name', 'ilike', search)]
+            domain += ['|', '|', ('employee_name', 'ilike', search),
+                       ('entry_id', 'ilike', search),
+                       ('employee_id.kredily_employee_code', 'ilike', search)]
         total = self.search_count(domain)
         offset = (page - 1) * per_page
         records = self.search(domain, offset=offset, limit=per_page)
@@ -215,3 +261,37 @@ class KredilyWageInput(models.Model):
                     'overtime_hours': pr.overtime_hours,
                 })
         return True
+
+    @api.model
+    def import_rows(self, payroll_id, tab, rows):
+        """Bulk update from an imported sheet. Each row: {id, employee, wage_amount,
+        hours_or_days, overtime_amount, overtime_hours}; matched by ID (AT..) or name."""
+        eligible = self._sync_rows(payroll_id, tab)
+        records = self.search([('payroll_id', '=', payroll_id), ('tab', '=', tab),
+                               ('employee_id', 'in', eligible.ids)])
+        by_key = {}
+        for r in records:
+            by_key[(r.entry_id or '').strip().lower()] = r
+            by_key[(r.employee_name or '').strip().lower()] = r
+        updated, skipped = 0, []
+
+        def _num(v):
+            try:
+                return float(str(v).replace(',', '').replace('\u20b9', '').strip() or 0)
+            except ValueError:
+                return 0.0
+
+        for row in rows or []:
+            rec = (by_key.get(str(row.get('id') or '').strip().lower())
+                   or by_key.get(str(row.get('employee') or '').strip().lower()))
+            if not rec:
+                skipped.append(row.get('id') or row.get('employee') or '?')
+                continue
+            rec.write({
+                'wage_amount': _num(row.get('wage_amount')),
+                'hours_or_days': _num(row.get('hours_or_days')),
+                'overtime_amount': _num(row.get('overtime_amount')),
+                'overtime_hours': _num(row.get('overtime_hours')),
+            })
+            updated += 1
+        return {'updated': updated, 'skipped': skipped}
