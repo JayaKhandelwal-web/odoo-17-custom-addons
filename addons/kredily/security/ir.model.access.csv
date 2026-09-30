@@ -51,3 +51,4 @@ access_kredily_export_file_user,kredily.export.file user,model_kredily_export_fi
 access_kredily_regularisation_request_user,kredily.regularisation.request user,model_kredily_regularisation_request,base.group_user,1,1,1,0
 access_kredily_biometric_device_user,kredily.biometric.device user,model_kredily_biometric_device,base.group_user,1,1,1,1
 access_kredily_biometric_audit_log_user,kredily.biometric.audit.log user,model_kredily_biometric_audit_log,base.group_user,1,1,1,0
+access_kredily_roster_user,kredily.roster user,model_kredily_roster,base.group_user,1,1,1,1

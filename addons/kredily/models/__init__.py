@@ -19,6 +19,7 @@ from . import kredily_component
 from . import kredily_adhoc
 from . import kredily_attendance
 from . import kredily_attendance_rule
+from . import kredily_roster
 from . import kredily_leave_rule
 from . import kredily_leave_type_ext
 from . import kredily_leave_application

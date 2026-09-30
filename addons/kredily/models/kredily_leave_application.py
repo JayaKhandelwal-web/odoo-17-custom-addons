@@ -54,6 +54,9 @@ class KredilyLeaveApplication(models.Model):
             'status': status_label,
             'reason': self.reason or '',
             'applied_on': self.create_date.strftime('%d %b %Y') if self.create_date else '',
+            'start_iso': self.start_date.isoformat() if self.start_date else '',
+            'end_iso': self.end_date.isoformat() if self.end_date else '',
+            'status_raw': self.status,
         }
 
     @api.model
