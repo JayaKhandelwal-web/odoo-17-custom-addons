@@ -5364,7 +5364,9 @@
     body:has(#sf_fillup_form_root) .o_notification_manager,
     body:has(#sf_fillup_shell_root) .o_notification_manager,
     body:has(#sf_mileage_form_root) .o_notification_manager,
-    body:has(#sf_mileage_shell_root) .o_notification_manager {
+    body:has(#sf_mileage_shell_root) .o_notification_manager,
+    body:has(#sf_service_form_root) .o_notification_manager,
+    body:has(#sf_service_shell_root) .o_notification_manager {
         top: auto !important;
         bottom: 20px !important;
         left: 10px !important;
@@ -5374,7 +5376,9 @@
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification {
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
@@ -5389,7 +5393,9 @@
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_body,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_body,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_body,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_body {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_body,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification_body,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_body {
         order: 1;
         flex: 1 1 auto;
         padding: 12px 16px !important;
@@ -5397,14 +5403,18 @@
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_content,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_content,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_content,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_content {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_content,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification_content,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_content {
         color: #ffffff !important;
         font-size: 14px;
     }
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification_close,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close {
         order: 2;
         position: static !important;
         flex: 0 0 auto;
@@ -5416,7 +5426,9 @@
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close::after,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close::after,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close::after,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close::after {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close::after,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification_close::after,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close::after {
         content: "Dismiss";
         font-size: 13px;
         font-weight: 600;
@@ -5425,7 +5437,9 @@
     body:has(#sf_fillup_form_root) .o_notification_manager .o_notification_close i,
     body:has(#sf_fillup_shell_root) .o_notification_manager .o_notification_close i,
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close i,
-    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close i {
+    body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close i,
+    body:has(#sf_service_form_root) .o_notification_manager .o_notification_close i,
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close i {
         display: none !important;
     }
 }
@@ -9436,6 +9450,12 @@
         height: 100% !important;
         max-height: 100% !important;
     }
+    #sf_service_shell_root .sf-mob-only {
+        display: block;
+    }
+    #sf_service_shell_root .sf-desktop-only {
+        display: none !important;
+    }
     #sf_service_shell_root .sf-card {
         border: none !important;
         border-radius: 0 !important;
@@ -9525,9 +9545,41 @@
         z-index: 1500 !important;
         display: flex;
         flex-direction: column;
-        padding-top: 14px;
+    }
+    #sf_service_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_service_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_service_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_service_shell_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     #sf_service_shell_root .sf-dd-search {
+        position: relative;
         flex: 0 0 auto;
         margin: 0 18px 10px;
         padding: 10px 12px !important;
@@ -9546,6 +9598,35 @@
         font-size: 14.5px !important;
         font-family: inherit;
         color: #112b3c;
+    }
+    /* Native placeholder rendering can't be trusted across all mobile
+       webviews here (seen invisible on-device despite correct CSS) —
+       same fix already used in Fill-up/Mileage/Trip shells: hide the
+       real placeholder and float a controlled label element instead. */
+    #sf_service_shell_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_service_shell_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_service_shell_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_service_shell_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
     }
     #sf_service_shell_root .sf-dd-list {
         flex: 1 1 auto;
@@ -9728,6 +9809,56 @@
         cursor: pointer;
     }
 
+    /* Service Tasks (page='tasks') — vehicle filter bar + card list,
+       same recipe as the Service Log page above. */
+    #sf_service_shell_root .sf-mob-tasks-veh-bar {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #ffffff;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_service_shell_root .sf-mob-tasks-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_service_shell_root .sf-mob-tasks-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+    #sf_service_shell_root .sf-mob-tasks-card {
+        padding-bottom: 90px;
+    }
+    #sf_service_shell_root .sf-mob-tasks-list {
+        background: #ffffff;
+    }
+    #sf_service_shell_root .sf-mob-tasks-recurring {
+        color: #28a745;
+        font-weight: 600;
+    }
+    #sf_service_shell_root .sf-mob-tasks-kebab-btn {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: #6c757d;
+        font-size: 18px;
+        line-height: 1;
+        padding: 4px 6px;
+        cursor: pointer;
+    }
+
     /* ============================================================
        Add/Edit Service form (sf_service_form) — mobile layout
        Same recipe as the Fill-up form: sticky header with icon-only
@@ -9808,6 +9939,20 @@
     }
     #sf_service_form_root .sf-cancel-btn {
         display: none !important;
+    }
+    #sf_service_form_root .sf-mob-delete-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        color: #ffffff;
+        cursor: pointer;
+        box-shadow: none;
+        appearance: none;
+        -webkit-appearance: none;
     }
     #sf_service_form_root .sf-save-btn {
         background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
@@ -10083,6 +10228,9 @@
     #sf_service_form_root .sf-form-field:has(.sf-input-invalid) {
         border-color: #dc3545 !important;
     }
+    #sf_service_form_root .sf-form-field:has(.sf-input-invalid) .sf-form-label {
+        color: #dc3545 !important;
+    }
     #sf_service_form_root .sf-mob-odo-has-hint:has(.sf-required-msg) {
         margin-bottom: 68px;
     }
@@ -10124,8 +10272,8 @@
     }
     #sf_service_form_root .sf-mob-svc-tasks-btn {
         display: block;
-        width: calc(100% - 32px);
-        margin: 0 16px;
+        width: 100%;
+        margin: 14px 0 0;
         background: #14325c;
         color: #ffffff;
         border: none;
@@ -10149,6 +10297,154 @@
         width: 100%;
         margin-top: 10px;
     }
+
+    /* Mobile "Service Tasks" list — replaces the horizontally-scrolling
+       desktop table with plain rows (name left, amount + chevron right),
+       tapping a row expands Parts/Labor cost + notes inline. */
+    #sf_service_form_root .sf-mob-tasks-list {
+        margin-top: 4px;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 2px;
+        border-bottom: 1px solid #eef0f3;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-row:last-child {
+        border-bottom: none;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 14.5px;
+        color: #112b3c;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-amount {
+        flex: 0 0 auto;
+        font-size: 13.5px;
+        color: #112b3c;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-detail {
+        padding: 4px 2px 14px;
+        border-bottom: 1px solid #eef0f3;
+        cursor: default;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-detail-costs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-detail-field {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-detail-field label {
+        display: block;
+        font-size: 11px;
+        color: #8a94a6;
+        margin-bottom: 4px;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-detail-field .sf-form-input {
+        border: 1px solid #d8dce3 !important;
+        border-radius: 6px;
+        padding: 8px 10px !important;
+        background: #ffffff !important;
+    }
+    #sf_service_form_root .sf-mob-tasks-list-remove {
+        display: block;
+        margin-top: 8px;
+        color: #dc3545 !important;
+    }
+
+    /* Grand Total — desktop caps this at a narrow 200px box (fine next
+       to the inline Discount/Tax fields there); on mobile the row is
+       full-width and stacked below Discount/Tax, so let the divider
+       line span the whole card instead of stopping at 200px. */
+    #sf_service_form_root .sf-tasks-grand-total {
+        width: 100%;
+        border-top: 1px solid #e1e4ea;
+    }
+
+    /* Discount/Tax — stacked boxes (Tax below Discount), right-aligned
+       above Grand Total, with the same floating-label-to-border recipe
+       used elsewhere (Search box, Category Name, etc.). */
+    #sf_service_form_root .sf-mob-tasks-summary-row {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        margin: 10px 0;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-box {
+        position: relative;
+        width: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        background: #ffffff;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        padding: 10px 12px;
+        transition: border-color 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        padding: 0;
+        font-size: 13.5px;
+        font-family: inherit;
+        color: #12203a;
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-input::-webkit-outer-spin-button,
+    #sf_service_form_root .sf-mob-tasks-summary-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-input::placeholder {
+        color: transparent;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-suffix {
+        flex: 0 0 auto;
+        font-size: 11.5px;
+        color: #8a94a6;
+        background: transparent;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-label {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 13.5px;
+        color: #8a94a6;
+        background: transparent;
+        pointer-events: none;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-box:has(.sf-mob-tasks-summary-input:focus),
+    #sf_service_form_root .sf-mob-tasks-summary-box:has(.sf-mob-tasks-summary-input:not(:placeholder-shown)) {
+        border-color: #1a1a1a;
+    }
+    #sf_service_form_root .sf-mob-tasks-summary-box:has(.sf-mob-tasks-summary-input:focus) .sf-mob-tasks-summary-label,
+    #sf_service_form_root .sf-mob-tasks-summary-box:has(.sf-mob-tasks-summary-input:not(:placeholder-shown)) .sf-mob-tasks-summary-label {
+        top: 0;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 11px;
+        color: #5e5c62;
+    }
+
     #sf_service_form_root .sf-duration-row {
         background: #ffffff;
         border: 1.5px solid #6a7381;
@@ -10665,6 +10961,12 @@
     #sf_service_form_root .sf-tpl-modal-overlay:has(.sf-mob-tm-newcat-modal) {
         z-index: 1700;
     }
+    /* "Select Parts" from the full-screen Line Detail page (z-index 1090)
+       — same fix, otherwise this desktop-style parts picker renders
+       underneath it and looks like nothing happened. */
+    #sf_service_form_root .sf-tpl-modal-overlay:has(.sf-line-parts-modal) {
+        z-index: 1700;
+    }
     #sf_service_form_root .sf-task-modal {
         width: 100%;
         max-width: 100%;
@@ -10688,6 +10990,18 @@
        room, so stack them full-width instead, matching the reference. */
     #sf_service_form_root .sf-task-modal .sf-form-grid {
         display: block !important;
+    }
+    /* "Service task name is required" was rendering inside the outlined
+       field box (pushed the border down to wrap it) — float it below
+       the box instead, like the reference. */
+    #sf_service_form_root .sf-task-modal .sf-form-field .sf-required-msg {
+        position: absolute;
+        top: 100%;
+        left: 12px;
+        margin-top: 4px !important;
+    }
+    #sf_service_form_root .sf-task-modal .sf-form-field:has(.sf-required-msg) {
+        margin-bottom: 20px;
     }
     #sf_service_form_root .sf-task-modal .sf-task-modal-hdr {
         background: #14325c;
@@ -10746,6 +11060,17 @@
         justify-content: space-between;
         gap: 10px;
         text-align: left;
+        width: 100%;
+        border: none;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        font: inherit;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        box-shadow: none;
+        border-radius: 0;
     }
     #sf_service_form_root .sf-mob-tm-cat-label {
         color: #6c757d;
@@ -10802,6 +11127,13 @@
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+    }
+
+    /* Suggested Parts bottom sheet ("+ Add Suggested Part") — reuses the
+       same .sf-dd-panel/.sf-mob-tp-row recipe as the category sheet and
+       the mobile task picker's ADD TASKS list. */
+    #sf_service_form_root .sf-mob-tm-parts-sheet .sf-dd-list {
+        padding: 0 !important;
     }
     #sf_service_form_root .sf-mob-tm-cat-sheet-hdr {
         display: flex;
@@ -10955,6 +11287,37 @@
     #sf_service_form_root .sf-task-modal .sf-task-select-part-link {
         margin-top: 4px;
     }
+    #sf_service_form_root .sf-mob-tm-parts-list {
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_service_form_root .sf-mob-tm-parts-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid #d8dce3;
+    }
+    #sf_service_form_root .sf-mob-tm-parts-list-row:last-child {
+        border-bottom: none;
+    }
+    #sf_service_form_root .sf-mob-tm-parts-list-name {
+        font-size: 14px;
+        color: #12203a;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf_service_form_root .sf-mob-tm-parts-list-remove {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: #8a94a6;
+        font-size: 14px;
+        padding: 0;
+        cursor: pointer;
+    }
 
     #sf_service_form_root .sf-mob-tm-labor-field {
         background: #eef1f5;
@@ -10978,25 +11341,45 @@
         gap: 12px;
     }
     #sf_service_form_root .sf-mob-tm-labor-col {
+        position: relative;
         flex: 1 1 0;
         min-width: 0;
     }
     #sf_service_form_root .sf-mob-tm-labor-caption {
-        display: block;
-        font-size: 11.5px;
-        color: #8a94a6;
-        border-bottom: 1px solid #d8dce3;
-        padding-bottom: 4px;
-        margin-bottom: 6px;
+        position: absolute;
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #5e5c62;
+        z-index: 1;
+        pointer-events: none;
     }
     #sf_service_form_root .sf-mob-tm-labor-select {
+        display: block;
         width: 100%;
+        box-sizing: border-box;
+        margin: 0;
         border: 1px solid #d8dce3 !important;
         border-radius: 8px;
-        background: #ffffff !important;
-        padding: 8px 10px !important;
+        background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center / 11px !important;
+        padding: 10px 30px 10px 12px !important;
         font-size: 14px !important;
+        font-family: inherit;
         color: #12203a;
+        text-align: left;
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+        box-shadow: none;
+    }
+    #sf_service_form_root .sf-mob-tm-labor-panel {
+        max-height: 220px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     #sf_service_form_root .sf-mob-tm-checks-box {
@@ -11015,6 +11398,462 @@
         font-style: italic;
         color: #8a94a6;
         margin-top: 14px;
+    }
+
+    /* ============================================================
+       Full-screen "Line Detail" page — tapping a Service Tasks row's
+       chevron opens this instead of the old inline-expanding card.
+       Reuses the .sf-mob-tm-back/-title/-save header buttons already
+       built for the Add Task screen.
+       ============================================================ */
+    #sf_service_form_root .sf-mob-ld-screen {
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        z-index: 1090;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_service_form_root .sf-mob-ld-hdr {
+        background: #14325c;
+        padding: 14px 16px;
+        border-bottom: none;
+        justify-content: flex-start;
+        gap: 10px;
+        flex: 0 0 auto;
+    }
+    #sf_service_form_root .sf-mob-ld-title {
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+    #sf_service_form_root .sf-mob-ld-delete {
+        background: none;
+        border: none;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-ld-body {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 16px;
+    }
+    #sf_service_form_root .sf-mob-ld-card {
+        background: #ffffff;
+        border: 1px solid #6b6b6b;
+        border-radius: 10px;
+        padding: 0 14px 14px;
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    #sf_service_form_root .sf-mob-ld-card-hdr {
+        background: #d7eaff;
+        text-transform: uppercase;
+        font-size: 13px;
+        font-weight: 700;
+        color: #112b3c;
+        letter-spacing: 0.03em;
+        margin: 0 -14px 14px;
+        padding: 10px 14px;
+    }
+    #sf_service_form_root .sf-mob-ld-hint {
+        font-size: 13px;
+        color: #8a94a6;
+        margin-bottom: 12px;
+    }
+    #sf_service_form_root .sf-mob-ld-select-parts-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_service_form_root .sf-mob-ld-select-parts-btn {
+        flex: 1 1 auto;
+        height: 44px;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #12203a;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-ld-barcode-btn {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-ld-costs-box {
+        margin-bottom: 16px;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-field {
+        position: relative;
+        border: 1px solid #6b6b6b;
+        border-radius: 10px;
+        padding: 14px 12px 10px;
+        margin-bottom: 12px;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-caption {
+        position: absolute;
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 11px;
+        color: #5e5c62;
+        pointer-events: none;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-row input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        padding: 0;
+        font-size: 15px;
+        font-family: inherit;
+        color: #12203a;
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-row input::-webkit-outer-spin-button,
+    #sf_service_form_root .sf-mob-ld-cost-row input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_service_form_root .sf-mob-ld-cost-suffix {
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: #8a94a6;
+    }
+    #sf_service_form_root .sf-mob-ld-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 12px;
+        border-top: 1px solid #eef0f3;
+        font-size: 14px;
+        font-weight: 600;
+        color: #112b3c;
+    }
+    #sf_service_form_root .sf-mob-ld-notes {
+        display: block;
+        width: 100%;
+        min-height: 90px;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 12px;
+        font-size: 14px;
+        font-family: inherit;
+        color: #12203a;
+        resize: none;
+        box-sizing: border-box;
+    }
+    #sf_service_form_root .sf-mob-ld-notes::placeholder {
+        color: #8a94a6;
+    }
+
+    /* Per-part card inside "Parts Consumed" — name + remove, Consumed
+       qty + Cost/unit, Avail. Qty footer. Cost/unit and Avail. Qty come
+       from the product record itself (standard_price / qty_available),
+       not per-line data — there's no batch/lot tracking on service
+       line parts in this module. */
+    #sf_service_form_root .sf-mob-ld-part-card {
+        background: #ffffff;
+        border: 1px solid #d8dce3;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 10px;
+    }
+    #sf_service_form_root .sf-mob-ld-part-card:last-of-type {
+        margin-bottom: 12px;
+    }
+    #sf_service_form_root .sf-mob-ld-part-card-hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    #sf_service_form_root .sf-mob-ld-part-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #12203a;
+    }
+    #sf_service_form_root .sf-mob-ld-part-remove {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-ld-part-card-body {
+        display: flex;
+        gap: 10px;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box {
+        position: relative;
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        border: 1px solid #d8dce3;
+        border-radius: 8px;
+        padding: 0 10px;
+        height: 44px;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-label {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 14px;
+        color: #8a94a6;
+        background: transparent;
+        pointer-events: none;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box:has(input:focus),
+    #sf_service_form_root .sf-mob-ld-part-qty-box:has(input:not(:placeholder-shown)) {
+        border-color: #1a1a1a;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box:has(input:focus) .sf-mob-ld-part-qty-label,
+    #sf_service_form_root .sf-mob-ld-part-qty-box:has(input:not(:placeholder-shown)) .sf-mob-ld-part-qty-label {
+        top: 0;
+        left: 8px;
+        background: #ffffff;
+        padding: 0 4px;
+        font-size: 11px;
+        color: #5e5c62;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        padding: 0;
+        font-size: 14px;
+        font-family: inherit;
+        color: #12203a;
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box input::placeholder {
+        color: transparent;
+    }
+    #sf_service_form_root .sf-mob-ld-part-qty-box input::-webkit-outer-spin-button,
+    #sf_service_form_root .sf-mob-ld-part-qty-box input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_service_form_root .sf-mob-ld-part-cost {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        text-align: right;
+    }
+    #sf_service_form_root .sf-mob-ld-part-cost-label {
+        font-size: 11px;
+        color: #8a94a6;
+    }
+    #sf_service_form_root .sf-mob-ld-part-cost-value {
+        font-size: 14px;
+        font-weight: 600;
+        color: #12203a;
+        margin-top: 2px;
+    }
+    #sf_service_form_root .sf-mob-ld-part-avail {
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: #8a94a6;
+    }
+
+    /* "+ Select Parts" bottom sheet — reuses the ADD TASKS row look
+       (.sf-mob-tp-row / .sf-mob-tp-add-btn), with Avail. Qty next to
+       the name and Cost/Unit as the sub-line. */
+    #sf_service_form_root .sf-mob-tp-row-name-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_service_form_root .sf-mob-ld-avail-inline {
+        flex: 0 0 auto;
+        font-size: 11.5px;
+        color: #8a94a6;
+    }
+    #sf_service_form_root .sf-mob-ld-sheet-barcode-btn {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        margin-top: 0;
+    }
+
+    /* Full-screen live camera barcode scanner. Uses getUserMedia for the
+       preview and the browser's native BarcodeDetector API to decode —
+       both need testing on an actual device/browser, this can't be
+       verified in a sandboxed environment. */
+    #sf_service_form_root .sf-mob-bc-screen {
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        z-index: 1800;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_service_form_root .sf-mob-bc-hdr {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        flex: 0 0 auto;
+    }
+    #sf_service_form_root .sf-mob-bc-back {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-bc-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #12203a;
+    }
+    #sf_service_form_root .sf-mob-bc-video-wrap {
+        flex: 1 1 auto;
+        background: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    #sf_service_form_root .sf-mob-bc-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    #sf_service_form_root .sf-mob-bc-footer {
+        flex: 0 0 auto;
+        display: flex;
+        padding: 16px;
+    }
+    #sf_service_form_root .sf-mob-bc-torch {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: none;
+        background: #f0f1f3;
+        color: #12203a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #sf_service_form_root .sf-mob-bc-torch-on {
+        background: #ffd84d;
+        color: #12203a;
+    }
+
+    /* Remove-part confirmation — same recipe as the Delete-mileage
+       dialog (yellow warning triangle, centered card, Cancel + solid
+       navy confirm button). */
+    #sf_service_form_root .sf-mob-rp-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1700;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+    #sf_service_form_root .sf-mob-rp-dialog {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 28px 22px 22px;
+        width: 100%;
+        max-width: 340px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    #sf_service_form_root .sf-mob-rp-icon {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 14px;
+    }
+    #sf_service_form_root .sf-mob-rp-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #112b3c;
+        margin-bottom: 10px;
+    }
+    #sf_service_form_root .sf-mob-rp-text {
+        font-size: 13.5px;
+        color: #545458;
+        line-height: 1.5;
+        margin-bottom: 22px;
+    }
+    #sf_service_form_root .sf-mob-rp-actions {
+        display: flex;
+        gap: 12px;
+    }
+    #sf_service_form_root .sf-mob-rp-btn-cancel,
+    #sf_service_form_root .sf-mob-rp-btn-confirm {
+        padding: 12px 0;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+    }
+    #sf_service_form_root .sf-mob-rp-btn-cancel {
+        flex: 1 1 0;
+        background: #ffffff;
+        color: #112b3c;
+        border: 1px solid #c8ccd4;
+    }
+    #sf_service_form_root .sf-mob-rp-btn-confirm {
+        flex: 1 1 0;
+        background: #14325c;
+        color: #ffffff;
     }
 
     /* ============================================================

@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, useEffect, onWillStart, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onWillStart, onWillUnmount, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -56,7 +56,7 @@ class SfServiceFormView extends Component {
                         <label class="sf-form-label">Service task name</label>
                         <input t-attf-class="sf-form-input{{ state.attemptedSaveTask and !state.newTask.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
                         <t t-if="state.attemptedSaveTask and !state.newTask.name">
-                            <div class="sf-required-msg">This is required</div>
+                            <div class="sf-required-msg">Service task name is required</div>
                         </t>
                     </div>
                 </div>
@@ -161,6 +161,11 @@ class SfServiceFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Service' : 'Add Service'"/></span>
         </div>
         <div class="sf-hdr-right">
+            <t t-if="state.resId">
+                <button type="button" class="sf-mob-delete-btn sf-mob-only" t-on-click="onOpenDeleteConfirm" aria-label="Delete">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </t>
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
@@ -389,7 +394,6 @@ class SfServiceFormView extends Component {
 
                 <div class="sf-mob-svc-tasks-row sf-mob-only">
                     <span class="sf-mob-svc-tasks-label">Service Tasks (<t t-esc="state.lines.length"/>)</span>
-                    <button type="button" class="sf-mob-svc-tasks-btn" t-on-click="onOpenTaskPicker">+ Add/Modify Service Tasks</button>
                 </div>
 
                 <div class="sf-tpl-select-wrap sf-desktop-only">
@@ -410,7 +414,16 @@ class SfServiceFormView extends Component {
                 </div>
 
                 <t t-if="state.lines.length or !isMobileView">
-                <table class="sf-task-tbl">
+                <div class="sf-mob-tasks-list sf-mob-only">
+                    <t t-foreach="state.lines" t-as="line" t-key="line.key">
+                        <div class="sf-mob-tasks-list-row" t-on-click="() => this.onOpenMobLineDetail(line)">
+                            <span class="sf-mob-tasks-list-name"><t t-esc="this.taskNameById(line.task_id)"/></span>
+                            <span class="sf-mob-tasks-list-amount"><t t-esc="this.lineTotal(line)"/> INR</span>
+                            <svg class="sf-tpl-lib-group-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+                        </div>
+                    </t>
+                </div>
+                <table class="sf-task-tbl sf-desktop-only">
                     <thead>
                         <tr>
                             <th>Task Name</th>
@@ -477,18 +490,30 @@ class SfServiceFormView extends Component {
                 </div>
 
                 <div class="sf-tasks-summary">
-                    <div class="sf-form-field sf-inline-form-field">
+                    <div class="sf-form-field sf-inline-form-field sf-desktop-only">
                         <label class="sf-form-label">Discount</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" type="number" t-att-value="state.form.discount" t-on-input="(ev) => this.onField('discount', ev.target.value)"/>
                             <span class="sf-input-suffix">INR</span>
                         </div>
                     </div>
-                    <div class="sf-form-field sf-inline-form-field">
+                    <div class="sf-form-field sf-inline-form-field sf-desktop-only">
                         <label class="sf-form-label">Tax</label>
                         <div class="sf-input-suffix-wrap">
                             <input class="sf-form-input" type="number" t-att-value="state.form.tax_amount" t-on-input="(ev) => this.onField('tax_amount', ev.target.value)"/>
                             <span class="sf-input-suffix">INR</span>
+                        </div>
+                    </div>
+                    <div class="sf-mob-tasks-summary-row sf-mob-only">
+                        <div class="sf-mob-tasks-summary-box">
+                            <input class="sf-mob-tasks-summary-input" type="number" placeholder="Discount" t-att-value="state.form.discount" t-on-input="(ev) => this.onField('discount', ev.target.value)"/>
+                            <span class="sf-mob-tasks-summary-label">Discount</span>
+                            <span class="sf-mob-tasks-summary-suffix">INR</span>
+                        </div>
+                        <div class="sf-mob-tasks-summary-box">
+                            <input class="sf-mob-tasks-summary-input" type="number" placeholder="Tax" t-att-value="state.form.tax_amount" t-on-input="(ev) => this.onField('tax_amount', ev.target.value)"/>
+                            <span class="sf-mob-tasks-summary-label">Tax</span>
+                            <span class="sf-mob-tasks-summary-suffix">INR</span>
                         </div>
                     </div>
                     <div class="sf-tasks-total-row sf-tasks-grand-total">
@@ -497,10 +522,11 @@ class SfServiceFormView extends Component {
                     </div>
                 </div>
                 </t>
+                <button type="button" class="sf-mob-svc-tasks-btn sf-mob-only" t-on-click="onOpenTaskPicker">+ Add/Modify Service Tasks</button>
             </div>
 
             <t t-if="state.lines.length or !isMobileView">
-            <div class="sf-duration-row">
+            <div class="sf-duration-row sf-desktop-only">
                 <span class="sf-form-label">Total Duration</span>
                 <span class="sf-duration-value"><t t-esc="durationDisplay"/></span>
                 <button type="button" class="sf-duration-edit-btn" t-on-click="onOpenDurationModal">
@@ -868,7 +894,7 @@ class SfServiceFormView extends Component {
                                     <label class="sf-form-label">Service task name</label>
                                     <input t-attf-class="sf-form-input{{ state.attemptedSaveTask and !state.newTask.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
                                     <t t-if="state.attemptedSaveTask and !state.newTask.name">
-                                        <div class="sf-required-msg">This is required</div>
+                                        <div class="sf-required-msg">Service task name is required</div>
                                     </t>
                                 </div>
                             </div>
@@ -948,7 +974,7 @@ class SfServiceFormView extends Component {
                                 <div class="sf-tpl-lib-empty">No parts added yet.</div>
                             </t>
                             <t t-else="">
-                                <table class="sf-task-parts-table">
+                                <table class="sf-task-parts-table sf-desktop-only">
                                     <thead>
                                         <tr>
                                             <th>PART NAME</th>
@@ -968,6 +994,14 @@ class SfServiceFormView extends Component {
                                         </t>
                                     </tbody>
                                 </table>
+                                <div class="sf-mob-tm-parts-list sf-mob-only">
+                                    <t t-foreach="state.newTask.parts" t-as="part" t-key="part.key">
+                                        <div class="sf-mob-tm-parts-list-row">
+                                            <span class="sf-mob-tm-parts-list-name"><t t-esc="this.productNameById(part.product_id)"/></span>
+                                            <button type="button" class="sf-mob-tm-parts-list-remove" t-on-click="() => this.onRemovePart(part)">&#10005;</button>
+                                        </div>
+                                    </t>
+                                </div>
                             </t>
                             <a class="sf-tpl-new-task-link sf-task-select-part-link" t-on-click="onOpenTaskPartsModal">+ Add Suggested Parts</a>
                         </div>
@@ -991,19 +1025,25 @@ class SfServiceFormView extends Component {
                             <div class="sf-mob-tm-labor-row sf-mob-only">
                                 <div class="sf-mob-tm-labor-col">
                                     <span class="sf-mob-tm-labor-caption">Hours</span>
-                                    <select class="sf-mob-tm-labor-select" t-on-change="(ev) => state.newTask.hours = ev.target.value">
-                                        <t t-foreach="hourOptions" t-as="h" t-key="h">
-                                            <option t-att-value="h" t-att-selected="h === state.newTask.hours"><t t-esc="h + 'h'"/></option>
-                                        </t>
-                                    </select>
+                                    <button type="button" class="sf-mob-tm-labor-select sf-mob-tm-labor-toggle" t-on-click.stop="() => this.onToggleLaborDropdown('hours')"><t t-esc="state.newTask.hours + 'h'"/></button>
+                                    <t t-if="state.laborTimeDropdown === 'hours'">
+                                        <div class="sf-mob-inline-panel sf-mob-tm-labor-panel" t-on-click.stop="() => {}">
+                                            <t t-foreach="hourOptions" t-as="h" t-key="h">
+                                                <div class="sf-mob-inline-panel-item" t-att-class="h === state.newTask.hours ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectLaborHours(h)"><t t-esc="h + 'h'"/></div>
+                                            </t>
+                                        </div>
+                                    </t>
                                 </div>
                                 <div class="sf-mob-tm-labor-col">
                                     <span class="sf-mob-tm-labor-caption">Minutes</span>
-                                    <select class="sf-mob-tm-labor-select" t-on-change="(ev) => state.newTask.minutes = ev.target.value">
-                                        <t t-foreach="minuteOptions" t-as="m" t-key="m">
-                                            <option t-att-value="m" t-att-selected="m === state.newTask.minutes"><t t-esc="(m &lt; 10 ? '0' + m : m) + 'm'"/></option>
-                                        </t>
-                                    </select>
+                                    <button type="button" class="sf-mob-tm-labor-select sf-mob-tm-labor-toggle" t-on-click.stop="() => this.onToggleLaborDropdown('minutes')"><t t-esc="(state.newTask.minutes &lt; 10 ? '0' + state.newTask.minutes : state.newTask.minutes) + 'm'"/></button>
+                                    <t t-if="state.laborTimeDropdown === 'minutes'">
+                                        <div class="sf-mob-inline-panel sf-mob-tm-labor-panel" t-on-click.stop="() => {}">
+                                            <t t-foreach="minuteOptions" t-as="m" t-key="m">
+                                                <div class="sf-mob-inline-panel-item" t-att-class="m === state.newTask.minutes ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectLaborMinutes(m)"><t t-esc="(m &lt; 10 ? '0' + m : m) + 'm'"/></div>
+                                            </t>
+                                        </div>
+                                    </t>
                                 </div>
                             </div>
                         </div>
@@ -1025,6 +1065,119 @@ class SfServiceFormView extends Component {
                     <div class="sf-task-modal-footer sf-desktop-only">
                         <button class="sf-save-btn" t-on-click="onSaveNewTask">Save</button>
                     </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showMobLineDetail and mobActiveLine">
+            <div class="sf-mob-ld-screen sf-mob-only">
+                <div class="sf-task-modal-hdr sf-mob-ld-hdr">
+                    <button type="button" class="sf-mob-tm-back" t-on-click="onCloseMobLineDetail" aria-label="Back">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <span class="sf-mob-tm-title sf-mob-ld-title"><t t-esc="this.taskNameById(mobActiveLine.task_id).toUpperCase()"/></span>
+                    <button type="button" class="sf-mob-ld-delete" t-on-click="onOpenRemoveTaskConfirm" aria-label="Delete task">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                    <button type="button" class="sf-mob-tm-save" t-on-click="onCloseMobLineDetail" aria-label="Save"></button>
+                </div>
+                <div class="sf-mob-ld-body">
+                    <div class="sf-mob-ld-card">
+                        <div class="sf-mob-ld-card-hdr">PARTS CONSUMED</div>
+                        <t t-if="mobActiveLine.parts.length === 0">
+                            <div class="sf-mob-ld-hint">You can add a part by clicking the button below</div>
+                        </t>
+                        <t t-else="">
+                            <t t-foreach="mobActiveLine.parts" t-as="part" t-key="part.key">
+                                <div class="sf-mob-ld-part-card">
+                                    <div class="sf-mob-ld-part-card-hdr">
+                                        <span class="sf-mob-ld-part-name"><t t-esc="this.productNameById(part.product_id)"/></span>
+                                        <button type="button" class="sf-mob-ld-part-remove" t-on-click="() => this.onOpenRemovePartConfirm(part)" aria-label="Remove part">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="sf-mob-ld-part-card-body">
+                                        <div class="sf-mob-ld-part-qty-box">
+                                            <input type="number" min="0" placeholder="Consumed" t-att-value="part.quantity" t-on-input="(ev) => this.onLinePartField(part, 'quantity', ev.target.value)"/>
+                                            <span class="sf-mob-ld-part-qty-label">Consumed</span>
+                                        </div>
+                                        <div class="sf-mob-ld-part-cost">
+                                            <span class="sf-mob-ld-part-cost-label">Cost/unit</span>
+                                            <span class="sf-mob-ld-part-cost-value"><t t-esc="this.productCostById(part.product_id).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})"/> INR</span>
+                                        </div>
+                                    </div>
+                                    <div class="sf-mob-ld-part-avail">Avail. Qty. <t t-esc="this.productQtyById(part.product_id).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})"/></div>
+                                </div>
+                            </t>
+                        </t>
+                        <div class="sf-mob-ld-select-parts-row">
+                            <button type="button" class="sf-mob-ld-select-parts-btn" t-on-click="() => this.onOpenLinePartsModal(mobActiveLine)">+ Select Parts</button>
+                            <button type="button" class="sf-mob-ld-barcode-btn" t-on-click="onClickBarcodeScan" aria-label="Scan barcode">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12203a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="10" y1="8" x2="10" y2="16"/><line x1="13" y1="8" x2="13" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sf-mob-ld-costs-box">
+                        <div class="sf-mob-ld-cost-field">
+                            <span class="sf-mob-ld-cost-caption">Parts</span>
+                            <div class="sf-mob-ld-cost-row">
+                                <input type="number" t-att-value="mobActiveLine.parts_cost" t-on-input="(ev) => this.onLineField(mobActiveLine, 'parts_cost', ev.target.value)"/>
+                                <span class="sf-mob-ld-cost-suffix">INR</span>
+                            </div>
+                        </div>
+                        <div class="sf-mob-ld-cost-field">
+                            <span class="sf-mob-ld-cost-caption">Labor</span>
+                            <div class="sf-mob-ld-cost-row">
+                                <input type="number" t-att-value="mobActiveLine.labor_cost" t-on-input="(ev) => this.onLineField(mobActiveLine, 'labor_cost', ev.target.value)"/>
+                                <span class="sf-mob-ld-cost-suffix">INR</span>
+                            </div>
+                        </div>
+                        <div class="sf-mob-ld-total-row">
+                            <span>Total</span>
+                            <strong><t t-esc="this.lineTotal(mobActiveLine)"/> INR</strong>
+                        </div>
+                    </div>
+
+                    <div class="sf-mob-ld-card">
+                        <div class="sf-mob-ld-card-hdr">NOTES</div>
+                        <textarea class="sf-mob-ld-notes" placeholder="Add a note for this task..." t-on-input="(ev) => this.onLineField(mobActiveLine, 'note', ev.target.value)"><t t-esc="mobActiveLine.note"/></textarea>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showMobConfirmDialog">
+            <div class="sf-mob-rp-overlay sf-mob-only" t-on-click="onCloseMobConfirmDialog">
+                <div class="sf-mob-rp-dialog" t-on-click.stop="() => {}">
+                    <div class="sf-mob-rp-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-mob-rp-title"><t t-esc="mobConfirmDialogConfig.title"/></div>
+                    <div class="sf-mob-rp-text"><t t-esc="mobConfirmDialogConfig.text"/></div>
+                    <div class="sf-mob-rp-actions">
+                        <button class="sf-mob-rp-btn-cancel" t-on-click="onCloseMobConfirmDialog"><t t-esc="mobConfirmDialogConfig.cancelLabel"/></button>
+                        <button class="sf-mob-rp-btn-confirm" t-on-click="onConfirmMobDialog"><t t-esc="mobConfirmDialogConfig.confirmLabel"/></button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.showBarcodeScanner">
+            <div class="sf-mob-bc-screen sf-mob-only">
+                <div class="sf-mob-bc-hdr">
+                    <button type="button" class="sf-mob-bc-back" t-on-click="onCloseBarcodeScan" aria-label="Back">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12203a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <span class="sf-mob-bc-title">Scan Barcode</span>
+                </div>
+                <div class="sf-mob-bc-video-wrap">
+                    <video t-ref="barcodeVideo" class="sf-mob-bc-video" autoplay="autoplay" playsinline="playsinline" muted="muted"></video>
+                </div>
+                <div class="sf-mob-bc-footer">
+                    <button type="button" t-attf-class="sf-mob-bc-torch{{ state.barcodeTorchOn ? ' sf-mob-bc-torch-on' : '' }}" t-on-click="onToggleBarcodeTorch" aria-label="Toggle flash">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7v8l10-12h-7z"/></svg>
+                    </button>
                 </div>
             </div>
         </t>
@@ -1116,21 +1269,14 @@ class SfServiceFormView extends Component {
                         <span class="sf-mob-tp-search-label">Search</span>
                     </div>
                     <div class="sf-mob-tp-list">
-                        <t t-if="pickerGroups.length === 0">
+                        <t t-if="pickerGroupsMobile.length === 0">
                             <div class="sf-tpl-lib-empty">No tasks found.</div>
                         </t>
-                        <t t-foreach="pickerGroups" t-as="grp" t-key="grp.name">
+                        <t t-foreach="pickerGroupsMobile" t-as="grp" t-key="grp.name">
                             <div class="sf-mob-tp-group-hdr"><t t-esc="grp.name"/></div>
                             <t t-foreach="grp.tasks" t-as="tk" t-key="tk.id">
                                 <div class="sf-mob-tp-row">
-                                    <button type="button"
-                                            t-att-class="'sf-mob-tp-add-btn' + (state.taskPickerSelected.includes(tk.id) ? ' sf-mob-tp-add-btn-added' : '')"
-                                            t-on-click="() => this.onToggleTaskPickerSelect(tk.id)">
-                                        <t t-if="state.taskPickerSelected.includes(tk.id)">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                                        </t>
-                                        <t t-else="">+</t>
-                                    </button>
+                                    <button type="button" class="sf-mob-tp-add-btn" t-on-click="() => this.onAddTaskPickerMobile(tk.id)">+</button>
                                     <div class="sf-mob-tp-row-text">
                                         <div class="sf-mob-tp-row-name"><t t-esc="tk.name"/></div>
                                         <div class="sf-mob-tp-row-sub">Last service: -</div>
@@ -1167,7 +1313,7 @@ class SfServiceFormView extends Component {
         </t>
 
         <t t-if="state.showLinePartsModal">
-            <div class="sf-tpl-modal-overlay">
+            <div class="sf-tpl-modal-overlay sf-desktop-only">
                 <div class="sf-line-parts-modal">
                     <div class="sf-task-modal-hdr">
                         <span>Parts</span>
@@ -1221,10 +1367,42 @@ class SfServiceFormView extends Component {
                     </div>
                 </div>
             </div>
+            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseLinePartsModal"/>
+            <div class="sf-dd-panel sf-mob-tm-parts-sheet sf-mob-only" t-on-click.stop="() => {}">
+                <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                <div class="sf-mob-tm-cat-sheet-hdr">
+                    <div class="sf-dd-title sf-mob-tm-cat-sheet-title">Parts</div>
+                    <button type="button" class="sf-mob-ld-barcode-btn sf-mob-ld-sheet-barcode-btn" t-on-click="onClickBarcodeScan" aria-label="Scan barcode">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12203a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="10" y1="8" x2="10" y2="16"/><line x1="13" y1="8" x2="13" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/></svg>
+                    </button>
+                </div>
+                <div class="sf-dd-search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" t-att-value="state.linePartsSearch" t-on-input="(ev) => state.linePartsSearch = ev.target.value" placeholder="Part name, number or..." autofocus="autofocus"/>
+                    <label class="sf-dd-search-label">Part name, number or...</label>
+                </div>
+                <div class="sf-dd-list">
+                    <t t-foreach="filteredLinePartsMobile" t-as="p" t-key="p.id">
+                        <div class="sf-mob-tp-row" t-on-click="() => this.onAddLinePartMobile(p.id)">
+                            <button type="button" class="sf-mob-tp-add-btn">+</button>
+                            <div class="sf-mob-tp-row-text">
+                                <div class="sf-mob-tp-row-name-row">
+                                    <span class="sf-mob-tp-row-name"><t t-esc="p.name"/></span>
+                                    <span class="sf-mob-ld-avail-inline">Avail. Qty. <t t-esc="(p.qty_available || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})"/></span>
+                                </div>
+                                <div class="sf-mob-tp-row-sub">Cost/Unit: <t t-esc="(p.standard_price || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})"/></div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="filteredLinePartsMobile.length === 0">
+                        <div class="sf-tpl-lib-empty">No parts found.</div>
+                    </t>
+                </div>
+            </div>
         </t>
 
         <t t-if="state.showTaskPartsModal">
-            <div class="sf-tpl-modal-overlay">
+            <div class="sf-tpl-modal-overlay sf-desktop-only">
                 <div class="sf-line-parts-modal">
                     <div class="sf-task-modal-hdr">
                         <span>Select Suggested Parts from Inventory</span>
@@ -1274,6 +1452,31 @@ class SfServiceFormView extends Component {
                             <button class="sf-save-btn" t-on-click="onConfirmTaskParts">Submit</button>
                         </div>
                     </div>
+                </div>
+            </div>
+            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseTaskPartsModal"/>
+            <div class="sf-dd-panel sf-mob-tm-parts-sheet sf-mob-only" t-on-click.stop="() => {}">
+                <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                <div class="sf-mob-tm-cat-sheet-hdr">
+                    <div class="sf-dd-title sf-mob-tm-cat-sheet-title">Parts</div>
+                </div>
+                <div class="sf-dd-search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" t-att-value="state.taskPartsSearch" t-on-input="(ev) => state.taskPartsSearch = ev.target.value" placeholder="Part name, number or..." autofocus="autofocus"/>
+                    <label class="sf-dd-search-label">Part name, number or...</label>
+                </div>
+                <div class="sf-dd-list">
+                    <t t-foreach="filteredTaskPartsMobile" t-as="p" t-key="p.id">
+                        <div class="sf-mob-tp-row">
+                            <button type="button" class="sf-mob-tp-add-btn" t-on-click="() => this.onToggleTaskPartMobile(p.id)">+</button>
+                            <div class="sf-mob-tp-row-text">
+                                <div class="sf-mob-tp-row-name"><t t-esc="p.name"/></div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="filteredTaskPartsMobile.length === 0">
+                        <div class="sf-tpl-lib-empty">No parts found.</div>
+                    </t>
                 </div>
             </div>
         </t>
@@ -1629,6 +1832,7 @@ class SfServiceFormView extends Component {
         this.attachmentInputGalleryRef = useRef("attachmentInputGallery");
         this.batchAttachmentInputRef = useRef("batchAttachmentInput");
         this.commentsTextareaRef = useRef("commentsTextarea");
+        this.barcodeVideoRef = useRef("barcodeVideo");
         /* Comments grows with its content instead of clipping/hiding text
            past a fixed height (the CSS box has overflow:hidden so JS has
            to drive the actual pixel height) — re-measured whenever notes
@@ -1654,6 +1858,7 @@ class SfServiceFormView extends Component {
             () => [this.state.form.notes]
         );
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+        onWillUnmount(() => this._stopBarcodeStream());
 
         /* Mobile bottom-sheet drag (vehicle/serviced-by picker) — imperative,
            not state-driven, so dragging stays smooth. Same recipe as
@@ -1748,6 +1953,13 @@ class SfServiceFormView extends Component {
             showMobTaskPicker: false,
             mobTaskPickerTab: "add",
             templateSearch: "",
+            showMobLineDetail: false,
+            mobActiveLineKey: null,
+            showBarcodeScanner: false,
+            barcodeTorchOn: false,
+            showMobConfirmDialog: false,
+            mobConfirmAction: null,
+            removePartKey: null,
 
             // Per-line "Parts & Notes" picker modal
             showLinePartsModal: false,
@@ -1766,6 +1978,7 @@ class SfServiceFormView extends Component {
             showAddCategoryModal: false,
             newCategoryName: "",
             showTaskCategoryDropdown: false,
+            laborTimeDropdown: null,
             taskCategorySearch: "",
             showAddTaskCategoryModal: false,
             newTaskCategoryName: "",
@@ -1905,6 +2118,9 @@ class SfServiceFormView extends Component {
         this.state.form.last_service_odo = "";
         this.state.form.last_service_odo_date = "";
         this.state.form.last_service_odo_raw = 0;
+        this.state.form.odometer_conflict_value = 0;
+        this.state.form.odometer_conflict_display = "";
+        this.state.form.odometer_conflict_source = "";
         if (!this.state.form.vehicle_id) return;
         const vehId = parseInt(this.state.form.vehicle_id);
         const serviceDomain = [["vehicle_id", "=", vehId]];
@@ -1913,7 +2129,7 @@ class SfServiceFormView extends Component {
         const [services, fuelLogs, mileages] = await Promise.all([
             this.orm.searchRead(
                 "simply.fleet.vehicle.service", serviceDomain,
-                ["odometer_at_service", "service_date"],
+                ["odometer_at_service", "service_date", "service_time"],
                 { order: "service_date desc, id desc", limit: 1 }
             ),
             this.orm.searchRead(
@@ -1930,21 +2146,33 @@ class SfServiceFormView extends Component {
 
         const candidates = [];
         if (services.length && services[0].odometer_at_service) {
-            candidates.push({ odo: services[0].odometer_at_service, date: services[0].service_date });
+            candidates.push({
+                odo: services[0].odometer_at_service, date: services[0].service_date,
+                source: "Service", display: this._formatConflictDate(services[0].service_date, services[0].service_time),
+            });
         }
         if (fuelLogs.length && fuelLogs[0].odometer) {
-            candidates.push({ odo: fuelLogs[0].odometer, date: (fuelLogs[0].datetime || "").slice(0, 10) });
+            const d = (fuelLogs[0].datetime || "").slice(0, 10);
+            candidates.push({
+                odo: fuelLogs[0].odometer, date: d,
+                source: "Fill-ups", display: this._formatDateTime(fuelLogs[0].datetime),
+            });
         }
         if (mileages.length) {
             const km = mileages[0].end_km || mileages[0].start_km;
-            if (km) candidates.push({ odo: km, date: mileages[0].date });
+            if (km) {
+                candidates.push({
+                    odo: km, date: mileages[0].date,
+                    source: "daily mileage", display: this._formatConflictDate(mileages[0].date),
+                });
+            }
         }
-        candidates.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
-        if (candidates.length) {
-            this.state.form.last_service_odo = candidates[0].odo.toLocaleString("en-IN");
-            this.state.form.last_service_odo_date = this._formatShortDate(candidates[0].date);
-            this.state.form.last_service_odo_raw = candidates[0].odo;
+        const byDate = [...candidates].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+        if (byDate.length) {
+            this.state.form.last_service_odo = byDate[0].odo.toLocaleString("en-IN");
+            this.state.form.last_service_odo_date = this._formatShortDate(byDate[0].date);
+            this.state.form.last_service_odo_raw = byDate[0].odo;
         } else {
             const vehicle = this.state.vehicles.find(v => v.id === vehId);
             if (vehicle && vehicle.initial_odometer) {
@@ -1952,12 +2180,55 @@ class SfServiceFormView extends Component {
                 this.state.form.last_service_odo_raw = vehicle.initial_odometer;
             }
         }
+
+        const byMax = [...candidates].sort((a, b) => b.odo - a.odo);
+        if (byMax.length) {
+            this.state.form.odometer_conflict_value = byMax[0].odo;
+            this.state.form.odometer_conflict_display = byMax[0].display;
+            this.state.form.odometer_conflict_source = byMax[0].source;
+        }
     }
     get showHighOdometerWarning() {
         const odo = parseFloat(this.state.form.odometer_at_service) || 0;
         const prev = parseFloat(this.state.form.last_service_odo_raw) || 0;
         if (!odo || !prev) return false;
         return (odo - prev) > 2000;
+    }
+    /* Blocks entering an odometer lower than the highest already-recorded
+       reading across Service/Fill-ups/Mileage — mirrors sf_fillup_form.js's
+       odometerConflictMessage, naming whichever source actually holds the
+       conflicting record. */
+    get odometerConflictMessage() {
+        const odo = parseFloat(this.state.form.odometer_at_service) || 0;
+        const conflict = parseFloat(this.state.form.odometer_conflict_value) || 0;
+        if (!odo || !conflict || odo >= conflict) return "";
+        return "You cannot enter " + odo.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+            " km. A record with " + conflict.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+            " km exists on " + this.state.form.odometer_conflict_display + " in " + this.state.form.odometer_conflict_source + ".";
+    }
+    _formatConflictDate(dateStr, timeStr) {
+        if (!dateStr) return "";
+        const d = new Date(dateStr + "T00:00:00");
+        if (isNaN(d)) return "";
+        let display = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        if (timeStr) display += ", " + this._to12h(timeStr);
+        return display;
+    }
+    _formatDateTime(serverDatetime) {
+        if (!serverDatetime) return "";
+        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "";
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        return datePart + ", " + timePart;
+    }
+    _to12h(timeStr) {
+        const parts = String(timeStr).split(":");
+        let h = parseInt(parts[0]) || 0;
+        const m = parts[1] || "00";
+        const ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12; if (h === 0) h = 12;
+        return h + ":" + m + " " + ampm;
     }
 
     _formatShortDate(dateStr) {
@@ -1986,6 +2257,9 @@ class SfServiceFormView extends Component {
         }
         if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
             this.state.showTxnTypeDropdown = false;
+        }
+        if (!ev.target.closest(".sf-mob-tm-labor-col")) {
+            this.state.laborTimeDropdown = null;
         }
         if (!ev.target.closest(".sf-mob-filled-by-row") && !ev.target.closest(".sf-dd-panel")) {
             this.state.showServicedByDropdown = false;
@@ -2376,6 +2650,109 @@ class SfServiceFormView extends Component {
     onToggleLineDetails(line) { line.showDetails = !line.showDetails; }
     onOpenLineNote(line) { line.showNoteInput = true; }
 
+    get mobActiveLine() {
+        return this.state.lines.find(l => l.key === this.state.mobActiveLineKey);
+    }
+    onOpenMobLineDetail(line) {
+        this.state.mobActiveLineKey = line.key;
+        this.state.showMobLineDetail = true;
+    }
+    onCloseMobLineDetail() {
+        this.state.showMobLineDetail = false;
+        this.state.mobActiveLineKey = null;
+    }
+    onOpenRemoveTaskConfirm() {
+        this.state.mobConfirmAction = "removeTask";
+        this.state.showMobConfirmDialog = true;
+    }
+    async onClickBarcodeScan() {
+        this.state.showBarcodeScanner = true;
+        this.state.barcodeTorchOn = false;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.notification.add("Camera isn't available on this device", { type: "danger" });
+            this.state.showBarcodeScanner = false;
+            return;
+        }
+        try {
+            this._barcodeStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" },
+                audio: false,
+            });
+        } catch (e) {
+            this.notification.add("Camera access was denied", { type: "danger" });
+            this.state.showBarcodeScanner = false;
+            return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const videoEl = this.barcodeVideoRef.el;
+        if (!videoEl) {
+            this._stopBarcodeStream();
+            this.state.showBarcodeScanner = false;
+            return;
+        }
+        videoEl.srcObject = this._barcodeStream;
+        try { await videoEl.play(); } catch (e) { /* autoplay races on some browsers, harmless */ }
+
+        if (!("BarcodeDetector" in window)) {
+            this.notification.add("Barcode scanning isn't supported on this device — please search for the part instead", { type: "warning" });
+            return;
+        }
+        this._barcodeDetector = new window.BarcodeDetector({
+            formats: ["code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "qr_code"],
+        });
+        this._barcodeScanLoop(videoEl);
+    }
+    async _barcodeScanLoop(videoEl) {
+        if (!this.state.showBarcodeScanner) return;
+        try {
+            const codes = await this._barcodeDetector.detect(videoEl);
+            if (codes && codes.length) {
+                this._onBarcodeDetected(codes[0].rawValue);
+                return;
+            }
+        } catch (e) { /* per-frame decode errors are expected, keep scanning */ }
+        this._barcodeScanRaf = requestAnimationFrame(() => this._barcodeScanLoop(videoEl));
+    }
+    _onBarcodeDetected(code) {
+        const product = this.state.products.find(p => (p.barcode && p.barcode === code) || p.default_code === code);
+        this.onCloseBarcodeScan();
+        if (!product) {
+            this.notification.add("No part found for barcode: " + code, { type: "danger" });
+            return;
+        }
+        const line = this.mobActiveLine;
+        if (!line) return;
+        if (!line.parts.some(p => parseInt(p.product_id) === product.id)) {
+            line.parts.push({ key: "p" + (_lineSeq++), product_id: product.id, quantity: 1 });
+        }
+        this.notification.add(product.name + " added", { type: "success" });
+    }
+    async onToggleBarcodeTorch() {
+        if (!this._barcodeStream) return;
+        const track = this._barcodeStream.getVideoTracks()[0];
+        if (!track || !track.getCapabilities || !track.getCapabilities().torch) {
+            this.notification.add("Flash isn't supported on this device", { type: "info" });
+            return;
+        }
+        this.state.barcodeTorchOn = !this.state.barcodeTorchOn;
+        try {
+            await track.applyConstraints({ advanced: [{ torch: this.state.barcodeTorchOn }] });
+        } catch (e) {
+            this.state.barcodeTorchOn = !this.state.barcodeTorchOn;
+        }
+    }
+    onCloseBarcodeScan() {
+        this.state.showBarcodeScanner = false;
+        if (this._barcodeScanRaf) { cancelAnimationFrame(this._barcodeScanRaf); this._barcodeScanRaf = null; }
+        this._stopBarcodeStream();
+    }
+    _stopBarcodeStream() {
+        if (this._barcodeStream) {
+            this._barcodeStream.getTracks().forEach(t => t.stop());
+            this._barcodeStream = null;
+        }
+    }
+
     productNameById(id) {
         const p = this.state.products.find(p => p.id === parseInt(id));
         return p ? p.name : "";
@@ -2383,6 +2760,14 @@ class SfServiceFormView extends Component {
     productCodeById(id) {
         const p = this.state.products.find(p => p.id === parseInt(id));
         return p && p.default_code ? p.default_code : "";
+    }
+    productCostById(id) {
+        const p = this.state.products.find(p => p.id === parseInt(id));
+        return p ? (p.standard_price || 0) : 0;
+    }
+    productQtyById(id) {
+        const p = this.state.products.find(p => p.id === parseInt(id));
+        return p ? (p.qty_available || 0) : 0;
     }
     _blankPart() {
         return {
@@ -2407,7 +2792,7 @@ class SfServiceFormView extends Component {
 
     async _ensureProducts(force) {
         if (force || !this.state.products.length) {
-            this.state.products = await this.orm.searchRead("product.product", [], ["id", "name", "default_code", "standard_price"], { limit: 200 });
+            this.state.products = await this.orm.searchRead("product.product", [], ["id", "name", "default_code", "standard_price", "qty_available", "barcode"], { limit: 200 });
         }
     }
 
@@ -2427,6 +2812,17 @@ class SfServiceFormView extends Component {
         if (!kw) return this.state.products;
         return this.state.products.filter(p => (p.name || "").toLowerCase().includes(kw));
     }
+    get filteredLinePartsMobile() {
+        const line = this.state.lines.find(l => l.key === this.state.linePartsLineKey);
+        const addedIds = line ? line.parts.map(p => parseInt(p.product_id)) : [];
+        return this.filteredLineParts.filter(p => !addedIds.includes(p.id));
+    }
+    onAddLinePartMobile(productId) {
+        const line = this.state.lines.find(l => l.key === this.state.linePartsLineKey);
+        if (!line) return;
+        line.parts.push({ key: "p" + (_lineSeq++), product_id: productId, quantity: 1 });
+    }
+    onLinePartField(part, key, value) { part[key] = value; }
 
     onToggleLinePartSelect(productId) {
         const ids = this.state.linePartsSelected;
@@ -2449,6 +2845,57 @@ class SfServiceFormView extends Component {
     onRemoveLinePart(line, part) {
         line.parts = line.parts.filter(p => p.key !== part.key);
     }
+    onOpenRemovePartConfirm(part) {
+        this.state.removePartKey = part.key;
+        this.state.mobConfirmAction = "removePart";
+        this.state.showMobConfirmDialog = true;
+    }
+    get mobConfirmDialogConfig() {
+        if (this.state.mobConfirmAction === "removeTask") {
+            return { title: "Remove Task", text: "Remove this task from the work order?", cancelLabel: "No", confirmLabel: "Yes, delete it" };
+        }
+        if (this.state.mobConfirmAction === "deleteService") {
+            return {
+                title: "Are you sure?",
+                text: "This action cannot be undone. All values and associated fields will be lost and the Reminders associated with this service will not be affected.",
+                cancelLabel: "No", confirmLabel: "Yes, delete it",
+            };
+        }
+        return { title: "Remove part?", text: "Are you sure you want to remove this part?", cancelLabel: "Cancel", confirmLabel: "Remove part" };
+    }
+    onOpenDeleteConfirm() {
+        this.state.mobConfirmAction = "deleteService";
+        this.state.showMobConfirmDialog = true;
+    }
+    async onDeleteService() {
+        if (!this.state.resId) return;
+        await this.orm.unlink("simply.fleet.vehicle.service", [this.state.resId]);
+        const closeNotif = this.notification.add("Service Deleted", { type: "success" });
+        setTimeout(closeNotif, 3000);
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "log" } });
+    }
+    onCloseMobConfirmDialog() {
+        this.state.showMobConfirmDialog = false;
+        this.state.mobConfirmAction = null;
+        this.state.removePartKey = null;
+    }
+    async onConfirmMobDialog() {
+        if (this.state.mobConfirmAction === "removeTask") {
+            const line = this.mobActiveLine;
+            if (line) this.onRemoveLine(line);
+            this.onCloseMobLineDetail();
+        } else if (this.state.mobConfirmAction === "removePart") {
+            const line = this.mobActiveLine;
+            if (line) {
+                line.parts = line.parts.filter(p => p.key !== this.state.removePartKey);
+            }
+        } else if (this.state.mobConfirmAction === "deleteService") {
+            this.onCloseMobConfirmDialog();
+            await this.onDeleteService();
+            return;
+        }
+        this.onCloseMobConfirmDialog();
+    }
 
     async onOpenTaskPartsModal() {
         this.state.taskPartsSearch = "";
@@ -2462,6 +2909,10 @@ class SfServiceFormView extends Component {
         const kw = (this.state.taskPartsSearch || "").toLowerCase().trim();
         if (!kw) return this.state.products;
         return this.state.products.filter(p => (p.name || "").toLowerCase().includes(kw));
+    }
+    get filteredTaskPartsMobile() {
+        const addedIds = this.state.newTask.parts.map(p => parseInt(p.product_id));
+        return this.filteredTaskParts.filter(p => !addedIds.includes(p.id));
     }
 
     onToggleTaskPartSelect(productId) {
@@ -2477,6 +2928,13 @@ class SfServiceFormView extends Component {
             return existing || { key: "p" + (_lineSeq++), product_id: pid, quantity: 1 };
         });
         this.state.showTaskPartsModal = false;
+    }
+    onToggleTaskPartMobile(productId) {
+        this.onToggleTaskPartSelect(productId);
+        this.state.newTask.parts = this.state.taskPartsSelected.map(pid => {
+            const existing = this.state.newTask.parts.find(p => parseInt(p.product_id) === pid);
+            return existing || { key: "p" + (_lineSeq++), product_id: pid, quantity: 1 };
+        });
     }
 
     async onOpenAddPartModal(context) {
@@ -2540,6 +2998,17 @@ class SfServiceFormView extends Component {
     onClearTaskCategoryMobile(ev) {
         ev.stopPropagation();
         this.state.newTask.category_id = "";
+    }
+    onToggleLaborDropdown(which) {
+        this.state.laborTimeDropdown = this.state.laborTimeDropdown === which ? null : which;
+    }
+    onSelectLaborHours(h) {
+        this.state.newTask.hours = h;
+        this.state.laborTimeDropdown = null;
+    }
+    onSelectLaborMinutes(m) {
+        this.state.newTask.minutes = m;
+        this.state.laborTimeDropdown = null;
     }
     onOpenAddTaskCategoryModal() {
         this.state.showTaskCategoryDropdown = false;
@@ -2715,6 +3184,9 @@ class SfServiceFormView extends Component {
         this.state.showTaskPickerModal = false;
         this.state.showMobTaskPicker = false;
     }
+    onAddTaskPickerMobile(taskId) {
+        this.state.lines.push(this._newLine(taskId));
+    }
 
     onMobTaskPickerTab(tab) { this.state.mobTaskPickerTab = tab; }
     async onMobApplyTemplate(templateId) {
@@ -2754,7 +3226,19 @@ class SfServiceFormView extends Component {
             .map(([name, tasks]) => ({ name, tasks }))
             .sort((a, b) => a.name === "UNCATEGORIZED" ? -1 : b.name === "UNCATEGORIZED" ? 1 : a.name.localeCompare(b.name));
     }
-    get hourOptions() { return Array.from({ length: 13 }, (_, i) => i); }
+    get pickerGroupsMobile() {
+        const addedTaskIds = this.state.lines.map(l => parseInt(l.task_id)).filter(Boolean);
+        const groups = new Map();
+        this.filteredPickerTasks.filter(t => !addedTaskIds.includes(t.id)).forEach(t => {
+            const key = t.category_name || "UNCATEGORIZED";
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(t);
+        });
+        return [...groups.entries()]
+            .map(([name, tasks]) => ({ name, tasks }))
+            .sort((a, b) => a.name === "UNCATEGORIZED" ? -1 : b.name === "UNCATEGORIZED" ? 1 : a.name.localeCompare(b.name));
+    }
+    get hourOptions() { return Array.from({ length: 51 }, (_, i) => i); }
     get minuteOptions() { return [0, 15, 30, 45]; }
     get filteredMobTemplates() {
         const kw = (this.state.templateSearch || "").toLowerCase().trim();
@@ -2958,13 +3442,13 @@ class SfServiceFormView extends Component {
                 this.state.newTemplate.taskIds.push(newTaskId);
             }
         } else if (this.state.addTaskReturnToPicker) {
-            if (this.isMobileView) {
-                this.state.showMobTaskPicker = true;
-            } else {
-                this.state.showTaskPickerModal = true;
-            }
             if (!this.state.taskPickerSelected.includes(newTaskId)) {
                 this.state.taskPickerSelected.push(newTaskId);
+            }
+            if (this.isMobileView) {
+                this.onConfirmTaskPicker();
+            } else {
+                this.state.showTaskPickerModal = true;
             }
         }
     }
@@ -2984,6 +3468,23 @@ class SfServiceFormView extends Component {
 
     async onSave() {
         const f = this.state.form;
+        if (this._closeValidationNotif) { this._closeValidationNotif(); this._closeValidationNotif = null; }
+        if (!f.vehicle_id) {
+            this._closeValidationNotif = this.notification.add("Please select a vehicle", { type: "danger" });
+            return;
+        }
+        if (!parseFloat(f.odometer_at_service)) {
+            this._closeValidationNotif = this.notification.add("Odometer cannot be empty", { type: "danger" });
+            return;
+        }
+        if (this.odometerConflictMessage) {
+            this._closeValidationNotif = this.notification.add(this.odometerConflictMessage, { type: "danger" });
+            return;
+        }
+        if (!this.state.lines.some(l => l.task_id)) {
+            this._closeValidationNotif = this.notification.add("At least one service task needs to be selected", { type: "danger" });
+            return;
+        }
         const vals = {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
             service_date: f.service_date,
@@ -3012,6 +3513,7 @@ class SfServiceFormView extends Component {
         };
 
         let resId = this.state.resId;
+        const isNew = !resId;
         if (resId) {
             await this.orm.write("simply.fleet.vehicle.service", [resId], vals);
         } else {
@@ -3037,6 +3539,11 @@ class SfServiceFormView extends Component {
             });
         }
 
+        const closeNotif = this.notification.add(
+            isNew ? "Service Added" : "Service Updated",
+            { type: "success" }
+        );
+        setTimeout(closeNotif, 3000);
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_shell", params: { page: "log" } });
     }
 }
