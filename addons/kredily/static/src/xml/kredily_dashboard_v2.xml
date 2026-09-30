@@ -1070,7 +1070,7 @@
         <div class="knd2-attsnap-card" style="margin-bottom:18px;">
           <div class="knd2-attsnap-head">
             <div class="knd2-attsnap-title"><i class="fa fa-bar-chart"/> Attendance Snapshot <span class="knd2-attsnap-live">Live</span></div>
-            <div class="knd2-attsnap-today"><span class="p2-link" t-on-click="() => this.openSidebarModule('attendance')">Today &#183; <t t-esc="state.attSnap.total_employees"/> employees</span></div>
+            <div class="knd2-attsnap-today"><span class="p2-link" t-on-click="() => this.openAttendanceV2()">Today &#183; <t t-esc="state.attSnap.total_employees"/> employees</span></div>
           </div>
           <div class="knd2-attsnap-cols">
             <div class="knd2-attsnap-col">
@@ -1089,7 +1089,7 @@
                   </div>
                 </div>
               </t>
-              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openSidebarModule('attendance')">View All</button>
+              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openAttendanceV2()">View All</button>
             </div>
             <div class="knd2-attsnap-col">
               <div class="knd2-attsnap-col-head">
@@ -1107,7 +1107,7 @@
                   </div>
                 </div>
               </t>
-              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openSidebarModule('leave')">View All</button>
+              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openLeaveV2()">View All</button>
             </div>
             <div class="knd2-attsnap-col">
               <div class="knd2-attsnap-col-head">
@@ -1125,7 +1125,7 @@
                   </div>
                 </div>
               </t>
-              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openSidebarModule('attendance')">View All</button>
+              <button type="button" class="knd2-attsnap-viewall" t-on-click="() => this.openAttendanceV2()">View All</button>
             </div>
           </div>
         </div>
@@ -1164,7 +1164,7 @@
             <div class="knd2-qa-icon-wrap" style="--qa-c: 91,91,255;">&#128202;</div>
             <div class="knd2-qa-label">Attendance</div>
           </div>
-          <div class="knd2-qa-btn" title="Leave" t-on-click="() => this.openSidebarModule('leave')">
+          <div class="knd2-qa-btn" title="Leave" t-on-click="openLeaveV2">
             <div class="knd2-qa-icon-wrap" style="--qa-c: 16,185,129;">&#127966;</div>
             <div class="knd2-qa-label">Leave</div>
           </div>
@@ -1568,26 +1568,65 @@
                 <button type="button" t-attf-class="knd2-pplv2-status-pill {{ state.peopleTabFilter === 'inactive' ? 'active' : '' }}" t-on-click="() => this.setPeopleTabFilter('inactive')">Inactive <strong t-esc="peopleInactiveCount"/></button>
               </div>
               <input type="text" class="knd2-pplv2-toolbar-search" placeholder="Search by name, skill, department..." t-att-value="state.peopleTabSearch" t-on-input="onPeopleTabSearch"/>
+              <span class="knd2-pplv2-kbd">&#8984;K</span>
               <button type="button" class="knd2-pplv2-tool-btn"><i class="fa fa-filter"/> Filter</button>
               <button type="button" class="knd2-pplv2-tool-btn"><i class="fa fa-envelope-o"/> Mail</button>
               <button type="button" class="knd2-pplv2-tool-btn knd2-pplv2-tool-btn-primary"><i class="fa fa-pencil"/> Bulk Action</button>
               <button type="button" class="knd2-pplv2-tool-btn" t-if="peopleProbationDueCount">&#10003; Confirm Probation (<t t-esc="peopleProbationDueCount"/>)</button>
               <button type="button" class="knd2-pplv2-tool-btn knd2-pplv2-tool-icon"><i class="fa fa-sort"/></button>
+              <button type="button" class="knd2-pplv2-tool-btn knd2-pplv2-tool-icon" title="Import employees (CSV)" t-on-click="onPeopleImportClick"><i class="fa fa-upload"/></button>
+              <input type="file" class="knd2-pplv2-import-input" accept=".csv" style="display:none;" t-on-change="onPeopleImportFile"/>
+              <button type="button" class="knd2-pplv2-tool-btn knd2-pplv2-tool-icon" title="Export list (CSV)" t-on-click="onPeopleExport"><i class="fa fa-download"/></button>
+              <button type="button" t-attf-class="knd2-pplv2-tool-btn knd2-pplv2-tool-icon {{ state.peopleColsOpen ? 'knd2-pplv2-tool-on' : '' }}" title="Show / hide columns" t-on-click="togglePeopleCols"><i class="fa fa-columns"/></button>
+              <div class="knd2-pplv2-view-toggle">
+                <button type="button" t-attf-class="knd2-pplv2-view-btn {{ state.peopleViewMode === 'grid' ? 'active' : '' }}" t-on-click="() => this.setPeopleViewMode('grid')"><i class="fa fa-th-large"/> Grid</button>
+                <button type="button" t-attf-class="knd2-pplv2-view-btn {{ state.peopleViewMode === 'list' ? 'active' : '' }}" t-on-click="() => this.setPeopleViewMode('list')"><i class="fa fa-list"/> List</button>
+              </div>
+            </div>
+            <div class="knd2-pplv2-cols-wrap" t-if="state.peopleColsOpen">
+              <div class="knd2-pplv2-cols-pop">
+                <div class="knd2-pplv2-cols-title">Columns <span class="knd2-pplv2-cols-hint" t-if="state.peopleViewMode !== 'list'">(List view)</span></div>
+                <label class="knd2-pplv2-cols-item" t-foreach="peopleColumnDefs" t-as="c" t-key="c.key">
+                  <input type="checkbox" t-att-checked="state.peopleCols[c.key]" t-on-change="() => this.togglePeopleCol(c.key)"/>
+                  <span t-esc="c.label"/>
+                </label>
+              </div>
             </div>
 
-            <div class="knd2-ppl-grid">
+            <div class="knd2-pplv2-list" t-if="state.peopleViewMode === 'list'">
+              <div class="knd2-pplv2-list-row knd2-pplv2-list-head" t-att-style="peopleListStyle">
+                <span>Name</span>
+                <span t-if="state.peopleCols.designation">Designation</span>
+                <span t-if="state.peopleCols.department">Department</span>
+                <span t-if="state.peopleCols.email">Email</span>
+                <span t-if="state.peopleCols.phone">Phone</span>
+                <span t-if="state.peopleCols.status">Status</span>
+              </div>
+              <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
+                <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/></span>
+                <span t-if="state.peopleCols.designation" t-esc="p.designation || '—'"/>
+                <span t-if="state.peopleCols.department" t-esc="p.department || '—'"/>
+                <span t-if="state.peopleCols.email" t-esc="p.email || '—'"/>
+                <span t-if="state.peopleCols.phone" t-esc="p.phone || '—'"/>
+                <span t-if="state.peopleCols.status"><span t-attf-class="knd2-pplv2-list-status {{ p.signed_in === 'Yes' ? 'on' : 'off' }}" t-esc="p.signed_in === 'Yes' ? 'Signed in' : 'Not signed in'"/></span>
+              </div>
+              <div class="knd2-ppl-empty" t-if="!peopleTabPaged.length">No employees found.</div>
+            </div>
+            <div class="knd2-ppl-grid" t-if="state.peopleViewMode !== 'list'">
               <div class="knd2-ppl-card" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
                 <div class="knd2-ppl-card-banner"/>
-                <div class="knd2-ppl-card-avatar" t-att-style="'background:' + p.avatar_color">
-                  <t t-esc="p.avatar"/>
-                  <span class="knd2-ppl-status-dot" t-attf-style="background:{{ p.signed_in === 'Yes' ? '#16a34a' : '#f59e0b' }};"/>
+                <div class="knd2-ppl-card-avatar" t-att-style="p.image_url ? 'background-image:url(' + p.image_url + ');background-size:cover;background-position:center;' : 'background:' + p.avatar_color">
+                  <t t-if="!p.image_url" t-esc="p.avatar"/>
+                  <span class="knd2-ppl-status-dot" t-attf-style="background:{{ p.signed_in === 'Yes' ? '#16a34a' : '#f59e0b' }};" t-att-title="p.signed_in === 'Yes' ? 'online' : 'away'"/>
                 </div>
                 <div class="knd2-ppl-card-name" t-esc="p.name"/>
-                <div class="knd2-ppl-card-role" t-if="p.designation || p.department">&#183; <t t-esc="p.designation || p.department || ''"/></div>
-                <div class="knd2-ppl-card-tenure" t-if="personTenureLabel(p)">&#183; <t t-esc="personTenureLabel(p)"/></div>
+                <div class="knd2-ppl-card-role" t-if="p.designation || p.department" t-esc="(p.designation &amp;&amp; p.department) ? (p.designation + ' · ' + p.department) : (p.designation || p.department)"/>
+                <div class="knd2-ppl-card-tenure" t-if="p.location || personTenureLabel(p)">
+                  <t t-esc="p.location"/><span class="knd2-ppl-card-dot" t-if="p.location &amp;&amp; personTenureLabel(p)"/><t t-esc="personTenureLabel(p)"/>
+                </div>
                 <div class="knd2-ppl-card-actions">
                   <a t-att-href="'mailto:' + (p.email || '')" class="knd2-ppl-card-action" title="Message" t-on-click="(ev) => ev.stopPropagation()">&#128172;</a>
-                  <a t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" title="Call" t-on-click="(ev) => ev.stopPropagation()">&#128222;</a>
+                  <a t-att-href="'tel:' + (p.phone || '')" class="knd2-ppl-card-action knd2-ppl-card-action-call" t-att-title="'Call ' + p.name" t-on-click="(ev) => ev.stopPropagation()">&#128222;</a>
                   <span class="knd2-ppl-card-action knd2-ppl-card-action-view" title="View" t-on-click="(ev) => this.openPersonPanel(ev, p)">&#8599;</span>
                 </div>
               </div>
@@ -2099,7 +2138,6 @@
             <div class="knd2-cp2-hero">
               <label class="knd2-cp2-logo-wrap" title="Click to upload logo">
                 <img class="knd2-cp2-logo" t-att-src="state.companyProfile.logo_url" alt=""/>
-                <span class="knd2-cp2-logo-cam">&#128247;</span>
                 <input type="file" accept="image/png,image/jpeg,image/jpg" style="display:none;" t-on-change="onCompanyLogoChange"/>
               </label>
               <div class="knd2-cp2-hero-info">
@@ -2995,6 +3033,7 @@
                 </ul>
                 <div class="knd2-role-chips" t-if="role.assigned.length">
                   <div class="knd2-role-chip" t-foreach="role.assigned" t-as="adm" t-key="adm.id">
+                    <span class="knd2-role-chip-av" t-esc="initialsOf(adm.name)"/>
                     <span t-esc="adm.name"/>
                     <i class="fa fa-times" t-on-click="() => this.removeAdminByRole(role.key, adm.id)"/>
                   </div>
@@ -3024,12 +3063,13 @@
 
             <t t-if="state.showAdminPicker">
               <div class="knd2-scene-overlay knd2-cf-overlay" t-on-click="closeAdminPicker"/>
-              <div class="knd2-mp-modal">
-                <div class="knd2-mp-modal-header"><span>Find Employee</span><button type="button" class="knd2-mp-modal-close" t-on-click="closeAdminPicker">&#10005;</button></div>
+              <div class="knd2-mp-modal knd2-admin-modal">
+                <div class="knd2-mp-modal-header"><span t-esc="adminPickerTitle"/><button type="button" class="knd2-mp-modal-close" t-on-click="closeAdminPicker">&#10005;</button></div>
                 <div class="knd2-mp-form-group">
-                  <input type="text" placeholder="Search employee..." autocomplete="off" t-att-value="state.adminPickerSearch" t-on-input="onAdminPickerSearchInput"/>
+                  <label class="knd2-admin-find-label">Find Employee</label>
+                  <input type="text" placeholder="Search employees..." autocomplete="off" t-att-value="state.adminPickerSearch" t-on-input="onAdminPickerSearchInput"/>
                 </div>
-                <div class="knd2-admin-picker-list" t-if="state.adminPickerSearch.trim()">
+                <div class="knd2-admin-picker-list">
                   <t t-if="filteredAdminEmployees.length === 0">
                     <div class="knd2-ppl-empty-line" style="text-align:center; padding:16px;">No matching employees found.</div>
                   </t>
@@ -3037,13 +3077,17 @@
                     <div t-foreach="filteredAdminEmployees" t-as="emp" t-key="emp.id"
                          t-att-class="'knd2-admin-picker-row' + (state.selectedAdminEmployeeId === emp.id ? ' selected' : '')"
                          t-on-click="() => this.selectAdminEmployee(emp.id)">
-                      <t t-esc="emp.name"/>
+                      <span class="knd2-admin-picker-av" t-esc="initialsOf(emp.name)"/>
+                      <span class="knd2-admin-picker-info">
+                        <span class="knd2-admin-picker-name" t-esc="emp.name"/>
+                        <span class="knd2-admin-picker-sub" t-esc="[emp.code, emp.designation].filter((x) => x).join(' &#183; ')"/>
+                      </span>
                     </div>
                   </t>
                 </div>
                 <div class="knd2-mp-modal-actions">
                   <button type="button" class="knd2-cf-btn-cancel" t-on-click="closeAdminPicker">&#10005; Cancel</button>
-                  <button type="button" class="knd2-cf-btn-save" t-on-click="confirmAddAdmin" t-att-disabled="!state.selectedAdminEmployeeId">&#10003; Save</button>
+                  <button type="button" class="knd2-cf-btn-save" t-on-click="confirmAddAdmin" t-att-disabled="!state.selectedAdminEmployeeId">&#10003; Assign</button>
                 </div>
               </div>
             </t>
@@ -3920,6 +3964,33 @@
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'reimb' ? ' active' : '')" t-on-click="() => this.setMyPayTab('reimb')">Reimbursements</button>
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'bank' ? ' active' : '')" t-on-click="() => this.setMyPayTab('bank')">Bank &amp; Account</button>
             </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.bankModal.open" t-on-click.self="closeBankModal">
+              <div class="p2-idm p2-bkm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#127974;</div>
+                  <div class="p2-idm-title">Update Bank Account</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeBankModal">&#215;</button>
+                </div>
+                <div class="p2-bkm-info"><i class="p2-bk-ii">i</i><span>Changes take effect from the effective date. Previous bank record will be closed.</span></div>
+                <label class="p2-idm-lbl">Account Holder Name</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.holder ? ' err' : '')" type="text" maxlength="60" placeholder="As per bank records" t-att-value="state.myPay.bankModal.holder" t-on-input="onBankHolderInput" t-on-blur="() => this.validateBankField('holder')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.holder" t-esc="state.myPay.bankModal.errors.holder"/>
+                <label class="p2-idm-lbl">Account Number</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.account ? ' err' : '')" type="text" inputmode="numeric" maxlength="18" placeholder="9&#8211;18 digit account number" t-att-value="state.myPay.bankModal.account" t-on-input="onBankAccountInput" t-on-blur="() => this.validateBankField('account')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.account" t-esc="state.myPay.bankModal.errors.account"/>
+                <label class="p2-idm-lbl">IFSC Code</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.ifsc ? ' err' : '')" type="text" maxlength="11" placeholder="e.g. HDFC0001234" t-att-value="state.myPay.bankModal.ifsc" t-on-input="onBankIfscInput" t-on-blur="() => this.validateBankField('ifsc')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.ifsc" t-esc="state.myPay.bankModal.errors.ifsc"/>
+                <label class="p2-idm-lbl">Effective Date</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.date ? ' err' : '')" type="date" t-att-value="state.myPay.bankModal.date" t-on-change="onBankDateChange"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.date" t-esc="state.myPay.bankModal.errors.date"/>
+                <div class="p2-idm-err" t-if="state.myPay.bankModal.error" t-esc="state.myPay.bankModal.error"/>
+                <div class="p2-idm-foot p2-bkm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeBankModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.bankModal.saving" t-on-click="saveBank"><t t-esc="state.myPay.bankModal.saving ? 'Saving…' : 'Save Changes'"/></button>
+                </div>
+              </div>
+            </div>
             <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
               <div class="p2-idm">
                 <div class="p2-idm-head">
@@ -3987,7 +4058,7 @@
                       <tr t-if="!(eh.recent and eh.recent.length)">
                         <td colspan="5" class="knd2-att-log-empty">
                           <div class="knd2-mp-lr-empty-ico">&#128203;</div>
-                          No claims yet.<br/>Use &#8220;+ New Claim&#8221; to add your first expense.
+                          No claims yet.
                         </td>
                       </tr>
                       <tr t-foreach="eh.recent or []" t-as="cl" t-key="cl.id">
@@ -4001,7 +4072,6 @@
                   </table>
                 </div>
               </div>
-              <button type="button" class="btn bp bsm" style="margin-top:16px;" t-on-click="openAddExpenseClaimModal">&#8853; New Claim</button>
             </t>
 
             <t t-if="state.myProfileV2.expenseTab === 'claims'">
@@ -4027,7 +4097,7 @@
                     </thead>
                     <tbody>
                       <tr t-if="!state.myProfileV2.expenseClaims.loading &amp;&amp; !state.myProfileV2.expenseClaims.rows.length">
-                        <td colspan="7" class="knd2-att-log-empty">No claims yet. Use &#8220;+ New&#8221; to file your first expense.</td>
+                        <td colspan="7" class="knd2-att-log-empty">No claims yet.</td>
                       </tr>
                       <tr t-foreach="state.myProfileV2.expenseClaims.rows" t-as="cl" t-key="cl.id">
                         <td t-esc="cl.claim_number"/>
@@ -4042,7 +4112,6 @@
                   </table>
                 </div>
               </div>
-              <button type="button" class="btn bp bsm" style="margin-top:16px;" t-on-click="openAddExpenseClaimModal">&#8853; New</button>
             </t>
 
             <t t-if="state.myProfileV2.expenseModalOpen">
@@ -4487,9 +4556,9 @@
           <!-- AI Setup -->
           <t t-if="state.onbTab === 'ai_setup'">
                 <div class="p2-card" style="margin-bottom:16px;">
-                  <div style="font-size:19px;font-weight:800;" t-esc="'Welcome, ' + companyName + '! Let\'s onboard your team in minutes 🚀'"/>
-                  <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;">Just upload your employee data &#8212; we&#8217;ll validate it and set everything up for you.</div>
-                  <div class="onb-step-row">
+                  <div style="font-size:19px;font-weight:800;text-align:center;" t-esc="'Welcome, ' + companyName + '! Let\'s onboard your team in minutes 🚀'"/>
+                  <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;text-align:center;">Just upload your employee data &#8212; we&#8217;ll validate it and set everything up for you.</div>
+                  <div class="onb-step-row" style="justify-content:center;">
                     <div t-att-class="'onb-step-circle' + (state.onbStep === 1 ? ' active' : '')" t-on-click="() => this.setOnbStep(1)">
                       <span class="onb-step-num">1</span>
                       <span class="onb-step-lbl">Add Employees</span>
@@ -4600,10 +4669,6 @@
                       <span t-att-style="'font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;' + (state.onbNewIds.includes(e.id) ? 'background:rgba(91,91,255,.12);color:#5b5bff;' : 'background:rgba(224,138,0,.12);color:#e08a00;')" t-esc="state.onbNewIds.includes(e.id) ? 'Just added' : (e.signed_in === 'Yes' ? 'Active' : 'Pending activation')"/>
                     </div>
                   </div>
-
-                  <div style="text-align:center;margin-top:14px;">
-                    <span class="p2-link" t-on-click="openAppLauncher">Skip to Dashboard</span>
-                  </div>
                 </t>
 
                 <t t-if="state.onbStep === 2">
@@ -4629,32 +4694,43 @@
             </div>
 
             <div class="onb-ring-card">
-              <div class="onb-ring" t-attf-style="background: conic-gradient(var(--accent) {{ onbActivationPct * 3.6 }}deg, rgba(91,91,255,.12) 0deg);">
+              <div class="onb-ring" t-attf-style="background: conic-gradient(var(--accent) {{ onbActivationPct * 3.6 }}deg, #C4C5FC 0deg);">
                 <div class="onb-ring-inner">
                   <div class="onb-ring-val" t-esc="onbActivationPct + '%'"/>
                   <div class="onb-ring-lbl">Activation</div>
                 </div>
               </div>
               <div style="flex:1;">
-                <div style="font-size:18px;font-weight:800;" t-esc="companyName + ' is ' + onbActivationPct + '% ready'"/>
-                <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;">Complete setup to unlock every reward.</div>
+                <div style="font-size:22px;font-weight:800;" t-esc="companyName + ' is ' + onbActivationPct + '% ready'"/>
+                <div style="font-size:15px;color:var(--ink-muted);margin-top:4px;">Complete setup to unlock every reward.</div>
                 <div style="display:flex;gap:10px;margin-top:12px;">
-                  <span class="onb-export-chip">&#127981; Industry &#183; --</span>
-                  <span class="onb-export-chip">&#128101; Size &#183; <t t-esc="state.data.total_employees"/></span>
+                  <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#127981; Industry &#183; --</span>
+                  <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#128101; Size &#183; <t t-esc="state.data.total_employees"/></span>
                 </div>
               </div>
             </div>
 
             <div class="p2-card" style="margin-top:16px;">
-              <div class="p2-card-title">Bharat Payroll OS Challenge <span style="font-weight:400;font-size:12px;color:var(--ink-subtle);">&#183; 5 missions to a live payroll</span></div>
+              <div class="p2-card-title" style="font-size:17px;">Bharat Payroll OS Challenge <span style="font-weight:400;font-size:14px;color:var(--ink-subtle);">&#183; 5 missions to a live payroll</span></div>
               <div class="onb-mission-row">
                 <div t-foreach="[[10,'📥','Upload employees', state.data.total_employees + ' imported'],[20,'📅','Configure attendance','Shifts &amp; calendar'],[40,'💸','Configure payroll','Structure ready'],[80,'🎯','Run payroll preview','Generate breakup'],[100,'🚀','Run first payroll','Go live']]" t-as="m" t-key="m[0]"
-                     t-attf-class="onb-mission-card {{ onbActivationPct >= m[0] ? 'done' : '' }}">
+                     t-attf-class="onb-mission-card {{ onbActivationPct >= m[0] ? 'done' : '' }}"
+                     t-on-click="() => this.onMissionClick(m[0])">
                   <span class="onb-mission-icon" t-esc="onbActivationPct >= m[0] ? '✓' : m[1]"/>
                   <span class="onb-mission-pct" t-esc="m[0] + '%'"/>
                   <div class="onb-mission-title" t-esc="m[2]"/>
                   <div class="onb-mission-sub" t-esc="m[3]"/>
                 </div>
+              </div>
+              <input type="file" class="onb-hub-file-input" accept=".csv" style="display:none;" t-on-change="onOnbFileInput"/>
+              <div t-if="state.onbUploading" style="margin-top:12px;font-size:14px;color:var(--ink-muted);">Uploading&#8230;</div>
+              <div t-if="state.onbUploadResult and !state.onbUploading" t-attf-class="onb-upload-result {{ state.onbUploadResult.errors.length ? 'error' : 'success' }}" style="margin-top:12px;">
+                <t t-if="state.onbUploadResult.errors.length">
+                  <div t-foreach="state.onbUploadResult.errors" t-as="err" t-key="err_index" t-esc="err"/>
+                </t>
+                <t t-else="">
+                  <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist or blank name)' : '') + '.'"/>
+                </t>
               </div>
             </div>
 
@@ -4681,9 +4757,9 @@
             </div>
 
             <div class="p2-card" style="margin-top:16px;">
-              <div class="p2-card-title">Quick actions</div>
-              <div class="p2-action-grid">
-                <button type="button" class="p2-action" t-on-click="() => this.setOnbTab('ai_setup')">
+              <div class="p2-card-title" style="font-size:17px;">Quick actions</div>
+              <div class="p2-action-grid onb-qa-clean">
+                <button type="button" class="p2-action" t-on-click="openOnbImport">
                   <div class="p2-action-icon" style="background:rgba(91,91,255,.14);color:var(--accent);">&#128229;</div>
                   <div class="p2-action-title">Import employees</div>
                   <div class="p2-action-sub">People 2.0</div>
@@ -4693,7 +4769,7 @@
                   <div class="p2-action-title">Payroll preview</div>
                   <div class="p2-action-sub">Breakup + payslip</div>
                 </button>
-                <button type="button" class="p2-action" t-on-click="() => this.setOnbTab('company')">
+                <button type="button" class="p2-action" t-on-click="openCompanyProfileV2">
                   <div class="p2-action-icon" style="background:rgba(138,77,255,.14);color:var(--accent-2);">&#10022;</div>
                   <div class="p2-action-title">Company setup</div>
                   <div class="p2-action-sub">Departments &amp; locations</div>
@@ -4858,7 +4934,7 @@
                     <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading departments&#8230;</div>
                   </t>
                   <div class="onb-dept-scroll" style="height:360px;overflow-y:auto;">
-                    <div t-foreach="state.companyDepartments" t-as="dept" t-key="dept.id" style="padding:7px 0;border-top:1px solid var(--edge-hair, #f2f2f7);">
+                    <div t-foreach="state.companyDepartments" t-as="dept" t-key="dept.id" style="padding:7px 0;">
                       <div class="onb-rdy" style="padding:0;">
                         <div class="onb-rdy-name">&#128450;&#65039; <t t-esc="dept.name"/></div>
                         <div style="flex:1 1 0%;"></div>
@@ -4878,7 +4954,7 @@
                     <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading designations&#8230;</div>
                   </t>
                   <div class="onb-dept-scroll" style="height:360px;overflow-y:auto;">
-                    <div t-foreach="state.onbDesignations" t-as="desig" t-key="desig.id" style="padding:7px 0;border-top:1px solid var(--edge-hair, #f2f2f7);">
+                    <div t-foreach="state.onbDesignations" t-as="desig" t-key="desig.id" style="padding:7px 0;">
                       <div class="onb-rdy" style="padding:0;">
                         <div class="onb-rdy-name">&#128450;&#65039; <t t-esc="desig.name"/></div>
                       </div>
@@ -4921,7 +4997,7 @@
               <t t-if="!state.onbLocations.length">
                 <div style="text-align:center;padding:24px;color:var(--ink-subtle);">Loading&#8230;</div>
               </t>
-              <div t-foreach="state.onbLocations" t-as="loc" t-key="loc.id" style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f2f2f7;font-weight:700;font-size:13px;">
+              <div t-foreach="state.onbLocations" t-as="loc" t-key="loc.id" style="display:flex;align-items:center;gap:8px;padding:9px 0;font-weight:700;font-size:13px;">
                 <span>&#128205;</span><span t-esc="loc.name"/>
               </div>
             </div>
@@ -5312,7 +5388,7 @@
             </div>
           </div>
 
-          <div class="knd2-att-tabs">
+          <div class="knd2-att-tabs knd2-att-tabs-emp">
             <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'hub' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('hub')">&#10022; Hub</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'calendar' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('calendar')">&#128197; Calendar</button>
             <button type="button" t-att-class="'knd2-att-tab' + (state.attV2Tab === 'logs' ? ' active' : '')" t-on-click="() => this.setAttV2Tab('logs')">&#128202; Logs</button>
@@ -5710,7 +5786,7 @@
               </table>
             </div>
 
-            <div class="k2-pager">
+            <div class="k2-pager k2-pager-lg">
               <div class="k2-pager-info"><b><t t-esc="state.overtimeLogs.total ? (((state.overtimeLogs.page - 1) * state.overtimeLogs.perPage) + 1) : 0"/>&#8211;<t t-esc="Math.min(state.overtimeLogs.page * state.overtimeLogs.perPage, state.overtimeLogs.total)"/></b> of <b t-esc="state.overtimeLogs.total"/></div>
               <div class="k2-pager-ctrls">
                 <button type="button" class="k2-pg" aria-label="First" t-att-disabled="state.overtimeLogs.page &lt;= 1" t-on-click="() => this.setOvertimePage(1)">&#171;</button>
@@ -5810,7 +5886,7 @@
               </table>
             </div>
 
-            <div class="k2-pager">
+            <div class="k2-pager k2-pager-lg">
               <div class="k2-pager-info"><b><t t-esc="state.compOffLogs.total ? (((state.compOffLogs.page - 1) * state.compOffLogs.perPage) + 1) : 0"/>&#8211;<t t-esc="Math.min(state.compOffLogs.page * state.compOffLogs.perPage, state.compOffLogs.total)"/></b> of <b t-esc="state.compOffLogs.total"/></div>
               <div class="k2-pager-ctrls">
                 <button type="button" class="k2-pg" aria-label="First" t-att-disabled="state.compOffLogs.page === 1" t-on-click="() => this.setCompOffPage(1)">&#171;</button>
@@ -5909,7 +5985,7 @@
               </table>
             </div>
 
-            <div class="k2-pager">
+            <div class="k2-pager k2-pager-lg">
               <div class="k2-pager-info"><b><t t-esc="penaltyFilteredRows.length ? (((state.penaltyLogs.page - 1) * state.penaltyLogs.perPage) + 1) : 0"/>&#8211;<t t-esc="Math.min(state.penaltyLogs.page * state.penaltyLogs.perPage, penaltyFilteredRows.length)"/></b> of <b t-esc="penaltyFilteredRows.length"/></div>
               <div class="k2-pager-ctrls">
                 <button type="button" class="k2-pg" t-att-disabled="state.penaltyLogs.page === 1" t-on-click="() => this.setPenaltyPage(1)">&#171;</button>
@@ -5957,9 +6033,34 @@
                 </div>
               </t>
             </span>
-            <button type="button" class="btn bs bsm">&#8853; Filter</button>
+            <span class="k2-filter-wrap" t-if="state.attCCLogs.view === 'table'">
+              <button type="button" t-att-class="'btn bs bsm' + (attLogsFilterCount ? ' k2-filter-on' : '')" t-on-click="toggleAttLogsFilter">&#8853; Filter<span class="k2-filter-badge" t-if="attLogsFilterCount" t-esc="attLogsFilterCount"/></button>
+              <div class="k2-filter-pop k2-adv-filter" t-if="state.attCCLogs.filterOpen">
+                <div class="k2-adv-title"><i class="fa fa-cog"/> Advanced Filter</div>
+                <div class="k2-adv-desc">Combine conditions to narrow the list. Each row is AND-combined; backend-filterable fields only.</div>
+                <div class="k2-adv-row" t-foreach="state.attCCLogs.filterDraft" t-as="fr" t-key="fr_index">
+                  <select class="k2-adv-sel" t-on-change="(ev) => this.onAttLogsFilterField(fr_index, ev)">
+                    <t t-foreach="attLogsFilterFields" t-as="ff" t-key="ff.key">
+                      <option t-if="attLogsFieldAvailable(fr_index, ff.key)" t-att-value="ff.key" t-att-selected="fr.field === ff.key" t-esc="ff.label"/>
+                    </t>
+                  </select>
+                  <span class="k2-adv-is"><t t-esc="fr.field === 'employee' ? 'contains' : 'is'"/></span>
+                  <input t-if="fr.field === 'employee'" class="k2-adv-val" type="text" placeholder="Type a name" t-att-value="fr.value" t-on-input="(ev) => this.onAttLogsFilterValue(fr_index, ev)"/>
+                  <select t-else="" class="k2-adv-val" t-on-change="(ev) => this.onAttLogsFilterValue(fr_index, ev)">
+                    <option value="" t-att-selected="!fr.value">&#8212;</option>
+                    <option t-foreach="attLogsFilterOptions(fr.field)" t-as="opt" t-key="opt" t-att-value="opt" t-att-selected="fr.value === opt" t-esc="opt"/>
+                  </select>
+                  <button type="button" class="k2-adv-x" title="Remove" t-on-click="() => this.removeAttLogsFilterRow(fr_index)">&#10006;</button>
+                </div>
+                <button type="button" class="k2-adv-add" t-if="state.attCCLogs.filterDraft.length &lt; attLogsFilterFields.length" t-on-click="addAttLogsFilterRow">+ Add condition</button>
+                <div class="k2-adv-foot">
+                  <button type="button" class="k2-adv-clear" t-on-click="clearAttLogsFilters">Clear all</button>
+                  <button type="button" class="k2-adv-apply" t-on-click="applyAttLogsFilters">Apply</button>
+                </div>
+              </div>
+            </span>
             <button type="button" class="btn bs bsm">&#8679; Import</button>
-            <button type="button" class="btn bs bsm">&#8681; Export</button>
+            <button type="button" class="btn bs bsm" t-on-click="exportAttLogs">&#8681; Export</button>
           </div>
 
           <t t-if="state.attCCLogs.view === 'calendar'">
@@ -5967,7 +6068,7 @@
               <table class="k2-tbl k2-tbl-fixed" t-attf-style="min-width:{{ 280 + state.attCCLogs.monthDays.length * 34 }}px;">
                 <thead>
                   <tr>
-                    <th class="k2-pin" style="left:0px; width:40px;"><span class="k2-th-inner"><input type="checkbox" title="Select all"/></span></th>
+                    <th class="k2-pin" style="left:0px; width:40px;"><span class="k2-th-inner"><input type="checkbox" title="Select all" t-att-checked="attLogsAllSelected" t-on-change="toggleSelectAllAttLogs"/></span></th>
                     <th class="k2-pin" style="left:40px; width:calc(80px - 0.5cm);"><span class="k2-th-inner"><span class="k2-th-lbl">EMP ID</span></span></th>
                     <th class="k2-pin k2-pin-l-edge" style="left:calc(120px - 0.5cm); width:180px;"><span class="k2-th-inner"><span class="k2-th-lbl">Employee</span></span></th>
                     <th t-foreach="state.attCCLogs.monthDays" t-as="d" t-key="d" class="k2-day-head" t-esc="d"/>
@@ -5979,7 +6080,7 @@
                   </t>
                   <t t-else="">
                     <tr t-foreach="state.attCCLogs.monthRows" t-as="row" t-key="row.id">
-                      <td class="k2-pin" style="left:0px; width:40px;"><input type="checkbox"/></td>
+                      <td class="k2-pin" style="left:0px; width:40px;"><input type="checkbox" t-att-checked="state.attCCLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectAttLog(row.id)"/></td>
                       <td class="k2-pin" style="left:40px; width:calc(80px - 0.5cm);"><span style="font-size:11.5px; color:var(--ink-muted);" t-esc="row.emp_code"/></td>
                       <td class="k2-pin k2-pin-l-edge" style="left:calc(120px - 0.5cm); width:180px;">
                         <div style="display:flex; align-items:center; gap:8px;">
@@ -6005,14 +6106,14 @@
             <table class="k2-tbl k2-tbl-fixed" style="min-width:910px;">
               <thead>
                 <tr>
-                  <th class="k2-pin" style="left:0px; width:40px;"><span class="k2-th-inner"><input type="checkbox" title="Select all"/></span></th>
-                  <th class="k2-pin" style="left:40px; width:calc(80px - 0.5cm);"><span class="k2-th-inner"><span class="k2-th-lbl">ID<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th class="k2-pin k2-pin-l-edge" style="left:calc(120px - 0.5cm); width:200px;"><span class="k2-th-inner"><span class="k2-th-lbl">Employee<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th style="width:150px;"><span class="k2-th-inner"><span class="k2-th-lbl">Department<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl">In Time<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl">Out Time<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl">Work Hours<span class="k2-sind">&#8645;</span></span></span></th>
-                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl">Status<span class="k2-sind">&#8645;</span></span></span></th>
+                  <th class="k2-pin" style="left:0px; width:40px;"><span class="k2-th-inner"><input type="checkbox" title="Select all" t-att-checked="attLogsAllSelected" t-on-change="toggleSelectAllAttLogs"/></span></th>
+                  <th class="k2-pin" style="left:40px; width:calc(80px - 0.5cm);"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('code')">ID<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'code' ? ' on' : '')" t-esc="attLogsSortIcon('code')"/></span></span></th>
+                  <th class="k2-pin k2-pin-l-edge" style="left:calc(120px - 0.5cm); width:200px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('name')">Employee<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'name' ? ' on' : '')" t-esc="attLogsSortIcon('name')"/></span></span></th>
+                  <th style="width:150px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('department')">Department<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'department' ? ' on' : '')" t-esc="attLogsSortIcon('department')"/></span></span></th>
+                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('in_time')">In Time<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'in_time' ? ' on' : '')" t-esc="attLogsSortIcon('in_time')"/></span></span></th>
+                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('out_time')">Out Time<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'out_time' ? ' on' : '')" t-esc="attLogsSortIcon('out_time')"/></span></span></th>
+                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('work_hours')">Work Hours<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'work_hours' ? ' on' : '')" t-esc="attLogsSortIcon('work_hours')"/></span></span></th>
+                  <th style="width:110px;"><span class="k2-th-inner"><span class="k2-th-lbl k2-sortable" t-on-click="() => this.sortAttLogs('status')">Status<span t-att-class="'k2-sind' + (state.attCCLogs.sortBy === 'status' ? ' on' : '')" t-esc="attLogsSortIcon('status')"/></span></span></th>
                 </tr>
               </thead>
               <tbody>
@@ -6021,7 +6122,7 @@
                 </t>
                 <t t-else="">
                   <tr t-foreach="state.attCCLogs.rows or []" t-as="row" t-key="row.id">
-                    <td class="k2-pin" style="left:0px; width:40px;"><input type="checkbox"/></td>
+                    <td class="k2-pin" style="left:0px; width:40px;"><input type="checkbox" t-att-checked="state.attCCLogs.selectedIds.includes(row.id)" t-on-change="() => this.toggleSelectAttLog(row.id)"/></td>
                     <td class="k2-pin" style="left:40px; width:calc(80px - 0.5cm);"><span style="font-size:11.5px; color:var(--ink-muted);" t-esc="row.code"/></td>
                     <td class="k2-pin k2-pin-l-edge" style="left:calc(120px - 0.5cm); width:200px;">
                       <div style="display:flex; align-items:center; gap:8px;">
@@ -6044,25 +6145,24 @@
           </div>
 
           <t t-if="state.attCCLogs.view === 'table'">
-          <div class="kd-att-pagination kd-att-logs-pagination">
-            <span class="kd-att-page-info">
-              <t t-esc="state.attCCLogs.total ? (((state.attCCLogs.page - 1) * state.attCCLogs.perPage) + 1) : 0"/>&#8211;<t t-esc="Math.min(state.attCCLogs.page * state.attCCLogs.perPage, state.attCCLogs.total)"/> of <t t-esc="state.attCCLogs.total"/>
-            </span>
-            <div class="kd-att-page-controls">
-              <i class="fa fa-chevron-left kd-att-page-icon" t-att-class="state.attCCLogs.page === 1 ? 'disabled' : ''" t-on-click="() => this.setAttCCLogsPage(state.attCCLogs.page - 1)"/>
-              <span class="p2-pg-num-box" t-foreach="attCCLogsPageNumbers" t-as="pn" t-key="pn" t-att-class="pn === state.attCCLogs.page ? 'active' : ''" t-on-click="() => this.setAttCCLogsPage(pn)" t-esc="pn"/>
-              <i class="fa fa-chevron-right kd-att-page-icon" t-att-class="state.attCCLogs.page === attCCLogsPageCount ? 'disabled' : ''" t-on-click="() => this.setAttCCLogsPage(state.attCCLogs.page + 1)"/>
-              <select class="p2-pg-rows-select" t-on-change="onAttCCLogsPerPage">
-                <option value="10" t-att-selected="state.attCCLogs.perPage === 10">10</option>
-                <option value="25" t-att-selected="state.attCCLogs.perPage === 25">25</option>
-                <option value="50" t-att-selected="state.attCCLogs.perPage === 50">50</option>
-              </select>
-              <span>/page</span>
+          <div class="k2-pager k2-pager-lg">
+            <div class="k2-pager-info"><b><t t-esc="state.attCCLogs.total ? (((state.attCCLogs.page - 1) * state.attCCLogs.perPage) + 1) : 0"/>&#8211;<t t-esc="Math.min(state.attCCLogs.page * state.attCCLogs.perPage, state.attCCLogs.total)"/></b> of <b t-esc="state.attCCLogs.total"/></div>
+            <div class="k2-pager-ctrls">
+              <button type="button" class="k2-pg" aria-label="First" t-att-disabled="state.attCCLogs.page &lt;= 1" t-on-click="() => this.setAttCCLogsPage(1)">&#171;</button>
+              <button type="button" class="k2-pg" aria-label="Previous" t-att-disabled="state.attCCLogs.page &lt;= 1" t-on-click="() => this.setAttCCLogsPage(state.attCCLogs.page - 1)">&#8249;</button>
+              <button type="button" t-foreach="attCCLogsPageNumbers" t-as="pn" t-key="pn" t-attf-class="k2-pg {{ pn === state.attCCLogs.page ? 'on' : '' }}" t-on-click="() => this.setAttCCLogsPage(pn)" t-esc="pn"/>
+              <button type="button" class="k2-pg" aria-label="Next" t-att-disabled="state.attCCLogs.page &gt;= attCCLogsPageCount" t-on-click="() => this.setAttCCLogsPage(state.attCCLogs.page + 1)">&#8250;</button>
+              <button type="button" class="k2-pg" aria-label="Last" t-att-disabled="state.attCCLogs.page &gt;= attCCLogsPageCount" t-on-click="() => this.setAttCCLogsPage(attCCLogsPageCount)">&#187;</button>
             </div>
+            <select class="k2-pager-size" t-on-change="onAttCCLogsPerPage">
+              <option value="25" t-att-selected="state.attCCLogs.perPage === 25">25 / page</option>
+              <option value="50" t-att-selected="state.attCCLogs.perPage === 50">50 / page</option>
+              <option value="100" t-att-selected="state.attCCLogs.perPage === 100">100 / page</option>
+            </select>
           </div>
 
           <div class="kd-att-legend" style="margin-top:14px;">
-            <span class="kd-att-legend-item">P=Present &#183; A=Absent &#183; L=Leave &#183; WO=Weekly Off &#183; H=Holiday &#183; HL=Half Day &#183; WFH=WFH &#183; AN=Anomaly &#183; LOP=Loss of Pay</span>
+            <span class="kd-att-legend-item k2-legend"><b class="lg-p">P</b>=Present &#183; <b class="lg-a">A</b>=Absent &#183; <b class="lg-l">L</b>=Leave &#183; <b class="lg-wo">WO</b>=Weekly Off &#183; <b class="lg-h">H</b>=Holiday &#183; <b class="lg-hl">HL</b>=Half Day &#183; <b class="lg-wfh">WFH</b>=WFH &#183; <b class="lg-an">AN</b>=Anomaly &#183; <b class="lg-lop">LOP</b>=Loss of Pay</span>
           </div>
           </t>
           </t>
@@ -6079,68 +6179,73 @@
                 </div>
                 <div class="knd2-att-sub" style="margin-top:4px;">Each rule combines shift timings + verification + behavior. Assign it to one or many employees.</div>
               </div>
-              <div class="kd-rules-shift-tabs">
-                <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'normal' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('normal')">Normal Shift</button>
-                <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'rotational' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('rotational')">Rotational Shift <span class="knd2-cp2-badge knd2-cp2-badge-purple" style="margin-left:4px;">PROF &#183; ADD-ON</span></button>
+              <div class="tog">
+                <button type="button" t-att-class="'tog-btn' + (state.attRules.shiftTab === 'normal' ? ' active' : '')" t-on-click="() => this.setRulesShiftTab('normal')">Normal Shift</button>
+                <button type="button" t-att-class="'tog-btn' + (state.attRules.shiftTab === 'rotational' ? ' active' : '')" t-on-click="() => this.setRulesShiftTab('rotational')">Rotational Shift <span class="a2-plan-badge a2-plan-prof" style="margin-left: 4px;">Prof &#183; Add-on</span></button>
               </div>
             </div>
 
             <t t-if="state.attRules.shiftTab === 'normal'">
-            <div class="kd-rules-layout" style="margin-top:16px;">
-              <div class="kd-rules-sidebar">
-                <div class="knd2-mp-lr-searchbar" style="margin-bottom:10px;">
-                  <input type="text" placeholder="Search rules..." t-model="state.attRules.ccSearch"/>
-                </div>
-                <t t-if="state.attRules.groups.length === 0 &amp;&amp; !state.attRules.rulesLoading">
-                  <div class="kd-rules-empty-state">No attendance rules yet. Create one to get started.</div>
-                </t>
-                <div t-foreach="attCCRulesFiltered" t-as="grp" t-key="grp.id"
-                     t-attf-class="knd2-rules-item {{ grp.id === state.attRules.selectedGroupId ? 'active' : '' }}"
-                     t-on-click="() => this.selectRuleGroup(grp.id)">
-                  <div class="knd2-rules-item-top">
-                    <span class="knd2-rules-item-dot"/>
-                    <span class="knd2-rules-item-name" t-esc="grp.name"/>
-                    <i t-if="grp.isDefault" class="fa fa-star knd2-rules-item-default" title="Company Default"/>
-                    <i class="fa fa-trash knd2-rules-item-delete" title="Delete" t-on-click.stop="() => this.confirmDeleteAttRule(grp.id)"/>
-                  </div>
-                  <div class="knd2-rules-item-meta">
-                    <span t-esc="(grp.employeeCount || 0) + ' employees'"/>
-                    <span class="knd2-att-tier-badge" t-att-class="grp.name.indexOf('Untitled Rule') === 0 ? 'free' : ''">
-                      <t t-esc="grp.name.indexOf('Untitled Rule') === 0 ? 'FREE' : '+PROFESSIONAL'"/>
-                    </span>
+            <div class="a2-rules-layout" style="margin-top:16px;">
+              <div class="a2-rules-rail">
+                <div class="a2-rules-rail-head">
+                  <div class="srch" style="width:100%; margin:0;">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
+                    <input type="text" placeholder="Search rules…" t-model="state.attRules.ccSearch" style="width:100%;"/>
                   </div>
                 </div>
-                <button class="kd-rules-create-btn" t-on-click="onCreateRule"><i class="fa fa-plus-circle"/> Create New Rule <i class="fa fa-star text-warning" style="color:#ffc107;"/></button>
+                <div class="a2-rules-rail-list">
+                  <div class="a2-rules-empty" t-if="state.attRules.groups.length === 0 &amp;&amp; !state.attRules.rulesLoading">No attendance rules yet. Create one to get started.</div>
+                  <div t-foreach="attCCRulesFiltered" t-as="grp" t-key="grp.id"
+                       t-attf-class="a2-rule-item {{ grp.id === state.attRules.selectedGroupId ? 'active' : '' }}"
+                       t-on-click="() => this.selectRuleGroup(grp.id)">
+                    <span class="a2-rule-dot"/>
+                    <div class="a2-rule-item-main">
+                      <div class="a2-rule-item-name">
+                        <span class="a2-rule-item-title" t-esc="grp.name"/>
+                        <i t-if="grp.isDefault" class="fa fa-star a2-rule-item-star" title="Company Default"/>
+                      </div>
+                      <div class="a2-rule-item-meta">
+                        <span t-esc="(grp.employeeCount || 0) + ' employees'"/>
+                        <span t-attf-class="a2-plan-badge {{ grp.name.indexOf('Untitled Rule') === 0 ? 'a2-plan-free' : 'a2-plan-prof' }}" t-esc="grp.name.indexOf('Untitled Rule') === 0 ? 'Free' : '&#10022; Professional'"/>
+                      </div>
+                    </div>
+                    <i class="fa fa-trash a2-rule-item-del" title="Delete" t-on-click.stop="() => this.confirmDeleteAttRule(grp.id)"/>
+                  </div>
+                </div>
+                <div class="a2-rules-rail-foot">
+                  <button type="button" class="btn bp bsm" style="width:100%; justify-content:center;" t-on-click="onCreateRule">+ Create New Rule</button>
+                </div>
               </div>
 
-              <div class="kd-rules-detail knd2-cpv2-card" t-if="state.attRules.selectedGroupId">
-                <div class="knd2-rules-detail-topbar">
-                  <span class="knd2-cp2-badge knd2-cp2-badge-purple">&#10022; PROFESSIONAL</span>
-                  <div class="knd2-rules-detail-actions">
-                    <button type="button" class="kd-rules-default-btn" t-on-click="onSetDefaultRule" t-att-disabled="state.attRules.isDefault">
-                      <t t-if="state.attRules.isDefault">Company Default</t>
-                      <t t-else="">Set Default</t>
-                    </button>
-                    <button type="button" class="knd2-ppl-btn-outline" t-on-click="duplicateAttRule"><i class="fa fa-clone"/> Duplicate</button>
-                    <button type="button" class="knd2-ppl-btn-outline" t-on-click="openRuleAssignModal"><i class="fa fa-plus"/> Assign</button>
-                    <i class="fa fa-trash knd2-rules-delete-ico" title="Delete rule" t-on-click="() => this.confirmDeleteAttRule(state.attRules.selectedGroupId)"/>
+              <div class="a2-rule-detail" t-if="state.attRules.selectedGroupId">
+                <div class="a2-rule-detail-head">
+                  <div class="a2-rule-detail-headtxt">
+                    <div class="a2-rule-detail-title"><span class="a2-plan-badge a2-plan-prof">&#10022; Professional</span></div>
+                    <div class="a2-rule-detail-sub">
+                      <span t-if="!state.attRules.editingDescription" t-on-click="startEditRuleDescription" t-esc="state.attRules.description"/>
+                      <textarea t-if="state.attRules.editingDescription" class="kd-rules-inline-textarea" t-model="state.attRules.description" t-on-blur="saveRuleDescription"/>
+                      &#183; <t t-esc="ruleSelectedEmployeeCount"/> employees assigned
+                    </div>
+                  </div>
+                  <div class="a2-rule-detail-actions">
+                    <button type="button" class="btn bs bsm" title="Make this the default rule for new employees" t-on-click="onSetDefaultRule" t-att-disabled="state.attRules.isDefault"><t t-esc="state.attRules.isDefault ? 'Company Default' : 'Set Default'"/></button>
+                    <button type="button" class="btn bs bsm" t-on-click="duplicateAttRule">&#9112; Duplicate</button>
+                    <button type="button" class="btn bs bsm" t-on-click="openRuleAssignModal">+ Assign</button>
+                    <button type="button" class="btn br bsm" title="Delete rule" t-on-click="() => this.confirmDeleteAttRule(state.attRules.selectedGroupId)">&#128465;</button>
                   </div>
                 </div>
-                <div class="knd2-att-rule-assignedby">
-                  <t t-if="!state.attRules.editingDescription" t-on-click="startEditRuleDescription" t-esc="state.attRules.description"/>
-                  <textarea t-if="state.attRules.editingDescription" class="kd-rules-inline-textarea" t-model="state.attRules.description" t-on-blur="saveRuleDescription"/>
-                  &#183; <t t-esc="ruleSelectedEmployeeCount"/> employees assigned
+
+                <div class="a2-rule-subtabs">
+                  <button type="button" t-att-class="'a2-rule-stab' + (state.attRules.ccTab === 'schedule' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('schedule')">&#128467; Schedule</button>
+                  <button type="button" t-att-class="'a2-rule-stab' + (state.attRules.ccTab === 'verification' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('verification')">&#128272; Verification</button>
+                  <button type="button" t-att-class="'a2-rule-stab' + (state.attRules.ccTab === 'behavior' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('behavior')">&#9881; Behavior &amp; Anomaly</button>
+                  <button type="button" t-att-class="'a2-rule-stab' + (state.attRules.ccTab === 'penalties' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('penalties')">&#9940; Penalties</button>
+                  <button type="button" t-att-class="'a2-rule-stab' + (state.attRules.ccTab === 'assigned' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('assigned')">&#128101; Assigned (<t t-esc="ruleSelectedEmployeeCount"/>)</button>
                 </div>
 
-                <div class="knd2-att-tabs" style="margin:16px 0 0;">
-                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRules.ccTab === 'schedule' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('schedule')">&#128203; Schedule</button>
-                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRules.ccTab === 'verification' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('verification')">&#128274; Verification</button>
-                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRules.ccTab === 'behavior' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('behavior')">&#9881; Behavior &amp; Anomaly</button>
-                  <button type="button" t-att-class="'knd2-att-tab' + (state.attRules.ccTab === 'penalties' ? ' active' : '')" t-on-click="() => this.setAttCCRulesTab('penalties')">&#128683; Penalties</button>
-                </div>
-
+                <div class="a2-rule-scroll">
                 <t t-if="state.attRules.ccTab === 'schedule'">
-                  <div class="knd2-att-rule-section-label">&#128101; Assigned (<t t-esc="ruleSelectedEmployeeCount"/>)</div>
                   <div class="a2-rule-body">
                     <div>
                       <div class="a2-rule-section">
@@ -6247,11 +6352,6 @@
                   <div class="knd2-att-rule-toggle-row">
                     <div><div class="knd2-att-rule-row-title">Live GPS Tracking (Android) <span class="knd2-att-tier-badge enterprise">ENTERPRISE</span></div><div class="knd2-att-rule-row-sub">GPS live tracking through the workday</div></div>
                     <span t-att-class="'knd2-att-toggle' + (state.attRules.liveGpsTrackingEnabled ? ' on' : '')" t-on-click="() => this.toggleRulesField('liveGpsTrackingEnabled')"/>
-                  </div>
-
-                  <div class="kd-adv-footer-actions">
-                    <span class="kd-appr-link" t-on-click="onCancelAdvancedRules"><i class="fa fa-times"/> Cancel</span>
-                    <button class="kd-rules-default-btn" t-on-click="onSaveAdvancedRules"><i class="fa fa-check"/> Save Changes</button>
                   </div>
                 </t>
 
@@ -6362,17 +6462,287 @@
                       <t t-set="helpParas" t-value="[]"/>
                     </t>
                   </t>
+                </t>
 
-                  <div class="kd-adv-footer-actions">
-                    <span class="kd-appr-link" t-on-click="onCancelAdvancedRules"><i class="fa fa-times"/> Cancel</span>
-                    <button class="kd-rules-default-btn" t-on-click="onSaveAdvancedRules"><i class="fa fa-check"/> Save Changes</button>
+                <t t-if="state.attRules.ccTab === 'assigned'">
+                  <div class="a2-assigned">
+                    <div class="a2-assigned-empty" t-if="state.attRules.assignedLoading">Loading&#8230;</div>
+                    <div class="a2-assigned-empty" t-elif="!state.attRules.assigned.length">No employees are assigned to this rule yet. Use &#8220;+ Assign&#8221; to add some.</div>
+                    <div class="a2-assigned-row" t-foreach="state.attRules.assigned" t-as="ae" t-key="ae.id">
+                      <span class="a2-assigned-av" t-esc="ae.initials"/>
+                      <span class="a2-assigned-name" t-esc="ae.name"/>
+                      <span class="a2-assigned-meta" t-esc="[ae.department, ae.designation].filter((x) => x).join(' &#183; ') || '&#8212;'"/>
+                      <button type="button" class="btn bs bsm" t-on-click="() => this.unassignRuleEmployee(ae.id)">Unassign</button>
+                    </div>
                   </div>
                 </t>
+                </div>
+
+                <div class="a2-rule-foot">
+                  <button type="button" class="btn bs bsm" t-on-click="onCancelAdvancedRules">Cancel</button>
+                  <button type="button" class="btn bp bsm" t-att-disabled="!ruleFooterCanSave" t-on-click="onSaveAdvancedRules">Save Changes</button>
+                </div>
               </div>
             </div>
             </t>
             <t t-else="">
-              <div class="kd-rules-empty-state" style="margin-top:16px;">Rotational Shift rules are coming soon.</div>
+              <div class="a2-rot" style="margin-top:16px;">
+                <div class="a2-rot-tabs">
+                  <button type="button" t-att-class="'a2-rot-tab' + (state.attRules.rotSubTab === 'roster' ? ' active' : '')" t-on-click="() => this.setRotSubTab('roster')">Roster Rule</button>
+                  <button type="button" t-att-class="'a2-rot-tab' + (state.attRules.rotSubTab === 'assign' ? ' active' : '')" t-on-click="() => this.setRotSubTab('assign')">Assign Roster Rule</button>
+                  <button type="button" t-att-class="'a2-rot-tab' + (state.attRules.rotSubTab === 'calendar' ? ' active' : '')" t-on-click="() => this.setRotSubTab('calendar')">Calendar</button>
+                </div>
+
+                <!-- Roster Rule -->
+                <div class="a2-rules-layout a2-rot-layout" t-if="state.attRules.rotSubTab === 'roster'">
+                  <div class="a2-rules-rail">
+                    <div class="a2-rules-rail-head">
+                      <div class="srch" style="width:100%; margin:0;">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
+                        <input type="text" placeholder="Search rosters…" t-att-value="state.attRules.rosterSearch" t-on-input="onRosterSearchInput" style="width:100%;"/>
+                      </div>
+                    </div>
+                    <div class="a2-rules-rail-list">
+                      <div class="a2-rules-empty" t-if="!rostersFiltered.length">No rosters yet. Create one to get started.</div>
+                      <div t-foreach="rostersFiltered" t-as="roster" t-key="roster.id"
+                           t-attf-class="a2-roster-item {{ roster.id === state.attRules.selectedRosterId ? 'active' : '' }}"
+                           t-on-click="() => this.selectRoster(roster.id)">
+                        <div class="a2-roster-item-name" t-esc="roster.name"/>
+                        <div class="a2-roster-item-sub" t-esc="roster.employeeCount ? roster.employeeCount + ' Employees' : 'No Employees'"/>
+                      </div>
+                    </div>
+                    <div class="a2-rules-rail-foot">
+                      <button type="button" class="btn bp bsm" style="width:100%; justify-content:center;" t-on-click="onCreateRoster">+ Create New Rule</button>
+                    </div>
+                  </div>
+
+                  <div class="a2-rule-detail" t-if="selectedRoster">
+                    <div class="a2-rule-scroll a2-roster-scroll">
+                      <div class="a2-roster-head">
+                        <span class="a2-roster-lbl">ROSTER</span>
+                        <input type="text" class="a2-roster-name" placeholder="New Roster" t-att-value="selectedRoster.name" t-on-change="onRosterNameChange"/>
+                        <span class="a2-roster-emp"><t t-esc="selectedRoster.employeeCount || 0"/> employees assigned</span>
+                        <span style="flex:1;"/>
+                        <button type="button" class="btn bs bsm" t-on-click="() => this.duplicateRoster(selectedRoster.id)">&#10063; Copy</button>
+                        <button type="button" class="btn br bsm" title="Delete roster" t-on-click="() => this.deleteRoster(selectedRoster.id)">&#128465;</button>
+                      </div>
+
+                      <div class="a2-sec-title">Rotation cycle</div>
+                      <div class="a2-chain">
+                        <t t-foreach="rotChain" t-as="ch" t-key="ch_index">
+                          <div class="a2-chain-box"><b t-esc="ch.title"/><span t-esc="ch.sub"/></div>
+                          <span class="a2-chain-arrow" t-if="!ch_last">&#8594;</span>
+                        </t>
+                        <span class="a2-chain-loop" t-if="rotChain.length">&#8635;</span>
+                      </div>
+
+                      <div class="a2-sec-title">Shifts</div>
+                      <div class="a2-shift-card" t-foreach="selectedRoster.shiftRows" t-as="row" t-key="row_index">
+                        <div class="a2-rshift-head">
+                          <span class="a2-shift-dot"/>
+                          <span class="a2-shift-title" t-esc="'Shift ' + (row_index + 1)"/>
+                          <span style="flex:1;"/>
+                          <button type="button" class="btn bs bsm" t-on-click="() => this.toggleRosterShiftEdit(row_index)"><t t-esc="row.editing ? '&#10003; Done' : '&#9998; Edit'"/></button>
+                          <button type="button" class="btn br bsm" title="Remove shift" t-on-click="() => this.removeRosterShift(row_index)">&#128465;</button>
+                        </div>
+                        <div class="a2-rshift-grid">
+                          <div class="a2-shift-field">
+                            <label>SHIFT NAME</label>
+                            <input type="text" t-att-value="row.shiftName" t-att-disabled="!row.editing" t-att-data-row-index="row_index" data-field="shiftName" t-on-change="onRosterShiftFieldChange"/>
+                          </div>
+                          <div class="a2-shift-field">
+                            <label>Attendance Rule</label>
+                            <select t-att-disabled="!row.editing" t-att-data-row-index="row_index" data-field="attendanceRule" t-on-change="onRosterShiftFieldChange">
+                              <option value="" t-att-selected="!row.attendanceRule">Attendance Rule</option>
+                              <option t-foreach="state.attRules.groups" t-as="grp" t-key="grp.id" t-att-value="grp.name" t-att-selected="row.attendanceRule === grp.name" t-esc="grp.name"/>
+                            </select>
+                          </div>
+                          <div class="a2-shift-field a2-shift-wide">
+                            <label>Work Week</label>
+                            <select t-att-disabled="!row.editing" t-att-data-row-index="row_index" data-field="workWeek" t-on-change="onRosterShiftFieldChange">
+                              <option value="" t-att-selected="!row.workWeek">Work Week</option>
+                              <option t-foreach="rosterWorkWeekOptions" t-as="opt" t-key="opt" t-att-value="opt" t-att-selected="row.workWeek === opt" t-esc="opt"/>
+                            </select>
+                          </div>
+                          <div class="a2-shift-field a2-shift-wide">
+                            <label>Frequency</label>
+                            <div class="a2-freq">
+                              <select class="a2-freq-val" t-att-disabled="!row.editing" t-att-data-row-index="row_index" data-field="frequencyValue" t-on-change="onRosterShiftFieldChange">
+                                <option t-foreach="rosterFrequencyValues" t-as="val" t-key="val" t-att-value="val" t-att-selected="row.frequencyValue === val" t-esc="val"/>
+                              </select>
+                              <div class="a2-freq-unit">
+                                <button type="button" t-att-class="row.frequencyUnit === 'Day' ? 'active' : ''" t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Day')">Day</button>
+                                <button type="button" t-att-class="row.frequencyUnit === 'Week' ? 'active' : ''" t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Week')">Week</button>
+                                <button type="button" t-att-class="row.frequencyUnit === 'Month' ? 'active' : ''" t-att-disabled="!row.editing" t-on-click="() => this.updateRosterShiftField(row_index, 'frequencyUnit', 'Month')">Month</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <button type="button" class="btn bs bsm a2-add-shift" t-on-click="addRosterShift">+ Add Shift</button>
+                    </div>
+                    <div class="a2-rule-foot">
+                      <button type="button" class="btn bs bsm" t-on-click="cancelRosterEdit">Cancel</button>
+                      <button type="button" class="btn bp bsm" t-on-click="saveRosterEdit">Save Changes</button>
+                    </div>
+                  </div>
+                  <div class="a2-rule-detail a2-rot-empty" t-else="">Create a roster to start configuring shifts.</div>
+                </div>
+
+                <!-- Assign Roster Rule -->
+                <div t-if="state.attRules.rotSubTab === 'assign'" class="a2-rot-assign">
+                  <t t-if="selectedRoster">
+                    <div class="a2-assign-card" t-foreach="selectedRoster.shiftRows" t-as="row" t-key="row_index">
+                      <div class="a2-assign-top">
+                        <span class="a2-assign-title"><t t-esc="row_index + 1"/>. <t t-esc="row.shiftName"/></span>
+                        <div class="a2-assign-eff"><span>Effective Date</span><input type="date" t-att-value="selectedRoster.effectiveDate" t-on-change="onRosterEffectiveDateChange"/></div>
+                      </div>
+                      <div class="a2-assign-cols">
+                        <div><span class="a2-assign-lbl">Attendance Rule</span><strong t-esc="row.attendanceRule || '-'"/></div>
+                        <div><span class="a2-assign-lbl">Work Week</span><strong t-esc="row.workWeek || '-'"/></div>
+                        <div><span class="a2-assign-lbl">Frequency</span><strong>Every <t t-esc="row.frequencyValue"/> <t t-esc="row.frequencyUnit"/></strong></div>
+                      </div>
+                    </div>
+                    <div class="a2-assign-card a2-assign-emps">
+                      <div>
+                        <span class="a2-assign-lbl">Assigned Employees</span>
+                        <div class="a2-assign-chips">
+                          <span class="a2-assign-chip" t-foreach="rosterAssignedVisibleEmployees" t-as="emp" t-key="emp.id" t-esc="emp.name"/>
+                          <span t-if="!selectedRoster.assignedEmployees.length" class="a2-assign-none">No employees assigned yet.</span>
+                        </div>
+                        <a t-if="selectedRoster.assignedEmployees.length > 2" class="a2-assign-more" t-on-click="toggleRosterAssignedView"><t t-esc="state.attRules.rosterAssignedExpanded ? 'View Less' : 'View More'"/></a>
+                      </div>
+                      <button type="button" class="btn bp bsm" t-on-click="openAssignRosterModal">+ Assign Roster to Employees</button>
+                    </div>
+                  </t>
+                  <div class="a2-rules-empty" t-else="">Create a roster first.</div>
+                </div>
+
+                <!-- Calendar -->
+                <div t-if="state.attRules.rotSubTab === 'calendar'" class="a2-rot-cal" style="width: 100%;">
+                  <div class="a2-card">
+                    <div class="a2-card-head">
+                      <div class="a2-card-title">&#128467; Roster Calendar &#183; This Week</div>
+                      <div class="dnav">
+                        <button type="button" class="dnav-btn" t-on-click="prevRotWeek">&#8249; Prev</button>
+                        <span style="font-size: 12.5px; font-weight: 600; padding: 0px 8px;" t-esc="rotWeekRangeLabel"/>
+                        <button type="button" class="dnav-btn" t-on-click="nextRotWeek">Next &#8250;</button>
+                      </div>
+                    </div>
+                    <t t-if="selectedRoster and rotWeekRows.length">
+                      <div class="a2-shift-grid">
+                        <div class="a2-shift-head"/>
+                        <div t-foreach="rotWeekDays" t-as="wd" t-key="wd_index" t-attf-class="a2-shift-head {{ wd.isToday ? 'today' : '' }}" t-esc="wd.label"/>
+                        <t t-foreach="rotWeekRows" t-as="wr" t-key="wr.emp.id">
+                          <div style="display: contents;">
+                            <div class="a2-shift-row-lbl"><div t-attf-class="av av-sm av{{ wr_index % 7 }}" t-attf-style="{{ wr.emp.avatar_color ? 'background:' + wr.emp.avatar_color + ';' : '' }}" t-esc="wr.initials"/><t t-esc="wr.emp.name"/></div>
+                            <div t-foreach="wr.cells" t-as="cell" t-key="cell_index" t-attf-class="a2-shift-cell {{ cell.kind }}">
+                              <span t-esc="cell.name"/><span class="a2-shift-cell-sub" t-esc="cell.time"/>
+                            </div>
+                          </div>
+                        </t>
+                      </div>
+                      <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 11.5px; color: var(--ink-muted);">
+                        <span style="display: flex; align-items: center; gap: 5px;"><span class="a2ros-dot" style="background: rgb(91, 91, 255);"/>Morning 09:00&#8211;18:00</span>
+                        <span style="display: flex; align-items: center; gap: 5px;"><span class="a2ros-dot" style="background: rgb(224, 138, 0);"/>Evening 14:00&#8211;23:00</span>
+                        <span style="display: flex; align-items: center; gap: 5px;"><span class="a2ros-dot" style="background: rgb(138, 77, 255);"/>Night 23:00&#8211;08:00</span>
+                        <span style="display: flex; align-items: center; gap: 5px;"><span class="a2ros-dot" style="background: rgba(15, 18, 30, 0.18);"/>Week Off</span>
+                      </div>
+                    </t>
+                    <div class="a2-rules-empty" t-else="">Assign employees to a roster (Assign Roster Rule tab) to see the schedule here.</div>
+                  </div>
+                </div>
+
+                <!-- Create Roster Confirmation -->
+                <t t-if="state.attRules.rosterShowConfirmModal">
+                  <div class="kd-modal-overlay" t-on-click="closeRosterConfirmModal"/>
+                  <div class="kd-confirm-dialog kd-att-roster-confirm-dialog">
+                    <div class="kd-confirm-title">Create new Roster</div>
+                    <div class="kd-confirm-divider"/>
+                    <div class="kd-confirm-body">This will add a new Roster, Please Confirm.</div>
+                    <div class="kd-confirm-btns">
+                      <button class="kd-confirm-btn-yes" t-on-click="confirmCreateRoster">YES</button>
+                      <button class="kd-confirm-btn-no" t-on-click="closeRosterConfirmModal">NO</button>
+                    </div>
+                  </div>
+                </t>
+
+                <t t-if="state.attRules.rosterShowSuccessToast">
+                  <div class="kd-pr-toast">
+                    <i class="fa fa-check-circle"/>
+                    <span t-esc="state.attRules.rosterToastMessage"/>
+                    <i class="fa fa-times kd-pr-toast-close" t-on-click="closeRosterToast"/>
+                  </div>
+                </t>
+
+                <!-- Add Employees to Roster Modal -->
+                <t t-if="state.attRules.rosterAssign.showModal">
+                  <div class="p2-idm-overlay" t-on-click.self="closeAssignRosterModal">
+                    <div class="a2-emp-modal">
+                      <div class="a2-emp-head">
+                        <span class="a2-emp-title">Add Employees</span>
+                        <button type="button" class="a2-emp-close" t-on-click="closeAssignRosterModal">&#10005;</button>
+                      </div>
+                      <div class="a2-emp-toolbar">
+                        <span class="a2-emp-count" title="Selected employees" t-esc="state.attRules.rosterAssign.selectedIds.length"/>
+                        <div class="a2-emp-search">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
+                          <input type="text" placeholder="Search by name, ID, department&#8230;" t-att-value="state.attRules.rosterAssign.search" t-on-input="onRosterAssignSearch"/>
+                        </div>
+                        <span style="flex:1;"/>
+                        <button type="button" class="btn bp bsm" t-att-disabled="!state.attRules.rosterAssign.selectedIds.length" t-on-click="confirmAddEmployeesToRoster">&#10003; Add Employees</button>
+                      </div>
+                      <div class="a2-emp-table-wrap">
+                        <table class="a2-emp-table">
+                          <thead>
+                            <tr>
+                              <th style="width:44px;"><input type="checkbox" t-att-checked="rosterAssignSelectAll" t-on-change="toggleSelectAllRosterAssign"/></th>
+                              <th style="width:80px;">ID</th>
+                              <th>Employee</th>
+                              <th>Department</th>
+                              <th>Manager</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <t t-if="state.attRules.rosterAssign.loading">
+                              <tr><td colspan="5" class="a2-emp-empty">Loading&#8230;</td></tr>
+                            </t>
+                            <t t-elif="!rosterAssignPageRows.length">
+                              <tr><td colspan="5" class="a2-emp-empty">No employees found.</td></tr>
+                            </t>
+                            <t t-else="">
+                              <tr t-foreach="rosterAssignPageRows" t-as="row" t-key="row.id"
+                                  t-att-class="state.attRules.rosterAssign.selectedIds.includes(row.id) ? 'sel' : ''"
+                                  t-on-click="() => this.toggleSelectRosterAssign(row)">
+                                <td><input type="checkbox" t-att-checked="state.attRules.rosterAssign.selectedIds.includes(row.id)" t-on-click.stop="() => this.toggleSelectRosterAssign(row)"/></td>
+                                <td t-esc="row.emp_code"/>
+                                <td>
+                                  <div class="a2-emp-person">
+                                    <span class="a2-emp-av" t-attf-style="background-color: {{row.avatar_color}};" t-esc="row.avatar"/>
+                                    <span t-esc="row.name"/>
+                                  </div>
+                                </td>
+                                <td t-esc="row.department || '&#8212;'"/>
+                                <td t-esc="row.manager || '&#8212;'"/>
+                              </tr>
+                            </t>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="a2-emp-foot">
+                        <span class="a2-emp-info">
+                          <t t-esc="state.attRules.rosterAssign.total ? ((state.attRules.rosterAssign.page - 1) * state.attRules.rosterAssign.perPage + 1) : 0"/>&#8211;<t t-esc="Math.min(state.attRules.rosterAssign.page * state.attRules.rosterAssign.perPage, state.attRules.rosterAssign.total)"/> of <t t-esc="state.attRules.rosterAssign.total"/>
+                        </span>
+                        <div class="a2-emp-pager">
+                          <button type="button" class="k2-pg" t-att-disabled="state.attRules.rosterAssign.page &lt;= 1" t-on-click="() => this.setRosterAssignPage(state.attRules.rosterAssign.page - 1)">&#8249;</button>
+                          <span>Page <t t-esc="state.attRules.rosterAssign.page"/> of <t t-esc="state.attRules.rosterAssign.pages"/></span>
+                          <button type="button" class="k2-pg" t-att-disabled="state.attRules.rosterAssign.page &gt;= state.attRules.rosterAssign.pages" t-on-click="() => this.setRosterAssignPage(state.attRules.rosterAssign.page + 1)">&#8250;</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </t>
+              </div>
             </t>
 
             <!-- Delete Attendance Rule Confirmation -->
@@ -6793,7 +7163,350 @@
       <!-- Leave 2.0 -->
       <t t-elif="state.activeApp === 'leave_v2'">
         <t t-set="lh" t-value="state.leaveHub.data or {}"/>
-        <div class="knd2-ppl-page">
+        <t t-if="state.dashRole === 'employee'">
+          <div class="mlv">
+            <div class="mlv-head">
+              <div class="mlv-head-l">
+                <h1 class="mlv-title">My Leave</h1>
+                <span class="mlv-badge">REIMAGINED</span>
+                <span class="mlv-sub">Plan smart breaks &#183; <t t-esc="myLeaveCycleLabel"/> cycle</span>
+              </div>
+              <div class="mlv-head-r">
+                <button type="button" class="mlv-btn" t-on-click="exportMyLeaveReq">&#8681; Export</button>
+                <button type="button" class="mlv-btn mlv-btn-primary" t-on-click="focusMyLeaveForm">+ Apply Leave</button>
+              </div>
+            </div>
+
+            <div class="mlv-tabs">
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'hub' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('hub')">&#10022; Hub</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'calendar' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('calendar')">Calendar</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'requests' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('requests')">Requests</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'rules' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('rules')">My Leave Rules</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'balances' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('balances')">Balances</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'accrual' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('accrual')">Accrual History</button>
+              <button type="button" t-att-class="'mlv-tab' + (state.myLeaveTab === 'insights' ? ' active' : '')" t-on-click="() => this.setMyLeaveTab('insights')">Insights</button>
+            </div>
+
+            <!-- ===== Hub ===== -->
+            <t t-if="state.myLeaveTab === 'hub'">
+              <t t-set="ai" t-value="myLeaveAi"/>
+              <div class="mlv-ai" t-if="ai">
+                <span class="mlv-ai-ico">&#10022;</span>
+                <div class="mlv-ai-body">
+                  <div class="mlv-ai-lbl">AI SUGGESTIONS</div>
+                  <div class="mlv-ai-text" t-if="ai.found">Long weekend ahead &#8212; book <b t-esc="ai.label"/> with your <t t-esc="ai.typeCode || 'leave'"/> (1 day off &#8594; <t t-esc="ai.total"/>-day break).</div>
+                  <div class="mlv-ai-text" t-else="">No long-weekend windows in the next 60 days. Open the calendar to plan your next break.</div>
+                </div>
+                <div class="mlv-ai-actions">
+                  <button type="button" class="mlv-pill" t-if="ai.found" t-on-click="applyMyLeaveSuggestion">Apply <t t-esc="ai.short"/></button>
+                  <button type="button" class="mlv-pill" t-on-click="() => this.setMyLeaveTab('calendar')">Find more breaks</button>
+                </div>
+              </div>
+
+              <div class="mlv-grid">
+                <div class="mlv-col">
+                  <div class="mlv-card mlv-balance">
+                    <div class="mlv-ring">
+                      <svg viewBox="0 0 200 200" width="190" height="190">
+                        <circle cx="100" cy="100" r="80" fill="none" class="mlv-ring-track" stroke-width="16"/>
+                        <circle cx="100" cy="100" r="80" fill="none" class="mlv-ring-fill" stroke-width="16" stroke-linecap="round"
+                                t-att-stroke-dasharray="myLeaveRing.C" t-att-stroke-dashoffset="myLeaveRing.offset" transform="rotate(-90 100 100)"/>
+                      </svg>
+                      <div class="mlv-ring-center">
+                        <div class="mlv-ring-num" t-esc="fmtLeaveDays(myLeaveRing.rem)"/>
+                        <div class="mlv-ring-lbl">DAYS LEFT</div>
+                        <div class="mlv-ring-of">of <t t-esc="fmtLeaveDays(myLeaveRing.total)"/> annual</div>
+                      </div>
+                    </div>
+                    <div class="mlv-types">
+                      <div class="mlv-type" t-foreach="myLeaveTypeCards" t-as="tc" t-key="tc.id">
+                        <div class="mlv-type-top"><span class="mlv-type-name" t-esc="tc.name"/><span t-attf-class="mlv-type-code t{{ tc.tone }}" t-esc="tc.code"/></div>
+                        <div class="mlv-type-line"><b t-esc="fmtLeaveDays(tc.left)"/> <span>left &#183; of <t t-esc="fmtLeaveDays(tc.total)"/> annual</span></div>
+                        <div class="mlv-bar"><div class="mlv-bar-fill" t-attf-style="width:{{ tc.pct }}%;"/></div>
+                      </div>
+                      <div class="mlv-empty" t-if="!myLeaveTypeCards.length">No leave types assigned to you yet.</div>
+                    </div>
+                  </div>
+
+                  <div class="mlv-card">
+                    <div class="mlv-card-head"><span class="mlv-card-title">Smart Actions</span><a class="mlv-link" t-on-click="() => this.setMyLeaveTab('rules')">Customise &#8594;</a></div>
+                    <div class="mlv-actions">
+                      <div class="mlv-action" t-on-click="() => this.myLeaveSmartAction('apply')"><b>Apply leave</b><span>quick flow</span></div>
+                      <div class="mlv-action" t-on-click="() => this.myLeaveSmartAction('team')"><b>Team calendar</b><span>team overlay</span></div>
+                      <div class="mlv-action mlv-action-off"><b>Encash leave</b><span>soon</span></div>
+                      <div class="mlv-action" t-on-click="() => this.myLeaveSmartAction('break')"><b>Plan a break</b><span t-esc="(myLeaveAi and myLeaveAi.found and myLeaveAi.typeCode) || 'calendar'"/></div>
+                    </div>
+                  </div>
+
+                  <div class="mlv-card mlv-apply">
+                    <div class="mlv-card-title">Apply for myself</div>
+                    <label class="mlv-lbl">Leave Type</label>
+                    <select class="mlv-input" t-on-change="(ev) => this.onMyLeaveFormField('leaveType', ev)">
+                      <option value="" t-att-selected="!state.myLeaveApply.leaveType">Select leave type&#8230;</option>
+                      <option t-foreach="state.myLeaveBalance" t-as="ltype" t-key="ltype.id" t-att-value="ltype.name" t-att-selected="state.myLeaveApply.leaveType === ltype.name"><t t-esc="ltype.name"/> &#8212; <t t-esc="fmtLeaveDays(ltype.remaining)"/> days remaining</option>
+                    </select>
+                    <div class="mlv-dates">
+                      <div><label class="mlv-lbl">From</label><input type="date" class="mlv-input" t-att-value="state.myLeaveApply.startDate" t-on-change="(ev) => this.onMyLeaveFormField('startDate', ev)"/></div>
+                      <div><label class="mlv-lbl">To</label><input type="date" class="mlv-input" t-att-min="state.myLeaveApply.startDate" t-att-value="state.myLeaveApply.endDate" t-on-change="(ev) => this.onMyLeaveFormField('endDate', ev)"/></div>
+                    </div>
+                    <label class="mlv-lbl">Reason <b style="color:#e5484d;">*</b></label>
+                    <textarea class="mlv-input mlv-textarea" placeholder="Brief reason&#8230;" t-att-value="state.myLeaveApply.reason" t-on-input="(ev) => this.onMyLeaveFormField('reason', ev)"/>
+                    <div class="mlv-msg mlv-msg-err" t-if="state.myLeaveApply.error">&#9888; <t t-esc="state.myLeaveApply.error"/></div>
+                    <div class="mlv-msg mlv-msg-ok" t-elif="state.myLeaveApply.submitted">&#10003; Leave request submitted &#8212; your manager will be notified.</div>
+                    <div class="mlv-msg mlv-msg-warn" t-elif="!(state.myLeaveApply.reason || '').trim()">&#9888; <b><t t-esc="myLeaveDaysSelected"/> day(s)</b> selected. Reason is required before submitting.</div>
+                    <button type="button" class="mlv-submit" t-att-disabled="state.myLeaveApply.submitting" t-on-click="submitMyLeave2"><t t-esc="state.myLeaveApply.submitting ? 'Submitting&#8230;' : 'Submit Request'"/></button>
+                  </div>
+                </div>
+
+                <div class="mlv-col">
+                  <t t-set="hl" t-value="myLeaveHealth"/>
+                  <div class="mlv-card mlv-health">
+                    <div class="mlv-health-ring">
+                      <svg viewBox="0 0 100 100" width="100" height="100">
+                        <circle cx="50" cy="50" r="40" fill="none" class="mlv-hring-track" stroke-width="6"/>
+                        <circle cx="50" cy="50" r="40" fill="none" class="mlv-hring-fill" stroke-width="6" stroke-linecap="round"
+                                t-att-stroke-dasharray="hl.C" t-att-stroke-dashoffset="hl.C * (1 - hl.pct)" transform="rotate(-90 50 50)"/>
+                      </svg>
+                      <span class="mlv-health-score" t-esc="hl.score"/>
+                    </div>
+                    <div>
+                      <div class="mlv-health-title">Leave Health &#183; <t t-esc="hl.label"/></div>
+                      <div class="mlv-health-text">You've taken <b t-esc="fmtLeaveDays(hl.taken)"/> days in <t t-esc="myLeaveYear"/>. Aim for one break every 8 weeks to stay refreshed.</div>
+                      <div class="mlv-health-last">Last break &#183; <t t-esc="hl.last"/></div>
+                    </div>
+                  </div>
+
+                  <div class="mlv-card">
+                    <div class="mlv-card-head"><span class="mlv-card-title">Upcoming Time-Off</span><a class="mlv-link" t-on-click="() => this.setMyLeaveTab('calendar')">Calendar &#8594;</a></div>
+                    <div class="mlv-list" t-if="myLeaveUpcoming.length">
+                      <div class="mlv-list-row" t-foreach="myLeaveUpcoming" t-as="ul" t-key="ul.id">
+                        <div><b t-esc="ul.leave_type"/><span t-esc="ul.start_date + (ul.start_date === ul.end_date ? '' : ' &#8211; ' + ul.end_date)"/></div>
+                        <span t-attf-class="mlv-status s-{{ ul.status_raw }}" t-esc="ul.status"/>
+                      </div>
+                    </div>
+                    <div class="mlv-empty" t-else="">No upcoming time off booked.</div>
+                  </div>
+
+                  <div class="mlv-card">
+                    <div class="mlv-card-head"><span class="mlv-card-title">Holidays &#183; upcoming</span></div>
+                    <div class="mlv-list" t-if="myLeaveHolidaysUpcoming.length">
+                      <div class="mlv-list-row" t-foreach="myLeaveHolidaysUpcoming" t-as="uh" t-key="uh.id">
+                        <div><b t-esc="uh.name"/><span t-esc="uh.weekday + ', ' + uh.date"/></div>
+                      </div>
+                    </div>
+                    <div class="mlv-empty" t-else="">No upcoming holidays.</div>
+                  </div>
+                </div>
+              </div>
+            </t>
+
+            <!-- ===== Calendar ===== -->
+            <t t-if="state.myLeaveTab === 'calendar'">
+              <div class="mlv-cal-bar">
+                <button type="button" class="mlv-cal-arrow" t-on-click="() => this.shiftMyLeaveMonth(-1)">&#9664;</button>
+                <span class="mlv-cal-month" t-esc="myLeaveCalLabel"/>
+                <button type="button" class="mlv-cal-arrow" t-on-click="() => this.shiftMyLeaveMonth(1)">&#9654;</button>
+                <span class="mlv-legend"><i class="mlv-dot d-mine"/>My leave</span>
+                <span class="mlv-legend"><i class="mlv-dot d-team"/>Team leave</span>
+                <span class="mlv-legend"><i class="mlv-dot d-hol"/>Holiday</span>
+                <span style="flex:1;"/>
+                <button type="button" class="mlv-btn" t-on-click="cycleMyLeaveScope" t-esc="myLeaveScopeLabel"/>
+                <button type="button" class="mlv-btn mlv-btn-primary" t-on-click="focusMyLeaveForm">+ Apply</button>
+              </div>
+              <div class="mlv-card mlv-cal">
+                <div class="mlv-cal-grid">
+                  <div class="mlv-cal-dow" t-foreach="['MON','TUE','WED','THU','FRI','SAT','SUN']" t-as="dw" t-key="dw" t-esc="dw"/>
+                  <t t-foreach="myLeaveCalCells" t-as="cc" t-key="cc.key">
+                    <div t-if="cc.empty" class="mlv-cal-cell empty"/>
+                    <div t-else="" t-attf-class="mlv-cal-cell {{ cc.weekend ? 'wk' : '' }} {{ cc.today ? 'today' : '' }}">
+                      <span class="mlv-cal-day" t-esc="cc.day"/>
+                      <span t-foreach="cc.chips" t-as="ch" t-key="ch_index" t-attf-class="mlv-chip c-{{ ch.kind }}" t-esc="ch.label"/>
+                      <span class="mlv-chip-more" t-if="cc.more" t-esc="'+' + cc.more + ' more'"/>
+                    </div>
+                  </t>
+                </div>
+              </div>
+            </t>
+
+            <!-- ===== Requests ===== -->
+            <t t-if="state.myLeaveTab === 'requests'">
+              <div class="mlv-card mlv-req-bar">
+                <span class="mlv-req-spark">&#10022;</span>
+                <input type="text" class="mlv-req-search" placeholder="Search my requests&#8230;" t-att-value="state.myLeaveEmp.search" t-on-input="onMyLeaveReqSearch"/>
+                <span class="mlv-kbd">&#8984;K</span>
+                <span style="flex:1;"/>
+                <button type="button" class="mlv-btn mlv-btn-primary" t-on-click="focusMyLeaveForm">+ Apply Leave</button>
+                <span class="mlv-filter-wrap">
+                  <button type="button" t-att-class="'mlv-btn' + (myLeaveFilterCount ? ' on' : '')" t-on-click="toggleMyLeaveFilter">&#8853; Filter<span class="mlv-badge-n" t-if="myLeaveFilterCount" t-esc="myLeaveFilterCount"/></button>
+                  <div class="mlv-filter-pop" t-if="state.myLeaveEmp.filterOpen">
+                    <label class="mlv-lbl">Status</label>
+                    <select class="mlv-input" t-on-change="(ev) => this.onMyLeaveFilterField('statusFilter', ev)">
+                      <option value="" t-att-selected="!state.myLeaveEmp.statusFilter">All</option>
+                      <option t-foreach="['Pending','Approved','Rejected']" t-as="sf" t-key="sf" t-att-value="sf" t-att-selected="state.myLeaveEmp.statusFilter === sf" t-esc="sf"/>
+                    </select>
+                    <label class="mlv-lbl">Type</label>
+                    <select class="mlv-input" t-on-change="(ev) => this.onMyLeaveFilterField('typeFilter', ev)">
+                      <option value="" t-att-selected="!state.myLeaveEmp.typeFilter">All types</option>
+                      <option t-foreach="myLeaveReqTypes" t-as="tf" t-key="tf" t-att-value="tf" t-att-selected="state.myLeaveEmp.typeFilter === tf" t-esc="tf"/>
+                    </select>
+                    <div class="mlv-filter-foot"><button type="button" class="mlv-btn" t-on-click="clearMyLeaveFilters">Clear all</button><button type="button" class="mlv-btn mlv-btn-primary" t-on-click="toggleMyLeaveFilter">Done</button></div>
+                  </div>
+                </span>
+                <button type="button" class="mlv-btn" t-on-click="exportMyLeaveReq">&#8681; Export</button>
+                <button type="button" t-att-class="'mlv-btn mlv-btn-icon' + (state.myLeaveEmp.pendingOnly ? ' on' : '')" title="Show pending only" t-on-click="toggleMyLeavePendingOnly">&#9733;</button>
+              </div>
+
+              <div class="mlv-card mlv-table-card">
+                <table class="mlv-table">
+                  <thead>
+                    <tr>
+                      <th><span class="mlv-sort" t-on-click="() => this.sortMyLeaveReq('leave_type')">TYPE <i t-esc="myLeaveSortIcon('leave_type')"/></span></th>
+                      <th><span class="mlv-sort" t-on-click="() => this.sortMyLeaveReq('start_date')">START DATE <i t-esc="myLeaveSortIcon('start_date')"/></span></th>
+                      <th><span class="mlv-sort" t-on-click="() => this.sortMyLeaveReq('end_date')">END DATE <i t-esc="myLeaveSortIcon('end_date')"/></span></th>
+                      <th><span class="mlv-sort" t-on-click="() => this.sortMyLeaveReq('total_days')">DAYS <i t-esc="myLeaveSortIcon('total_days')"/></span></th>
+                      <th>REASON</th>
+                      <th><span class="mlv-sort" t-on-click="() => this.sortMyLeaveReq('status')">STATUS <i t-esc="myLeaveSortIcon('status')"/></span></th>
+                      <th>ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr t-if="state.myLeaveEmp.loading"><td colspan="7" class="mlv-table-empty">Loading&#8230;</td></tr>
+                    <tr t-elif="!myLeaveReqPageRows.length"><td colspan="7" class="mlv-table-empty"><div class="mlv-empty-ico">&#128237;</div>No requests yet</td></tr>
+                    <tr t-foreach="myLeaveReqPageRows" t-as="rq" t-key="rq.id">
+                      <td t-esc="rq.leave_type"/>
+                      <td t-esc="rq.start_date"/>
+                      <td t-esc="rq.end_date"/>
+                      <td t-esc="rq.total_days"/>
+                      <td class="mlv-reason" t-esc="rq.reason || '&#8212;'"/>
+                      <td><span t-attf-class="mlv-status s-{{ rq.status_raw }}" t-esc="rq.status"/></td>
+                      <td>&#8212;</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="k2-pager k2-pager-lg">
+                <div class="k2-pager-info"><b><t t-esc="myLeaveReqRows.length ? ((state.myLeaveEmp.page - 1) * state.myLeaveEmp.perPage + 1) : 0"/>&#8211;<t t-esc="Math.min(state.myLeaveEmp.page * state.myLeaveEmp.perPage, myLeaveReqRows.length)"/></b> of <b t-esc="myLeaveReqRows.length"/></div>
+                <div class="k2-pager-ctrls">
+                  <button type="button" class="k2-pg" t-att-disabled="state.myLeaveEmp.page &lt;= 1" t-on-click="() => this.setMyLeaveReqPage(1)">&#171;</button>
+                  <button type="button" class="k2-pg" t-att-disabled="state.myLeaveEmp.page &lt;= 1" t-on-click="() => this.setMyLeaveReqPage(state.myLeaveEmp.page - 1)">&#8249;</button>
+                  <button type="button" t-foreach="myLeaveReqPageNumbers" t-as="pn" t-key="pn" t-attf-class="k2-pg {{ pn === state.myLeaveEmp.page ? 'on' : '' }}" t-on-click="() => this.setMyLeaveReqPage(pn)" t-esc="pn"/>
+                  <button type="button" class="k2-pg" t-att-disabled="state.myLeaveEmp.page &gt;= myLeaveReqPages" t-on-click="() => this.setMyLeaveReqPage(state.myLeaveEmp.page + 1)">&#8250;</button>
+                  <button type="button" class="k2-pg" t-att-disabled="state.myLeaveEmp.page &gt;= myLeaveReqPages" t-on-click="() => this.setMyLeaveReqPage(myLeaveReqPages)">&#187;</button>
+                </div>
+                <select class="k2-pager-size" t-on-change="onMyLeaveReqPerPage">
+                  <option value="10" t-att-selected="state.myLeaveEmp.perPage === 10">10 / page</option>
+                  <option value="25" t-att-selected="state.myLeaveEmp.perPage === 25">25 / page</option>
+                  <option value="50" t-att-selected="state.myLeaveEmp.perPage === 50">50 / page</option>
+                </select>
+              </div>
+            </t>
+
+            <!-- ===== My Leave Rules ===== -->
+            <t t-if="state.myLeaveTab === 'rules'">
+              <div class="mlv-section-head">
+                <div>
+                  <div class="mlv-section-title">My Leave Rules &#8212; Plain English</div>
+                  <div class="mlv-section-sub">The leave rules assigned to you and what each one gives you. No HR jargon.</div>
+                </div>
+              </div>
+              <div class="mlv-rules-grid">
+                <div class="mlv-card mlv-rule" t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id">
+                  <div class="mlv-rule-top">
+                    <span t-attf-class="mlv-type-code t{{ lb_index % 4 }}" t-esc="_leaveCode(lb.name)"/>
+                    <span class="mlv-rule-eff" t-if="lb.effective_date">Effective <t t-esc="lb.effective_date"/></span>
+                  </div>
+                  <div class="mlv-rule-name" t-esc="lb.name"/>
+                  <div class="mlv-rule-desc" t-esc="lb.description || 'Leave type assigned to you.'"/>
+                  <div class="mlv-rule-fields">
+                    <div><span>Accrual</span><b t-esc="lb.accrual_frequency"/></div>
+                    <div><span>Carry-forward</span><b t-esc="lb.carry_forward_enabled ? 'Yes' : 'No'"/></div>
+                    <div><span>Encashment</span><b t-esc="lb.leave_encash_enabled ? 'Yes' : 'No'"/></div>
+                    <div><span>Weekends</span><b t-esc="lb.weekends_count_as_leave ? 'Counted' : 'Excluded'"/></div>
+                  </div>
+                </div>
+                <div class="mlv-empty" t-if="!state.myLeaveBalance.length">No leave rules assigned to you yet.</div>
+              </div>
+            </t>
+
+            <!-- ===== Balances ===== -->
+            <t t-if="state.myLeaveTab === 'balances'">
+              <div class="mlv-section-head">
+                <div>
+                  <div class="mlv-section-title">My Leave Balances</div>
+                  <div class="mlv-section-sub">Current available balance across every leave type you're enrolled in &#8212; entitlement, used and remaining for this cycle.</div>
+                </div>
+              </div>
+              <div class="mlv-rules-grid">
+                <div class="mlv-card mlv-rule" t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id">
+                  <div class="mlv-rule-top"><span t-attf-class="mlv-type-code t{{ lb_index % 4 }}" t-esc="_leaveCode(lb.name)"/><span class="mlv-rule-eff">Accrued <t t-esc="fmtLeaveDays(lb.total)"/> this cycle</span></div>
+                  <div class="mlv-rule-name" t-esc="lb.name"/>
+                  <div class="mlv-type-line"><b t-esc="fmtLeaveDays(lb.remaining)"/> <span>/ <t t-esc="fmtLeaveDays(lb.total)"/> days left</span></div>
+                  <div class="mlv-bar"><div class="mlv-bar-fill" t-attf-style="width:{{ leaveBalancePct(lb) }}%;"/></div>
+                  <div class="mlv-rule-desc" style="margin-top:8px;">Used <t t-esc="fmtLeaveDays(lb.used)"/></div>
+                </div>
+                <div class="mlv-empty" t-if="!state.myLeaveBalance.length">No leave types available.</div>
+              </div>
+            </t>
+
+            <!-- ===== Accrual History ===== -->
+            <t t-if="state.myLeaveTab === 'accrual'">
+              <div class="mlv-section-head">
+                <div>
+                  <div class="mlv-section-title">Accrual History &#183; all leave types</div>
+                  <div class="mlv-section-sub">Month-by-month ledger &#8212; credited, applied and closing balance.</div>
+                </div>
+              </div>
+              <div class="mlv-card" t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" style="margin-bottom:16px;">
+                <div class="mlv-card-head"><span class="mlv-card-title" t-esc="lb.name"/><span class="mlv-section-sub">Accrual &#183; <t t-esc="lb.accrual_frequency"/></span></div>
+                <div class="mlv-table-scroll">
+                  <table class="mlv-table">
+                    <thead><tr><th>DETAILS</th><th t-foreach="['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar']" t-as="mn" t-key="mn" t-esc="mn"/></tr></thead>
+                    <tbody>
+                      <tr><td>Applied Leaves</td><td t-foreach="myLeaveAccrualRow(lb)" t-as="v" t-key="v_index" t-esc="v"/></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mlv-rule-desc" style="margin-top:10px;">Closing balance: <b t-esc="fmtLeaveDays(lb.remaining)"/> of <t t-esc="fmtLeaveDays(lb.total)"/> days</div>
+              </div>
+              <div class="mlv-empty" t-if="!state.myLeaveBalance.length">No leave types available.</div>
+            </t>
+
+            <!-- ===== Insights ===== -->
+            <t t-if="state.myLeaveTab === 'insights'">
+              <t t-set="ins" t-value="myLeaveInsights"/>
+              <div class="mlv-kpis">
+                <div class="mlv-card mlv-kpi"><span>DAYS TAKEN <t t-esc="myLeaveYear"/></span><b t-esc="fmtLeaveDays(ins.taken)"/></div>
+                <div class="mlv-card mlv-kpi"><span>REQUESTS</span><b t-esc="ins.requests"/></div>
+                <div class="mlv-card mlv-kpi"><span>APPROVED</span><b t-esc="ins.approved"/></div>
+                <div class="mlv-card mlv-kpi"><span>PENDING</span><b t-esc="ins.pending"/></div>
+              </div>
+              <div class="mlv-grid">
+                <div class="mlv-card">
+                  <div class="mlv-card-title">Leave taken by month</div>
+                  <div class="mlv-bars">
+                    <div class="mlv-barcol" t-foreach="ins.months" t-as="bm" t-key="bm_index">
+                      <span class="mlv-barval" t-esc="bm.v ? fmtLeaveDays(bm.v) : ''"/>
+                      <div class="mlv-barcol-fill" t-attf-style="height:{{ Math.max(bm.v ? 6 : 2, bm.h) }}%;"/>
+                      <span class="mlv-barlbl" t-esc="bm.label"/>
+                    </div>
+                  </div>
+                </div>
+                <div class="mlv-card">
+                  <div class="mlv-card-title">By leave type</div>
+                  <div class="mlv-list" t-if="ins.types.length">
+                    <div class="mlv-hbar" t-foreach="ins.types" t-as="it" t-key="it.name">
+                      <span t-esc="it.name"/><div class="mlv-bar"><div class="mlv-bar-fill" t-attf-style="width:{{ it.w }}%;"/></div><b t-esc="fmtLeaveDays(it.days)"/>
+                    </div>
+                  </div>
+                  <div class="mlv-empty" t-else="">No approved leave yet this year.</div>
+                </div>
+              </div>
+            </t>
+          </div>
+        </t>
+
+        <div class="knd2-ppl-page" t-if="state.dashRole !== 'employee'">
           <div class="knd2-ppl-header">
             <div>
               <div class="knd2-ppl-title-row">
@@ -9274,7 +9987,34 @@
         </div>
         <div class="p2-view" t-else="" id="p2-employee">
           <t t-set="mp" t-value="state.myPay.data or {}"/>
-          <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
+          <div class="p2-idm-overlay" t-if="state.myPay.bankModal.open" t-on-click.self="closeBankModal">
+              <div class="p2-idm p2-bkm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#127974;</div>
+                  <div class="p2-idm-title">Update Bank Account</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeBankModal">&#215;</button>
+                </div>
+                <div class="p2-bkm-info"><i class="p2-bk-ii">i</i><span>Changes take effect from the effective date. Previous bank record will be closed.</span></div>
+                <label class="p2-idm-lbl">Account Holder Name</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.holder ? ' err' : '')" type="text" maxlength="60" placeholder="As per bank records" t-att-value="state.myPay.bankModal.holder" t-on-input="onBankHolderInput" t-on-blur="() => this.validateBankField('holder')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.holder" t-esc="state.myPay.bankModal.errors.holder"/>
+                <label class="p2-idm-lbl">Account Number</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.account ? ' err' : '')" type="text" inputmode="numeric" maxlength="18" placeholder="9&#8211;18 digit account number" t-att-value="state.myPay.bankModal.account" t-on-input="onBankAccountInput" t-on-blur="() => this.validateBankField('account')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.account" t-esc="state.myPay.bankModal.errors.account"/>
+                <label class="p2-idm-lbl">IFSC Code</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.ifsc ? ' err' : '')" type="text" maxlength="11" placeholder="e.g. HDFC0001234" t-att-value="state.myPay.bankModal.ifsc" t-on-input="onBankIfscInput" t-on-blur="() => this.validateBankField('ifsc')"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.ifsc" t-esc="state.myPay.bankModal.errors.ifsc"/>
+                <label class="p2-idm-lbl">Effective Date</label>
+                <input t-att-class="'p2-bkm-input' + (state.myPay.bankModal.errors.date ? ' err' : '')" type="date" t-att-value="state.myPay.bankModal.date" t-on-change="onBankDateChange"/>
+                <div class="p2-bkm-err" t-if="state.myPay.bankModal.errors.date" t-esc="state.myPay.bankModal.errors.date"/>
+                <div class="p2-idm-err" t-if="state.myPay.bankModal.error" t-esc="state.myPay.bankModal.error"/>
+                <div class="p2-idm-foot p2-bkm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeBankModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.bankModal.saving" t-on-click="saveBank"><t t-esc="state.myPay.bankModal.saving ? 'Saving…' : 'Save Changes'"/></button>
+                </div>
+              </div>
+            </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
             <div class="p2-idm">
               <div class="p2-idm-head">
                 <div class="p2-idm-ico">&#9998;</div>
@@ -18957,12 +19697,20 @@
               </div>
             </t>
             <t t-elif="state.myPay.tab === 'payslips'">
-              <div class="p2-ps-bar">
-                <div class="p2-ps-search"><i class="fa fa-search"/><input type="text" placeholder="Search by month..." t-att-value="state.myPay.search" t-on-input="onMyPaySearch"/></div>
-                <select class="p2-ps-fy" t-on-change="onMyPayFy">
-                  <option t-foreach="myPayFyOptions" t-as="fyo" t-key="fyo" t-att-value="fyo" t-att-selected="fyo === (state.myPay.fy || myPayFyOptions[0])" t-esc="'FY ' + fyo.slice(0, 4) + '-' + fyo.slice(5)"/>
-                </select>
-                <button type="button" class="btn bp bsm p2-ps-all" t-on-click="downloadAllMyPayslips">&#11015; Download All</button>
+              <div class="p2-filter-row">
+                <div class="srch">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
+                  <input placeholder="Search by month…" type="text" t-att-value="state.myPay.search" t-on-input="onMyPaySearch"/>
+                </div>
+                <div style="position: relative; display: inline-flex; align-items: center;">
+                  <select class="f-input f-select" style="width: auto; padding-right: 28px; font-size: 12.5px; appearance: none;" t-on-change="onMyPayFy">
+                    <option t-foreach="myPayFyOptions" t-as="fyo" t-key="fyo" t-att-value="fyo" t-att-selected="fyo === (state.myPay.fy || myPayFyOptions[0])" t-esc="'FY ' + fyo.slice(0, 4) + '-' + fyo.slice(5)"/>
+                  </select>
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; right: 8px; pointer-events: none; color: var(--ink-muted);"><path d="M2 4l4 4 4-4"/></svg>
+                </div>
+                <div style="margin-left: auto;">
+                  <button class="btn bp bsm" type="button" style="display: flex; align-items: center; gap: 6px;" t-on-click="downloadAllMyPayslips">&#11015; Download All</button>
+                </div>
               </div>
               <div class="p2-card" style="margin-top:18px;">
                 <div class="p2-card-title">Payslip History</div>
@@ -19155,7 +19903,7 @@
               <t t-set="bk" t-value="state.myPay.bank or {}"/>
               <div class="p2-bk-row">
                 <div class="p2-card p2-bk-card">
-                  <div class="p2-bk-head"><span>Salary Bank Account</span><span class="p2-link">Edit &#8594;</span></div>
+                  <div class="p2-bk-head"><span>Salary Bank Account</span><span class="p2-link" t-on-click="openBankModal">Edit &#8594;</span></div>
                   <t t-if="bk.bank">
                     <div class="p2-bk-bank">
                       <div class="p2-bk-bank-name" t-esc="bk.bank.bank_name"/>
