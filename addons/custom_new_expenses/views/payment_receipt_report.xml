@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_payment_receipt" model="ir.actions.report">
+        <field name="name">Payment Receipt</field>
+        <field name="model">custom.new.expense</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">custom_new_expenses.report_payment_receipt_template</field>
+        <field name="report_file">custom_new_expenses.report_payment_receipt_template</field>
+        <field name="binding_model_id" ref="model_custom_new_expense"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_payment_receipt_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333; line-height: 1.4;">
+                        
+                        <!-- Header Title -->
+                        <div class="row mb-4" style="border-bottom: 2px solid #000000; padding-bottom: 15px;">
+                            <div class="col-6">
+                                <h2 style="font-weight: bold; margin: 0; color: #000000; font-size: 24px;">REIMBURSEMENT RECEIPT</h2>
+                                <span class="text-muted" style="font-size: 13px;">Generated on <span t-esc="datetime.date.today().strftime('%d/%m/%Y')"/></span>
+                            </div>
+                            <div class="col-6 text-end">
+                                <h3 style="font-weight: bold; color: #10B981; margin: 0; font-size: 22px;">₹ <span t-field="doc.total_amount"/></h3>
+                                <span class="badge rounded-pill bg-success text-white" style="font-size: 11px; padding: 4px 10px;">PAYMENT SUCCESS</span>
+                            </div>
+                        </div>
+
+                        <!-- Highlights Banner -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 15px;">
+                                    <div class="row">
+                                        <div class="col-4">
+                                            <strong>Expense Ref:</strong> <span t-field="doc.name"/>
+                                        </div>
+                                        <div class="col-4">
+                                            <strong>Date:</strong> <span t-field="doc.expense_date" t-options="{'widget': 'date'}"/>
+                                        </div>
+                                        <div class="col-4">
+                                            <strong>UTR Number:</strong> <span t-field="doc.payout_utr"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Details Section (Two Columns) -->
+                        <div class="row mb-4">
+                            <!-- Employee & Bank Info -->
+                            <div class="col-6">
+                                <h5 style="border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; font-weight: bold; margin-bottom: 10px; font-size: 14px;">EMPLOYEE DETAILS</h5>
+                                <table class="table table-sm table-borderless" style="font-size: 13px; margin: 0;">
+                                    <tr>
+                                        <td style="padding: 2px 0; width: 35%; font-weight: 600; color: #666666;">Name:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Department:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_id.department_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Work Email:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_id.work_email"/></td>
+                                    </tr>
+                                </table>
+
+                                <h5 class="mt-4" style="border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; font-weight: bold; margin-bottom: 10px; font-size: 14px;">BANK ACCOUNT DETAILS</h5>
+                                <table class="table table-sm table-borderless" style="font-size: 13px; margin: 0;">
+                                    <tr>
+                                        <td style="padding: 2px 0; width: 35%; font-weight: 600; color: #666666;">Bank Name:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_bank_name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Account Holder:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_bank_holder"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Account No:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_bank_account_no"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">IFSC Code:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.employee_bank_ifsc"/></td>
+                                    </tr>
+                                </table>
+
+                                <t t-if="doc.manager_id">
+                                    <h5 class="mt-4" style="border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; font-weight: bold; margin-bottom: 10px; font-size: 14px;">APPROVER DETAILS</h5>
+                                    <table class="table table-sm table-borderless" style="font-size: 13px; margin: 0;">
+                                        <tr>
+                                            <td style="padding: 2px 0; width: 35%; font-weight: 600; color: #666666;">Name:</td>
+                                            <td style="padding: 2px 0;"><span t-field="doc.manager_id.name"/></td>
+                                        </tr>
+                                        <tr t-if="doc.manager_id.work_email">
+                                            <td style="padding: 2px 0; font-weight: 600; color: #666666;">Work Email:</td>
+                                            <td style="padding: 2px 0;"><span t-field="doc.manager_id.work_email"/></td>
+                                        </tr>
+                                    </table>
+                                </t>
+                            </div>
+
+                            <!-- Transfer Info -->
+                            <div class="col-6">
+                                <h5 style="border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; font-weight: bold; margin-bottom: 10px; font-size: 14px;">TRANSFER DETAILS</h5>
+                                <table class="table table-sm table-borderless" style="font-size: 13px; margin: 0;">
+                                    <tr>
+                                        <td style="padding: 2px 0; width: 40%; font-weight: 600; color: #666666;">Transfer ID:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.transfer_id"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">CF Transfer ID:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.cf_transfer_id"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">UTR Number:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.payout_utr"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Payout Status:</td>
+                                        <td style="padding: 2px 0;">
+                                            <span class="badge rounded-pill bg-success text-white" t-if="doc.payout_status == 'SUCCESS'">SUCCESS</span>
+                                            <span class="badge rounded-pill bg-warning text-dark" t-elif="doc.payout_status == 'PENDING'">PENDING</span>
+                                            <span class="badge rounded-pill bg-danger text-white" t-else=""><span t-field="doc.payout_status"/></span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Status Code:</td>
+                                        <td style="padding: 2px 0;"><span t-field="doc.payout_status_code"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 0; font-weight: 600; color: #666666;">Description:</td>
+                                        <td style="padding: 2px 0; font-size: 11px;"><span t-field="doc.payout_description"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Expense Line Items Table -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5 style="border-bottom: 2px solid #000000; padding-bottom: 5px; font-weight: bold; margin-bottom: 10px; font-size: 14px;">EXPENSE LINE ITEMS</h5>
+                                <table class="table table-sm table-striped" style="font-size: 13px;">
+                                    <thead>
+                                        <tr style="background-color: #F3F4F6; border-bottom: 1px solid #E5E7EB;">
+                                            <th style="padding: 8px; width: 20%;">Date</th>
+                                            <th style="padding: 8px; width: 60%;">Description</th>
+                                            <th style="padding: 8px; width: 20%;" class="text-end">Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.expense_line_ids.filtered(lambda l: l.approval_status != 'reject')" t-as="line">
+                                            <tr>
+                                                <td style="padding: 8px;"><span t-field="line.expense_date" t-options="{'widget': 'date'}"/></td>
+                                                <td style="padding: 8px;">
+                                                    <span t-field="line.name"/>
+                                                </td>
+                                                <td style="padding: 8px;" class="text-end">
+                                                    <span t-field="line.subtotal" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <tr style="border-top: 2px solid #000000; font-weight: bold;">
+                                            <td colspan="2" class="text-end" style="padding: 8px;">TOTAL REIMBURSED</td>
+                                            <td class="text-end" style="padding: 8px; color: #10B981;"><span t-field="doc.total_amount" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+
+                        <!-- Footer -->
+                        <div class="row mt-5" style="border-top: 1px solid #E5E7EB; padding-top: 15px; font-size: 11px; color: #666666;">
+                            <div class="col-12 text-center">
+                                <p style="margin: 0 0 5px 0;">This is a system-generated electronic receipt. No physical signature is required.</p>
+                                <p style="margin: 0;">Reimbursement processed via Cashfree Payout integration.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

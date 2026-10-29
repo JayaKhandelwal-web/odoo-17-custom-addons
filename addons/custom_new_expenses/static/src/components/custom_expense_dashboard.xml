@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="custom_new_expenses.ExpenseDashboard">
+        <div class="o_expense_container position-sticky start-0 d-flex o_form_statusbar">
+            <t t-foreach="Object.entries(state.expenses)" t-as="expense" t-key="expense[0]">
+                <t t-set="name" t-value="expense[0]"/>
+                <t t-set="data" t-value="expense[1]"/>
+                <div t-attf-class="o_expense_card o_arrow_button flex-grow-1 d-flex flex-column p-3 border-bottom text-center"
+                     t-att-data-tooltip="data['tooltip']">
+                    <span t-out="renderMonetaryField(data['amount'], data['currency'])" class="h2 m-0 text-primary"/>
+                    <b class="mx-2" t-out="data['description']"/>
+                </div>
+                <div t-if="name !== 'approved'" t-attf-class="o_expense_card o_arrow_button flex-grow-1 d-flex flex-column p-3 border-bottom text-center">
+                    <i class="fa fa-angle-right fa-3x"/>
+                </div>
+            </t>
+            <t t-if="state.is_manager">
+                <div class="o_expense_card flex-grow-1 d-flex flex-column p-3 border-bottom text-center text-success"
+                     style="background-color: #f8f9fa; border-left: 2px solid #dee2e6;"
+                     data-tooltip="Available balance in Cashfree payout account">
+                    <span t-out="renderMonetaryField(state.available_balance, state.currency_id)" class="h2 m-0 text-success fw-bold"/>
+                    <b class="mx-2 text-muted">Available Balance</b>
+                </div>
+            </t>
+            <div class="fa fa-question-circle-o flex-grow-0.5 d-flex flex-column p-3 border-bottom text-center" t-if="env.debug" data-tooltip="Numbers computed from custom expenses."/>
+        </div>
+    </t>
+
+    <t t-name="custom_new_expenses.DashboardListRenderer" t-inherit="web.ListRenderer" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o_list_renderer')]" position="before">
+            <CustomExpenseDashboard/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_list_renderer')]" position="attributes">
+            <attribute name="class" add="o_list_renderer_custom_expense" separator=" "/>
+        </xpath>
+    </t>
+
+    <t t-name="custom_new_expenses.DashboardKanbanRenderer" t-inherit="web.KanbanRenderer" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o_kanban_renderer')]" position="before">
+            <div class="custom_kanban_dashboard">
+                <CustomExpenseDashboard/>
+            </div>
+        </xpath>
+    </t>
+</templates>
