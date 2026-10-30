@@ -21,10 +21,6 @@ const FUEL_TYPE_OPTIONS = [
     { value: "petrol", label: "Petrol" },
     { value: "diesel", label: "Diesel" },
     { value: "cng", label: "CNG" },
-    { value: "electric", label: "Electric" },
-    { value: "hybrid", label: "Hybrid" },
-    { value: "lpg", label: "LPG" },
-    { value: "other", label: "Other" },
 ];
 const PRIMARY_METER_OPTIONS = [
     { value: "km", label: "Kilometers" },
@@ -196,7 +192,7 @@ class SfVehicleFormView extends Component {
 
                         <div class="sf-form-field sf-form-field-span2" style="order:1;">
                             <label class="sf-form-label">Vehicle Name</label>
-                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Vehicle Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
+                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Vehicle Name" t-att-value="state.form.name" t-on-input="(ev) => { ev.target.value = ev.target.value.toUpperCase(); this.onField('name', ev.target.value); }"/>
                             <t t-if="state.attemptedSave and !state.form.name">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
@@ -483,6 +479,44 @@ class SfVehicleFormView extends Component {
                                 </t>
                             </select>
                         </div>
+
+                        <t t-if="state.form.fuel_type !== 'diesel'">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Dual Fuel</label>
+                                <div class="sf-dual-fuel-toggle-row">
+                                    <label class="sf-toggle-switch">
+                                        <input type="checkbox" t-att-checked="state.form.dual_fuel" t-on-change="(ev) => this.onField('dual_fuel', ev.target.checked)"/>
+                                        <span class="sf-toggle-slider"/>
+                                    </label>
+                                    <span class="sf-dual-fuel-toggle-label"><t t-esc="state.form.dual_fuel ? 'Enabled' : 'Disabled'"/></span>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.form.fuel_type === 'diesel'">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Uses DEF/AdBlue</label>
+                                <div class="sf-dual-fuel-toggle-row">
+                                    <label class="sf-toggle-switch">
+                                        <input type="checkbox" t-att-checked="state.form.has_def" t-on-change="(ev) => this.onField('has_def', ev.target.checked)"/>
+                                        <span class="sf-toggle-slider"/>
+                                    </label>
+                                    <span class="sf-dual-fuel-toggle-label"><t t-esc="state.form.has_def ? 'Enabled' : 'Disabled'"/></span>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.form.dual_fuel">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Secondary Fuel Type</label>
+                                <select class="sf-form-select" t-on-change="(ev) => this.onField('fuel_type_secondary', ev.target.value)">
+                                    <option value="" t-att-selected="state.form.fuel_type_secondary === ''">Select Fuel Type</option>
+                                    <t t-foreach="fuelTypeOptions" t-as="ft" t-key="ft.value">
+                                        <option t-att-value="ft.value" t-att-selected="state.form.fuel_type_secondary === ft.value"><t t-esc="ft.label"/></option>
+                                    </t>
+                                </select>
+                            </div>
+                        </t>
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Purchase Price</label>
@@ -1158,6 +1192,9 @@ class SfVehicleFormView extends Component {
                 assigned_user_ids: [],
                 initial_odometer: "",
                 fuel_type: "diesel",
+                dual_fuel: false,
+                fuel_type_secondary: "",
+                has_def: false,
                 fuel_tank_capacity: "",
                 purchase_price: "",
                 primary_meter: "km",
@@ -1263,7 +1300,7 @@ class SfVehicleFormView extends Component {
             const [rec] = await this.orm.read("simply.fleet.vehicle", [this.state.resId], [
                 "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
                 "group_id", "assigned_user_ids", "initial_odometer",
-                "fuel_type", "fuel_tank_capacity", "purchase_price", "primary_meter", "active",
+                "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "purchase_price", "primary_meter", "active",
                 "state", "image_1920",
                 "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
                 "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
@@ -1281,6 +1318,9 @@ class SfVehicleFormView extends Component {
                 assigned_user_ids: rec.assigned_user_ids || [],
                 initial_odometer: rec.initial_odometer || "",
                 fuel_type: rec.fuel_type || "",
+                dual_fuel: rec.dual_fuel || false,
+                fuel_type_secondary: rec.fuel_type_secondary || "",
+                has_def: rec.has_def || false,
                 fuel_tank_capacity: rec.fuel_tank_capacity || "",
                 purchase_price: rec.purchase_price || "",
                 primary_meter: rec.primary_meter || "km",
@@ -1979,7 +2019,10 @@ class SfVehicleFormView extends Component {
             assigned_user_ids: [[6, 0, f.assigned_user_ids]],
             initial_odometer: f.initial_odometer !== "" ? parseFloat(f.initial_odometer) : 0,
             fuel_type: f.fuel_type || false,
-            fuel_tank_capacity: f.fuel_tank_capacity || false,
+            dual_fuel: f.dual_fuel || false,
+            fuel_type_secondary: f.fuel_type_secondary || false,
+            has_def: f.has_def || false,
+            fuel_tank_capacity: parseFloat(f.fuel_tank_capacity),
             purchase_price: f.purchase_price !== "" ? parseFloat(f.purchase_price) : 0,
             primary_meter: f.primary_meter || "km",
             active: f.active,

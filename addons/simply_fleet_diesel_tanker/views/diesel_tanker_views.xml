@@ -478,6 +478,12 @@
         </field>
     </record>
 
+    <!-- Custom OWL shell action — replaces the native act_window for the Tankers menu -->
+    <record id="action_sf_tanker_shell_client" model="ir.actions.client">
+        <field name="name">Diesel Tankers</field>
+        <field name="tag">sf_tanker_shell_client</field>
+    </record>
+
     <!-- Actions -->
     <record id="action_simply_fleet_diesel_tanker" model="ir.actions.act_window">
         <field name="name">Diesel Tankers</field>
@@ -569,7 +575,7 @@ if records:
     <menuitem id="menu_simply_fleet_diesel_tankers"
               name="Tankers"
               parent="menu_simply_fleet_diesel_tanker_root"
-              action="action_simply_fleet_diesel_tanker"
+              action="action_sf_tanker_shell_client"
               sequence="10"/>
               
     <menuitem id="menu_simply_fleet_diesel_tanker_refills"

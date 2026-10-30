@@ -246,10 +246,10 @@
 
             /* ══ Inspection Submissions list — same background/layout as Inspection Forms ══ */
             '.o_action_manager:has(.o_sf_insp_sub_tree) { background: #f2f4f7 !important; }',
-            '.o_sf_insp_sub_tree { background: #f2f4f7 !important; padding: 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; }',
+            '.o_sf_insp_sub_tree { background: #f2f4f7 !important; padding: 12px 12px 0 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }',
             '.o_sf_insp_sub_tree > .o_control_panel { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 8px 4px 0 4px !important; min-height: unset !important; }',
-            '.o_sf_insp_sub_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
-            '.o_sf_insp_sub_tree .o_list_renderer { background: #ffffff !important; }',
+            '.o_sf_insp_sub_tree > .o_content { background: #f2f4f7 !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; overflow: visible !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }',
+            '.o_sf_insp_sub_tree .o_list_renderer { background: #f2f4f7 !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table, html body .o_sf_insp_sub_tree .o_list_table tbody, html body .o_sf_insp_sub_tree .o_list_table tbody tr, html body .o_sf_insp_sub_tree .o_list_table tbody tr td { background: #ffffff !important; background-color: #ffffff !important; }',
             '.o_sf_insp_sub_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
@@ -8188,6 +8188,11 @@
         { id:'dashboard',   label:'Dashboard',            icon:'fi fi-rr-stats',            xmlid:'simply_fleet.menu_simply_fleet_dashboard',     model:'simply.fleet.vehicle',                view:'list' },
         { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage', model:'simply.fleet.vehicle',                view:'list' },
         { id:'fillups',     label:'Fill-ups',             icon:'fi fi-rr-gas-pump-alt',       xmlid:'simply_fleet.menu_simply_fleet_fuel_logs',     model:'simply.fleet.fuel.log',               view:'list' },
+        { id:'dieseltankers', label:'Diesel Tankers',    icon:'fi fi-rr-truck-side',          expandable:true, children:[
+            { id:'tankers',          label:'Tankers',         icon:'fi fi-rr-truck-side',      xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tankers',           model:'simply.fleet.diesel.tanker',    view:'list' },
+            { id:'refill_logs',      label:'Refill Logs',     icon:'fi fi-rr-gas-pump-alt',    xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_refills',    model:'simply.fleet.tanker.refill',    view:'list' },
+            { id:'dispensing_logs',  label:'Dispensing Logs', icon:'fi fi-rr-arrow-right',     xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_dispensings', model:'simply.fleet.tanker.dispensing', view:'list' },
+        ]},
         { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.trip',                   view:'list' },
         { id:'services',    label:'Services',             icon:'fi fi-rr-oil-can',         expandable:true, children:[
             { id:'svc_log',   label:'Service Log',   icon:'fi fi-br-it-alt',      xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
@@ -8226,7 +8231,7 @@
     ];
 
     /* which expandable sections are open */
-    var _sfSbExp = { services:false, inspections:false, config:false };
+    var _sfSbExp = { services:false, dieseltankers:false, inspections:false, config:false };
 
     /* Guards against re-entrant sidebar navigation: doAction() is async and
        not awaited by the click handlers below, so a fast double-click (or
@@ -8412,6 +8417,9 @@
         'simply_fleet.menu_simply_fleet_reporting':             'simply_fleet.action_sf_reporting_client',
         'simply_fleet.menu_simply_fleet_work_order_settings':   'simply_fleet.action_sf_work_order_settings_client',
         'simply_fleet.menu_simply_fleet_billing':               'simply_fleet.action_sf_billing_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tankers':          'simply_fleet_diesel_tanker.action_sf_tanker_shell_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_refills':    'simply_fleet_diesel_tanker.action_sf_refill_log_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_dispensings':'simply_fleet_diesel_tanker.action_sf_dispensing_log_client',
     };
 
     function _sfGetActionService() {

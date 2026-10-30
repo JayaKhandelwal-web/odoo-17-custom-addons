@@ -145,7 +145,10 @@ class ThinkGasTransaction(models.Model):
         """Parse Think Gas date string '25-06-2026 09:52:13 PM' → datetime."""
         if not date_str:
             return False
-        for fmt in ('%d-%m-%Y %I:%M:%S %p', '%d-%m-%Y %H:%M:%S', '%d-%m-%Y'):
+        for fmt in (
+            '%d-%m-%Y %I:%M:%S %p', '%d-%m-%Y %H:%M:%S', '%d-%m-%Y',
+            '%d/%m/%Y %I:%M:%S %p', '%d/%m/%Y %H:%M:%S', '%d/%m/%Y',
+        ):
             try:
                 return datetime.strptime(date_str.strip(), fmt)
             except ValueError:

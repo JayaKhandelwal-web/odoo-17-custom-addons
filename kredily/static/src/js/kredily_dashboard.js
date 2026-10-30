@@ -5,6 +5,15 @@ import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odo
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+// Kredily is split across separate ir.actions.client (Home/Dashboard/
+// Directory) that navigate via doAction, so the URL hash needs its own
+// kd_view marker to let browser back/forward move between them.
+const KD_ACTION_BY_VIEW = {
+    home: 'kredily.action_kredily_home',
+    dashboard: 'kredily.action_kredily_dashboard',
+    directory: 'kredily.action_kredily_directory',
+};
+
 const MONTHS = [
     "January","February","March","April","May","June",
     "July","August","September","October","November","December"
@@ -55,6 +64,8 @@ class KredilyDashboard extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.menu = useService("menu");
+        this.router = useService("router");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const now = new Date();
@@ -136,6 +147,7 @@ class KredilyDashboard extends Component {
             prLopEditId: null, prLopEditVal: '',
             prFilterCol: 'dept_pan',
             prShowFilterDrop: false,
+            prShowConfirmModal: false, prVerifiedCheck: false, prShowSuccessModal: false,
 
             // Payout
             poList: [], poTotal: 0, poPage: 1, poPages: 1,
@@ -265,13 +277,31 @@ class KredilyDashboard extends Component {
                 payCycleTo: 31,
                 attCycleFrom: 1,
                 attCycleTo: 31,
+                attCycleEnabled: false,
                 payoutDate: 7,
+                payoutDateEnabled: false,
                 dojCutOff: 15,
+                dojCutOffEnabled: false,
                 decimalPayslip: false,
                 wageESIOvertime: false,
                 enableDA: false,
+                daPercentage: 0,
             },
-            advSettingsSaved: null,
+            advSettingsSaved: {
+                payCycleFrom: 1,
+                payCycleTo: 31,
+                attCycleFrom: 1,
+                attCycleTo: 31,
+                attCycleEnabled: false,
+                payoutDate: 7,
+                payoutDateEnabled: false,
+                dojCutOff: 15,
+                dojCutOffEnabled: false,
+                decimalPayslip: false,
+                wageESIOvertime: false,
+                enableDA: false,
+                daPercentage: 0,
+            },
 
             // Setup Payroll
             activeSetupTab: 'payroll_settings',
@@ -307,10 +337,32 @@ class KredilyDashboard extends Component {
             },
             dialogError: '',
             tillMonths: [],
+
+            // App switcher (9-square icon)
+            showAppSwitcher: false,
+            showAppsGrid: false,
+            showLinkTracker: false,
+            appsGridSearch: '',
+            installedApps: [],
+            installedAppsLoading: false,
         });
 
         onWillStart(async () => {
             await this.loadData();
+        });
+
+        this.router.replaceState({ kd_view: 'dashboard' });
+        this._onKdPopState = () => {
+            const target = this.router.current.hash.kd_view;
+            if (target && target !== 'dashboard' && KD_ACTION_BY_VIEW[target]) {
+                this.action.doAction(KD_ACTION_BY_VIEW[target]);
+            }
+        };
+        onMounted(() => {
+            window.addEventListener('popstate', this._onKdPopState);
+        });
+        onWillUnmount(() => {
+            window.removeEventListener('popstate', this._onKdPopState);
         });
 
         this._asSearchTimer = null;
@@ -325,6 +377,7 @@ class KredilyDashboard extends Component {
             this.state.setupPayCycleDropdown = false;
             this.state.advDropOpen = null;
             this.state.declShowEmpSugg = false;
+            this.state.showAppSwitcher = false;
         };
         onMounted(() => {
             document.addEventListener('click', this._closeDropdowns);
@@ -337,11 +390,82 @@ class KredilyDashboard extends Component {
     }
 
     openDirectory() {
+        this.router.pushState({ kd_view: 'directory' });
         this.action.doAction('kredily.action_kredily_directory');
     }
 
     openHome() {
+        this.router.pushState({ kd_view: 'home' });
         this.action.doAction('kredily.action_kredily_home');
+    }
+
+    // ── App switcher (9-square icon) ─────────────────────────
+
+    toggleAppSwitcher(ev) {
+        ev.stopPropagation();
+        this.state.showAppSwitcher = !this.state.showAppSwitcher;
+    }
+
+    openLinkTracker() {
+        this.state.showAppSwitcher = false;
+        this.state.showLinkTracker = true;
+    }
+
+    closeLinkTracker() {
+        this.state.showLinkTracker = false;
+    }
+
+    async openAppsGrid() {
+        this.state.showAppSwitcher = false;
+        this.state.showAppsGrid = true;
+        this.state.appsGridSearch = '';
+        if (!this.state.installedApps.length) {
+            this.state.installedAppsLoading = true;
+            try {
+                const apps = this.menu.getApps().filter((app) => app.actionID);
+                apps.sort((a, b) => a.name.localeCompare(b.name));
+                this.state.installedApps = apps;
+            } catch (e) {
+                console.error('Error loading apps:', e);
+            } finally {
+                this.state.installedAppsLoading = false;
+            }
+        }
+    }
+
+    closeAppsGrid() {
+        this.state.showAppsGrid = false;
+    }
+
+    onAppsGridSearch(ev) {
+        this.state.appsGridSearch = ev.target.value;
+    }
+
+    get filteredInstalledApps() {
+        const q = this.state.appsGridSearch.trim().toLowerCase();
+        if (!q) return this.state.installedApps;
+        return this.state.installedApps.filter((app) => app.name.toLowerCase().includes(q));
+    }
+
+    getAppIconUrl(app) {
+        if (app.webIconData) {
+            return `data:${app.webIconDataMimetype || 'image/png'};base64,${app.webIconData}`;
+        }
+        if (app.webIcon && app.webIcon.includes(',')) {
+            const [module, ...rest] = app.webIcon.split(',');
+            return `/${module}/${rest.join(',')}`;
+        }
+        return '/web/static/img/default_icon_app.png';
+    }
+
+    selectApp(app) {
+        this.state.showAppsGrid = false;
+        this.menu.selectMenu(app);
+    }
+
+    openSettings() {
+        this.state.showAppSwitcher = false;
+        this.action.doAction('base_setup.action_general_configuration');
     }
 
     // ── Data loading ──────────────────────────────────────────
@@ -401,6 +525,11 @@ class KredilyDashboard extends Component {
     // ── Advanced Settings ─────────────────────────────────────
 
     get advDays() { return Array.from({ length: 31 }, (_, i) => i + 1); }
+
+    get advSettingsDirty() {
+        const a = this.state.advSettings, b = this.state.advSettingsSaved;
+        return Object.keys(a).some((k) => a[k] !== b[k]);
+    }
 
     async setAdvTab(tab) {
         this.state.activeAdvTab = tab;
@@ -554,6 +683,10 @@ class KredilyDashboard extends Component {
 
     toggleAdvBool(field) {
         this.state.advSettings[field] = !this.state.advSettings[field];
+    }
+
+    setAdvNumber(field, val) {
+        this.state.advSettings[field] = parseFloat(val) || 0;
     }
 
     advSave() {
@@ -1057,10 +1190,41 @@ class KredilyDashboard extends Component {
         this.state.prLopEditId = null;
     }
 
-    async prRunPayroll() {
-        if (!this.state.payrollId) return;
+    prRunPayroll() {
+        if (!this.state.prSelectedIds.length) {
+            alert('Please select an employee first.');
+            return;
+        }
+        this.state.prVerifiedCheck = false;
+        this.state.prShowConfirmModal = true;
+    }
+    closePrConfirmModal() {
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
+    }
+    togglePrVerifiedCheck(ev) {
+        this.state.prVerifiedCheck = ev.target.checked;
+    }
+    async prConfirmRunPayroll() {
+        if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
         await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId });
         await this._loadPayRegister();
+        this.state.prSelectedIds = [];
+        this.state.prSelectedNetPay = 0;
+        this.showPrSuccessToast();
+    }
+    showPrSuccessToast() {
+        this.state.prShowSuccessModal = true;
+        clearTimeout(this._prToastTimer);
+        this._prToastTimer = setTimeout(() => {
+            this.state.prShowSuccessModal = false;
+        }, 3000);
+    }
+    closePrSuccessModal() {
+        clearTimeout(this._prToastTimer);
+        this.state.prShowSuccessModal = false;
     }
     async prRevert() {
         if (!this.state.payrollId) return;

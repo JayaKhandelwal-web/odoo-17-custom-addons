@@ -5,10 +5,20 @@ import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odo
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+// Kredily is split across separate ir.actions.client (Home/Dashboard/
+// Directory) that navigate via doAction, so the URL hash needs its own
+// kd_view marker to let browser back/forward move between them.
+const KD_ACTION_BY_VIEW = {
+    home: 'kredily.action_kredily_home',
+    dashboard: 'kredily.action_kredily_dashboard',
+    directory: 'kredily.action_kredily_directory',
+};
+
 export class KredilyDirectory extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.action = useService("action");
+        this.router = useService("router");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         
@@ -53,6 +63,20 @@ export class KredilyDirectory extends Component {
 
         onWillUnmount(() => {
             document.body.classList.remove('kredily-force-fullscreen');
+        });
+
+        this.router.replaceState({ kd_view: 'directory' });
+        this._onKdPopState = () => {
+            const target = this.router.current.hash.kd_view;
+            if (target && target !== 'directory' && KD_ACTION_BY_VIEW[target]) {
+                this.action.doAction(KD_ACTION_BY_VIEW[target]);
+            }
+        };
+        onMounted(() => {
+            window.addEventListener('popstate', this._onKdPopState);
+        });
+        onWillUnmount(() => {
+            window.removeEventListener('popstate', this._onKdPopState);
         });
     }
 
@@ -235,8 +259,10 @@ export class KredilyDirectory extends Component {
 
     openSidebarModule(module) {
         if (module === 'home') {
+            this.router.pushState({ kd_view: 'home' });
             this.action.doAction('kredily.action_kredily_home');
         } else if (module !== 'directory') {
+            this.router.pushState({ kd_view: 'dashboard' });
             this.action.doAction('kredily.action_kredily_dashboard');
         }
     }

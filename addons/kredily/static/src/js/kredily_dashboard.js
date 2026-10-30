@@ -135,6 +135,7 @@ class KredilyDashboard extends Component {
             prLopEditId: null, prLopEditVal: '',
             prFilterCol: 'dept_pan',
             prShowFilterDrop: false,
+            prShowConfirmModal: false, prVerifiedCheck: false, prShowSuccessModal: false,
 
             // Payout
             poList: [], poTotal: 0, poPage: 1, poPages: 1,
@@ -209,6 +210,7 @@ class KredilyDashboard extends Component {
             asAssignEffectiveDate: '',
             asAssignError: '',
             asStructureList: [],
+            asShowFailModal: false,
 
             // Create Structure
             csSelectedId: 1,
@@ -1487,10 +1489,41 @@ class KredilyDashboard extends Component {
         this.state.prLopEditId = null;
     }
 
-    async prRunPayroll() {
-        if (!this.state.payrollId) return;
+    prRunPayroll() {
+        if (!this.state.prSelectedIds.length) {
+            alert('Please select an employee first.');
+            return;
+        }
+        this.state.prVerifiedCheck = false;
+        this.state.prShowConfirmModal = true;
+    }
+    closePrConfirmModal() {
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
+    }
+    togglePrVerifiedCheck(ev) {
+        this.state.prVerifiedCheck = ev.target.checked;
+    }
+    async prConfirmRunPayroll() {
+        if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
+        this.state.prShowConfirmModal = false;
+        this.state.prVerifiedCheck = false;
         await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId });
         await this._loadPayRegister();
+        this.state.prSelectedIds = [];
+        this.state.prSelectedNetPay = 0;
+        this.showPrSuccessToast();
+    }
+    showPrSuccessToast() {
+        this.state.prShowSuccessModal = true;
+        clearTimeout(this._prToastTimer);
+        this._prToastTimer = setTimeout(() => {
+            this.state.prShowSuccessModal = false;
+        }, 3000);
+    }
+    closePrSuccessModal() {
+        clearTimeout(this._prToastTimer);
+        this.state.prShowSuccessModal = false;
     }
     async prRevert() {
         if (!this.state.payrollId) return;
@@ -2327,7 +2360,7 @@ class KredilyDashboard extends Component {
         this.state.asCellEdit = { rowId: null, field: null, val: '' };
         this.state.asEditEmpId          = row.id;
         this.state.asEditEmpName        = row.name;
-        this.state.asEditEffectiveDate  = '';
+        this.state.asEditEffectiveDate  = row.effective_date || '';
         this.state.asEditCtc            = row.ctc      !== null ? String(row.ctc)      : '';
         this.state.asEditOvertime       = row.overtime !== null ? String(row.overtime) : '';
         this.state.asEditBasic          = row.basic    !== null ? String(row.basic)    : '';
@@ -2391,17 +2424,24 @@ class KredilyDashboard extends Component {
 
     closeAssignStructureDialog() { this.state.asShowAssignDialog = false; }
 
+    closeAssignFailModal() { this.state.asShowFailModal = false; }
+
     async saveAssignStructure() {
         if (!this.state.asAssignStructureId) {
             this.state.asAssignError = 'Please select a salary structure.';
             return;
         }
         try {
-            await this.rpc('/kredily/assign_structure/assign', {
+            const res = await this.rpc('/kredily/assign_structure/assign', {
                 employee_ids:   this.state.asSelectedIds,
                 structure_id:   this.state.asAssignStructureId,
                 effective_date: this.state.asAssignEffectiveDate || null,
             });
+            if (res && res.blocked_reasons && res.blocked_reasons.length) {
+                this.state.asShowAssignDialog = false;
+                this.state.asShowFailModal = true;
+                return;
+            }
             this.state.asShowAssignDialog = false;
             await this._loadAssignStructure(this.state.asPage);
         } catch (e) {

@@ -1,5 +1,5 @@
 from odoo import models, fields, api
-from datetime import date
+from datetime import date, timedelta
 import calendar
 
 
@@ -56,27 +56,38 @@ class KredilyPayroll(models.Model):
         ], limit=1)
 
         if not record:
-            emp_count = self.env['hr.employee'].search_count([])
             record = self.create({
                 'period_start': period_start,
                 'period_end': period_end,
                 'state': 'pending',
-                'total_employees': emp_count,
-                'new_employees': 12,
-                'payroll_completed': 87,
-                'new_payroll_completed': 44,
-                'gross_pay': 643274,
-                'net_pay': 632704,
-                'total_payout': 3,
-                'income_tax': 0,
-                'pf': 14424,
-                'esi': 17804,
-                'pt': 0,
-                'payslips_generated': 2,
             })
 
+        pay_register = self.env['kredily.pay.register']
+        pay_register._seed_data(record)
+        pay_register._compute_payroll(record.id)
+        registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
+
+        total_employees = self.env['hr.employee'].search_count([('active', '=', True)])
+        active_employees = self.env['hr.employee'].search([('active', '=', True)])
+        signed_in_count = len(active_employees.filtered(lambda e: bool(e.user_id)))
+        not_activated_count = total_employees - signed_in_count
+        invalid_email_count = len(active_employees.filtered(lambda e: not e.work_email))
+        mobile_not_verified_count = len(active_employees.filtered(lambda e: not getattr(e, 'mobile_phone', False)))
+        payroll_completed = len(registers.filtered(lambda r: r.payroll_status == 'completed'))
+        pending_count = len(registers.filtered(lambda r: r.payroll_status == 'pending'))
+        total_payout = len(registers.filtered(lambda r: r.payout_pay_status == 'paid'))
+        gross_pay = sum(registers.mapped('gross'))
+        net_pay = sum(registers.mapped('net_pay'))
+        income_tax = sum(registers.mapped('income_tax'))
+        pf = sum(registers.mapped('pf_employee'))
+        esi = sum(registers.mapped('esi_employee'))
+        pt = sum(registers.mapped('pt'))
+        payslips_generated = payroll_completed
+        missing_pan_count = len(registers.filtered(lambda r: not r.pan_number))
+        missing_bank_count = len(registers.filtered(lambda r: not r.bank_account))
+
         months = []
-        for i in range(-2, 3):
+        for i in range(0, 7):
             m = period_start.month + i
             y = period_start.year
             while m < 1:
@@ -92,24 +103,64 @@ class KredilyPayroll(models.Model):
                 'active': (y == period_start.year and m == period_start.month),
             })
 
+        # Avg Presence: share of (employee x weekday) slots this month-to-date
+        # that have at least one check-in, across all currently active employees.
+        month_start = date(period_start.year, period_start.month, 1)
+        today = date.today()
+        cursor_date = month_start
+        weekdays_elapsed = 0
+        while cursor_date <= min(today, period_end):
+            if cursor_date.weekday() < 5:
+                weekdays_elapsed += 1
+            cursor_date += timedelta(days=1)
+        if weekdays_elapsed and total_employees:
+            month_attendances = self.env['hr.attendance'].search_read([
+                ('employee_id', 'in', active_employees.ids),
+                ('check_in', '>=', fields.Datetime.to_datetime(month_start)),
+                ('check_in', '<', fields.Datetime.to_datetime(today + timedelta(days=1))),
+            ], ['employee_id', 'check_in'])
+            present_pairs = len({
+                (a['employee_id'][0], fields.Datetime.context_timestamp(self, a['check_in']).date())
+                for a in month_attendances
+            })
+            avg_presence_pct = min(100, round(100 * present_pairs / (weekdays_elapsed * total_employees)))
+        else:
+            avg_presence_pct = 0
+
+        # Attrition (30D): employees whose departure was recorded in the last
+        # 30 days, against the workforce base (still-active + those departures).
+        cutoff = today - timedelta(days=30)
+        departed_30d = self.env['hr.employee'].search_count([
+            ('active', '=', False), ('departure_date', '>=', cutoff), ('departure_date', '<=', today),
+        ])
+        attrition_base = total_employees + departed_30d
+        attrition_pct = round(100 * departed_30d / attrition_base) if attrition_base else 0
+
         return {
             'payroll_id': record.id,
+            'avg_presence_pct': avg_presence_pct,
+            'attrition_pct': attrition_pct,
             'period_start': fields.Date.to_string(period_start),
             'period_end': fields.Date.to_string(period_end),
             'period_label': period_start.strftime('%B %Y'),
             'state': record.state,
-            'total_employees': record.total_employees,
+            'total_employees': total_employees,
+            'not_activated_count': not_activated_count,
+            'invalid_email_count': invalid_email_count,
+            'mobile_not_verified_count': mobile_not_verified_count,
             'new_employees': record.new_employees,
-            'payroll_completed': record.payroll_completed,
+            'payroll_completed': payroll_completed,
             'new_payroll_completed': record.new_payroll_completed,
-            'gross_pay': int(record.gross_pay),
-            'net_pay': int(record.net_pay),
-            'total_payout': record.total_payout,
-            'income_tax': int(record.income_tax),
-            'pf': int(record.pf),
-            'esi': int(record.esi),
-            'pt': int(record.pt),
-            'payslips_generated': record.payslips_generated,
+            'gross_pay': int(gross_pay),
+            'net_pay': int(net_pay),
+            'total_payout': total_payout,
+            'income_tax': int(income_tax),
+            'pf': int(pf),
+            'esi': int(esi),
+            'pt': int(pt),
+            'payslips_generated': payslips_generated,
             'months': months,
-            'pending_count': 1 if record.state == 'pending' else 0,
+            'pending_count': pending_count,
+            'missing_pan_count': missing_pan_count,
+            'missing_bank_count': missing_bank_count,
         }

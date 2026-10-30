@@ -281,7 +281,7 @@ class SfFillupShellView extends Component {
                                 <td class="sf-td-veh">
                                     <div class="sf-asset-cell">
                                         <span class="sf-asset-avatar">
-                                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:14px;height:14px;"/>
+                                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;object-fit:contain;"/>
                                         </span>
                                         <t t-esc="f.vehicle_name || '-'"/>
                                     </div>

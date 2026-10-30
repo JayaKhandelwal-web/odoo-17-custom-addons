@@ -22,13 +22,15 @@ class KredilySalaryHold(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if not rec.entry_id:
-                rec.entry_id = f'AT{rec.id}'
+                rec.entry_id = f'AT{rec.employee_id.id}' if rec.employee_id else f'AT{rec.id}'
         return records
 
     def _to_dict(self):
         return {
             'id':            self.id,
             'entry_id':      self.entry_id,
+            'emp_id':        self.employee_id.id if self.employee_id else None,
+            'emp_code':      self.employee_id.kredily_employee_code if self.employee_id else '',
             'employee_name': self.employee_name,
             'pay_action':    self.pay_action,
             'pay_action_label': 'Pay' if self.pay_action == 'pay' else 'On Hold',
@@ -41,7 +43,7 @@ class KredilySalaryHold(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1}
-        domain = [('payroll_id', '=', payroll_id)]
+        domain = [('payroll_id', '=', payroll_id), ('employee_id.active', '=', True)]
         if search:
             domain += [('employee_name', 'ilike', search)]
         total  = self.search_count(domain)
@@ -60,6 +62,10 @@ class KredilySalaryHold(models.Model):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return False
+        if employee_id:
+            employee = self.env['hr.employee'].browse(employee_id)
+            if not employee.exists() or not employee.active:
+                return False
         rec = self.create({
             'payroll_id':    payroll_id,
             'employee_id':   employee_id or False,

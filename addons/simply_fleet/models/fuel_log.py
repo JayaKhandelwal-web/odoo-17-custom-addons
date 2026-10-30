@@ -201,6 +201,7 @@ class SimplyFleetFuelLog(models.Model):
         ('electric', 'Electric'),
         ('hybrid', 'Hybrid'),
         ('lpg', 'LPG'),
+        ('def', 'DEF/AdBlue'),
         ('other', 'Other'),
     ], string='Fuel Type', required=True, tracking=True)
 
