@@ -122,7 +122,8 @@ class SfMileageFormView extends Component {
                             <a class="sf-mob-filled-by-change" t-on-click="onToggleDriverDropdown">Change</a>
                         </div>
                         <t t-if="state.showDriverDropdown">
-                            <div class="sf-dd-panel sf-mob-only" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                            <div class="sf-dd-backdrop sf-mob-only" t-att-class="state.closingDriverDropdown ? 'sf-dd-closing' : ''" t-on-click="closeDriverDropdown"/>
+                            <div class="sf-dd-panel sf-mob-only" t-att-class="(state.dropdownExpanded ? 'sf-dd-expanded' : '') + (state.closingDriverDropdown ? ' sf-dd-closing' : '')" t-on-click.stop="() => {}">
                                 <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                                 <div class="sf-dd-title">Select user</div>
                                 <div class="sf-dd-search">
@@ -320,7 +321,7 @@ class SfMileageFormView extends Component {
                 this.state.showVehicleDropdown = false;
             }
             if (!ev.target.closest(".sf-mob-filled-by-row") && !ev.target.closest(".sf-dd-panel")) {
-                this.state.showDriverDropdown = false;
+                this.closeDriverDropdown();
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showMileageDateCalendar = false;
         });
@@ -364,6 +365,7 @@ class SfMileageFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             showDriverDropdown: false,
+            closingDriverDropdown: false,
             driverSearchText: "",
             dropdownExpanded: false,
             attemptedSave: false,
@@ -600,9 +602,21 @@ class SfMileageFormView extends Component {
         const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.driver_id));
         return d ? d.name : "";
     }
+    /* Slides up on open (CSS animation, fires on mount) and slides down
+       on close — .sf-dd-closing plays the reverse animation, then the
+       sheet unmounts once it finishes, instead of vanishing instantly. */
+    closeDriverDropdown() {
+        if (!this.state.showDriverDropdown || this.state.closingDriverDropdown) return;
+        this.state.closingDriverDropdown = true;
+        setTimeout(() => {
+            this.state.showDriverDropdown = false;
+            this.state.closingDriverDropdown = false;
+        }, 200);
+    }
     onToggleDriverDropdown(ev) {
         if (ev) ev.stopPropagation();
-        this.state.showDriverDropdown = !this.state.showDriverDropdown;
+        if (this.state.showDriverDropdown) { this.closeDriverDropdown(); return; }
+        this.state.showDriverDropdown = true;
         this.state.dropdownExpanded = false;
         this.state.driverSearchText = "";
     }
@@ -614,7 +628,7 @@ class SfMileageFormView extends Component {
     }
     onSelectDriver(id) {
         this.state.form.driver_id = id;
-        this.state.showDriverDropdown = false;
+        this.closeDriverDropdown();
     }
 
     onInfoIconEnter(ev) {

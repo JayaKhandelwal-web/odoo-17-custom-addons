@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onWillStart, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onWillStart, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -295,8 +295,8 @@ class SfExpenseFormView extends Component {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
         <t t-if="state.showVehicleDropdown">
-            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onToggleVehicleDropdown"/>
-            <div class="sf-dd-panel sf-mob-only" t-on-click.stop="() => {}">
+            <div class="sf-dd-backdrop sf-mob-only" t-att-class="state.closingVehicleDropdown ? 'sf-dd-closing' : ''" t-on-click="closeVehicleDropdown"/>
+            <div class="sf-dd-panel sf-mob-only" t-att-class="state.closingVehicleDropdown ? 'sf-dd-closing' : ''" t-on-click.stop="() => {}">
                 <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
                 <div class="sf-dd-title">All vehicles</div>
                 <div class="sf-dd-search">
@@ -419,7 +419,7 @@ class SfExpenseFormView extends Component {
                 <t t-if="state.attemptedSave and state.form.lines.length === 0">
                     <div class="sf-required-msg">At least one expense task needs to be selected</div>
                 </t>
-                <button type="button" class="sf-mob-svc-tasks-btn" t-on-click="onOpenTaskPicker">+ Add/Modify Expense Tasks</button>
+                <button type="button" class="sf-mob-svc-tasks-btn" t-on-click="onOpenExpenseTasksPage">+ Add/Modify Expense Tasks</button>
             </div>
         </div>
 
@@ -442,10 +442,12 @@ class SfExpenseFormView extends Component {
                     </div>
                 </t>
             </div>
-            <div class="sf-form-field">
-                <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
-                <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-att-disabled="cardNumberMeta.disabled" t-on-input="onCardNumberInput"/>
-            </div>
+            <t t-if="!cardNumberMeta.hidden">
+                <div class="sf-form-field">
+                    <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
+                    <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-att-disabled="cardNumberMeta.disabled" t-on-input="onCardNumberInput"/>
+                </div>
+            </t>
             <div class="sf-form-field sf-mob-field-span2">
                 <label class="sf-form-label">Expense By</label>
                 <div class="sf-mob-filled-by-row" t-on-click="onToggleExpenseByDropdown">
@@ -453,18 +455,36 @@ class SfExpenseFormView extends Component {
                     <a class="sf-mob-filled-by-change">Change</a>
                 </div>
                 <t t-if="state.showExpenseByDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                    <div class="sf-dd-backdrop sf-mob-only" t-att-class="state.closingExpenseBy ? 'sf-dd-closing' : ''" t-on-click="closeExpenseByDropdown"/>
+                    <div class="sf-dd-panel" t-att-class="state.closingExpenseBy ? 'sf-dd-closing' : ''" t-on-click.stop="() => {}">
                         <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
-                        <div class="sf-dd-title">Expense By</div>
+                        <div class="sf-dd-title">Select user</div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.expenseBySearchText" t-on-input="onExpenseBySearchInput" placeholder="Search" autofocus="autofocus"/>
                             <label class="sf-dd-search-label">Search</label>
                         </div>
                         <div class="sf-dd-list">
-                            <div class="sf-dd-item" t-att-class="!state.form.driver_id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy('')">Unassigned</div>
+                            <div class="sf-dd-item sf-mob-driver-item" t-att-class="!state.form.driver_id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy('')">
+                                <span class="sf-mob-driver-avatar">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                </span>
+                                <span class="sf-mob-driver-info">
+                                    <span class="sf-mob-driver-name">Unassigned</span>
+                                </span>
+                            </div>
                             <t t-foreach="filteredEmployees" t-as="e" t-key="e.id">
-                                <div class="sf-dd-item" t-att-class="this.isSel(e.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy(e.id)"><t t-esc="e.name"/></div>
+                                <div class="sf-dd-item sf-mob-driver-item" t-att-class="this.isSel(e.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy(e.id)">
+                                    <span class="sf-mob-driver-avatar">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    </span>
+                                    <span class="sf-mob-driver-info">
+                                        <span class="sf-mob-driver-name"><t t-esc="e.name"/></span>
+                                        <t t-if="e.work_email">
+                                            <span class="sf-mob-driver-email"><t t-esc="e.work_email"/></span>
+                                        </t>
+                                    </span>
+                                </div>
                             </t>
                             <t t-if="filteredEmployees.length === 0">
                                 <div class="sf-dd-empty">No matches</div>
@@ -479,15 +499,12 @@ class SfExpenseFormView extends Component {
             <div class="sf-mob-section-title">Comments &amp; Attachments</div>
             <div class="sf-form-field sf-mob-field-span2">
                 <label class="sf-form-label">Comments</label>
-                <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+                <textarea class="sf-form-textarea" rows="1" t-ref="commentsTextareaMobile" placeholder="Comments" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
             </div>
             <div class="sf-form-field sf-mob-field-span2" style="border:none;padding:0;margin-top:-4px;">
                 <div class="sf-mob-attach-row">
                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                        <div class="sf-attach-item">
-                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
-                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
-                        </div>
+                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
                     </t>
                     <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInputMobile" t-on-change="onAttachmentFileChange" style="display:none;"/>
                     <button type="button" class="sf-mob-attach-btn" t-on-click="onClickAttachmentZoneMobile">
@@ -535,6 +552,72 @@ class SfExpenseFormView extends Component {
         </div>
     </t>
 
+    <!-- ═══════════════ MOBILE — Expense Tasks full-screen page ═══════════════ -->
+    <t t-if="state.showExpenseTasksPage">
+        <div class="sf-mob-tasks-page sf-mob-only">
+            <div class="sf-hdr">
+                <button class="sf-mob-back-btn" t-on-click="onCloseExpenseTasksPage" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <div class="sf-title-wrap">
+                    <span class="sf-title">Expense Tasks</span>
+                </div>
+                <div class="sf-hdr-right">
+                    <button class="sf-save-btn" t-on-click="onCloseExpenseTasksPage">Save</button>
+                </div>
+            </div>
+            <div class="sf-mob-tasks-page-body">
+                <t t-if="state.form.lines.length === 0">
+                    <div class="sf-mob-tasks-page-empty">
+                        <div class="sf-mob-tasks-page-empty-text">You can add an expense task by clicking the button below</div>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="sf-mob-tm-parts-list">
+                        <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
+                            <div class="sf-mob-tm-parts-list-row">
+                                <span class="sf-mob-tm-parts-list-name"><t t-esc="line.task_name"/> &#8226; <t t-esc="(parseFloat(line.total) || 0).toFixed(2)"/> INR</span>
+                                <button type="button" class="sf-mob-tm-parts-list-remove" t-on-click="() => this.onRemoveLine(line.key)">&#10005;</button>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+            <button type="button" class="sf-mob-tasks-page-add-btn" t-on-click="onOpenMobTaskPicker">Add Expense Task</button>
+        </div>
+    </t>
+
+    <!-- ═══════════════ MOBILE — Expense Tasks picker bottom sheet ═══════════════ -->
+    <t t-if="state.showMobTaskPicker">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseMobTaskPicker"/>
+        <div class="sf-dd-panel sf-mob-only sf-mob-tp-sheet" t-on-click.stop="() => {}">
+            <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
+            <div class="sf-mob-tp-hdr">
+                <span class="sf-mob-tp-title">Expense Tasks</span>
+                <a class="sf-mob-tp-new-task" t-on-click="onCreateNewTask">+ New Task</a>
+            </div>
+            <div class="sf-mob-tp-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9f9fa4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="sf-mob-tp-search" placeholder="Search" t-att-value="state.taskPickerSearch" t-on-input="(ev) => state.taskPickerSearch = ev.target.value"/>
+                <span class="sf-mob-tp-search-label">Search</span>
+            </div>
+            <div class="sf-mob-tp-list">
+                <t t-if="filteredTasks.length === 0">
+                    <div class="sf-tpl-lib-empty">No tasks found.</div>
+                </t>
+                <t t-foreach="filteredTasks" t-as="tk" t-key="tk.id">
+                    <div class="sf-mob-tp-row">
+                        <button type="button" class="sf-mob-tp-add-btn" t-on-click="() => this.onAddTaskPickerMobile(tk.id)">+</button>
+                        <div class="sf-mob-tp-row-text">
+                            <div class="sf-mob-tp-row-name"><t t-esc="tk.name"/></div>
+                            <div class="sf-mob-tp-row-sub">Last expense: -</div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
     <!-- ═══════════════ CREATE NEW EXPENSE TASK MODAL ═══════════════ -->
     <t t-if="state.showAddTaskModal">
         <div class="sf-tpl-modal-overlay" t-on-click="onCloseAddTaskModal">
@@ -573,6 +656,25 @@ class SfExpenseFormView extends Component {
             </div>
         </div>
     </t>
+
+    <t t-if="state.viewingAttachment">
+        <div class="sf-mob-attach-viewer sf-mob-only">
+            <div class="sf-mob-attach-viewer-toolbar">
+                <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Share" t-on-click="onShareAttachment">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+                <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Delete" t-on-click="onDeleteViewingAttachment">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                </button>
+                <button type="button" class="sf-mob-attach-viewer-btn" aria-label="Close" t-on-click="onCloseAttachmentViewer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="sf-mob-attach-viewer-frame">
+                <img t-att-src="this.attachmentSrc(state.viewingAttachment)" t-att-alt="state.viewingAttachment.name"/>
+            </div>
+        </div>
+    </t>
 </div>`;
 
     setup() {
@@ -581,13 +683,35 @@ class SfExpenseFormView extends Component {
         this.notification = useService("notification");
         this.attachmentInputRef = useRef("attachmentInput");
         this.attachmentInputMobileRef = useRef("attachmentInputMobile");
+        this.commentsTextareaMobileRef = useRef("commentsTextareaMobile");
+        /* Comments grows with its content instead of sitting at a tall
+           fixed height — capped at 2 lines, same recipe as the Service
+           form's Comments box. */
+        useEffect(
+            () => {
+                const el = this.commentsTextareaMobileRef.el;
+                if (!el) return;
+                const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 18;
+                const maxHeight = Math.round(lineHeight * 2) + 4;
+                el.style.height = "auto";
+                const needed = el.scrollHeight;
+                if (needed > maxHeight) {
+                    el.style.height = maxHeight + "px";
+                    el.style.overflowY = "auto";
+                } else {
+                    el.style.height = needed + "px";
+                    el.style.overflowY = "hidden";
+                }
+            },
+            () => [this.state.form.notes]
+        );
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
-                this.state.showVehicleDropdown = false;
+                this.closeVehicleDropdown();
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showExpenseDateCalendar = false;
             if (!ev.target.closest(".sf-mob-filled-by-row") && !ev.target.closest(".sf-dd-panel")) {
-                this.state.showExpenseByDropdown = false;
+                this.closeExpenseByDropdown();
             }
             if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
                 this.state.showOdoRequiredDropdown = false;
@@ -605,17 +729,22 @@ class SfExpenseFormView extends Component {
             transactionTypes: [],
             expenseTasks: [],
             showVehicleDropdown: false,
+            closingVehicleDropdown: false,
             vehicleSearchText: "",
             showExpenseByDropdown: false,
+            closingExpenseBy: false,
             expenseBySearchText: "",
             showOdoRequiredDropdown: false,
             showMobTxnTypeDropdown: false,
             attemptedSave: false,
             showExpenseDateCalendar: false,
             expenseDateCalendarMonth: new Date(),
+            viewingAttachment: null,
             form: this._blankForm(),
 
             showTaskPicker: false,
+            showExpenseTasksPage: false,
+            showMobTaskPicker: false,
             taskPickerSearch: "",
             taskPickerSelected: [],
             showAddTaskModal: false,
@@ -680,7 +809,7 @@ class SfExpenseFormView extends Component {
                 ["id", "name", "vehicle_type_id", "state"],
                 { limit: 0, context: { active_test: false } }
             ),
-            this.orm.searchRead("hr.employee", [], ["id", "name"], { limit: 0 }),
+            this.orm.searchRead("hr.employee", [], ["id", "name", "work_email"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
         ]);
         this.state.vehicles = vehicles.map(v => ({
@@ -749,15 +878,28 @@ class SfExpenseFormView extends Component {
 
     onField(key, value) { this.state.form[key] = value; }
 
+    /* Bottom sheets slide up on open (CSS animation, fires automatically
+       on mount) and slide down on close — closing adds .sf-dd-closing for
+       the reverse animation, then waits for it to finish before actually
+       unmounting the sheet (t-if), instead of yanking it off-screen. */
+    closeVehicleDropdown() {
+        if (!this.state.showVehicleDropdown || this.state.closingVehicleDropdown) return;
+        this.state.closingVehicleDropdown = true;
+        setTimeout(() => {
+            this.state.showVehicleDropdown = false;
+            this.state.closingVehicleDropdown = false;
+        }, 200);
+    }
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
-        this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        if (this.state.showVehicleDropdown) { this.closeVehicleDropdown(); return; }
+        this.state.showVehicleDropdown = true;
         this.state.vehicleSearchText = "";
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
     async onSelectVehicleFromDropdown(id) {
         this.state.form.vehicle_id = id;
-        this.state.showVehicleDropdown = false;
+        this.closeVehicleDropdown();
         await this._recomputePreviousOdometer();
     }
 
@@ -772,15 +914,24 @@ class SfExpenseFormView extends Component {
         if (!kw) return this.state.employees;
         return this.state.employees.filter(e => (e.name || "").toLowerCase().includes(kw));
     }
+    closeExpenseByDropdown() {
+        if (!this.state.showExpenseByDropdown || this.state.closingExpenseBy) return;
+        this.state.closingExpenseBy = true;
+        setTimeout(() => {
+            this.state.showExpenseByDropdown = false;
+            this.state.closingExpenseBy = false;
+        }, 200);
+    }
     onToggleExpenseByDropdown(ev) {
         if (ev) ev.stopPropagation();
-        this.state.showExpenseByDropdown = !this.state.showExpenseByDropdown;
+        if (this.state.showExpenseByDropdown) { this.closeExpenseByDropdown(); return; }
+        this.state.showExpenseByDropdown = true;
         this.state.expenseBySearchText = "";
     }
     onExpenseBySearchInput(ev) { this.state.expenseBySearchText = ev.target.value; }
     onSelectExpenseBy(id) {
         this.state.form.driver_id = id;
-        this.state.showExpenseByDropdown = false;
+        this.closeExpenseByDropdown();
     }
 
     /* ── Mobile: "Odo Required" inline dropdown — styled stand-in for
@@ -946,7 +1097,7 @@ class SfExpenseFormView extends Component {
     get cardNumberMeta() {
         const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
         const name = (tt && tt.name || "").trim().toLowerCase();
-        if (name === "cash") return { label: "Card Number", placeholder: "Last 4 digits", disabled: true };
+        if (name === "cash") return { label: "Card Number", placeholder: "Last 4 digits", disabled: true, hidden: true };
         if (name === "check") return { label: "Check Number", placeholder: "Check Number", disabled: false };
         if (name === "fuel card") return { label: "Card Number", placeholder: "Fuel card number", disabled: false };
         if (name === "debit card") return { label: "Card Number", placeholder: "Last 4 digits", disabled: false };
@@ -1012,6 +1163,34 @@ class SfExpenseFormView extends Component {
         });
         this.state.showTaskPicker = false;
     }
+
+    /* ── Mobile: "Expense Tasks" full-screen page + its picker bottom
+       sheet (same recipe as the Service form's mobile Task Picker),
+       opened together so the sheet is already up when the page appears. */
+    async onOpenExpenseTasksPage() {
+        await this._ensureExpenseTasksLoaded();
+        this.state.taskPickerSearch = "";
+        this.state.showExpenseTasksPage = true;
+        this.state.showMobTaskPicker = true;
+    }
+    onCloseExpenseTasksPage() {
+        this.state.showExpenseTasksPage = false;
+        this.state.showMobTaskPicker = false;
+    }
+    onOpenMobTaskPicker() {
+        this.state.taskPickerSearch = "";
+        this.state.showMobTaskPicker = true;
+    }
+    onCloseMobTaskPicker() {
+        this.state.showMobTaskPicker = false;
+    }
+    onAddTaskPickerMobile(taskId) {
+        const task = this.state.expenseTasks.find(t => t.id === taskId);
+        if (!task) return;
+        const existingNames = this.state.form.lines.map(l => l.task_name);
+        if (existingNames.includes(task.name)) return;
+        this.state.form.lines.push({ key: "l" + (_lineSeq++), id: false, task_name: task.name, total: "" });
+    }
     get filteredTasks() {
         const kw = (this.state.taskPickerSearch || "").toLowerCase().trim();
         if (!kw) return this.state.expenseTasks;
@@ -1065,6 +1244,30 @@ class SfExpenseFormView extends Component {
     onRemoveAttachment(key) {
         const idx = this.state.form.attachments.findIndex(a => a.key === key);
         if (idx !== -1) this.state.form.attachments.splice(idx, 1);
+    }
+    attachmentSrc(att) {
+        return att.isNew ? att.data : `/web/image/${att.id}`;
+    }
+    onViewAttachment(att) {
+        this.state.viewingAttachment = att;
+    }
+    onCloseAttachmentViewer() {
+        this.state.viewingAttachment = null;
+    }
+    onDeleteViewingAttachment() {
+        if (!this.state.viewingAttachment) return;
+        this.onRemoveAttachment(this.state.viewingAttachment.key);
+        this.state.viewingAttachment = null;
+    }
+    async onShareAttachment() {
+        const att = this.state.viewingAttachment;
+        if (!att) return;
+        const url = att.isNew ? att.data : `${window.location.origin}/web/image/${att.id}`;
+        if (navigator.share) {
+            try { await navigator.share({ title: att.name, url }); } catch (e) { /* user cancelled */ }
+        } else {
+            window.open(url, "_blank");
+        }
     }
 
     async onCancel() {
