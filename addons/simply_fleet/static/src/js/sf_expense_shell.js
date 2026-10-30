@@ -92,6 +92,9 @@ class SfExpenseShellView extends Component {
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
             </t>
             <t t-else="">
+            <span class="sf-fbar-mobile-icon sf-mob-only">
+                <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/>
+            </span>
             <input class="sf-finput" type="text"
                    placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
@@ -102,9 +105,12 @@ class SfExpenseShellView extends Component {
                 </button>
                 <t t-if="state.showGroupDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title sf-mob-only">All groups</div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                            <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label sf-mob-only">Search group</label>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -124,10 +130,18 @@ class SfExpenseShellView extends Component {
                 </button>
                 <t t-if="state.showVehicleDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title sf-mob-only">All assets</div>
+                        <div class="sf-dd-search sf-mob-only">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">name, make, model or lic</label>
+                        </div>
                         <div class="sf-dd-list">
-                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">Search vehicles</div>
-                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All assets</div>
+                            <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
                                 <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                    <span class="sf-dd-veh-icon sf-mob-only"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                     <div class="sf-dd-veh-info">
                                         <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                         <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
@@ -139,6 +153,9 @@ class SfExpenseShellView extends Component {
                     </div>
                 </t>
             </div>
+            <t t-if="state.showGroupDropdown or state.showVehicleDropdown">
+                <div class="sf-dd-backdrop sf-mob-only"/>
+            </t>
             <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 More Filters
@@ -171,6 +188,12 @@ class SfExpenseShellView extends Component {
             </div>
             <button class="sf-morebtn">&#8942;</button>
             </t>
+        </div>
+
+        <div class="sf-mob-only sf-mvc-searchbar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" placeholder="Search By Expense Name" t-att-value="state.keyword" t-on-input="onFilter"/>
+            <label class="sf-mvc-search-label">Search By Expense Name</label>
         </div>
 
         <div class="sf-mileage-stat-row">
@@ -247,6 +270,33 @@ class SfExpenseShellView extends Component {
                         </t>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="sf-mob-only sf-mobile-service-list">
+                <t t-if="paged.length === 0">
+                    <div class="sf-mmc-empty">
+                        <div class="sf-mmc-empty-title">No Expenses Yet</div>
+                        <div class="sf-mmc-empty-desc">Vehicle expense records will appear here once logged.</div>
+                    </div>
+                </t>
+                <t t-foreach="paged" t-as="r" t-key="r.id">
+                    <div class="sf-mmc-row" t-on-click="() => this.onEditExpense(r.id)">
+                        <span class="sf-mmc-avatar">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                        </span>
+                        <div class="sf-mmc-main">
+                            <div class="sf-mmc-vehicle"><t t-esc="r.vehicle_name"/></div>
+                            <div class="sf-mmc-line">
+                                <span class="sf-mmc-date"><t t-esc="r.date_display"/></span>
+                            </div>
+                            <div class="sf-mmc-line">
+                                <span class="sf-mmc-cost"><t t-esc="r.total_cost_mobile_display"/></span>
+                                <span class="sf-mmc-odo"><t t-esc="r.odo_display"/></span>
+                            </div>
+                            <div class="sf-mmc-tasks"><t t-esc="r.expense_task_name || '-'"/></div>
+                        </div>
+                    </div>
+                </t>
             </div>
 
             <t t-if="total > 0">
@@ -378,6 +428,11 @@ class SfExpenseShellView extends Component {
         </t>
         </div>
     </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddExpense" aria-label="Add Expense">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add</span>
+    </button>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -714,6 +769,7 @@ class SfExpenseShellView extends Component {
             showGroupDropdown: false,
             showVehicleDropdown: false,
             groupSearchText: "",
+            vehicleSearchText: "",
 
             showColumnsMenu: false,
             columns: {
@@ -779,6 +835,7 @@ class SfExpenseShellView extends Component {
                 date_display: this._formatDateTime(r.datetime),
                 odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
                 total_cost_display: r.grand_total ? r.grand_total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-",
+                total_cost_mobile_display: (r.grand_total || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " INR",
             }));
         } catch (e) { console.error("[SF Expense Log]", e); }
         this.state.loading = false;
@@ -1051,14 +1108,20 @@ class SfExpenseShellView extends Component {
         return g ? g.name : "All Groups";
     }
     get selectedVehicleLabel() {
-        if (!this.state.filterVehicle) return "Search vehicles";
+        if (!this.state.filterVehicle) return "All assets";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
-        return v ? v.name : "Search vehicles";
+        return v ? v.name : "All assets";
     }
     get filteredGroupOptions() {
         const kw = (this.state.groupSearchText || "").toLowerCase().trim();
         let list = this.state.groups;
         if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+    get filteredVehicles() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        let list = this.state.vehicles;
+        if (kw) list = list.filter(v => (v.name || "").toLowerCase().includes(kw));
         return list;
     }
     onToggleGroupDropdown(ev) {
@@ -1073,8 +1136,10 @@ class SfExpenseShellView extends Component {
         this.state.showGroupDropdown = false;
         this.state.showColumnsMenu = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
     isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }

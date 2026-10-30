@@ -36,6 +36,9 @@ class SfExpenseFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_expense_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Expense' : 'Add Expense'"/></span>
         </div>
@@ -51,7 +54,7 @@ class SfExpenseFormView extends Component {
         </div>
     </t>
     <t t-else="">
-        <div class="sf-card sf-form-card">
+        <div class="sf-card sf-form-card sf-desktop-only">
             <div class="sf-mileage-odo-row">
                 <div class="sf-form-field sf-form-field-vehicle">
                     <label class="sf-form-label">Vehicle</label>
@@ -284,6 +287,221 @@ class SfExpenseFormView extends Component {
             </div>
             </t>
         </div>
+
+        <!-- ═══════════════ MOBILE — card-sectioned layout ═══════════════ -->
+        <div class="sf-mob-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
+            <span class="sf-mob-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/></span>
+            <span class="sf-mob-veh-name"><t t-esc="selectedVehicle ? selectedVehicle.name : 'Select vehicle'"/></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <t t-if="state.showVehicleDropdown">
+            <div class="sf-dd-backdrop sf-mob-only" t-on-click="onToggleVehicleDropdown"/>
+            <div class="sf-dd-panel sf-mob-only" t-on-click.stop="() => {}">
+                <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
+                <div class="sf-dd-title">All vehicles</div>
+                <div class="sf-dd-search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                    <label class="sf-dd-search-label">name, make, model or lic</label>
+                </div>
+                <div class="sf-dd-list">
+                    <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+                        <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                            <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
+                            <div class="sf-dd-veh-info">
+                                <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                            </div>
+                            <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
+                        </div>
+                    </t>
+                    <t t-if="filteredVehicles.length === 0">
+                        <div class="sf-dd-empty">No matches</div>
+                    </t>
+                </div>
+            </div>
+        </t>
+
+        <div class="sf-mob-svc-card sf-mob-svc-card-first sf-mob-only">
+            <div class="sf-mob-section-title">Expense Details</div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Date</label>
+                <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onToggleExpenseDateCalendar">
+                    <span t-att-class="dateValue ? '' : 'sf-cal-placeholder'"><t t-esc="expenseDateCalendarDisplay || 'Date'"/></span>
+                    <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </button>
+                <t t-if="state.showExpenseDateCalendar">
+                    <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                        <div class="sf-cal-header">
+                            <span class="sf-cal-title"><t t-esc="expenseDateCalendarLabel"/></span>
+                            <button type="button" class="sf-cal-nav" t-on-click="onExpenseDateCalendarNextMonth">&#8250;</button>
+                        </div>
+                        <div class="sf-cal-dropdown-row">
+                            <select class="sf-cal-select" t-on-change="onExpenseDateCalendarMonthSelect">
+                                <t t-foreach="expenseDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                    <option t-att-value="mo.value" t-att-selected="mo.value === state.expenseDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                </t>
+                            </select>
+                            <select class="sf-cal-select" t-on-change="onExpenseDateCalendarYearSelect">
+                                <t t-foreach="expenseDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                    <option t-att-value="yr" t-att-selected="yr === state.expenseDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="sf-cal-weekdays">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div class="sf-cal-grid">
+                            <t t-foreach="expenseDateCalendarDays" t-as="c" t-key="c_index">
+                                <button type="button"
+                                        t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === dateValue ? ' sf-cal-day-selected' : '')"
+                                        t-att-disabled="c.muted"
+                                        t-on-click="() => this.onSelectExpenseDate(c.iso)">
+                                    <t t-esc="c.day"/>
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Time</label>
+                <input class="sf-form-input" type="time" t-att-value="timeValue" t-on-change="onTimeChange"/>
+            </div>
+
+            <div class="sf-form-field">
+                <label class="sf-form-label">Odo Required</label>
+                <button type="button" t-att-class="'sf-form-select sf-mob-txn-toggle' + (state.showOdoRequiredDropdown ? ' sf-mob-dd-open' : '')" t-on-click.stop="onToggleOdoRequiredDropdown">
+                    <t t-esc="state.form.no_mileage ? 'Not Required' : 'Required'"/>
+                </button>
+                <t t-if="state.showOdoRequiredDropdown">
+                    <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                        <div class="sf-mob-inline-panel-item" t-att-class="!state.form.no_mileage ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectOdoRequired(false)">Required</div>
+                        <div class="sf-mob-inline-panel-item" t-att-class="state.form.no_mileage ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectOdoRequired(true)">Not Required</div>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Odometer</label>
+                <div class="sf-input-suffix-wrap">
+                    <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.no_mileage and !state.form.odometer) or odometerConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
+                    <span class="sf-input-suffix sf-mob-odo-suffix">km</span>
+                </div>
+            </div>
+            <t t-if="!state.form.no_mileage">
+                <div class="sf-form-field sf-mob-field-span2" style="border:none;padding:0;margin-top:-4px;">
+                    <div class="sf-task-recurring-hint" style="margin-left:0;">
+                        <t t-if="state.form.previous_odometer">
+                            Last Odo: <t t-esc="state.form.previous_odometer"/> km on <t t-esc="state.form.previous_odometer_date"/>
+                        </t>
+                        <t t-else="">No previous reading recorded for this vehicle.</t>
+                    </div>
+                </div>
+            </t>
+        </div>
+
+        <div class="sf-mob-svc-card sf-mob-only">
+            <div class="sf-mob-section-title sf-mob-section-title-highlight">Expense Tasks (<t t-esc="state.form.lines.length"/>)</div>
+            <div class="sf-form-field sf-mob-field-span2" style="border:none;padding:0;margin-top:0;">
+                <t t-if="state.form.lines.length === 0">
+                    <div class="sf-tpl-lib-empty">No expense tasks added yet.</div>
+                </t>
+                <t t-else="">
+                    <div class="sf-mob-tm-parts-list">
+                        <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
+                            <div class="sf-mob-tm-parts-list-row">
+                                <span class="sf-mob-tm-parts-list-name"><t t-esc="line.task_name"/> &#8226; <t t-esc="(parseFloat(line.total) || 0).toFixed(2)"/> INR</span>
+                                <button type="button" class="sf-mob-tm-parts-list-remove" t-on-click="() => this.onRemoveLine(line.key)">&#10005;</button>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+                <t t-if="state.attemptedSave and state.form.lines.length === 0">
+                    <div class="sf-required-msg">At least one expense task needs to be selected</div>
+                </t>
+                <button type="button" class="sf-mob-svc-tasks-btn" t-on-click="onOpenTaskPicker">+ Add/Modify Expense Tasks</button>
+            </div>
+        </div>
+
+        <div class="sf-mob-svc-card sf-mob-only">
+            <div class="sf-mob-section-title">Expense Information</div>
+            <div class="sf-form-field sf-mob-field-span2">
+                <label class="sf-form-label">Vendor</label>
+                <input class="sf-form-input" type="text" placeholder="Vendor" t-att-value="state.form.vendor" t-on-input="(ev) => this.onField('vendor', ev.target.value)"/>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Transaction Type</label>
+                <button type="button" t-att-class="'sf-form-select sf-mob-txn-toggle' + (state.showMobTxnTypeDropdown ? ' sf-mob-dd-open' : '')" t-on-click.stop="onToggleMobTxnTypeDropdown">
+                    <t t-esc="selectedTxnTypeName"/>
+                </button>
+                <t t-if="state.showMobTxnTypeDropdown">
+                    <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                        <t t-foreach="state.transactionTypes" t-as="tt" t-key="tt.id">
+                            <div class="sf-mob-inline-panel-item" t-att-class="this.isSel(tt.id, state.form.transaction_type_id) ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectMobTxnType(tt.id)"><t t-esc="tt.name"/></div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
+                <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-att-disabled="cardNumberMeta.disabled" t-on-input="onCardNumberInput"/>
+            </div>
+            <div class="sf-form-field sf-mob-field-span2">
+                <label class="sf-form-label">Expense By</label>
+                <div class="sf-mob-filled-by-row" t-on-click="onToggleExpenseByDropdown">
+                    <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Unassigned'"/></span>
+                    <a class="sf-mob-filled-by-change">Change</a>
+                </div>
+                <t t-if="state.showExpenseByDropdown">
+                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title">Expense By</div>
+                        <div class="sf-dd-search">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.expenseBySearchText" t-on-input="onExpenseBySearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">Search</label>
+                        </div>
+                        <div class="sf-dd-list">
+                            <div class="sf-dd-item" t-att-class="!state.form.driver_id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy('')">Unassigned</div>
+                            <t t-foreach="filteredEmployees" t-as="e" t-key="e.id">
+                                <div class="sf-dd-item" t-att-class="this.isSel(e.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy(e.id)"><t t-esc="e.name"/></div>
+                            </t>
+                            <t t-if="filteredEmployees.length === 0">
+                                <div class="sf-dd-empty">No matches</div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+
+        <div class="sf-mob-svc-card sf-mob-only">
+            <div class="sf-mob-section-title">Comments &amp; Attachments</div>
+            <div class="sf-form-field sf-mob-field-span2">
+                <label class="sf-form-label">Comments</label>
+                <textarea class="sf-form-textarea" placeholder="Comments" t-on-input="(ev) => this.onField('notes', ev.target.value)"><t t-esc="state.form.notes"/></textarea>
+            </div>
+            <div class="sf-form-field sf-mob-field-span2" style="border:none;padding:0;margin-top:-4px;">
+                <div class="sf-mob-attach-row">
+                    <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                        <div class="sf-attach-item">
+                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
+                        </div>
+                    </t>
+                    <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInputMobile" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                    <button type="button" class="sf-mob-attach-btn" t-on-click="onClickAttachmentZoneMobile">
+                        <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                            <rect x="4" y="14" width="24" height="24" rx="2" fill="#000000"/>
+                            <path d="M9 32l5.5-7 3.5 4 4.5-6 6.5 9H9z" fill="#ffffff"/>
+                            <circle cx="34" cy="12" r="9" fill="#ffffff"/>
+                            <line x1="34" y1="7" x2="34" y2="17" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="29" y1="12" x2="39" y2="12" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
     </t>
 
     <!-- ═══════════════ TASK PICKER MODAL ═══════════════ -->
@@ -362,11 +580,19 @@ class SfExpenseFormView extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.attachmentInputRef = useRef("attachmentInput");
+        this.attachmentInputMobileRef = useRef("attachmentInputMobile");
         useExternalListener(window, "click", (ev) => {
-            if (!ev.target.closest(".sf-dd-wrap")) {
+            if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
                 this.state.showVehicleDropdown = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showExpenseDateCalendar = false;
+            if (!ev.target.closest(".sf-mob-filled-by-row") && !ev.target.closest(".sf-dd-panel")) {
+                this.state.showExpenseByDropdown = false;
+            }
+            if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
+                this.state.showOdoRequiredDropdown = false;
+                this.state.showMobTxnTypeDropdown = false;
+            }
         });
 
         const params = this.props.action && this.props.action.params || {};
@@ -380,6 +606,10 @@ class SfExpenseFormView extends Component {
             expenseTasks: [],
             showVehicleDropdown: false,
             vehicleSearchText: "",
+            showExpenseByDropdown: false,
+            expenseBySearchText: "",
+            showOdoRequiredDropdown: false,
+            showMobTxnTypeDropdown: false,
             attemptedSave: false,
             showExpenseDateCalendar: false,
             expenseDateCalendarMonth: new Date(),
@@ -529,6 +759,58 @@ class SfExpenseFormView extends Component {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;
         await this._recomputePreviousOdometer();
+    }
+
+    /* ── Mobile: "Expense By" change-row + bottom sheet (same recipe as
+       the Fill-up form's "Filled By" picker). ────────────────────── */
+    get selectedDriverName() {
+        const e = this.state.employees.find(e => this.isSel(e.id, this.state.form.driver_id));
+        return e ? e.name : "";
+    }
+    get filteredEmployees() {
+        const kw = (this.state.expenseBySearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.employees;
+        return this.state.employees.filter(e => (e.name || "").toLowerCase().includes(kw));
+    }
+    onToggleExpenseByDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showExpenseByDropdown = !this.state.showExpenseByDropdown;
+        this.state.expenseBySearchText = "";
+    }
+    onExpenseBySearchInput(ev) { this.state.expenseBySearchText = ev.target.value; }
+    onSelectExpenseBy(id) {
+        this.state.form.driver_id = id;
+        this.state.showExpenseByDropdown = false;
+    }
+
+    /* ── Mobile: "Odo Required" inline dropdown — styled stand-in for
+       the desktop "I don't want to enter the mileage" checkbox, same
+       compact-inline-panel recipe as "Transaction Type" below. ───────── */
+    onToggleOdoRequiredDropdown() {
+        this.state.showMobTxnTypeDropdown = false;
+        this.state.showOdoRequiredDropdown = !this.state.showOdoRequiredDropdown;
+    }
+    onSelectOdoRequired(notRequired) {
+        this.state.form.no_mileage = notRequired;
+        this.state.showOdoRequiredDropdown = false;
+    }
+
+    /* ── Mobile: "Transaction Type" compact inline dropdown (same recipe
+       as the Add Fill-up form), instead of a native <select>. ───────── */
+    get selectedTxnTypeName() {
+        const tt = this.state.transactionTypes.find(t => this.isSel(t.id, this.state.form.transaction_type_id));
+        return tt ? tt.name : "Select...";
+    }
+    onToggleMobTxnTypeDropdown() {
+        this.state.showOdoRequiredDropdown = false;
+        this.state.showMobTxnTypeDropdown = !this.state.showMobTxnTypeDropdown;
+    }
+    onSelectMobTxnType(id) {
+        this.onTransactionTypeChange({ target: { value: id } });
+        this.state.showMobTxnTypeDropdown = false;
+    }
+    onClickAttachmentZoneMobile() {
+        if (this.attachmentInputMobileRef.el) this.attachmentInputMobileRef.el.click();
     }
 
     get dateValue() { return (this.state.form.datetime || "").slice(0, 10); }

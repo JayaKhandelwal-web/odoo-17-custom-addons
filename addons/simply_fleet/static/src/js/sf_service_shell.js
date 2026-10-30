@@ -194,6 +194,7 @@ class SfServiceShellView extends Component {
             <div class="sf-mob-only sf-mvc-searchbar">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" placeholder="Search By Service Name" t-att-value="state.logKeyword" t-on-input="onLogFilter"/>
+                <label class="sf-mvc-search-label">Search By Service Name</label>
             </div>
 
             <div class="sf-stat-row">
@@ -861,6 +862,7 @@ class SfServiceShellView extends Component {
         <div class="sf-mob-only sf-mvc-searchbar">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="text" placeholder="Task name and category" t-att-value="state.tasksKeyword" t-on-input="onTasksFilter"/>
+            <label class="sf-mvc-search-label">Task name and category</label>
         </div>
 
         <div class="sf-card sf-mob-tasks-card">
@@ -901,7 +903,7 @@ class SfServiceShellView extends Component {
                                     <t t-if="tk.is_recurring"> &#8226; <span class="sf-mob-tasks-recurring">Recurring</span></t>
                                 </div>
                             </div>
-                            <button type="button" class="sf-mob-tasks-kebab-btn" t-on-click.stop="(ev) => this.onToggleTaskKebab(tk.id, ev)">&#8942;</button>
+                            <button type="button" class="sf-mob-tasks-kebab-btn" t-on-click.stop="() => {}">&#8942;</button>
                         </div>
                     </t>
                 </div>
