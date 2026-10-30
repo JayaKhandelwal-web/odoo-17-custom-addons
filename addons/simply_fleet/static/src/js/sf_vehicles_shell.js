@@ -83,6 +83,7 @@ class SfVehiclesShellView extends Component {
     <div class="sf-mob-only sf-mvc-searchbar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="text" placeholder="name, make, model or lic" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">name, make, model or lic</label>
     </div>
     <div class="sf-mob-only sf-mvc-divider"></div>
     <div class="sf-mob-only sf-mvc-chip-row">

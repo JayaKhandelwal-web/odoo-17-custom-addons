@@ -5366,7 +5366,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager,
     body:has(#sf_mileage_shell_root) .o_notification_manager,
     body:has(#sf_service_form_root) .o_notification_manager,
-    body:has(#sf_service_shell_root) .o_notification_manager {
+    body:has(#sf_service_shell_root) .o_notification_manager,
+    body:has(#sf_expense_shell_root) .o_notification_manager,
+    body:has(#sf_expense_form_root) .o_notification_manager {
         top: auto !important;
         bottom: 20px !important;
         left: 10px !important;
@@ -5378,7 +5380,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification {
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
@@ -5395,7 +5399,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_body,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_body,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification_body,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_body {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_body,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification_body,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification_body {
         order: 1;
         flex: 1 1 auto;
         padding: 12px 16px !important;
@@ -5405,7 +5411,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_content,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_content,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification_content,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_content {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_content,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification_content,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification_content {
         color: #ffffff !important;
         font-size: 14px;
     }
@@ -5414,7 +5422,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification_close,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification_close,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification_close {
         order: 2;
         position: static !important;
         flex: 0 0 auto;
@@ -5428,7 +5438,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close::after,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close::after,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification_close::after,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close::after {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close::after,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification_close::after,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification_close::after {
         content: "Dismiss";
         font-size: 13px;
         font-weight: 600;
@@ -5439,7 +5451,9 @@
     body:has(#sf_mileage_form_root) .o_notification_manager .o_notification_close i,
     body:has(#sf_mileage_shell_root) .o_notification_manager .o_notification_close i,
     body:has(#sf_service_form_root) .o_notification_manager .o_notification_close i,
-    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close i {
+    body:has(#sf_service_shell_root) .o_notification_manager .o_notification_close i,
+    body:has(#sf_expense_shell_root) .o_notification_manager .o_notification_close i,
+    body:has(#sf_expense_form_root) .o_notification_manager .o_notification_close i {
         display: none !important;
     }
 }
@@ -8151,7 +8165,8 @@
     body:has(#sf_fillup_form_root) #sf-sb-hamburger,
     body:has(#sf_vehicle_form_root) #sf-sb-hamburger,
     body:has(#sf_mileage_form_root) #sf-sb-hamburger,
-    body:has(#sf_service_form_root) #sf-sb-hamburger {
+    body:has(#sf_service_form_root) #sf-sb-hamburger,
+    body:has(#sf_expense_form_root) #sf-sb-hamburger {
         display: none !important;
     }
     #sf-sb-hamburger span {
@@ -9504,14 +9519,14 @@
         flex: 0 0 auto;
         order: 0;
     }
-    #sf_service_shell_root .sf-dd-wrap {
+    #sf_service_shell_root .sf-fbar .sf-dd-wrap {
         flex: 1 1 auto;
         min-width: 0;
     }
-    #sf_service_shell_root .sf-dd-wrap:nth-of-type(1) {
+    #sf_service_shell_root .sf-fbar .sf-dd-wrap:nth-of-type(1) {
         order: 2; /* Group dropdown */
     }
-    #sf_service_shell_root .sf-dd-wrap:nth-of-type(2) {
+    #sf_service_shell_root .sf-fbar .sf-dd-wrap:nth-of-type(2) {
         order: 1; /* Vehicle (asset) dropdown */
     }
     #sf_service_shell_root .sf-fselect {
@@ -9658,12 +9673,16 @@
     /* Search bar — separate element from the desktop .sf-finput (which
        stays hidden above), matching the Vehicles shell's recipe. */
     #sf_service_shell_root .sf-mvc-searchbar {
+        position: relative;
         display: flex !important;
         align-items: center;
         gap: 8px;
         margin: 12px 12px 10px 12px;
-        padding: 0 12px;
-        height: 51px;
+        /* Height comes from padding alone (no explicit height/flex-centering
+           math) — same box-model as the proven .sf-dd-search recipe, so the
+           label floating onto the border can never change the box's size. */
+        padding: 19px 12px;
+        box-sizing: border-box;
         background: #ffffff;
         border-radius: 5px;
         border: 1px solid #3b3a42;
@@ -9679,8 +9698,37 @@
         font-family: inherit;
         color: #112b3c;
     }
+    /* Hide the native placeholder — a controlled label floats over the
+       input like a placeholder at rest, then docks onto the top border on
+       focus/filled, same recipe as .sf-dd-search-label elsewhere. */
     #sf_service_shell_root .sf-mvc-searchbar input::placeholder {
+        color: transparent !important;
+    }
+    #sf_service_shell_root .sf-mvc-search-label {
+        position: absolute;
+        top: 50%;
+        left: 35px;
+        max-width: calc(100% - 45px);
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 15px;
         color: #3b3a42;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_service_shell_root .sf-mvc-searchbar:has(input:focus) .sf-mvc-search-label,
+    #sf_service_shell_root .sf-mvc-searchbar:has(input:not(:placeholder-shown)) .sf-mvc-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
     }
 
     #sf_service_shell_root .sf-log-panels-row,
@@ -9856,6 +9904,395 @@
         font-size: 18px;
         line-height: 1;
         padding: 4px 6px;
+        cursor: pointer;
+    }
+
+    /* ============================================================
+       Other Expenses / Expense Log (sf_expense_shell) — mobile layout
+       Same fbar/dropdown/search-bar/card-list/FAB recipe as the
+       Service Log shell above.
+       ============================================================ */
+    #sf_expense_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_expense_shell_root .sf-mob-only {
+        display: block;
+    }
+    #sf_expense_shell_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_expense_shell_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    #sf_expense_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+    }
+    #sf_expense_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+    #sf_expense_shell_root .sf-hdr .sf-add-btn,
+    #sf_expense_shell_root .sf-hdr .sf-explore-link,
+    #sf_expense_shell_root .sf-mileage-stat-row,
+    #sf_expense_shell_root .sf-finput,
+    #sf_expense_shell_root .sf-morefilter-btn,
+    #sf_expense_shell_root .sf-morebtn,
+    #sf_expense_shell_root .sf-col-menu-wrap,
+    #sf_expense_shell_root .sf-table-wrapper,
+    #sf_expense_shell_root .sf-pg-sel-wrap {
+        display: none !important;
+    }
+
+    #sf_expense_shell_root .sf-fbar {
+        background: #ffffff !important;
+        border: none !important;
+        border-bottom: 2px solid #6b6b6b !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    #sf_expense_shell_root .sf-fbar-mobile-icon {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        color: #495057;
+        border: 2px solid #4a90d9;
+        flex: 0 0 auto;
+        order: 0;
+    }
+    #sf_expense_shell_root .sf-fbar .sf-dd-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_expense_shell_root .sf-fbar .sf-dd-wrap:nth-of-type(1) {
+        order: 2; /* Group dropdown */
+    }
+    #sf_expense_shell_root .sf-fbar .sf-dd-wrap:nth-of-type(2) {
+        order: 1; /* Vehicle (asset) dropdown */
+    }
+    #sf_expense_shell_root .sf-fselect {
+        width: 100% !important;
+        height: 40px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 30px !important;
+        font-size: 15.5px !important;
+        font-weight: 600 !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 6px center / 13px !important;
+    }
+    #sf_expense_shell_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_expense_shell_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 80vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_expense_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_expense_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_expense_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_expense_shell_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_expense_shell_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #sf_expense_shell_root .sf-dd-search input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14.5px !important;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_expense_shell_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_expense_shell_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_expense_shell_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_expense_shell_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_expense_shell_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_expense_shell_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_expense_shell_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_expense_shell_root .sf-dd-veh-info {
+        min-width: 0;
+    }
+    #sf_expense_shell_root .sf-dd-veh-type,
+    #sf_expense_shell_root .sf-dd-status {
+        display: none !important;
+    }
+
+    #sf_expense_shell_root .sf-mvc-searchbar {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 12px 10px 12px;
+        padding: 19px 12px;
+        box-sizing: border-box;
+        background: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #3b3a42;
+        color: #3b3a42;
+    }
+    #sf_expense_shell_root .sf-mvc-searchbar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 15px;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_expense_shell_root .sf-mvc-searchbar input::placeholder {
+        color: transparent !important;
+    }
+    #sf_expense_shell_root .sf-mvc-search-label {
+        position: absolute;
+        top: 50%;
+        left: 35px;
+        max-width: calc(100% - 45px);
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 15px;
+        color: #3b3a42;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_expense_shell_root .sf-mvc-searchbar:has(input:focus) .sf-mvc-search-label,
+    #sf_expense_shell_root .sf-mvc-searchbar:has(input:not(:placeholder-shown)) .sf-mvc-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+
+    #sf_expense_shell_root .sf-log-panels-row,
+    #sf_expense_shell_root .sf-log-table-col {
+        display: block !important;
+        overflow-y: auto !important;
+        background: #DFE3EE;
+    }
+    #sf_expense_shell_root .sf-log-detail-panel {
+        display: none !important;
+    }
+
+    /* Expense card — vehicle avatar + name, date line, cost/odo line,
+       then the expense task names as a gray truncated subtitle. */
+    #sf_expense_shell_root .sf-mobile-service-list {
+        display: block !important;
+        background: #DFE3EE;
+        padding: 10px 12px 90px;
+    }
+    #sf_expense_shell_root .sf-mmc-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        background: #ffffff;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px rgba(17, 43, 60, 0.08);
+        cursor: pointer;
+    }
+    #sf_expense_shell_root .sf-mmc-avatar {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+        border: 2px solid #4a90d9;
+        background: #d3e4f6;
+        margin-top: 2px;
+    }
+    #sf_expense_shell_root .sf-mmc-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_expense_shell_root .sf-mmc-vehicle {
+        font-size: 16.5px;
+        font-weight: 700;
+        color: #112b3c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_expense_shell_root .sf-mmc-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 4px;
+    }
+    #sf_expense_shell_root .sf-mmc-date {
+        font-size: 13px;
+        color: #6c757d;
+    }
+    #sf_expense_shell_root .sf-mmc-odo {
+        font-size: 13px;
+        color: #6c757d;
+        flex-shrink: 0;
+    }
+    #sf_expense_shell_root .sf-mmc-cost {
+        font-size: 16.5px;
+        font-weight: 700;
+        color: #112b3c;
+    }
+    #sf_expense_shell_root .sf-mmc-tasks {
+        font-size: 13.5px;
+        color: #6c757d;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid #edf0f4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_expense_shell_root .sf-mmc-empty {
+        padding: 48px 24px;
+        text-align: center;
+    }
+    #sf_expense_shell_root .sf-mmc-empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #112b3c;
+        margin-bottom: 6px;
+    }
+    #sf_expense_shell_root .sf-mmc-empty-desc {
+        font-size: 13px;
+        color: #6c757d;
+    }
+
+    #sf_expense_shell_root .sf-pgbar {
+        display: none !important;
+    }
+
+    /* Floating Add button */
+    #sf_expense_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
         cursor: pointer;
     }
 
@@ -11038,6 +11475,11 @@
         flex: 0 0 auto;
         cursor: pointer;
     }
+    #sf_service_form_root .sf-task-modal-hdr .sf-mob-tm-delete {
+        width: 24px;
+        height: 24px;
+        margin-left: 10px;
+    }
     #sf_service_form_root .sf-task-modal .sf-task-modal-body {
         padding: 16px;
         gap: 0;
@@ -11914,12 +12356,16 @@
        stays hidden above) so its placeholder/styling can differ without
        touching the desktop input at all. */
     #sf_vehicles_shell_root .sf-mvc-searchbar {
+        position: relative;
         display: flex !important;
         align-items: center;
         gap: 8px;
         margin: 12px 12px 0 12px;
-        padding: 0 12px;
-        height: 51px;
+        /* Height comes from padding alone (no explicit height/flex-centering
+           math) — same box-model as the proven .sf-dd-search recipe, so the
+           label floating onto the border can never change the box's size. */
+        padding: 19px 12px;
+        box-sizing: border-box;
         background: #ffffff;
         border-radius: 5px;
         border: 1px solid #3b3a42;
@@ -11935,8 +12381,37 @@
         font-family: inherit;
         color: #112b3c;
     }
+    /* Hide the native placeholder — a controlled label floats over the
+       input like a placeholder at rest, then docks onto the top border on
+       focus/filled, same recipe as .sf-dd-search-label elsewhere. */
     #sf_vehicles_shell_root .sf-mvc-searchbar input::placeholder {
+        color: transparent !important;
+    }
+    #sf_vehicles_shell_root .sf-mvc-search-label {
+        position: absolute;
+        top: 50%;
+        left: 35px;
+        max-width: calc(100% - 45px);
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 16px;
         color: #3b3a42;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_vehicles_shell_root .sf-mvc-searchbar:has(input:focus) .sf-mvc-search-label,
+    #sf_vehicles_shell_root .sf-mvc-searchbar:has(input:not(:placeholder-shown)) .sf-mvc-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
     }
     /* Full-bleed divider under the search bar, edge to edge — a plain
        border on the bar itself would only span its own inset width. */
@@ -12076,6 +12551,491 @@
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
         z-index: 20;
         cursor: pointer;
+    }
+
+    /* ============================================================
+       Add/Edit Expense form (sf_expense_form) — mobile layout
+       Card-sectioned layout (Expense Details / Expense Tasks / Expense
+       Information / Comments & Attachments), same recipe as the Add/Edit
+       Service form's .sf-mob-svc-card sections, plus the vehicle bar and
+       icon-only header from the Fill-up form, and the "Filled By"
+       change-row pattern reused for "Expense By".
+       ============================================================ */
+    #sf_expense_form_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        background: #DFE3EE !important;
+        overflow-y: auto !important;
+    }
+    #sf_expense_form_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_expense_form_root .sf-mob-only {
+        display: block;
+    }
+    #sf_expense_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+    #sf_expense_form_root .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_expense_form_root .sf-title-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_expense_form_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_expense_form_root .sf-hdr-right {
+        display: flex !important;
+        align-items: center;
+        gap: 16px;
+        flex: 0 0 auto;
+    }
+    #sf_expense_form_root .sf-cancel-btn {
+        display: none !important;
+    }
+    #sf_expense_form_root .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+
+    /* Vehicle bar */
+    #sf_expense_form_root .sf-mob-veh-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #ffffff;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_expense_form_root .sf-mob-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_expense_form_root .sf-mob-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+
+    /* Bottom sheet — shared by the vehicle and "Expense By" pickers. */
+    #sf_expense_form_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 1490;
+    }
+    #sf_expense_form_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 80vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_expense_form_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+    }
+    #sf_expense_form_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_expense_form_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_expense_form_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #sf_expense_form_root .sf-dd-search input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14.5px !important;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_expense_form_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_expense_form_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_expense_form_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_expense_form_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_expense_form_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_expense_form_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    #sf_expense_form_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_expense_form_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_expense_form_root .sf-dd-veh-type,
+    #sf_expense_form_root .sf-dd-status {
+        display: none !important;
+    }
+
+    /* Section cards (Expense Details / Expense Tasks / Expense
+       Information / Comments & Attachments). */
+    #sf_expense_form_root .sf-mob-svc-card {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+        column-gap: 14px;
+        row-gap: 10px;
+        background: #ffffff;
+        border: 1.5px solid #6a7381;
+        border-radius: 14px;
+        padding: 4px 16px 16px;
+        margin: 0 10px 8px;
+    }
+    #sf_expense_form_root .sf-mob-svc-card-first {
+        margin-top: 22px;
+    }
+    #sf_expense_form_root .sf-mob-svc-card:last-of-type {
+        margin-bottom: 100px;
+    }
+    #sf_expense_form_root .sf-mob-field-span2 {
+        grid-column: 1 / -1;
+    }
+    #sf_expense_form_root .sf-mob-section-title {
+        grid-column: 1 / -1;
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+        padding-top: 16px;
+    }
+    /* "Expense Tasks" section title — light blue bleed bar across the
+       top of its card, same recipe as the Add Service form's
+       .sf-mob-svc-tasks-label ("Service Tasks" section). */
+    #sf_expense_form_root .sf-mob-section-title-highlight {
+        background: #d7eaff;
+        border-radius: 12.5px 12.5px 0 0;
+        margin: -4px -16px 10px;
+        padding: 10px 16px;
+    }
+
+    /* Outlined "fieldset/legend" look + floating label, same recipe used
+       across every other mobile form in this module. */
+    #sf_expense_form_root .sf-form-field {
+        position: relative;
+        border: 1px solid #6b6b6b;
+        border-radius: 10px;
+        padding: 16px 12px 10px;
+        margin-top: 12px;
+        min-width: 0;
+    }
+    #sf_expense_form_root .sf-form-input,
+    #sf_expense_form_root .sf-form-select,
+    #sf_expense_form_root .sf-cal-toggle,
+    #sf_expense_form_root .sf-form-textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 2px 0 !important;
+        font-size: 14.5px !important;
+        width: 100%;
+    }
+    #sf_expense_form_root .sf-form-textarea {
+        resize: none !important;
+        min-height: 60px;
+    }
+    #sf_expense_form_root .sf-cal-placeholder {
+        color: #a3a6ae !important;
+    }
+    #sf_expense_form_root .sf-form-textarea::placeholder,
+    #sf_expense_form_root .sf-form-input::placeholder {
+        color: transparent !important;
+    }
+    #sf_expense_form_root .sf-form-label {
+        position: absolute;
+        top: 19px;
+        left: 13px;
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6c757d;
+        transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_expense_form_root .sf-form-field:has(.sf-form-input:focus) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-form-select) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-cal-toggle) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(input[type="time"]) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-mob-filled-by-row) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-form-textarea:focus) .sf-form-label,
+    #sf_expense_form_root .sf-form-field:has(.sf-form-textarea:not(:placeholder-shown)) .sf-form-label {
+        top: -9px;
+        left: 10px;
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_expense_form_root .sf-form-field:has(.sf-input-invalid) {
+        border-color: #dc3545 !important;
+    }
+    #sf_expense_form_root .sf-form-field:has(.sf-input-invalid) .sf-form-label {
+        color: #dc3545 !important;
+    }
+
+    /* "Expense Tasks" — count in the section title, empty message, one
+       big navy button, and (once lines exist) a plain row list. */
+    #sf_expense_form_root .sf-mob-svc-tasks-btn {
+        display: block;
+        width: 100%;
+        margin: 10px 0 0;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 14px 0;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    #sf_expense_form_root .sf-mob-tm-parts-list {
+        display: flex;
+        flex-direction: column;
+    }
+    #sf_expense_form_root .sf-mob-tm-parts-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid #d8dce3;
+    }
+    #sf_expense_form_root .sf-mob-tm-parts-list-row:last-child {
+        border-bottom: none;
+    }
+    #sf_expense_form_root .sf-mob-tm-parts-list-name {
+        font-size: 14px;
+        color: #12203a;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf_expense_form_root .sf-mob-tm-parts-list-remove {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: #8a94a6;
+        font-size: 14px;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    /* Expense By — display + "Change" link instead of the desktop select. */
+    #sf_expense_form_root .sf-mob-filled-by-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+    #sf_expense_form_root .sf-mob-filled-by-name {
+        font-size: 14px;
+        color: #112b3c;
+    }
+    #sf_expense_form_root .sf-mob-filled-by-change {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2a63c6;
+        cursor: pointer;
+    }
+
+    /* Attachments — plain (not boxed), a single icon button instead of
+       the desktop drag-and-drop zone. */
+    #sf_expense_form_root .sf-mob-attach-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_expense_form_root .sf-mob-attach-btn {
+        width: 48px;
+        height: 48px;
+        overflow: visible;
+        background: none;
+        border: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex: 0 0 auto;
+    }
+
+    /* Compact inline dropdowns (Odo Required, Transaction Type) — sized
+       to the field box itself instead of a native <select>'s browser-
+       chrome popup, same recipe as the Add Fill-up form. */
+    #sf_expense_form_root .sf-mob-txn-toggle {
+        text-align: left;
+        cursor: pointer;
+        padding-right: 20px !important;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 1px center / 11px !important;
+    }
+    #sf_expense_form_root .sf-mob-txn-toggle.sf-mob-dd-open {
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 15 12 9 18 15'/%3E%3C/svg%3E") no-repeat right 1px center / 11px !important;
+    }
+    #sf_expense_form_root .sf-mob-inline-panel {
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        top: calc(100% + 2px);
+        background: #ededf2;
+        border: 1px solid #6b6b6b;
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        z-index: 60;
+        overflow: hidden;
+    }
+    #sf_expense_form_root .sf-mob-inline-panel-item {
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_expense_form_root .sf-mob-inline-panel-item:hover,
+    #sf_expense_form_root .sf-mob-inline-panel-item-active {
+        background: #eef1f5;
+    }
+
+    /* Odometer "km" suffix — plain text, hidden until the field has a
+       value (or is focused); native number-input spinner arrows removed
+       since they'd otherwise sit right where "km" needs to show. */
+    #sf_expense_form_root .sf-input-suffix-wrap {
+        display: flex;
+        align-items: center;
+    }
+    #sf_expense_form_root .sf-mob-odo-suffix {
+        position: absolute;
+        right: 12px;
+        top: 5px;
+        background: transparent !important;
+        border-left: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        font-size: 16.5px;
+        color: #6c757d;
+        display: none;
+        pointer-events: none;
+    }
+    #sf_expense_form_root input.sf-form-input[type="number"] {
+        -moz-appearance: textfield;
+    }
+    #sf_expense_form_root input.sf-form-input[type="number"]::-webkit-outer-spin-button,
+    #sf_expense_form_root input.sf-form-input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #sf_expense_form_root .sf-form-field:has(.sf-mob-odo-suffix) .sf-form-input {
+        padding-right: 40px !important;
+    }
+    #sf_expense_form_root .sf-form-field:has(.sf-form-input:focus) .sf-mob-odo-suffix,
+    #sf_expense_form_root .sf-form-field:has(.sf-form-input:not(:placeholder-shown)) .sf-mob-odo-suffix {
+        display: block !important;
     }
 
     /* ============================================================
