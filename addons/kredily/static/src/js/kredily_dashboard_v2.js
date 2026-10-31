@@ -667,6 +667,7 @@ export class KredilyDashboard extends Component {
             newAnnouncementMessage: '',
             postingAnnouncement: false,
             showAnnouncementComposer: false,
+            sideAnn: { composing: false, editingId: null, text: '', saving: false },
             admins: [],
             adminsLoading: false,
             ceos: [],
@@ -1373,6 +1374,14 @@ export class KredilyDashboard extends Component {
             p2MonthPickerOpen: false,
             dashExtrasLoaded: false,
             holidaysList: [],
+            hol: {
+                tab: 'calendar', view: 'month', loaded: false, loading: false, items: [],
+                year: new Date().getFullYear(), month: new Date().getMonth() + 1,
+                selected: this._todayIso(), location: '', typeFilter: '', search: '',
+                sortBy: 'date', sortDir: 1, showFilter: false,
+                modal: false, mode: 'add', saving: false, deleteId: null, locs: [],
+                form: { id: null, kind: 'holiday', name: '', date: '', picks: {} },
+            },
             upcomingBirthdays: [],
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
@@ -1994,7 +2003,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'idstudio'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'idstudio'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -2025,6 +2034,9 @@ export class KredilyDashboard extends Component {
             if (target === 'payroll_v2') {
                 this.loadLauncherExtras();
                 this.loadP2Activity();
+            }
+            if (target === 'holiday_v2' && !this.state.hol.loaded) {
+                this.loadHolV2();
             }
             if (target === 'letter_v2' && !this.state.letterDataLoaded) {
                 this.loadLetterData();
@@ -9465,7 +9477,7 @@ export class KredilyDashboard extends Component {
             return;
         }
         if (module === 'holiday') {
-            this.action.doAction('kredily.action_kredily_holiday');
+            this.openHolidayV2();
             return;
         }
         if (module === 'letter_ai') {
@@ -9983,6 +9995,52 @@ export class KredilyDashboard extends Component {
             alert('Failed to post announcement.');
         } finally {
             this.state.postingAnnouncement = false;
+        }
+    }
+
+    announcementAgo(ann) {
+        const t = ann && ann.created_iso ? new Date(ann.created_iso).getTime() : NaN;
+        if (isNaN(t)) return '';
+        const mins = Math.max(0, Math.floor((Date.now() - t) / 60000));
+        if (mins < 1) return 'just now';
+        if (mins < 60) return mins + 'm ago';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + 'h ago';
+        return Math.floor(hrs / 24) + 'd ago';
+    }
+
+    sideAnnStart(ann) {
+        this.state.sideAnn.composing = !ann;
+        this.state.sideAnn.editingId = ann ? ann.id : null;
+        this.state.sideAnn.text = ann ? ann.message : '';
+    }
+
+    sideAnnCancel() {
+        this.state.sideAnn.composing = false;
+        this.state.sideAnn.editingId = null;
+        this.state.sideAnn.text = '';
+    }
+
+    async sideAnnSave() {
+        const sa = this.state.sideAnn;
+        const message = (sa.text || '').trim();
+        if (!message || sa.saving) return;
+        sa.saving = true;
+        try {
+            if (sa.editingId) {
+                const res = await this.rpc('/kredily/company/announcement/edit', { record_id: sa.editingId, message });
+                const idx = this.state.announcements.findIndex(a => a.id === sa.editingId);
+                if (idx >= 0 && res.record && res.record.id) this.state.announcements[idx] = res.record;
+            } else {
+                const res = await this.rpc('/kredily/company/announcement/add', { message });
+                this.state.announcements.unshift(res.record);
+            }
+            this.sideAnnCancel();
+        } catch (e) {
+            console.error('Error saving announcement:', e);
+            alert('Failed to save announcement.');
+        } finally {
+            sa.saving = false;
         }
     }
 
@@ -11770,8 +11828,8 @@ export class KredilyDashboard extends Component {
             const rows = await this.rpc('/kredily/holiday/list', {});
             const today = this._todayIso();
             this.state.holidaysList = (rows || [])
-                .filter((h) => h.date >= today)
-                .sort((a, b) => (a.date > b.date ? 1 : -1))
+                .filter((h) => h.date_iso >= today && h.holiday_type !== 'event')
+                .sort((a, b) => (a.date_iso > b.date_iso ? 1 : -1))
                 .slice(0, 3);
         } catch (e) { console.error('Holiday load error:', e); }
     }
@@ -14826,6 +14884,403 @@ export class KredilyDashboard extends Component {
             this.loadMyPay();
         }
         this.loadP2Activity();
+    }
+
+    // ── Holiday Calendar (in-shell page) ────────────────────────
+
+    openHolidayV2() {
+        this._applyActiveApp('holiday_v2');
+        this._syncAppHash('holiday_v2');
+        if (!this.state.hol.loaded) {
+            this.loadHolV2();
+        }
+    }
+
+    async loadHolV2() {
+        const h = this.state.hol;
+        h.loading = true;
+        try {
+            h.items = (await this.rpc('/kredily/holiday/list', {})) || [];
+            try {
+                const res = await this.rpc('/kredily/company/address/list', {});
+                h.locs = [...new Set((res.rows || []).map((a) => (a.title || '').trim()).filter(Boolean))];
+            } catch (e) {
+                console.error('Error loading locations:', e);
+            }
+            h.loaded = true;
+        } catch (e) {
+            console.error('Error loading holidays:', e);
+        } finally {
+            h.loading = false;
+        }
+    }
+
+    get holMonthNames() {
+        return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    }
+
+    get holWeekdays() {
+        return ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    }
+
+    get holYears() {
+        const y = new Date().getFullYear();
+        return [y - 1, y, y + 1, y + 2];
+    }
+
+    get holLocations() {
+        const set = new Set();
+        this.state.hol.items.forEach((x) => { if (x.location) set.add(x.location); });
+        return [...set].sort();
+    }
+
+    // Holidays visible under the current location filter (blank location = all offices).
+    get holScopedAll() {
+        const loc = this.state.hol.location;
+        return this.state.hol.items.filter((x) => !loc || !x.location || x.location === loc);
+    }
+
+    get holScoped() {
+        return this.holScopedAll.filter((x) => x.holiday_type !== 'event');
+    }
+
+    _holIsLongWeekend(x) {
+        if (!x.date_iso) return false;
+        const [y, m, d] = x.date_iso.split('-').map(Number);
+        const wd = new Date(y, m - 1, d).getDay();
+        return wd === 1 || wd === 5;
+    }
+
+    get holStats() {
+        const h = this.state.hol;
+        const inYear = this.holScoped.filter((x) => (x.date_iso || '').startsWith(String(h.year)));
+        const pad = (n) => String(n).padStart(2, '0');
+        const monthPrefix = `${h.year}-${pad(h.month)}`;
+        const allLocs = this.holLocations.length;
+        const covered = new Set(inYear.map((x) => x.location).filter(Boolean)).size;
+        return {
+            total: inYear.length,
+            mandatory: inYear.filter((x) => x.holiday_type === 'mandatory').length,
+            optional: inYear.filter((x) => x.holiday_type === 'optional').length,
+            thisMonth: inYear.filter((x) => (x.date_iso || '').startsWith(monthPrefix)).length,
+            monthName: this.holMonthNames[h.month - 1],
+            longWeekends: inYear.filter((x) => this._holIsLongWeekend(x)).length,
+            covered,
+            allLocs,
+        };
+    }
+
+    setHolTab(tab) {
+        this.state.hol.tab = tab;
+    }
+
+    holGoToday() {
+        const t = new Date();
+        this.state.hol.year = t.getFullYear();
+        this.state.hol.month = t.getMonth() + 1;
+        this.state.hol.selected = this._todayIso();
+    }
+
+    holShift(delta) {
+        const h = this.state.hol;
+        if (h.view === 'year') {
+            h.year += delta;
+            return;
+        }
+        let m = h.month + delta;
+        let y = h.year;
+        if (m < 1) { m = 12; y -= 1; }
+        if (m > 12) { m = 1; y += 1; }
+        h.month = m;
+        h.year = y;
+    }
+
+    get holMonthLabel() {
+        const h = this.state.hol;
+        return h.view === 'year' ? String(h.year) : `${this.holMonthNames[h.month - 1].toUpperCase()} ${h.year}`;
+    }
+
+    _holCell(y, m, d, inMonth) {
+        const pad = (n) => String(n).padStart(2, '0');
+        const iso = `${y}-${pad(m)}-${pad(d)}`;
+        return {
+            iso, day: d, year: y, month: m, inMonth,
+            isToday: iso === this._todayIso(),
+            isSelected: iso === this.state.hol.selected,
+            holidays: this.holScopedAll.filter((x) => x.date_iso === iso),
+            tags: this._holUniqueTags(this.holScopedAll.filter((x) => x.date_iso === iso)),
+        };
+    }
+
+    _holUniqueTags(list) {
+        const seen = new Set();
+        return list.filter((x) => {
+            const k = `${x.name}|${x.holiday_type}`;
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+        });
+    }
+
+    _holWeeksFor(year, month) {
+        const first = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+        const dim = new Date(year, month, 0).getDate();
+        const prev = new Date(year, month - 2, 1);
+        const dimPrev = new Date(year, month - 1, 0).getDate();
+        const next = new Date(year, month, 1);
+        const cells = [];
+        for (let i = 0; i < first; i++) {
+            cells.push(this._holCell(prev.getFullYear(), prev.getMonth() + 1, dimPrev - first + 1 + i, false));
+        }
+        for (let d = 1; d <= dim; d++) cells.push(this._holCell(year, month, d, true));
+        let nd = 1;
+        while (cells.length % 7 !== 0) cells.push(this._holCell(next.getFullYear(), next.getMonth() + 1, nd++, false));
+        const weeks = [];
+        for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+        return weeks;
+    }
+
+    get holWeeks() {
+        return this._holWeeksFor(this.state.hol.year, this.state.hol.month);
+    }
+
+    get holYearMonths() {
+        const y = this.state.hol.year;
+        return this.holMonthNames.map((name, i) => ({
+            name, month: i + 1,
+            weeks: this._holWeeksFor(y, i + 1),
+        }));
+    }
+
+    holSelectDay(cell) {
+        const h = this.state.hol;
+        h.selected = cell.iso;
+        if (!cell.inMonth) {
+            h.year = cell.year;
+            h.month = cell.month;
+        }
+    }
+
+    get holSelectedInfo() {
+        const iso = this.state.hol.selected;
+        if (!iso) return null;
+        const [y, m, d] = iso.split('-').map(Number);
+        const wd = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(y, m - 1, d).getDay()];
+        return {
+            label: `${d} ${this.holMonthNames[m - 1].slice(0, 3)} ${y}, ${wd}`,
+            holidays: this.holScopedAll.filter((x) => x.date_iso === iso),
+        };
+    }
+
+    get holListRows() {
+        const h = this.state.hol;
+        const q = (h.search || '').trim().toLowerCase();
+        const rows = this.holScoped.filter((x) => {
+            if (!(x.date_iso || '').startsWith(String(h.year))) return false;
+            if (h.typeFilter && x.holiday_type !== h.typeFilter) return false;
+            if (!q) return true;
+            return (x.name || '').toLowerCase().includes(q) || (x.location || '').toLowerCase().includes(q);
+        });
+        const key = h.sortBy;
+        const val = (x) => (key === 'date' ? x.date_iso : key === 'type' ? x.holiday_type : (x.name || '').toLowerCase());
+        return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * h.sortDir);
+    }
+
+    holSort(key) {
+        const h = this.state.hol;
+        if (h.sortBy === key) {
+            h.sortDir = -h.sortDir;
+        } else {
+            h.sortBy = key;
+            h.sortDir = 1;
+        }
+    }
+
+    holSortIcon(key) {
+        const h = this.state.hol;
+        return h.sortBy === key ? (h.sortDir === 1 ? '↑' : '↓') : '⇅';
+    }
+
+    holWeekday(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(y, m - 1, d).getDay()];
+    }
+
+    _holBlankPicks(on, type) {
+        const picks = {};
+        this.state.hol.locs.forEach((l) => { picks[l] = { on: !!on, type: type || 'mandatory' }; });
+        return picks;
+    }
+
+    holOpenAdd(iso, kind) {
+        const h = this.state.hol;
+        h.mode = 'add';
+        h.form = { id: null, kind: kind || 'holiday', name: '', date: iso || h.selected, picks: this._holBlankPicks(false) };
+        h.modal = true;
+    }
+
+    holOpenEdit(x) {
+        const h = this.state.hol;
+        h.mode = 'edit';
+        const picks = this._holBlankPicks(false);
+        if (x.location && !picks[x.location]) picks[x.location] = { on: false, type: 'mandatory' };
+        if (x.location) picks[x.location] = { on: true, type: x.holiday_type === 'optional' ? 'optional' : 'mandatory' };
+        h.form = { id: x.id, kind: x.holiday_type === 'event' ? 'event' : 'holiday', name: x.name, date: x.date_iso, picks, origLocation: x.location || '', origType: x.holiday_type };
+        h.modal = true;
+    }
+
+    get holPickKeys() {
+        return Object.keys(this.state.hol.form.picks);
+    }
+
+    get holPickedCount() {
+        return this.holPickKeys.filter((k) => this.state.hol.form.picks[k].on).length;
+    }
+
+    holPickAll() {
+        this.holPickKeys.forEach((k) => { this.state.hol.form.picks[k].on = true; });
+    }
+
+    holPickClear() {
+        this.holPickKeys.forEach((k) => { this.state.hol.form.picks[k].on = false; });
+    }
+
+    holPickType(type) {
+        this.holPickKeys.forEach((k) => {
+            const p = this.state.hol.form.picks[k];
+            p.on = true;
+            p.type = type;
+        });
+    }
+
+    holPickToggle(k) {
+        const p = this.state.hol.form.picks[k];
+        p.on = !p.on;
+    }
+
+    holPickSetType(k, type) {
+        const p = this.state.hol.form.picks[k];
+        p.type = type;
+        p.on = true;
+    }
+
+    holCloseModal() {
+        this.state.hol.modal = false;
+    }
+
+    async holSave() {
+        const h = this.state.hol;
+        const f = h.form;
+        if (!(f.name || '').trim() || !f.date) {
+            alert('Please enter a name and date.');
+            return;
+        }
+        const chosen = this.holPickKeys.filter((k) => f.picks[k].on);
+        const hasLocs = this.holPickKeys.length > 0;
+        if (hasLocs && !chosen.length && !(h.mode === 'edit' && f.origLocation === '')) {
+            alert('Select at least one location.');
+            return;
+        }
+        const typeFor = (k) => (f.kind === 'event' ? 'event' : f.picks[k].type);
+        const entries = chosen.length
+            ? chosen.map((k) => ({ location: k, holiday_type: typeFor(k) }))
+            : [{ location: '', holiday_type: f.kind === 'event' ? 'event' : (f.origType || 'mandatory') }];
+        h.saving = true;
+        try {
+            const base = { name: f.name.trim(), date: f.date };
+            let rest = entries;
+            if (h.mode === 'edit') {
+                const first = entries[0];
+                const rec = await this.rpc('/kredily/holiday/update', { record_id: f.id, vals: { ...base, ...first } });
+                const i = h.items.findIndex((x) => x.id === f.id);
+                if (i !== -1 && rec) h.items[i] = rec;
+                rest = entries.slice(1);
+            }
+            for (const e of rest) {
+                const rec = await this.rpc('/kredily/holiday/create', { vals: { ...base, ...e } });
+                h.items.push(rec);
+            }
+            h.modal = false;
+            this.loadHolidays();
+        } catch (e) {
+            console.error('Error saving holiday:', e);
+            alert('Failed to save.');
+        } finally {
+            h.saving = false;
+        }
+    }
+
+    holAskDelete(id) {
+        this.state.hol.deleteId = id;
+    }
+
+    async holConfirmDelete() {
+        const h = this.state.hol;
+        const id = h.deleteId;
+        if (!id) return;
+        try {
+            await this.rpc('/kredily/holiday/delete', { record_id: id });
+            h.items = h.items.filter((x) => x.id !== id);
+            this.loadHolidays();
+        } catch (e) {
+            console.error('Error deleting holiday:', e);
+            alert('Failed to delete holiday.');
+        } finally {
+            h.deleteId = null;
+        }
+    }
+
+    holExport() {
+        const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const lines = [['Name', 'Date', 'Day', 'Type', 'Location'].map(esc).join(',')];
+        this.holListRows.forEach((x) => lines.push([x.name, x.date_iso, this.holWeekday(x.date_iso), x.holiday_type, x.location].map(esc).join(',')));
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `holidays_${this.state.hol.year}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    // CSV columns: name, date (YYYY-MM-DD or DD/MM/YYYY), location, type (mandatory|optional)
+    async holImport(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        const text = await file.text();
+        const parseLine = (line) => {
+            const out = [];
+            let cur = '';
+            let q = false;
+            for (let i = 0; i < line.length; i++) {
+                const c = line[i];
+                if (c === '"') {
+                    if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q;
+                } else if (c === ',' && !q) { out.push(cur.trim()); cur = ''; } else cur += c;
+            }
+            out.push(cur.trim());
+            return out;
+        };
+        const rows = text.split(/\r?\n/).filter((l) => l.trim()).map(parseLine);
+        let added = 0;
+        for (const r of rows) {
+            let [name, date, location, type] = r;
+            if (!name || !date || /^name$/i.test(name)) continue;
+            const m = date.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+            if (m) date = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+            const holiday_type = /opt/i.test(type || '') ? 'optional' : 'mandatory';
+            try {
+                const rec = await this.rpc('/kredily/holiday/create', { vals: { name, date, location: location || '', holiday_type } });
+                this.state.hol.items.push(rec);
+                added++;
+            } catch (e) {
+                console.error('Import row failed:', r, e);
+            }
+        }
+        this.loadHolidays();
+        alert(`Imported ${added} holiday(s).`);
     }
 
     openLetterV2() {

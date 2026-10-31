@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -509,7 +509,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -891,6 +891,9 @@
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'leave_v2' ? ' knd2-nav-active' : '')" t-on-click="openLeaveV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M4 4h12v12H4z" opacity=".4"/><path d="M7 4v12M13 4v12M4 8h12M4 12h12"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/></svg><span>Leave 2.0</span>
+          </div>
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'holiday_v2' ? ' knd2-nav-active' : '')" t-on-click="openHolidayV2">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg><span>Holiday Calendar</span>
           </div>
           <div class="knd2-nav-item">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg><span>Timesheet</span>
@@ -10067,6 +10070,255 @@
       </t>
 
       <!-- Letters 2.0 -->
+      <t t-elif="state.activeApp === 'holiday_v2'">
+        <div class="knd2-ppl-page knd2-hol">
+          <div class="knd2-hol-head">
+            <span class="knd2-hol-title">Holiday Calendar</span>
+            <span class="knd2-hol-sub">Company holidays, multi-location calendars &amp; absence overlay</span>
+          </div>
+          <div class="knd2-hol-tabs">
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'calendar' ? ' on' : '')" t-on-click="() => this.setHolTab('calendar')">Calendar</button>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'list' ? ' on' : '')" t-on-click="() => this.setHolTab('list')">Holiday List <span class="knd2-hol-count" t-esc="holStats.total"/></button>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'rules' ? ' on' : '')" t-on-click="() => this.setHolTab('rules')">Calendar Rules</button>
+          </div>
+
+          <div class="knd2-hol-stats" t-if="state.hol.tab !== 'rules' &amp;&amp; !(state.hol.tab === 'calendar' &amp;&amp; state.hol.view === 'year')">
+            <t t-if="state.hol.tab === 'calendar'">
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">HOLIDAYS &#183; <t t-esc="state.hol.year"/></div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">across all locations</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">THIS MONTH</div><div class="knd2-hol-stat-v" t-esc="holStats.thisMonth"/><div class="knd2-hol-stat-s" t-esc="holStats.monthName"/></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
+            </t>
+            <t t-else="">
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">TOTAL HOLIDAYS</div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">declared for <t t-esc="state.hol.year"/></div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-purple" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LOCATIONS COVERED</div><div class="knd2-hol-stat-v" t-esc="holStats.covered"/><div class="knd2-hol-stat-s"><t t-esc="holStats.allLocs"/> location(s) in use</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
+            </t>
+          </div>
+
+          <!-- CALENDAR -->
+          <t t-if="state.hol.tab === 'calendar'">
+            <div class="knd2-hol-toolbar" t-if="state.hol.view !== 'year'">
+              <button type="button" class="knd2-hol-pill" t-on-click="holGoToday">Today</button>
+              <div class="knd2-hol-arrows">
+                <button type="button" t-on-click="() => this.holShift(-1)">&#8249;</button>
+                <button type="button" t-on-click="() => this.holShift(1)">&#8250;</button>
+              </div>
+              <span class="knd2-hol-month" t-esc="holMonthLabel"/>
+              <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
+            </div>
+            <select class="knd2-hol-loc" t-model="state.hol.location">
+              <option value="">All locations</option>
+              <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
+            </select>
+            <div class="knd2-hol-views">
+              <div class="knd2-hol-seg">
+                <button type="button" t-att-class="state.hol.view === 'month' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'month'; }">Month</button>
+                <button type="button" t-att-class="state.hol.view === 'day' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'day'; }">Day</button>
+                <button type="button" t-att-class="state.hol.view === 'year' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'year'; }">Year</button>
+              </div>
+            </div>
+            <div class="knd2-hol-legend" t-if="state.hol.view !== 'year'">
+              <span class="knd2-hol-chip"><i class="d-mand"/> Mandatory Holiday</span>
+              <span class="knd2-hol-chip"><i class="d-opt"/> Optional Holiday</span>
+            </div>
+
+            <div class="knd2-hol-body">
+              <div class="knd2-hol-cal" t-if="state.hol.view !== 'year'">
+                <t t-if="state.hol.view === 'month'">
+                  <div class="knd2-hol-wk"><div t-foreach="holWeekdays" t-as="wd" t-key="wd" t-esc="wd"/></div>
+                  <div class="knd2-hol-week" t-foreach="holWeeks" t-as="week" t-key="week_index">
+                    <div t-foreach="week" t-as="cell" t-key="cell.iso"
+                         t-att-class="'knd2-hol-cell' + (cell.inMonth ? '' : ' out') + (cell.isSelected ? ' sel' : '') + (cell.isToday ? ' today' : '')"
+                         t-on-click="() => this.holSelectDay(cell)">
+                      <span class="knd2-hol-num" t-esc="cell.day"/>
+                      <span t-foreach="cell.tags" t-as="hh" t-key="hh.id" t-att-class="'knd2-hol-tag ' + hh.holiday_type" t-esc="hh.name"/>
+                    </div>
+                  </div>
+                </t>
+                <t t-else="">
+                  <div class="knd2-hol-dayview">
+                    <div class="knd2-hol-dayview-date" t-esc="holSelectedInfo and holSelectedInfo.label"/>
+                    <div t-if="!holSelectedInfo.holidays.length" class="knd2-hol-empty">No holiday on this day.</div>
+                    <div t-foreach="holSelectedInfo.holidays" t-as="hh" t-key="hh.id" t-att-class="'knd2-hol-tag big ' + hh.holiday_type"><t t-esc="hh.name"/> &#183; <t t-esc="hh.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></div>
+                  </div>
+                </t>
+              </div>
+              <div class="knd2-hol-yearwrap" t-else="">
+                <div class="knd2-hol-ym" t-foreach="holYearMonths" t-as="ym" t-key="ym.month">
+                  <div class="knd2-hol-ym-name" t-esc="ym.name"/>
+                  <div class="knd2-hol-ym-grid">
+                    <span class="knd2-hol-ym-wd" t-foreach="['M','T','W','T','F','S','S']" t-as="wd" t-key="wd_index" t-esc="wd"/>
+                    <t t-foreach="ym.weeks" t-as="week" t-key="week_index">
+                      <span t-foreach="week" t-as="cell" t-key="cell.iso"
+                            t-att-class="'knd2-hol-ym-d' + (cell.inMonth ? '' : ' out') + (cell.holidays.length ? ' h-' + cell.holidays[0].holiday_type : '') + (cell.isToday ? ' today' : '')"
+                            t-att-title="cell.holidays.length ? cell.holidays.map(h => h.name).join(', ') : ''"
+                            t-on-click="() => { this.holSelectDay(cell); this.state.hol.view = 'day'; }" t-esc="cell.day"/>
+                    </t>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="knd2-hol-details hol-rail" t-if="state.hol.view !== 'year'">
+                <div class="hol-rail-t">Details</div>
+                <div class="hol-rail-d" t-esc="holSelectedInfo and holSelectedInfo.label"/>
+                <div class="hol-empty" t-if="!holSelectedInfo.holidays.length">
+                  <div class="hol-empty-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+                  <div class="hol-empty-t">Nothing on this day</div>
+                </div>
+                <div t-foreach="holSelectedInfo.holidays" t-as="hh" t-key="hh.id" class="knd2-hol-details-item">
+                  <div class="knd2-hol-details-n" t-esc="hh.name"/>
+                  <span t-att-class="'knd2-hol-tag ' + hh.holiday_type" t-esc="hh.holiday_type === 'optional' ? 'Optional Holiday' : (hh.holiday_type === 'event' ? 'Company Event' : 'Mandatory Holiday')"/>
+                  <div class="knd2-hol-details-loc" t-esc="hh.location || 'All locations'"/>
+                  <div class="knd2-hol-details-acts">
+                    <button type="button" t-on-click="() => this.holOpenEdit(hh)">Edit</button>
+                    <button type="button" class="del" t-on-click="() => this.holAskDelete(hh.id)">Delete</button>
+                  </div>
+                </div>
+                <div class="hol-rail-btns">
+                  <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'holiday')">&#65291; Holiday</button>
+                  <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'event')">&#65291; Event</button>
+                </div>
+              </aside>
+            </div>
+          </t>
+
+          <!-- LIST -->
+          <div class="knd2-hol-card" t-if="state.hol.tab === 'list'">
+            <div class="knd2-hol-card-head">
+              <div class="knd2-hol-card-t">Holiday list &#183; <t t-esc="state.hol.year"/></div>
+              <div class="knd2-hol-card-acts">
+                <select class="knd2-hol-year" t-model.number="state.hol.year">
+                  <option t-foreach="holYears" t-as="yy" t-key="yy" t-att-value="yy" t-esc="yy"/>
+                </select>
+                <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
+              </div>
+            </div>
+            <div class="knd2-hol-card-bar">
+              <input class="knd2-hol-search" type="text" placeholder="Search holiday, location..." t-model="state.hol.search"/>
+              <div class="knd2-hol-filter-wrap">
+                <button type="button" class="knd2-hol-btn" t-on-click="() => { this.state.hol.showFilter = !this.state.hol.showFilter; }">&#9881; Filter</button>
+                <div class="knd2-hol-filter-pop" t-if="state.hol.showFilter">
+                  <div class="knd2-hol-filter-l">Type</div>
+                  <select t-model="state.hol.typeFilter">
+                    <option value="">All types</option>
+                    <option value="mandatory">Mandatory</option>
+                    <option value="optional">Optional</option>
+                  </select>
+                  <div class="knd2-hol-filter-l">Location</div>
+                  <select t-model="state.hol.location">
+                    <option value="">All locations</option>
+                    <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <table class="knd2-hol-table">
+              <thead><tr>
+                <th class="sortable" t-on-click="() => this.holSort('name')">NAME <span t-esc="holSortIcon('name')"/></th>
+                <th class="sortable" t-on-click="() => this.holSort('date')">DATE <span t-esc="holSortIcon('date')"/></th>
+                <th>DAY</th>
+                <th class="sortable" t-on-click="() => this.holSort('type')">TYPE <span t-esc="holSortIcon('type')"/></th>
+                <th>LOCATION(S)</th>
+                <th>ACTION</th>
+              </tr></thead>
+              <tbody>
+                <tr t-foreach="holListRows" t-as="x" t-key="x.id">
+                  <td class="n" t-esc="x.name"/>
+                  <td t-esc="x.date"/>
+                  <td t-esc="holWeekday(x.date_iso)"/>
+                  <td><span t-att-class="'knd2-hol-tag ' + x.holiday_type" t-esc="x.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></td>
+                  <td t-esc="x.location || 'All locations'"/>
+                  <td class="acts">
+                    <button type="button" class="knd2-hol-ic" title="Edit" t-on-click="() => this.holOpenEdit(x)">&#9998;</button>
+                    <button type="button" class="knd2-hol-ic" title="Delete" t-on-click="() => this.holAskDelete(x.id)">&#128465;</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="knd2-hol-nodata" t-if="!holListRows.length">
+              <div class="knd2-hol-nodata-t">No holidays yet</div>
+              <div class="knd2-hol-nodata-s">Add one, or import a sheet for <t t-esc="state.hol.year"/>.</div>
+            </div>
+          </div>
+
+          <!-- RULES -->
+          <div class="knd2-hol-card" t-if="state.hol.tab === 'rules'">
+            <div class="knd2-hol-card-t" style="margin-bottom:12px;">Calendar Rules</div>
+            <ul class="knd2-hol-rules">
+              <li><b>Mandatory holiday</b> &#8212; company-wide off; marked as Holiday (H) in attendance and not counted as a working day.</li>
+              <li><b>Optional holiday</b> &#8212; employees may choose to avail it; shown on the calendar but attendance is unaffected unless availed.</li>
+              <li><b>Locations</b> &#8212; a holiday with no location applies to every office; otherwise only to that location.</li>
+              <li><b>Long weekend</b> &#8212; any holiday falling on a Monday or Friday.</li>
+              <li><b>Weeks start on Monday.</b></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="knd2-hol-overlay" t-if="state.hol.modal" t-on-click="holCloseModal">
+          <div class="knd2-hol-modal wide" t-on-click.stop="">
+            <div class="hol-mh">
+              <div class="hol-mh-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+              <div class="hol-mh-t">
+                <div class="hol-mh-title" t-esc="(state.hol.mode === 'add' ? 'Add ' : 'Edit ') + (state.hol.form.kind === 'event' ? 'Event' : 'Holiday')"/>
+                <div class="hol-mh-sub" t-esc="state.hol.form.kind === 'event' ? 'Add a company event and pick the locations it applies to.' : 'Declare a holiday and pick the locations it applies to.'"/>
+              </div>
+              <button type="button" class="hol-mh-x" t-on-click="holCloseModal">&#10005;</button>
+            </div>
+            <div class="hol-mrow">
+              <div class="hol-mcol">
+                <label>Name</label>
+                <input type="text" placeholder="e.g. Independence Day" t-model="state.hol.form.name"/>
+              </div>
+              <div class="hol-mcol">
+                <label>Date</label>
+                <input type="date" t-model="state.hol.form.date"/>
+                <div class="hol-mday" t-esc="holWeekday(state.hol.form.date)"/>
+              </div>
+            </div>
+            <t t-if="holPickKeys.length">
+              <label class="hol-applic">Applicable for</label>
+              <div class="hol-qbtns">
+                <button type="button" t-on-click="holPickAll">All locations</button>
+                <button type="button" t-on-click="holPickClear">Clear</button>
+                <t t-if="state.hol.form.kind === 'holiday'">
+                  <button type="button" t-on-click="() => this.holPickType('mandatory')">All mandatory</button>
+                  <button type="button" t-on-click="() => this.holPickType('optional')">All optional</button>
+                </t>
+              </div>
+              <div class="hol-locgrid">
+                <div t-foreach="holPickKeys" t-as="lk" t-key="lk" class="hol-locrow">
+                  <label class="hol-loc-l"><input type="checkbox" t-att-checked="state.hol.form.picks[lk].on" t-on-change="() => this.holPickToggle(lk)"/> <span t-esc="lk"/></label>
+                  <div class="hol-seg" t-if="state.hol.form.kind === 'holiday'">
+                    <button type="button" t-att-class="state.hol.form.picks[lk].type === 'mandatory' ? 'on' : ''" t-on-click="() => this.holPickSetType(lk, 'mandatory')">Mandatory</button>
+                    <button type="button" t-att-class="state.hol.form.picks[lk].type === 'optional' ? 'on' : ''" t-on-click="() => this.holPickSetType(lk, 'optional')">Optional</button>
+                  </div>
+                </div>
+              </div>
+              <div class="hol-note" t-if="state.hol.form.kind === 'holiday'">Optional holidays are shown to employees but do not mark the day as a company-wide off.</div>
+              <div class="hol-count"><t t-esc="holPickedCount"/> of <t t-esc="holPickKeys.length"/> selected</div>
+            </t>
+            <div class="hol-mfoot">
+              <button type="button" class="hol-cancel" t-on-click="holCloseModal">Cancel</button>
+              <button type="button" class="hol-apply" t-on-click="holSave" t-att-disabled="state.hol.saving">Apply</button>
+            </div>
+          </div>
+        </div>
+        <div class="knd2-hol-overlay" t-if="state.hol.deleteId" t-on-click="() => { this.state.hol.deleteId = null; }">
+          <div class="knd2-hol-modal" t-on-click.stop="">
+            <div class="knd2-hol-modal-h"><span>Delete holiday?</span></div>
+            <div style="margin:8px 0 14px;color:#6b6e78;">Are you sure you want to delete this holiday?</div>
+            <div class="knd2-hol-modal-f">
+              <button type="button" class="knd2-hol-btn" t-on-click="() => { this.state.hol.deleteId = null; }">Cancel</button>
+              <button type="button" class="knd2-hol-add danger" t-on-click="holConfirmDelete">Delete</button>
+            </div>
+          </div>
+        </div>
+      </t>
+
       <t t-elif="state.activeApp === 'letter_v2'">
         <div class="knd2-ppl-page">
           <div class="onb-hdr">
@@ -10231,23 +10483,40 @@
       <aside class="knd2-side" t-if="state.activeApp === 'launcher'">
         <div class="knd2-side-card knd2-clock-card">
           <div class="knd2-clock-label">&#9201; Work Hours</div>
-          <button type="button" class="knd2-clockin-btn" t-on-click="toggleClock" t-att-disabled="state.clockLoading">
-            &#128336; <t t-esc="state.clockedIn ? 'Clock Out' : 'Clock In'"/>
-          </button>
           <div class="knd2-clock-info">
-            <div class="knd2-side-note">Office hours: 10:00 AM &#8211; 6:00 PM</div>
+            <div class="knd2-side-note">Office hours: &#8212;</div>
           </div>
         </div>
 
-        <div class="knd2-side-card">
-          <div class="knd2-side-title"><i class="fa fa-bullhorn"/> Announcements</div>
-          <t t-if="!state.announcements.length">
+        <div class="knd2-side-card knd2-ann-card">
+          <div class="knd2-side-title-row">
+            <div class="knd2-side-title"><span class="knd2-ann-emoji">&#128226;</span> Announcements</div>
+            <button type="button" class="knd2-ann-new" t-on-click="() => this.sideAnnStart(null)">+ New</button>
+          </div>
+          <div t-if="state.sideAnn.composing || state.sideAnn.editingId" class="knd2-ann-form">
+            <textarea class="knd2-ann-input" rows="2" maxlength="100" placeholder="Write your announcement..." t-model="state.sideAnn.text"/>
+            <div class="knd2-ann-form-actions">
+              <button type="button" class="knd2-ann-cancel" t-on-click="sideAnnCancel">Cancel</button>
+              <button type="button" class="knd2-ann-save" t-on-click="sideAnnSave" t-att-disabled="state.sideAnn.saving">
+                <t t-esc="state.sideAnn.editingId ? 'Update' : 'Post'"/>
+              </button>
+            </div>
+          </div>
+          <t t-if="!state.announcements.length &amp;&amp; !state.sideAnn.composing">
             <div class="knd2-side-empty">No announcements yet.</div>
           </t>
-          <div t-foreach="state.announcements.slice(0, 3)" t-as="ann" t-key="ann.id" style="padding:6px 0;border-bottom:1px solid #f2f2f7;">
-            <div style="font-size:12px;font-weight:600;color:var(--ink);" t-esc="ann.message"/>
-            <div style="font-size:11px;color:var(--ink-subtle);margin-top:2px;" t-esc="ann.posted_by"/>
-          </div>
+          <t t-foreach="state.announcements.slice(0, 3)" t-as="ann" t-key="ann.id">
+            <div class="knd2-ann-row" t-if="state.sideAnn.editingId !== ann.id">
+              <div class="knd2-ann-body">
+                <div class="knd2-ann-msg" t-esc="ann.message"/>
+                <div class="knd2-ann-time" t-esc="announcementAgo(ann) || ann.posted_by"/>
+              </div>
+              <div class="knd2-ann-acts">
+                <button type="button" class="knd2-ann-ic" title="Edit" t-on-click="() => this.sideAnnStart(ann)">&#9998;</button>
+                <button type="button" class="knd2-ann-ic" title="Delete" t-on-click="() => this.deleteAnnouncement(ann.id)">&#128465;</button>
+              </div>
+            </div>
+          </t>
         </div>
 
         <div class="knd2-side-card">
@@ -10271,7 +10540,7 @@
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
             <div class="knd2-side-title"><i class="fa fa-calendar"/> Holidays</div>
-            <span class="knd2-side-link" t-on-click="() => this.openSidebarModule('company')">View all</span>
+            <span class="knd2-side-link" t-on-click="openHolidayV2">View all</span>
           </div>
           <t t-if="!state.holidaysList.length">
             <div class="knd2-side-empty">No upcoming holidays.</div>

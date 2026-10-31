@@ -14,6 +14,7 @@ class KredilyHoliday(models.Model):
     holiday_type = fields.Selection([
         ('optional', 'Optional Holiday'),
         ('mandatory', 'Mandatory Holiday'),
+        ('event', 'Company Event'),
     ], string='Type', default='mandatory', required=True)
 
     def _to_dict(self):

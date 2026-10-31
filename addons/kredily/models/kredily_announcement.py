@@ -17,4 +17,5 @@ class KredilyAnnouncement(models.Model):
             'message': self.message or '',
             'posted_by': self.posted_by or '',
             'create_date': self.create_date.strftime('%d %b %Y, %I:%M %p') if self.create_date else '',
+            'created_iso': self.create_date.strftime('%Y-%m-%dT%H:%M:%SZ') if self.create_date else '',
         }

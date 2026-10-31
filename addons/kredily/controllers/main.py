@@ -5755,6 +5755,14 @@ class KredilyController(http.Controller):
         })
         return {'success': True, 'record': rec._to_dict()}
 
+    @http.route('/kredily/company/announcement/edit', type='json', auth='user')
+    def kredily_company_announcement_edit(self, record_id, message):
+        rec = request.env['kredily.announcement'].browse(int(record_id))
+        message = (message or '').strip()
+        if rec.exists() and message:
+            rec.message = message
+        return {'success': True, 'record': rec._to_dict() if rec.exists() else {}}
+
     @http.route('/kredily/company/announcement/delete', type='json', auth='user')
     def kredily_company_announcement_delete(self, record_id):
         rec = request.env['kredily.announcement'].browse(int(record_id))
