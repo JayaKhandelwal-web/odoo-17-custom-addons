@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_jftech_camera_user,jftech.camera viewer,model_jftech_camera,group_jftech_cctv_user,1,0,0,0
+access_jftech_camera_manager,jftech.camera manager,model_jftech_camera,group_jftech_cctv_manager,1,1,1,1
+access_jftech_settings_manager,jftech.settings manager,model_jftech_settings,group_jftech_cctv_manager,1,1,1,1
+access_jftech_recording_user,jftech.recording viewer,model_jftech_recording,group_jftech_cctv_user,1,0,0,0
+access_jftech_recording_manager,jftech.recording manager,model_jftech_recording,group_jftech_cctv_manager,1,1,1,1
+access_jftech_camera_import_manager,jftech.camera.import manager,model_jftech_camera_import,group_jftech_cctv_manager,1,1,1,1

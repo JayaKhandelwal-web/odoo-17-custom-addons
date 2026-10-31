@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_jftech_settings_form" model="ir.ui.view">
+        <field name="name">jftech.settings.form</field>
+        <field name="model">jftech.settings</field>
+        <field name="arch" type="xml">
+            <form string="JFTECH Open Platform">
+                <sheet>
+                    <div class="text-muted mb-3">
+                        From the JFTECH console: Application Management &gt; Cloud Development &gt; your application.
+                    </div>
+                    <group>
+                        <field name="region"/>
+                        <field name="uuid"/>
+                        <field name="app_key"/>
+                        <field name="app_secret" password="True"/>
+                        <field name="default_username"/>
+                        <field name="default_password" password="True"/>
+                        <field name="retention_days"/>
+                        <field name="max_storage_gb"/>
+                        <field name="move_card"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="s"/>
+                    <button special="cancel" string="Cancel" data-hotkey="z"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_jftech_settings" model="ir.actions.act_window">
+        <field name="name">JFTECH Settings</field>
+        <field name="res_model">jftech.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
