@@ -31,6 +31,8 @@ class JftechCamera(models.Model):
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
     location = fields.Char(string='Location')
+    site_id = fields.Many2one('jftech.site', string='Site', tracking=True, index=True,
+                              help='The router / network this camera is on.')
     notes = fields.Text()
     serial_number = fields.Char(required=True, copy=False, tracking=True,
                                 help='Device serial number as shown in the Cofe / XMEye app.')
