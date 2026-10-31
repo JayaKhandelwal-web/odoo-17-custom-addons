@@ -16,6 +16,8 @@
               action="action_jftech_sync" groups="jftech_cctv.group_jftech_cctv_manager"/>
     <menuitem id="menu_jftech_config" name="Configuration" parent="menu_jftech_root" sequence="90"
               groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_sites" name="Sites" parent="menu_jftech_config" sequence="5"
+              action="action_jftech_site" groups="jftech_cctv.group_jftech_cctv_manager"/>
     <menuitem id="menu_jftech_settings" name="Settings" parent="menu_jftech_config" sequence="10"
               action="action_jftech_settings" groups="jftech_cctv.group_jftech_cctv_manager"/>
 </odoo>

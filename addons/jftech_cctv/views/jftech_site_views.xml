@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_jftech_site_form" model="ir.ui.view">
+        <field name="name">jftech.site.form</field>
+        <field name="model">jftech.site</field>
+        <field name="arch" type="xml">
+            <form string="Site">
+                <header>
+                    <button name="action_scan_now" type="object" string="Scan now" class="btn-primary"
+                            groups="jftech_cctv.group_jftech_cctv_manager"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Depot A"/></h1>
+                    </div>
+                    <group>
+                        <group string="Cameras">
+                            <field name="network"/>
+                            <field name="auto_discover"/>
+                            <field name="camera_count"/>
+                        </group>
+                        <group string="Camera login for new cameras" groups="jftech_cctv.group_jftech_cctv_manager">
+                            <field name="default_username"/>
+                            <field name="default_password" password="True"/>
+                        </group>
+                    </group>
+                    <group string="Last scan">
+                        <field name="last_scan"/>
+                        <field name="last_scan_note" nolabel="1" colspan="2"/>
+                    </group>
+                    <notebook>
+                        <page string="Cameras">
+                            <field name="camera_ids" readonly="1">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="serial_number"/>
+                                    <field name="local_ip"/>
+                                    <field name="online_status" widget="badge" decoration-success="online_status == 'online'" decoration-danger="online_status == 'offline'"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes"><field name="notes"/></page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    <record id="view_jftech_site_tree" model="ir.ui.view">
+        <field name="name">jftech.site.tree</field>
+        <field name="model">jftech.site</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="network"/>
+                <field name="camera_count"/>
+                <field name="auto_discover"/>
+                <field name="last_scan"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_jftech_site" model="ir.actions.act_window">
+        <field name="name">Sites</field>
+        <field name="res_model">jftech.site</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

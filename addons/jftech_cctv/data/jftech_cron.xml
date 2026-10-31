@@ -36,4 +36,13 @@
         <field name="interval_type">minutes</field>
         <field name="numbercall">-1</field>
     </record>
+    <record id="cron_jftech_discover" model="ir.cron">
+        <field name="name">Cofe CCTV: discover new cameras</field>
+        <field name="model_id" ref="model_jftech_site"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_discover()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+    </record>
 </odoo>

@@ -16,6 +16,7 @@
         'security/ir.model.access.csv',
         'data/jftech_cron.xml',
         'views/jftech_camera_views.xml',
+        'views/jftech_site_views.xml',
         'views/jftech_settings_views.xml',
         'views/menu_views.xml',
     ],

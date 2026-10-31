@@ -40,6 +40,7 @@
                         <group string="Camera">
                             <field name="serial_number"/>
                             <field name="connection"/>
+                            <field name="site_id" invisible="connection != 'local'"/>
                             <field name="local_ip" invisible="connection != 'local'" required="connection == 'local'"/>
                             <field name="mac_address" invisible="connection != 'local'"/>
                             <field name="rtsp_port" invisible="connection != 'local'"/>
