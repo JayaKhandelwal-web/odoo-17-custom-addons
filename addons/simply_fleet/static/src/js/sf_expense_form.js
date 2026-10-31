@@ -43,7 +43,12 @@ class SfExpenseFormView extends Component {
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Expense' : 'Add Expense'"/></span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-save-btn" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <button class="sf-save-btn" t-att-class="state.saving ? 'sf-save-btn-saving' : ''" t-att-disabled="state.saving" t-on-click="onSave">Save</button>
+            <t t-if="state.resId">
+                <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </span>
+            </t>
             <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
@@ -94,7 +99,7 @@ class SfExpenseFormView extends Component {
                     <div class="sf-form-field sf-form-field-vehicle">
                         <label class="sf-form-label">Odometer <span style="color:#dc3545;">*</span></label>
                         <div class="sf-input-suffix-wrap">
-                            <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.no_mileage and !state.form.odometer) or odometerConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
+                            <input class="sf-form-input" t-att-class="(odometerConflictMessage or showHighOdometerWarning) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
                             <span class="sf-input-suffix">Km</span>
                         </div>
                         <t t-if="!state.form.no_mileage">
@@ -212,9 +217,6 @@ class SfExpenseFormView extends Component {
                         <span><t t-esc="linesTotal.toFixed(2)"/></span>
                     </div>
                 </div>
-                <t t-if="state.attemptedSave and state.form.lines.length === 0">
-                    <div class="sf-required-msg">At least one expense task needs to be selected</div>
-                </t>
             </div>
 
             <div class="sf-form-field sf-form-field-span2">
@@ -366,7 +368,10 @@ class SfExpenseFormView extends Component {
             </div>
             <div class="sf-form-field">
                 <label class="sf-form-label">Time</label>
-                <input class="sf-form-input" type="time" t-att-value="timeValue" t-on-change="onTimeChange"/>
+                <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onOpenTimeClock">
+                    <span><t t-esc="expenseTimeDisplay"/></span>
+                    <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </button>
             </div>
 
             <div class="sf-form-field">
@@ -384,7 +389,7 @@ class SfExpenseFormView extends Component {
             <div class="sf-form-field">
                 <label class="sf-form-label">Odometer</label>
                 <div class="sf-input-suffix-wrap">
-                    <input class="sf-form-input" t-att-class="((state.attemptedSave and !state.form.no_mileage and !state.form.odometer) or odometerConflictMessage) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
+                    <input class="sf-form-input" t-att-class="(odometerConflictMessage or showHighOdometerWarning) ? 'sf-input-invalid' : ''" type="number" placeholder="Odometer" t-att-disabled="state.form.no_mileage" t-att-value="state.form.odometer" t-on-input="(ev) => this.onField('odometer', ev.target.value)"/>
                     <span class="sf-input-suffix sf-mob-odo-suffix">km</span>
                 </div>
             </div>
@@ -396,6 +401,9 @@ class SfExpenseFormView extends Component {
                         </t>
                         <t t-else="">No previous reading recorded for this vehicle.</t>
                     </div>
+                    <t t-if="showHighOdometerWarning">
+                        <div class="sf-required-msg">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
+                    </t>
                 </div>
             </t>
         </div>
@@ -407,17 +415,26 @@ class SfExpenseFormView extends Component {
                     <div class="sf-tpl-lib-empty">No expense tasks added yet.</div>
                 </t>
                 <t t-else="">
-                    <div class="sf-mob-tm-parts-list">
+                    <div class="sf-mob-exp-summary-list">
                         <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
-                            <div class="sf-mob-tm-parts-list-row">
-                                <span class="sf-mob-tm-parts-list-name"><t t-esc="line.task_name"/> &#8226; <t t-esc="(parseFloat(line.total) || 0).toFixed(2)"/> INR</span>
-                                <button type="button" class="sf-mob-tm-parts-list-remove" t-on-click="() => this.onRemoveLine(line.key)">&#10005;</button>
+                            <div class="sf-mob-exp-summary-row sf-mob-exp-summary-row-task">
+                                <span><t t-esc="line.task_name"/></span>
+                                <span><t t-esc="this.formatLineTotal(line.total)"/> INR</span>
                             </div>
                         </t>
+                        <div class="sf-mob-exp-summary-row">
+                            <span>Discount</span>
+                            <span><t t-esc="this.formatLineTotal(state.form.discount)"/> INR</span>
+                        </div>
+                        <div class="sf-mob-exp-summary-row">
+                            <span>Tax</span>
+                            <span><t t-esc="this.formatLineTotal(state.form.tax)"/> INR</span>
+                        </div>
+                        <div class="sf-mob-exp-summary-row sf-mob-exp-summary-total">
+                            <span>Total</span>
+                            <span><t t-esc="grandTotal.toFixed(2)"/> INR</span>
+                        </div>
                     </div>
-                </t>
-                <t t-if="state.attemptedSave and state.form.lines.length === 0">
-                    <div class="sf-required-msg">At least one expense task needs to be selected</div>
                 </t>
                 <button type="button" class="sf-mob-svc-tasks-btn" t-on-click="onOpenExpenseTasksPage">+ Add/Modify Expense Tasks</button>
             </div>
@@ -573,13 +590,42 @@ class SfExpenseFormView extends Component {
                     </div>
                 </t>
                 <t t-else="">
-                    <div class="sf-mob-tm-parts-list">
-                        <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
-                            <div class="sf-mob-tm-parts-list-row">
-                                <span class="sf-mob-tm-parts-list-name"><t t-esc="line.task_name"/> &#8226; <t t-esc="(parseFloat(line.total) || 0).toFixed(2)"/> INR</span>
-                                <button type="button" class="sf-mob-tm-parts-list-remove" t-on-click="() => this.onRemoveLine(line.key)">&#10005;</button>
+                    <t t-foreach="state.form.lines" t-as="line" t-key="line.key">
+                        <div class="sf-mob-exp-task-card">
+                            <div class="sf-mob-exp-task-card-hdr">
+                                <span class="sf-mob-exp-task-card-name"><t t-esc="line.task_name"/></span>
+                                <span class="sf-mob-exp-task-card-del" t-on-click="() => this.onRemoveLine(line.key)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                </span>
                             </div>
-                        </t>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Total cost</label>
+                                <div class="sf-input-suffix-wrap">
+                                    <input class="sf-form-input" type="number" placeholder="" t-att-value="line.total" t-on-input="(ev) => this.onLineField(line.key, 'total', ev.target.value)"/>
+                                    <span class="sf-input-suffix">INR</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <div class="sf-mob-exp-task-totals">
+                        <div class="sf-form-field sf-mob-exp-task-half-field">
+                            <label class="sf-form-label">Discount</label>
+                            <div class="sf-input-suffix-wrap">
+                                <input class="sf-form-input" type="number" placeholder="" t-att-value="state.form.discount" t-on-input="(ev) => this.onField('discount', ev.target.value)"/>
+                                <span class="sf-input-suffix">INR</span>
+                            </div>
+                        </div>
+                        <div class="sf-form-field sf-mob-exp-task-half-field">
+                            <label class="sf-form-label">Tax</label>
+                            <div class="sf-input-suffix-wrap">
+                                <input class="sf-form-input" type="number" placeholder="" t-att-value="state.form.tax" t-on-input="(ev) => this.onField('tax', ev.target.value)"/>
+                                <span class="sf-input-suffix">INR</span>
+                            </div>
+                        </div>
+                        <div class="sf-mob-exp-task-grand-total">
+                            <span>Grand Total</span>
+                            <span><t t-esc="grandTotal.toFixed(2)"/> INR</span>
+                        </div>
                     </div>
                 </t>
             </div>
@@ -590,8 +636,8 @@ class SfExpenseFormView extends Component {
     <!-- ═══════════════ MOBILE — Expense Tasks picker bottom sheet ═══════════════ -->
     <t t-if="state.showMobTaskPicker">
         <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseMobTaskPicker"/>
-        <div class="sf-dd-panel sf-mob-only sf-mob-tp-sheet" t-on-click.stop="() => {}">
-            <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
+        <div class="sf-dd-panel sf-mob-only sf-mob-tp-sheet" t-att-class="state.taskPickerExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+            <div class="sf-dd-handle-wrap" t-on-pointerdown="onTaskPickerHandlePointerDown"><div class="sf-dd-handle"/></div>
             <div class="sf-mob-tp-hdr">
                 <span class="sf-mob-tp-title">Expense Tasks</span>
                 <a class="sf-mob-tp-new-task" t-on-click="onCreateNewTask">+ New Task</a>
@@ -606,8 +652,8 @@ class SfExpenseFormView extends Component {
                     <div class="sf-tpl-lib-empty">No tasks found.</div>
                 </t>
                 <t t-foreach="filteredTasks" t-as="tk" t-key="tk.id">
-                    <div class="sf-mob-tp-row">
-                        <button type="button" class="sf-mob-tp-add-btn" t-on-click="() => this.onAddTaskPickerMobile(tk.id)">+</button>
+                    <div class="sf-mob-tp-row" t-on-click="() => this.onAddTaskPickerMobile(tk.id)">
+                        <button type="button" class="sf-mob-tp-add-btn" t-on-click.stop="() => this.onAddTaskPickerMobile(tk.id)">+</button>
                         <div class="sf-mob-tp-row-text">
                             <div class="sf-mob-tp-row-name"><t t-esc="tk.name"/></div>
                             <div class="sf-mob-tp-row-sub">Last expense: -</div>
@@ -623,7 +669,7 @@ class SfExpenseFormView extends Component {
         <div class="sf-tpl-modal-overlay" t-on-click="onCloseAddTaskModal">
             <div class="sf-task-modal" t-on-click.stop="() => {}">
                 <div class="sf-task-modal-hdr">
-                    <span>Add Expense Task</span>
+                    <span>Expense Task</span>
                     <button class="sf-mf-close" t-on-click="onCloseAddTaskModal">&#10005;</button>
                 </div>
                 <div class="sf-task-modal-body">
@@ -634,23 +680,26 @@ class SfExpenseFormView extends Component {
                             <div class="sf-required-msg">This is required</div>
                         </t>
                     </div>
-                    <div class="sf-form-field">
-                        <label class="sf-form-label">Comments</label>
-                        <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newTask.comments" t-on-input="(ev) => this.onNewTaskField('comments', ev.target.value)"/>
-                    </div>
 
                     <label class="sf-mf-checkbox-row2">
                         <input type="checkbox" t-att-checked="state.newTask.is_recurring" t-on-change="(ev) => this.onNewTaskField('is_recurring', ev.target.checked)"/>
                         Recurring task
                     </label>
-                    <div class="sf-task-recurring-hint">Recurring reminders can only be set for recurring expense tasks</div>
 
                     <label class="sf-mf-checkbox-row2">
                         <input type="checkbox" t-att-checked="state.newTask.apply_to_all" t-on-change="(ev) => this.onNewTaskField('apply_to_all', ev.target.checked)"/>
-                        Apply to all assets
+                        Apply to all vehicles
                     </label>
+
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Comments</label>
+                        <textarea class="sf-form-textarea" rows="2" placeholder="Comments" t-on-input="(ev) => this.onNewTaskField('comments', ev.target.value)"><t t-esc="state.newTask.comments"/></textarea>
+                    </div>
+
+                    <div class="sf-task-recurring-hint">* You can set reminders for recurring tasks only</div>
                 </div>
                 <div class="sf-task-modal-footer">
+                    <button class="sf-cancel-btn" t-on-click="onCloseAddTaskModal">Cancel</button>
                     <button class="sf-save-btn" t-on-click="onSaveNewTask">Save</button>
                 </div>
             </div>
@@ -672,6 +721,60 @@ class SfExpenseFormView extends Component {
             </div>
             <div class="sf-mob-attach-viewer-frame">
                 <img t-att-src="this.attachmentSrc(state.viewingAttachment)" t-att-alt="state.viewingAttachment.name"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-if="state.saving">
+        <div class="sf-saving-overlay sf-mob-only">
+            <div class="sf-saving-bar"/>
+        </div>
+    </t>
+    <t t-if="state.showTimeClock">
+        <div class="sf-time-clock-overlay sf-mob-only" t-on-click="onCloseTimeClock">
+            <div class="sf-time-clock-dialog" t-on-click.stop="() => {}">
+                <div class="sf-time-clock-header">
+                    <span t-attf-class="sf-time-clock-digit {{state.clockMode === 'hour' ? 'sf-time-clock-digit-active' : ''}}" t-on-click="() => this.onClockSwitchMode('hour')"><t t-esc="this.pad2(state.clockHour12)"/></span>
+                    <span class="sf-time-clock-colon">:</span>
+                    <span t-attf-class="sf-time-clock-digit {{state.clockMode === 'minute' ? 'sf-time-clock-digit-active' : ''}}" t-on-click="() => this.onClockSwitchMode('minute')"><t t-esc="this.pad2(state.clockMinute)"/></span>
+                    <div class="sf-time-clock-ampm">
+                        <button type="button" t-attf-class="sf-time-clock-ampm-btn {{state.clockAmPm === 'AM' ? 'sf-time-clock-ampm-active' : ''}}" t-on-click="() => this.onClockSetAmPm('AM')">AM</button>
+                        <button type="button" t-attf-class="sf-time-clock-ampm-btn {{state.clockAmPm === 'PM' ? 'sf-time-clock-ampm-active' : ''}}" t-on-click="() => this.onClockSetAmPm('PM')">PM</button>
+                    </div>
+                </div>
+                <div class="sf-time-clock-face">
+                    <div class="sf-time-clock-hand" t-attf-style="transform: rotate({{clockHandAngle}}deg);"><div class="sf-time-clock-hand-dot"/></div>
+                    <div class="sf-time-clock-center"/>
+                    <t t-if="state.clockMode === 'hour'">
+                        <t t-foreach="clockHourPositions" t-as="p" t-key="p.value">
+                            <div t-attf-class="sf-time-clock-num {{p.value === state.clockHour12 ? 'sf-time-clock-num-active' : ''}}" t-attf-style="left:{{p.x}}px; top:{{p.y}}px;" t-on-click="() => this.onClockSelectHour(p.value)"><t t-esc="p.value"/></div>
+                        </t>
+                    </t>
+                    <t t-else="">
+                        <t t-foreach="clockMinutePositions" t-as="p" t-key="p.value">
+                            <div t-attf-class="sf-time-clock-num {{p.value === state.clockMinute ? 'sf-time-clock-num-active' : ''}}" t-attf-style="left:{{p.x}}px; top:{{p.y}}px;" t-on-click="() => this.onClockSelectMinute(p.value)"><t t-esc="this.pad2(p.value)"/></div>
+                        </t>
+                    </t>
+                </div>
+                <div class="sf-time-clock-footer">
+                    <a class="sf-time-clock-link" t-on-click="onCloseTimeClock">Cancel</a>
+                    <a class="sf-time-clock-link sf-time-clock-link-ok" t-on-click="onClockOk">OK</a>
+                </div>
+            </div>
+        </div>
+    </t>
+    <t t-if="state.showDeleteConfirm">
+        <div class="sf-mob-delete-overlay" t-on-click="onCloseDeleteConfirm">
+            <div class="sf-mob-delete-dialog" t-on-click.stop="() => {}">
+                <div class="sf-mob-delete-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="sf-mob-delete-title">Are you sure?</div>
+                <div class="sf-mob-delete-text">This action cannot be undone. All values and associated fields will be lost and the Reminders associated with this expense will not be affected.</div>
+                <div class="sf-mob-delete-actions">
+                    <button class="sf-mob-delete-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
+                    <button class="sf-mob-delete-btn-yes" t-on-click="onConfirmDeleteExpense">Yes, delete it</button>
+                </div>
             </div>
         </div>
     </t>
@@ -705,6 +808,34 @@ class SfExpenseFormView extends Component {
             },
             () => [this.state.form.notes]
         );
+        /* Mobile Expense Tasks picker sheet — drag handle, imperative
+           (not state-driven) so dragging stays smooth. Mirrors the same
+           pattern in sf_fillup_form.js. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showMobTaskPicker = false;
+                this.state.taskPickerExpanded = false;
+            } else {
+                this.state.taskPickerExpanded = h > vh * 0.72;
+            }
+        };
+
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap") && !ev.target.closest(".sf-mob-veh-bar")) {
                 this.closeVehicleDropdown();
@@ -723,6 +854,12 @@ class SfExpenseFormView extends Component {
         this.state = useState({
             loading: true,
             saving: false,
+            showDeleteConfirm: false,
+            showTimeClock: false,
+            clockMode: "hour",
+            clockHour12: 12,
+            clockMinute: 0,
+            clockAmPm: "AM",
             resId: params.resId || false,
             vehicles: [],
             employees: [],
@@ -745,6 +882,7 @@ class SfExpenseFormView extends Component {
             showTaskPicker: false,
             showExpenseTasksPage: false,
             showMobTaskPicker: false,
+            taskPickerExpanded: false,
             taskPickerSearch: "",
             taskPickerSelected: [],
             showAddTaskModal: false,
@@ -975,6 +1113,75 @@ class SfExpenseFormView extends Component {
         await this._recomputePreviousOdometer();
     }
 
+    pad2(n) { return String(n).padStart(2, "0"); }
+
+    /* Custom analog clock time picker (mobile only) — replaces the native
+       <input type="time"> so every device shows the same look, matching
+       the reference app's dial instead of whatever the OS happens to
+       render. Values snap to 5-minute marks on the dial, same recipe as
+       the Service form's clock picker. */
+    get expenseTimeDisplay() {
+        const [hh, mm] = (this.timeValue || "00:00").split(":").map(Number);
+        const ap = hh >= 12 ? "PM" : "AM";
+        const h12 = hh % 12 === 0 ? 12 : hh % 12;
+        return `${String(h12).padStart(2, "0")}:${String(mm).padStart(2, "0")} ${ap}`;
+    }
+    _clockPositions(values) {
+        const cx = 110, cy = 110, r = 88;
+        return values.map((v, i) => {
+            const angle = (i * 30) * Math.PI / 180;
+            return {
+                value: v,
+                x: Math.round(cx + r * Math.sin(angle)) - 18,
+                y: Math.round(cy - r * Math.cos(angle)) - 18,
+            };
+        });
+    }
+    get clockHourPositions() {
+        return this._clockPositions([12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    }
+    get clockMinutePositions() {
+        return this._clockPositions([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    }
+    get clockHandAngle() {
+        if (this.state.clockMode === "hour") {
+            return (this.state.clockHour12 % 12) * 30;
+        }
+        return (this.state.clockMinute / 5) * 30;
+    }
+    onOpenTimeClock() {
+        const [hh, mm] = (this.timeValue || "00:00").split(":").map(Number);
+        this.state.clockAmPm = hh >= 12 ? "PM" : "AM";
+        this.state.clockHour12 = hh % 12 === 0 ? 12 : hh % 12;
+        this.state.clockMinute = Math.round((mm || 0) / 5) * 5 % 60;
+        this.state.clockMode = "hour";
+        this.state.showTimeClock = true;
+    }
+    onCloseTimeClock() {
+        this.state.showTimeClock = false;
+    }
+    onClockSwitchMode(mode) {
+        this.state.clockMode = mode;
+    }
+    onClockSelectHour(h) {
+        this.state.clockHour12 = h;
+        this.state.clockMode = "minute";
+    }
+    onClockSelectMinute(m) {
+        this.state.clockMinute = m;
+    }
+    onClockSetAmPm(ap) {
+        this.state.clockAmPm = ap;
+    }
+    async onClockOk() {
+        let h = this.state.clockHour12 % 12;
+        if (this.state.clockAmPm === "PM") h += 12;
+        const newTime = `${String(h).padStart(2, "0")}:${String(this.state.clockMinute).padStart(2, "0")}`;
+        this.state.form.datetime = (this.dateValue || this._nowLocal().slice(0, 10)) + "T" + newTime;
+        this.state.showTimeClock = false;
+        await this._recomputePreviousOdometer();
+    }
+
     /* Custom calendar dropdown for Date (native <input type="date"> replaced
        with the reference dropdown pattern used across the module). */
     get expenseDateCalendarDisplay() {
@@ -1130,7 +1337,7 @@ class SfExpenseFormView extends Component {
         this.state.newTask = {
             name: this.state.taskPickerSearch || "",
             comments: "",
-            is_recurring: false,
+            is_recurring: true,
             apply_to_all: true,
         };
         this.state.showAddTaskModal = true;
@@ -1150,8 +1357,14 @@ class SfExpenseFormView extends Component {
         const created = await this.orm.create("simply.fleet.service.task", [vals]);
         this.state.expenseTasks.push({ id: created[0], name });
         this.state.taskPickerSelected.push(created[0]);
+        const existingNames = this.state.form.lines.map(l => l.task_name);
+        if (!existingNames.includes(name)) {
+            this.state.form.lines.push({ key: "l" + (_lineSeq++), id: false, task_name: name, total: "" });
+        }
         this.state.taskPickerSearch = "";
         this.state.showAddTaskModal = false;
+        this.state.showMobTaskPicker = false;
+        this.state.taskPickerExpanded = false;
     }
     onConfirmTaskPicker() {
         const existingNames = this.state.form.lines.map(l => l.task_name);
@@ -1183,6 +1396,18 @@ class SfExpenseFormView extends Component {
     }
     onCloseMobTaskPicker() {
         this.state.showMobTaskPicker = false;
+        this.state.taskPickerExpanded = false;
+    }
+    onTaskPickerHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
     }
     onAddTaskPickerMobile(taskId) {
         const task = this.state.expenseTasks.find(t => t.id === taskId);
@@ -1192,13 +1417,18 @@ class SfExpenseFormView extends Component {
         this.state.form.lines.push({ key: "l" + (_lineSeq++), id: false, task_name: task.name, total: "" });
     }
     get filteredTasks() {
+        const existingNames = this.state.form.lines.map(l => l.task_name);
+        const available = this.state.expenseTasks.filter(t => !existingNames.includes(t.name));
         const kw = (this.state.taskPickerSearch || "").toLowerCase().trim();
-        if (!kw) return this.state.expenseTasks;
-        return this.state.expenseTasks.filter(t => (t.name || "").toLowerCase().includes(kw));
+        if (!kw) return available;
+        return available.filter(t => (t.name || "").toLowerCase().includes(kw));
     }
     onLineField(key, field, value) {
         const line = this.state.form.lines.find(l => l.key === key);
         if (line) line[field] = value;
+    }
+    formatLineTotal(total) {
+        return (parseFloat(total) || 0).toFixed(2);
     }
     onRemoveLine(key) {
         const idx = this.state.form.lines.findIndex(l => l.key === key);
@@ -1274,16 +1504,52 @@ class SfExpenseFormView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_shell" });
     }
 
+    onOpenDeleteConfirm() {
+        this.state.showDeleteConfirm = true;
+    }
+    onCloseDeleteConfirm() {
+        this.state.showDeleteConfirm = false;
+    }
+    async onConfirmDeleteExpense() {
+        this.state.showDeleteConfirm = false;
+        await this.orm.unlink("simply.fleet.expense.log", [this.state.resId]);
+        const closeNotif = this.notification.add("Expense Deleted", { type: "success" });
+        setTimeout(closeNotif, 3000);
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_shell" });
+    }
+
     async onSave() {
         if (this.state.saving) return;
         this.state.attemptedSave = true;
         const f = this.state.form;
-        if (!f.vehicle_id) return;
-        if (!f.no_mileage && !f.odometer) return;
-        if (this.odometerConflictMessage) return;
-        if (f.lines.length === 0) return;
+        /* Same recipe as the Mileage/Fill-up forms' onSave: a dark bottom
+           banner (danger toast) per missing/invalid field, replacing the
+           previous one so repeated Save clicks don't stack them up. */
+        if (this._closeValidationNotif) { this._closeValidationNotif(); this._closeValidationNotif = null; }
+        if (!f.vehicle_id) {
+            this._closeValidationNotif = this.notification.add("Please select a vehicle", { type: "danger" });
+            return;
+        }
+        if (!f.no_mileage && !f.odometer) {
+            this._closeValidationNotif = this.notification.add("Odometer cannot be empty", { type: "danger" });
+            return;
+        }
+        if (this.odometerConflictMessage) {
+            this._closeValidationNotif = this.notification.add(this.odometerConflictMessage, { type: "danger" });
+            return;
+        }
+        if (f.lines.length === 0) {
+            this._closeValidationNotif = this.notification.add("At least one expense task needs to be selected", { type: "danger" });
+            return;
+        }
 
         this.state.saving = true;
+        /* Local saves usually resolve almost instantly, which meant the
+           overlay set/unset within the same paint frame and never actually
+           became visible — give the browser one tick to render it before
+           firing the real save request (same trick Mileage/Fill-up's
+           onSave uses). */
+        await new Promise(resolve => setTimeout(resolve, 400));
         try {
             const vals = {
                 vehicle_id: parseInt(f.vehicle_id),

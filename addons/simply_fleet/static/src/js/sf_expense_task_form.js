@@ -14,7 +14,10 @@ const VEHICLE_STATUS_META = {
    Replaces the old inline "Add Expense Task" modal — reached from the
    Expense Tasks list's "Add Expense Task" button / row kebab "Edit".
    Mirrors sf_service_form.js's standalone Service Task page, trimmed to
-   the fields simply.fleet.expense.task actually has. */
+   a subset of fields. Reads/writes simply.fleet.service.task — the same
+   shared catalog the Add Expense form's task picker and "+ New Task"
+   flow use — not the separate (and effectively unused) expense.task
+   model this page originally pointed at. */
 class SfExpenseTaskFormView extends Component {
     static components = {};
 
@@ -140,7 +143,7 @@ class SfExpenseTaskFormView extends Component {
 
     async _load() {
         const [rec] = await this.orm.read(
-            "simply.fleet.expense.task", [this.taskId], ["name", "comments", "is_recurring", "apply_to_all", "vehicle_ids"]
+            "simply.fleet.service.task", [this.taskId], ["name", "comments", "is_recurring", "apply_to_all", "vehicle_ids"]
         );
         this.state.task = {
             id: this.taskId,
@@ -200,9 +203,9 @@ class SfExpenseTaskFormView extends Component {
             vehicle_ids: [[6, 0, this.state.task.apply_to_all ? [] : this.state.task.vehicle_ids]],
         };
         if (this.state.task.id) {
-            await this.orm.write("simply.fleet.expense.task", [this.state.task.id], vals);
+            await this.orm.write("simply.fleet.service.task", [this.state.task.id], vals);
         } else {
-            await this.orm.create("simply.fleet.expense.task", [vals]);
+            await this.orm.create("simply.fleet.service.task", [vals]);
         }
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_expense_tasks_shell" });
     }

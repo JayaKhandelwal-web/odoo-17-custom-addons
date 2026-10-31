@@ -287,11 +287,12 @@ class SfExpenseShellView extends Component {
                         <div class="sf-mmc-main">
                             <div class="sf-mmc-vehicle"><t t-esc="r.vehicle_name"/></div>
                             <div class="sf-mmc-line">
-                                <span class="sf-mmc-date"><t t-esc="r.date_display"/></span>
+                                <span class="sf-mmc-date"><t t-esc="r.date_mobile_display"/></span>
+                                <span class="sf-mmc-odo"><t t-esc="r.odo_mobile_display"/></span>
                             </div>
                             <div class="sf-mmc-line">
                                 <span class="sf-mmc-cost"><t t-esc="r.total_cost_mobile_display"/></span>
-                                <span class="sf-mmc-odo"><t t-esc="r.odo_display"/></span>
+                                <span class="sf-mmc-vendor"><t t-esc="r.vendor || '-'"/></span>
                             </div>
                             <div class="sf-mmc-tasks"><t t-esc="r.expense_task_name || '-'"/></div>
                         </div>
@@ -833,7 +834,9 @@ class SfExpenseShellView extends Component {
                 driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
                 date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
                 date_display: this._formatDateTime(r.datetime),
+                date_mobile_display: this._formatDateShort(r.datetime),
                 odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
+                odo_mobile_display: r.odometer ? ("Odo: " + Number(r.odometer).toFixed(2) + " km") : "-",
                 total_cost_display: r.grand_total ? r.grand_total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-",
                 total_cost_mobile_display: (r.grand_total || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " INR",
             }));
@@ -854,6 +857,13 @@ class SfExpenseShellView extends Component {
         const d = new Date(dtStr.replace(" ", "T") + "Z");
         if (isNaN(d)) return "-";
         return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+    /* "24 Apr 2024" — day first, no time, for the mobile card list. */
+    _formatDateShort(dtStr) {
+        if (!dtStr) return "-";
+        const d = new Date(dtStr.replace(" ", "T") + "Z");
+        if (isNaN(d)) return "-";
+        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     }
     _formatTime(dtStr) {
         if (!dtStr) return "-";
