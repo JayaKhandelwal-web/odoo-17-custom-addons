@@ -11,6 +11,20 @@ services:
       - ./addons:/mnt/extra-addons
       - ./odoo.conf:/etc/odoo/odoo.conf
     restart: always
+  recorder:
+    build: ./addons/jftech_cctv/recorder
+    user: "101:101"
+    depends_on:
+      - web
+    env_file: .env.recorder
+    environment:
+      - ODOO_URL=http://web:8069
+    ports:
+      - "8090:8090"
+    volumes:
+      - odoo-web-data:/var/lib/odoo
+      - ./addons/jftech_cctv/recorder/recorder.py:/app/recorder.py:ro
+    restart: always
   db:
     image: postgres:13
     environment:

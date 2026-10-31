@@ -1,0 +1,347 @@
+"""Cofe CCTV recorder - one recording per trip.
+
+For each camera marked "Record when online" Odoo hands out a stream URL while the camera is online.
+The recorder keeps ONE recording open for the whole time the camera is on:
+
+  * camera comes online      -> a new session starts, ffmpeg stream-copies into a part file
+  * short drop (tunnel, 4G)  -> reconnects and keeps adding parts to the same session
+  * offline for GRACE_SECONDS -> the trip has ended: all parts are merged into a single MP4,
+                                 registered in Odoo, and the part files are deleted.
+
+Parts are fragmented MP4, so footage survives a crash or power cut; unfinished sessions are recovered
+and merged when the recorder starts again.
+"""
+import hashlib
+import hmac
+import json
+import logging
+import os
+import shutil
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+from datetime import datetime, timezone
+
+import requests
+
+ODOO_URL = os.environ.get('ODOO_URL', 'http://web:8069').rstrip('/')
+TOKEN = os.environ['RECORDER_TOKEN']
+RECORD_DIR = os.environ.get('RECORD_DIR', '/var/lib/odoo/recordings')
+GRACE_SECONDS = int(os.environ.get('GRACE_SECONDS', '180'))   # offline this long = trip over
+POLL_SECONDS = int(os.environ.get('POLL_SECONDS', '10'))
+LIVE_PORT = int(os.environ.get('LIVE_PORT', '8090'))
+SHORT_STREAM_SECONDS = 30    # a stream that ends sooner than this counts as a failure
+BACKOFF_START = 60           # seconds to wait after the first failure, doubling each time
+BACKOFF_MAX = 300
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+log = logging.getLogger('recorder')
+
+
+def rpc(path, **params):
+    params['token'] = TOKEN
+    r = requests.post(ODOO_URL + path, json={'jsonrpc': '2.0', 'method': 'call', 'params': params}, timeout=60)
+    r.raise_for_status()
+    body = r.json()
+    if body.get('error'):
+        raise RuntimeError(str(body['error'])[:200])
+    result = body['result']
+    if isinstance(result, dict) and result.get('error'):
+        raise RuntimeError(str(result['error'])[:200])
+    return result
+
+
+def probe(path, entry, *extra, timeout=60):
+    try:
+        return subprocess.run(['ffprobe', '-v', 'error', *extra, '-show_entries', entry, '-of', 'csv=p=0', path],
+                              capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except subprocess.TimeoutExpired:
+        return ''
+
+
+def utc_str(ts):
+    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+
+
+class CameraWorker(threading.Thread):
+    def __init__(self, cam):
+        super().__init__(daemon=True, name='cam-%s' % cam['id'])
+        self.cam = cam
+        self.stop = threading.Event()
+        self.dir = os.path.join(RECORD_DIR, str(cam['id']))
+        self.active = os.path.join(self.dir, 'active')
+        self.state_file = os.path.join(self.active, 'session.json')
+        os.makedirs(self.active, exist_ok=True)
+        self.session = None       # {'start': epoch, 'record_id': int|None}
+        self.last_seen = None     # epoch of the last moment footage was arriving
+        self.proc = None
+        self.failures = 0         # consecutive streams that ended almost at once
+
+    # ---- session bookkeeping -------------------------------------------------
+    def parts(self):
+        return sorted(f for f in os.listdir(self.active) if f.startswith('part_') and f.endswith('.mp4'))
+
+    def save_state(self):
+        with open(self.state_file, 'w') as fh:
+            json.dump({'start': self.session['start'], 'record_id': self.session['record_id'],
+                       'last_seen': self.last_seen}, fh)
+
+    def recover(self):
+        """Pick up a session that was open when the recorder (or the machine) stopped."""
+        if os.path.exists(self.state_file):
+            try:
+                d = json.load(open(self.state_file))
+                self.session = {'start': d['start'], 'record_id': d.get('record_id')}
+                self.last_seen = d.get('last_seen') or time.time()
+                log.info('%s: recovered an unfinished trip', self.name)
+            except Exception:
+                os.remove(self.state_file)
+        if not self.session and self.parts():
+            first = os.path.join(self.active, self.parts()[0])
+            self.session = {'start': os.path.getmtime(first), 'record_id': None}
+            self.last_seen = max(os.path.getmtime(os.path.join(self.active, p)) for p in self.parts())
+
+    def begin_session(self):
+        start = time.time()
+        self.session = {'start': start, 'record_id': None}
+        self.last_seen = start
+        self.try_register_start()
+        self.save_state()
+        log.info('%s: trip started', self.name)
+
+    def final_name(self):
+        return '%s/%s.mp4' % (self.cam['id'], datetime.fromtimestamp(self.session['start'], tz=timezone.utc).strftime('%Y%m%d_%H%M%S'))
+
+    def try_register_start(self):
+        if self.session['record_id']:
+            return
+        try:
+            res = rpc('/jftech_cctv/rec/start', camera_id=self.cam['id'], filename=self.final_name(),
+                      start=utc_str(self.session['start']))
+            self.session['record_id'] = res.get('id')
+        except Exception as e:
+            log.warning('%s: could not register trip start yet: %s', self.name, e)
+
+    # ---- one ffmpeg run ---------------------------------------------------------
+    def record_part(self, url):
+        local = url.startswith('rtsp://')    # a camera on our own network (no cloud): RTSP, G.711 audio
+        if local:
+            codec = probe(url, 'stream=codec_name', '-select_streams', 'v:0', '-rtsp_transport', 'tcp', timeout=25)
+        else:
+            codec = probe(url, 'stream=codec_name', '-select_streams', 'v:0', '-rw_timeout', '10000000',
+                          '-analyzeduration', '3000000', '-probesize', '1000000', timeout=25)
+        tag = [] if codec.startswith('h264') else ['-tag:v', 'hvc1']   # unknown -> these cameras send H.265
+        part = os.path.join(self.active, 'part_%s.mp4' % datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
+        if local:
+            src = ['-rtsp_transport', 'tcp', '-timeout', '15000000', '-use_wallclock_as_timestamps', '1', '-i', url]
+            audio = ['-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k']   # browsers cannot play G.711
+        else:
+            src = ['-rw_timeout', '15000000', '-i', url]
+            audio = ['-c:a', 'copy', '-bsf:a', 'aac_adtstoasc']
+        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'warning', *src,
+               '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy', *audio, *tag,
+               '-f', 'mp4', '-movflags', '+frag_keyframe+empty_moov+default_base_moof', part]
+        errlog = os.path.join(self.active, 'ffmpeg.log')
+        self.proc = subprocess.Popen(cmd, stderr=open(errlog, 'w'), stdout=subprocess.DEVNULL)
+        log.info('%s: recording', self.name)
+        grew = 0
+        while self.proc.poll() is None and not self.stop.is_set():
+            time.sleep(5)
+            if os.path.exists(part) and os.path.getsize(part) != grew:
+                grew = os.path.getsize(part)
+                self.last_seen = time.time()
+                self.save_state()
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+        try:
+            err = open(errlog).read()[-200:].replace(url, '<url>').strip()
+        except OSError:
+            err = ''
+        self.proc = None
+        if os.path.exists(part) and os.path.getsize(part) < 20000:
+            os.remove(part)   # nothing useful was recorded
+        log.info('%s: stream ended %s', self.name, err)
+
+    # ---- finishing the trip -------------------------------------------------------
+    def finish_session(self):
+        parts = [os.path.join(self.active, p) for p in self.parts()]
+        parts = [p for p in parts if os.path.getsize(p) > 20000]
+        rec_id = self.session['record_id']
+        if not parts:
+            if rec_id:
+                try:
+                    rpc('/jftech_cctv/rec/abort', record_id=rec_id)
+                except Exception:
+                    pass
+            self.reset_session()
+            return
+        final_rel = self.final_name()
+        final = os.path.join(RECORD_DIR, final_rel)
+        listing = os.path.join(self.active, 'concat.txt')
+        with open(listing, 'w') as fh:
+            for p in parts:
+                fh.write("file '%s'\n" % p.replace("'", "'\\''"))
+        tmp = final + '.tmp.mp4'
+        res = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0',
+                              '-i', listing, '-c', 'copy', '-movflags', '+faststart', tmp],
+                             capture_output=True, text=True)
+        if res.returncode != 0 or not os.path.exists(tmp):
+            log.error('%s: merging failed, keeping parts: %s', self.name, res.stderr[-300:])
+            return
+        os.replace(tmp, final)
+        size = os.path.getsize(final)
+        duration = int(float(probe(final, 'format=duration') or 0))
+        try:
+            if not self.session['record_id']:
+                self.try_register_start()
+            rpc('/jftech_cctv/rec/finish', record_id=self.session['record_id'], filename=final_rel,
+                duration=duration, size=size)
+        except Exception as e:
+            log.warning('%s: could not register the finished trip, will retry: %s', self.name, e)
+            return
+        log.info('%s: trip saved as one recording (%ss, %.0f MB)', self.name, duration, size / 1048576)
+        for p in parts:
+            os.remove(p)
+        self.reset_session()
+
+    def reset_session(self):
+        self.session = None
+        self.last_seen = None
+        for f in ('session.json', 'concat.txt'):
+            try:
+                os.remove(os.path.join(self.active, f))
+            except FileNotFoundError:
+                pass
+
+    # ---- main loop ---------------------------------------------------------------
+    def run(self):
+        self.recover()
+        while not self.stop.is_set():
+            try:
+                res = None
+                try:
+                    res = rpc('/jftech_cctv/rec/stream', camera_id=self.cam['id'])
+                except RuntimeError as e:
+                    log.debug('%s: not available (%s)', self.name, e)
+                if res and res.get('url'):
+                    if not self.session:
+                        self.begin_session()
+                    else:
+                        self.try_register_start()
+                    began = time.time()
+                    self.record_part(res['url'])
+                    self.last_seen = time.time()
+                    if self.session:
+                        self.save_state()
+                    if time.time() - began < SHORT_STREAM_SECONDS:
+                        # JFTECH cut the stream almost at once: do not hammer it with new requests
+                        self.failures += 1
+                        wait = min(BACKOFF_START * 2 ** (self.failures - 1), BACKOFF_MAX)
+                        log.info('%s: stream ended after %ss - waiting %ss before asking again',
+                                 self.name, int(time.time() - began), wait)
+                        self.stop.wait(wait)
+                    else:
+                        self.failures = 0
+                elif self.session and time.time() - (self.last_seen or 0) >= GRACE_SECONDS:
+                    log.info('%s: camera offline for %ss - trip over', self.name, GRACE_SECONDS)
+                    self.finish_session()
+            except Exception as e:
+                log.warning('%s: %s', self.name, e)
+            self.stop.wait(POLL_SECONDS)
+        if self.session:      # told to stop (camera disabled or recorder shutting down)
+            self.finish_session()
+
+
+class LiveHandler(BaseHTTPRequestHandler):
+    """Live view relay: /live/<camera id>.ts?exp=..&sig=.. -> the camera's RTSP video as MPEG-TS (no re-encoding).
+
+    The link is signed by Odoo with the recorder token and valid for a few minutes, so the camera login never
+    reaches the browser and the relay cannot be used without being logged in to Odoo first.
+    """
+    protocol_version = 'HTTP/1.0'
+
+    def log_message(self, fmt, *args):
+        log.debug('live: ' + fmt, *args)
+
+    def deny(self, code):
+        self.send_response(code)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        parts = url.path.strip('/').split('/')
+        q = parse_qs(url.query)
+        try:
+            cam_id = int(parts[1].split('.')[0]) if len(parts) == 2 and parts[0] == 'live' else None
+            exp, sig, stream = int(q['exp'][0]), q['sig'][0], q.get('s', ['0'])[0]
+        except (KeyError, ValueError, IndexError):
+            return self.deny(400)
+        good = hmac.new(TOKEN.encode(), ('%s:%s:%s' % (cam_id, exp, stream)).encode(), hashlib.sha256).hexdigest()
+        if cam_id is None or time.time() > exp or not hmac.compare_digest(good, sig):
+            return self.deny(403)
+        try:
+            rtsp = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=stream)['rtsp']
+        except Exception as e:
+            log.warning('live %s: %s', cam_id, e)
+            return self.deny(502)
+        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
+               '-use_wallclock_as_timestamps', '1', '-rtsp_transport', 'tcp', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy',
+               '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k', '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        threading.Thread(target=lambda: [log.warning('live %s ffmpeg: %s', cam_id, l.decode(errors='ignore').replace(rtsp, '<camera url>').strip()) for l in proc.stderr], daemon=True).start()
+        log.info('live %s: viewer connected', cam_id)
+        try:
+            self.send_response(200)
+            self.send_header('Content-Type', 'video/mp2t')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            while True:
+                chunk = proc.stdout.read1(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            proc.kill()
+            proc.wait()
+            log.info('live %s: viewer left', cam_id)
+
+
+def main():
+    server = ThreadingHTTPServer(('0.0.0.0', LIVE_PORT), LiveHandler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    log.info('live relay listening on port %s', LIVE_PORT)
+    workers = {}
+    while True:
+        try:
+            cams = rpc('/jftech_cctv/rec/targets').get('cameras', [])
+            wanted = {c['id']: c for c in cams}
+            for cid, cam in wanted.items():
+                if cid not in workers or not workers[cid].is_alive():
+                    workers[cid] = CameraWorker(cam)
+                    workers[cid].start()
+            for cid in list(workers):
+                if cid not in wanted:
+                    workers.pop(cid).stop.set()
+        except Exception as e:
+            log.warning('cannot reach Odoo: %s', e)
+        time.sleep(30)
+
+
+if __name__ == '__main__':
+    main()
