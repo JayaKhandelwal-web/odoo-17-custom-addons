@@ -32,7 +32,7 @@
         <field name="model_id" ref="model_jftech_camera"/>
         <field name="state">code</field>
         <field name="code">model.refresh_statuses()</field>
-        <field name="interval_number">3</field>
+        <field name="interval_number">1</field>
         <field name="interval_type">minutes</field>
         <field name="numbercall">-1</field>
     </record>
@@ -41,7 +41,7 @@
         <field name="model_id" ref="model_jftech_site"/>
         <field name="state">code</field>
         <field name="code">model.cron_discover()</field>
-        <field name="interval_number">2</field>
+        <field name="interval_number">1</field>
         <field name="interval_type">minutes</field>
         <field name="numbercall">-1</field>
     </record>
