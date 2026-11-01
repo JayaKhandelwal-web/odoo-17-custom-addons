@@ -99,12 +99,13 @@ class JftechSite(models.Model):
             if cam:
                 was_archived = not cam.active
                 if cam.local_ip != ip or was_archived or cam.site_id != self:
-                    cam.write(dict(vals, active=True))
+                    cam.write(dict(vals, active=True, online_status='online', last_online=fields.Datetime.now()))
                     cam.message_post(body=_('Camera found again at %(ip)s (site %(site)s).', ip=ip, site=self.name))
                     moved.append('%s -> %s' % (cam.name, ip))
             else:
                 cam = Camera.create(dict(vals, name='Camera %s' % info['serial'][-6:].upper(),
-                                         serial_number=info['serial'], live_stream='1', record_enabled=True))
+                                         serial_number=info['serial'], live_stream='1', record_enabled=True,
+                                         online_status='online', last_online=fields.Datetime.now()))
                 cam.message_post(body=_('Camera added automatically at %(ip)s (%(model)s).', ip=ip, model=info['model']))
                 cam._notify_managers(_('New camera added: %s') % cam.name, 'success')
                 added.append(cam.name)

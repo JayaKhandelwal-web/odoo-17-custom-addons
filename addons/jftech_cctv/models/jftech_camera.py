@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import socket
@@ -254,11 +255,27 @@ class JftechCamera(models.Model):
                 cam.message_post(body=_('Camera went offline.'))
                 cam._notify_managers(_('%s went offline') % cam.name, 'warning')
 
+    @staticmethod
+    def _probe_local(ip, was_online):
+        """True if the camera answers. A camera that was online gets 2 more tries before it counts as offline."""
+        for attempt in range(3 if was_online else 1):
+            try:
+                with socket.create_connection((ip, CONTROL_PORT), timeout=2):
+                    return True
+            except OSError:
+                if attempt < 2 and was_online:
+                    time.sleep(2)
+        return False
+
     @api.model
     def _refresh_local_statuses(self):
         now = fields.Datetime.now()
-        for cam in self.sudo().search([('connection', '=', 'local'), ('local_ip', '!=', False)]):
-            new = 'online' if cam._local_is_up() else 'offline'
+        cams = self.sudo().search([('connection', '=', 'local'), ('local_ip', '!=', False)])
+        jobs = [(c.local_ip, c.online_status == 'online') for c in cams]
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            results = list(pool.map(lambda j: self._probe_local(*j), jobs))
+        for cam, up in zip(cams, results):
+            new = 'online' if up else 'offline'
             vals = {'last_check': now}
             if new == 'online':
                 vals['last_online'] = now
