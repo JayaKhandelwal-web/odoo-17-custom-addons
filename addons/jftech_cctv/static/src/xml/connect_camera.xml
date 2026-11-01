@@ -3,7 +3,7 @@
     <t t-name="jftech_cctv.ConnectCamera">
         <div class="jftech_connect p-4" style="max-width: 640px; margin: 0 auto;">
             <h3>Connect a new camera</h3>
-            <p class="text-muted">The camera reads a QR code from this screen to join your WiFi, then Odoo adds it to your JFTECH account.</p>
+            <p class="text-muted">The camera reads a QR code from this screen to join your WiFi, then Odoo finds it on the network and adds it automatically (usually within a minute).</p>
 
             <div t-if="state.step === 'form'">
                 <div class="mb-3">

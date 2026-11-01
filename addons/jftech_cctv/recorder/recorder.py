@@ -291,16 +291,29 @@ class LiveHandler(BaseHTTPRequestHandler):
         good = hmac.new(TOKEN.encode(), ('%s:%s:%s' % (cam_id, exp, stream)).encode(), hashlib.sha256).hexdigest()
         if cam_id is None or time.time() > exp or not hmac.compare_digest(good, sig):
             return self.deny(403)
-        try:
-            rtsp = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=stream)['rtsp']
-        except Exception as e:
-            log.warning('live %s: %s', cam_id, e)
+        # Some cameras refuse the sub stream: if the wanted stream gives no video, fall back to the other one
+        proc, first = None, b''
+        for s_try in (stream, '0' if stream == '1' else '1'):
+            try:
+                rtsp = rpc('/jftech_cctv/rec/local_source', camera_id=cam_id, stream=s_try)['rtsp']
+            except Exception as e:
+                log.warning('live %s: %s', cam_id, e)
+                return self.deny(502)
+            cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
+                   '-use_wallclock_as_timestamps', '1', '-rtsp_transport', 'tcp', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?',
+                   '-c:v', 'copy', '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
+                   '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            threading.Thread(target=lambda p=proc, u=rtsp: [log.warning('live %s ffmpeg: %s', cam_id, l.decode(errors='ignore').replace(u, '<camera url>').strip()) for l in p.stderr], daemon=True).start()
+            first = proc.stdout.read1(65536)
+            if first:
+                if s_try != stream:
+                    log.info('live %s: stream %s refused, using stream %s', cam_id, stream, s_try)
+                break
+            proc.kill()
+            proc.wait()
+        if not first:
             return self.deny(502)
-        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
-               '-use_wallclock_as_timestamps', '1', '-rtsp_transport', 'tcp', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy',
-               '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k', '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        threading.Thread(target=lambda: [log.warning('live %s ffmpeg: %s', cam_id, l.decode(errors='ignore').replace(rtsp, '<camera url>').strip()) for l in proc.stderr], daemon=True).start()
         log.info('live %s: viewer connected', cam_id)
         try:
             self.send_response(200)
@@ -308,6 +321,7 @@ class LiveHandler(BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
+            self.wfile.write(first)
             while True:
                 chunk = proc.stdout.read1(65536)
                 if not chunk:
