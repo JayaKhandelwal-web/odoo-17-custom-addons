@@ -72,8 +72,8 @@ export class JftechConnectCamera extends Component {
             if (res.status === "done") {
                 Object.assign(this.state, { step: "done", cameraId: res.camera_id, serial: res.serial,
                     message: this.state.pickedId
-                        ? `${res.name} is online in JFTECH and ready in Odoo.`
-                        : `Camera ${res.serial} is connected and added to JFTECH and Odoo.` });
+                        ? `${res.name} is online and ready in Odoo.`
+                        : `Camera ${res.serial} is connected and added to Odoo.` });
             } else if (res.status === "bind_failed" || res.status === "error") {
                 Object.assign(this.state, { step: "failed", serial: res.serial || "", message: res.message || "Something went wrong." });
             } else if (res.status === "unknown") {
@@ -92,7 +92,7 @@ export class JftechConnectCamera extends Component {
         this.run = (this.run || 0) + 1; // stop the waiting loop
         if (res.status === "done") {
             Object.assign(this.state, { step: "done", cameraId: res.camera_id, serial: res.serial,
-                message: `Camera ${res.serial} was added to JFTECH and Odoo.` });
+                message: `Camera ${res.serial} was added to Odoo.` });
         } else {
             Object.assign(this.state, { step: "failed", serial: res.serial || "", message: res.message || "Something went wrong." });
         }

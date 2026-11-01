@@ -71,11 +71,17 @@ class JftechPairing(models.AbstractModel):
 
     @api.model
     def check_camera_online(self, camera_id):
-        """Is this (already registered) camera reachable in the JFTECH cloud?"""
+        """Is this (already registered) camera reachable? Local cameras are asked directly, cloud cameras via JFTECH."""
         self._check_manager()
         cam = self.env['jftech.camera'].sudo().browse(int(camera_id)).exists()
         if not cam:
             raise UserError(_('Camera not found.'))
+        if cam.connection == 'local':
+            # direct camera: ask the camera itself, no cloud involved
+            if not cam._local_is_up():
+                return {'status': 'waiting'}
+            cam.refresh_statuses()
+            return {'status': 'done', 'serial': cam.serial_number, 'camera_id': cam.id, 'name': cam.name}
         try:
             info = self.env['jftech.api'].device_statuses([cam._get_token()]).get(cam.serial_number) or {}
         except UserError as e:
