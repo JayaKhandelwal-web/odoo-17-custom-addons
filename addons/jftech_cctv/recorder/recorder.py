@@ -61,6 +61,36 @@ def probe(path, entry, *extra, timeout=60):
         return ''
 
 
+def probe_fps(url, default=12.0):
+    """Frame rate of a camera's video. Used to give frames evenly spaced timestamps (see local_ts_filter)."""
+    out = probe(url, 'stream=r_frame_rate', '-select_streams', 'v:0', '-rtsp_transport', 'tcp',
+                '-analyzeduration', '1500000', '-probesize', '1000000', timeout=15)
+    try:
+        num, _, den = out.splitlines()[0].partition('/')
+        fps = float(num) / float(den or 1)
+        return fps if 1 <= fps <= 60 else default
+    except (ValueError, ZeroDivisionError, IndexError):
+        return default
+
+
+_FPS_CACHE = {}
+
+
+def fps_for(key, url, default=12.0):
+    """Frame rate to use right now. Measuring it takes 8-17 s on these cameras, so start with the usual 12 fps
+    and learn the real value in the background for the next request."""
+    if key not in _FPS_CACHE:
+        _FPS_CACHE[key] = default
+        threading.Thread(target=lambda: _FPS_CACHE.__setitem__(key, probe_fps(url, default)), daemon=True).start()
+    return _FPS_CACHE[key]
+
+
+def local_ts_filter(fps):
+    """Evenly spaced video timestamps. Big Full HD frames arrive in bursts, so timestamps taken from the
+    arrival clock repeat, and browsers reject such a stream ("file is corrupt")."""
+    return 'setts=ts=N/%.4f/TB' % fps
+
+
 def utc_str(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
 
@@ -135,8 +165,9 @@ class CameraWorker(threading.Thread):
         tag = [] if codec.startswith('h264') else ['-tag:v', 'hvc1']   # unknown -> these cameras send H.265
         part = os.path.join(self.active, 'part_%s.mp4' % datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
         if local:
-            src = ['-rtsp_transport', 'tcp', '-timeout', '15000000', '-use_wallclock_as_timestamps', '1', '-i', url]
+            src = ['-rtsp_transport', 'tcp', '-timeout', '15000000', '-i', url]
             audio = ['-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k']   # browsers cannot play G.711
+            tag += ['-bsf:v', local_ts_filter(fps_for((self.cam['id'], 'rec'), url))]
         else:
             src = ['-rw_timeout', '15000000', '-i', url]
             audio = ['-c:a', 'copy', '-bsf:a', 'aac_adtstoasc']
@@ -300,8 +331,8 @@ class LiveHandler(BaseHTTPRequestHandler):
                 log.warning('live %s: %s', cam_id, e)
                 return self.deny(502)
             cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error',
-                   '-use_wallclock_as_timestamps', '1', '-rtsp_transport', 'tcp', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?',
-                   '-c:v', 'copy', '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
+                   '-rtsp_transport', 'tcp', '-timeout', '8000000', '-i', rtsp, '-map', '0:v:0', '-map', '0:a:0?',
+                   '-c:v', 'copy', '-bsf:v', local_ts_filter(fps_for((cam_id, s_try), rtsp)), '-c:a', 'aac', '-ar', '16000', '-ac', '1', '-b:a', '32k',
                    '-f', 'mpegts', 'pipe:1']   # G.711 -> AAC for browsers
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             threading.Thread(target=lambda p=proc, u=rtsp: [log.warning('live %s ffmpeg: %s', cam_id, l.decode(errors='ignore').replace(u, '<camera url>').strip()) for l in p.stderr], daemon=True).start()
