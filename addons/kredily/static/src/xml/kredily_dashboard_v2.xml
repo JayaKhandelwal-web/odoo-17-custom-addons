@@ -8645,7 +8645,7 @@
 
               <div class="p2-card" style="margin-top:16px;">
                 <div class="p2-run-steptitle">
-                  <span>Step 1 &#183; Calculate</span>
+                  <span>Step 3 &#183; Calculate</span>
                   <span class="p2-run-steptitle-meta" t-esc="state.currentMonthName + ' ' + state.currentYear + ' &#183; ' + (state.data.total_employees || 0) + ' employees'"/>
                 </div>
 

@@ -11,7 +11,6 @@ from .kredily_salary_formula import (
     PF_ADMIN_PCT, EDLI_PCT,
 )
 
-from .kredily_salary_formula import standard_breakup, esi_wage_eligible
 
 _COLORS = [
     '#4f46e5', '#16a34a', '#dc2626', '#2563eb', '#0891b2',
