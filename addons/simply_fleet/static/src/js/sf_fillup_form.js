@@ -3,6 +3,7 @@
 import { Component, useState, useRef, useEffect, onWillStart, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { session } from "@web/session";
 
 /* Custom-styled Add/Edit Fill-up page (Simply Fleet reference look).
    Replaces the native ir.actions.act_window form for simply.fleet.fuel.log
@@ -147,31 +148,31 @@ class SfFillupFormView extends Component {
                                     <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                 </button>
                                 <t t-if="state.showFillupDateCalendar">
-                                    <div class="sf-cal-panel" t-on-click.stop="() => {}">
-                                        <div class="sf-cal-header">
-                                            <span class="sf-cal-title"><t t-esc="fillupDateCalendarLabel"/></span>
-                                            <button type="button" class="sf-cal-nav" t-on-click="onFillupDateCalendarNextMonth">&#8250;</button>
+                                    <div class="sf-cal-panel sf-cal-v2" t-on-click.stop="() => {}">
+                                        <div class="sf-cal-v2-head">
+                                            <button type="button" class="sf-cal-v2-nav sf-cal-v2-prev" t-on-click="onFillupDateCalendarPrevMonth">&#8249;</button>
+                                            <button type="button" class="sf-cal-v2-nav sf-cal-v2-next" t-on-click="onFillupDateCalendarNextMonth">&#8250;</button>
+                                            <div class="sf-cal-v2-title"><t t-esc="fillupDateCalendarLabel"/></div>
+                                            <div class="sf-cal-v2-selects">
+                                                <select class="sf-cal-v2-select" t-on-change="onFillupDateCalendarMonthSelect">
+                                                    <t t-foreach="fillupDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.fillupDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-v2-select" t-on-change="onFillupDateCalendarYearSelect">
+                                                    <t t-foreach="fillupDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.fillupDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-v2-weekdays">
+                                                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+                                            </div>
                                         </div>
-                                        <div class="sf-cal-dropdown-row">
-                                            <select class="sf-cal-select" t-on-change="onFillupDateCalendarMonthSelect">
-                                                <t t-foreach="fillupDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
-                                                    <option t-att-value="mo.value" t-att-selected="mo.value === state.fillupDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
-                                                </t>
-                                            </select>
-                                            <select class="sf-cal-select" t-on-change="onFillupDateCalendarYearSelect">
-                                                <t t-foreach="fillupDateCalendarYearOptions" t-as="yr" t-key="yr">
-                                                    <option t-att-value="yr" t-att-selected="yr === state.fillupDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                        <div class="sf-cal-weekdays">
-                                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-                                        </div>
-                                        <div class="sf-cal-grid">
+                                        <div class="sf-cal-v2-grid">
                                             <t t-foreach="fillupDateCalendarDays" t-as="c" t-key="c_index">
                                                 <button type="button"
-                                                        t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === dateValue ? ' sf-cal-day-selected' : '')"
-                                                        t-att-disabled="c.muted"
+                                                        t-att-class="'sf-cal-v2-day' + (c.muted ? ' sf-cal-v2-day-out' : '') + (c.iso === dateValue ? ' sf-cal-v2-day-selected' : '')"
                                                         t-on-click="() => this.onSelectFillupDate(c.iso)">
                                                     <t t-esc="c.day"/>
                                                 </button>
@@ -181,35 +182,9 @@ class SfFillupFormView extends Component {
                                 </t>
                             </div>
                         </div>
-                        <div class="sf-form-field sf-time-picker-wrap" t-on-click.stop="() => {}">
+                        <div class="sf-form-field">
                             <label class="sf-form-label">Time</label>
-                            <div class="sf-time-input-row" t-on-click.stop="onToggleTimePicker">
-                                <span class="sf-time-display"><t t-esc="timeDisplay12h"/></span>
-                                <span class="sf-time-clock-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                </span>
-                            </div>
-                            <t t-if="state.showTimePicker">
-                                <div class="sf-time-picker-panel" t-on-click.stop="() => {}">
-                                    <div class="sf-time-picker-cols">
-                                        <div class="sf-time-picker-col">
-                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('hour', 1)">▲</button>
-                                            <div class="sf-time-picker-val"><t t-esc="timePickerHour"/></div>
-                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('hour', -1)">▼</button>
-                                        </div>
-                                        <div class="sf-time-picker-sep">:</div>
-                                        <div class="sf-time-picker-col">
-                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('minute', 1)">▲</button>
-                                            <div class="sf-time-picker-val"><t t-esc="timePickerMinute"/></div>
-                                            <button class="sf-time-picker-arrow" t-on-click="() => this.onTimePickerStep('minute', -1)">▼</button>
-                                        </div>
-                                        <div class="sf-time-picker-col sf-time-picker-ampm-col">
-                                            <button class="sf-time-picker-ampm-btn" t-att-class="timePickerAmPm === 'AM' ? 'sf-time-picker-ampm-active' : ''" t-on-click="() => this.onTimePickerAmPm('AM')">AM</button>
-                                            <button class="sf-time-picker-ampm-btn" t-att-class="timePickerAmPm === 'PM' ? 'sf-time-picker-ampm-active' : ''" t-on-click="() => this.onTimePickerAmPm('PM')">PM</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </t>
+                            <input type="time" class="sf-form-input sf-time-native" t-att-value="timeValue" t-on-change="onTimeChange"/>
                         </div>
 
                         <div class="sf-form-field" t-att-class="(state.form.previous_odometer or showHighOdometerWarning) ? 'sf-mob-odo-has-hint' : ''">
@@ -374,12 +349,7 @@ class SfFillupFormView extends Component {
                                 </div>
                             </t>
                         </div>
-                        <t t-if="showMobCardNumberField">
-                            <div class="sf-form-field sf-mob-only">
-                                <label class="sf-form-label"><t t-esc="mobCardNumberPlaceholder"/></label>
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="cardNumberField" placeholder=" " t-att-inputmode="isMobCardNumberDigitsOnly ? 'numeric' : 'text'" t-att-maxlength="isMobCardNumberMax4 ? 4 : null" t-on-input="onMobCardNumberInput"><t t-esc="state.form.card_number"/></textarea>
-                            </div>
-                        </t>
+
 
                         </div>
                         <div class="sf-mob-section-card">
@@ -400,10 +370,7 @@ class SfFillupFormView extends Component {
                                 </select>
                             </t>
                         </div>
-                        <div class="sf-form-field sf-desktop-only">
-                            <label class="sf-form-label">Octane</label>
-                            <input class="sf-form-input" type="text" placeholder="Octane" t-att-value="state.form.octane" t-on-input="(ev) => this.onField('octane', ev.target.value)"/>
-                        </div>
+
                         <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
                             <label class="sf-form-label">Fuel Type</label>
                             <t t-if="fuelTypeLocked">
@@ -423,12 +390,7 @@ class SfFillupFormView extends Component {
 
                             </t>
                         </div>
-                        <t t-if="state.form.fuel_type === 'petrol'">
-                            <div class="sf-form-field sf-mob-fueltype-field sf-mob-only">
-                                <label class="sf-form-label">Octane</label>
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" t-ref="octaneField" inputmode="numeric" placeholder=" " t-on-input="onMobOctaneInput"><t t-esc="state.form.octane"/></textarea>
-                            </div>
-                        </t>
+
 
                         <t t-if="state.form.fuel_type === 'diesel'">
                             <div class="sf-form-field">
@@ -483,19 +445,16 @@ class SfFillupFormView extends Component {
                                 </t>
                             </select>
                         </div>
-                        <div class="sf-form-field sf-desktop-only">
-                            <label class="sf-form-label"><t t-esc="cardNumberMeta.label"/></label>
-                            <input class="sf-form-input" type="text" t-att-placeholder="cardNumberMeta.placeholder" t-att-value="state.form.card_number" t-on-input="(ev) => this.onField('card_number', ev.target.value)"/>
-                        </div>
+
 
                         <div class="sf-form-field sf-desktop-only">
                             <label class="sf-form-label">Filled By
-                                <span class="sf-info-icon-wrap" data-sf-tooltip="This list contains all the users assigned to this vehicle + all the admins in the organization">
+                                <span class="sf-info-icon-wrap" data-sf-tooltip="The person who performed this fill-up">
                                     <i class="fa fa-info-circle sf-info-icon"/>
                                 </span>
                             </label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
-                                <option value="">Select driver</option>
+                                <option value="">Select person</option>
                                 <t t-foreach="state.drivers" t-as="d" t-key="d.id">
                                     <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
                                 </t>
@@ -517,7 +476,7 @@ class SfFillupFormView extends Component {
                                     <span class="sf-attach-count-badge sf-desktop-only"><t t-esc="state.form.attachments.length"/></span>
                                 </t>
                             </div>
-                            <div class="sf-attach-dropzone sf-desktop-only"
+                            <div class="sf-attach-dropzone sf-attach-dropzone-fu sf-desktop-only"
                                  t-on-dragover.prevent="() => {}"
                                  t-on-drop.prevent="onAttachmentDrop"
                                  t-on-click="onClickAttachmentZone">
@@ -537,7 +496,7 @@ class SfFillupFormView extends Component {
                                     </svg>
                                 </button>
                             </div>
-                            <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
+                            <input type="file" multiple="multiple" accept="image/*, .doc, .docx, .pdf" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="attachmentInputCamera" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInputGallery" t-on-change="onAttachmentFileChange" style="display:none;"/>
                             <t t-if="state.form.attachments.length">
@@ -878,7 +837,7 @@ class SfFillupFormView extends Component {
                 ["id", "name", "vehicle_type_id", "state", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def"],
                 { limit: 0, context: { active_test: false } }
             ),
-            this.orm.searchRead("hr.employee", [["job_title", "ilike", "driver"]], ["id", "name", "work_email"], { limit: 0 }),
+            this.orm.searchRead("hr.employee", [], ["id", "name", "work_email", "user_id"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.diesel.tanker", [["active", "=", true]], ["id", "name", "current_fuel_level", "capacity", "state"], { limit: 0 }),
         ]);
@@ -887,7 +846,15 @@ class SfFillupFormView extends Component {
             type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
         }));
         this.state.drivers = drivers;
-        this.state.transactionTypes = transactionTypes;
+        /* Same order as the reference form. */
+        const TXN_ORDER = ["Cash", "Debit card", "Credit card", "Check", "Fuel card"];
+        const txnRank = (t) => { const i = TXN_ORDER.indexOf(t.name); return i === -1 ? TXN_ORDER.length : i; };
+        this.state.transactionTypes = transactionTypes.slice().sort((a, b) => txnRank(a) - txnRank(b));
+        /* New fill-ups default "Filled By" to the signed-in user, like the reference. */
+        if (!this.state.resId && !this.state.form.driver_id) {
+            const me = drivers.find((d) => Array.isArray(d.user_id) && d.user_id[0] === session.uid);
+            if (me) this.state.form.driver_id = me.id;
+        }
         this.state.tankers = tankers;
 
         if (this.state.resId) {
@@ -932,8 +899,9 @@ class SfFillupFormView extends Component {
             }
             await this._recomputePreviousOdometer();
         } else {
-            const cash = transactionTypes.find(tt => (tt.name || "").toLowerCase() === "cash");
-            if (cash) this.state.form.transaction_type_id = cash.id;
+            /* The reference opens a new fill-up with "Credit card" preselected. */
+            const credit = transactionTypes.find(tt => (tt.name || "").toLowerCase() === "credit card");
+            if (credit) this.state.form.transaction_type_id = credit.id;
         }
 
         this.state.loading = false;
@@ -1194,7 +1162,7 @@ class SfFillupFormView extends Component {
         const ampm = h >= 12 ? "PM" : "AM";
         if (h === 0) h = 12;
         else if (h > 12) h -= 12;
-        return `${String(h).padStart(2, "0")} : ${mStr} ${ampm}`;
+        return `${String(h).padStart(2, "0")}:${mStr} ${ampm}`;
     }
     get timePickerHour() {
         const t = this.timeValue;
@@ -1253,7 +1221,7 @@ class SfFillupFormView extends Component {
         const d = new Date(this.dateValue + "T00:00:00");
         const dd = String(d.getDate()).padStart(2, "0");
         const mm = String(d.getMonth() + 1).padStart(2, "0");
-        return `${dd}-${mm}-${d.getFullYear()}`;
+        return `${dd}/${mm}/${d.getFullYear()}`;
     }
     get fillupDateCalendarLabel() {
         return this.state.fillupDateCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -1273,19 +1241,18 @@ class SfFillupFormView extends Component {
         this.state.fillupDateCalendarMonth = new Date(parseInt(ev.target.value), m.getMonth(), 1);
     }
     get fillupDateCalendarDays() {
+        /* Monday-first, always 6 rows; days of the neighbouring months are
+           shown and selectable like the reference date picker. */
         const view = this.state.fillupDateCalendarMonth;
         const year = view.getFullYear();
         const month = view.getMonth();
-        const firstDay = new Date(year, month, 1);
-        const startOffset = firstDay.getDay();
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const startOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+        const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const cells = [];
-        for (let i = 0; i < startOffset; i++) cells.push({ day: "", muted: true, iso: null });
-        for (let d = 1; d <= daysInMonth; d++) {
-            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-            cells.push({ day: d, muted: false, iso });
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(year, month, 1 - startOffset + i);
+            cells.push({ day: d.getDate(), muted: d.getMonth() !== month, iso: iso(d) });
         }
-        while (cells.length % 7 !== 0) cells.push({ day: "", muted: true, iso: null });
         return cells;
     }
     onToggleFillupDateCalendar(ev) {
@@ -1294,6 +1261,11 @@ class SfFillupFormView extends Component {
         const base = this.dateValue ? new Date(this.dateValue + "T00:00:00") : new Date();
         this.state.fillupDateCalendarMonth = new Date(base.getFullYear(), base.getMonth(), 1);
         this.state.showFillupDateCalendar = true;
+    }
+    onFillupDateCalendarPrevMonth(ev) {
+        if (ev) ev.stopPropagation();
+        const m = this.state.fillupDateCalendarMonth;
+        this.state.fillupDateCalendarMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1);
     }
     onFillupDateCalendarNextMonth(ev) {
         if (ev) ev.stopPropagation();
@@ -1448,7 +1420,7 @@ class SfFillupFormView extends Component {
         if (!serverDatetime) return "";
         const d = new Date(serverDatetime.replace(" ", "T") + "Z");
         if (isNaN(d)) return "";
-        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     }
 
     _formatDateTime(serverDatetime) {
@@ -1626,6 +1598,10 @@ class SfFillupFormView extends Component {
         }
         if (f.station_type === 'diesel_tanker' && !f.diesel_tanker_id) {
             this._closeValidationNotif = this.notification.add("Please select a Diesel Tanker", { type: "danger" });
+            return;
+        }
+        if (f.station_type === 'petrol_pump' && !parseFloat(f.price_per_liter)) {
+            this._closeValidationNotif = this.notification.add("Please enter Cost/unit for Petrol Pump fill-up", { type: "danger" });
             return;
         }
         if (!f.driver_id) {

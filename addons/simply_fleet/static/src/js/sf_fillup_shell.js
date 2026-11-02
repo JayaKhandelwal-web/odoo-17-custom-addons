@@ -967,7 +967,7 @@ class SfFillupShellView extends Component {
                     "simply.fleet.fuel.log",
                     [],
                     ["id", "vehicle_id", "datetime", "odometer", "distance_travelled",
-                     "liters", "total_amount", "mileage", "fill_type",
+                     "liters", "total_amount", "mileage", "fill_type", "missed_previous_fillup",
                      "fuel_type", "driver_id", "currency_id",
                      "transaction_type_id", "card_number", "fuel_brand", "filling_station", "notes"],
                     { order: "datetime desc", limit: 0 }
@@ -1000,11 +1000,11 @@ class SfFillupShellView extends Component {
                     transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
                     date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
                     date_display: this._formatDate(r.datetime),
-                    odo_display: r.odometer ? (Math.round(r.odometer).toLocaleString("en-IN") + " Km") : "-",
-                    distance_display: r.distance_travelled ? (Math.round(r.distance_travelled).toLocaleString("en-IN") + " Km") : "-",
-                    quantity_display: r.liters ? (r.liters.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+                    odo_display: r.odometer ? (this._fmtNum(r.odometer) + " Km") : "-",
+                    distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.distance_travelled ? (this._fmtNum(r.distance_travelled) + " Km") : "-"),
+                    quantity_display: r.liters ? (this._fmtNum(r.liters) + " Ltr") : "-",
                     cost_display: r.total_amount ? this._formatMoney(r.total_amount, currencyName) : "-",
-                    efficiency_display: (r.fill_type === "full" && r.mileage) ? (r.mileage.toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " km/L") : "-",
+                    efficiency_display: (r.fill_type === "full" && r.mileage) ? (this._fmtEff(r.mileage) + " km/L") : "-",
                     fuel_type_label: (FUEL_TYPES.find(t => t.value === r.fuel_type) || {}).label || "-",
                 };
             });
@@ -1014,13 +1014,24 @@ class SfFillupShellView extends Component {
 
     _formatDate(dtStr) {
         if (!dtStr) return "-";
-        const d = new Date(dtStr.replace(" ", "T"));
+        const d = new Date(dtStr.replace(" ", "T") + "Z");  // server datetimes are UTC
         if (isNaN(d)) return dtStr;
         return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     }
 
     _formatMoney(val, currency) {
-        return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (currency || "INR");
+        return val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + " " + (currency || "INR");
+    }
+
+    /* Plain numbers match the reference: standard digit grouping, up to
+       3 decimals, no trailing zeros ("5 Ltr", "45,454,554 Km"). */
+    _fmtNum(val) {
+        return Number(val).toLocaleString("en-US", { maximumFractionDigits: 3 });
+    }
+
+    /* Efficiency has no digit grouping in the reference ("2000000 km/L"). */
+    _fmtEff(val) {
+        return String(Number(Number(val).toFixed(3)));
     }
 
     /* ── Filtering / stats ────────────────────────────────────── */
@@ -1094,14 +1105,16 @@ class SfFillupShellView extends Component {
         const list = this.filtered;
         const cost = list.reduce((s, r) => s + (r.total_amount || 0), 0);
         const quantity = list.reduce((s, r) => s + (r.liters || 0), 0);
-        const fullTankRows = list.filter(r => r.fill_type === "full");
-        const totalDistanceFull = fullTankRows.reduce((s, r) => s + (r.distance_travelled || 0), 0);
-        const totalLitersFull = fullTankRows.reduce((s, r) => s + (r.liters || 0), 0);
+        /* Avg Efficiency = total distance / total quantity over only the
+           rows that show an efficiency (verified against the reference). */
+        const effRows = list.filter(r => r.fill_type === "full" && r.mileage);
+        const totalDistanceFull = effRows.reduce((s, r) => s + (r.distance_travelled || 0), 0);
+        const totalLitersFull = effRows.reduce((s, r) => s + (r.liters || 0), 0);
         const currency = list.length && Array.isArray(list[0].currency_id) ? list[0].currency_id[1] : "INR";
         return {
             cost: cost ? this._formatMoney(cost, currency) : "-",
-            quantity: quantity ? (quantity.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
-            efficiency: totalLitersFull ? ((totalDistanceFull / totalLitersFull).toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " km/L") : "-",
+            quantity: quantity ? (quantity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+            efficiency: totalLitersFull ? ((totalDistanceFull / totalLitersFull).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km/L") : "-",
         };
     }
 
@@ -1591,8 +1604,8 @@ class SfFillupShellView extends Component {
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
             date_display: this._formatDate(rec.datetime),
             time_display: this._formatTime(rec.datetime),
-            odo_display: rec.odometer ? (Math.round(rec.odometer).toLocaleString("en-IN") + " Km") : "-",
-            quantity_display: rec.liters ? (rec.liters.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
+            odo_display: rec.odometer ? (this._fmtNum(rec.odometer) + " Km") : "-",
+            quantity_display: rec.liters ? (this._fmtNum(rec.liters) + " Ltr") : "-",
             price_display: rec.price_per_liter ? this._formatMoney(rec.price_per_liter, currencyName) : "-",
             total_display: rec.total_amount ? this._formatMoney(rec.total_amount, currencyName) : "-",
             fuel_type_label: (FUEL_TYPES.find(t => t.value === rec.fuel_type) || {}).label || "-",
@@ -1654,7 +1667,7 @@ class SfFillupShellView extends Component {
 
     _formatTime(dtStr) {
         if (!dtStr) return "-";
-        const d = new Date(dtStr.replace(" ", "T"));
+        const d = new Date(dtStr.replace(" ", "T") + "Z");  // server datetimes are UTC
         if (isNaN(d)) return "-";
         return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
     }

@@ -584,10 +584,14 @@ class SimplyFleetFuelLog(models.Model):
             self.fuel_type = station_to_fuel[self.station_type]
 
     # ===== MODIFIED: Updated mileage computation to include partial fills =====
-    @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime')
+    @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime', 'missed_previous_fillup')
     def _compute_mileage(self):
         for record in self:
-            if record.fill_type == 'full' and record.liters and record.liters > 0:
+            # A fill-up flagged "Missed previous fill-up" has an unknown distance/fuel
+            # history, so no efficiency is reported for it.
+            if record.missed_previous_fillup:
+                record.mileage = 0.0
+            elif record.fill_type == 'full' and record.liters and record.liters > 0:
                 # For full tank, accumulate fuel and distance from previous partial fills
                 total_fuel = record.liters
                 total_distance = record.distance_travelled or 0.0

@@ -35,6 +35,23 @@ const MOBILE_WIDGET_DEFS = [
     { key: 'open_work_orders', label: 'Open Work Orders' },
     { key: 'vehicle_downtime', label: 'Vehicle Downtime' },
 ];
+const RANGE_BUTTONS = [
+    { key: 'last_7_days', label: 'Last 7D' },
+    { key: 'last_30_days', label: 'Last 30D' },
+    { key: 'last_90_days', label: 'Last 90D' },
+    { key: 'this_year', label: 'YTD' },
+    { key: 'custom', label: 'Custom' },
+];
+
+const CATEGORY_COLORS = {
+    'Fuel & Consumption': '#0b66c3',
+    'Vehicle Utilization': '#12a58a',
+    'Total Cost of Ownership': '#6a4fc4',
+    'Operating Costs': '#2aa1d6',
+    'Inspections & Downtime': '#f08a5d',
+    'Work Orders': '#d64545',
+};
+
 const MOBILE_WIDGET_STORAGE_KEY = 'sf_dashboard_mobile_widget_visibility';
 
 export class FleetDashboard extends Component {
@@ -73,6 +90,12 @@ export class FleetDashboard extends Component {
             rangeFrom: '',
             rangeTo: '',
             isLoading: true,
+            v2: {
+                kpi: [], grid: [], kpiData: [], gridData: [], catalog: [],
+                showCustomize: false, draft: { kpi: [], grid: [] },
+                search: '', openCats: {},
+                showInsights: false, insights: [], insightsRun: '', insightsLoading: false, expanded: {},
+            },
         });
 
         this.chartRef = useRef("statsChart");
@@ -212,6 +235,240 @@ export class FleetDashboard extends Component {
         this.state.maintenanceReminders = result.maintenance_reminders;
         this.state.vehicleRenewals = result.vehicle_renewals;
         this.state.missedInspections = result.missed_inspections;
+        await this.loadV2();
+    }
+
+    /* ── New desktop dashboard: KPI bar + metrics grid ─────────────── */
+
+    async loadV2() {
+        const v2 = this.state.v2;
+        if (!v2.catalog.length) {
+            const [layout, catalog] = await Promise.all([
+                this.orm.call("simply.fleet.dashboard", "get_layout", []),
+                this.orm.call("simply.fleet.dashboard", "get_catalog", []),
+            ]);
+            v2.kpi = layout.kpi;
+            v2.grid = layout.grid;
+            v2.catalog = catalog;
+        }
+        const custom = this.state.dateFilter === 'custom';
+        const data = await this.orm.call("simply.fleet.dashboard", "get_metrics", [
+            [...v2.kpi, ...v2.grid],
+            this.state.dateFilter,
+            parseInt(this.state.groupFilter) || 0,
+            parseInt(this.state.vehicleFilter) || 0,
+            custom ? this.state.rangeFrom : false,
+            custom ? this.state.rangeTo : false,
+        ]);
+        const byKey = Object.fromEntries(data.map((m) => [m.key, m]));
+        v2.kpiData = v2.kpi.map((k) => byKey[k]).filter(Boolean);
+        v2.gridData = v2.grid.map((k) => byKey[k]).filter(Boolean);
+    }
+
+    get rangeButtons() {
+        return RANGE_BUTTONS;
+    }
+
+    catColor(cat) {
+        return CATEGORY_COLORS[cat] || '#0b66c3';
+    }
+
+    async setRange(key) {
+        if (key === 'custom') {
+            this.state.showGroupDropdown = false;
+            this.state.showVehicleDropdown = false;
+            const range = this._computeRange(this.state.dateFilter === 'custom' ? 'custom' : this.state.dateFilter);
+            this.state.rangeFrom = range.from;
+            this.state.rangeTo = range.to;
+            this.state.showDateDropdown = !this.state.showDateDropdown;
+            return;
+        }
+        this.state.showDateDropdown = false;
+        this.state.dateFilter = key;
+        await this.fetchData();
+    }
+
+    async applyCustomRange() {
+        if (!this.state.rangeFrom || !this.state.rangeTo) return;
+        this.state.dateFilter = 'custom';
+        this.state.showDateDropdown = false;
+        await this.fetchData();
+    }
+
+    /* Customize drawer */
+
+    catalogItem(key) {
+        for (const cat of this.state.v2.catalog) {
+            const m = cat.metrics.find((x) => x.key === key);
+            if (m) return { ...m, category: cat.name };
+        }
+        return { key, label: key, category: '' };
+    }
+
+    openCustomize() {
+        const v2 = this.state.v2;
+        v2.draft = { kpi: [...v2.kpi], grid: [...v2.grid] };
+        v2.search = '';
+        v2.showCustomize = true;
+    }
+
+    closeCustomize() {
+        this.state.v2.showCustomize = false;
+    }
+
+    async saveCustomize() {
+        const v2 = this.state.v2;
+        const saved = await this.orm.call("simply.fleet.dashboard", "save_layout", [v2.draft.kpi, v2.draft.grid]);
+        v2.kpi = saved.kpi;
+        v2.grid = saved.grid;
+        v2.showCustomize = false;
+        await this.loadV2();
+    }
+
+    onMetricSearch(ev) {
+        this.state.v2.search = ev.target.value;
+    }
+
+    get filteredCatalog() {
+        const kw = (this.state.v2.search || '').toLowerCase().trim();
+        return this.state.v2.catalog
+            .map((c) => ({ ...c, metrics: kw ? c.metrics.filter((m) => m.label.toLowerCase().includes(kw)) : c.metrics }))
+            .filter((c) => c.metrics.length);
+    }
+
+    isCatOpen(name) {
+        return !!this.state.v2.search || !!this.state.v2.openCats[name];
+    }
+
+    toggleCat(name) {
+        this.state.v2.openCats[name] = !this.state.v2.openCats[name];
+    }
+
+    catSelectedCount(cat) {
+        const d = this.state.v2.draft;
+        return cat.metrics.filter((m) => d.grid.includes(m.key)).length;
+    }
+
+    addToGrid(key) {
+        const d = this.state.v2.draft;
+        if (d.grid.includes(key)) return this.removeByKey('grid', key);
+        if (d.grid.length >= 12) {
+            return this.notification.add("The metrics grid is full (12 max).", { type: "warning" });
+        }
+        d.grid.push(key);
+    }
+
+    addToKpi(key) {
+        const d = this.state.v2.draft;
+        if (d.kpi.includes(key)) return;
+        if (d.kpi.length >= 5) {
+            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
+        }
+        d.kpi.push(key);
+    }
+
+    removeSelected(list, index) {
+        this.state.v2.draft[list].splice(index, 1);
+    }
+
+    removeByKey(list, key) {
+        const arr = this.state.v2.draft[list];
+        const i = arr.indexOf(key);
+        if (i !== -1) arr.splice(i, 1);
+    }
+
+    /* Pointer-based sortable: the grabbed row follows the cursor while the
+       others slide aside; the reorder is committed once, on release. */
+    onGripDown(ev, list, index) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        ev.preventDefault();
+        const row = ev.currentTarget.closest(".sf_v2_sel_item");
+        const rows = Array.from(row.parentElement.querySelectorAll(`.sf_v2_sel_item[data-list="${list}"]`));
+        if (rows.length < 2) return;
+        const rects = rows.map((r) => r.getBoundingClientRect());
+        const step = rects[1].top - rects[0].top;
+        const drag = { list, index, target: index, rows, rects, step, startY: ev.clientY, row };
+        this._v2Drag = drag;
+        rows.forEach((r) => r.classList.add("sf_v2_shift"));
+        row.classList.remove("sf_v2_shift");
+        row.classList.add("sf_v2_dragging");
+
+        const move = (e) => {
+            const min = rects[0].top - rects[index].top;
+            const max = rects[rects.length - 1].top - rects[index].top;
+            const dy = Math.max(min, Math.min(max, e.clientY - drag.startY));
+            row.style.transform = `translateY(${dy}px)`;
+            const target = Math.max(0, Math.min(rows.length - 1, Math.round((rects[index].top + dy - rects[0].top) / step)));
+            drag.target = target;
+            rows.forEach((r, i) => {
+                if (i === index) return;
+                let shift = 0;
+                if (i > index && i <= target) shift = -step;
+                else if (i < index && i >= target) shift = step;
+                r.style.transform = shift ? `translateY(${shift}px)` : "";
+            });
+        };
+        const up = () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+            row.classList.remove("sf_v2_dragging");
+            row.classList.add("sf_v2_shift");
+            row.style.transform = `translateY(${(drag.target - index) * step}px)`;
+            setTimeout(() => {
+                rows.forEach((r) => {
+                    r.classList.remove("sf_v2_shift");
+                    r.style.transform = "";
+                });
+                if (drag.target !== index) {
+                    const arr = this.state.v2.draft[list];
+                    const [item] = arr.splice(index, 1);
+                    arr.splice(drag.target, 0, item);
+                }
+                this._v2Drag = null;
+            }, 160);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+    }
+
+    /* AI Insights drawer */
+
+    async openInsights() {
+        const v2 = this.state.v2;
+        v2.showInsights = true;
+        v2.insightsLoading = true;
+        try {
+            const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
+            v2.insights = res.insights;
+            v2.insightsRun = res.last_run;
+        } finally {
+            v2.insightsLoading = false;
+        }
+    }
+
+    closeInsights() {
+        this.state.v2.showInsights = false;
+    }
+
+    insightsBySeverity(sev) {
+        return this.state.v2.insights.filter((i) => i.severity === sev);
+    }
+
+    toggleInsight(key) {
+        this.state.v2.expanded[key] = !this.state.v2.expanded[key];
+    }
+
+    openInsightData(ins) {
+        this.state.v2.showInsights = false;
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: ins.label,
+            res_model: ins.model,
+            views: [[false, "list"], [false, "form"]],
+            domain: [["id", "in", ins.ids]],
+        });
     }
 
     get dateFilterOptions() {
