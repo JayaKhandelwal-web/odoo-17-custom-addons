@@ -90,6 +90,11 @@ class SimplyFleetDashboard(models.AbstractModel):
         return ' '.join(parts)
 
     def _compute_vehicle_downtime(self, vehicle_ids, start_date, end_date):
+        if not vehicle_ids:
+            return '-'
+        return self._format_timedelta(self._downtime_td(vehicle_ids, start_date, end_date))
+
+    def _downtime_td(self, vehicle_ids, start_date, end_date):
         """Total time vehicles in `vehicle_ids` spent in a non-'active'
         state (maintenance/inactive) during [start_date, end_date], derived
         from the state field's mail.thread tracking history (chatter log) —
@@ -99,7 +104,7 @@ class SimplyFleetDashboard(models.AbstractModel):
         there's no history to reconstruct downtime from before tracking
         started. """
         if not vehicle_ids:
-            return '-'
+            return timedelta()
 
         window_end = datetime.combine(end_date, time.max) if end_date else fields.Datetime.now()
         window_end = min(window_end, fields.Datetime.now())
@@ -146,7 +151,7 @@ class SimplyFleetDashboard(models.AbstractModel):
             if cursor < window_end and current_state in ('maintenance', 'inactive'):
                 total_downtime += (window_end - cursor)
 
-        return self._format_timedelta(total_downtime)
+        return total_downtime
 
     # ---------------------------------------------------------------
     # Main entry point
@@ -358,7 +363,7 @@ class SimplyFleetDashboard(models.AbstractModel):
             dist_logs = logs.filtered(lambda l: l.distance_travelled > 0)
 
             fleet = {
-                'fuel_efficiency': round(sum(mileage_logs.mapped('mileage')) / len(mileage_logs), 2) if mileage_logs else 0.0,
+                'fuel_efficiency': round(sum(mileage_logs.mapped('distance_travelled')) / sum(mileage_logs.mapped('liters')), 2) if mileage_logs and sum(mileage_logs.mapped('liters')) else 0.0,
                 'avg_price': round(total_cost / total_liters, 2) if total_liters else 0.0,
                 'cost_per_fillup': round(total_cost / total_count, 2) if total_count else 0.0,
                 'total_fillups': total_count,

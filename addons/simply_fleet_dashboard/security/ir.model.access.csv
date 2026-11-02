@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_release_note_user,simply.fleet.release.note.user,model_simply_fleet_release_note,simply_fleet.group_simply_fleet_user,1,0,0,0
+access_release_note_manager,simply.fleet.release.note.manager,model_simply_fleet_release_note,simply_fleet.group_simply_fleet_manager,1,1,1,1

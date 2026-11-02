@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="simply_fleet_dashboard.FleetBell" owl="1">
+        <div t-if="state.enabled" class="sf_tb_item">
+            <button type="button" class="sf_tb_btn" title="Notifications" t-on-click="toggle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4h-4.8A2.4 2.4 0 0 0 12 22zm7-6.4V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v4.6l-2 2V19h18v-1.4z"/></svg>
+                <span t-if="state.total" class="sf_tb_dot"/>
+            </button>
+            <div t-if="state.open" class="sf_tb_overlay" t-on-click="close">
+                <div class="sf_tb_drawer" t-on-click.stop="() => {}">
+                    <div class="sf_tb_head"><span>Notifications</span><button type="button" class="sf_tb_x" t-on-click="close">✕</button></div>
+                    <div class="sf_tb_body">
+                        <div t-if="!state.items.length" class="sf_tb_empty">You're all caught up.</div>
+                        <div t-foreach="state.items" t-as="n" t-key="n.key" class="sf_tb_card sf_tb_card_click" t-on-click="() => this.open(n)">
+                            <div class="sf_tb_card_top">
+                                <span class="sf_tb_card_title"><t t-esc="n.title"/></span>
+                                <span class="sf_tb_card_date"><t t-esc="n.date"/></span>
+                                <button type="button" class="sf_tb_x" title="Dismiss" t-on-click="(ev) => this.dismiss(n, ev)">✕</button>
+                            </div>
+                            <div class="sf_tb_card_text"><t t-esc="n.text"/></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="simply_fleet_dashboard.FleetWhatsNew" owl="1">
+        <div t-if="state.enabled" class="sf_tb_item">
+            <button type="button" class="sf_tb_btn" title="What's new" t-on-click="toggle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+                <span t-if="state.unread" class="sf_tb_dot"/>
+            </button>
+            <div t-if="state.open" class="sf_tb_overlay" t-on-click="close">
+                <div class="sf_tb_drawer" t-on-click.stop="() => {}">
+                    <div class="sf_tb_head"><span>What's new</span><button type="button" class="sf_tb_x" t-on-click="close">✕</button></div>
+                    <div class="sf_tb_body">
+                        <div t-if="!state.notes.length" class="sf_tb_empty">No release notes yet.</div>
+                        <div t-foreach="state.notes" t-as="n" t-key="n.id" class="sf_tb_card">
+                            <div class="sf_tb_card_top">
+                                <span t-attf-class="sf_tb_tag {{ n.tag === 'new' ? 'sf_tb_tag_new' : 'sf_tb_tag_update' }}"><t t-esc="n.tag_label"/></span>
+                                <span class="sf_tb_card_date"><t t-esc="n.date"/></span>
+                            </div>
+                            <div class="sf_tb_note_title"><t t-esc="n.title"/></div>
+                            <div class="sf_tb_card_text sf_tb_pre"><t t-esc="n.body"/></div>
+                            <a t-if="n.link" t-att-href="n.link" target="_blank" rel="noopener" class="sf_tb_link">Watch a quick overview</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

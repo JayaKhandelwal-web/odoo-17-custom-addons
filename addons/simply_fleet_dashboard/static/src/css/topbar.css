@@ -1,0 +1,43 @@
+.sf_tb_item { display: flex; align-items: center; }
+.sf_tb_btn {
+    position: relative; background: transparent; border: 0; color: #fff; padding: 0 12px; height: 100%;
+    display: flex; align-items: center; cursor: pointer; opacity: .85;
+}
+.sf_tb_btn:hover { opacity: 1; background: rgba(255, 255, 255, .08); }
+.sf_tb_dot {
+    position: absolute; top: 9px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #ff3b3b;
+}
+.sf_tb_overlay { position: fixed; inset: 0; z-index: 1060; background: rgba(15, 23, 42, .35); display: flex; justify-content: flex-end; }
+.sf_tb_drawer {
+    width: 354px; max-width: 100vw; height: 100%; background: #eef1f5; display: flex; flex-direction: column;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, .18); color: #1b2a4a; font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+}
+.sf_tb_head {
+    background: #2a4254; color: #fff; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 16px; height: 46px; font-size: 16px; font-weight: 600; flex: 0 0 auto;
+}
+.sf_tb_head .sf_tb_x { color: #fff; font-size: 14px; }
+.sf_tb_body { flex: 1 1 auto; overflow-y: auto; padding: 8px; }
+.sf_tb_card { background: #fff; border-radius: 6px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.sf_tb_card_click { cursor: pointer; }
+.sf_tb_card_click:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.sf_tb_card_top { display: flex; align-items: center; gap: 8px; }
+.sf_tb_card_title { font-size: 13px; font-weight: 600; color: #1f5b8f; flex: 1 1 auto; }
+.sf_tb_card_date { font-size: 11px; color: #646777; margin-left: auto; }
+.sf_tb_card_text { font-size: 12px; color: #333; line-height: 1.5; margin-top: 4px; }
+.sf_tb_pre { white-space: pre-line; }
+.sf_tb_note_title { font-size: 15px; font-weight: 600; margin: 8px 0 6px; }
+.sf_tb_tag { font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; padding: 3px 8px; border-radius: 10px; }
+.sf_tb_tag_new { background: #cfe8c6; color: #2b5d1e; }
+.sf_tb_tag_update { background: #fbd45f; color: #5c4400; }
+.sf_tb_link { display: inline-block; margin-top: 6px; font-size: 12px; color: #4aa3e8; text-decoration: none; }
+.sf_tb_x { background: none; border: 0; color: #646777; cursor: pointer; padding: 0 2px; font-size: 12px; }
+.sf_tb_empty { text-align: center; color: #8a90a2; font-size: 13px; padding: 40px 0; }
+
+/* Simply Fleet screens: drop Odoo's messaging/activity and attendance indicators
+   from the top bar so only the fleet icons remain. */
+body.sf-on-simply-fleet .o_main_navbar .o_menu_systray .o-mail-DiscussSystray-class,
+body.sf-on-simply-fleet .o_main_navbar .o_menu_systray > div:has(> button > i[aria-label="Attendance"]),
+body.sf-on-simply-fleet .o_main_navbar .o_menu_systray #sf-systray-extra {
+    display: none !important;
+}
