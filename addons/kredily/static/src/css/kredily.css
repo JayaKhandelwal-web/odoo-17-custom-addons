@@ -21609,7 +21609,8 @@ th.kd-cal-fixed-col {
 
 /* Onboarding: larger text across AI Setup / Hub / Journey / Guided / Rewards / Company / Activation */
 .onb-tabs .onb-tab { font-size: 14.5px; }
-.onb-tabs ~ *:not(.onb-subdept-modal):not(.knd2-scene-overlay) { zoom: 1.12; }
+.onb-tabs ~ *:not(.onb-subdept-modal):not(.onb-add-modal-wrap):not(.knd2-scene-overlay) { zoom: 1.12; }
+.onb-add-modal-wrap { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 200; }
 
 /* Onboarding hover effects: Quick actions + Challenge mission cards */
 .p2-action,
@@ -24140,6 +24141,396 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home[data-theme="dark"] .mlv-health-score { color: #4ade80; }
 .knd2-home[data-theme="dark"] .mlv-chip.c-mine { background: rgba(122,134,245,.22); color: #c7d2fe; } .knd2-home[data-theme="dark"] .mlv-chip.c-team { background: rgba(96,165,250,.2); color: #bfdbfe; } .knd2-home[data-theme="dark"] .mlv-chip.c-holiday { background: rgba(167,139,250,.22); color: #ddd6fe; }
 
+/* Kredily light date picker (replaces the black native popup) */
+.kd-dp { position: fixed; z-index: 100000; width: 280px; padding: 12px; box-sizing: border-box; background: #fff; color: #0e1116;
+    border: 1px solid #e3e5ef; border-radius: 14px; box-shadow: 0 18px 48px rgba(20,20,40,.22); font-family: inherit; font-size: 13px; zoom: 1; }
+.kd-dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.kd-dp-title { display: flex; gap: 4px; }
+.kd-dp-title select { border: 1px solid #e3e5ef; border-radius: 8px; background: #f7f7fc; color: #0e1116; padding: 4px 6px; font: inherit; font-weight: 700; cursor: pointer; }
+.kd-dp-nav { width: 28px; height: 28px; border: none; border-radius: 8px; background: #f1f2fb; color: #5b5bff; font-size: 18px; line-height: 1; cursor: pointer; }
+.kd-dp-nav:hover { background: #e4e6ff; }
+.kd-dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.kd-dp-cell { height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+.kd-dp-wd { color: #8a8fa6; font-weight: 700; font-size: 11px; }
+.kd-dp-day { border: none; background: transparent; color: #0e1116; font: inherit; cursor: pointer; padding: 0; }
+.kd-dp-day:hover:not(:disabled) { background: #eef0ff; }
+.kd-dp-day:disabled { color: #c3c6d4; cursor: not-allowed; }
+.kd-dp-today { box-shadow: inset 0 0 0 1px #5b5bff; }
+.kd-dp-sel, .kd-dp-sel:hover { background: #5b5bff !important; color: #fff; font-weight: 700; }
+.kd-dp-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef0f6; }
+.kd-dp-link { border: none; background: none; color: #5b5bff; font: inherit; font-weight: 700; cursor: pointer; padding: 2px 4px; }
+
+/* Attendance Command Center: Quick Action dropdown */
+.knd2-att-qa-wrap { position: relative; display: inline-block; }
+.knd2-att-qa-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 300px; z-index: 300; padding: 8px;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid #eceef6; border-radius: 16px; box-shadow: 0 18px 48px rgba(20,20,40,.18); }
+.knd2-att-qa-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: transparent;
+    padding: 13px 14px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; color: #0e1116; cursor: pointer; }
+.knd2-att-qa-item:hover:not(:disabled) { background: #f1f2ff; }
+.knd2-att-qa-item:disabled { opacity: .6; cursor: default; }
+.knd2-att-qa-toast { position: absolute; right: 0; top: calc(100% + 8px); z-index: 301; white-space: nowrap; padding: 10px 16px;
+    background: #0e1116; color: #fff; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+.knd2-home[data-theme="dark"] .knd2-att-qa-menu { background: rgba(27,28,41,.96); border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .knd2-att-qa-item { color: #fff; }
+.knd2-home[data-theme="dark"] .knd2-att-qa-item:hover:not(:disabled) { background: #22233a; }
+
+/* Attendance/Leave stat cards: light tinted border + hover lift */
+.knd2-att-stat { border: 1px solid transparent; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.knd2-att-stat-blue   { border-color: #c7d2fe; }
+.knd2-att-stat-orange { border-color: #fed7aa; }
+.knd2-att-stat-green  { border-color: #bbf7d0; }
+.knd2-att-stat-purple { border-color: #ddd0fb; }
+.knd2-att-stat-red    { border-color: #fecaca; }
+.knd2-att-stat:hover { transform: translateY(-3px); }
+.knd2-att-stat-blue:hover   { border-color: #818cf8; box-shadow: 0 8px 20px rgba(99,102,241,.18); }
+.knd2-att-stat-orange:hover { border-color: #fb923c; box-shadow: 0 8px 20px rgba(234,138,40,.18); }
+.knd2-att-stat-green:hover  { border-color: #4ade80; box-shadow: 0 8px 20px rgba(22,163,74,.16); }
+.knd2-att-stat-purple:hover { border-color: #a78bfa; box-shadow: 0 8px 20px rgba(109,63,224,.18); }
+.knd2-att-stat-red:hover    { border-color: #f87171; box-shadow: 0 8px 20px rgba(220,38,38,.16); }
+.knd2-home[data-theme="dark"] .knd2-att-stat-blue   { border-color: rgba(129,140,248,.35); }
+.knd2-home[data-theme="dark"] .knd2-att-stat-orange { border-color: rgba(251,146,60,.35); }
+.knd2-home[data-theme="dark"] .knd2-att-stat-green  { border-color: rgba(74,222,128,.35); }
+.knd2-home[data-theme="dark"] .knd2-att-stat-purple { border-color: rgba(167,139,250,.35); }
+.knd2-home[data-theme="dark"] .knd2-att-stat-red    { border-color: rgba(248,113,113,.35); }
+
+/* Quick Actions grid: cleaner, larger cards with a colour theme per action */
+.p2-action-grid:not(.onb-qa-clean) { gap: 16px; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action {
+    --qa: #5b5bff; --qa-soft: #eef0ff; --qa-edge: #d6d9ff;
+    position: relative; display: flex; flex-direction: column; align-items: flex-start;
+    padding: 20px 18px 18px; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(160deg, #fff 55%, var(--qa-soft) 140%);
+    border: 1px solid var(--qa-edge);
+    box-shadow: 0 1px 2px rgba(20,20,40,.04);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.p2-action-grid:not(.onb-qa-clean) .p2-action::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--qa); opacity: .85; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:hover { background: linear-gradient(160deg, #fff 40%, var(--qa-soft) 130%); border-color: var(--qa); transform: translateY(-3px); box-shadow: 0 10px 24px -8px var(--qa); }
+.p2-action-grid:not(.onb-qa-clean) .p2-action-icon { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; margin-bottom: 14px; background: var(--qa) !important; color: #fff !important; box-shadow: 0 6px 14px -6px var(--qa); }
+.p2-action-grid:not(.onb-qa-clean) .p2-action-title { font-size: 15px; font-weight: 800; line-height: 1.3; color: #0e1116; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action-sub { font-size: 12.5px; margin-top: 4px; line-height: 1.4; color: #6b7088; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+1) { --qa: #5b5bff; --qa-soft: #eceeff; --qa-edge: #d3d6ff; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+2) { --qa: #16a34a; --qa-soft: #e8f8ee; --qa-edge: #c5ecd3; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+3) { --qa: #2e63ff; --qa-soft: #e8efff; --qa-edge: #c9d8ff; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+4) { --qa: #8a4dff; --qa-soft: #f1eaff; --qa-edge: #dccdff; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+5) { --qa: #0d9488; --qa-soft: #e3f6f4; --qa-edge: #bde8e3; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+6) { --qa: #e08a00; --qa-soft: #fff3df; --qa-edge: #fbdca6; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+7) { --qa: #0f4c9c; --qa-soft: #e6eef9; --qa-edge: #c3d5ee; }
+.p2-action-grid:not(.onb-qa-clean) .p2-action:nth-child(8n+8) { --qa: #d946ef; --qa-soft: #fbe9fe; --qa-edge: #f2c7f9; }
+.knd2-home[data-theme="dark"] .p2-action-grid:not(.onb-qa-clean) .p2-action { background: linear-gradient(160deg, #1b1c29 55%, rgba(255,255,255,.04) 140%); border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-action-grid:not(.onb-qa-clean) .p2-action-title { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .p2-action-grid:not(.onb-qa-clean) .p2-action-sub { color: #9ea0b8; }
+
+/* Payroll hub > Needs Your Attention card: text +2.5px */
+.p2-attn-card .p2-card-title { font-size: calc(var(--fs-md) + 2.5px); }
+.p2-attn-card .p2-link { font-size: 14.5px; }
+.p2-attn-card .p2-task-icon { width: 38px; height: 38px; font-size: 16.5px; }
+.p2-attn-card .p2-task-title { font-size: 15.5px; }
+.p2-attn-card .p2-task-meta { font-size: 13.5px; }
+.p2-attn-card .p2-task-chip { font-size: 13.5px; }
+
+/* Payroll hub > AI Insights banner: #dcdffb background, text +2.5px */
+.p2-ai-payroll { background: #dcdffb; border-color: rgba(91,91,255,.25); }
+.p2-ai-payroll .p2-ai-icon { width: 40px; height: 40px; font-size: 18px; }
+.p2-ai-payroll .p2-ai-label { font-size: calc(var(--fs-2xs) + 2.5px); }
+.p2-ai-payroll .p2-ai-text { font-size: calc(var(--fs-md) + 2.5px); }
+.p2-ai-payroll .p2-ai-chip { font-size: 14.5px; padding: 8px 16px; }
+
+/* Payroll > Run Payroll > Attendance & Leave: Attendance / Leave / Overtime sub-tabs - 14.8px, regular weight */
+.p2-att-subtabs { gap: 30px; }
+.p2-att-subtab { font-size: 14.8px; font-weight: 600; letter-spacing: 0; color: #7a7f95; padding: 0 2px 12px; transition: color .15s ease, border-color .15s ease; }
+.p2-att-subtab:hover { color: #1c2030; }
+.p2-att-subtab.active { font-weight: 700; color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ...and the tables under them (Attendance / Leave / Overtime): larger, cleaner text */
+.p2-att-subtabs ~ .k2-wrap { border-color: #e9ebf5; border-radius: 14px; background: #fff; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th { padding: 14px 16px; font-size: 12.5px; font-weight: 600; letter-spacing: .3px; color: #5d6278; background: #f7f8fc; border-bottom: 1px solid #e9ebf5; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td { padding: 15px 16px; font-size: 15px; font-weight: 400; line-height: 1.4; color: #1c2030; border-bottom: 1px solid #f0f1f7; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td span { font-weight: 400 !important; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl thead .k2-pin { background: #f7f8fc; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:hover td,
+.p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:hover .k2-pin { background: #f4f5ff; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap { background: #16171f; border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap .k2-tbl th { background: #1e2030; color: #b7b8cc; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap .k2-tbl td { color: #f0f0f8; border-bottom-color: #26283a; }
+
+/* Leave & Overtime tables: same look as the Attendance table */
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e9ebf5; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table thead tr { background: #f7f8fc; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th { padding: 14px 16px; font-size: 12.5px; font-weight: 600; letter-spacing: .3px; color: #5d6278; background: #f7f8fc; border-bottom: 1px solid #e9ebf5; text-align: left; white-space: nowrap; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td { padding: 15px 16px; font-size: 15px; font-weight: 400; line-height: 1.4; color: #1c2030; border-bottom: 1px solid #f0f1f7; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td span, .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td strong { font-weight: 400; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table tbody tr:hover td { background: #f4f5ff; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table { background: #16171f; border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th { background: #1e2030; color: #b7b8cc; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td { color: #f0f0f8; border-bottom-color: #26283a; }
+
+.p2-att-subtabs ~ .p2-att-table-wrap { border-color: #e9ebf5; border-radius: 14px; background: #fff; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table { border: none; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap { background: #16171f; border-color: #2a2b3a; }
+
+/* Attendance / Leave / Overtime tables: bigger, consistent headers and cells */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th { font-size: 14px !important; font-weight: 600; letter-spacing: 0; color: #4a4f66; text-transform: none; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th *,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th * { font-size: inherit; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td * { font-size: 15px !important; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table td .fa { font-size: 13px !important; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap .k2-tbl th,
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th { color: #c9cadc; }
+
+/* Sortable headers (Attendance / Leave / Overtime): pointer + black -> blue on hover */
+.p2-sortable { cursor: pointer; user-select: none; transition: color .15s ease; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th.p2-sortable:hover,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th.p2-sortable:hover,
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th.p2-sortable:hover .k2-sind,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th.p2-sortable:hover .k2-sind { color: #2f5bff; }
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th .k2-sind { color: #b8bccb; margin-left: 5px; font-size: 11px; font-weight: 400; }
+
+/* Attendance / Leave / Overtime tables: bigger sort arrows + cleaner table */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th .k2-sind,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th .k2-sind { font-size: 17px; line-height: 1; margin-left: 7px; font-weight: 400; color: #9aa0b8; vertical-align: -1px; transition: color .15s ease; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th .k2-sind.on,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th .k2-sind.on { color: #2f5bff; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th .k2-funnel { font-size: 13px; color: #9aa0b8; }
+
+.p2-att-subtabs ~ .k2-wrap .k2-tbl,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:nth-child(even) td,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table tbody tr:nth-child(even) td { background: #fbfbfe; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:nth-child(even) .k2-pin { background: #fbfbfe; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:last-child td,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table tbody tr:last-child td { border-bottom: none; }
+/* long "Absent Dates" lists: keep rows tidy (2 lines max) */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td span[style*="white-space: normal"],
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td span[style*="white-space:normal"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4 !important; font-size: 14px !important; color: #5d6278; }
+/* ID column muted, employee column readable */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td:first-child span { color: #6b7088 !important; font-weight: 500 !important; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl td.k2-pin-l-edge span { color: #1c2030; font-weight: 500 !important; }
+/* tidy edit button */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl .p2-ic-btn { width: 32px; height: 32px; border-radius: 9px; border: 1px solid #e3e5f0; background: #fff; color: #5b5bff; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl .p2-ic-btn:hover { background: #eef0ff; border-color: #c9ccff; }
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:nth-child(even) td,
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .k2-wrap .k2-tbl tbody tr:nth-child(even) .k2-pin,
+.knd2-home[data-theme="dark"] .p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table tbody tr:nth-child(even) td { background: #1a1b27; }
+
+/* Attendance / Leave / Overtime table headers: a little larger */
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th { font-size: 15.5px !important; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th .k2-sind,
+.p2-att-subtabs ~ .p2-att-table-wrap .p2-att-table th .k2-sind { font-size: 18px; }
+.p2-att-subtabs ~ .k2-wrap .k2-tbl th .k2-funnel { font-size: 14px; }
+
+/* Run Payroll > Attendance & Leave: spacing under the shared search bar */
+.p2-att-subtabs ~ .k2-bar { margin-bottom: 14px; }
+
+/* Run Payroll > Attendance & Leave: shared pager (Attendance / Leave / Overtime) */
+.p2-att-pager-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+.p2-att-pager-row .k2-pager { margin-top: 0; flex: 1 1 auto; font-size: 14px; }
+.p2-att-pager-row .k2-pager-info { font-size: 14px; }
+.p2-att-pager-row .k2-pg { min-width: 34px; height: 34px; font-size: 14px; }
+.p2-att-pager-row .k2-pager-size { height: 34px; font-size: 14px; }
+.p2-att-pager-row .p2-att-add-btn { margin-left: 0; }
+
+/* "Variable pay due this cycle..." helper text: a little larger */
+.p2-va-ai-text { font-size: 14.5px; }
+
+/* Add / Edit Adhoc Entry modal */
+.p2-adhoc-dialog { width: 520px; }
+.p2-lop-select { appearance: auto; cursor: pointer; height: 46px; }
+.p2-adhoc-type-hint { margin-top: 6px; font-size: 12.5px; color: var(--ink-subtle); }
+.p2-lop-btn-save:disabled { background: #b9b2f5; cursor: not-allowed; opacity: .85; }
+.p2-lop-btn-save:disabled:hover { background: #b9b2f5; }
+.p2-adhoc-dialog .p2-lop-input { height: 46px; font-size: 15px; background: #fff; }
+
+/* Adhoc modal: Save is always clearly visible (validation errors are shown on click) */
+.p2-adhoc-dialog .p2-lop-btn-save { background: #5b5bff; color: #fff; opacity: 1; filter: none; box-shadow: 0 6px 14px -6px rgba(91,91,255,.6); }
+.p2-adhoc-dialog .p2-lop-btn-save:hover { background: #4a4aff; }
+
+/* Reimagined > Run Payroll > Salary Revisions: same table treatment as Attendance & Leave */
+.p2-sr-step .k2-wrap { border-color: #e9ebf5; border-radius: 14px; background: #fff; }
+.p2-sr-step .k2-tbl { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.p2-sr-step .k2-tbl th { padding: 14px 16px; font-size: 15.5px !important; font-weight: 600; letter-spacing: 0; color: #4a4f66; background: #f7f8fc; border-bottom: 1px solid #e9ebf5; white-space: nowrap; }
+.p2-sr-step .k2-tbl td { padding: 15px 16px; font-size: 15px; font-weight: 400; line-height: 1.4; color: #1c2030; border-bottom: 1px solid #f0f1f7; }
+.p2-sr-step .k2-tbl td span { font-weight: 400; }
+.p2-sr-step .k2-tbl tbody tr:nth-child(even) td { background: #fbfbfe; }
+.p2-sr-step .k2-tbl tbody tr:hover td { background: #f4f5ff; }
+.p2-sr-step .k2-tbl tbody tr:last-child td { border-bottom: none; }
+.p2-sr-step .k2-tbl th .k2-sind { font-size: 18px; line-height: 1; margin-left: 7px; font-weight: 400; color: #9aa0b8; vertical-align: -1px; }
+.p2-sr-step .k2-tbl th .k2-funnel { font-size: 14px; color: #9aa0b8; }
+.p2-sr-step .k2-tbl th.p2-sortable:hover,
+.p2-sr-step .k2-tbl th.p2-sortable:hover .k2-sind { color: #2f5bff; }
+.p2-sr-step .p2-sr-new { color: #16a34a; font-weight: 600 !important; }
+.p2-sr-step .p2-sr-new.p2-sr-same { color: #16a34a; }
+.knd2-home[data-theme="dark"] .p2-sr-step .k2-wrap { background: #16171f; border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-sr-step .k2-tbl th { background: #1e2030; color: #c9cadc; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-sr-step .k2-tbl td { color: #f0f0f8; border-bottom-color: #26283a; }
+.knd2-home[data-theme="dark"] .p2-sr-step .k2-tbl tbody tr:nth-child(even) td { background: #1a1b27; }
+
+/* Reimagined run-payroll pager (Salary Revisions / Income Tax / PT / Salary on Hold / Wage inputs) */
+.p2-pg-bar { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 13.5px; }
+.p2-pg-bar .p2-pg-info { font-size: 13.5px; color: #6b7088; }
+.p2-pg-bar .p2-pg-textnav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.p2-pg-bar .p2-pg-textbtn { font-size: 13.5px; font-weight: 700; color: #1c2030; padding: 4px 6px; background: none; border: none; cursor: pointer; }
+.p2-pg-bar .p2-pg-textbtn:hover:not([disabled]) { color: var(--accent); }
+.p2-pg-bar .p2-pg-textbtn[disabled] { color: #b3b7c9; opacity: 1; cursor: default; }
+.p2-pg-bar .p2-pg-num-box { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cfd2e2; background: #fff; color: #1c2030; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
+.p2-pg-bar .p2-pg-num-box:hover:not(.active) { background: #f4f5ff; border-color: #b9bdf5; }
+.p2-pg-bar .p2-pg-num-box.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.p2-pg-bar .p2-pg-rows { display: flex; align-items: center; gap: 8px; color: #6b7088; font-size: 13.5px; }
+.p2-pg-bar .p2-pg-rows-select { height: 30px; padding: 0 8px; border: 1px solid #d9dbe8; border-radius: 8px; background: #fff; color: #1c2030; font-size: 13.5px; font-family: inherit; cursor: pointer; }
+.p2-pg-bar.p2-sh-foot { background: #fff; border-radius: 16px; padding: 14px 18px; box-shadow: 0 2px 12px rgba(20,20,60,.05); }
+.knd2-home[data-theme="dark"] .p2-pg-bar .p2-pg-textbtn { color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .p2-pg-bar .p2-pg-textbtn[disabled] { color: #5d6078; }
+.knd2-home[data-theme="dark"] .p2-pg-bar .p2-pg-num-box { background: #1e2030; border-color: #2a2b3a; color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .p2-pg-bar .p2-pg-num-box.active { background: var(--accent); color: #fff; }
+.knd2-home[data-theme="dark"] .p2-pg-bar.p2-sh-foot { background: #14151f; }
+
+/* Consistent text sizing for the remaining Run Payroll steps (Salary on Hold, Tax Override, Wage inputs) and Arrears */
+.p2-run-pills ~ .k2-wrap,
+.p2-run-pills ~ .p2-sh-wrap,
+.p2-ar-step .k2-wrap { border-color: #e9ebf5; border-radius: 14px; }
+.p2-run-pills ~ .k2-wrap .k2-tbl th,
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl th,
+.p2-ar-step .k2-tbl th { padding: 14px 16px; font-size: 15.5px !important; font-weight: 600; text-transform: none !important; letter-spacing: 0 !important; color: #4a4f66; background: #f7f8fc; border-bottom: 1px solid #e9ebf5; white-space: nowrap; }
+.p2-run-pills ~ .k2-wrap .k2-tbl td,
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl td,
+.p2-ar-step .k2-tbl td { padding: 15px 16px; font-size: 15px; font-weight: 400; line-height: 1.4; color: #1c2030; border-bottom: 1px solid #f0f1f7; }
+.p2-run-pills ~ .k2-wrap .k2-tbl td span,
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl td span,
+.p2-ar-step .k2-tbl td span { font-weight: 400; }
+.p2-run-pills ~ .k2-wrap .k2-tbl thead .k2-pin,
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl thead .k2-pin,
+.p2-ar-step .k2-tbl thead .k2-pin { background: #f7f8fc; }
+.p2-run-pills ~ .k2-wrap .k2-tbl th .k2-sind,
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl th .k2-sind,
+.p2-ar-step .k2-tbl th .k2-sind { font-size: 18px; line-height: 1; margin-left: 7px; font-weight: 400; color: #9aa0b8; vertical-align: -1px; }
+.p2-run-pills ~ .k2-wrap .k2-tbl tbody tr:hover td,
+.p2-ar-step .k2-tbl tbody tr:hover td { background: #f4f5ff; }
+.p2-ar-step .k2-tbl th.p2-sortable:hover,
+.p2-ar-step .k2-tbl th.p2-sortable:hover .k2-sind { color: #2f5bff; }
+.p2-run-pills ~ .p2-sh-wrap .k2-tbl th .k2-sind.p2-sh-sort:hover { color: #2f5bff; }
+.p2-run-pills ~ .p2-sh-bar .p2-att-search-input,
+.p2-run-pills ~ .p2-att-toolbar .p2-att-search-input { font-size: 15px; }
+.p2-run-pills ~ .p2-att-toolbar .p2-att-tbtn,
+.p2-run-pills ~ .p2-sh-bar .p2-att-tbtn { font-size: 14.5px; }
+.p2-sh-badge { font-size: 13.5px; }
+
+/* Arrears step */
+.p2-ar-step .p2-ar-search { flex: 1 1 auto; max-width: none; }
+.p2-ar-step .p2-ar-add { border-radius: 20px; padding: 9px 18px; font-size: 14.5px; }
+.p2-ar-step .p2-empty-state { padding: 36px 0; font-size: 15px; color: #6b7088; }
+.p2-ar-step .p2-empty-icon { font-size: 34px; margin-bottom: 8px; }
+.p2-ar-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.knd2-home[data-theme="dark"] .p2-ar-step .k2-tbl th { background: #1e2030; color: #c9cadc; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-ar-step .k2-tbl td { color: #f0f0f8; border-bottom-color: #26283a; }
+.knd2-home[data-theme="dark"] .p2-run-pills ~ .k2-wrap .k2-tbl th,
+.knd2-home[data-theme="dark"] .p2-run-pills ~ .p2-sh-wrap .k2-tbl th { background: #1e2030; color: #c9cadc; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .p2-run-pills ~ .k2-wrap .k2-tbl td,
+.knd2-home[data-theme="dark"] .p2-run-pills ~ .p2-sh-wrap .k2-tbl td { color: #f0f0f8; border-bottom-color: #26283a; }
+
+/* Add Arrear modal: roomier, larger text */
+.p2-ar-dialog { width: 580px; padding: 32px 34px 28px; border-radius: 20px; }
+.p2-ar-dialog .p2-lop-header { gap: 16px; align-items: center; margin-bottom: 22px; }
+.p2-ar-dialog .p2-lop-icon { width: 52px; height: 52px; border-radius: 14px; font-size: 24px; }
+.p2-ar-dialog .p2-lop-title { font-size: 22px; font-weight: 800; color: #0e1116; }
+.p2-ar-dialog .p2-lop-sub { font-size: 15px; color: #6b7088; margin-top: 3px; line-height: 1.4; }
+.p2-ar-dialog .p2-lop-close { font-size: 18px; width: 36px; height: 36px; }
+.p2-ar-dialog .p2-lop-body { display: flex; flex-direction: column; gap: 20px; }
+.p2-ar-dialog .p2-lop-field label { font-size: 13.5px; font-weight: 700; letter-spacing: .5px; color: #4a4f66; margin-bottom: 9px; }
+.p2-ar-dialog .p2-lop-input { height: 52px; padding: 0 16px; font-size: 16.5px; border-radius: 12px; border: 1px solid #e0e2ee; background: #fff; color: #1c2030; }
+.p2-ar-dialog .p2-lop-input::placeholder { color: #a3a7bb; }
+.p2-ar-dialog .p2-lop-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,91,255,.14); }
+.p2-ar-dialog .p2-adhoc-type-hint { font-size: 14px; color: #6b7088; margin-top: 8px; line-height: 1.45; }
+.p2-ar-dialog .kd-emp-suggestion { font-size: 15.5px; padding: 11px 14px; }
+.p2-ar-dialog .kd-form-error { font-size: 14.5px; }
+.p2-ar-dialog .p2-lop-footer { margin-top: 26px; padding-top: 22px; gap: 12px; }
+.p2-ar-dialog .p2-lop-btn-cancel, .p2-ar-dialog .p2-lop-btn-save { font-size: 15.5px; padding: 13px 30px; border-radius: 26px; }
+.p2-ar-dialog .p2-ar-two { gap: 16px; }
+
+/* Pay Register (Reimagined): pager sits below the table, clear of the horizontal scroll area */
+.p2-pr-pager { margin-top: 16px; padding: 12px 4px 0; border-top: 1px solid #eef0f6; }
+
+/* Pay Register (Reimagined): table + pager form one white card, hint sits below it */
+.kd-pr-wrapper.p2-pr-plain .kd-pr-table-wrap { background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 2px 12px rgba(20,20,60,.05); }
+.p2-pr-pager { background: #fff; border-radius: 0 0 18px 18px; margin-top: 0; padding: 16px 22px; border-top: 1px solid #eef0f6; box-shadow: 0 6px 12px rgba(20,20,60,.04); font-size: 15px; }
+.p2-pr-pager .p2-pg-info { font-size: 15.5px; }
+.p2-pr-pager .p2-pg-textbtn { font-size: 15.5px; padding: 8px 12px; border: 1px solid #e3e5ef; border-radius: 10px; background: #fff; }
+.p2-pr-pager .p2-pg-textbtn[disabled] { border-color: #eef0f6; }
+.p2-pr-pager .p2-pg-num-box { width: 40px; height: 40px; border-radius: 10px; font-size: 15.5px; border-color: transparent; background: transparent; }
+.p2-pr-pager .p2-pg-num-box:hover:not(.active) { background: #f4f5ff; border-color: transparent; }
+.p2-pr-pager .p2-pg-num-box.active { background: var(--accent); color: #fff; }
+.p2-pr-pager .p2-pg-textnav { gap: 6px; }
+.p2-pr-pager .p2-pg-rows { font-size: 15px; }
+.p2-pr-pager .p2-pg-rows-select { height: 40px; padding: 0 12px; font-size: 15px; border-radius: 10px; }
+.p2-pr-pager + .kd-pr-scroll-hint { margin-top: 12px; }
+.knd2-home[data-theme="dark"] .kd-pr-wrapper.p2-pr-plain .kd-pr-table-wrap,
+.knd2-home[data-theme="dark"] .p2-pr-pager { background: #14151f; border-color: #2a2b3a; }
+
+/* Pay Register pager: text -1.6px */
+.p2-pr-pager { font-size: 13.4px; }
+.p2-pr-pager .p2-pg-info { font-size: 13.9px; }
+.p2-pr-pager .p2-pg-textbtn { font-size: 13.9px; }
+.p2-pr-pager .p2-pg-num-box { font-size: 13.9px; }
+.p2-pr-pager .p2-pg-rows { font-size: 13.4px; }
+.p2-pr-pager .p2-pg-rows-select { font-size: 13.4px; }
+
+/* Pay Register pager: identical sizing/styling to the Run Payroll pagers (still inside the table card) */
+.p2-pr-pager { font-size: 13.5px; padding: 14px 18px; }
+.p2-pr-pager .p2-pg-info { font-size: 13.5px; color: #6b7088; }
+.p2-pr-pager .p2-pg-textnav { gap: 8px; }
+.p2-pr-pager .p2-pg-textbtn { font-size: 13.5px; font-weight: 700; color: #1c2030; padding: 4px 6px; border: none; border-radius: 0; background: none; }
+.p2-pr-pager .p2-pg-textbtn:hover:not([disabled]) { color: var(--accent); }
+.p2-pr-pager .p2-pg-textbtn[disabled] { color: #b3b7c9; border: none; }
+.p2-pr-pager .p2-pg-num-box { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cfd2e2; background: #fff; color: #1c2030; font-size: 13px; }
+.p2-pr-pager .p2-pg-num-box:hover:not(.active) { background: #f4f5ff; border-color: #b9bdf5; }
+.p2-pr-pager .p2-pg-num-box.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.p2-pr-pager .p2-pg-rows { font-size: 13.5px; color: #6b7088; }
+.p2-pr-pager .p2-pg-rows-select { height: 30px; padding: 0 8px; font-size: 13.5px; border-radius: 8px; border: 1px solid #d9dbe8; }
+
+/* Pay Register action buttons: a little larger; "Net Pay of Selected" moved 4cm left so the floating AI button no longer covers it */
+.knd2-home .p2-pr-actions { gap: 12px; padding-right: calc(84px + 4cm); }
+.knd2-home .p2-pr-abtn { padding: 11px 20px; font-size: 13.5px; border-radius: 11px; letter-spacing: .02em; font-weight: 800; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+.knd2-home .p2-pr-abtn:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 6px 14px rgba(20,20,60,.2); }
+.knd2-home .p2-pr-abtn:active { transform: translateY(0); }
+.p2-pr-netsel { font-size: 14px; }
+
+/* People & Salaries (Salary Structures / Salary View / Salary Revisions): sizes consistent with the rest of Payroll */
+.kd-ps-wrap .p2-struct-item { padding: 13px 14px; }
+.kd-ps-wrap .p2-struct-item-name { font-size: 15.5px; font-weight: 600; }
+.kd-ps-wrap .p2-struct-item-meta { font-size: 13px; }
+.kd-ps-wrap .p2-struct-head-actions .btn.bxs { font-size: 14px; padding: 8px 14px; border-radius: 9px; }
+.kd-ps-wrap .p2-struct-grid > div > .btn.bp { font-size: 15px; padding: 12px 16px; }
+.kd-ps-wrap .p2-tbl thead th { font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #4a4f66; padding: 14px 16px; background: #f7f8fc; }
+.kd-ps-wrap .p2-tbl tbody td { padding: 0 16px; font-size: 15px; font-weight: 400; color: #1c2030; }
+.kd-ps-wrap .p2-tbl tbody td span { font-size: 15px; }
+.kd-ps-wrap .p2-ctc-row { padding: 8px 0; }
+.kd-ps-wrap .p2-ctc-row-name { width: 190px; font-size: 14.5px; }
+.kd-ps-wrap .p2-ctc-row-bar { height: 26px; }
+.kd-ps-wrap .p2-ctc-row-fill { font-size: 13px; }
+.kd-ps-wrap .p2-ctc-row-val { width: 110px; font-size: 14.5px; }
+.kd-ps-wrap .p2-cell-in { font-size: 15px; }
+
+/* Salary View (ktbl) */
+.kd-ps-wrap .ktbl { font-size: 15px; }
+.kd-ps-wrap .ktbl thead th { font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #4a4f66; padding: 14px 10px; background: #f7f8fc; }
+.kd-ps-wrap .ktbl tbody td { font-size: 15px; padding-top: 13px; padding-bottom: 13px; }
+.kd-ps-wrap .ktbl-toolbar .srch input { font-size: 15px; padding: 11px 14px 11px 36px; }
+.kd-ps-wrap .ktbl-toolbar .btn { font-size: 14px; }
+.kd-ps-wrap .ktbl-badge { font-size: 13px; }
+.kd-ps-wrap .ktbl-pgbar { font-size: 13.5px; }
+.kd-ps-wrap .ktbl-pgnav, .kd-ps-wrap .ktbl-pgbtn, .kd-ps-wrap .ktbl-pgbar-right select { font-size: 13.5px; }
+
+/* Salary Revisions (this cycle) summary */
+.kd-ps-wrap .kd-srs-title { font-size: 18px; }
+.kd-ps-wrap .kd-srs-export-btn { font-size: 14px; padding: 8px 14px; }
+.kd-ps-wrap .kd-srs-table th { font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #4a4f66; padding: 14px 12px; }
+.kd-ps-wrap .kd-srs-table td { font-size: 15px; padding: 15px 12px; }
+.kd-ps-wrap .kd-srs-pg-bar { font-size: 13.5px; }
+.kd-ps-wrap .kd-no-data { font-size: 15px; }
+
 /* Sidebar announcements card */
 .knd2-ann-card { background: #faf7f7; border: 1px solid rgba(255,255,255,.8); border-radius: 24px; box-shadow: 0 4px 18px rgba(120,90,180,.10); padding: 22px 24px; }
 .knd2-ann-card .knd2-side-title-row { margin-bottom: 18px; }
@@ -24341,3 +24732,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 @media (max-width: 700px) { .hol-locgrid { grid-template-columns: 1fr; } }
 /* Holiday / Event modal: +1cm (~38px) extra space at top and bottom */
 .knd2-hol-modal.wide { padding-top: 66px; padding-bottom: 66px; max-height: 98vh; }
+
+.p2-run-stage-line.done { background: var(--success); }
+.p2-run-stage-title.p2-run-title-active { color: var(--accent); }
+.p2-run-badge-done { font-weight: 800; }

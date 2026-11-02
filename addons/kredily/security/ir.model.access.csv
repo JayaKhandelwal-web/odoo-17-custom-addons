@@ -52,3 +52,13 @@ access_kredily_regularisation_request_user,kredily.regularisation.request user,m
 access_kredily_biometric_device_user,kredily.biometric.device user,model_kredily_biometric_device,base.group_user,1,1,1,1
 access_kredily_biometric_audit_log_user,kredily.biometric.audit.log user,model_kredily_biometric_audit_log,base.group_user,1,1,1,0
 access_kredily_roster_user,kredily.roster user,model_kredily_roster,base.group_user,1,1,1,1
+access_kredily_arrear_user,kredily.arrear user,model_kredily_arrear,base.group_user,1,1,1,1
+access_kredily_arrear_manager,kredily.arrear manager,model_kredily_arrear,base.group_system,1,1,1,1
+access_pt_slab_user,pt_slab user,model_kredily_pt_slab,base.group_user,1,0,0,0
+access_pt_slab_manager,pt_slab manager,model_kredily_pt_slab,base.group_system,1,1,1,1
+access_bank_account_user,bank_account user,model_kredily_bank_account,base.group_user,1,0,0,0
+access_bank_account_manager,bank_account manager,model_kredily_bank_account,base.group_system,1,1,1,1
+access_bank_statement_user,bank_statement user,model_kredily_bank_statement,base.group_user,1,0,0,0
+access_bank_statement_manager,bank_statement manager,model_kredily_bank_statement,base.group_system,1,1,1,1
+access_form16_user,form16 user,model_kredily_form16,base.group_user,1,0,0,0
+access_form16_manager,form16 manager,model_kredily_form16,base.group_system,1,1,1,1

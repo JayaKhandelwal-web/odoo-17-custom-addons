@@ -41,3 +41,7 @@ from . import kredily_export_file
 from . import kredily_regularisation_request
 from . import kredily_biometric_device
 from . import hr_attendance_index
+from . import kredily_arrear
+from . import kredily_pt
+from . import kredily_bank_integration
+from . import kredily_form16

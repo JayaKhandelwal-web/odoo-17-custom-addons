@@ -87,9 +87,9 @@ class KredilySalaryRevision(models.Model):
 
         rows = [{
             'id':             r.id,
-            'entry_id':       r.entry_id,
+            'entry_id':       r.employee_id._payroll_id(r.entry_id),
             'emp_id':         r.employee_id.id if r.employee_id else None,
-            'emp_code':       r.employee_id.kredily_employee_code if r.employee_id else '',
+            'emp_code':       r.employee_id._payroll_id(),
             'employee_name':  r.employee_name,
             'avatar_initials': r.avatar_initials,
             'avatar_color':   r.avatar_color,
@@ -142,9 +142,9 @@ class KredilyWageInput(models.Model):
     def _to_dict(self):
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
             'emp_id': self.employee_id.id if self.employee_id else None,
-            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'emp_code': self.employee_id._payroll_id(),
             'employee_name': self.employee_name,
             'avatar_initials': self.avatar_initials,
             'avatar_color': self.avatar_color,

@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 class KredilyPayrollSettings(models.Model):
@@ -26,6 +27,11 @@ class KredilyPayrollSettings(models.Model):
     pf_effective_date = fields.Date(string='PF Effective Date')
     esi_effective_date = fields.Date(string='ESI Effective Date')
     pt_effective_date = fields.Date(string='PT Effective Date')
+    pt_all_states = fields.Boolean(string='PT For All States', default=True)
+    pt_states = fields.Char(string='PT Applicable States', help='Comma separated state names')
+    basic_pct = fields.Float(string='Basic % of CTC', default=45.0)
+    pt_default_state = fields.Char(string='Default PT State')
+    payslip_format = fields.Char(string='Payslip Format', default='1')
     pay_days_effective_date = fields.Date(string='Pay Days Calculation Effective Date')
     access_control_effective_date = fields.Date(string='Access Control Effective Date')
 
@@ -93,6 +99,11 @@ class KredilyPayrollSettings(models.Model):
             'allow_individual_pf_esi_override': rec.allow_individual_pf_esi_override,
             'has_pt': rec.has_pt,
             'allow_pt_state_override': rec.allow_pt_state_override,
+            'pt_all_states': rec.pt_all_states,
+            'pt_states': [x.strip() for x in (rec.pt_states or '').split(',') if x.strip()],
+            'basic_pct': rec.basic_pct or 45.0,
+            'pt_default_state': rec.pt_default_state or '',
+            'payslip_format': rec.payslip_format or '1',
             'payroll_effective_date': rec.payroll_effective_date and rec.payroll_effective_date.strftime('%Y-%m-%d') or '',
             'pf_effective_date': rec.pf_effective_date and rec.pf_effective_date.strftime('%Y-%m-%d') or '',
             'esi_effective_date': rec.esi_effective_date and rec.esi_effective_date.strftime('%Y-%m-%d') or '',
@@ -167,6 +178,27 @@ class KredilyPayrollSettings(models.Model):
             write_vals['has_pt'] = bool(vals['has_pt'])
         if 'allow_pt_state_override' in vals:
             write_vals['allow_pt_state_override'] = bool(vals['allow_pt_state_override'])
+        if 'pt_all_states' in vals:
+            write_vals['pt_all_states'] = bool(vals['pt_all_states'])
+        if 'pt_states' in vals:
+            states = vals['pt_states'] or []
+            if isinstance(states, str):
+                states = states.split(',')
+            write_vals['pt_states'] = ','.join(x.strip() for x in states if x and x.strip()) or False
+        if 'basic_pct' in vals:
+            try:
+                pct = float(vals['basic_pct'])
+            except (TypeError, ValueError):
+                raise UserError('Basic % must be a number.')
+            if not 10 <= pct <= 100:
+                raise UserError('Basic must be between 10% and 100% of CTC.')
+            write_vals['basic_pct'] = pct
+        if 'pt_default_state' in vals:
+            write_vals['pt_default_state'] = (vals['pt_default_state'] or '').strip() or False
+        if 'payslip_format' in vals:
+            fmt = str(vals['payslip_format'] or '1')
+            if fmt in [str(i) for i in range(1, 16)] + ['Custom']:
+                write_vals['payslip_format'] = fmt
         if 'payroll_effective_date' in vals:
             write_vals['payroll_effective_date'] = vals['payroll_effective_date'] or False
         if 'pf_effective_date' in vals:
@@ -212,4 +244,6 @@ class KredilyPayrollSettings(models.Model):
             if key in vals:
                 write_vals[key] = bool(vals[key])
         rec.write(write_vals)
+        if 'pay_cycle_from' in write_vals:
+            self.env['kredily.payroll'].resync_all_cycles()
         return self.get_settings()
