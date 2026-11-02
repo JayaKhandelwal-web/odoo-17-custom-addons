@@ -110,17 +110,23 @@ class SfServiceShellView extends Component {
                        t-att-value="state.logKeyword"
                        t-on-input="onLogFilter"/>
                 <div class="sf-dd-wrap">
-                    <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleLogGroupDropdown">
+                    <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.logFilterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleLogGroupDropdown">
                         <span><t t-esc="selectedLogGroupLabel"/></span>
                     </button>
+                    <t t-if="state.logFilterGroup">
+                        <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectLogGroup('')" aria-label="Clear group filter">&#10005;</button>
+                    </t>
                     <t t-if="state.showLogGroupDropdown">
-                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                            <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                            <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                             <div class="sf-dd-title sf-mob-only">All groups</div>
                             <div class="sf-dd-search">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.logGroupSearchText" t-on-input="onLogGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
                                 <label class="sf-dd-search-label sf-mob-only">Search group</label>
+                                <t t-if="state.logGroupSearchText">
+                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearLogGroupSearch" aria-label="Clear search">&#10005;</button>
+                                </t>
                             </div>
                             <div class="sf-dd-list">
                                 <div class="sf-dd-item" t-att-class="!state.logFilterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogGroup('')">All Groups</div>
@@ -135,17 +141,23 @@ class SfServiceShellView extends Component {
                     </t>
                 </div>
                 <div class="sf-dd-wrap">
-                    <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleLogVehicleDropdown">
+                    <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.logFilterVehicle ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleLogVehicleDropdown">
                         <span><t t-esc="selectedLogVehicleLabel"/></span>
                     </button>
+                    <t t-if="state.logFilterVehicle">
+                        <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectLogVehicle('')" aria-label="Clear vehicle filter">&#10005;</button>
+                    </t>
                     <t t-if="state.showLogVehicleDropdown">
-                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                            <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                            <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                             <div class="sf-dd-title sf-mob-only">All assets</div>
                             <div class="sf-dd-search sf-mob-only">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.logVehicleSearchText" t-on-input="onLogVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                                 <label class="sf-dd-search-label">name, make, model or lic</label>
+                                <t t-if="state.logVehicleSearchText">
+                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearLogVehicleSearch" aria-label="Clear search">&#10005;</button>
+                                </t>
                             </div>
                             <div class="sf-dd-list">
                                 <div class="sf-dd-item" t-att-class="!state.logFilterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectLogVehicle('')">All assets</div>
@@ -831,15 +843,23 @@ class SfServiceShellView extends Component {
         <div class="sf-dd-wrap sf-mob-tasks-veh-bar sf-mob-only" t-on-click="onToggleTasksVehicleDropdown">
             <span class="sf-mob-tasks-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
             <span class="sf-mob-tasks-veh-name"><t t-esc="selectedTasksVehicleLabel"/></span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <t t-if="state.tasksVehicleFilter">
+                <button type="button" class="sf-mob-tasks-veh-clear" t-on-click.stop="() => this.onSelectTasksVehicle('')" aria-label="Clear asset filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
             <t t-if="state.showTasksVehicleDropdown">
-                <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                    <div class="sf-dd-handle-wrap"><div class="sf-dd-handle"/></div>
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                     <div class="sf-dd-title">All assets</div>
                     <div class="sf-dd-search">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         <input type="text" t-att-value="state.tasksVehicleSearchText" t-on-input="onTasksVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                         <label class="sf-dd-search-label">name, make, model or lic</label>
+                        <t t-if="state.tasksVehicleSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearTasksVehicleSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
                     </div>
                     <div class="sf-dd-list">
                         <div class="sf-dd-item" t-att-class="!state.tasksVehicleFilter ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectTasksVehicle('')">All assets</div>
@@ -1117,10 +1137,42 @@ class SfServiceShellView extends Component {
             }
         });
 
+        /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showLogGroupDropdown = false;
+                this.state.showLogVehicleDropdown = false;
+                this.state.showTasksVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
+
         const initialPage = (this.props.action && this.props.action.params && this.props.action.params.page) || 'log';
 
         this.state  = useState({
             page: initialPage,
+            dropdownExpanded: false,
             openCalendarField: null,
             filterCalendarMonth: new Date(),
 
@@ -1672,6 +1724,8 @@ class SfServiceShellView extends Component {
     }
     onLogGroupSearchInput(ev) { this.state.logGroupSearchText = ev.target.value; }
     onLogVehicleSearchInput(ev) { this.state.logVehicleSearchText = ev.target.value; }
+    onClearLogGroupSearch() { this.state.logGroupSearchText = ""; }
+    onClearLogVehicleSearch() { this.state.logVehicleSearchText = ""; }
     get filteredLogVehicles() {
         const kw = (this.state.logVehicleSearchText || "").toLowerCase().trim();
         if (!kw) return this.state.logVehicles;
@@ -1701,6 +1755,18 @@ class SfServiceShellView extends Component {
         this.state.tasksVehicleSearchText = "";
     }
     onTasksVehicleSearchInput(ev) { this.state.tasksVehicleSearchText = ev.target.value; }
+    onClearTasksVehicleSearch() { this.state.tasksVehicleSearchText = ""; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
     get filteredTasksVehicles() {
         const kw = (this.state.tasksVehicleSearchText || "").toLowerCase().trim();
         if (!kw) return this.state.logVehicles;

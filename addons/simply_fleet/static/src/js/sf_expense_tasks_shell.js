@@ -28,7 +28,12 @@ class SfExpenseTasksShellView extends Component {
     <div class="sf-dd-wrap sf-mob-tasks-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
         <span class="sf-mob-tasks-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
         <span class="sf-mob-tasks-veh-name"><t t-esc="selectedVehicleLabel"/></span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <t t-if="state.vehicleFilter">
+            <button type="button" class="sf-mob-tasks-veh-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear asset filter">&#10005;</button>
+        </t>
+        <t t-else="">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </t>
         <t t-if="state.showVehicleDropdown">
             <div class="sf-dd-panel" t-att-class="state.vehicleDropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
                 <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
@@ -37,6 +42,9 @@ class SfExpenseTasksShellView extends Component {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                     <label class="sf-dd-search-label">name, make, model or lic</label>
+                    <t t-if="state.vehicleSearchText">
+                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                    </t>
                 </div>
                 <div class="sf-dd-list">
                     <div class="sf-dd-item" t-att-class="!state.vehicleFilter ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All assets</div>
@@ -499,6 +507,7 @@ class SfExpenseTasksShellView extends Component {
         window.addEventListener("pointerup", this._ddDragUp);
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
     onSelectVehicle(id) {
         this.state.vehicleFilter = id;
         this.state.showVehicleDropdown = false;

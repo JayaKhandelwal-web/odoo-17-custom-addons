@@ -52,9 +52,135 @@ class SfMaintenanceRemindersShellView extends Component {
             <span class="sf-title">Maintenance Reminders</span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onOpenAdd">Add Reminder</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onOpenAdd">Add Reminder</button>
         </div>
     </div>
+
+    <!-- ═══════════════ MOBILE FILTER BAR (All Assets / All Groups) ═══════════════ -->
+    <div class="sf-mob-only sf-mr-mob-filterbar">
+        <div class="sf-mr-mob-filterbar-icon">
+            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/>
+        </div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleVehicleDropdown">
+            <span><t t-esc="selectedVehicleLabelMobile"/></span>
+            <t t-if="state.filterVehicleId">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectVehicleFilter('')" aria-label="Clear asset filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showVehicleDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showVehicleDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All assets</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                        <label class="sf-dd-search-label">name, make, model or lic</label>
+                        <t t-if="state.vehicleSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterVehicleId ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFilter('')">All Assets</div>
+                        <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="isSel(v.id, state.filterVehicleId) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFilter(v.id)">
+                                <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
+                                <div class="sf-dd-veh-info">
+                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                    <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+        <div class="sf-mr-mob-filterbar-divider"></div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleGroupDropdown">
+            <span><t t-esc="selectedGroupLabel"/></span>
+            <t t-if="state.filterGroupId">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectGroupFilter('')" aria-label="Clear group filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showGroupDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showGroupDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All groups</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
+                        <label class="sf-dd-search-label">Search group</label>
+                        <t t-if="state.groupSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterGroupId ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroupFilter('')">All Groups</div>
+                        <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                            <div class="sf-dd-item" t-att-class="isSel(g.id, state.filterGroupId) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroupFilter(g.id)"><t t-esc="g.name"/></div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </div>
+    <t t-if="state.showVehicleDropdown or state.showGroupDropdown">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAllMobileDropdowns"/>
+    </t>
+
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search By Service" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search By Service</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+        <button type="button" t-att-class="state.sortDescending ? 'sf-mr-mob-icon-btn sf-mr-sort-desc' : 'sf-mr-mob-icon-btn'" t-on-click="onToggleSortOrder" aria-label="Sort">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="10" x2="7" y2="10"></line><line x1="21" y1="14" x2="11" y2="14"></line></svg>
+        </button>
+        <div class="sf-dd-wrap sf-mr-mob-sortmenu-wrap">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onToggleSortMenu" aria-label="Sort options">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 9v5l-4 2v-7z"/></svg>
+            </button>
+            <t t-if="state.showSortMenu">
+                <div class="sf-mr-mob-sortmenu" t-on-click.stop="() => {}">
+                    <div class="sf-mr-mob-sortmenu-item" t-att-class="state.sortField === 'name' ? 'sf-mr-mob-sortmenu-item-active' : ''" t-on-click="() => this.onSelectSortField('name')">Sort by Name</div>
+                    <div class="sf-mr-mob-sortmenu-item" t-att-class="state.sortField === 'due' ? 'sf-mr-mob-sortmenu-item-active' : ''" t-on-click="() => this.onSelectSortField('due')">Sort by Due</div>
+                </div>
+            </t>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MOBILE REMINDER CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-mr-mob-list">
+        <t t-if="!state.loading and filtered.length === 0">
+            <div class="sf-tpl-lib-empty">No Reminders Yet</div>
+        </t>
+        <t t-foreach="filtered" t-as="r" t-key="r.id">
+            <div class="sf-mr-mob-row" t-att-class="r.is_overdue ? 'sf-mr-mob-row-overdue' : ''">
+                <div class="sf-mr-mob-row-avatar">
+                    <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:30px;height:30px;"/>
+                </div>
+                <div class="sf-mr-mob-row-main" t-on-click="(ev) => this.onEditFromKebab(r.id, ev)">
+                    <div class="sf-mr-mob-plate"><t t-esc="r.vehicle_name"/></div>
+                    <div class="sf-mr-mob-task"><t t-esc="r.task_name"/></div>
+                    <div class="sf-mr-mob-line"><t t-esc="this.mobileLastServiceLine(r)"/></div>
+                    <div class="sf-mr-mob-due-line"><t t-esc="this.mobileDueLine(r)"/></div>
+                    <div class="sf-mr-mob-row-underline"></div>
+                </div>
+                <button type="button" class="sf-mr-mob-kebab-btn" t-on-click.stop="(ev) => this.onToggleKebab(r.id, ev)">&#8942;</button>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onOpenAdd" aria-label="Add Reminder">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
 
     <div class="sf-card sf-log-list-panel">
         <div class="sf-fbar">
@@ -211,9 +337,13 @@ class SfMaintenanceRemindersShellView extends Component {
             </div>
 
             <t t-if="state.kebabOpenId">
-                <div class="sf-task-kebab-menu" t-att-style="'top:' + state.kebabPos.top + 'px; left:' + state.kebabPos.left + 'px;'" t-on-click.stop="() => {}">
+                <div class="sf-task-kebab-menu sf-desktop-only" t-att-style="'top:' + state.kebabPos.top + 'px; left:' + state.kebabPos.left + 'px;'" t-on-click.stop="() => {}">
+                    <div class="sf-task-kebab-item" t-on-click="() => this.onCreateServiceFromKebab(state.kebabOpenId)">Create Service</div>
                     <div class="sf-task-kebab-item" t-on-click="(ev) => this.onEditFromKebab(state.kebabOpenId, ev)">Edit</div>
                     <div class="sf-task-kebab-item sf-task-kebab-item-danger" t-on-click="() => this.onOpenDeleteConfirm(state.kebabOpenId)">Delete</div>
+                </div>
+                <div class="sf-task-kebab-menu sf-mob-only" t-att-style="'top:' + state.kebabPos.top + 'px; left:' + state.kebabPos.left + 'px;'" t-on-click.stop="() => {}">
+                    <div class="sf-task-kebab-item" t-on-click="() => this.onCreateServiceFromKebab(state.kebabOpenId)">Create Service</div>
                 </div>
             </t>
 
@@ -608,14 +738,46 @@ class SfMaintenanceRemindersShellView extends Component {
                 this.state.showVehicleDropdown = false;
                 this.state.showGroupDropdown = false;
                 this.state.showStatusDropdown = false;
+                this.state.showSortMenu = false;
             }
             if (!ev.target.closest(".sf-cal-wrap")) {
                 this.state.openCalendarField = null;
             }
         });
 
+        /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
+
         this.state = useState({
             loading: true,
+            dropdownExpanded: false,
             openCalendarField: null,
             filterCalendarMonth: new Date(),
             reminders: [],
@@ -623,6 +785,9 @@ class SfMaintenanceRemindersShellView extends Component {
             tasks: [],
             groups: [],
             keyword: "",
+            sortDescending: false,
+            sortField: "due",
+            showSortMenu: false,
             filterVehicleId: "",
             filterGroupId: "",
             filterStatuses: [],
@@ -785,6 +950,37 @@ class SfMaintenanceRemindersShellView extends Component {
         return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     }
 
+    mobileLastServiceLine(r) {
+        if (!r.last_serviced_date && !r.last_serviced_odometer) return "Last service: -";
+        const parts = [];
+        if (r.last_serviced_date) parts.push(this._formatDate(r.last_serviced_date));
+        if (r.last_serviced_odometer) parts.push("(" + Math.round(r.last_serviced_odometer).toLocaleString("en-IN") + " km)");
+        return "Last service: " + parts.join(" ");
+    }
+    mobileDueLine(r) {
+        if (!r.due_date && !r.due_odometer) return "Due: -";
+        const parts = [];
+        if (r.due_odometer) parts.push(Math.round(r.due_odometer).toLocaleString("en-IN") + " km");
+        if (r.due_date) parts.push(this._formatDate(r.due_date));
+        return "Due: " + parts.join("/");
+    }
+    onCloseAllMobileDropdowns() {
+        this.state.showVehicleDropdown = false;
+        this.state.showGroupDropdown = false;
+        this.state.showStatusDropdown = false;
+    }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
+
     isSel(a, b) { return String(a) === String(b); }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
 
@@ -798,6 +994,11 @@ class SfMaintenanceRemindersShellView extends Component {
         const v = this.state.vehicles.find(v => this.isSel(v.id, this.state.filterVehicleId));
         return v ? v.name : "Search assets";
     }
+    get selectedVehicleLabelMobile() {
+        if (!this.state.filterVehicleId) return "All assets";
+        const v = this.state.vehicles.find(v => this.isSel(v.id, this.state.filterVehicleId));
+        return v ? v.name : "All assets";
+    }
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showGroupDropdown = false;
@@ -806,6 +1007,7 @@ class SfMaintenanceRemindersShellView extends Component {
         this.state.vehicleSearchText = "";
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
     onSelectVehicleFilter(id) {
         this.state.filterVehicleId = id;
         this.state.page = 1;
@@ -857,6 +1059,7 @@ class SfMaintenanceRemindersShellView extends Component {
         this.state.groupSearchText = "";
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onClearGroupSearch() { this.state.groupSearchText = ""; }
     onSelectGroupFilter(id) {
         this.state.filterGroupId = id;
         this.state.page = 1;
@@ -1060,6 +1263,18 @@ class SfMaintenanceRemindersShellView extends Component {
             (r.vehicle_name || "").toLowerCase().includes(kw) ||
             (r.task_name || "").toLowerCase().includes(kw)
         );
+        const dir = this.state.sortDescending ? -1 : 1;
+        if (this.state.sortField === "name") {
+            list = [...list].sort((a, b) => dir * (a.vehicle_name || "").localeCompare(b.vehicle_name || ""));
+        } else {
+            // Sentinel treats "no due date" as the latest possible date, so it
+            // naturally sorts last ascending and first once dir flips it.
+            list = [...list].sort((a, b) => {
+                const ak = a.due_date || "9999-12-31";
+                const bk = b.due_date || "9999-12-31";
+                return dir * ak.localeCompare(bk);
+            });
+        }
         return list;
     }
     get total()      { return this.filtered.length; }
@@ -1082,6 +1297,19 @@ class SfMaintenanceRemindersShellView extends Component {
     }
 
     onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; }
+    onToggleSortOrder() { this.state.sortDescending = !this.state.sortDescending; this.state.page = 1; }
+    onToggleSortMenu(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDropdown = false;
+        this.state.showGroupDropdown = false;
+        this.state.showSortMenu = !this.state.showSortMenu;
+    }
+    onSelectSortField(field) {
+        this.state.sortField = field;
+        this.state.showSortMenu = false;
+        this.state.page = 1;
+    }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
 
@@ -1134,6 +1362,11 @@ class SfMaintenanceRemindersShellView extends Component {
     async onEditFromKebab(id, ev) {
         if (ev) ev.stopPropagation();
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_maintenance_reminder_form", params: { resId: id } });
+    }
+    async onCreateServiceFromKebab(id) {
+        this.state.kebabOpenId = false;
+        const r = this.state.reminders.find(x => x.id === id);
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_service_form", params: { vehicleId: r ? r.vehicle_id_val : false } });
     }
 
     async onOpenAdd() {

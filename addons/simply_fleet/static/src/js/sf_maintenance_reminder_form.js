@@ -30,6 +30,9 @@ class SfMaintenanceReminderFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_maintenance_reminder_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Reminder' : 'Add Reminder'"/></span>
         </div>
@@ -45,13 +48,32 @@ class SfMaintenanceReminderFormView extends Component {
         </div>
     </t>
     <t t-else="">
+        <!-- Mobile-only vehicle bar — reuses the same dropdown state/panel
+             as the desktop field below (see .sf-dd-wrap there); it's a
+             sibling trigger, not a duplicate panel. -->
+        <div class="sf-mob-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
+            <span class="sf-mob-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/></span>
+            <span class="sf-mob-veh-name"><t t-esc="selectedVehicle ? selectedVehicle.name : 'Select asset'"/></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+
         <div class="sf-mr-form-layout">
         <div class="sf-card sf-form-card sf-mr-form-main">
             <div class="sf-mr-type-toggle-row">
                 <div class="sf-mr-type-toggle">
+                    <div class="sf-mr-type-slider sf-mob-only" t-att-class="!state.form.is_recurring ? 'sf-mr-type-slider-right' : ''"></div>
                     <button type="button" t-att-class="'sf-mr-type-btn' + (state.form.is_recurring ? ' sf-mr-type-btn-active' : '')" t-on-click="() => this.setType(true)">Recurring</button>
                     <button type="button" t-att-class="'sf-mr-type-btn' + (!state.form.is_recurring ? ' sf-mr-type-btn-active' : '')" t-on-click="() => this.setType(false)">One Time</button>
                 </div>
+            </div>
+
+            <!-- Mobile-only "Add Service Task" bar — triggers the same
+                 task dropdown/create-task flow as the desktop button
+                 below (see .sf-tpl-select-wrap), just styled as a full
+                 width call-to-action instead of a plain select field. -->
+            <div class="sf-mr-mob-add-task-btn sf-mob-only" t-att-class="!state.form.vehicle_id ? 'sf-mr-mob-add-task-btn-disabled' : ''" t-on-click="onToggleTaskDropdown">
+                <span><t t-esc="selectedTask ? selectedTask.name : 'Add Service Task'"/></span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </div>
 
             <div class="sf-form-grid">
@@ -63,14 +85,21 @@ class SfMaintenanceReminderFormView extends Component {
                                 <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search assets'"/></span>
                             </button>
                             <t t-if="state.showVehicleDropdown">
-                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                    <div class="sf-dd-title sf-mob-only">All assets</div>
                                     <div class="sf-dd-search">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                        <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                        <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                                        <label class="sf-dd-search-label sf-mob-only">name, make, model or lic</label>
+                                        <t t-if="state.vehicleSearchText">
+                                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                                        </t>
                                     </div>
                                     <div class="sf-dd-list">
                                         <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
                                             <div class="sf-dd-item sf-dd-veh-item" t-att-class="isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                                <span class="sf-dd-veh-icon sf-mob-only"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                                 <div class="sf-dd-veh-info">
                                                     <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                                     <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
@@ -85,7 +114,7 @@ class SfMaintenanceReminderFormView extends Component {
                     </div>
                 </div>
                 <div class="sf-form-col">
-                    <div class="sf-form-field">
+                    <div class="sf-form-field sf-mr-mob-task-field">
                         <label class="sf-form-label">Service Task</label>
                         <div class="sf-tpl-select-wrap">
                             <button type="button" class="sf-form-select sf-tpl-select-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onToggleTaskDropdown">
@@ -1056,9 +1085,39 @@ class SfMaintenanceReminderFormView extends Component {
             }
         });
 
+        /* Mobile bottom-sheet drag (vehicle picker) — imperative, not
+           state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
+
         const params = (this.props.action && this.props.action.params) || {};
         this.state = useState({
             loading: true,
+            dropdownExpanded: false,
             resId: params.resId || false,
             vehicles: [],
             tasks: [],
@@ -1248,7 +1307,19 @@ class SfMaintenanceReminderFormView extends Component {
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
         this.state.vehicleSearchText = "";
     }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
     onSelectVehicle(id) {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;

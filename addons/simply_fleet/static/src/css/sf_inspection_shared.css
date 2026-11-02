@@ -421,6 +421,66 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* Once a vehicle/group filter is actually selected, the chevron (baked
+   into .sf-fselect's own background-image) is dropped and a small "✕"
+   button takes its place in the same slot so the filter can be cleared
+   without reopening the picker. */
+.sf-inspection-page .sf-dd-toggle-filled {
+    background-image: none !important;
+}
+.sf-inspection-page .sf-dd-toggle-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #495057;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    z-index: 1;
+}
+/* Same idea as .sf-dd-toggle-clear above, but for the single-vehicle
+   mobile bars (.sf-mob-tasks-veh-bar) that use an inline chevron <svg>
+   instead of a background-image, e.g. Service Tasks, Expense Tasks. */
+.sf-inspection-page .sf-mob-tasks-veh-clear {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    color: #112b3c;
+    font-size: 12px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+}
+/* Clear button inside any .sf-dd-search box — shown once text is typed. */
+.sf-inspection-page .sf-dd-search-clear {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    font-size: 12px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+}
 .sf-inspection-page .sf-dd-panel {
     position: absolute;
     top: 36px;
@@ -5926,6 +5986,506 @@
     }
 }
 
+/* Reminders > Maintenance Reminders mobile page — All Assets/All Groups
+   filter chips, search bar with status + more-filters icon buttons, and
+   a card list (vehicle, task, last service, due) with a red divider per
+   row. Same .sf-mob-only/.sf-dd-* recipe as the other mobile shells. */
+@media (max-width: 767px) {
+    #sf_maintenance_reminders_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mob-only {
+        display: block;
+    }
+    #sf_maintenance_reminders_shell_root .sf-desktop-only {
+        display: none !important;
+    }
+    /* .sf-inspection-page is display:flex;flex-direction:column — the
+       header/filter bar/search bar are fixed-size chrome (flex-shrink:0)
+       and .sf-mr-mob-list is the one flexible region that actually
+       scrolls (flex:1 1 auto + min-height:0 so it can shrink below its
+       content size instead of pushing/clipping past the viewport). */
+    #sf_maintenance_reminders_shell_root .sf-hdr,
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filterbar,
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-searchbar,
+    #sf_maintenance_reminders_shell_root .sf-card {
+        flex-shrink: 0 !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-list {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #sf_maintenance_reminders_shell_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #DFE3EE !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-fbar,
+    #sf_maintenance_reminders_shell_root .sf-mileage-stat-row,
+    #sf_maintenance_reminders_shell_root .sf-table-wrapper,
+    #sf_maintenance_reminders_shell_root .sf-pg-sel-wrap,
+    #sf_maintenance_reminders_shell_root .sf-pgbar {
+        display: none !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-log-panels-row,
+    #sf_maintenance_reminders_shell_root .sf-log-table-col {
+        display: block !important;
+        overflow-y: auto !important;
+        background: #DFE3EE;
+    }
+
+    /* Bottom-sheet pickers (All Assets / All Groups / Status) — same
+       .sf-dd-* recipe used across every other mobile picker in this app. */
+    #sf_maintenance_reminders_shell_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14.5px !important;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_maintenance_reminders_shell_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-search-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: #6c757d;
+        font-size: 13px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    /* The "All Assets"/"All Groups" reset row is the first item in the
+       list and picks up the grey .sf-dd-item-active highlight by default
+       (nothing is filtered yet) — in the bottom sheet that reads as a
+       stray header bar. The sheet's own title already says "All
+       assets"/"All groups", so drop this row, same as every other
+       mobile picker in this app (Fill-ups, Vehicles, etc.). Excludes
+       .sf-dd-check-item — the Status sheet reuses .sf-dd-list for its
+       checkbox options and its first option is a real, selectable row. */
+    #sf_maintenance_reminders_shell_root .sf-dd-list > .sf-dd-item:first-child:not(.sf-dd-check-item) {
+        display: none !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-check-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-veh-icon {
+        flex: 0 0 34px !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+        box-sizing: border-box !important;
+        border-radius: 50% !important;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-veh-icon img {
+        width: 20px !important;
+        height: 20px !important;
+        max-width: 20px !important;
+        object-fit: contain;
+        display: block;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-veh-info {
+        min-width: 0;
+    }
+    #sf_maintenance_reminders_shell_root .sf-dd-veh-type,
+    #sf_maintenance_reminders_shell_root .sf-dd-status {
+        display: none !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-chevron-open {
+        transform: rotate(180deg);
+    }
+
+    /* Single "All Assets | All Groups" bar with one icon avatar, same
+       recipe as .sf-mob-tasks-veh-bar but with two dropdown segments
+       split by a thin divider. */
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filterbar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        background: #DFE3EE;
+        padding: 10px 12px;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filterbar-icon {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filterbar-divider {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 24px;
+        background: #d6d8de;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filter-seg {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filter-seg span {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-filter-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        color: #495057;
+        font-size: 12px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    /* Search bar with status + more-filters icon buttons. */
+    #sf_maintenance_reminders_shell_root .sf-mvc-searchbar {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 12px 10px 12px;
+        padding: 14px 12px;
+        box-sizing: border-box;
+        background: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #3b3a42;
+        color: #3b3a42;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mvc-searchbar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 15px;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mvc-searchbar input::placeholder {
+        color: transparent !important;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mvc-search-label {
+        position: absolute;
+        top: 50%;
+        left: 35px;
+        max-width: calc(100% - 100px);
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 15px;
+        color: #3b3a42;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mvc-searchbar:has(input:focus) .sf-mvc-search-label,
+    #sf_maintenance_reminders_shell_root .sf-mvc-searchbar:has(input:not(:placeholder-shown)) .sf-mvc-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-icon-btn {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border: none;
+        background: transparent;
+        color: #3b3a42;
+        padding: 0;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-sort-desc svg {
+        transform: scaleY(-1);
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-sortmenu-wrap {
+        position: relative;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-sortmenu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 150px;
+        background: #ffffff;
+        border: 1px solid #e1e4ea;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        z-index: 1500;
+        overflow: hidden;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-sortmenu-item {
+        padding: 12px 14px;
+        font-size: 14px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-sortmenu-item:not(:last-child) {
+        border-bottom: 1px solid #edeff2;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-sortmenu-item-active {
+        background: #eef3fb;
+        font-weight: 600;
+    }
+
+    /* Floating Add button */
+    #sf_maintenance_reminders_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
+        cursor: pointer;
+    }
+
+    /* Card list — vehicle, task, last service, due, each row closed off
+       with a red divider (matches the reference design). */
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-list {
+        background: #ffffff;
+        padding-bottom: 90px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 8px 16px 10px;
+        border-bottom: 1px solid #d6d8de;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-row-underline {
+        height: 3px;
+        margin-top: 6px;
+        margin-right: 10px;
+        background: #0d6efd;
+        border-radius: 999px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-row-overdue .sf-mr-mob-row-underline {
+        background: #dc3545;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-row-avatar {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-row-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-plate {
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-task {
+        font-size: 13.5px;
+        color: #495057;
+        margin-top: 1px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-line {
+        font-size: 12.5px;
+        color: #6c757d;
+        margin-top: 3px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-due-line {
+        font-size: 12.5px;
+        color: #112b3c;
+        font-weight: 500;
+        margin-top: 3px;
+    }
+    #sf_maintenance_reminders_shell_root .sf-mr-mob-kebab-btn {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: #6c757d;
+        font-size: 18px;
+        line-height: 1;
+        padding: 4px 6px;
+        cursor: pointer;
+    }
+}
+
 /* Mobile "+ Add" quick-add modal — bigger borderless title, no divider
    above the footer, navy checkbox ticks, Cancel/Save split evenly in
    one row, "This is required" floated below the field box. Same recipe
@@ -6638,6 +7198,316 @@
 .sf-mr-onetime-date-field .sf-form-input {
     width: 100%;
 }
+
+/* Add/Edit Reminder mobile page — back button + icon save, a top vehicle
+   bar reusing the desktop dropdown panel, a full-width "Add Service Task"
+   bar, and uppercase pill Recurring/One Time tabs. Same recipe as the
+   Fill-up form's .sf-mob-veh-bar. */
+@media (max-width: 767px) {
+    #sf_maintenance_reminder_form_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-mob-only {
+        display: block;
+    }
+    #sf_maintenance_reminder_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminder_form_root .sf-title-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_maintenance_reminder_form_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-cancel-btn {
+        display: none !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+
+    /* Mobile vehicle bar at the top of the page. */
+    #sf_maintenance_reminder_form_root .sf-mob-veh-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #DFE3EE;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_maintenance_reminder_form_root .sf-mob-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_maintenance_reminder_form_root .sf-mob-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+    /* Not display:none on the whole wrapper — the vehicle dropdown panel
+       (.sf-dd-panel) lives inside this same div, and a display:none
+       ancestor would stop it from rendering too, even though it's
+       position:fixed. Only the label + desktop toggle button are hidden;
+       the mobile top bar (.sf-mob-veh-bar) opens the very same panel. */
+    #sf_maintenance_reminder_form_root .sf-form-field-vehicle {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-form-field-vehicle .sf-form-label,
+    #sf_maintenance_reminder_form_root .sf-form-field-vehicle .sf-dd-toggle {
+        display: none !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-handle-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-search {
+        position: relative;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_maintenance_reminder_form_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-veh-type,
+    #sf_maintenance_reminder_form_root .sf-dd-status {
+        display: none !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-dd-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+
+    /* Same-page layout chrome collapses to a single scrollable column —
+       the Schedule Preview side panel is a desktop-only enhancement. */
+    #sf_maintenance_reminder_form_root .sf-mr-form-layout {
+        display: block !important;
+        overflow: visible !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-schedule-preview {
+        display: none !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 12px 16px !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-form-grid {
+        display: block !important;
+    }
+
+    /* Recurring / One Time — uppercase pill tabs spanning the full width.
+       The desktop rule locks .sf-mr-type-toggle-row to a 340px+340px grid
+       (sized for the two-column Asset/Service Task layout below it) —
+       without overriding that here the row stays 704px wide and pushes
+       "One Time" off-screen past the phone viewport. */
+    #sf_maintenance_reminder_form_root .sf-mr-type-toggle-row {
+        display: block !important;
+        margin-bottom: 14px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-type-toggle {
+        position: relative;
+        display: flex !important;
+        width: 100% !important;
+        justify-self: stretch !important;
+        background: #eef0f2;
+        border: none !important;
+        border-radius: 8px;
+        padding: 3px;
+        gap: 3px;
+    }
+    /* Sliding navy backdrop — sits behind the two buttons and animates
+       between the left/right half instead of the active state just
+       snapping from one button's background to the other's. */
+    #sf_maintenance_reminder_form_root .sf-mr-type-slider {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: calc(50% - 4.5px);
+        height: calc(100% - 6px);
+        background: #14325c;
+        border-radius: 6px;
+        transition: transform 0.25s ease;
+        z-index: 0;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-type-slider-right {
+        transform: translateX(calc(100% + 3px));
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-type-btn {
+        position: relative;
+        z-index: 1;
+        flex: 1 1 0;
+        text-align: center;
+        padding: 9px 0;
+        border-radius: 6px;
+        border: none !important;
+        background: transparent !important;
+        color: #495057;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-type-btn-active {
+        color: #ffffff;
+    }
+
+    /* "Add Service Task" — full-width call-to-action bar, replaces the
+       plain select-field look used on desktop. */
+    #sf_maintenance_reminder_form_root .sf-mr-mob-add-task-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #14325c;
+        color: #ffffff;
+        padding: 14px 16px;
+        border-radius: 8px;
+        font-size: 14.5px;
+        font-weight: 600;
+        margin-bottom: 14px;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-add-task-btn-disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    /* Same reasoning as .sf-form-field-vehicle above — only hide the
+       label + desktop button, not the wrap that still hosts the
+       dropdown panel opened by the mobile "Add Service Task" bar. */
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-field {
+        margin: 0 !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-field .sf-form-label,
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-field .sf-tpl-select-btn {
+        display: none !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-tpl-dropdown {
+        position: fixed !important;
+        left: 16px !important;
+        right: 16px !important;
+        top: auto !important;
+        bottom: 80px !important;
+        width: auto !important;
+        max-height: 60vh;
+        border-radius: 12px !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+    }
+}
+
 /* Custom calendar dropdown (replaces native <input type="date"> which had a
    reliability issue with click-to-select not committing). */
 .sf-cal-wrap {
@@ -8707,7 +9577,8 @@
     body:has(#sf_vehicle_form_root) #sf-sb-hamburger,
     body:has(#sf_mileage_form_root) #sf-sb-hamburger,
     body:has(#sf_service_form_root) #sf-sb-hamburger,
-    body:has(#sf_expense_form_root) #sf-sb-hamburger {
+    body:has(#sf_expense_form_root) #sf-sb-hamburger,
+    body:has(#sf_maintenance_reminder_form_root) #sf-sb-hamburger {
         display: none !important;
     }
     #sf-sb-hamburger span {
@@ -10101,6 +10972,13 @@
         z-index: 1500 !important;
         display: flex;
         flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_service_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_service_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
     }
     #sf_service_shell_root .sf-dd-handle-wrap {
         flex: 0 0 auto;
@@ -10553,6 +11431,13 @@
         z-index: 1500 !important;
         display: flex;
         flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_expense_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_expense_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
     }
     #sf_expense_shell_root .sf-dd-handle-wrap {
         flex: 0 0 auto;
