@@ -72,6 +72,9 @@ class SfExpenseFormView extends Component {
                                 <div class="sf-dd-search">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                    <t t-if="state.vehicleSearchText">
+                                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                                    </t>
                                 </div>
                                 <div class="sf-dd-list">
                                     <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
@@ -305,6 +308,9 @@ class SfExpenseFormView extends Component {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                     <label class="sf-dd-search-label">name, make, model or lic</label>
+                    <t t-if="state.vehicleSearchText">
+                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                    </t>
                 </div>
                 <div class="sf-dd-list">
                     <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
@@ -480,6 +486,9 @@ class SfExpenseFormView extends Component {
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.expenseBySearchText" t-on-input="onExpenseBySearchInput" placeholder="Search" autofocus="autofocus"/>
                             <label class="sf-dd-search-label">Search</label>
+                            <t t-if="state.expenseBySearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearExpenseBySearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item sf-mob-driver-item" t-att-class="!state.form.driver_id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectExpenseBy('')">
@@ -1035,6 +1044,7 @@ class SfExpenseFormView extends Component {
         this.state.vehicleSearchText = "";
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
     async onSelectVehicleFromDropdown(id) {
         this.state.form.vehicle_id = id;
         this.closeVehicleDropdown();
@@ -1067,6 +1077,7 @@ class SfExpenseFormView extends Component {
         this.state.expenseBySearchText = "";
     }
     onExpenseBySearchInput(ev) { this.state.expenseBySearchText = ev.target.value; }
+    onClearExpenseBySearch() { this.state.expenseBySearchText = ""; }
     onSelectExpenseBy(id) {
         this.state.form.driver_id = id;
         this.closeExpenseByDropdown();

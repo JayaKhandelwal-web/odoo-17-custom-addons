@@ -48,6 +48,9 @@ export class SfUserRenewalFormView extends Component {
                                     <div class="sf-dd-search">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                         <input type="text" t-att-value="state.employeeSearchText" t-on-input="onEmployeeSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                        <t t-if="state.employeeSearchText">
+                                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearEmployeeSearch" aria-label="Clear search">&#10005;</button>
+                                        </t>
                                     </div>
                                     <div class="sf-dd-list">
                                         <t t-foreach="filteredEmployees" t-as="e" t-key="e.id">
@@ -342,6 +345,7 @@ export class SfUserRenewalFormView extends Component {
         this.state.employeeSearchText = "";
     }
     onEmployeeSearchInput(ev) { this.state.employeeSearchText = ev.target.value; }
+    onClearEmployeeSearch() { this.state.employeeSearchText = ""; }
     onSelectEmployee(id) {
         this.state.form.employee_id = id;
         this.state.showEmployeeDropdown = false;

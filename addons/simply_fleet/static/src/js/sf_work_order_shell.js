@@ -97,14 +97,20 @@ class SfWorkOrderShellView extends Component {
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleGroupDropdown">
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
+                <t t-if="state.filterGroup">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+                </t>
                 <t t-if="state.showGroupDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <t t-if="state.groupSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -119,9 +125,12 @@ class SfWorkOrderShellView extends Component {
                 </t>
             </div>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterVehicle ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleVehicleDropdown">
                     <span><t t-esc="selectedVehicleLabel"/></span>
                 </button>
+                <t t-if="state.filterVehicle">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear vehicle filter">&#10005;</button>
+                </t>
                 <t t-if="state.showVehicleDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
                         <div class="sf-dd-list">
@@ -860,6 +869,7 @@ class SfWorkOrderShellView extends Component {
         this.state.showPriorityDropdown = !this.state.showPriorityDropdown;
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onClearGroupSearch() { this.state.groupSearchText = ""; }
     isGroupSelected(id)    { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id)  { return String(this.state.filterVehicle) === String(id); }
     onSelectGroup(id) {

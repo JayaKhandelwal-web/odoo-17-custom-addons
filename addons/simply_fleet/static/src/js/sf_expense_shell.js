@@ -100,17 +100,23 @@ class SfExpenseShellView extends Component {
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleGroupDropdown">
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
+                <t t-if="state.filterGroup">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+                </t>
                 <t t-if="state.showGroupDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                        <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                         <div class="sf-dd-title sf-mob-only">All groups</div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
                             <label class="sf-dd-search-label sf-mob-only">Search group</label>
+                            <t t-if="state.groupSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -125,17 +131,23 @@ class SfExpenseShellView extends Component {
                 </t>
             </div>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterVehicle ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleVehicleDropdown">
                     <span><t t-esc="selectedVehicleLabel"/></span>
                 </button>
+                <t t-if="state.filterVehicle">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear vehicle filter">&#10005;</button>
+                </t>
                 <t t-if="state.showVehicleDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                        <div class="sf-dd-handle-wrap sf-mob-only"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
                         <div class="sf-dd-title sf-mob-only">All assets</div>
                         <div class="sf-dd-search sf-mob-only">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                             <label class="sf-dd-search-label">name, make, model or lic</label>
+                            <t t-if="state.vehicleSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All assets</div>
@@ -746,8 +758,39 @@ class SfExpenseShellView extends Component {
         this.colMenuListRef = useRef("colMenuList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
+        /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
+
         this.state = useState({
             loading: true,
+            dropdownExpanded: false,
             openCalendarField: null,
             filterCalendarMonth: new Date(),
             entries: [],
@@ -1150,6 +1193,19 @@ class SfExpenseShellView extends Component {
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearGroupSearch() { this.state.groupSearchText = ""; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
     isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }

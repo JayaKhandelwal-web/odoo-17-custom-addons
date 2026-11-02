@@ -114,6 +114,9 @@ class SfFillupFormView extends Component {
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
                                 <label class="sf-dd-search-label">Search</label>
+                                <t t-if="state.vehicleSearchText">
+                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                                </t>
                             </div>
                             <div class="sf-dd-list">
                                 <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
@@ -315,6 +318,9 @@ class SfFillupFormView extends Component {
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                         <input type="text" t-att-value="state.driverSearchText" t-on-input="onDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
                                         <label class="sf-dd-search-label">Search</label>
+                                        <t t-if="state.driverSearchText">
+                                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearDriverSearch" aria-label="Clear search">&#10005;</button>
+                                        </t>
                                     </div>
                                     <div class="sf-dd-list">
                                         <t t-foreach="filteredDrivers" t-as="d" t-key="d.id">
@@ -1086,6 +1092,7 @@ class SfFillupFormView extends Component {
         this.state.dropdownExpanded = false;
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
 
     get selectedDriverName() {
         const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.driver_id));
@@ -1098,6 +1105,7 @@ class SfFillupFormView extends Component {
         this.state.driverSearchText = "";
     }
     onDriverSearchInput(ev) { this.state.driverSearchText = ev.target.value; }
+    onClearDriverSearch() { this.state.driverSearchText = ""; }
     get filteredDrivers() {
         const kw = (this.state.driverSearchText || "").toLowerCase().trim();
         if (!kw) return this.state.drivers;

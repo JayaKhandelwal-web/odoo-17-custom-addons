@@ -376,6 +376,9 @@ class SfVehicleFormView extends Component {
                                         <div class="sf-dd-search">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                             <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Group" autofocus="autofocus"/>
+                                            <t t-if="state.dd.search">
+                                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="() => state.dd.search = ''" aria-label="Clear search">&#10005;</button>
+                                            </t>
                                         </div>
                                         <div class="sf-dd-list">
                                             <t t-if="canCreateDdOption">

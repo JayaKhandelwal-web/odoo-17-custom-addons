@@ -213,6 +213,9 @@ class SfServiceFormView extends Component {
                                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                                 <input type="text" t-att-value="state.taskCategorySearch" t-on-input="(ev) => state.taskCategorySearch = ev.target.value" placeholder="Search" autofocus="autofocus"/>
                                                 <label class="sf-dd-search-label">Search</label>
+                                                <t t-if="state.taskCategorySearch">
+                                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="() => state.taskCategorySearch = ''" aria-label="Clear search">&#10005;</button>
+                                                </t>
                                             </div>
                                             <div class="sf-dd-list">
                                                 <t t-foreach="filteredTaskCategoriesMobile" t-as="c" t-key="c.id">
@@ -378,6 +381,9 @@ class SfServiceFormView extends Component {
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
                                 <label class="sf-dd-search-label sf-mob-only">name, make, model or lic</label>
+                                <t t-if="state.vehicleSearchText">
+                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                                </t>
                             </div>
                             <div class="sf-dd-list">
                                 <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
@@ -736,6 +742,9 @@ class SfServiceFormView extends Component {
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 <input type="text" t-att-value="state.servicedBySearchText" t-on-input="onServicedBySearchInput" placeholder="Search" autofocus="autofocus"/>
                                 <label class="sf-dd-search-label">Search</label>
+                                <t t-if="state.servicedBySearchText">
+                                    <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearServicedBySearch" aria-label="Clear search">&#10005;</button>
+                                </t>
                             </div>
                             <div class="sf-dd-list">
                                 <t t-foreach="filteredUsers" t-as="u" t-key="u.id">
@@ -1106,6 +1115,9 @@ class SfServiceFormView extends Component {
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                                     <input type="text" t-att-value="state.taskCategorySearch" t-on-input="(ev) => state.taskCategorySearch = ev.target.value" placeholder="Search" autofocus="autofocus"/>
                                                     <label class="sf-dd-search-label">Search</label>
+                                                    <t t-if="state.taskCategorySearch">
+                                                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="() => state.taskCategorySearch = ''" aria-label="Clear search">&#10005;</button>
+                                                    </t>
                                                 </div>
                                                 <div class="sf-dd-list">
                                                     <t t-foreach="filteredTaskCategoriesMobile" t-as="c" t-key="c.id">
@@ -1542,6 +1554,9 @@ class SfServiceFormView extends Component {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" t-att-value="state.linePartsSearch" t-on-input="(ev) => state.linePartsSearch = ev.target.value" placeholder="Part name, number or..." autofocus="autofocus"/>
                     <label class="sf-dd-search-label">Part name, number or...</label>
+                    <t t-if="state.linePartsSearch">
+                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="() => state.linePartsSearch = ''" aria-label="Clear search">&#10005;</button>
+                    </t>
                 </div>
                 <div class="sf-dd-list">
                     <t t-foreach="filteredLinePartsMobile" t-as="p" t-key="p.id">
@@ -1626,6 +1641,9 @@ class SfServiceFormView extends Component {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" t-att-value="state.taskPartsSearch" t-on-input="(ev) => state.taskPartsSearch = ev.target.value" placeholder="Part name, number or..." autofocus="autofocus"/>
                     <label class="sf-dd-search-label">Part name, number or...</label>
+                    <t t-if="state.taskPartsSearch">
+                        <button type="button" class="sf-dd-search-clear" t-on-click.stop="() => state.taskPartsSearch = ''" aria-label="Clear search">&#10005;</button>
+                    </t>
                 </div>
                 <div class="sf-dd-list">
                     <t t-foreach="filteredTaskPartsMobile" t-as="p" t-key="p.id">
@@ -2588,6 +2606,7 @@ class SfServiceFormView extends Component {
         this.state.vehicleSearchText = "";
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
     onSelectVehicleFromDropdown(id) {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;
@@ -2712,6 +2731,7 @@ class SfServiceFormView extends Component {
         this.state.servicedBySearchText = "";
     }
     onServicedBySearchInput(ev) { this.state.servicedBySearchText = ev.target.value; }
+    onClearServicedBySearch() { this.state.servicedBySearchText = ""; }
     onSelectServicedBy(id) {
         this.state.form.serviced_by_id = id;
         this.state.showServicedByDropdown = false;
