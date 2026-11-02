@@ -1,6 +1,7 @@
 from odoo import models, fields, api
 from datetime import timedelta
 import calendar
+from .kredily_salary_formula import cycle_dates
 
 LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Comp Off', 'LOP']
 
@@ -48,8 +49,8 @@ class KredilyAttendanceEntry(models.Model):
         working_days = present + self.total_lop
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
-            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
             'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'absent_dates': self.absent_dates or '',
@@ -77,7 +78,7 @@ class KredilyAttendanceEntry(models.Model):
         pages = max(1, -(-total // per_page))
 
         presence_by_emp = {}
-        ps, pe = payroll.period_start, payroll.period_end
+        ps, pe = self._input_cycle(payroll)
         emp_ids = records.mapped('employee_id').ids
         if emp_ids and ps and pe:
             attendances = self.env['hr.attendance'].search_read([
@@ -96,13 +97,22 @@ class KredilyAttendanceEntry(models.Model):
         return {'rows': rows, 'total': total, 'page': page, 'pages': pages}
 
     @api.model
+    def _input_cycle(self, payroll):
+        """Date range attendance/leave is counted over, from the company's
+        "Attendance & Leave Input Cycle" setting."""
+        if not payroll.period_start:
+            return payroll.period_start, payroll.period_end
+        settings = self.env['kredily.payroll.settings'].get_settings()
+        return cycle_dates(payroll.period_start, settings.get('leave_cycle_from') or 1)
+
+    @api.model
     def update_entry(self, record_id, total_lop):
         record = self.browse(record_id)
         if not record.exists():
             return False
         record.write({'total_lop': total_lop})
         present = 0
-        ps, pe = record.payroll_id.period_start, record.payroll_id.period_end
+        ps, pe = self._input_cycle(record.payroll_id)
         if record.employee_id and ps and pe:
             attendances = self.env['hr.attendance'].search_read([
                 ('employee_id', '=', record.employee_id.id),
@@ -160,8 +170,8 @@ class KredilyLeaveEntry(models.Model):
     def _to_dict(self):
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
-            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
             'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'date': self.date or '',
@@ -210,8 +220,8 @@ class KredilyOvertimeEntry(models.Model):
     def _to_dict(self):
         return {
             'id': self.id,
-            'entry_id': self.entry_id,
-            'emp_code': self.employee_id.kredily_employee_code if self.employee_id else '',
+            'entry_id': self.employee_id._payroll_id(self.entry_id),
+            'emp_code': self.employee_id._payroll_id(),
             'emp_id': self.employee_id.id if self.employee_id else None,
             'employee_name': self.employee_name,
             'overtime_pay': round(self.overtime_pay, 2),

@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 class KredilyPayrollSettings(models.Model):
@@ -26,6 +27,11 @@ class KredilyPayrollSettings(models.Model):
     pf_effective_date = fields.Date(string='PF Effective Date')
     esi_effective_date = fields.Date(string='ESI Effective Date')
     pt_effective_date = fields.Date(string='PT Effective Date')
+    pt_all_states = fields.Boolean(string='PT For All States', default=True)
+    pt_states = fields.Char(string='PT Applicable States', help='Comma separated state names')
+    basic_pct = fields.Float(string='Basic % of CTC', default=45.0)
+    pt_default_state = fields.Char(string='Default PT State')
+    payslip_format = fields.Char(string='Payslip Format', default='1')
     pay_days_effective_date = fields.Date(string='Pay Days Calculation Effective Date')
     access_control_effective_date = fields.Date(string='Access Control Effective Date')
 
@@ -48,6 +54,24 @@ class KredilyPayrollSettings(models.Model):
     dir_show_email = fields.Boolean(string='Show Work Email in Directory', default=False)
     dir_show_phone = fields.Boolean(string='Show Phone Number in Directory', default=False)
     dir_show_location = fields.Boolean(string='Show Work Location in Directory', default=False)
+
+    decl_window_enabled = fields.Boolean(string='Declaration Window Open', default=True)
+    decl_window_type = fields.Selection([
+        ('monthly', 'Monthly'), ('yearly', 'Yearly'),
+    ], string='Declaration Window Type', default='monthly')
+    decl_month_from = fields.Char(string='Monthly Window From (Day)', default='01')
+    decl_month_to = fields.Char(string='Monthly Window To (Day)', default='01')
+    decl_cutoff_month = fields.Char(string='Declaration Cut-off Month', default='January')
+    decl_cutoff_day = fields.Char(string='Declaration Cut-off Day', default='01')
+    decl_yearly_from = fields.Date(string='Yearly Window From')
+    decl_yearly_to = fields.Date(string='Yearly Window To')
+    decl_apply_all = fields.Boolean(string='Declaration Window Applies To All Employees', default=False)
+    decl_employee_ids = fields.Many2many(
+        'hr.employee', 'kredily_payroll_settings_decl_emp_rel',
+        'settings_id', 'employee_id', string='Declaration Window Applies To')
+    dont_consider_hra_default = fields.Boolean(string="Don't Consider HRA By Default", default=False)
+    one_time_payment_taxable = fields.Boolean(string='One-time Payment Taxable', default=False)
+    mandatory_proof_submission = fields.Boolean(string='Mandatory Proof Submission', default=False)
 
     @api.model
     def _get_record(self):
@@ -75,6 +99,11 @@ class KredilyPayrollSettings(models.Model):
             'allow_individual_pf_esi_override': rec.allow_individual_pf_esi_override,
             'has_pt': rec.has_pt,
             'allow_pt_state_override': rec.allow_pt_state_override,
+            'pt_all_states': rec.pt_all_states,
+            'pt_states': [x.strip() for x in (rec.pt_states or '').split(',') if x.strip()],
+            'basic_pct': rec.basic_pct or 45.0,
+            'pt_default_state': rec.pt_default_state or '',
+            'payslip_format': rec.payslip_format or '1',
             'payroll_effective_date': rec.payroll_effective_date and rec.payroll_effective_date.strftime('%Y-%m-%d') or '',
             'pf_effective_date': rec.pf_effective_date and rec.pf_effective_date.strftime('%Y-%m-%d') or '',
             'esi_effective_date': rec.esi_effective_date and rec.esi_effective_date.strftime('%Y-%m-%d') or '',
@@ -98,6 +127,20 @@ class KredilyPayrollSettings(models.Model):
             'dir_show_email': rec.dir_show_email,
             'dir_show_phone': rec.dir_show_phone,
             'dir_show_location': rec.dir_show_location,
+            'decl_window_enabled': rec.decl_window_enabled,
+            'decl_window_type': rec.decl_window_type or 'monthly',
+            'decl_month_from': rec.decl_month_from or '01',
+            'decl_month_to': rec.decl_month_to or '01',
+            'decl_cutoff_month': rec.decl_cutoff_month or 'January',
+            'decl_cutoff_day': rec.decl_cutoff_day or '01',
+            'decl_yearly_from': rec.decl_yearly_from and rec.decl_yearly_from.strftime('%Y-%m-%d') or '',
+            'decl_yearly_to': rec.decl_yearly_to and rec.decl_yearly_to.strftime('%Y-%m-%d') or '',
+            'decl_apply_all': rec.decl_apply_all,
+            'decl_employee_ids': rec.decl_employee_ids.ids,
+            'decl_employees': [{'id': e.id, 'name': e.name} for e in rec.decl_employee_ids],
+            'dont_consider_hra_default': rec.dont_consider_hra_default,
+            'one_time_payment_taxable': rec.one_time_payment_taxable,
+            'mandatory_proof_submission': rec.mandatory_proof_submission,
         }
 
     @api.model
@@ -135,6 +178,27 @@ class KredilyPayrollSettings(models.Model):
             write_vals['has_pt'] = bool(vals['has_pt'])
         if 'allow_pt_state_override' in vals:
             write_vals['allow_pt_state_override'] = bool(vals['allow_pt_state_override'])
+        if 'pt_all_states' in vals:
+            write_vals['pt_all_states'] = bool(vals['pt_all_states'])
+        if 'pt_states' in vals:
+            states = vals['pt_states'] or []
+            if isinstance(states, str):
+                states = states.split(',')
+            write_vals['pt_states'] = ','.join(x.strip() for x in states if x and x.strip()) or False
+        if 'basic_pct' in vals:
+            try:
+                pct = float(vals['basic_pct'])
+            except (TypeError, ValueError):
+                raise UserError('Basic % must be a number.')
+            if not 10 <= pct <= 100:
+                raise UserError('Basic must be between 10% and 100% of CTC.')
+            write_vals['basic_pct'] = pct
+        if 'pt_default_state' in vals:
+            write_vals['pt_default_state'] = (vals['pt_default_state'] or '').strip() or False
+        if 'payslip_format' in vals:
+            fmt = str(vals['payslip_format'] or '1')
+            if fmt in [str(i) for i in range(1, 16)] + ['Custom']:
+                write_vals['payslip_format'] = fmt
         if 'payroll_effective_date' in vals:
             write_vals['payroll_effective_date'] = vals['payroll_effective_date'] or False
         if 'pf_effective_date' in vals:
@@ -160,5 +224,26 @@ class KredilyPayrollSettings(models.Model):
                     'dir_show_phone', 'dir_show_location'):
             if key in vals:
                 write_vals[key] = bool(vals[key])
+        if 'decl_window_enabled' in vals:
+            write_vals['decl_window_enabled'] = bool(vals['decl_window_enabled'])
+        if 'decl_window_type' in vals:
+            write_vals['decl_window_type'] = vals['decl_window_type'] or 'monthly'
+        for key in ('decl_month_from', 'decl_month_to', 'decl_cutoff_month', 'decl_cutoff_day'):
+            if key in vals:
+                write_vals[key] = vals[key] or False
+        if 'decl_yearly_from' in vals:
+            write_vals['decl_yearly_from'] = vals['decl_yearly_from'] or False
+        if 'decl_yearly_to' in vals:
+            write_vals['decl_yearly_to'] = vals['decl_yearly_to'] or False
+        if 'decl_apply_all' in vals:
+            write_vals['decl_apply_all'] = bool(vals['decl_apply_all'])
+        if 'decl_employee_ids' in vals:
+            ids = [int(i) for i in (vals['decl_employee_ids'] or [])]
+            write_vals['decl_employee_ids'] = [(6, 0, ids)]
+        for key in ('dont_consider_hra_default', 'one_time_payment_taxable', 'mandatory_proof_submission'):
+            if key in vals:
+                write_vals[key] = bool(vals[key])
         rec.write(write_vals)
+        if 'pay_cycle_from' in write_vals:
+            self.env['kredily.payroll'].resync_all_cycles()
         return self.get_settings()

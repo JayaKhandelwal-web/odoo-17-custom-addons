@@ -196,7 +196,7 @@
           <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('education'); this.closeMenuDrawer(); }">Education</div>
           <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('family'); this.closeMenuDrawer(); }">Family</div>
           <div class="kd-menu-drawer-subitem" t-on-click="() => { this.openMyProfileTab('documents'); this.closeMenuDrawer(); }">Documents</div>
-          <div class="kd-menu-drawer-subitem">File Manager</div>
+          <div class="kd-menu-drawer-subitem" t-on-click="openFileManager">File Manager</div>
         </div>
 
         <div class="kd-menu-drawer-item" t-on-click="() => { this.openSidebarModule('directory'); this.closeMenuDrawer(); }"><i class="fa fa-address-book-o kd-menu-drawer-icon"/><span>Directory</span></div>
@@ -8499,7 +8499,7 @@
                         <div class="p2-hero-period" t-esc="'CURRENT CYCLE &#183; ' + (state.periodRange || '')"/>
                         <div class="p2-hero-h" t-esc="p2CycleStatusLabel === 'Completed' ? 'Payroll completed' : 'Payroll in progress'"/>
                         <div class="p2-hero-sub">
-                          Step <t t-esc="p2HeroStageIndex"/> of 2 &#183; <b t-esc="p2HeroStageName"/> &#8212; <t t-esc="(state.data.total_employees || 0) + ' employees'"/> &#183; <t t-esc="(state.data.pending_count || 0) + ' needing attention'"/>
+                          Step <t t-esc="p2HeroStageIndex"/> of 4 &#183; <b t-esc="p2HeroStageName"/> &#8212; <t t-esc="(state.data.total_employees || 0) + ' employees'"/> &#183; <t t-esc="(state.data.pending_count || 0) + ' needing attention'"/>
                         </div>
                         <div class="p2-hero-steps">
                           <div t-foreach="p2HeroSteps" t-as="st" t-key="st_index" t-attf-class="p2-hero-step {{ st.state }}"/>
@@ -8516,7 +8516,7 @@
                       <div style="text-align:right;">
                         <div class="p2-hero-amount-lbl">NET PAYOUT</div>
                         <div class="p2-hero-amount" t-esc="formatLakh(state.data.net_pay)"/>
-                        <div style="font-size:var(--fs-sm);color:var(--ink-muted);margin-top:4px;">
+                        <div style="font-size:var(--fs-sm);color:rgba(255,255,255,.72);margin-top:4px;">
                           <t t-esc="'Gross ' + formatLakh(state.data.gross_pay) + ' &#183; Deductions &#8377;' + formatNumber(p2Deductions)"/>
                         </div>
                       </div>
@@ -8629,26 +8629,23 @@
 
             <t t-if="state.p2Tab === 'run'">
               <div class="p2-run-stages">
-                <div class="p2-run-stage">
-                  <div class="p2-run-stage-badge p2-run-badge-active">1</div>
-                  <div class="p2-run-stage-body">
-                    <div class="p2-run-stage-title">Calculate</div>
-                    <div class="p2-run-stage-sub" t-esc="p2CalculateSubtitle"/>
+                <t t-foreach="p2RunStages" t-as="stg" t-key="stg.n">
+                  <div t-if="stg_index > 0" t-attf-class="p2-run-stage-line {{ p2RunStages[stg_index - 1].state === 'done' ? 'done' : '' }}"/>
+                  <div class="p2-run-stage">
+                    <div t-attf-class="p2-run-stage-badge {{ stg.state === 'done' ? 'p2-run-badge-done' : (stg.state === 'active' ? 'p2-run-badge-active' : '') }}">
+                      <t t-if="stg.state === 'done'">&#10003;</t><t t-else="" t-esc="stg.n"/>
+                    </div>
+                    <div class="p2-run-stage-body">
+                      <div t-attf-class="p2-run-stage-title {{ stg.state === 'active' ? 'p2-run-title-active' : '' }}" t-esc="stg.title"/>
+                      <div t-if="stg.sub" class="p2-run-stage-sub" t-esc="stg.sub"/>
+                    </div>
                   </div>
-                </div>
-                <div class="p2-run-stage-line"/>
-                <div class="p2-run-stage">
-                  <div class="p2-run-stage-badge">2</div>
-                  <div class="p2-run-stage-body">
-                    <div class="p2-run-stage-title">Disburse &amp; Payslips</div>
-                    <div class="p2-run-stage-sub">Bank advice &#183; payslips</div>
-                  </div>
-                </div>
+                </t>
               </div>
 
               <div class="p2-card" style="margin-top:16px;">
                 <div class="p2-run-steptitle">
-                  <span>Step 1 &#183; Calculate</span>
+                  <span>Step 3 &#183; Calculate</span>
                   <span class="p2-run-steptitle-meta" t-esc="state.currentMonthName + ' ' + state.currentYear + ' &#183; ' + (state.data.total_employees || 0) + ' employees'"/>
                 </div>
 
@@ -10095,7 +10092,7 @@
                       </span>
                       <span class="ktbl-toolbar-gap"/>
                       <span style="display:flex;gap:7px;align-items:center;">
-                        <button class="btn bs bsm" type="button">&#11014; Import</button>
+                        <button class="btn bs bsm" type="button" t-on-click="() => this.pickAndImport('payout')">&#11014; Import</button>
                         <button class="btn bs bsm" type="button" t-on-click="exportPayoutBank">&#11015; Export</button>
                       </span>
                     </div>
@@ -10200,8 +10197,32 @@
                   <div class="p2-set-row">
                     <div class="p2-set-lbl">Applicable States</div>
                     <div style="display:flex;gap:5px;flex-wrap:wrap;max-width:60%;justify-content:flex-end;">
-                      <span class="chip ci">All states</span>
+                      <t t-if="state.ptCardEditMode">
+                        <span t-att-class="'chip' + (state.ptAllStates ? ' ci' : '')" style="cursor:pointer;" t-on-click="togglePtAllStatesP2">All states</span>
+                        <t t-if="!state.ptAllStates">
+                          <span t-foreach="state.ptStateList" t-as="st" t-key="st"
+                                t-att-class="'chip' + (state.ptStatesSel.includes(st) ? ' ci' : '')" style="cursor:pointer;"
+                                t-on-click="() => this.togglePtStateChip(st)" t-esc="st"/>
+                        </t>
+                      </t>
+                      <t t-else="">
+                        <span t-if="state.ptAllStates" class="chip ci">All states</span>
+                        <t t-else="">
+                          <span t-foreach="state.ptStatesSel" t-as="st" t-key="st" class="chip ci" t-esc="st"/>
+                          <span t-if="!state.ptStatesSel.length" class="chip">None selected</span>
+                        </t>
+                      </t>
                     </div>
+                  </div>
+                  <div class="p2-set-row">
+                    <div class="p2-set-lbl">Default PT state<span class="p2-set-hint">Used for employees whose work location has no state</span></div>
+                    <t t-if="state.ptCardEditMode">
+                      <select class="pfx-date" t-on-change="(ev) => this.state.ptDefaultState = ev.target.value">
+                        <option value="">None</option>
+                        <option t-foreach="state.ptStateList" t-as="st" t-key="st" t-att-value="st" t-att-selected="state.ptDefaultState === st" t-esc="st"/>
+                      </select>
+                    </t>
+                    <t t-else=""><span style="font-size:12.5px;" t-esc="state.ptDefaultState || '—'"/></t>
                   </div>
                   <div class="p2-set-row" style="border-bottom:0;">
                     <div class="p2-set-lbl">Allow PT state override<span class="p2-set-hint">Per-employee work-location PT</span></div>
@@ -10215,6 +10236,63 @@
                 </div>
 
                 <div class="p2-card" style="margin-top:14px;">
+                  <div class="p2-card-title">State PT slabs (monthly)</div>
+                  <div class="p2-set-row">
+                    <div class="p2-set-lbl">State</div>
+                    <select class="pfx-date" t-on-change="onPtSlabStateChange">
+                      <option value="">Select a state</option>
+                      <option t-foreach="state.ptStateList" t-as="st" t-key="st" t-att-value="st" t-att-selected="state.ptSlabState === st" t-esc="st"/>
+                    </select>
+                  </div>
+                  <t t-if="state.ptSlabs.length">
+                    <div class="p2-tbl"><table>
+                      <thead><tr><th>Monthly gross from</th><th>to</th><th>PT per month</th><th>February</th><th/></tr></thead>
+                      <tbody>
+                        <tr t-foreach="state.ptSlabs" t-as="sl" t-key="sl.id">
+                          <td t-esc="'&#8377;' + sl.from"/>
+                          <td t-esc="sl.to ? '&#8377;' + sl.to : 'and above'"/>
+                          <td><input type="number" class="pfx-date" style="width:90px;" t-att-value="sl.amount" t-on-input="(ev) => sl.amount = ev.target.value"/></td>
+                          <td><input type="number" class="pfx-date" style="width:90px;" t-att-value="sl.feb_amount" t-on-input="(ev) => sl.feb_amount = ev.target.value"/></td>
+                          <td><button class="btn bs bxs" type="button" t-on-click="() => this.savePtSlab(sl)">Save</button></td>
+                        </tr>
+                      </tbody>
+                    </table></div>
+                  </t>
+                  <div t-if="state.ptSlabMsg" class="kd-form-error" style="margin-top:8px;" t-esc="state.ptSlabMsg"/>
+                </div>
+
+                <t t-if="state.ptEmpEdit">
+                  <div class="kd-pse-overlay" t-on-click="closePtEmpEdit">
+                    <div class="kd-pse-modal" t-on-click.stop="">
+                      <div class="kd-pse-header">
+                        <span class="kd-pse-title">Professional Tax &#183; <t t-esc="state.ptEmpEdit.name"/></span>
+                        <button class="kd-pse-close" t-on-click="closePtEmpEdit">&#10005;</button>
+                      </div>
+                      <div class="kd-pse-body">
+                        <div class="kd-pse-field">
+                          <label class="kd-pse-label">PT applicable to this employee</label>
+                          <div t-att-class="'p2-sw' + (state.ptEmpEdit.applicable ? ' on' : '')" t-on-click="() => this.state.ptEmpEdit.applicable = !this.state.ptEmpEdit.applicable"/>
+                        </div>
+                        <div class="kd-pse-field">
+                          <label class="kd-pse-label">PT state override</label>
+                          <select class="kd-pse-select" t-on-change="(ev) => this.state.ptEmpEdit.state = ev.target.value"
+                                  t-att-disabled="!state.allowPtStateOverride">
+                            <option value="">Use work location state</option>
+                            <option t-foreach="state.ptStateList" t-as="st" t-key="st" t-att-value="st" t-att-selected="state.ptEmpEdit.state === st" t-esc="st"/>
+                          </select>
+                          <div t-if="!state.allowPtStateOverride" style="font-size:11px;color:#9ca3af;margin-top:4px;">State override is switched off in the PT settings.</div>
+                        </div>
+                        <div t-if="state.ptEmpEdit.error" class="kd-form-error" t-esc="state.ptEmpEdit.error"/>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+                          <button class="btn bs bxs" type="button" t-on-click="closePtEmpEdit">Cancel</button>
+                          <button class="btn bp bxs" type="button" t-on-click="savePtEmpEdit">&#10003; Save</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </t>
+
+                <div class="p2-card" style="margin-top:14px;">
                   <div class="p2-card-title">Employee Directory &#183; per-employee PT</div>
                   <div class="ktbl-wrap ktbl-d-md">
                     <div class="ktbl-toolbar">
@@ -10225,7 +10303,7 @@
                       </span>
                       <span class="ktbl-toolbar-gap"/>
                       <span style="display:flex;gap:7px;align-items:center;">
-                        <button class="btn bs bsm" type="button">&#11014; Import</button>
+                        <button class="btn bs bsm" type="button" t-on-click="() => this.pickAndImport('pt')">&#11014; Import</button>
                         <button class="btn bs bsm" type="button" t-on-click="exportPtOverview">&#11015; Export</button>
                       </span>
                     </div>
@@ -10257,7 +10335,7 @@
                               <td t-esc="emp.ptApplicable ? 'Yes' : 'No'"/>
                               <td class="ktbl-truncate" t-esc="emp.ptState || '&#8212;'"/>
                               <td t-esc="'&#8377;' + (emp.ptAmount || 0)"/>
-                              <td class="ktbl-pin ktbl-pin-r ktbl-pin-r-edge" style="right:0px;"><button class="btn bs bxs" type="button">Edit</button></td>
+                              <td class="ktbl-pin ktbl-pin-r ktbl-pin-r-edge" style="right:0px;"><button class="btn bs bxs" type="button" t-on-click="() => this.openPtEmpEdit(emp)">Edit</button></td>
                             </tr>
                           </t>
                         </tbody>
@@ -10857,7 +10935,7 @@
         <div class="knd2-side-card knd2-side-refer">
           <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
           <div class="knd2-side-note">They get &#8377;40,000 plan free &#183; You get &#8377;10,000 Amazon voucher</div>
-          <button type="button" class="knd2-refer-btn">Share Now</button>
+          <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
         </div>
       </aside>
       </div>
@@ -11630,7 +11708,8 @@
                       <div class="kd-plan-name">Enterprise</div>
                       <div class="kd-plan-price">₹3750/Month/upto 25 emp</div>
                       <div class="kd-plan-sub">₹150 per additional emp 25+</div>
-                      <button class="kd-plan-current-btn">Current Plan</button>
+                      <button class="kd-plan-current-btn" t-on-click="showPlanNote">Current Plan</button>
+                      <div t-if="state.planNote" style="font-size:11px;margin-top:4px;" t-esc="state.planNote"/>
                       <div class="kd-plan-valid">Valid till 26/05/2027</div>
                     </th>
                   </tr>
@@ -11699,7 +11778,8 @@
                   </div>
                   <div class="kd-plan-summary-line">
                     <span>Apply Coupon</span>
-                    <button class="kd-plan-coupon-btn">No Coupons</button>
+                    <button class="kd-plan-coupon-btn" t-on-click="showCouponNote">No Coupons</button>
+                    <span t-if="state.couponNote" style="font-size:11px;margin-left:8px;" t-esc="state.couponNote"/>
                   </div>
                 </div>
 
@@ -12654,7 +12734,7 @@
               <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'normal' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('normal')">Normal Shift</button>
               <button class="kd-rules-shift-tab" t-att-class="state.attRules.shiftTab === 'rotational' ? 'active' : ''" t-on-click="() => this.setRulesShiftTab('rotational')">Rotational Shift <sup class="kd-rules-beta">Beta</sup> <span class="kd-rules-beta-dot"/></button>
             </div>
-            <button class="kd-rules-resend-btn">RESEND REMINDER</button>
+            <button class="kd-rules-resend-btn" t-on-click="resendRulesReminder">RESEND REMINDER</button>
           </div>
 
           <t t-if="state.attRules.shiftTab === 'normal'">
@@ -15202,6 +15282,8 @@
                         <tbody>
                           <tr t-if="state.prEmpDetail.paySlip.data.basic"><td>Basic</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.basic)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.hra"><td>HRA</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.hra)"/></tr>
+                          <tr t-if="state.prEmpDetail.paySlip.data.da"><td>DA</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.da)"/></tr>
+                          <tr t-foreach="state.prEmpDetail.paySlip.data.components || []" t-as="cp" t-key="cp.rule_id"><td t-esc="cp.name"/><td t-esc="formatNumber(cp.proof_pending ? 0 : cp.amount)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.overtime"><td>Overtime</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.overtime)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.petrol"><td>PETROL</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.petrol)"/></tr>
                           <tr t-if="state.prEmpDetail.paySlip.data.hotel_allowance"><td>Hotel Allowance</td><td t-esc="formatNumber(state.prEmpDetail.paySlip.data.hotel_allowance)"/></tr>
@@ -15259,6 +15341,7 @@
                     <tbody>
                       <tr><td>Basic</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_basic"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.basic"/></tr>
                       <tr t-if="state.prEmpDetail.salaryStructure.data.hra"><td>HRA</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_hra"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.hra"/></tr>
+                      <tr t-if="state.prEmpDetail.salaryStructure.data.da"><td>DA</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_da"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.da"/></tr>
                       <tr t-if="state.prEmpDetail.salaryStructure.data.special"><td>Special Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_special"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.special"/></tr>
                       <tr t-if="state.prEmpDetail.salaryStructure.data.hotel_allowance"><td>Hotel Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_hotel_allowance"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.hotel_allowance"/></tr>
                       <tr t-if="state.prEmpDetail.salaryStructure.data.medical_allowance"><td>Medical Allowance</td><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.monthly_medical_allowance"/><td class="kd-salstruct-amt" t-esc="state.prEmpDetail.salaryStructure.data.medical_allowance"/></tr>
@@ -15273,7 +15356,7 @@
                     </tbody>
                   </table>
                   <div class="kd-salstruct-revise-row">
-                    <button class="kd-salstruct-revise-btn">Revise Salary</button>
+                    <button class="kd-salstruct-revise-btn" t-on-click="reviseSalaryFromDetail">Revise Salary</button>
                   </div>
                   <div class="kd-salstruct-footnote">* The effective date is the effective date of the most recent change in the CTC/Gross or the structure breakup.</div>
                 </div>
@@ -17317,7 +17400,7 @@
                         </div>
                       </div>
                       <div class="kd-ov-toolbar-right">
-                        <button class="kd-ov-import-btn"><i class="fa fa-upload"/> Import</button>
+                        <button class="kd-ov-import-btn" t-on-click="() => this.pickAndImport('pt')"><i class="fa fa-upload"/> Import</button>
                         <button class="kd-ov-export-btn"><i class="fa fa-download"/> Export</button>
                         <div class="kd-ov-show-wrap">
                           <span>Show</span>
@@ -17556,7 +17639,7 @@
                               <td t-esc="emp.ptApplicable ? 'Yes' : 'No'"/>
                               <td t-esc="emp.ptState"/>
                               <td t-esc="emp.ptAmount"/>
-                              <td><span class="kd-ov-edit-link">Edit</span></td>
+                              <td><span class="kd-ov-edit-link" t-on-click="() => this.openPtEmpEdit(emp)">Edit</span></td>
                             </tr>
                           </t>
                         </tbody>
@@ -17769,7 +17852,7 @@
                       </button>
                     </div>
                     <div class="kd-ps-toolbar-right">
-                      <button class="kd-ps-import-btn"><i class="fa fa-arrow-circle-down"/> Import</button>
+                      <button class="kd-ps-import-btn" t-on-click="() => this.pickAndImport('payout')"><i class="fa fa-arrow-circle-down"/> Import</button>
                       <button class="kd-ps-export-btn"><i class="fa fa-arrow-circle-up"/> Export</button>
                       <span class="kd-ps-show-label">Show</span>
                       <select class="kd-ps-per-page" t-on-change="onPayoutEmpPerPageChange">
@@ -17945,6 +18028,7 @@
                            t-on-click="() => this.state.payslipActiveFormat = fmt">
                         <t t-if="fmt === 'Custom'">Custom Format</t>
                         <t t-else="">Format <t t-esc="fmt"/></t>
+                        <i t-if="String(state.payslipDefaultFormat) === String(fmt)" class="fa fa-star" title="Company Default" style="margin-left:6px;color:#d97706;"/>
                       </div>
                     </t>
                   </div>
@@ -17961,12 +18045,16 @@
                         </span>
                         <a class="kd-slip-reg-addr-link">Registered address</a>
                       </div>
-                      <t t-if="state.payslipActiveFormat === 1">
-                        <button class="kd-slip-default-btn kd-slip-default-active"><i class="fa fa-check"/> Company Default</button>
-                      </t>
-                      <t t-else="">
-                        <button class="kd-slip-default-btn">Set as Company Default</button>
-                      </t>
+                      <div style="display:flex;gap:10px;align-items:center;">
+                        <a class="kd-slip-reg-addr-link" target="_blank"
+                           t-att-href="'/kredily/payslip/preview?format=' + state.payslipActiveFormat">Preview PDF</a>
+                        <t t-if="String(state.payslipDefaultFormat) === String(state.payslipActiveFormat)">
+                          <button class="kd-slip-default-btn kd-slip-default-active"><i class="fa fa-check"/> Company Default</button>
+                        </t>
+                        <t t-else="">
+                          <button class="kd-slip-default-btn" t-on-click="setPayslipDefault">Set as Company Default</button>
+                        </t>
+                      </div>
                     </div>
 
                     <!-- Payslip preview card -->
@@ -18740,27 +18828,23 @@
                    Settings > Bank Integration > Configure. -->
               <t t-name="kredily.BankIntegrationSettings">
                 <div class="kd-bank-wrapper">
-
-                  <!-- Tab pills -->
                   <div class="kd-bank-tabs">
                     <div t-att-class="'kd-bank-tab' + (state.bankActiveTab === 'kredpay' ? ' kd-bank-tab-active' : '')"
-                         t-on-click="() => this.state.bankActiveTab = 'kredpay'">KredPay</div>
+                         t-on-click="() => this.setBankTab('kredpay')">KredPay</div>
                     <div t-att-class="'kd-bank-tab' + (state.bankActiveTab === 'icici' ? ' kd-bank-tab-active' : '')"
-                         t-on-click="() => this.state.bankActiveTab = 'icici'">ICICI Bank</div>
+                         t-on-click="() => this.setBankTab('icici')">ICICI Bank</div>
                   </div>
+                  <t t-if="state.bankError">
+                    <div class="kd-form-error" style="margin:8px 0;" t-esc="state.bankError"/>
+                  </t>
 
                   <!-- KredPay Tab -->
                   <t t-if="state.bankActiveTab === 'kredpay'">
-
-                    <!-- KYC Verified -->
-                    <div class="kd-bank-kyc-row">
+                    <t t-set="kp" t-value="state.bank.kredpay or {}"/>
+                    <div class="kd-bank-kyc-row" t-if="kp.status === 'REGISTERED'">
                       <i class="fa fa-check-circle kd-bank-kyc-icon"/> KYC Verified
                     </div>
-
-                    <!-- Main two-column card -->
                     <div class="kd-bank-main-card">
-
-                      <!-- Left: KredPay account info -->
                       <div class="kd-bank-left">
                         <div class="kd-bank-logo-box">
                           <span class="kd-bank-logo-y">Y</span>
@@ -18769,126 +18853,102 @@
                             <div class="kd-bank-logo-sub">Virtual Banking</div>
                           </div>
                         </div>
-
                         <div class="kd-bank-info-grid">
                           <div class="kd-bank-info-item">
                             <div class="kd-bank-info-lbl">Account Title</div>
-                            <div class="kd-bank-info-val">KredPay Account</div>
+                            <div class="kd-bank-info-val" t-esc="kp.account_title"/>
                           </div>
                           <div class="kd-bank-info-item">
                             <div class="kd-bank-info-lbl">Account No</div>
-                            <div class="kd-bank-info-val">KREDLYOANNTRA002</div>
+                            <div class="kd-bank-info-val" t-esc="kp.account_no"/>
                           </div>
                           <div class="kd-bank-info-item">
                             <div class="kd-bank-info-lbl">IFSC Code</div>
-                            <div class="kd-bank-info-val">ICIC0000106</div>
+                            <div class="kd-bank-info-val" t-esc="kp.ifsc"/>
                           </div>
                           <div class="kd-bank-info-item">
                             <div class="kd-bank-info-lbl">Account Balance</div>
-                            <div class="kd-bank-info-balance">&#8377; -282985.00</div>
+                            <div class="kd-bank-info-balance">&#8377; <t t-esc="(kp.balance || 0).toFixed(2)"/></div>
                           </div>
                         </div>
-
                         <div class="kd-bank-howto">
                           <div class="kd-bank-howto-title">How to use KredPay:</div>
-                          <div class="kd-bank-howto-step"><span class="kd-bank-step-lbl">Step 1 -</span> Setup Kredpay by providing company KYC details and admin contact details</div>
-                          <div class="kd-bank-howto-step"><span class="kd-bank-step-lbl">Step 2 -</span> Enjoy one click rewards payout to your employees from KredPay balance(* 0 Convenience charges)</div>
+                          <div class="kd-bank-howto-step"><span class="kd-bank-step-lbl">Step 1 -</span> Add funds to the KredPay virtual account (below) and set the admin contact details</div>
+                          <div class="kd-bank-howto-step"><span class="kd-bank-step-lbl">Step 2 -</span> Mark a salary "Paid" in Payout with payment mode KredPay: the amount is debited from this balance</div>
                         </div>
-
-                        <button class="kd-bank-disable-btn">DISABLE</button>
+                        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+                          <input type="number" min="1" class="kd-pt-state-input" style="width:120px;" placeholder="Amount"
+                                 t-att-value="state.bankFundsAmount" t-on-input="(ev) => this.state.bankFundsAmount = ev.target.value"/>
+                          <button class="kd-bank-refresh-btn" t-on-click="addBankFunds"><i class="fa fa-plus"/> ADD FUNDS</button>
+                        </div>
+                        <button class="kd-bank-disable-btn" t-on-click="() => this.toggleBankEnabled('kredpay')"
+                                t-esc="kp.enabled ? 'DISABLE' : 'ENABLE'"/>
                       </div>
-
-                      <!-- Divider -->
                       <div class="kd-bank-divider"/>
-
-                      <!-- Right: KredPay Admin -->
                       <div class="kd-bank-right">
                         <div class="kd-bank-admin-title">KREDPAY ADMIN</div>
                         <div class="kd-bank-admin-desc">
                           Set your CEO or HR admin as the KredPay admin.
-                          <a class="kd-bank-admin-link">Update Admin</a>
+                          <a class="kd-bank-admin-link" t-on-click="() => this.editBank('kredpay')">Update Admin</a>
                         </div>
                         <div class="kd-bank-admin-note">Adding user manually will create a new employee and assign them HR admin role.</div>
                         <div class="kd-bank-admin-warn">Once set, only KredPay Admin will have the authority to change the user details.</div>
-
                         <div class="kd-bank-admin-fields">
-                          <div class="kd-bank-admin-field">
-                            <div class="kd-bank-admin-lbl">Name</div>
-                            <div class="kd-bank-admin-val">Sunita Ratnawat</div>
-                            <div class="kd-bank-admin-underline"/>
+                          <t t-foreach="[['admin_name','Name'],['admin_email','Email ID'],['admin_phone','Phone Number']]" t-as="f" t-key="f[0]">
+                            <div class="kd-bank-admin-field">
+                              <div class="kd-bank-admin-lbl"><t t-esc="f[1]"/> <i t-if="kp[f[0]]" class="fa fa-check-circle kd-bank-field-ok"/></div>
+                              <t t-if="state.bankEditing === 'kredpay'">
+                                <input class="kd-pt-state-input" style="width:100%;" t-att-value="state.bankForm[f[0]]"
+                                       t-on-input="(ev) => this.state.bankForm[f[0]] = ev.target.value"/>
+                              </t>
+                              <t t-else="">
+                                <div class="kd-bank-admin-val" t-esc="kp[f[0]] || '—'"/>
+                                <div class="kd-bank-admin-underline"/>
+                              </t>
+                            </div>
+                          </t>
+                        </div>
+                        <t t-if="state.bankEditing === 'kredpay'">
+                          <div style="display:flex;gap:8px;margin-top:12px;">
+                            <button class="btn bs bxs" type="button" t-on-click="cancelBankEdit">Cancel</button>
+                            <button class="btn bp bxs" type="button" t-on-click="() => this.saveBank('kredpay')">&#10003; Save</button>
                           </div>
-                          <div class="kd-bank-admin-field">
-                            <div class="kd-bank-admin-lbl">Email ID <i class="fa fa-check-circle kd-bank-field-ok"/></div>
-                            <div class="kd-bank-admin-val">namanratnawat.in@gmail.com</div>
-                            <div class="kd-bank-admin-underline"/>
-                          </div>
-                          <div class="kd-bank-admin-field">
-                            <div class="kd-bank-admin-lbl">Phone Number <i class="fa fa-check-circle kd-bank-field-ok"/></div>
-                            <div class="kd-bank-admin-val">9425678407</div>
-                            <div class="kd-bank-admin-underline"/>
-                          </div>
-                        </div>
-                      </div>
-
-                    </div><!-- end main card -->
-
-                    <!-- Virtual Account Statement -->
-                    <div class="kd-bank-stmt-section">
-                      <div class="kd-bank-stmt-header">
-                        <div class="kd-bank-stmt-title">VIRTUAL ACCOUNT STATEMENT</div>
-                        <div class="kd-bank-stmt-period">
-                          Last 1 week
-                          <i class="fa fa-caret-down" style="margin-left:4px;"/>
-                        </div>
-                      </div>
-
-                      <div class="kd-bank-stmt-toolbar">
-                        <div class="kd-bank-stmt-search-wrap">
-                          <i class="fa fa-search kd-bank-stmt-search-icon"/>
-                          <input class="kd-bank-stmt-search" type="text" placeholder="Search"/>
-                        </div>
-                        <div class="kd-bank-stmt-balance">Balance: &#8377; -282985.00</div>
-                        <div class="kd-bank-stmt-actions">
-                          <button class="kd-bank-refresh-btn"><i class="fa fa-refresh"/> REFRESH</button>
-                          <button class="kd-bank-export-btn"><i class="fa fa-upload"/> Export</button>
-                          <span class="kd-bank-show-lbl">Show</span>
-                          <select class="kd-bank-show-sel"><option>20</option><option>50</option><option>100</option></select>
-                        </div>
-                      </div>
-
-                      <table class="kd-bank-stmt-table">
-                        <thead>
-                          <tr>
-                            <th>Date</th>
-                            <th>Description</th>
-                            <th>Type <i class="fa fa-filter" style="font-size:10px;color:#aaa;margin-left:3px;"/></th>
-                            <th>Credit</th>
-                            <th>Debit</th>
-                            <th>Balance</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td colspan="6" class="kd-bank-stmt-empty">No data available in table</td>
-                          </tr>
-                        </tbody>
-                      </table>
-
-                      <div class="kd-bank-stmt-pagination">
-                        <span class="kd-bank-pg-btn">&lt;&lt; FIRST</span>
-                        <span class="kd-bank-pg-btn">&lt; PREVIOUS</span>
-                        <span class="kd-bank-pg-btn">NEXT &gt;</span>
-                        <span class="kd-bank-pg-btn">LAST &gt;&gt;</span>
+                        </t>
                       </div>
                     </div>
 
-                  </t><!-- end KredPay tab -->
+                    <div class="kd-bank-stmt-section">
+                      <div class="kd-bank-stmt-header">
+                        <div class="kd-bank-stmt-title">VIRTUAL ACCOUNT STATEMENT</div>
+                      </div>
+                      <div class="kd-bank-stmt-toolbar">
+                        <div class="kd-bank-stmt-search-wrap">
+                          <i class="fa fa-search kd-bank-stmt-search-icon"/>
+                          <input class="kd-bank-stmt-search" type="text" placeholder="Search" t-on-input="onBankStmtSearch"/>
+                        </div>
+                        <div class="kd-bank-stmt-balance">Balance: &#8377; <t t-esc="(kp.balance || 0).toFixed(2)"/></div>
+                        <div class="kd-bank-stmt-actions">
+                          <button class="kd-bank-refresh-btn" t-on-click="() => this.refreshBank('kredpay')"><i class="fa fa-refresh"/> REFRESH</button>
+                          <button class="kd-bank-export-btn" t-on-click="exportBankStatement"><i class="fa fa-upload"/> Export</button>
+                        </div>
+                      </div>
+                      <table class="kd-bank-stmt-table">
+                        <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Credit</th><th>Debit</th></tr></thead>
+                        <tbody>
+                          <tr t-if="!state.bankStmt.rows.length"><td colspan="5" class="kd-bank-stmt-empty">No data available in table</td></tr>
+                          <tr t-foreach="state.bankStmt.rows" t-as="sr" t-key="sr.id">
+                            <td t-esc="sr.date"/><td t-esc="sr.description"/><td t-esc="sr.type"/>
+                            <td t-esc="sr.credit ? sr.credit.toFixed(2) : ''"/><td t-esc="sr.debit ? sr.debit.toFixed(2) : ''"/>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </t>
 
                   <!-- ICICI Bank Tab -->
                   <t t-if="state.bankActiveTab === 'icici'">
+                    <t t-set="ic" t-value="state.bank.icici or {}"/>
                     <div class="kd-icici-wrapper">
-
-                      <!-- Header row: logo + action buttons -->
                       <div class="kd-icici-header">
                         <div class="kd-icici-logo-box">
                           <div class="kd-icici-logo-icon"><i class="fa fa-university"/></div>
@@ -18898,68 +18958,59 @@
                           </div>
                         </div>
                         <div class="kd-icici-header-btns">
-                          <button class="kd-icici-refresh-btn">REFRESH STATUS</button>
-                          <button class="kd-icici-disable-btn">DISABLE</button>
+                          <button class="kd-icici-refresh-btn" t-on-click="() => this.refreshBank('icici')">REFRESH STATUS</button>
+                          <button class="kd-icici-disable-btn" t-on-click="() => this.toggleBankEnabled('icici')" t-esc="ic.enabled ? 'DISABLE' : 'ENABLE'"/>
                         </div>
                       </div>
-
-                      <!-- Tagline -->
-                      <div class="kd-icici-tagline">Setup your ICICI Account with Kredily and pay your employees with a single click.</div>
-
-                      <!-- Account details box -->
+                      <div class="kd-icici-tagline">Setup your ICICI account with Kredily and generate the bulk salary payment file with a single click.</div>
                       <div class="kd-icici-detail-box">
                         <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Account Status</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val kd-icici-registered">REGISTERED</span>
+                          <span class="kd-icici-det-lbl">Account Status</span><span class="kd-icici-det-sep">:</span>
+                          <span t-att-class="'kd-icici-det-val' + (ic.status === 'REGISTERED' ? ' kd-icici-registered' : '')" t-esc="ic.status"/>
                         </div>
                         <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Corp ID</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">591421548</span>
+                          <span class="kd-icici-det-lbl">Integration</span><span class="kd-icici-det-sep">:</span>
+                          <span class="kd-icici-det-val" t-esc="ic.enabled ? 'Enabled' : 'Disabled'"/>
                         </div>
-                        <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">User ID</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">NAMANRAT</span>
-                        </div>
-                        <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Token Number</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">1011570</span>
-                        </div>
-                        <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Token Valid Till</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">Dec. 20, 2024</span>
-                        </div>
-
+                        <t t-foreach="[['corp_id','Corp ID'],['user_id_code','User ID']]" t-as="f" t-key="f[0]">
+                          <div class="kd-icici-detail-row">
+                            <span class="kd-icici-det-lbl" t-esc="f[1]"/><span class="kd-icici-det-sep">:</span>
+                            <t t-if="state.bankEditing === 'icici'">
+                              <input class="kd-pt-state-input" t-att-value="state.bankForm[f[0]]" t-on-input="(ev) => this.state.bankForm[f[0]] = ev.target.value"/>
+                            </t>
+                            <t t-else=""><span class="kd-icici-det-val" t-esc="ic[f[0]] || '—'"/></t>
+                          </div>
+                        </t>
                         <div class="kd-icici-selected-hdr">Selected Account</div>
-
-                        <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Account Title</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">ANNAPURNA TOUR AND TRAVELS <strong>LLP</strong></span>
-                        </div>
-                        <div class="kd-icici-detail-row">
-                          <span class="kd-icici-det-lbl">Account Number</span>
-                          <span class="kd-icici-det-sep">:</span>
-                          <span class="kd-icici-det-val">XXXXXXXX2363</span>
+                        <t t-foreach="[['account_title','Account Title'],['account_no','Account Number'],['ifsc','IFSC']]" t-as="f" t-key="f[0]">
+                          <div class="kd-icici-detail-row">
+                            <span class="kd-icici-det-lbl" t-esc="f[1]"/><span class="kd-icici-det-sep">:</span>
+                            <t t-if="state.bankEditing === 'icici'">
+                              <input class="kd-pt-state-input" t-att-value="state.bankForm[f[0]]" t-on-input="(ev) => this.state.bankForm[f[0]] = ev.target.value"/>
+                            </t>
+                            <t t-else=""><span class="kd-icici-det-val" t-esc="ic[f[0]] || '—'"/></t>
+                          </div>
+                        </t>
+                        <div style="display:flex;gap:8px;margin-top:12px;">
+                          <t t-if="state.bankEditing === 'icici'">
+                            <button class="btn bs bxs" type="button" t-on-click="cancelBankEdit">Cancel</button>
+                            <button class="btn bp bxs" type="button" t-on-click="() => this.saveBank('icici')">&#10003; Save</button>
+                          </t>
+                          <t t-else="">
+                            <button class="btn bs bxs" type="button" t-on-click="() => this.editBank('icici')">&#9998; Edit details</button>
+                          </t>
                         </div>
                       </div>
-
-                      <!-- Activities -->
                       <div class="kd-icici-activities">
                         <div class="kd-icici-act-title">Activities</div>
                         <hr class="kd-icici-act-hr"/>
                         <ul class="kd-icici-act-list">
-                          <li><a class="kd-icici-act-link">Add Token</a></li>
+                          <li>Download the bank payment file from Run Payroll &gt; Payout (&#8220;Bank File&#8221;) and upload it in your ICICI corporate portal.</li>
+                          <li t-if="ic.last_refreshed">Last refreshed: <t t-esc="ic.last_refreshed"/></li>
                         </ul>
                       </div>
-
                     </div>
                   </t>
-
                 </div><!-- end kd-bank-wrapper -->
               </t>
 
@@ -19072,7 +19123,7 @@
                   <i class="fa fa-info-circle kst-info-icon"/>
                 </div>
                 <div class="kst-table-toolbar">
-                  <span class="kst-count">0</span>
+                  <span class="kst-count" t-esc="filteredForm16Records.length"/>
                   <div class="kst-search-box">
                     <input type="text" placeholder="Search" class="kst-search-input" t-on-input="onForm16Search"/>
                     <i class="fa fa-search kst-search-icon"/>
@@ -19099,10 +19150,10 @@
                     </t>
                     <t t-foreach="filteredForm16Records" t-as="rec" t-key="rec.id">
                       <tr>
-                        <td><t t-esc="rec.id"/></td>
+                        <td><t t-esc="rec.emp_code || rec.id"/></td>
                         <td><t t-esc="rec.employeeName"/></td>
-                        <td><t t-esc="rec.partA"/></td>
-                        <td><t t-esc="rec.partB"/></td>
+                        <td><a t-if="rec.partA === 'Generated'" t-att-href="'/kredily/form16/download?record_id=' + rec.id" target="_blank">Download</a><t t-else="">-</t></td>
+                        <td><a t-if="rec.partB === 'Generated'" t-att-href="'/kredily/form16/download?record_id=' + rec.id" target="_blank">Download</a><t t-else="">-</t></td>
                         <td><t t-esc="rec.panNo"/></td>
                         <td><t t-esc="rec.generatedDate"/></td>
                         <td><t t-esc="rec.releasedOn"/></td>
@@ -19115,8 +19166,9 @@
                   <span class="kst-page-btn kst-page-disabled">NEXT &#8250;</span>
                 </div>
                 <div class="kst-footer-btns">
-                  <button class="kst-gen-btn">GENERATE FORM 16</button>
-                  <button class="kst-release-btn">RELEASE TO EMPLOYEES</button>
+                  <span t-if="state.form16Msg" style="font-size:12.5px;margin-right:12px;" t-esc="state.form16Msg"/>
+                  <button class="kst-gen-btn" t-att-disabled="state.form16Busy" t-on-click="generateForm16">GENERATE FORM 16</button>
+                  <button class="kst-release-btn" t-att-disabled="state.form16Busy" t-on-click="releaseForm16">RELEASE TO EMPLOYEES</button>
                 </div>
               </t>
 
@@ -20099,6 +20151,17 @@
                    placeholder=""/>
           </div>
         </div>
+        <div class="kd-cc-calc-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <span class="kd-cc-field-label">Apply to salary structures</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px 14px;">
+            <label t-foreach="state.compStructureList" t-as="stc" t-key="stc.id" style="font-size:12.5px;display:flex;gap:5px;align-items:center;cursor:pointer;">
+              <input type="checkbox" t-att-checked="state.compForm.structure_ids.includes(stc.id)"
+                     t-on-change="() => this.toggleCompStructure(stc.id)"/>
+              <span t-esc="stc.name"/>
+            </label>
+            <span t-if="!state.compStructureList.length" style="font-size:12px;color:#9ca3af;">No salary structures yet.</span>
+          </div>
+        </div>
 
         <!-- Formula Help — inline, shown when amount input is focused -->
         <t t-if="state.showFormulaHelp">
@@ -20360,8 +20423,8 @@
             <t t-elif="state.myPay.tab === 'tax'">
               <t t-set="tx" t-value="state.myPay.tax"/>
               <div class="p2-tx-tabs">
-                <button type="button" t-att-class="'p2-tx-tab' + (state.myPay.taxTab === 'summary' ? ' active' : '')" t-on-click="() => this.setMyPayTaxTab('summary')">Tax Summary</button>
-                <button type="button" t-att-class="'p2-tx-tab' + (state.myPay.taxTab === 'computation' ? ' active' : '')" t-on-click="() => this.setMyPayTaxTab('computation')">Tax Computation</button>
+                <button type="button" t-if="!tx or tx.show_projection !== false" t-att-class="'p2-tx-tab' + (state.myPay.taxTab === 'summary' ? ' active' : '')" t-on-click="() => this.setMyPayTaxTab('summary')">Tax Summary</button>
+                <button type="button" t-if="!tx or tx.show_computation !== false" t-att-class="'p2-tx-tab' + (state.myPay.taxTab === 'computation' ? ' active' : '')" t-on-click="() => this.setMyPayTaxTab('computation')">Tax Computation</button>
                 <button type="button" t-att-class="'p2-tx-tab' + (state.myPay.taxTab === 'declarations' ? ' active' : '')" t-on-click="() => this.setMyPayTaxTab('declarations')">Declarations</button>
               </div>
 
@@ -20419,7 +20482,8 @@
                 <div class="p2-card p2-dc-head">
                   <div class="p2-dc-title">Summary of your Tax Declaration / Proof Submission</div>
                   <div class="p2-dc-fy" t-esc="myPayFySpaced"/>
-                  <div class="p2-dc-right"><b>Window Closed</b><span t-esc="state.myPay.scheme"/></div>
+                  <div class="p2-dc-right"><b t-esc="state.myPay.decl and state.myPay.decl.window.open ? 'Window Open' : 'Window Closed'"/><span t-esc="state.myPay.scheme"/></div>
+                  <div t-if="state.myPay.decl" style="font-size:12px;color:var(--ink-muted);margin-top:4px;" t-esc="state.myPay.decl.window.message"/>
                 </div>
                 <div class="p2-dc-tabs">
                   <button type="button" t-att-class="'p2-dc-tab' + (state.myPay.declTab === 'overview' ? ' active' : '')" t-on-click="() => { this.state.myPay.declTab = 'overview' }">Overview</button>
@@ -20432,7 +20496,7 @@
                       <div class="p2-dc-scheme-lbl">TAX SCHEME</div>
                       <div class="p2-dc-scheme-val" t-esc="state.myPay.scheme"/>
                     </div>
-                    <div class="p2-dc-scheme-status">Not Submitted</div>
+                    <div class="p2-dc-scheme-status" t-esc="state.myPay.decl ? state.myPay.decl.status_label : 'Not Submitted'"/>
                     <button type="button" class="p2-dc-change" t-on-click="toggleMySchemeChange">Change Scheme</button>
                   </div>
                   <div class="p2-card p2-tx-card" style="margin-top:18px;">
@@ -20441,17 +20505,24 @@
                       <table class="p2-tx-table p2-dc-table">
                         <thead><tr><th>Section</th><th>Declared Amount</th><th>Status</th></tr></thead>
                         <tbody>
-                          <tr class="hl"><td class="b">HRA</td><td>0</td><td>No Entry Yet</td></tr>
-                          <tr class="grp" t-on-click="() => { this.state.myPay.declOpen = !this.state.myPay.declOpen }">
-                            <td class="b"><span class="p2-dc-caret" t-esc="state.myPay.declOpen ? '▾' : '▸'"/> Deductions</td><td class="b">0</td><td>No Entry Yet</td>
+                          <tr t-foreach="state.myPay.decl ? state.myPay.decl.sections : []" t-as="sec" t-key="sec.key">
+                            <td class="b" t-esc="sec.label"/>
+                            <td>
+                              <t t-if="state.myPay.decl.window.open">
+                                <input type="number" min="0" style="width:120px;" t-att-value="state.myPay.declForm[sec.key]"
+                                       t-on-input="(ev) => this.onMyPayDeclInput(sec.key, ev)"/>
+                              </t>
+                              <t t-else="" t-esc="sec.amount"/>
+                            </td>
+                            <td t-esc="sec.amount ? state.myPay.decl.status_label : 'No Entry Yet'"/>
                           </tr>
-                          <t t-if="state.myPay.declOpen">
-                            <tr t-foreach="myPayDeclRows" t-as="dr" t-key="dr.label">
-                              <td class="b" t-esc="dr.label"/><td t-esc="dr.amount"/><td t-esc="dr.status"/>
-                            </tr>
-                          </t>
                         </tbody>
                       </table>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;">
+                      <button type="button" class="btn bp bsm" t-att-disabled="!state.myPay.decl or !state.myPay.decl.window.open"
+                              t-on-click="saveMyPayDecl">Submit Declaration</button>
+                      <span t-if="state.myPay.declMsg" style="font-size:12.5px;" t-esc="state.myPay.declMsg"/>
                     </div>
                   </div>
                 </t>
@@ -20460,7 +20531,7 @@
                   <div class="p2-card p2-dc-forms">
                     <div class="p2-dc-ftabs">
                       <button type="button" t-att-class="'p2-dc-ftab' + (state.myPay.formTab === '12bb' ? ' active' : '')" t-on-click="() => { this.state.myPay.formTab = '12bb' }">Form 12BB</button>
-                      <button type="button" t-att-class="'p2-dc-ftab' + (state.myPay.formTab === '16' ? ' active' : '')" t-on-click="() => { this.state.myPay.formTab = '16' }">Form 16</button>
+                      <button type="button" t-att-class="'p2-dc-ftab' + (state.myPay.formTab === '16' ? ' active' : '')" t-on-click="() => { this.state.myPay.formTab = '16'; this.loadMyForm16(); }">Form 16</button>
                     </div>
                     <t t-if="state.myPay.formTab === '12bb'">
                       <div class="p2-dc-ftitle">Form 12BB &#183; Investment Declaration</div>
@@ -20470,7 +20541,15 @@
                     <t t-else="">
                       <div class="p2-dc-ftitle">Form 16 &#183; TDS Certificate</div>
                       <div class="p2-dc-fsub">Part A &amp; Part B &#183; issued after year-end</div>
-                      <div class="p2-dc-f16">
+                      <div t-foreach="state.myPay.form16 || []" t-as="f16" t-key="f16.id" class="p2-dc-f16">
+                        <div class="p2-dc-f16-ico">&#128196;</div>
+                        <div>
+                          <div class="p2-dc-f16-title">Form 16 &#183; FY <t t-esc="f16.financial_year"/></div>
+                          <div class="p2-dc-f16-sub">Released on <t t-esc="f16.released_on"/> &#183;
+                            <a t-att-href="'/kredily/form16/download?record_id=' + f16.id" target="_blank">Download PDF</a></div>
+                        </div>
+                      </div>
+                      <div t-if="!(state.myPay.form16 || []).length" class="p2-dc-f16">
                         <div class="p2-dc-f16-ico">&#9201;</div>
                         <div>
                           <div class="p2-dc-f16-title">Form 16 &#183; <t t-esc="'FY ' + myPayFySpaced"/></div>
@@ -20488,7 +20567,7 @@
                 <div class="p2-card p2-ss-main">
                   <div class="p2-ss-head">
                     <div class="p2-ss-title">Salary Structure</div>
-                    <button type="button" class="p2-ss-revise">&#9998; Revise Salary</button>
+                    <button type="button" class="p2-ss-revise" t-if="state.dashRole !== 'employee'" t-on-click="goReviseSalary">&#9998; Revise Salary</button>
                   </div>
                   <div class="p2-ss-sub">Current Salary</div>
                   <div class="p2-tx-scroll">
@@ -20680,7 +20759,7 @@
         <div class="knd2-att-log-toolbar">
           <input type="text" class="knd2-att-log-search" placeholder="Search date or status..."/>
           <div class="knd2-att-log-toolbar-right">
-            <button type="button" class="knd2-att-bulk-btn">Bulk Regularise</button>
+            <button type="button" class="knd2-att-bulk-btn" t-on-click="bulkRegularise">Bulk Regularise</button>
             <button type="button" class="knd2-ppl-btn-outline">&#8853; Filter</button>
             <button type="button" class="knd2-ppl-btn-outline">&#8595; Export</button>
           </div>
@@ -20699,7 +20778,7 @@
                 <td t-esc="row.work_duration"/>
                 <td t-esc="row.overtime_duration"/>
                 <td t-esc="row.break_duration"/>
-                <td><button type="button" class="knd2-att-bulk-btn" style="padding:5px 12px;font-size:12px;">Regularise</button></td>
+                <td><button type="button" class="knd2-att-bulk-btn" style="padding:5px 12px;font-size:12px;" t-on-click="() => this.openAttRegulariseFor(row)">Regularise</button></td>
               </tr>
             </tbody>
           </table>
@@ -21193,7 +21272,7 @@
                     </button>
                   </t>
                   <t t-else="">
-                    <b t-attf-class="kd-lop-value {{ row.lop ? 'kd-lop-nonzero' : '' }}" t-esc="row.lop"/>
+                    <b t-attf-class="kd-lop-value {{ row.lop_days ? 'kd-lop-nonzero' : '' }}" t-att-title="row.lop ? ('LOP deduction: ' + row.lop) : ''" t-esc="row.lop_days || 0"/>
                     <button type="button" class="kd-lop-edit-btn" title="Edit LOP" aria-label="Edit LOP" t-on-click="() => this.startPrLop(row)">&#9998;</button>
                   </t>
                 </div>
@@ -21363,6 +21442,8 @@
                   <tbody>
                     <tr t-if="payslipRow.basic"><td>Basic</td><td t-esc="formatNumber(payslipRow.basic)"/></tr>
                     <tr t-if="payslipRow.hra"><td>HRA</td><td t-esc="formatNumber(payslipRow.hra)"/></tr>
+                    <tr t-if="payslipRow.da"><td>DA</td><td t-esc="formatNumber(payslipRow.da)"/></tr>
+                    <tr t-foreach="payslipRow.components || []" t-as="cp" t-key="cp.rule_id"><td t-esc="cp.name"/><td t-esc="formatNumber(cp.proof_pending ? 0 : cp.amount)"/></tr>
                     <tr t-if="payslipRow.overtime"><td>Overtime</td><td t-esc="formatNumber(payslipRow.overtime)"/></tr>
                     <tr t-if="payslipRow.petrol"><td>PETROL</td><td t-esc="formatNumber(payslipRow.petrol)"/></tr>
                     <tr t-if="payslipRow.hotel_allowance"><td>Hotel Allowance</td><td t-esc="formatNumber(payslipRow.hotel_allowance)"/></tr>
@@ -21528,7 +21609,7 @@
                 <td><span style="font-weight:600; font-size:12.5px;" t-esc="row.bank_name || row.bank_branch_name || '&#8212;'"/></td>
                 <td><span style="font-family:monospace; font-size:12px;" t-esc="row.ifsc_code || '&#8212;'"/></td>
                 <td><span style="font-family:monospace; font-size:12px;" t-esc="row.bank_account || '&#8212;'"/></td>
-                <td t-esc="row.payout_date || '-'"/>
+                <td><t t-if="row.payout_date" t-esc="row.payout_date"/><t t-elif="row.payout_due"><span t-att-style="row.payout_overdue ? 'color:#dc2626;font-weight:600;' : 'color:#6b7280;'">Due <t t-esc="row.payout_due"/><t t-if="row.payout_overdue"> (overdue)</t></span></t><t t-else="">-</t></td>
                 <td><span style="font-family:monospace; font-size:12px;" t-esc="row.utr_no || '-'"/></td>
                 <td t-esc="row.payout_transaction_ref || '-'"/>
                 <td><span style="font-weight:700; color:var(--success);" t-esc="'&#8377;' + formatNumber(row.net_pay)"/></td>
@@ -21593,7 +21674,7 @@
               <td t-esc="row.bank_branch_name || '—'"/>
               <td t-esc="row.ifsc_code || '—'"/>
               <td t-esc="row.bank_account || '—'"/>
-              <td t-esc="row.payout_date || '—'"/>
+              <td><t t-if="row.payout_date" t-esc="row.payout_date"/><t t-elif="row.payout_due"><span t-att-style="row.payout_overdue ? 'color:#dc2626;font-weight:600;' : 'color:#6b7280;'">Due <t t-esc="row.payout_due"/><t t-if="row.payout_overdue"> (overdue)</t></span></t><t t-else="">-</t></td>
               <td t-esc="row.utr_no || '—'"/>
               <td t-esc="row.payout_transaction_ref || '—'"/>
               <td class="kd-pr-netpay kd-po-col-netpay" t-esc="formatNumber(row.net_pay)"/>

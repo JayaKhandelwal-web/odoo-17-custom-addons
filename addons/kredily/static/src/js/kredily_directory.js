@@ -792,12 +792,16 @@ export class KredilyDirectory extends Component {
             if (revised === null || revised === undefined || !current) return '0.00';
             return (((revised - current) / current) * 100).toFixed(2);
         };
-        const newPfEmployer = newMonthly !== null ? Math.round(Math.min(newMonthly, 15000) * 0.12 * 12) : null;
+        const newBasic = newCtc !== null ? Math.round(newCtc * 0.45) : null;
+        const newPfEmployer = newMonthly !== null ? Math.round(Math.min(newMonthly * 0.45, 15000) * 0.12 * 12) : null;
         const newEsiEmployer = newMonthly !== null
             ? (newMonthly <= 21000 ? Math.round(newMonthly * 0.0325 * 12) : null)
             : null;
+        const newSpecial = newCtc !== null
+            ? Math.round(newCtc - (newBasic + newPfEmployer + (newEsiEmployer || 0)))
+            : null;
         const rows = [
-            { label: 'Basic', current: d.basic, revised: newCtc !== null ? Math.round(newCtc) : null },
+            { label: 'Basic', current: d.basic, revised: newBasic },
             { label: 'HRA', current: d.hra, revised: newCtc !== null ? d.hra : null },
             { label: 'PF Employer', current: d.pf_employer, revised: newPfEmployer },
             { label: 'Overtime', current: d.overtime, revised: newCtc !== null ? d.overtime : null },
@@ -806,7 +810,7 @@ export class KredilyDirectory extends Component {
             { label: 'Hotel Allowance', current: d.hotel_allowance, revised: newCtc !== null ? d.hotel_allowance : null },
             { label: 'Medical Allowance', current: d.medical_allowance, revised: newCtc !== null ? d.medical_allowance : null },
             { label: 'ESI Employer', current: d.esi_employer, revised: newEsiEmployer },
-            { label: 'Special Allowances', current: d.special, revised: newCtc !== null ? d.special : null },
+            { label: 'Special Allowances', current: d.special, revised: newSpecial },
         ];
         return rows.map((r) => ({
             label: r.label,

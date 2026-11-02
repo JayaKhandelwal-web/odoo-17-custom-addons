@@ -89,6 +89,7 @@ class HrPayrollStructure(models.Model):
             if rule.id not in amounts:
                 continue
             results.append({
+                'rule_id': rule.id,
                 'code': rule.code,
                 'name': rule.name,
                 'amount': amounts[rule.id],

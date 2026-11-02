@@ -4011,6 +4011,13 @@
 
               <!-- ══ PAYSLIP SETTINGS ══ -->
               <t t-if="state.activeAdvTab === 'payslip'">
+                <t t-call="kredily.PayslipFormatGallery"/>
+              </t>
+
+              <!-- Shared Payslip Format template gallery. Used by the legacy
+                   Advanced Settings > Payslip tab and Payroll 2.0
+                   Settings > Payslip Format > Configure. -->
+              <t t-name="kredily.PayslipFormatGallery">
                 <div class="kd-slip-wrapper">
 
                   <!-- Left: Format list -->

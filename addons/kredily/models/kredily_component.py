@@ -153,6 +153,8 @@ class HrSalaryRuleKredily(models.Model):
                 'kredily_type_label': dict(r._fields['kredily_type'].selection).get(r.kredily_type or 'allowance', 'Allowance'),
                 'taxable': r.taxable,
                 'annual_limit': r.annual_limit or '0',
+                'amount': r.amount_fix if r.amount_select == 'fix' else 0.0,
+                'structure_ids': self.env['hr.payroll.structure'].search([('rule_ids', 'in', r.id)]).ids,
                 'individual_override': r.individual_override,
                 'proof_required': r.proof_required,
                 'esi_applicable': r.esi_applicable,
@@ -177,7 +179,39 @@ class HrSalaryRuleKredily(models.Model):
         except Exception:
             return 0
 
+    @staticmethod
+    def _amount_vals(vals):
+        """The component form's monthly amount becomes the rule's fixed amount."""
+        if 'amount' in vals:
+            try:
+                amount = float(vals.pop('amount') or 0)
+            except (TypeError, ValueError):
+                amount = 0.0
+            vals['amount_select'] = 'fix'
+            vals['amount_fix'] = max(amount, 0.0)
+        elif (vals.get('calc_type') or 'flat') == 'flat' and 'annual_limit' in vals:
+            # "Enter Annual Amount": a plain number is paid as annual / 12 each month.
+            try:
+                annual = float(vals['annual_limit'])
+            except (TypeError, ValueError):
+                annual = None
+            if annual is not None and annual >= 0:
+                vals['amount_select'] = 'fix'
+                vals['amount_fix'] = round(annual / 12.0, 2)
+        return vals
+
+    def _sync_structures(self, rule, structure_ids):
+        """Put the component on exactly the chosen salary structures."""
+        wanted = {int(i) for i in structure_ids or []}
+        for struct in self.env['hr.payroll.structure'].search([]):
+            if struct.id in wanted:
+                struct.write({'rule_ids': [(4, rule.id)]})
+            else:
+                struct.write({'rule_ids': [(3, rule.id)]})
+
     def create_recurring(self, vals):
+        vals = self._amount_vals(dict(vals))
+        structure_ids = vals.pop('structure_ids', None)
         vals['is_recurring_comp'] = True
         vals['is_user_created'] = True
         if 'code' not in vals or not vals.get('code'):
@@ -190,13 +224,19 @@ class HrSalaryRuleKredily(models.Model):
             if cat:
                 vals['category_id'] = cat.id
         rule = self.create(vals)
+        if structure_ids is not None:
+            self._sync_structures(rule, structure_ids)
         return {'success': True, 'id': rule.id}
 
     def update_recurring(self, rule_id, vals):
         rule = self.browse(int(rule_id))
         if not rule.exists():
             return {'success': False, 'error': 'Not found'}
+        vals = self._amount_vals(dict(vals))
+        structure_ids = vals.pop('structure_ids', None)
         rule.write(vals)
+        if structure_ids is not None:
+            self._sync_structures(rule, structure_ids)
         return {'success': True}
 
     def delete_recurring(self, rule_id):

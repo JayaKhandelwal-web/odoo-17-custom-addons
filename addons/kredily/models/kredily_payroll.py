@@ -1,6 +1,7 @@
 from odoo import models, fields, api
 from datetime import date, timedelta
 import calendar
+from .kredily_salary_formula import cycle_dates
 
 
 class KredilyPayroll(models.Model):
@@ -11,6 +12,8 @@ class KredilyPayroll(models.Model):
     name = fields.Char(compute='_compute_name', store=True)
     period_start = fields.Date(string='Period Start', required=True)
     period_end = fields.Date(string='Period End', required=True)
+    cycle_start = fields.Date(string='Cycle Start')
+    cycle_end = fields.Date(string='Cycle End')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('pending', 'Pending'),
@@ -32,19 +35,83 @@ class KredilyPayroll(models.Model):
     pt = fields.Float(string='PT', default=0.0)
     payslips_generated = fields.Integer(string='Payslips Generated', default=0)
 
-    @api.depends('period_start')
+    @api.depends('period_start', 'cycle_start', 'cycle_end')
     def _compute_name(self):
         for rec in self:
             if rec.period_start:
                 rec.name = rec.period_start.strftime('%B %Y')
+                if rec.cycle_start and rec.cycle_end and (
+                        rec.cycle_start.day != 1 or rec.cycle_end.month != rec.cycle_start.month):
+                    rec.name += ' (%s - %s)' % (rec.cycle_start.strftime('%d %b'), rec.cycle_end.strftime('%d %b'))
             else:
                 rec.name = 'New Payroll'
+
+    def sync_cycle_dates(self):
+        """Stamp each payroll with the dates of its pay cycle under the
+        current "Pay Cycle From" setting (month + N-day cycles)."""
+        n = int(self.env['kredily.payroll.settings'].get_settings().get('pay_cycle_from') or 1)
+        for rec in self:
+            if not rec.period_start:
+                continue
+            cs, ce = cycle_dates(rec.period_start, n)
+            if rec.cycle_start != cs or rec.cycle_end != ce:
+                rec.write({'cycle_start': cs, 'cycle_end': ce})
+
+    @api.model
+    def resync_all_cycles(self):
+        self.search([]).sync_cycle_dates()
+
+    @api.model
+    def _cycle_label_month(self, today=None):
+        """First day of the month labelling the pay cycle that contains today
+        (with "Pay Cycle From" N > 1 the cycle runs day N of the previous month
+        to day N-1 of the labelled month)."""
+        today = today or date.today()
+        n = int(self.env['kredily.payroll.settings'].get_settings().get('pay_cycle_from') or 1)
+        if n > 1 and today.day >= n:
+            return date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+        return date(today.year, today.month, 1)
+
+    @api.model
+    def active_period_start(self, today=None):
+        """The cycle payroll is working on: the first cycle, from the Payroll
+        Effective Date onwards, that is not completely run yet. Cycles with
+        nothing calculated count as unfinished. When every cycle up to today is
+        done, today's cycle is shown."""
+        current = self._cycle_label_month(today)
+        settings = self.env['kredily.payroll.settings'].get_settings()
+        raw = settings.get('payroll_effective_date')
+        if raw:
+            start = date.fromisoformat(raw[:10]).replace(day=1)
+        else:
+            first = self.env['kredily.pay.register'].search(
+                [('payroll_status', '=', 'completed')], order='id asc', limit=1)
+            start = first.payroll_id.period_start.replace(day=1) if first and first.payroll_id.period_start else current
+        if start > current:
+            return current
+        counts = {}
+        groups = self.env['kredily.pay.register'].read_group(
+            [('employee_id.active', '=', True), ('payroll_id.period_start', '>=', start),
+             ('pay_status', 'not in', ['Joins next cycle', 'No salary assigned'])],
+            ['payroll_id'], ['payroll_id', 'payroll_status'], lazy=False)
+        by_payroll = {}
+        for g in groups:
+            by_payroll.setdefault(g['payroll_id'][0], {})[g['payroll_status']] = g['__count']
+        for rec in self.search([('period_start', '>=', start)]):
+            counts[rec.period_start.replace(day=1)] = by_payroll.get(rec.id, {})
+        month = start
+        while month <= current:
+            c = counts.get(month)
+            if not c or c.get('pending'):
+                return month
+            month = date(month.year + (month.month == 12), month.month % 12 + 1, 1)
+        return current
 
     @api.model
     def get_dashboard_data(self, period_start=None):
         if not period_start:
-            today = date.today()
-            period_start = date(today.year, today.month, 1)
+            # No month asked for: open the cycle that is active right now.
+            period_start = self.active_period_start()
         else:
             period_start = fields.Date.from_string(period_start)
 
@@ -62,6 +129,8 @@ class KredilyPayroll(models.Model):
                 'state': 'pending',
             })
 
+        pay_cycle_from = self.env['kredily.payroll.settings'].get_settings().get('pay_cycle_from') or 1
+        record.sync_cycle_dates()
         pay_register = self.env['kredily.pay.register']
         pay_register._seed_data(record)
         pay_register._compute_payroll(record.id)
@@ -140,8 +209,10 @@ class KredilyPayroll(models.Model):
             'payroll_id': record.id,
             'avg_presence_pct': avg_presence_pct,
             'attrition_pct': attrition_pct,
-            'period_start': fields.Date.to_string(period_start),
-            'period_end': fields.Date.to_string(period_end),
+            # The pay cycle ("Pay Cycle From" setting) the month label covers.
+            'period_start': fields.Date.to_string(cycle_dates(period_start, pay_cycle_from)[0]),
+            'period_end': fields.Date.to_string(cycle_dates(period_start, pay_cycle_from)[1]),
+            'month_start': fields.Date.to_string(period_start),
             'period_label': period_start.strftime('%B %Y'),
             'state': record.state,
             'total_employees': total_employees,

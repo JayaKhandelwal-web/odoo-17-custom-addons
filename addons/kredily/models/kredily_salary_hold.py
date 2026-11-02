@@ -28,9 +28,9 @@ class KredilySalaryHold(models.Model):
     def _to_dict(self):
         return {
             'id':            self.id,
-            'entry_id':      self.entry_id,
+            'entry_id':      self.employee_id._payroll_id(self.entry_id),
             'emp_id':        self.employee_id.id if self.employee_id else None,
-            'emp_code':      self.employee_id.kredily_employee_code if self.employee_id else '',
+            'emp_code':      self.employee_id._payroll_id(),
             'employee_name': self.employee_name,
             'pay_action':    self.pay_action,
             'pay_action_label': 'Pay' if self.pay_action == 'pay' else 'On Hold',

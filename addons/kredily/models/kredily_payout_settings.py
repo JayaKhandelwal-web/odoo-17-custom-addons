@@ -62,3 +62,35 @@ class HrEmployeePayoutKredily(models.Model):
                 write_vals[field_map[k]] = v or False
         emp.write(write_vals)
         return {'success': True}
+
+    def import_payout_rows(self, rows):
+        """Bulk bank-detail update: Employee ID, Payment Mode, Account Holder, Bank Name,
+        City, Branch, IFSC, Account Number."""
+        import re
+        columns = {
+            'payment mode': 'payment_mode', 'account holder': 'account_holder_name',
+            "account holder's name": 'account_holder_name', 'bank name': 'bank_name', 'city': 'city',
+            'branch': 'branch_name', 'branch name': 'branch_name', 'ifsc': 'ifsc_code',
+            'ifsc code': 'ifsc_code', 'account number': 'account_number', 'account no': 'account_number',
+        }
+        updated, errors = 0, []
+        for i, row in enumerate(rows, start=2):
+            emp = self._match_employee(row)
+            if not emp:
+                errors.append('Row %d: employee "%s" not found' % (i, row.get('employee id') or row.get('name') or ''))
+                continue
+            vals = {columns[k]: (v or '').strip() for k, v in row.items() if k in columns and (v or '').strip()}
+            ifsc = vals.get('ifsc_code', '').upper()
+            if ifsc and not re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', ifsc):
+                errors.append('Row %d: invalid IFSC "%s"' % (i, ifsc))
+                continue
+            if ifsc:
+                vals['ifsc_code'] = ifsc
+            acct = vals.get('account_number', '')
+            if acct and not re.match(r'^\d{6,18}$', acct):
+                errors.append('Row %d: account number must be 6-18 digits' % i)
+                continue
+            if vals:
+                self.update_payout_employee(emp.id, vals)
+                updated += 1
+        return {'updated': updated, 'errors': errors}

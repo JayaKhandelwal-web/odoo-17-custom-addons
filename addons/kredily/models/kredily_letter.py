@@ -6,7 +6,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from odoo import models, fields, api
 
-from .kredily_salary_formula import standard_breakup, esi_wage_eligible
+from .kredily_salary_formula import standard_breakup, esi_wage_eligible, pf_ceiling_applies, breakup_kwargs, pay_base_days, cycle_dates
 
 BLOCK_TAGS = {'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote'}
 INLINE_TAG_MAP = {'b': 'b', 'strong': 'b', 'i': 'i', 'em': 'i', 'u': 'u'}
@@ -468,8 +468,9 @@ def _salary_breakdown(employee):
         monthly = float(contract.wage)
     else:
         monthly = float(_DUMMY_WAGES[employee.id % len(_DUMMY_WAGES)])
-    parts = standard_breakup(monthly, pf_applicable=True,
-                             esi_applicable=esi_wage_eligible(monthly))
+    parts = standard_breakup(
+        monthly, pf_applicable=True, esi_applicable=esi_wage_eligible(monthly),
+        **breakup_kwargs(employee.env['kredily.payroll.settings'].get_settings(), employee))
     return {
         'monthly_basic': round(parts['basic']),
         'monthly_hra': 0,

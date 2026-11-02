@@ -1,6 +1,8 @@
-from datetime import timedelta
+import logging
 
 from odoo import models, fields, api
+
+_logger = logging.getLogger(__name__)
 
 
 class KredilyComplianceAuditLog(models.Model):
@@ -18,26 +20,23 @@ class KredilyComplianceAuditLog(models.Model):
     ], default='completed')
     employee_count = fields.Integer(default=1)
 
-    def _seed_data(self):
-        if self.search_count([]):
-            return
-        user_name = self.env.user.name or 'Admin'
-        today = fields.Date.today()
-        actions = ['Assign Salary Structure', 'Calculate Monthly Salary.']
-        rows = []
-        for i in range(19):
-            rows.append({
-                'log_date': today - timedelta(days=i // 2),
-                'action': actions[i % 2],
-                'done_by': user_name,
-                'status': 'completed',
-                'employee_count': 1,
-            })
-        self.create(rows)
+    @api.model
+    def record(self, action, employee_count=1, status='completed'):
+        """Write one audit entry. Never lets a logging failure break the action being logged."""
+        try:
+            with self.env.cr.savepoint():
+                self.sudo().create({
+                    'log_date': fields.Date.context_today(self),
+                    'action': action,
+                    'done_by': self.env.user.name or '',
+                    'status': status,
+                    'employee_count': employee_count,
+                })
+        except Exception:
+            _logger.exception('Failed to write compliance audit entry: %s', action)
 
     @api.model
     def get_list(self, page=1, per_page=25, search=''):
-        self._seed_data()
         domain = []
         if search:
             domain = [('action', 'ilike', search)]

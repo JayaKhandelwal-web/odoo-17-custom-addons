@@ -19,8 +19,10 @@
         'web.assets_backend': [
             'kredily/static/src/css/kredily.css',
             'kredily/static/src/css/kredily_dashboard_v2.css',
+            'kredily/static/src/xml/kredily_payslip_format_gallery.xml',
             'kredily/static/src/xml/kredily_dashboard_v2.xml',
             'kredily/static/src/js/kredily_dashboard_v2.js',
+            'kredily/static/src/js/kredily_datepicker.js',
             'kredily/static/src/xml/kredily_directory.xml',
             'kredily/static/src/js/kredily_directory.js',
             'kredily/static/src/css/kredily_holiday.css',

@@ -24732,3 +24732,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 @media (max-width: 700px) { .hol-locgrid { grid-template-columns: 1fr; } }
 /* Holiday / Event modal: +1cm (~38px) extra space at top and bottom */
 .knd2-hol-modal.wide { padding-top: 66px; padding-bottom: 66px; max-height: 98vh; }
+
+.p2-run-stage-line.done { background: var(--success); }
+.p2-run-stage-title.p2-run-title-active { color: var(--accent); }
+.p2-run-badge-done { font-weight: 800; }

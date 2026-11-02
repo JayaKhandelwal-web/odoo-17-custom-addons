@@ -1,0 +1,806 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!-- Shared Payslip Format template gallery (Format 1-15 + Custom).
+     Used by Payroll 2.0 Settings > Payslip Format > Configure. -->
+<t t-name="kredily.PayslipFormatGallery">
+  <div class="kd-slip-wrapper">
+
+    <!-- Left: Format list -->
+    <div class="kd-slip-sidebar">
+      <t t-foreach="state.payslipFormats" t-as="fmt" t-key="fmt">
+        <div t-att-class="'kd-slip-fmt-item' + (state.payslipActiveFormat === fmt ? ' kd-slip-fmt-active' : '')"
+             t-on-click="() => this.state.payslipActiveFormat = fmt">
+          <t t-if="fmt === 'Custom'">Custom Format</t>
+          <t t-else="">Format <t t-esc="fmt"/></t>
+          <i t-if="String(state.payslipDefaultFormat) === String(fmt)" class="fa fa-star" title="Company Default" style="margin-left:6px;color:#d97706;"/>
+        </div>
+      </t>
+    </div>
+
+    <!-- Right: Preview panel -->
+    <div class="kd-slip-preview-panel">
+
+      <!-- Top bar -->
+      <div class="kd-slip-preview-topbar">
+        <div class="kd-slip-preview-title-row">
+          <span class="kd-slip-preview-fmt-name">
+            <t t-if="state.payslipActiveFormat === 'Custom'">Custom Format</t>
+            <t t-else="">Format <t t-esc="state.payslipActiveFormat"/></t>
+          </span>
+          <a class="kd-slip-reg-addr-link">Registered address</a>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <a class="kd-slip-reg-addr-link" target="_blank"
+             t-att-href="'/kredily/payslip/preview?format=' + state.payslipActiveFormat">Preview PDF</a>
+          <t t-if="String(state.payslipDefaultFormat) === String(state.payslipActiveFormat)">
+            <button class="kd-slip-default-btn kd-slip-default-active"><i class="fa fa-check"/> Company Default</button>
+          </t>
+          <t t-else="">
+            <button class="kd-slip-default-btn" t-on-click="setPayslipDefault">Set as Company Default</button>
+          </t>
+        </div>
+      </div>
+
+      <!-- Payslip preview card -->
+      <div class="kd-slip-card">
+
+        <!-- ═══ FORMAT 1: Standard ═══ -->
+        <t t-if="state.payslipActiveFormat === 1">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 2: Standard + YTD ═══ -->
+        <t t-elif="state.payslipActiveFormat === 2">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">86,666</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">34,666</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">1,600</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">91,234</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">2,14,166</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td><td class="kd-slip-ed-num">2,600</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td><td class="kd-slip-ed-num">1,200</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">400</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">33,162</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">43,962</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 3: Company left, logo right, colon fields ═══ -->
+        <t t-elif="state.payslipActiveFormat === 3">
+          <div class="kd-slip-company-header kd-slip-hdr-leftright">
+            <div class="kd-slip-company-info kd-slip-company-info-left">
+              <div class="kd-slip-company-name-lg">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd, Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+          </div>
+          <table class="kd-slip-emp-table kd-slip-emp-colon" style="width:100%;margin-bottom:8px;">
+            <thead><tr><th colspan="4" class="kd-slip-colon-hdr">Payslip for May - 2018</th></tr></thead>
+            <tbody>
+              <tr><td class="kd-slip-emp-lbl">EMP ID</td><td class="kd-slip-emp-val">: EMP 1</td><td class="kd-slip-emp-lbl">PF No</td><td class="kd-slip-emp-val">: KN/80742/666/000</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Name</td><td class="kd-slip-emp-val">: Jon Doe</td><td class="kd-slip-emp-lbl">Date Of Joining</td><td class="kd-slip-emp-val">: 02/06/2016</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Designation</td><td class="kd-slip-emp-val">: Finance Manager</td><td class="kd-slip-emp-lbl">Department</td><td class="kd-slip-emp-val">: Finance</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Grade</td><td class="kd-slip-emp-val">: H1</td><td class="kd-slip-emp-lbl">Standard Days</td><td class="kd-slip-emp-val">: 31</td></tr>
+              <tr><td class="kd-slip-emp-lbl">PAN</td><td class="kd-slip-emp-val">: ABCDE1234F</td><td class="kd-slip-emp-lbl">Days Worked</td><td class="kd-slip-emp-val">: 28</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Bank Name</td><td class="kd-slip-emp-val">: Citibank</td><td class="kd-slip-emp-lbl">A/C Number</td><td class="kd-slip-emp-val">: 999888777</td></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">Basic</td><td class="kd-slip-ed-num">48,102</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">19,241</td></tr>
+                <tr><td class="kd-slip-ed-name">Conveyance Allowance</td><td class="kd-slip-ed-num">747</td></tr>
+                <tr><td class="kd-slip-ed-name">Medical Allowance</td><td class="kd-slip-ed-num">1,167</td></tr>
+                <tr><td class="kd-slip-ed-name">Food Coupon</td><td class="kd-slip-ed-num">2,053</td></tr>
+                <tr><td class="kd-slip-ed-name">Special Allowance</td><td class="kd-slip-ed-num">39,224</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,10,534</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">Provident Fund</td><td class="kd-slip-ed-num">780</td></tr>
+                <tr><td class="kd-slip-ed-name">Professional Tax</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">Income Tax</td><td class="kd-slip-ed-num">19,999</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">20,979</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">89,555</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 4: Company left, logo right, colon + YTD ═══ -->
+        <t t-elif="state.payslipActiveFormat === 4">
+          <div class="kd-slip-company-header kd-slip-hdr-leftright">
+            <div class="kd-slip-company-info kd-slip-company-info-left">
+              <div class="kd-slip-company-name-lg">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd, Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+          </div>
+          <table class="kd-slip-emp-table kd-slip-emp-colon" style="width:100%;margin-bottom:8px;">
+            <thead><tr><th colspan="4" class="kd-slip-colon-hdr">Payslip for May - 2018</th></tr></thead>
+            <tbody>
+              <tr><td colspan="4" class="kd-slip-emp-name-row">Jon Doe</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Employee ID</td><td class="kd-slip-emp-val">: EMP 1</td><td class="kd-slip-emp-lbl">PAN</td><td class="kd-slip-emp-val">: ABCDE1234F</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Designation</td><td class="kd-slip-emp-val">: Finance Manager</td><td class="kd-slip-emp-lbl">PF No</td><td class="kd-slip-emp-val">: KN/80742/666/000</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Location</td><td class="kd-slip-emp-val">: Bengaluru</td><td class="kd-slip-emp-lbl">Standard Days</td><td class="kd-slip-emp-val">: 31</td></tr>
+              <tr><td class="kd-slip-emp-lbl">Date Of Joining</td><td class="kd-slip-emp-val">: 02/06/2016</td><td class="kd-slip-emp-lbl">LOP</td><td class="kd-slip-emp-val">: 0</td></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">May - 18</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">48,102</td><td class="kd-slip-ed-num">96,204</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">19,241</td><td class="kd-slip-ed-num">38,482</td></tr>
+                <tr><td class="kd-slip-ed-name">Conveyance Allowance</td><td class="kd-slip-ed-num">747</td><td class="kd-slip-ed-num">1,494</td></tr>
+                <tr><td class="kd-slip-ed-name">Medical Allowance</td><td class="kd-slip-ed-num">1,167</td><td class="kd-slip-ed-num">2,334</td></tr>
+                <tr><td class="kd-slip-ed-name">Food Coupon</td><td class="kd-slip-ed-num">2,053</td><td class="kd-slip-ed-num">4,106</td></tr>
+                <tr><td class="kd-slip-ed-name">Special Allowance</td><td class="kd-slip-ed-num">39,224</td><td class="kd-slip-ed-num">78,448</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,10,534</td><td class="kd-slip-ed-num">2,21,068</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">May - 18</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">Provident Fund</td><td class="kd-slip-ed-num">780</td><td class="kd-slip-ed-num">1,560</td></tr>
+                <tr><td class="kd-slip-ed-name">Professional Tax</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">400</td></tr>
+                <tr><td class="kd-slip-ed-name">Income Tax</td><td class="kd-slip-ed-num">19,999</td><td class="kd-slip-ed-num">39,998</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">20,979</td><td class="kd-slip-ed-num">41,958</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">89,555</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 5: Standard + UAN/ESI + words footer ═══ -->
+        <t t-elif="state.payslipActiveFormat === 5">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">UAN:</td><td class="kd-slip-emp-val">123456789012</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td/><td/><td class="kd-slip-emp-lbl">ESI Number:</td><td class="kd-slip-emp-val">1234567</td></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+          <div class="kd-slip-words">(Rupees Eighty Five Thousand And One Hundred And Two Only)</div>
+          <hr class="kd-slip-divider"/>
+          <div class="kd-slip-footer-note">This is a system generated payslip and does not require signature.</div>
+        </t>
+
+        <!-- ═══ FORMAT 6: Standard + UAN/ESI + PF/ESI Employer below ═══ -->
+        <t t-elif="state.payslipActiveFormat === 6">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">UAN:</td><td class="kd-slip-emp-val">123456789012</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td/><td/><td class="kd-slip-emp-lbl">ESI Number:</td><td class="kd-slip-emp-val">1234567</td></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF Employee</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI Employee</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <table class="kd-slip-employer-table">
+            <tbody>
+              <tr><td class="kd-slip-emp-lbl">PF Employer</td><td class="kd-slip-ed-num">1,300</td><td class="kd-slip-emp-lbl">ESI Employer</td><td class="kd-slip-ed-num">1,300</td></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 7: Standard + UAN/ESI + YTD ═══ -->
+        <t t-elif="state.payslipActiveFormat === 7">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">UAN:</td><td class="kd-slip-emp-val">123456789012</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">KN/80742/666/000</td></tr>
+            <tr><td/><td/><td class="kd-slip-emp-lbl">ESI Number:</td><td class="kd-slip-emp-val">1234567</td></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">86,666</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">34,666</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">1,600</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">91,234</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">2,14,166</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">10,400</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">33,162</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">400</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">43,962</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 8: Standard + DOJ + UAN/ESI + PF/ESI Employer ═══ -->
+        <t t-elif="state.payslipActiveFormat === 8">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Date Of Joining:</td><td class="kd-slip-emp-val">1 Jan 2021</td><td class="kd-slip-emp-lbl">UAN:</td><td class="kd-slip-emp-val">123456789012</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td class="kd-slip-emp-lbl">ESI Number:</td><td class="kd-slip-emp-val">1234567</td></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF Employee</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI Employee</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <table class="kd-slip-employer-table">
+            <tbody>
+              <tr><td class="kd-slip-emp-lbl">PF Employer</td><td class="kd-slip-ed-num">1,300</td><td class="kd-slip-emp-lbl">ESI Employer</td><td class="kd-slip-ed-num">1,300</td></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+          <div class="kd-slip-words">(Rupees Eighty Five Thousand And One Hundred And Two Only)</div>
+          <hr class="kd-slip-divider"/>
+          <div class="kd-slip-footer-note">This is a system generated payslip and does not require signature.</div>
+        </t>
+
+        <!-- ═══ FORMAT 9: Standard + Fixed Amount column ═══ -->
+        <t t-elif="state.payslipActiveFormat === 9">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">5,200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">16,581</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">200</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 10: Standard + Fixed Amount + YTD ═══ -->
+        <t t-elif="state.payslipActiveFormat === 10">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">86,666</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">34,666</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">1,600</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">91,234</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">2,14,166</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">YTD</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">10,400</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">33,162</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">400</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">43,962</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 11: Fixed Amount + PF/ESI Employer ═══ -->
+        <t t-elif="state.payslipActiveFormat === 11">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">5,200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">16,581</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">200</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <table class="kd-slip-employer-table">
+            <tbody>
+              <tr><td class="kd-slip-emp-lbl">PF Employer</td><td class="kd-slip-ed-num">1,300</td><td/><td/></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 12: Fixed Amount + PF/ESI Employer + CTC table ═══ -->
+        <t t-elif="state.payslipActiveFormat === 12">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th><th class="kd-slip-ed-th kd-slip-ed-amt">Fixed Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">5,200</td><td class="kd-slip-ed-num">5,200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td><td class="kd-slip-ed-num">16,581</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td><td class="kd-slip-ed-num">200</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <table class="kd-slip-employer-table">
+            <tbody>
+              <tr><td class="kd-slip-emp-lbl">PF Employer</td><td class="kd-slip-ed-num">1,300</td><td class="kd-slip-emp-lbl">ESI Employer</td><td class="kd-slip-ed-num">1,300</td></tr>
+            </tbody>
+          </table>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+          <div class="kd-slip-ctc-section">
+            <div class="kd-slip-ctc-title">Employer's Contribution (CTC)</div>
+            <table class="kd-slip-ctc-table">
+              <thead><tr><th>Component</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td>HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td>PF EMPLOYER</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td>SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>CTC</td><td class="kd-slip-ed-num">1,08,383</td></tr></tfoot>
+            </table>
+          </div>
+        </t>
+
+        <!-- ═══ FORMAT 13: Standard + GRATUITY/PF EMPLOYER/ESI EMPLOYER rows ═══ -->
+        <t t-elif="state.payslipActiveFormat === 13">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+                <tr><td class="kd-slip-ed-name">GRATUITY</td><td class="kd-slip-ed-num">56,657</td></tr>
+                <tr><td class="kd-slip-ed-name">PF EMPLOYER</td><td class="kd-slip-ed-num">833</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI EMPLOYER</td><td class="kd-slip-ed-num">691</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+                <tr><td class="kd-slip-ed-name">GRATUITY</td><td class="kd-slip-ed-num">56,657</td></tr>
+                <tr><td class="kd-slip-ed-name">PF EMPLOYER</td><td class="kd-slip-ed-num">833</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI EMPLOYER</td><td class="kd-slip-ed-num">691</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+          <div class="kd-slip-words">(Rupees Eighty Five Thousand And One Hundred And Two Only)</div>
+          <hr class="kd-slip-divider"/>
+          <div class="kd-slip-footer-note">This is a system generated payslip and does not require signature.</div>
+        </t>
+
+        <!-- ═══ FORMAT 14: Standard + pencil edit icon ═══ -->
+        <t t-elif="state.payslipActiveFormat === 14">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels <i class="fa fa-pencil kd-slip-pencil-icon"/></div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+        </t>
+
+        <!-- ═══ FORMAT 15: Standard + pencil edit icon (variant) ═══ -->
+        <t t-elif="state.payslipActiveFormat === 15">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels <i class="fa fa-pencil kd-slip-pencil-icon"/></div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Location:</td><td class="kd-slip-emp-val">Bengaluru</td><td class="kd-slip-emp-lbl">PAN No.:</td><td class="kd-slip-emp-val">ABCDE1234F</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Effective Work Days:</td><td class="kd-slip-emp-val">31</td><td class="kd-slip-emp-lbl">PF No.:</td><td class="kd-slip-emp-val">AS/ASD/123/12345</td></tr>
+            <tr><td class="kd-slip-emp-lbl">LOP:</td><td class="kd-slip-emp-val">0</td><td/><td/></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">43,333</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">17,333</td></tr>
+                <tr><td class="kd-slip-ed-name">CONVEYANCE</td><td class="kd-slip-ed-num">800</td></tr>
+                <tr><td class="kd-slip-ed-name">SPECIAL ALLOWANCE</td><td class="kd-slip-ed-num">45,617</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">1,07,083</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">1,300</td></tr>
+                <tr><td class="kd-slip-ed-name">ESI</td><td class="kd-slip-ed-num">600</td></tr>
+                <tr><td class="kd-slip-ed-name">PROF TAX</td><td class="kd-slip-ed-num">200</td></tr>
+                <tr><td class="kd-slip-ed-name">INCOME TAX</td><td class="kd-slip-ed-num">16,581</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">21,981</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">85,102</span></div>
+          <div class="kd-slip-words">(Rupees Eighty Five Thousand And One Hundred And Two Only)</div>
+          <hr class="kd-slip-divider"/>
+          <div class="kd-slip-footer-note">This is a system generated payslip and does not require signature.</div>
+        </t>
+
+        <!-- ═══ CUSTOM FORMAT ═══ -->
+        <t t-elif="state.payslipActiveFormat === 'Custom'">
+          <div class="kd-slip-company-header">
+            <div class="kd-slip-logo-wrap"><img src="/web/image/res.company/1/logo" class="kd-slip-logo-img" alt="Logo"/></div>
+            <div class="kd-slip-company-info">
+              <div class="kd-slip-company-name">Annapurna Travels</div>
+              <div class="kd-slip-company-sub">Annapurna Travels - Crompton Greaves Ltd. Crompton Greaves Ltd</div>
+              <div class="kd-slip-company-cin">CIN: U-6499-SL-2031-PTC-218992</div>
+            </div>
+          </div>
+          <div class="kd-slip-month-title">Payslip for the Month of May, 2018</div>
+          <table class="kd-slip-emp-table"><tbody>
+            <tr><td class="kd-slip-emp-lbl">Name:</td><td class="kd-slip-emp-val">Jon Doe</td><td class="kd-slip-emp-lbl">Employee ID:</td><td class="kd-slip-emp-val">EMP 1</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Designation:</td><td class="kd-slip-emp-val">Finance Manager</td><td class="kd-slip-emp-lbl">Bank Name:</td><td class="kd-slip-emp-val">Citibank</td></tr>
+            <tr><td class="kd-slip-emp-lbl">Department:</td><td class="kd-slip-emp-val">Finance</td><td class="kd-slip-emp-lbl">Bank Account No.:</td><td class="kd-slip-emp-val">999888777</td></tr>
+          </tbody></table>
+          <div class="kd-slip-ed-grid">
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Earnings</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">BASIC</td><td class="kd-slip-ed-num">100</td></tr>
+                <tr><td class="kd-slip-ed-name">HRA</td><td class="kd-slip-ed-num">100</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Earnings (Rs)</td><td class="kd-slip-ed-num">200</td></tr></tfoot>
+            </table>
+            <table class="kd-slip-ed-table">
+              <thead><tr><th class="kd-slip-ed-th">Deductions</th><th class="kd-slip-ed-th kd-slip-ed-amt">Amount</th></tr></thead>
+              <tbody>
+                <tr><td class="kd-slip-ed-name">PF</td><td class="kd-slip-ed-num">100</td></tr>
+              </tbody>
+              <tfoot><tr class="kd-slip-ed-total"><td>Total Deductions (Rs)</td><td class="kd-slip-ed-num">100</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="kd-slip-netpay-row"><span class="kd-slip-netpay-lbl">Net Pay For The Month:</span><span class="kd-slip-netpay-val">100</span></div>
+          <div class="kd-slip-words">(Rupees Only)</div>
+        </t>
+
+      </div>
+    </div>
+
+  </div>
+</t>
+
+</templates>

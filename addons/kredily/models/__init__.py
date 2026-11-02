@@ -19,6 +19,7 @@ from . import kredily_component
 from . import kredily_adhoc
 from . import kredily_attendance
 from . import kredily_attendance_rule
+from . import kredily_roster
 from . import kredily_leave_rule
 from . import kredily_leave_type_ext
 from . import kredily_leave_application
@@ -40,3 +41,7 @@ from . import kredily_export_file
 from . import kredily_regularisation_request
 from . import kredily_biometric_device
 from . import hr_attendance_index
+from . import kredily_arrear
+from . import kredily_pt
+from . import kredily_bank_integration
+from . import kredily_form16
