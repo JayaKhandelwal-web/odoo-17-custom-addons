@@ -10,7 +10,7 @@ class HrEmployee(models.Model):
         string="Employee ID", 
         readonly=True, 
         copy=False, 
-        default=lambda self: self.env['ir.sequence'].next_by_code('seqemp.seqemp') or 'New',
+        default='New',
         help="Unique Employee ID generated automatically"
     )
     

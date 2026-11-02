@@ -3,12 +3,19 @@
     <t t-name="simply_fleet_dashboard.DashboardTemplate" owl="1">
         <div class="o_action_manager sf_dashboard">
 
-            <div class="sf_dashboard_sticky">
-            <div class="sf_dashboard_header">
-                <h3>Dashboard</h3>
-            </div>
-
-            <div class="sf_dashboard_filters">
+            <div class="sf_dashboard_sticky sf_v2_head">
+                <div class="sf_v2_titlebar">
+                    <h3>Dashboard</h3>
+                    <div class="sf_v2_actions">
+                        <button type="button" class="sf_v2_btn sf_v2_btn_ai" t-on-click="openInsights">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+                            AI Insights
+                        </button>
+                        <button type="button" class="sf_v2_btn" t-on-click="openCustomize">⚙ Customize Dashboard</button>
+                    </div>
+                </div>
+                <div class="sf_v2_filterbar">
+                    <div class="sf_v2_filters sf_dashboard_filters">
                 <div class="sf_dd_wrap">
                     <button type="button" class="sf_filter_select sf_dd_toggle" t-on-click="onToggleGroupDropdown">
                         <span><t t-esc="selectedGroupLabel"/></span>
@@ -37,227 +44,420 @@
                         <span><t t-esc="selectedVehicleLabel"/></span>
                     </button>
                     <t t-if="state.showVehicleDropdown">
-                        <div class="sf_dd_panel" t-on-click.stop="() => {}">
+                        <div class="sf_dd_panel sf_dd_panel_wide" t-on-click.stop="() => {}">
+                            <div class="sf_dd_search">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" t-att-value="state.assetSearchText" t-on-input="onAssetSearchInput" placeholder="Search assets" autofocus="autofocus"/>
+                            </div>
+                            <div class="sf_dd_asset_tabs">
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'all' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('all')">All Assets</div>
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'vehicles' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('vehicles')">Vehicles</div>
+                                <div t-attf-class="sf_dd_asset_tab {{ state.assetTab === 'equipment' ? 'sf_dd_asset_tab_active' : '' }}"
+                                     t-on-click="() => this.setAssetTab('equipment')">Small Equipment</div>
+                            </div>
                             <div class="sf_dd_list">
-                                <div class="sf_dd_item" t-att-class="!state.vehicleFilter ? 'sf_dd_item_active' : ''"
-                                     t-on-click="() => this.onSelectVehicle(0)">Search assets</div>
-                                <t t-foreach="state.filters.vehicles" t-as="v" t-key="v.id">
-                                    <div class="sf_dd_item sf_dd_veh_item" t-att-class="isVehicleSelected(v.id) ? 'sf_dd_item_active' : ''"
-                                         t-on-click="() => this.onSelectVehicle(v.id)">
+                                <t t-foreach="filteredAssets" t-as="a" t-key="a.kind + '_' + a.id">
+                                    <div class="sf_dd_item sf_dd_veh_item"
+                                         t-attf-class="{{ a.kind === 'vehicle' and isVehicleSelected(a.id) ? 'sf_dd_item_active' : '' }} {{ a.kind === 'equipment' ? 'sf_dd_item_static' : '' }}"
+                                         t-on-click="() => a.kind === 'vehicle' ? this.onSelectVehicle(a.id) : null">
                                         <div class="sf_dd_veh_info">
-                                            <div class="sf_dd_veh_name"><t t-esc="v.name"/></div>
-                                            <div class="sf_dd_veh_type"><t t-esc="v.type_name"/></div>
+                                            <div class="sf_dd_veh_name"><t t-esc="a.name"/></div>
+                                            <div class="sf_dd_veh_type"><t t-esc="a.type_name"/></div>
                                         </div>
-                                        <span t-attf-class="sf_dd_status {{ vehicleStatusMeta(v).cls }}"><t t-esc="vehicleStatusMeta(v).label"/></span>
+                                        <span t-attf-class="sf_dd_status {{ vehicleStatusMeta(a).cls }}"><t t-esc="vehicleStatusMeta(a).label"/></span>
                                     </div>
                                 </t>
+                                <div class="sf_dd_empty" t-if="!filteredAssets.length">No matches</div>
                             </div>
                         </div>
                     </t>
                 </div>
-
-                <div class="sf_dd_wrap">
-                    <button type="button" class="sf_filter_select sf_dd_toggle" t-on-click="onToggleDateDropdown">
-                        <span><t t-esc="selectedDateLabel"/></span>
-                    </button>
-                    <t t-if="state.showDateDropdown">
-                        <div class="sf_dd_panel sf_dd_panel_date" t-on-click.stop="() => {}">
-                            <div class="sf_dd_date_body">
-                                <div class="sf_dd_list sf_dd_date_list">
-                                    <t t-foreach="dateFilterOptions" t-as="opt" t-key="opt.key">
-                                        <div class="sf_dd_item" t-att-class="state.pendingDateFilter === opt.key ? 'sf_dd_item_active' : ''"
-                                             t-on-click="() => this.onPickDateFilter(opt.key)"><t t-esc="opt.label"/></div>
-                                    </t>
-                                </div>
-                                <div class="sf_dd_date_inputs">
-                                    <label class="sf_dd_date_label">from</label>
-                                    <div class="sf_dd_date_field">
-                                        <input type="date" t-att-value="state.rangeFrom"
-                                               t-on-change="onCustomFromChange"/>
-                                    </div>
-                                    <label class="sf_dd_date_label">to</label>
-                                    <div class="sf_dd_date_field">
-                                        <input type="date" t-att-value="state.rangeTo"
-                                               t-on-change="onCustomToChange"/>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="sf_dd_date_footer">
-                                <button type="button" class="sf_dd_apply_btn" t-on-click="onApplyDateFilter">Apply</button>
-                            </div>
+                    </div>
+                    <div class="sf_dd_wrap sf_v2_ranges_wrap">
+                        <div class="sf_v2_ranges">
+                            <t t-foreach="rangeButtons" t-as="rb" t-key="rb.key">
+                                <button type="button" t-attf-class="sf_v2_range {{ state.dateFilter === rb.key ? 'sf_v2_range_on' : '' }}"
+                                        t-on-click="() => this.setRange(rb.key)"><t t-esc="rb.label"/></button>
+                            </t>
                         </div>
-                    </t>
+                        <div t-if="state.showDateDropdown" class="sf_v2_custom" t-on-click.stop="() => {}">
+                            <label>From</label>
+                            <input type="date" t-att-value="state.rangeFrom" t-on-change="onCustomFromChange"/>
+                            <label>To</label>
+                            <input type="date" t-att-value="state.rangeTo" t-on-change="onCustomToChange"/>
+                            <button type="button" class="sf_dd_apply_btn" t-on-click="applyCustomRange">Apply</button>
+                        </div>
+                    </div>
                 </div>
             </div>
-            </div>
 
-            <div class="sf_dashboard_body">
-            <div t-if="state.isLoading" class="sf_loading">
-                <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
-            </div>
-
-            <div t-else="">
-                <div class="sf_kpi_grid">
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Total Cost of Ownership</div>
-                        <div class="sf_kpi_value">
-                            <t t-esc="formatCurrency(state.kpis.total_cost_ownership)"/> <t t-esc="state.kpis.currency_symbol"/>
-                        </div>
-                    </div>
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Total Expense</div>
-                        <div class="sf_kpi_value">
-                            <t t-esc="formatCurrency(state.kpis.total_expense)"/> <t t-esc="state.kpis.currency_symbol"/>
-                        </div>
-                    </div>
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Vehicle Downtime</div>
-                        <div class="sf_kpi_value"><t t-esc="state.kpis.vehicle_downtime"/></div>
-                    </div>
-                    <div class="sf_kpi_card sf_kpi_clickable" t-on-click="() => this.openVehicles([['state', '!=', 'active']])">
-                        <div class="sf_kpi_label">Assets Out of Service</div>
-                        <div class="sf_kpi_value"><t t-esc="state.kpis.assets_out_of_service"/></div>
-                    </div>
-
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Overdue Reminders</div>
-                        <div class="sf_kpi_value sf_kpi_value_sm">
-                            <t t-esc="state.kpis.overdue_maintenance_count"/> Maintenances /
-                            <t t-esc="state.kpis.overdue_renewal_count"/> Vehicle Renewals
-                        </div>
-                    </div>
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Average</div>
-                        <div class="sf_kpi_value"><t t-esc="state.kpis.average_mileage"/> km/L</div>
-                    </div>
-                    <div class="sf_kpi_card">
-                        <div class="sf_kpi_label">Open Issues</div>
-                        <div class="sf_kpi_value"><t t-esc="state.kpis.open_issues"/></div>
-                    </div>
-                    <div class="sf_kpi_card sf_kpi_clickable" t-on-click="openWorkOrders">
-                        <div class="sf_kpi_label">Open Work Orders</div>
-                        <div class="sf_kpi_value"><t t-esc="state.kpis.open_work_orders"/></div>
-                    </div>
+            <div class="sf_dashboard_body sf_v2_body">
+                <div t-if="state.isLoading" class="sf_loading">
+                    <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
                 </div>
-
-                <div class="sf_card sf_stats_card">
-                    <div class="sf_tabs">
-                        <t t-foreach="['total', 'fuel', 'service', 'other_expense', 'trip']" t-as="tabKey" t-key="tabKey">
-                            <div t-attf-class="sf_tab {{ state.activeTab === tabKey ? 'sf_tab_active' : '' }}"
-                                 t-on-click="() => this.setActiveTab(tabKey)">
-                                <t t-esc="{total: 'Total Stats', fuel: 'Fuel Stats', service: 'Service Stats', other_expense: 'Other Expense Stats', trip: 'Trip Stats'}[tabKey]"/>
+                <t t-else="">
+                    <div class="sf_v2_kpis">
+                        <t t-foreach="state.v2.kpiData" t-as="m" t-key="m.key">
+                            <div class="sf_v2_kpi">
+                                <div class="sf_v2_kpi_label"><span class="sf_v2_dot" t-att-style="'background:' + catColor(m.category)"/><t t-esc="m.label"/></div>
+                                <div class="sf_v2_kpi_value"><t t-esc="m.value or '—'"/></div>
                             </div>
                         </t>
                     </div>
-                    <div class="sf_stats_body">
-                        <div class="sf_stats_list">
-                            <t t-foreach="currentTabRows" t-as="row" t-key="row.label">
-                                <div t-attf-class="sf_stats_row {{ state.activeStatRow === row.key ? 'sf_stats_row_active' : '' }}"
-                                     t-on-click="() => this.setActiveStatRow(row.key)">
-                                    <span><t t-esc="row.label"/></span>
-                                    <span t-if="state.activeStatRow === row.key"><t t-esc="row.value"/></span>
+                    <div class="sf_v2_grid">
+                        <t t-foreach="state.v2.gridData" t-as="m" t-key="m.key">
+                            <div class="sf_v2_card">
+                                <div class="sf_v2_card_cat"><span class="sf_v2_dot" t-att-style="'background:' + catColor(m.category)"/><t t-esc="m.category"/></div>
+                                <div class="sf_v2_card_title"><t t-esc="m.label"/></div>
+                                <t t-if="m.kind === 'ranked'">
+                                    <div t-if="!m.rows.length" class="sf_v2_empty">No data for this period</div>
+                                    <div t-foreach="m.rows" t-as="r" t-key="r.rank" class="sf_v2_row">
+                                        <span class="sf_v2_row_rank"><t t-esc="r.rank"/></span>
+                                        <span class="sf_v2_row_label" t-att-title="r.label"><t t-esc="r.label"/></span>
+                                        <span class="sf_v2_row_track"><span class="sf_v2_row_bar" t-att-style="'width:' + r.pct + '%'"/></span>
+                                        <span class="sf_v2_row_value"><t t-esc="r.value"/></span>
+                                    </div>
+                                </t>
+                                <div t-else="" class="sf_v2_card_value"><t t-esc="m.value or '—'"/></div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+
+            <!-- Customize Dashboard drawer -->
+            <div t-if="state.v2.showCustomize" class="sf_v2_overlay" t-on-click="closeCustomize">
+                <div class="sf_v2_drawer" t-on-click.stop="() => {}">
+                    <div class="sf_v2_drawer_head">
+                        <div>
+                            <div class="sf_v2_drawer_title">Customize Dashboard</div>
+                            <div class="sf_v2_drawer_sub">Choose which metrics to display in your KPI bar and metrics grid. Drag to reorder.</div>
+                        </div>
+                        <button type="button" class="sf_v2_x" t-on-click="closeCustomize">✕</button>
+                    </div>
+                    <div class="sf_v2_drawer_body">
+                        <div class="sf_v2_sec_title">KPI BAR</div>
+                        <div class="sf_v2_sec_sub">Up to 5 key metrics displayed as compact cards at the top of your dashboard.</div>
+                        <div class="sf_v2_sel_head"><span>Selected</span><span t-attf-class="sf_v2_count {{ state.v2.draft.kpi.length >= 5 ? 'sf_v2_count_full' : '' }}"><t t-esc="state.v2.draft.kpi.length"/> / 5</span></div>
+                        <div t-foreach="state.v2.draft.kpi" t-as="k" t-key="k" class="sf_v2_sel_item" data-list="kpi">
+                            <span class="sf_v2_grip" t-on-pointerdown="(ev) => this.onGripDown(ev, 'kpi', k_index)">⠿</span>
+                            <span class="sf_v2_sel_text"><span class="sf_v2_sel_cat"><t t-esc="catalogItem(k).category"/></span><span class="sf_v2_sel_name"><t t-esc="catalogItem(k).label"/></span></span>
+                            <button type="button" class="sf_v2_x" t-on-click="() => this.removeSelected('kpi', k_index)">✕</button>
+                        </div>
+
+                        <div class="sf_v2_sec_title sf_v2_sec_gap">METRICS GRID</div>
+                        <div class="sf_v2_sec_sub">Select up to 12 metrics to display as charts, gauges, and visualizations below the KPI bar. Drag to reorder.</div>
+                        <div class="sf_v2_sel_head"><span>Selected</span><span t-attf-class="sf_v2_count {{ state.v2.draft.grid.length >= 12 ? 'sf_v2_count_full' : '' }}"><t t-esc="state.v2.draft.grid.length"/> / 12</span></div>
+                        <div t-foreach="state.v2.draft.grid" t-as="k" t-key="k" class="sf_v2_sel_item" data-list="grid">
+                            <span class="sf_v2_grip" t-on-pointerdown="(ev) => this.onGripDown(ev, 'grid', k_index)">⠿</span>
+                            <span class="sf_v2_sel_text"><span class="sf_v2_sel_cat"><t t-esc="catalogItem(k).category"/></span><span class="sf_v2_sel_name"><t t-esc="catalogItem(k).label"/></span></span>
+                            <button type="button" class="sf_v2_x" t-on-click="() => this.removeSelected('grid', k_index)">✕</button>
+                        </div>
+
+                        <div class="sf_v2_sec_title sf_v2_sec_gap">ADD METRICS</div>
+                        <input type="text" class="sf_v2_search" placeholder="Search metrics" t-att-value="state.v2.search" t-on-input="onMetricSearch"/>
+                        <t t-foreach="filteredCatalog" t-as="cat" t-key="cat.name">
+                            <div class="sf_v2_cat" t-on-click="() => this.toggleCat(cat.name)">
+                                <span><t t-esc="cat.name"/></span>
+                                <span class="sf_v2_cat_meta"><t t-esc="cat.metrics.length"/> metrics<t t-if="catSelectedCount(cat) &gt; 0"> · <t t-esc="catSelectedCount(cat)"/> selected</t> <t t-esc="isCatOpen(cat.name) ? '▴' : '▾'"/></span>
+                            </div>
+                            <t t-if="isCatOpen(cat.name)">
+                                <div t-foreach="cat.metrics" t-as="m" t-key="m.key" class="sf_v2_metric">
+                                    <span class="sf_v2_metric_name" t-on-click="() => this.addToGrid(m.key)"><t t-esc="m.label"/></span>
+                                    <span class="sf_v2_metric_actions">
+                                        <button type="button" t-if="m.kind === 'value' and !state.v2.draft.kpi.includes(m.key)" class="sf_v2_chip" t-on-click="() => this.addToKpi(m.key)">+ KPI</button>
+                                        <span t-if="state.v2.draft.grid.includes(m.key)" class="sf_v2_tick" t-on-click="() => this.removeByKey('grid', m.key)">✓</span>
+                                        <button type="button" t-else="" class="sf_v2_chip sf_v2_chip_add" t-on-click="() => this.addToGrid(m.key)">+ Grid</button>
+                                    </span>
                                 </div>
                             </t>
-                        </div>
-                        <div class="sf_stats_chart">
-                            <div t-if="!hasChartData" class="sf_no_chart">Graph Not Available</div>
-                            <canvas t-ref="statsChart" t-att-style="!hasChartData ? 'display:none' : ''"/>
-                        </div>
+                        </t>
                     </div>
-                </div>
-
-                <div class="sf_two_col">
-                    <div class="sf_card">
-                        <div class="sf_card_title">Maintenance Reminders</div>
-                        <div class="sf_subtabs">
-                            <div t-attf-class="sf_subtab {{ state.maintenanceTab === 'overdue' ? 'sf_subtab_active' : '' }}"
-                                 t-on-click="() => this.setMaintenanceTab('overdue')">Overdue</div>
-                            <div t-attf-class="sf_subtab {{ state.maintenanceTab === 'due_soon' ? 'sf_subtab_active' : '' }}"
-                                 t-on-click="() => this.setMaintenanceTab('due_soon')">Due Soon</div>
-                        </div>
-                        <table class="sf_table">
-                            <thead>
-                                <tr><th>Asset</th><th>Task</th><th>Status</th><th>Due On</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr t-if="!state.maintenanceReminders[state.maintenanceTab].length">
-                                    <td colspan="4" class="sf_empty">No records</td>
-                                </tr>
-                                <t t-foreach="state.maintenanceReminders[state.maintenanceTab]" t-as="row" t-key="row_index">
-                                    <tr>
-                                        <td><i class="fa fa-truck sf_asset_icon"/> <t t-esc="row.asset"/></td>
-                                        <td><t t-esc="row.task"/></td>
-                                        <td>
-                                            <div t-attf-class="sf_status_bar {{ row.overdue ? 'sf_status_overdue' : 'sf_status_due_soon' }}"/>
-                                            <div class="sf_status_text"><t t-esc="row.status_text"/></div>
-                                        </td>
-                                        <td><t t-esc="row.due_on"/></td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-                        <div class="sf_view_all" t-on-click="viewMaintenanceReminders">View All</div>
+                    <div class="sf_v2_drawer_foot">
+                        <button type="button" class="sf_v2_btn" t-on-click="closeCustomize">Cancel</button>
+                        <button type="button" class="sf_v2_btn sf_v2_btn_primary" t-on-click="saveCustomize">Save</button>
                     </div>
-
-                    <div class="sf_card">
-                        <div class="sf_card_title">Vehicle Renewals</div>
-                        <div class="sf_subtabs">
-                            <div t-attf-class="sf_subtab {{ state.renewalsTab === 'overdue' ? 'sf_subtab_active' : '' }}"
-                                 t-on-click="() => this.setRenewalsTab('overdue')">Overdue</div>
-                            <div t-attf-class="sf_subtab {{ state.renewalsTab === 'due_soon' ? 'sf_subtab_active' : '' }}"
-                                 t-on-click="() => this.setRenewalsTab('due_soon')">Due Soon</div>
-                        </div>
-                        <table class="sf_table">
-                            <thead>
-                                <tr><th>Asset</th><th>Task</th><th>Status</th><th>Due On</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr t-if="!state.vehicleRenewals[state.renewalsTab].length">
-                                    <td colspan="4" class="sf_empty">No records</td>
-                                </tr>
-                                <t t-foreach="state.vehicleRenewals[state.renewalsTab]" t-as="row" t-key="row_index">
-                                    <tr>
-                                        <td><i class="fa fa-truck sf_asset_icon"/> <t t-esc="row.asset"/></td>
-                                        <td><t t-esc="row.task"/></td>
-                                        <td>
-                                            <div t-attf-class="sf_status_bar {{ row.overdue ? 'sf_status_overdue' : 'sf_status_due_soon' }}"/>
-                                            <div class="sf_status_text"><t t-esc="row.status_text"/></div>
-                                        </td>
-                                        <td><t t-esc="row.due_on"/></td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-                        <div class="sf_view_all" t-on-click="viewVehicleRenewals">View All</div>
-                    </div>
-                </div>
-
-                <div class="sf_card">
-                    <div class="sf_card_title">Missed Inspections Today</div>
-                    <table class="sf_table">
-                        <thead>
-                            <tr>
-                                <th colspan="2">
-                                    <t t-esc="state.missedInspections.missed_count"/>/<t t-esc="state.missedInspections.total_active"/> vehicles not inspected
-                                </th>
-                            </tr>
-                            <tr><th>Vehicle</th><th>Driver/Operator</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr t-if="!state.missedInspections.rows.length">
-                                <td colspan="2" class="sf_empty">No records</td>
-                            </tr>
-                            <t t-foreach="state.missedInspections.rows.slice(0, 6)" t-as="row" t-key="row_index">
-                                <tr>
-                                    <td><t t-esc="row.vehicle"/></td>
-                                    <td><t t-esc="row.driver"/></td>
-                                </tr>
-                            </t>
-                        </tbody>
-                    </table>
-                    <div class="sf_view_all" t-on-click="viewMissedInspections">View All</div>
                 </div>
             </div>
+
+            <!-- AI Insights drawer -->
+            <div t-if="state.v2.showInsights" class="sf_v2_overlay sf_v2_overlay_clear" t-on-click="closeInsights">
+                <div class="sf_v2_drawer sf_v2_drawer_ai" t-on-click.stop="() => {}">
+                    <div class="sf_v2_drawer_head">
+                        <div>
+                            <div class="sf_v2_drawer_title">AI Insights <span class="sf_v2_badge"><t t-esc="state.v2.insights.length"/></span></div>
+                            <div class="sf_v2_drawer_sub">Generated from your fleet data<t t-if="state.v2.insightsRun"> · Last run <t t-esc="state.v2.insightsRun"/></t></div>
+                        </div>
+                        <button type="button" class="sf_v2_x" t-on-click="closeInsights">✕</button>
+                    </div>
+                    <div class="sf_v2_drawer_body">
+                        <div t-if="state.v2.insightsLoading" class="sf_loading"><i class="fa fa-circle-o-notch fa-spin fa-2x"/></div>
+                        <div t-elif="!state.v2.insights.length" class="sf_v2_empty">Nothing needs attention right now.</div>
+                        <t t-foreach="['critical', 'warning', 'info']" t-as="sev" t-key="sev">
+                            <t t-if="insightsBySeverity(sev).length">
+                                <div class="sf_v2_sev_title"><t t-esc="sev.toUpperCase()"/> <span class="sf_v2_sev_count"><t t-esc="insightsBySeverity(sev).length"/></span></div>
+                                <div t-foreach="insightsBySeverity(sev)" t-as="ins" t-key="ins_index" t-attf-class="sf_v2_ins sf_v2_ins_{{ sev }}">
+                                    <div class="sf_v2_ins_cat"><t t-esc="ins.category"/></div>
+                                    <div class="sf_v2_ins_title"><t t-esc="ins.title"/></div>
+                                    <div t-attf-class="sf_v2_ins_body {{ state.v2.expanded[sev + ins_index] ? '' : 'sf_v2_clamp' }}">
+                                        <div><t t-esc="ins.body"/></div>
+                                        <div t-foreach="ins.lines" t-as="ln" t-key="ln_index">• <t t-esc="ln"/></div>
+                                    </div>
+                                    <div class="sf_v2_ins_links">
+                                        <a href="#" t-on-click.prevent="() => this.toggleInsight(sev + ins_index)"><t t-esc="state.v2.expanded[sev + ins_index] ? 'Show less' : 'Read more'"/></a>
+                                        <a href="#" t-on-click.prevent="() => this.openInsightData(ins)">View data →</a>
+                                    </div>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ── Mobile-only dashboard (hidden on desktop) ─────────────── -->
+            <div class="sf_mob_header sf-mob-only">
+                <div class="sf_mob_header_left">
+                    <div class="sf_mob_title">Dashboard</div>
+                </div>
+                <button type="button" class="sf_mob_icon_btn" t-on-click="onToggleScannerSheet" aria-label="Scan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 8V5a2 2 0 0 1 2-2h3"/>
+                        <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
+                        <path d="M21 16v3a2 2 0 0 1-2 2h-3"/>
+                        <path d="M8 21H5a2 2 0 0 1-2-2v-3"/>
+                        <line x1="4" y1="12" x2="20" y2="12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="sf_mob_filter_bar sf-mob-only">
+                <div class="sf_dd_wrap sf_mob_dd_wrap">
+                    <button type="button" class="sf_mob_asset_chip" t-on-click="onToggleVehicleDropdown">
+                        <span class="sf_mob_car_icon_wrap">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" width="20" height="20"/>
+                        </span>
+                        <span><t t-esc="mobileAssetLabel"/></span>
+                        <svg t-if="!state.vehicleFilter" t-attf-class="sf_mob_chevron {{ state.showVehicleDropdown ? 'sf_mob_chevron_open' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        <svg t-else="" class="sf_mob_chevron sf_mob_clear_icon" t-on-click="onClearVehicleFilter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.showVehicleDropdown">
+                <div class="sf-dd-backdrop sf-mob-only" t-on-click="onToggleVehicleDropdown">
+                    <div class="sf-dd-panel sf_mob_asset_sheet" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title">All assets</div>
+                        <div class="sf-dd-search">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" t-att-value="state.assetSearchText" t-on-input="onAssetSearchInput" placeholder="name, make, model or lic"/>
+                            <label class="sf-dd-search-label">name, make, model or lic</label>
+                        </div>
+                        <div class="sf-dd-list">
+                            <t t-foreach="filteredAssets" t-as="a" t-key="a.kind + '_' + a.id">
+                                <div class="sf-dd-item sf-dd-veh-item"
+                                     t-on-click="() => a.kind === 'vehicle' ? this.onSelectVehicle(a.id) : null">
+                                    <span class="sf-dd-veh-icon">
+                                        <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" width="20" height="20"/>
+                                    </span>
+                                    <span class="sf-dd-veh-name"><t t-esc="a.name"/></span>
+                                </div>
+                            </t>
+                            <div class="sf_mob_sheet_empty" t-if="!filteredAssets.length">No matches</div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <div class="sf_mob_body sf-mob-only">
+                <div t-if="state.isLoading" class="sf_loading">
+                    <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
+                </div>
+                <t t-else="">
+                    <div class="sf_mob_kpi_grid">
+                        <div class="sf_mob_kpi_card" t-if="state.widgetVisible.tco" t-attf-style="order:{{orderOf('tco')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_purple">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="5.5" r="3"/><text x="17.5" y="7.6" font-size="4.6" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">$</text><path d="M2 20c.9-2.5 2.2-4 3.8-4h1.4"/><path d="M2 20h1.2a1.8 1.8 0 0 0 1.8-1.8v-1a1.8 1.8 0 0 1 1.8-1.8"/><path d="M7.2 16c1.2 1.8 2.8 2.5 5 2.5h6.3"/><line x1="9" y1="15.5" x2="9.8" y2="11.5"/><line x1="12" y1="16" x2="13" y2="12"/><line x1="15" y1="17" x2="16.2" y2="13.3"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Total Cost of Ownership</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="formatCurrency(state.kpis.total_cost_ownership)"/> <t t-esc="state.kpis.currency_symbol"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card" t-if="state.widgetVisible.expenses" t-attf-style="order:{{orderOf('expenses')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.38-1.34-2.5-3-2.5s-3 1.12-3 2.5 1.34 2 3 2 3 .62 3 2-1.34 2.5-3 2.5-3-1.12-3-2.5"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Total Expenses</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="formatCurrency(state.kpis.total_expense)"/> <t t-esc="state.kpis.currency_symbol"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card" t-if="state.widgetVisible.efficiency" t-attf-style="order:{{orderOf('efficiency')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="18" rx="2"/><line x1="3" y1="9" x2="13" y2="9"/><path d="M13 7h3a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Average Efficiency</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.average_mileage"/> km/L</div>
+                        </div>
+                        <div class="sf_mob_kpi_card sf_mob_kpi_clickable" t-if="state.widgetVisible.missed_inspection" t-on-click="viewMissedInspections" t-attf-style="order:{{orderOf('missed_inspection')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_orange">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="6"/><path d="M8 12.5l2.5 2.5L16.5 9"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Missed Inspection Today</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.missedInspections.missed_count"/>/<t t-esc="state.missedInspections.total_active"/> Vehicles</div>
+                        </div>
+                        <div class="sf_mob_kpi_card sf_mob_kpi_clickable" t-if="state.widgetVisible.overdue_maintenance" t-on-click="viewMaintenanceReminders" t-attf-style="order:{{orderOf('overdue_maintenance')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_grey">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8L2 10.5V13H5"/><path d="M9.5 8.2H13.5"/><line x1="11.5" y1="8.2" x2="11.5" y2="11.3"/><path d="M5 11.5H16L13 19H5Z"/><path d="M13 11.5c1.5 .3 3-.2 4-1.5"/><path d="M17.3 9.7L20.3 7"/><circle cx="20.7" cy="6.5" r="1" fill="currentColor" stroke="none"/><path d="M20.5 11c-.6.7-.6 1.3 0 2s.6 1.3 0 2a1.1 1.1 0 1 1 0-4z" fill="currentColor" stroke="none"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Overdue Maintenance</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.overdue_maintenance_count"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card sf_mob_kpi_clickable" t-if="state.widgetVisible.overdue_renewals" t-on-click="viewVehicleRenewals" t-attf-style="order:{{orderOf('overdue_renewals')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_teal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.5L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.5L3 16"/><path d="M3 21v-5h5"/><path d="M13 8l-3 5h2.5l-1 3.5L15 12h-2.5z" fill="currentColor" stroke="none"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Overdue Renewals</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.overdue_renewal_count"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card sf_mob_kpi_clickable" t-if="state.widgetVisible.asset_out_of_service" t-on-click="() => this.openVehicles([['state', '!=', 'active']])" t-attf-style="order:{{orderOf('asset_out_of_service')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_red">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.2L3 17.6V21h3.4l6-6.1a4 4 0 0 0 5.2-5.6l-2.6 2.6-2-2z"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Asset Out of Service</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.assets_out_of_service"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card" t-if="state.widgetVisible.vehicle_downtime" t-attf-style="order:{{orderOf('vehicle_downtime')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_violet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Vehicle Downtime</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.vehicle_downtime"/></div>
+                        </div>
+                        <div class="sf_mob_kpi_card sf_mob_kpi_clickable" t-if="state.widgetVisible.open_work_orders" t-on-click="openWorkOrders" t-attf-style="order:{{orderOf('open_work_orders')}}">
+                            <div class="sf_mob_kpi_icon sf_mob_icon_sky">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="7.3" y1="8" x2="8" y2="8"/><line x1="10.5" y1="8" x2="16.5" y2="8"/><line x1="7.3" y1="12" x2="8" y2="12"/><line x1="10.5" y1="12" x2="16.5" y2="12"/><line x1="7.3" y1="16" x2="8" y2="16"/><line x1="10.5" y1="16" x2="16.5" y2="16"/></svg>
+                            </div>
+                            <div class="sf_mob_kpi_label">Open Work Orders</div>
+                            <div class="sf_mob_kpi_value"><t t-esc="state.kpis.open_work_orders"/></div>
+                        </div>
+                    </div>
+
+                    <div class="sf_mob_configure" t-on-click="configureWidgets">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Configure Widgets</span>
+                    </div>
+                </t>
+            </div>
+
+            <div class="sf_mob_qa_backdrop sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_qa_backdrop_open' : ''" t-att-style="!state.showQuickActions ? 'pointer-events:none' : ''" t-on-click="toggleQuickActions"/>
+
+            <div class="sf_mob_qa_menu sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_qa_open' : ''">
+                <div class="sf_mob_qa_row" t-on-click="quickAddMileage">
+                    <span class="sf_mob_qa_label">Mileage</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_slate">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l3.5-5"/><path d="M4.9 19a9 9 0 1 1 14.2 0"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddFillup">
+                    <span class="sf_mob_qa_label">Fill-Up</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="18" rx="2"/><line x1="3" y1="9" x2="13" y2="9"/><path d="M13 7h3a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddService">
+                    <span class="sf_mob_qa_label">Service</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_grey">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.6 5.2L3 17.6V21h3.4l6-6.1a4 4 0 0 0 5.2-5.6l-2.6 2.6-2-2z"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddExpense">
+                    <span class="sf_mob_qa_label">Expense</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M14.5 9.8c0-1-.9-1.8-2.5-1.8s-2.5.8-2.5 1.8 1 1.4 2.5 1.7c1.5.3 2.5.7 2.5 1.7s-1 1.8-2.5 1.8-2.5-.8-2.5-1.8"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickStartTrip">
+                    <span class="sf_mob_qa_label">Start Trip</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="7" x2="12" y2="13.5"/><circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddInspection">
+                    <span class="sf_mob_qa_label">Inspection</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="6"/><path d="M8 12.5l2.5 2.5L16.5 9"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickAddIssue">
+                    <span class="sf_mob_qa_label">Issue</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_orange">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="16.7" r="0.8" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                </div>
+                <div class="sf_mob_qa_row" t-on-click="quickVoiceLog">
+                    <span class="sf_mob_qa_label">Voice Log</span>
+                    <span class="sf_mob_qa_icon sf_mob_qa_icon_purple">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+                    </span>
+                </div>
+            </div>
+
+            <button type="button" class="sf_mob_fab sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_fab_open' : ''" t-on-click="toggleQuickActions" aria-label="Add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+
+            <t t-if="state.showScannerSheet">
+                <div class="sf_mob_sheet_backdrop sf-mob-only" t-on-click="onToggleScannerSheet">
+                    <div class="sf_mob_sheet" t-on-click.stop="() => {}">
+                        <div class="sf_mob_sheet_handle"/>
+                        <div class="sf_mob_sheet_title">Scanner options</div>
+                        <div class="sf_mob_sheet_item" t-on-click="scanBarcode">
+                            <div class="sf_mob_sheet_icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="4" x2="3" y2="20"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="21" y1="4" x2="21" y2="20"/></svg>
+                            </div>
+                            <div class="sf_mob_sheet_text">
+                                <div class="sf_mob_sheet_item_title">Scan barcode</div>
+                                <div class="sf_mob_sheet_item_sub">Asset and parts</div>
+                            </div>
+                        </div>
+                        <div class="sf_mob_sheet_item" t-on-click="scanReceipts">
+                            <div class="sf_mob_sheet_icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v16l-2-1.3L14 19l-2-1.3L10 19l-2-1.3L6 19V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+                            </div>
+                            <div class="sf_mob_sheet_text">
+                                <div class="sf_mob_sheet_item_title">Scan Receipts/Invoices</div>
+                                <div class="sf_mob_sheet_item_sub">Fill-up receipts and service invoice</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <div t-attf-class="sf_mob_cw_panel sf-mob-only {{ state.showConfigureWidgets ? 'sf_mob_cw_open' : '' }}">
+                <div class="sf_mob_cw_header">
+                    <button type="button" class="sf_mob_cw_back" t-on-click="closeConfigureWidgets" aria-label="Back">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    </button>
+                    <div class="sf_mob_cw_title">Configure Widgets</div>
+                    <button type="button" class="sf_mob_cw_save" t-on-click="closeConfigureWidgets" aria-label="Save">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    </button>
+                </div>
+                <div class="sf_mob_cw_list">
+                    <t t-foreach="configureWidgetsList" t-as="w" t-key="w.key">
+                        <label class="sf_mob_cw_row">
+                            <input type="checkbox" class="sf_mob_cw_native_cb" t-att-checked="state.widgetVisible[w.key]" t-on-change="() => this.toggleWidgetVisible(w.key)"/>
+                            <span class="sf_mob_cw_checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </span>
+                            <span class="sf_mob_cw_label"><t t-esc="w.label"/></span>
+                            <span class="sf_mob_cw_handle" t-on-pointerdown="(ev) => this.onCwHandlePointerDown(ev, w.key)" t-on-click.stop="() => {}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                            </span>
+                        </label>
+                    </t>
+                </div>
             </div>
         </div>
     </t>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Custom "Groups" list page (Simply Fleet reference look). Add/Edit
+         is an in-page modal within the shell itself, not a separate action. -->
+    <record id="action_sf_groups_shell_client" model="ir.actions.client">
+        <field name="name">Groups</field>
+        <field name="tag">sf_groups_shell</field>
+    </record>
+</odoo>

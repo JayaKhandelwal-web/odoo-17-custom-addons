@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_jftech_sync" model="ir.cron">
+        <field name="name">Cofe CCTV: sync cameras from cloud</field>
+        <field name="model_id" ref="model_jftech_camera"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_sync_cloud()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+    </record>
+    <record id="cron_jftech_cleanup" model="ir.cron">
+        <field name="name">Cofe CCTV: delete old recordings</field>
+        <field name="model_id" ref="model_jftech_recording"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_cleanup()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+    </record>
+    <record id="cron_jftech_video_settings" model="ir.cron">
+        <field name="name">Cofe CCTV: apply video settings to new cameras</field>
+        <field name="model_id" ref="model_jftech_camera"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_apply_video_settings()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+    </record>
+    <record id="cron_jftech_status" model="ir.cron">
+        <field name="name">Cofe CCTV: refresh camera online status</field>
+        <field name="model_id" ref="model_jftech_camera"/>
+        <field name="state">code</field>
+        <field name="code">model.refresh_statuses()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+    </record>
+    <record id="cron_jftech_discover" model="ir.cron">
+        <field name="name">Cofe CCTV: discover new cameras</field>
+        <field name="model_id" ref="model_jftech_site"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_discover()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+    </record>
+</odoo>

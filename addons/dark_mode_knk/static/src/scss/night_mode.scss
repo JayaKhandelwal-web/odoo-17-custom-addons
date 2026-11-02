@@ -391,10 +391,18 @@ body.knk_night_mode .o_field_statusbar_duration > .o_statusbar_status > .o_arrow
 
 body.knk_night_mode .o_main_navbar .o_menu_toggle,
 body.knk_night_mode .o_main_navbar .o_menu_brand,
-body.knk_night_mode .o_main_navbar .o_nav_entry,
-body.knk_night_mode .o_main_navbar .dropdown-toggle {
+body.knk_night_mode .o_main_navbar .o_nav_entry:not(.dark-mode-nav-entry) {
     //color: aliceblue;
     background-color: #242733;
+}
+
+/* Systray dropdown toggles (company switcher, settings, etc.) — no box */
+body.knk_night_mode .o_main_navbar .o_menu_systray .dropdown-toggle,
+body.knk_night_mode .o_main_navbar .o_menu_systray > li > a,
+body.knk_night_mode .o_main_navbar .o_switch_company_menu .dropdown-toggle,
+body.knk_night_mode .o_main_navbar .o_web_studio_navbar_item .o_nav_entry {
+    background-color: transparent !important;
+    box-shadow: none !important;
 }
 
 body.knk_night_mode button,
@@ -2665,4 +2673,467 @@ body.knk_night_mode .modal .o_select_media_dialog .modal-body li.search .form-gr
 
 .knk_night_mode .o_base_settings_view .o_form_renderer .o_setting_container .settings .highlighter {
     background: #606e66;
+}
+/* ============================================
+   Simply Fleet Dark Mode Overrides
+   ============================================ */
+
+body.knk_night_mode {
+    /* Main content area */
+    .o_action_manager,
+    .o_view_controller,
+    .o_content,
+    .o_form_view,
+    .o_list_view,
+    .o_kanban_view {
+        background-color: #191c24 !important;
+        color: #c9d1e0 !important;
+    }
+
+    /* ── Simply Fleet Dashboard (sf_ underscore classes) ── */
+    .sf_dashboard,
+    .sf_dashboard_sticky,
+    .sf_dashboard_body {
+        background-color: #191c24 !important;
+        color: #c9d1e0 !important;
+    }
+
+    .sf_dashboard_header h3 {
+        color: #c9d1e0 !important;
+    }
+
+    /* KPI cards */
+    .sf_kpi_card {
+        background-color: #242733 !important;
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_kpi_label {
+        color: #94a2c7 !important;
+    }
+    .sf_kpi_value,
+    .sf_kpi_value_sm {
+        color: #e0e6f7 !important;
+    }
+
+    /* Stats cards */
+    .sf_stats_card {
+        background-color: #242733 !important;
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_stats_body {
+        background-color: #242733 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_stats_row {
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_stats_row:hover,
+    .sf_stats_row_active {
+        background-color: #2c3147 !important;
+    }
+
+    /* Tabs */
+    .sf_tabs,
+    .sf_subtabs {
+        background-color: #1e2130 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf_tab,
+    .sf_subtab {
+        color: #94a2c7 !important;
+    }
+    .sf_tab_active,
+    .sf_subtab_active {
+        background-color: #2c3147 !important;
+        color: #e0e6f7 !important;
+    }
+
+    /* Tables */
+    .sf_table {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_table th {
+        background-color: #242733 !important;
+        color: #94a2c7 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf_table td {
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf_table tr:hover td {
+        background-color: #242733 !important;
+    }
+
+    /* Two-column layout */
+    .sf_two_col {
+        background-color: #191c24 !important;
+    }
+
+    /* Dropdown panels */
+    .sf_dd_panel,
+    .sf_dd_panel_date,
+    .sf_dd_panel_wide {
+        background-color: #242733 !important;
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf_dd_item,
+    .sf_dd_item_static {
+        color: #c9d1e0 !important;
+    }
+    .sf_dd_item:hover,
+    .sf_dd_item_active {
+        background-color: #2c3147 !important;
+        color: #fff !important;
+    }
+    .sf_dd_list {
+        background-color: #242733 !important;
+    }
+    .sf_dd_search {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+    .sf_dd_date_label {
+        color: #94a2c7 !important;
+    }
+    .sf_dd_date_field {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+    .sf_dd_asset_tab {
+        color: #94a2c7 !important;
+    }
+    .sf_dd_asset_tab_active {
+        color: #e0e6f7 !important;
+        border-color: #4e6ef2 !important;
+    }
+    .sf_dd_veh_item {
+        border-color: #2e3347 !important;
+    }
+    .sf_dd_veh_item:hover {
+        background-color: #2c3147 !important;
+    }
+    .sf_dd_veh_name {
+        color: #c9d1e0 !important;
+    }
+    .sf_dd_veh_type {
+        color: #94a2c7 !important;
+    }
+    .sf_dd_status {
+        color: #94a2c7 !important;
+    }
+    .sf_dd_toggle {
+        background-color: #2c3147 !important;
+        border-color: #3d4466 !important;
+        color: #c9d1e0 !important;
+    }
+
+    /* Filter selects */
+    .sf_filter_select {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+
+    /* Status bar */
+    .sf_status_bar {
+        background-color: #1e2130 !important;
+    }
+    .sf_status_text {
+        color: #c9d1e0 !important;
+    }
+
+    /* Empty state */
+    .sf_empty,
+    .sf_dd_empty,
+    .sf_no_chart {
+        color: #94a2c7 !important;
+    }
+
+    /* View all link */
+    .sf_view_all {
+        color: #6c8fef !important;
+    }
+
+    /* ── sf_card (underscore) — dashboard cards ── */
+    .sf_card {
+        background-color: #242733 !important;
+        color: #c9d1e0 !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
+    }
+    .sf_card_title {
+        color: #e0e6f7 !important;
+    }
+
+    /* Tabs with blue background override */
+    .sf_tabs {
+        background: #1a1e2e !important;
+        border-color: #2e3347 !important;
+    }
+    .sf_tab_active,
+    .sf_tabs .sf_tab.sf_tab_active,
+    .sf_card .sf_tabs .sf_tab_active {
+        background: #2c3147 !important;
+        border-color: #3d4466 !important;
+        color: #e0e6f7 !important;
+    }
+    .sf_subtabs {
+        background: #1a1e2e !important;
+        border-color: #2e3347 !important;
+    }
+    .sf_subtab_active,
+    .sf_card .sf_subtabs .sf_subtab_active,
+    .sf_card .sf_subtab.sf_subtab_active {
+        background: #2c3147 !important;
+        border-color: #3d4466 !important;
+        color: #e0e6f7 !important;
+    }
+
+    /* ── Simply Fleet custom shell/page containers (hyphen classes) ── */
+    .sf-inspection-page,
+    .sf-shell,
+    .sf-page,
+    .sf-list-page,
+    .sf-form-page,
+    .sf-card,
+    .sf-section,
+    .sf-hdr {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+    }
+
+    /* Cards and panels (hyphen) */
+    .sf-card,
+    .sf-form-card,
+    .sf-list-card,
+    .sf-stat-card,
+    .o_kanban_record,
+    .card {
+        background-color: #242733 !important;
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+
+    /* Inputs, textareas, selects */
+    .sf-form-input,
+    .sf-form-field input,
+    .sf-form-field textarea,
+    .sf-form-field select,
+    .o_input,
+    input.o_input,
+    textarea.o_input {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+
+    /* Labels */
+    .sf-form-label,
+    .sf-label,
+    label {
+        color: #94a2c7 !important;
+    }
+
+    /* Odoo standard tables */
+    .o_list_table,
+    table {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+    }
+    .o_list_table thead tr th,
+    .o_list_table tbody tr td {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+    .o_list_table tbody tr:hover td {
+        background-color: #242733 !important;
+    }
+
+    /* Sidebar / left menu */
+    .o_nav_entry,
+    .o_menu_sections,
+    .o_side_nav,
+    .sf-sidebar,
+    .sf-nav {
+        background-color: #161927 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf-nav-item:hover,
+    .sf-nav-item.active {
+        background-color: #242733 !important;
+    }
+
+    /* Buttons */
+    .btn-secondary,
+    .o_btn_secondary {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+
+    /* Dropdowns */
+    .dropdown-menu,
+    .sf-dd-panel,
+    .sf-dropdown {
+        background-color: #242733 !important;
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+    .dropdown-item:hover,
+    .sf-dd-item:hover {
+        background-color: #2c3147 !important;
+        color: #ffffff !important;
+    }
+
+    /* Stats / summary tiles */
+    .sf-stat-value,
+    .sf-summary-tile {
+        background-color: #242733 !important;
+        color: #c9d1e0 !important;
+    }
+
+    /* Breadcrumbs */
+    .o_breadcrumb,
+    .breadcrumb-item {
+        color: #94a2c7 !important;
+    }
+
+    /* Search bar */
+    .o_searchview,
+    .sf-search-input {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+}
+
+/* ============================================
+   Simply Fleet Fill-ups / Log List Dark Mode
+   ============================================ */
+
+body.knk_night_mode {
+    /* Log list page wrapper */
+    .sf-log-list-panel,
+    .sf-log-table-col,
+    .sf-table-wrapper {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+    }
+
+    /* Stat summary cards (Cost / Quantity / Avg Efficiency) */
+    .sf-stat-row {
+        background-color: #1e2130 !important;
+    }
+    .sf-stat-card {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #c9d1e0 !important;
+    }
+    .sf-stat-label {
+        color: #94a2c7 !important;
+    }
+    .sf-stat-value {
+        color: #e0e6f7 !important;
+        background-color: transparent !important;
+    }
+
+    /* Table */
+    .sf-tbl {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf-tbl thead,
+    .sf-col-row,
+    .sf-tbl th,
+    .sf-th-cost {
+        background-color: #242733 !important;
+        color: #94a2c7 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf-tbl tbody tr,
+    .sf-row {
+        background-color: #1e2130 !important;
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf-tbl tbody tr:hover,
+    .sf-row:hover {
+        background-color: #242733 !important;
+    }
+    .sf-tbl td,
+    .sf-td-cost {
+        color: #c9d1e0 !important;
+        border-color: #2e3347 !important;
+    }
+
+    /* Mobile fill-up cards */
+    .sf-mobile-fillup-list {
+        background-color: #1e2130 !important;
+    }
+    .sf-mfc-row {
+        background-color: #242733 !important;
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf-mfc-row:hover {
+        background-color: #2c3147 !important;
+    }
+    .sf-mfc-main,
+    .sf-mfc-line {
+        color: #c9d1e0 !important;
+    }
+    .sf-mfc-qty,
+    .sf-mfc-eff {
+        color: #94a2c7 !important;
+    }
+}
+
+/* ============================================
+   Simply Fleet Filter Bar Dark Mode
+   ============================================ */
+
+body.knk_night_mode {
+    .sf-fbar {
+        background-color: #1e2130 !important;
+        border-color: #2e3347 !important;
+    }
+    .sf-finput {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+    .sf-finput::placeholder {
+        color: #5d6b8a !important;
+    }
+    .sf-fselect,
+    .sf-dd-toggle,
+    .sf-fselect.sf-dd-toggle {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+    .sf-morefilter-btn,
+    .sf-morebtn,
+    .sf-fbar-icon-btn {
+        background-color: #2c3147 !important;
+        color: #c9d1e0 !important;
+        border-color: #3d4466 !important;
+    }
+    .sf-col-menu-wrap {
+        background-color: #242733 !important;
+        border-color: #2e3347 !important;
+        color: #c9d1e0 !important;
+    }
+    .sf-fbar-mobile-icon {
+        color: #c9d1e0 !important;
+    }
 }

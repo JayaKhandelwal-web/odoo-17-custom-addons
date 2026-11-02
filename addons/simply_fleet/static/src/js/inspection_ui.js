@@ -246,10 +246,10 @@
 
             /* ══ Inspection Submissions list — same background/layout as Inspection Forms ══ */
             '.o_action_manager:has(.o_sf_insp_sub_tree) { background: #f2f4f7 !important; }',
-            '.o_sf_insp_sub_tree { background: #f2f4f7 !important; padding: 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; }',
+            '.o_sf_insp_sub_tree { background: #f2f4f7 !important; padding: 12px 12px 0 12px !important; box-sizing: border-box !important; gap: 0 !important; display: flex !important; flex-direction: column !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }',
             '.o_sf_insp_sub_tree > .o_control_panel { background: #f2f4f7 !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 8px 4px 0 4px !important; min-height: unset !important; }',
-            '.o_sf_insp_sub_tree > .o_content { background: #ffffff !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: 1px 0 3px rgba(0,0,0,0.06), -1px 0 3px rgba(0,0,0,0.06) !important; overflow-y: auto !important; overflow-x: hidden !important; flex: 1 !important; }',
-            '.o_sf_insp_sub_tree .o_list_renderer { background: #ffffff !important; }',
+            '.o_sf_insp_sub_tree > .o_content { background: #f2f4f7 !important; border-radius: 0 0 8px 8px !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; overflow: visible !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }',
+            '.o_sf_insp_sub_tree .o_list_renderer { background: #f2f4f7 !important; flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table, html body .o_sf_insp_sub_tree .o_list_table tbody, html body .o_sf_insp_sub_tree .o_list_table tbody tr, html body .o_sf_insp_sub_tree .o_list_table tbody tr td { background: #ffffff !important; background-color: #ffffff !important; }',
             '.o_sf_insp_sub_tree .o_list_renderer table { table-layout: fixed !important; width: calc(100% - 16px) !important; border-collapse: collapse !important; }',
             'html body .o_sf_insp_sub_tree .o_list_table .o_list_record_selector { padding-left: 24px !important; }',
@@ -365,7 +365,7 @@
         return btn;
     }
 
-    /* ── Decorative systray icons (megaphone/bell/gift), name + chevron
+    /* ── Name + chevron
        on the user menu, and a static language selector — purely visual,
        matching the Simply Fleet reference; native Discuss/Activities
        icons are hidden via CSS above. ─────────────────────────────── */
@@ -388,14 +388,6 @@
                 if (chevronEl) chevronEl.remove();
             }
             return;
-        }
-
-        if (!document.getElementById('sf-systray-extra')) {
-            var extra = document.createElement('div');
-            extra.id = 'sf-systray-extra';
-            extra.innerHTML =
-                '<span class="sf-systray-icon" title="Notifications"><svg class="sf-mdi-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12,22C13.1,22 14,21.1 14,20H10C10,21.1 10.9,22 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4C13.5,3.17 12.83,2.5 12,2.5C11.17,2.5 10.5,3.17 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z"/></svg><span class="sf-systray-dot"></span></span>';
-            systray.insertBefore(extra, systray.firstChild);
         }
 
         var toggle = systray.querySelector('.o_user_menu .dropdown-toggle');
@@ -8185,56 +8177,53 @@
     };
 
     var SF_SB_ITEMS = [
-        { id:'dashboard',   label:'Dashboard',            icon:'fi fi-rr-home',            xmlid:'simply_fleet.menu_simply_fleet_dashboard',     model:'simply.fleet.vehicle',                view:'list' },
-        { id:'reporting',   label:'Reporting',            icon:'fi fi-rr-chart-histogram',    xmlid:'simply_fleet.menu_simply_fleet_reporting',     model:'simply.fleet.vehicle',                view:'list' },
-        { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer-average', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage', model:'simply.fleet.vehicle',                view:'list' },
+        { id:'dashboard',   label:'Dashboard',            icon:'fi fi-rr-stats',            xmlid:'simply_fleet.menu_simply_fleet_dashboard',     model:'simply.fleet.vehicle',                view:'list' },
+        { id:'mileage',     label:'Daily Mileage',        icon:'fi fi-rr-tachometer', xmlid:'simply_fleet.menu_simply_fleet_daily_mileage', model:'simply.fleet.vehicle',                view:'list' },
         { id:'fillups',     label:'Fill-ups',             icon:'fi fi-rr-gas-pump-alt',       xmlid:'simply_fleet.menu_simply_fleet_fuel_logs',     model:'simply.fleet.fuel.log',               view:'list' },
+        { id:'dieseltankers', label:'Diesel Tankers',    icon:'fi fi-rr-truck-side',          expandable:true, children:[
+            { id:'tankers',          label:'Tankers',         icon:'fi fi-rr-truck-side',      xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tankers',           model:'simply.fleet.diesel.tanker',    view:'list' },
+            { id:'refill_logs',      label:'Refill Logs',     icon:'fi fi-rr-gas-pump-alt',    xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_refills',    model:'simply.fleet.tanker.refill',    view:'list' },
+            { id:'dispensing_logs',  label:'Dispensing Logs', icon:'fi fi-rr-arrow-right',     xmlid:'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_dispensings', model:'simply.fleet.tanker.dispensing', view:'list' },
+        ]},
         { id:'trips',       label:'Trips',                icon:'fi fi-rr-road',               xmlid:'simply_fleet.menu_simply_fleet_trips',         model:'simply.fleet.trip',                   view:'list' },
-        { id:'timesheet',   label:'Daily Timesheet',      icon:'fi fi-rr-calendar-clock',      xmlid:'simply_fleet.menu_simply_fleet_timesheet',     model:'simply.fleet.vehicle',                view:'list' },
-        { id:'services',    label:'Services',             icon:'fi fi-rr-car-mechanic',         expandable:true, children:[
+        { id:'services',    label:'Services',             icon:'fi fi-rr-oil-can',         expandable:true, children:[
             { id:'svc_log',   label:'Service Log',   icon:'fi fi-br-it-alt',      xmlid:'simply_fleet.menu_simply_fleet_service_log',   model:'simply.fleet.vehicle.service', view:'list' },
             { id:'svc_tasks', label:'Service Tasks', icon:'fi fi-rr-car-mechanic', xmlid:'simply_fleet.menu_simply_fleet_service_tasks', model:'simply.fleet.service.task',    view:'list' },
         ]},
-        { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-dollar',               expandable:true, children:[
+        { id:'expenses',    label:'Other Expenses',       icon:'fi fi-rr-sack-dollar',               expandable:true, children:[
             { id:'exp_log',   label:'Expense Log',   icon:'fi fi-sr-search-dollar', xmlid:'simply_fleet.menu_simply_fleet_expense_log',   model:'simply.fleet.vehicle', view:'list' },
             { id:'exp_tasks', label:'Expense Tasks', icon:'fi fi-rr-dollar',        xmlid:'simply_fleet.menu_simply_fleet_expense_tasks', model:'simply.fleet.vehicle', view:'list' },
         ]},
-        { id:'reminders',   label:'Reminders',            icon:'fi fi-rr-alarm-clock',          expandable:true, children:[
+        { id:'reminders',   label:'Reminders',            icon:'fi fi-rr-calendar-clock',          expandable:true, children:[
             { id:'maint_rem',  label:'Maintenance Reminders', icon:'fi fi-rs-shipping-timed', xmlid:'simply_fleet.menu_simply_fleet_maintenance_reminder', model:'simply.fleet.vehicle', view:'list' },
             { id:'veh_renew',  label:'Vehicle Renewals',      icon:'fi fi-rr-calendar-day',   xmlid:'simply_fleet.menu_simply_fleet_vehicle_renewal',      model:'simply.fleet.vehicle', view:'list' },
             { id:'usr_renew',  label:'User Renewals',         icon:'fi fi-rr-member-list',    xmlid:'simply_fleet.menu_simply_fleet_user_renewal',         model:'simply.fleet.vehicle', view:'list' },
         ]},
-        { id:'inspections', label:'Vehicle Inspections',  icon:'fi fi-rr-clipboard-list-check', expandable:true, children:[
+        { id:'inspections', label:'Vehicle Inspections',  icon:'fi fi-rr-checkbox', expandable:true, children:[
             { id:'insp_tasks', label:'Inspection Tasks',       icon:'fi fi-rr-list-check',      xmlid:'simply_fleet.menu_simply_fleet_inspection_task',     model:'simply.fleet.inspection.task',     view:'list' },
             { id:'insp_forms', label:'Inspection Forms',       icon:'fi fi-rr-form',            xmlid:'simply_fleet.menu_simply_fleet_inspection_template',  model:'simply.fleet.inspection.template', view:'list' },
             { id:'insp_sched', label:'Inspection Schedules',   icon:'fi fi-rr-circle-calendar', xmlid:'simply_fleet.menu_simply_fleet_inspection_schedule',  model:'simply.fleet.inspection.schedule', view:'list' },
             { id:'insp_sub',   label:'Inspection Submissions', icon:'fi fi-rr-calendar-check',  xmlid:'simply_fleet.menu_simply_fleet_vehicle_inspection',   model:'simply.fleet.vehicle.inspection',  view:'list' },
         ]},
-        { id:'issues',      label:'Issues',               icon:'fi fi-rr-engine-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues',    model:'simply.fleet.vehicle', view:'list' },
-        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-note',            xmlid:'simply_fleet.menu_simply_fleet_work_orders', model:'simply.fleet.vehicle', view:'list' },
-        { id:'inventory',   label:'Inventory',            icon:'fi fi-rr-warehouse-alt',   expandable:true, children:[
-            { id:'parts',  label:'Parts', icon:'fi fi-rr-supplier-alt',    xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
-            { id:'usage',  label:'Usage', icon:'fi fi-rr-priority-arrows', xmlid:'simply_fleet.menu_simply_fleet_usage', model:'simply.fleet.vehicle', view:'list' },
-        ]},
+        { id:'issues',      label:'Issues',               icon:'fi fi-rr-brake-warning',  xmlid:'simply_fleet.menu_simply_fleet_issues',    model:'simply.fleet.vehicle', view:'list' },
+        { id:'workorders',  label:'Work Orders',          icon:'fi fi-rr-list',            xmlid:'simply_fleet.menu_simply_fleet_work_orders', model:'simply.fleet.vehicle', view:'list' },
+        { id:'parts',       label:'Parts',                icon:'fi fi-rr-supplier-alt',    xmlid:'simply_fleet.menu_simply_fleet_parts', model:'simply.fleet.vehicle', view:'list' },
         { id:'assets',      label:'Assets',               icon:'fi fi-rr-car-bus',         expandable:true, children:[
             { id:'vehicles',   label:'Vehicles',        icon:'fi fi-rr-truck-moving', xmlid:'simply_fleet.menu_simply_fleet_vehicles',  model:'simply.fleet.vehicle', view:'list' },
             { id:'equipment',  label:'Small Equipment', svg:'m21.128 16.184s2.771-7.356 2.78-7.389c.242-.913.052-1.867-.524-2.616s-1.448-1.179-2.392-1.179h-14.885l-.165-1.167c-.333-2.221-2.203-3.833-4.446-3.833h-.486c-.552 0-.999.448-.999 1s.447 1 .999 1h.486c1.246 0 2.285.896 2.468 2.121l2.328 16.445c.095.667.576 1.208 1.226 1.38.141.038.285.056.426.056.509 0 .999-.234 1.32-.652l3.511-4.569 4.154.68c-.574.693-.934 1.57-.934 2.539 0 2.206 1.792 4 3.996 4s3.996-1.794 3.996-4c0-1.808-1.212-3.322-2.861-3.816zm-.136-9.184c.319 0 .614.145.808.398.185.242.253.546.187.842l-2.848 7.556-10.1-1.654c-1.003-.167-1.768-.958-1.903-1.967-.003-.024-.746-5.175-.746-5.175h14.601zm-12.831 12.506-.528-3.733c.34.154.698.278 1.081.342l1.824.299-2.376 3.092zm11.832 2.494c-1.102 0-1.998-.897-1.998-2s.897-2 1.998-2 1.998.897 1.998 2-.897 2-1.998 2z', xmlid:'simply_fleet.menu_simply_fleet_equipment', model:'simply.fleet.vehicle', view:'list' },
         ]},
-        { id:'users',       label:'Users',                icon:'fi fi-rr-user',            xmlid:'simply_fleet.menu_simply_fleet_users',   model:'res.users',            view:'list' },
+        { id:'users',       label:'Users',                icon:'fi fi-rr-users',            xmlid:'simply_fleet.menu_simply_fleet_users',   model:'res.users',            view:'list' },
         { id:'billing',     label:'Billing',              icon:'fi fi-rr-credit-card',     xmlid:'simply_fleet.menu_simply_fleet_billing', model:'simply.fleet.vehicle', view:'list' },
-        { id:'config',      label:'Setup',                icon:'fi fi-rr-settings-sliders', expandable:true, children:[
-            { id:'import',        label:'Import',                    icon:'fi fi-rr-file-import' },
-            { id:'groups',        label:'Groups',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
-            { id:'operator_stn',  label:'Driver/Operator Settings',  icon:'fi fi-rr-user-time' },
-            { id:'wo_settings',   label:'Work Order Settings',       icon:'fi fi-rr-ballot-check' },
-            { id:'notif_stn',     label:'Notification Settings',     icon:'fi fi-rr-bell' },
-            { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it' },
-            { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection' },
+        { id:'config',      label:'Setup',                icon:'fi fi-rr-customization-cogwheel', expandable:true, children:[
+            { id:'org_stn',       label:'Organization Settings',     icon:'fi fi-br-it', xmlid:'simply_fleet.menu_simply_fleet_organization_settings', model:'simply.fleet.organization.settings', view:'form' },
+            { id:'operator_stn',  label:'Operator Settings',  icon:'fi fi-rr-user-time', xmlid:'simply_fleet.menu_simply_fleet_operator_settings', model:'simply.fleet.operator.settings', view:'form' },
+            { id:'groups',        label:'Group Settings',                    icon:'fi fi-rr-car-bus',     xmlid:'simply_fleet.menu_simply_fleet_vehicle_group', model:'simply.fleet.vehicle.group', view:'list' },
+            { id:'integrations',  label:'Integrations',              icon:'fi fi-rr-plug-connection', xmlid:'simply_fleet.menu_simply_fleet_integrations', model:'simply.fleet.vehicle', view:'list' },
         ]},
     ];
 
     /* which expandable sections are open */
-    var _sfSbExp = { services:false, inspections:false, config:false };
+    var _sfSbExp = { services:false, dieseltankers:false, inspections:false, config:false };
 
     /* Guards against re-entrant sidebar navigation: doAction() is async and
        not awaited by the click handlers below, so a fast double-click (or
@@ -8285,7 +8274,7 @@
             '#' + SF_SB_ID + ' .sf-sb-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 0 4px;}',
             '#' + SF_SB_ID + ' .sf-sb-arr{flex-shrink:0;transition:transform .2s;display:flex;align-items:center;justify-content:center;margin-left:auto;width:10px;height:10px;overflow:hidden;}',
             '#' + SF_SB_ID + ' .sf-sb-arr .fi{font-size:10px;line-height:1;width:10px;height:10px;display:flex;align-items:center;justify-content:center;}',
-            '#' + SF_SB_ID + ' .sf-sb-item.sf-open .sf-sb-arr{transform:rotate(90deg);}',
+            '#' + SF_SB_ID + ' .sf-sb-item.sf-open .sf-sb-arr{transform:rotate(180deg);}',
             /* submenu */
             '#' + SF_SB_ID + ' .sf-sb-sub{overflow:hidden;max-height:0;transition:max-height .25s ease;}',
             '#' + SF_SB_ID + ' .sf-sb-sub.sf-open{max-height:600px;padding-top:6px;}',
@@ -8313,13 +8302,64 @@
         document.head.appendChild(s);
     }
 
+    function _sfIsMobile() {
+        return window.innerWidth <= 767;
+    }
+
+    /* Odoo's own viewport meta tag has no maximum-scale, so mobile
+       browsers auto zoom the whole page in when a focused input's
+       effective font-size reads under 16px anywhere on the page — even
+       after fixing the specific input's own CSS, the browser can still
+       zoom on focus. Locking maximum-scale/user-scalable stops that,
+       scoped to mobile widths only so desktop's own zooming/pinch
+       behavior is unaffected. */
+    var _sfOrigViewportContent = null;
+    function _sfLockMobileZoom() {
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (!vp) return;
+        if (_sfOrigViewportContent === null) _sfOrigViewportContent = vp.getAttribute('content') || '';
+        if (_sfIsMobile()) {
+            var wanted = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+            if (vp.getAttribute('content') !== wanted) vp.setAttribute('content', wanted);
+        } else if (vp.getAttribute('content') !== _sfOrigViewportContent) {
+            vp.setAttribute('content', _sfOrigViewportContent);
+        }
+    }
+
+    function _sfEnsureBackdrop() {
+        if (document.getElementById('sf-sb-backdrop')) return;
+        var bd = document.createElement('div');
+        bd.id = 'sf-sb-backdrop';
+        bd.addEventListener('click', _sfCloseMobileDrawer);
+        document.body.appendChild(bd);
+    }
+
+    function _sfCloseMobileDrawer() {
+        var sb = document.getElementById(SF_SB_ID);
+        var bd = document.getElementById('sf-sb-backdrop');
+        if (sb) sb.classList.remove('sf-mobile-open');
+        if (bd) bd.classList.remove('sf-mobile-open');
+    }
+
     function _sfEnsureHamburger() {
+        _sfEnsureBackdrop();
         if (document.getElementById('sf-sb-hamburger')) return;
         var btn = document.createElement('button');
         btn.id = 'sf-sb-hamburger';
         btn.setAttribute('aria-label', 'Toggle sidebar');
         btn.innerHTML = '<span></span><span></span><span></span>';
         btn.addEventListener('click', function () {
+            /* Mobile: the sidebar is an off-canvas drawer (hidden by
+               default) — toggle it fully open/closed with a backdrop.
+               Desktop: unchanged mini/expanded rail toggle. */
+            if (_sfIsMobile()) {
+                var sb = document.getElementById(SF_SB_ID);
+                var bd = document.getElementById('sf-sb-backdrop');
+                var open = sb && !sb.classList.contains('sf-mobile-open');
+                if (sb) sb.classList.toggle('sf-mobile-open', open);
+                if (bd) bd.classList.toggle('sf-mobile-open', open);
+                return;
+            }
             _sfSbCollapsed = !_sfSbCollapsed;
             var sb = document.getElementById(SF_SB_ID);
             if (sb) sb.classList.toggle('sf-collapsed', _sfSbCollapsed);
@@ -8353,12 +8393,25 @@
         'simply_fleet.menu_simply_fleet_inspection_schedule': 'simply_fleet.action_simply_fleet_inspection_schedule',
         'simply_fleet.menu_simply_fleet_vehicle_inspection':  'simply_fleet.action_simply_fleet_vehicle_inspection',
         'simply_fleet.menu_simply_fleet_vehicle_type':        'simply_fleet.action_simply_fleet_vehicle_type',
-        'simply_fleet.menu_simply_fleet_vehicle_group':       'simply_fleet.action_simply_fleet_vehicle_group',
+        'simply_fleet.menu_simply_fleet_vehicle_group':       'simply_fleet.action_sf_groups_shell_client',
         'simply_fleet.menu_simply_fleet_service_station':     'simply_fleet.action_fleet_service_station',
         'simply_fleet.menu_simply_fleet_service_template':    'simply_fleet.action_fleet_service_template',
         'simply_fleet.menu_fleet_manager_assignment':         'simply_fleet.action_fleet_manager_assignment',
         'simply_fleet.menu_simply_fleet_parts':                'simply_fleet.action_sf_parts_shell_client',
         'simply_fleet.menu_simply_fleet_usage':                'simply_fleet.action_sf_usage_shell_client',
+        'simply_fleet.menu_simply_fleet_equipment':            'simply_fleet.action_sf_equipment_shell_client',
+        'simply_fleet.menu_simply_fleet_users':                'simply_fleet.action_sf_users_shell_client',
+        'simply_fleet.menu_simply_fleet_operator_settings':    'simply_fleet.action_sf_operator_settings_client',
+        'simply_fleet.menu_simply_fleet_import':               'simply_fleet.action_sf_import_client',
+        'simply_fleet.menu_simply_fleet_notification_settings':'simply_fleet.action_sf_notification_settings_client',
+        'simply_fleet.menu_simply_fleet_organization_settings':'simply_fleet.action_sf_organization_settings_client',
+        'simply_fleet.menu_simply_fleet_integrations':          'simply_fleet.action_sf_integrations_client',
+        'simply_fleet.menu_simply_fleet_reporting':             'simply_fleet.action_sf_reporting_client',
+        'simply_fleet.menu_simply_fleet_work_order_settings':   'simply_fleet.action_sf_work_order_settings_client',
+        'simply_fleet.menu_simply_fleet_billing':               'simply_fleet.action_sf_billing_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tankers':          'simply_fleet_diesel_tanker.action_sf_tanker_shell_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_refills':    'simply_fleet_diesel_tanker.action_sf_refill_log_client',
+        'simply_fleet_diesel_tanker.menu_simply_fleet_diesel_tanker_dispensings':'simply_fleet_diesel_tanker.action_sf_dispensing_log_client',
     };
 
     function _sfGetActionService() {
@@ -8401,6 +8454,8 @@
 
         var actionXmlid = _sfMenuActionMap[xmlid];
         if (!actionXmlid) return;
+
+        if (_sfIsMobile()) _sfCloseMobileDrawer();
 
         /* If the current page has unsaved changes (e.g. an in-progress
            "Add Inspection"), Odoo's own action service silently blocks or
@@ -8501,9 +8556,34 @@
             uiLinkRs.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-straight/css/uicons-regular-straight.css';
             document.head.appendChild(uiLinkRs);
         }
+        /* Roboto — used across the mobile layout (see the mobile media
+           query in sf_inspection_shared.css); Android ships it natively,
+           but load it explicitly so desktop browsers previewing the
+           mobile view render the same font. */
+        if (!document.getElementById('sf-roboto-font-css')) {
+            var robotoLink = document.createElement('link');
+            robotoLink.id = 'sf-roboto-font-css';
+            robotoLink.rel = 'stylesheet';
+            robotoLink.href = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap';
+            document.head.appendChild(robotoLink);
+        }
 
         var sb = document.createElement('div');
         sb.id = SF_SB_ID;
+
+        /* ── Profile header (mobile drawer only — hidden on the desktop
+           rail via CSS, shown once the drawer opens on phone widths) ── */
+        var profile = document.createElement('div');
+        profile.className = 'sf-sb-mobile-only sf-sb-profile';
+        var userName = (window.odoo && odoo.session_info && odoo.session_info.name) || '';
+        var isAdmin = !!(window.odoo && odoo.session_info && odoo.session_info.is_admin);
+        var roleLabel = isAdmin ? 'Admin' : 'User';
+        profile.innerHTML =
+            '<span class="sf-sb-profile-avatar"><i class="fi fi-rr-user"></i></span>' +
+            '<span class="sf-sb-profile-name"></span>' +
+            '<span class="sf-sb-profile-badge">' + roleLabel + '</span>';
+        profile.querySelector('.sf-sb-profile-name').textContent = userName;
+        sb.appendChild(profile);
 
         /* ── Nav ── */
         var nav = document.createElement('div');
@@ -8515,7 +8595,7 @@
             row.className = 'sf-sb-item';
             row.setAttribute('data-sf-xml', item.xmlid || '');
             row.innerHTML = '<i class="' + item.icon + '"></i><span class="sf-sb-lbl">' + item.label + '</span>' +
-                            (item.expandable ? '<span class="sf-sb-arr"><i class="fi fi-rr-angle-right"></i></span>' : '');
+                            (item.expandable ? '<span class="sf-sb-arr"><i class="fi fi-rr-angle-small-down"></i></span>' : '');
 
             if (item.expandable) {
                 var exp = !!_sfSbExp[item.id];
@@ -8560,6 +8640,39 @@
         });
 
         sb.appendChild(nav);
+
+        /* ── Static footer links + Billing (mobile drawer only) ── */
+        var footer = document.createElement('div');
+        footer.className = 'sf-sb-mobile-only sf-sb-footer';
+        var footerLinks = document.createElement('div');
+        footerLinks.className = 'sf-sb-footer-links';
+        [
+            { label: 'Help' },
+            { label: 'About Simply Fleet' },
+            { label: 'Privacy Policy' },
+            { label: 'Logout', logout: true },
+        ].forEach(function (link) {
+            var a = document.createElement('a');
+            a.className = 'sf-sb-footer-link';
+            a.textContent = link.label;
+            a.href = link.logout ? '/web/session/logout' : '#';
+            if (!link.logout) {
+                a.addEventListener('click', function (e) { e.preventDefault(); });
+            }
+            footerLinks.appendChild(a);
+        });
+        footer.appendChild(footerLinks);
+
+        var billingBtn = document.createElement('button');
+        billingBtn.type = 'button';
+        billingBtn.className = 'sf-sb-footer-billing';
+        billingBtn.textContent = 'BILLING';
+        billingBtn.addEventListener('click', function () {
+            _sfSbClickMenu('simply_fleet.menu_simply_fleet_billing');
+        });
+        footer.appendChild(billingBtn);
+
+        sb.appendChild(footer);
         document.body.appendChild(sb);
 
         /* initial active highlight */
@@ -8594,6 +8707,8 @@
             if (oldCss) oldCss.remove();
             var oldHamburger = document.getElementById('sf-sb-hamburger');
             if (oldHamburger) oldHamburger.remove();
+            var oldBackdrop = document.getElementById('sf-sb-backdrop');
+            if (oldBackdrop) oldBackdrop.remove();
             /* #sf-navbar-company is inserted directly into .o_main_navbar
                (not document.body) and styled entirely by SF_SB_CSS_ID —
                once that stylesheet is gone it loses position:fixed and
@@ -8636,6 +8751,7 @@
         injectSFSidebarCSS();
         buildSFSidebar();
         _sfEnsureHamburger();
+        _sfLockMobileZoom();
 
         /* Inject company name into navbar (replaces module submenu) */
         if (!document.getElementById('sf-navbar-company')) {
@@ -8734,8 +8850,14 @@
                the new page. Each function's "not in view" branch is a
                single querySelector + early return, so leaving them enabled
                here is cheap; only .sf-inspection-container (the 4 pages
-               that render their own complete UI) needs to skip this block. */
-            var owlPageActive = !!document.querySelector('.sf-inspection-container');
+               that render their own complete UI) needs to skip this block.
+               #sf_groups_shell_root is also fully self-contained (own
+               header/filter bar/table/modals) and was hitting this whole
+               block on every 400ms heartbeat tick and DOM mutation, which
+               froze the page for 1-3s and made its row action menu look
+               completely unresponsive to clicks. */
+            var owlPageActive = !!document.querySelector('.sf-inspection-container') ||
+                !!document.getElementById('sf_groups_shell_root');
 
             _sfSyncHomeMenuState();
 
@@ -8815,6 +8937,25 @@
         _t = setTimeout(process, 0);
     }
 
+    /* MutationObserver callback: skip mutations that happen entirely inside
+       a dropdown panel (.sf-dd-wrap, used by every custom Add/Edit form's
+       Group/Type/Vehicle pickers). Those DOM changes are self-contained —
+       opening/closing a dropdown never needs the sidebar/proxy-button
+       patching process() does — but without this filter, every dropdown
+       open still triggers a full process() run (expensive: page-wide
+       querySelectorAll scans), which was freezing the page for 1-3s on
+       every open, since process() ran on the very next JS tick per
+       schedule()'s debounce regardless of what actually mutated. */
+    function _sfObserverCallback(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            var t = mutations[i].target;
+            if (!(t && t.closest && t.closest('.sf-dd-wrap'))) {
+                schedule();
+                return;
+            }
+        }
+    }
+
     /* Instant reposition on scroll — no debounce */
     function _onScroll() {
         requestAnimationFrame(function () {
@@ -8842,7 +8983,7 @@
 
     /* ── Safe init ────────────────────────────────────────────── */
     function init() {
-        _sfObserver = new MutationObserver(schedule);
+        _sfObserver = new MutationObserver(_sfObserverCallback);
         if (document.body) {
             _sfObserver.observe(document.body, {
                 childList: true,

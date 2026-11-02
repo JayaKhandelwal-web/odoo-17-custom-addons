@@ -24,15 +24,48 @@ const DATE_FILTER_OPTIONS = [
     { key: 'custom', label: 'Custom' },
 ];
 
+const MOBILE_WIDGET_DEFS = [
+    { key: 'tco', label: 'Total Cost of Ownership' },
+    { key: 'expenses', label: 'Total Expenses' },
+    { key: 'efficiency', label: 'Average Efficiency' },
+    { key: 'missed_inspection', label: 'Missed Inspection Today' },
+    { key: 'overdue_maintenance', label: 'Overdue Maintenance' },
+    { key: 'overdue_renewals', label: 'Overdue Renewals' },
+    { key: 'asset_out_of_service', label: 'Asset Out of Service' },
+    { key: 'open_work_orders', label: 'Open Work Orders' },
+    { key: 'vehicle_downtime', label: 'Vehicle Downtime' },
+];
+const RANGE_BUTTONS = [
+    { key: 'last_7_days', label: 'Last 7D' },
+    { key: 'last_30_days', label: 'Last 30D' },
+    { key: 'last_90_days', label: 'Last 90D' },
+    { key: 'this_year', label: 'YTD' },
+    { key: 'custom', label: 'Custom' },
+];
+
+const CATEGORY_COLORS = {
+    'Fuel & Consumption': '#0b66c3',
+    'Vehicle Utilization': '#12a58a',
+    'Total Cost of Ownership': '#6a4fc4',
+    'Operating Costs': '#2aa1d6',
+    'Inspections & Downtime': '#f08a5d',
+    'Work Orders': '#d64545',
+};
+
+const MOBILE_WIDGET_STORAGE_KEY = 'sf_dashboard_mobile_widget_visibility';
+
 export class FleetDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.actionService = useService("action");
         this.dialog = useService("dialog");
+        this.notification = useService("notification");
 
         this.state = useState({
             kpis: {},
-            filters: { groups: [], vehicles: [] },
+            filters: { groups: [], vehicles: [], equipment: [] },
+            assetTab: 'all',
+            assetSearchText: '',
             statsTabs: {},
             activeTab: 'total',
             activeStatRow: 'cost',
@@ -47,11 +80,22 @@ export class FleetDashboard extends Component {
             showGroupDropdown: false,
             showVehicleDropdown: false,
             showDateDropdown: false,
+            showScannerSheet: false,
+            showConfigureWidgets: false,
+            showQuickActions: false,
+            widgetVisible: this._loadWidgetVisibility(),
+            widgetOrder: this._loadWidgetOrder(),
             groupSearchText: '',
             pendingDateFilter: 'last_90_days',
             rangeFrom: '',
             rangeTo: '',
             isLoading: true,
+            v2: {
+                kpi: [], grid: [], kpiData: [], gridData: [], catalog: [],
+                showCustomize: false, draft: { kpi: [], grid: [] },
+                search: '', openCats: {},
+                showInsights: false, insights: [], insightsRun: '', insightsLoading: false, expanded: {},
+            },
         });
 
         this.chartRef = useRef("statsChart");
@@ -65,6 +109,74 @@ export class FleetDashboard extends Component {
             }
         });
 
+        /* Mobile bottom-sheet drag handle — same drag-to-resize/dismiss
+           behavior as .sf-dd-panel elsewhere (see sf_fillup_form.js). */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleDropdown = false;
+            }
+        };
+
+        /* Configure Widgets drag handle — the dragged row follows the pointer
+           directly via a CSS transform (smooth, no re-render mid-drag), while
+           the target drop slot is tracked separately using the *other* rows'
+           positions. The actual state.widgetOrder reorder — which triggers a
+           re-render and would otherwise make the row "jump" mid-drag — is
+           only committed once, on pointerup. */
+        this._cwDragMove = (ev) => {
+            if (!this._cwDragKey || !this._cwDragRow) return;
+            const dy = ev.clientY - this._cwDragStartY;
+            this._cwDragRow.style.transform = `translateY(${dy}px)`;
+
+            const rows = Array.from(this._cwDragListEl.querySelectorAll(".sf_mob_cw_row"));
+            const otherRows = rows.filter((r) => r !== this._cwDragRow);
+            let targetIndex = otherRows.length;
+            for (let i = 0; i < otherRows.length; i++) {
+                const rect = otherRows[i].getBoundingClientRect();
+                if (ev.clientY < rect.top + rect.height / 2) {
+                    targetIndex = i;
+                    break;
+                }
+            }
+            this._cwDragTargetIndex = targetIndex;
+        };
+        this._cwDragUp = () => {
+            window.removeEventListener("pointermove", this._cwDragMove);
+            window.removeEventListener("pointerup", this._cwDragUp);
+            if (this._cwDragRow) {
+                this._cwDragRow.classList.remove("sf_mob_cw_row_dragging");
+                this._cwDragRow.style.transform = "";
+            }
+            if (this._cwDragKey && this._cwDragTargetIndex !== undefined) {
+                const order = this.state.widgetOrder;
+                const currentIndex = order.indexOf(this._cwDragKey);
+                if (currentIndex !== -1) {
+                    order.splice(currentIndex, 1);
+                    order.splice(this._cwDragTargetIndex, 0, this._cwDragKey);
+                }
+            }
+            this._cwDragKey = null;
+            this._cwDragRow = null;
+            this._cwDragListEl = null;
+            this._cwDragTargetIndex = undefined;
+        };
+
         onWillStart(async () => {
             await loadJS("/web/static/lib/Chart/Chart.js");
             await this.fetchData();
@@ -73,6 +185,19 @@ export class FleetDashboard extends Component {
 
         onMounted(() => {
             this.renderChart();
+            /* Auto-refresh so edits made in other modules (fuel logs, trips,
+               services, expenses, etc.) show up here without a manual page
+               reload. Also refetch immediately whenever the user comes back
+               to this tab, since that's the moment it's most likely stale. */
+            this._pollTimer = setInterval(() => this._refreshDashboard(), 20000);
+            this._onWindowFocus = () => this._refreshDashboard();
+            window.addEventListener("focus", this._onWindowFocus);
+            /* Our mobile header duplicates Odoo's native top navbar (which
+               already renders its own menu-toggle icon) — hide the native
+               navbar only while this action is mounted. There's no menu
+               access from this header at all (by design); the burger
+               drawer isn't part of this mobile experience. */
+            document.body.classList.add("sf_dashboard_mobile_active");
         });
 
         onWillUnmount(() => {
@@ -80,7 +205,16 @@ export class FleetDashboard extends Component {
                 this.chartInstance.destroy();
                 this.chartInstance = null;
             }
+            if (this._pollTimer) clearInterval(this._pollTimer);
+            if (this._onWindowFocus) window.removeEventListener("focus", this._onWindowFocus);
+            document.body.classList.remove("sf_dashboard_mobile_active");
         });
+    }
+
+    async _refreshDashboard() {
+        if (this.state.isLoading) return;
+        await this.fetchData();
+        this.renderChart();
     }
 
     async fetchData() {
@@ -101,6 +235,240 @@ export class FleetDashboard extends Component {
         this.state.maintenanceReminders = result.maintenance_reminders;
         this.state.vehicleRenewals = result.vehicle_renewals;
         this.state.missedInspections = result.missed_inspections;
+        await this.loadV2();
+    }
+
+    /* ── New desktop dashboard: KPI bar + metrics grid ─────────────── */
+
+    async loadV2() {
+        const v2 = this.state.v2;
+        if (!v2.catalog.length) {
+            const [layout, catalog] = await Promise.all([
+                this.orm.call("simply.fleet.dashboard", "get_layout", []),
+                this.orm.call("simply.fleet.dashboard", "get_catalog", []),
+            ]);
+            v2.kpi = layout.kpi;
+            v2.grid = layout.grid;
+            v2.catalog = catalog;
+        }
+        const custom = this.state.dateFilter === 'custom';
+        const data = await this.orm.call("simply.fleet.dashboard", "get_metrics", [
+            [...v2.kpi, ...v2.grid],
+            this.state.dateFilter,
+            parseInt(this.state.groupFilter) || 0,
+            parseInt(this.state.vehicleFilter) || 0,
+            custom ? this.state.rangeFrom : false,
+            custom ? this.state.rangeTo : false,
+        ]);
+        const byKey = Object.fromEntries(data.map((m) => [m.key, m]));
+        v2.kpiData = v2.kpi.map((k) => byKey[k]).filter(Boolean);
+        v2.gridData = v2.grid.map((k) => byKey[k]).filter(Boolean);
+    }
+
+    get rangeButtons() {
+        return RANGE_BUTTONS;
+    }
+
+    catColor(cat) {
+        return CATEGORY_COLORS[cat] || '#0b66c3';
+    }
+
+    async setRange(key) {
+        if (key === 'custom') {
+            this.state.showGroupDropdown = false;
+            this.state.showVehicleDropdown = false;
+            const range = this._computeRange(this.state.dateFilter === 'custom' ? 'custom' : this.state.dateFilter);
+            this.state.rangeFrom = range.from;
+            this.state.rangeTo = range.to;
+            this.state.showDateDropdown = !this.state.showDateDropdown;
+            return;
+        }
+        this.state.showDateDropdown = false;
+        this.state.dateFilter = key;
+        await this.fetchData();
+    }
+
+    async applyCustomRange() {
+        if (!this.state.rangeFrom || !this.state.rangeTo) return;
+        this.state.dateFilter = 'custom';
+        this.state.showDateDropdown = false;
+        await this.fetchData();
+    }
+
+    /* Customize drawer */
+
+    catalogItem(key) {
+        for (const cat of this.state.v2.catalog) {
+            const m = cat.metrics.find((x) => x.key === key);
+            if (m) return { ...m, category: cat.name };
+        }
+        return { key, label: key, category: '' };
+    }
+
+    openCustomize() {
+        const v2 = this.state.v2;
+        v2.draft = { kpi: [...v2.kpi], grid: [...v2.grid] };
+        v2.search = '';
+        v2.showCustomize = true;
+    }
+
+    closeCustomize() {
+        this.state.v2.showCustomize = false;
+    }
+
+    async saveCustomize() {
+        const v2 = this.state.v2;
+        const saved = await this.orm.call("simply.fleet.dashboard", "save_layout", [v2.draft.kpi, v2.draft.grid]);
+        v2.kpi = saved.kpi;
+        v2.grid = saved.grid;
+        v2.showCustomize = false;
+        await this.loadV2();
+    }
+
+    onMetricSearch(ev) {
+        this.state.v2.search = ev.target.value;
+    }
+
+    get filteredCatalog() {
+        const kw = (this.state.v2.search || '').toLowerCase().trim();
+        return this.state.v2.catalog
+            .map((c) => ({ ...c, metrics: kw ? c.metrics.filter((m) => m.label.toLowerCase().includes(kw)) : c.metrics }))
+            .filter((c) => c.metrics.length);
+    }
+
+    isCatOpen(name) {
+        return !!this.state.v2.search || !!this.state.v2.openCats[name];
+    }
+
+    toggleCat(name) {
+        this.state.v2.openCats[name] = !this.state.v2.openCats[name];
+    }
+
+    catSelectedCount(cat) {
+        const d = this.state.v2.draft;
+        return cat.metrics.filter((m) => d.grid.includes(m.key)).length;
+    }
+
+    addToGrid(key) {
+        const d = this.state.v2.draft;
+        if (d.grid.includes(key)) return this.removeByKey('grid', key);
+        if (d.grid.length >= 12) {
+            return this.notification.add("The metrics grid is full (12 max).", { type: "warning" });
+        }
+        d.grid.push(key);
+    }
+
+    addToKpi(key) {
+        const d = this.state.v2.draft;
+        if (d.kpi.includes(key)) return;
+        if (d.kpi.length >= 5) {
+            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
+        }
+        d.kpi.push(key);
+    }
+
+    removeSelected(list, index) {
+        this.state.v2.draft[list].splice(index, 1);
+    }
+
+    removeByKey(list, key) {
+        const arr = this.state.v2.draft[list];
+        const i = arr.indexOf(key);
+        if (i !== -1) arr.splice(i, 1);
+    }
+
+    /* Pointer-based sortable: the grabbed row follows the cursor while the
+       others slide aside; the reorder is committed once, on release. */
+    onGripDown(ev, list, index) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        ev.preventDefault();
+        const row = ev.currentTarget.closest(".sf_v2_sel_item");
+        const rows = Array.from(row.parentElement.querySelectorAll(`.sf_v2_sel_item[data-list="${list}"]`));
+        if (rows.length < 2) return;
+        const rects = rows.map((r) => r.getBoundingClientRect());
+        const step = rects[1].top - rects[0].top;
+        const drag = { list, index, target: index, rows, rects, step, startY: ev.clientY, row };
+        this._v2Drag = drag;
+        rows.forEach((r) => r.classList.add("sf_v2_shift"));
+        row.classList.remove("sf_v2_shift");
+        row.classList.add("sf_v2_dragging");
+
+        const move = (e) => {
+            const min = rects[0].top - rects[index].top;
+            const max = rects[rects.length - 1].top - rects[index].top;
+            const dy = Math.max(min, Math.min(max, e.clientY - drag.startY));
+            row.style.transform = `translateY(${dy}px)`;
+            const target = Math.max(0, Math.min(rows.length - 1, Math.round((rects[index].top + dy - rects[0].top) / step)));
+            drag.target = target;
+            rows.forEach((r, i) => {
+                if (i === index) return;
+                let shift = 0;
+                if (i > index && i <= target) shift = -step;
+                else if (i < index && i >= target) shift = step;
+                r.style.transform = shift ? `translateY(${shift}px)` : "";
+            });
+        };
+        const up = () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+            window.removeEventListener("pointercancel", up);
+            row.classList.remove("sf_v2_dragging");
+            row.classList.add("sf_v2_shift");
+            row.style.transform = `translateY(${(drag.target - index) * step}px)`;
+            setTimeout(() => {
+                rows.forEach((r) => {
+                    r.classList.remove("sf_v2_shift");
+                    r.style.transform = "";
+                });
+                if (drag.target !== index) {
+                    const arr = this.state.v2.draft[list];
+                    const [item] = arr.splice(index, 1);
+                    arr.splice(drag.target, 0, item);
+                }
+                this._v2Drag = null;
+            }, 160);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+    }
+
+    /* AI Insights drawer */
+
+    async openInsights() {
+        const v2 = this.state.v2;
+        v2.showInsights = true;
+        v2.insightsLoading = true;
+        try {
+            const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
+            v2.insights = res.insights;
+            v2.insightsRun = res.last_run;
+        } finally {
+            v2.insightsLoading = false;
+        }
+    }
+
+    closeInsights() {
+        this.state.v2.showInsights = false;
+    }
+
+    insightsBySeverity(sev) {
+        return this.state.v2.insights.filter((i) => i.severity === sev);
+    }
+
+    toggleInsight(key) {
+        this.state.v2.expanded[key] = !this.state.v2.expanded[key];
+    }
+
+    openInsightData(ins) {
+        this.state.v2.showInsights = false;
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: ins.label,
+            res_model: ins.model,
+            views: [[false, "list"], [false, "form"]],
+            domain: [["id", "in", ins.ids]],
+        });
     }
 
     get dateFilterOptions() {
@@ -224,6 +592,31 @@ export class FleetDashboard extends Component {
         return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active;
     }
 
+    get mobileAssetLabel() {
+        if (!this.state.vehicleFilter) return "All assets";
+        const v = this.state.filters.vehicles.find(v => String(v.id) === String(this.state.vehicleFilter));
+        return v ? v.name : "All assets";
+    }
+
+    get filteredAssets() {
+        const kw = (this.state.assetSearchText || "").toLowerCase().trim();
+        const vehicles = this.state.filters.vehicles.map(v => ({ ...v, kind: 'vehicle' }));
+        const equipment = (this.state.filters.equipment || []).map(e => ({ ...e, kind: 'equipment' }));
+        let list = this.state.assetTab === 'vehicles' ? vehicles
+            : this.state.assetTab === 'equipment' ? equipment
+            : vehicles.concat(equipment);
+        if (kw) list = list.filter(a => (a.name || "").toLowerCase().includes(kw));
+        return list;
+    }
+
+    setAssetTab(tabKey) {
+        this.state.assetTab = tabKey;
+    }
+
+    onAssetSearchInput(ev) {
+        this.state.assetSearchText = ev.target.value;
+    }
+
     onToggleGroupDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = false;
@@ -237,6 +630,8 @@ export class FleetDashboard extends Component {
         this.state.showGroupDropdown = false;
         this.state.showDateDropdown = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.assetTab = 'all';
+        this.state.assetSearchText = '';
     }
 
     onGroupSearchInput(ev) {
@@ -253,6 +648,14 @@ export class FleetDashboard extends Component {
 
     async onSelectVehicle(id) {
         this.state.vehicleFilter = id;
+        this.state.showVehicleDropdown = false;
+        await this.fetchData();
+        this.renderChart();
+    }
+
+    async onClearVehicleFilter(ev) {
+        ev.stopPropagation();
+        this.state.vehicleFilter = 0;
         this.state.showVehicleDropdown = false;
         await this.fetchData();
         this.renderChart();
@@ -460,29 +863,147 @@ export class FleetDashboard extends Component {
     }
 
     viewMaintenanceReminders() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Service Records",
-            res_model: "simply.fleet.vehicle.service",
-            views: [[false, "list"], [false, "form"]],
-            domain: [],
-        });
+        this.actionService.doAction("simply_fleet.action_sf_maintenance_reminders_client");
     }
 
     viewVehicleRenewals() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Vehicle Documents",
-            res_model: "simply.fleet.document",
-            views: [[false, "list"], [false, "form"]],
-            domain: [],
-        });
+        this.actionService.doAction("simply_fleet.action_sf_vehicle_renewals_client");
     }
 
     viewMissedInspections() {
         this.dialog.add(NonInspectedDialog, {
             rows: this.state.missedInspections.rows,
         });
+    }
+
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
+
+    onToggleScannerSheet(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showScannerSheet = !this.state.showScannerSheet;
+    }
+
+    scanBarcode() {
+        this.state.showScannerSheet = false;
+        this.notification.add("Barcode scanning is coming soon.", { type: "info" });
+    }
+
+    scanReceipts() {
+        this.state.showScannerSheet = false;
+        this.notification.add("Receipt/invoice scanning is coming soon.", { type: "info" });
+    }
+
+    toggleQuickActions() {
+        this.state.showQuickActions = !this.state.showQuickActions;
+    }
+
+    _openQuickForm(tag) {
+        this.state.showQuickActions = false;
+        this.actionService.doAction({ type: "ir.actions.client", tag, params: {} });
+    }
+
+    quickAddMileage() {
+        this._openQuickForm("sf_mileage_form");
+    }
+
+    quickAddFillup() {
+        this._openQuickForm("sf_fillup_form");
+    }
+
+    quickAddService() {
+        this._openQuickForm("sf_service_form");
+    }
+
+    quickAddExpense() {
+        this._openQuickForm("sf_expense_form");
+    }
+
+    quickStartTrip() {
+        this._openQuickForm("sf_trip_form");
+    }
+
+    quickAddInspection() {
+        this.state.showQuickActions = false;
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "New Inspection",
+            res_model: "simply.fleet.vehicle.inspection",
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+
+    quickAddIssue() {
+        this._openQuickForm("sf_issue_form");
+    }
+
+    quickVoiceLog() {
+        this.state.showQuickActions = false;
+        this.notification.add("Voice log is coming soon.", { type: "info" });
+    }
+
+    _loadWidgetVisibility() {
+        const visible = {};
+        let stored = {};
+        try {
+            stored = JSON.parse(localStorage.getItem(MOBILE_WIDGET_STORAGE_KEY) || "{}");
+        } catch {
+            stored = {};
+        }
+        for (const w of MOBILE_WIDGET_DEFS) {
+            visible[w.key] = stored[w.key] !== false;
+        }
+        return visible;
+    }
+
+    _loadWidgetOrder() {
+        /* Always start from the default order on reload — dragging still
+           reorders state.widgetOrder live for the current session, it just
+           doesn't carry over to the next page load. */
+        return MOBILE_WIDGET_DEFS.map((w) => w.key);
+    }
+
+    get configureWidgetsList() {
+        return this.state.widgetOrder.map((key) => MOBILE_WIDGET_DEFS.find((w) => w.key === key));
+    }
+
+    orderOf(key) {
+        return this.state.widgetOrder.indexOf(key);
+    }
+
+    configureWidgets() {
+        this.state.showConfigureWidgets = true;
+    }
+
+    closeConfigureWidgets() {
+        localStorage.setItem(MOBILE_WIDGET_STORAGE_KEY, JSON.stringify(this.state.widgetVisible));
+        this.state.showConfigureWidgets = false;
+    }
+
+    toggleWidgetVisible(key) {
+        this.state.widgetVisible[key] = !this.state.widgetVisible[key];
+    }
+
+    onCwHandlePointerDown(ev, key) {
+        ev.preventDefault();
+        this._cwDragKey = key;
+        this._cwDragRow = ev.currentTarget.closest(".sf_mob_cw_row");
+        this._cwDragListEl = this._cwDragRow ? this._cwDragRow.closest(".sf_mob_cw_list") : null;
+        this._cwDragStartY = ev.clientY;
+        this._cwDragTargetIndex = this.state.widgetOrder.indexOf(key);
+        if (this._cwDragRow) this._cwDragRow.classList.add("sf_mob_cw_row_dragging");
+        window.addEventListener("pointermove", this._cwDragMove);
+        window.addEventListener("pointerup", this._cwDragUp);
     }
 }
 

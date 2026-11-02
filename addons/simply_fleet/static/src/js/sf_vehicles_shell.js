@@ -80,6 +80,21 @@ class SfVehiclesShellView extends Component {
         </div>
     </div>
 
+    <div class="sf-mob-only sf-mvc-searchbar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="name, make, model or lic" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">name, make, model or lic</label>
+    </div>
+    <div class="sf-mob-only sf-mvc-divider"></div>
+    <div class="sf-mob-only sf-mvc-chip-row">
+        <t t-foreach="mobileStatusFilterOptions" t-as="s" t-key="s.value">
+            <button type="button" t-attf-class="sf-mvc-chip {{state.mobileStatusFilters.includes(s.value) ? 'sf-mvc-chip-active' : ''}}" t-on-click="() => this.onToggleMobileStatusFilter(s.value)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <t t-esc="s.label"/>
+            </button>
+        </t>
+    </div>
+
     <div class="sf-card sf-log-list-panel">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
@@ -87,14 +102,20 @@ class SfVehiclesShellView extends Component {
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleGroupDropdown">
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
+                <t t-if="state.filterGroup">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+                </t>
                 <t t-if="state.showGroupDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <t t-if="state.groupSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -212,6 +233,29 @@ class SfVehiclesShellView extends Component {
                 </table>
             </div>
 
+            <div class="sf-mobile-vehicle-list">
+                <t t-if="mobileFilteredVehicles.length === 0">
+                    <div class="sf-mvc-empty">
+                        <div class="sf-mvc-empty-title">No Vehicles</div>
+                    </div>
+                </t>
+                <t t-foreach="mobileFilteredVehicles" t-as="v" t-key="v.id">
+                    <div class="sf-mvc-row" t-on-click="() => this.onEditVehicle(v.id)">
+                        <span class="sf-mvc-avatar">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:28px;height:28px;"/>
+                        </span>
+                        <div class="sf-mvc-main">
+                            <div class="sf-mvc-top">
+                                <span class="sf-mvc-name"><t t-esc="v.name"/></span>
+                                <span class="sf-mvc-badge"><t t-esc="this.mobileStatusLabel(v.state)"/></span>
+                            </div>
+                            <div class="sf-mvc-sub"><t t-esc="((v.brand || '') + ' ' + (v.model || '')).trim() || '-'"/></div>
+                            <div class="sf-mvc-license">License: <t t-esc="v.license_number || '-'"/></div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+
             <div class="sf-pgbar">
                 <ul class="pagination sf-pagination">
                     <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
@@ -318,6 +362,11 @@ class SfVehiclesShellView extends Component {
         </t>
         </div>
     </div>
+
+    <button type="button" class="sf-mobile-fab" t-on-click="onAddVehicle" aria-label="Add Vehicle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add</span>
+    </button>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -533,6 +582,7 @@ class SfVehiclesShellView extends Component {
             keyword: "",
             filterGroup: "",
             filterStatuses: [],
+            mobileStatusFilters: ["active", "inactive", "maintenance"],
             page: 1,
             pageSize: 10,
             sortAsc: true,
@@ -582,7 +632,7 @@ class SfVehiclesShellView extends Component {
                 this.orm.searchRead(
                     "simply.fleet.vehicle",
                     [],
-                    ["id", "name", "year", "vehicle_type_id", "state", "active", "brand", "model", "group_id", "driver_id", "chassis_number", "color", "fuel_type", "write_date", "assigned_user_ids", "document_count"],
+                    ["id", "name", "year", "vehicle_type_id", "state", "active", "brand", "model", "license_number", "group_id", "driver_id", "chassis_number", "color", "fuel_type", "write_date", "assigned_user_ids", "document_count"],
                     { context: { active_test: false }, limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
@@ -707,6 +757,42 @@ class SfVehiclesShellView extends Component {
         }
         return n + " Selected";
     }
+
+    /* ── Mobile card list: search + status chips ─────────────────────
+       Independent of the desktop table's filterStatuses/filtered/paged
+       (which use a 4-option active/inactive + in-service/out-of-service
+       split) — the reference mobile design instead filters directly on
+       the 3-value `state` field via plain checkbox pills. */
+    get mobileStatusFilterOptions() {
+        return [
+            { value: "active", label: "Active" },
+            { value: "inactive", label: "Inactive" },
+            { value: "maintenance", label: "Out of Service" },
+        ];
+    }
+    mobileStatusLabel(state) {
+        return state === "maintenance" ? "Out of Service" : this.statusMeta(state).label;
+    }
+    get mobileFilteredVehicles() {
+        const kw = (this.state.keyword || "").toLowerCase().trim();
+        let list = this.state.entries.filter(r => this.state.mobileStatusFilters.includes(r.state));
+        if (kw) {
+            list = list.filter(r =>
+                (r.name || "").toLowerCase().includes(kw) ||
+                (r.brand || "").toLowerCase().includes(kw) ||
+                (r.model || "").toLowerCase().includes(kw) ||
+                (r.license_number || "").toLowerCase().includes(kw)
+            );
+        }
+        return list.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    }
+    onToggleMobileStatusFilter(value) {
+        const ids = this.state.mobileStatusFilters;
+        const idx = ids.indexOf(value);
+        if (idx === -1) ids.push(value);
+        else ids.splice(idx, 1);
+    }
+
     get filteredGroupOptions() {
         const kw = (this.state.groupSearchText || "").toLowerCase().trim();
         let list = this.state.groups;
@@ -725,6 +811,7 @@ class SfVehiclesShellView extends Component {
         this.state.showStatusDropdown = !this.state.showStatusDropdown;
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onClearGroupSearch() { this.state.groupSearchText = ""; }
     isGroupSelected(id) { return String(this.state.filterGroup) === String(id); }
     onSelectGroup(id) {
         this.state.filterGroup = id;

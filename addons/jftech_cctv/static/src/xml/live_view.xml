@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="jftech_cctv.LiveWall">
+        <div class="jftech_wall" t-att-class="single ? 'jftech_single' : ''">
+            <div t-if="!state.cameras.length" class="p-4 text-muted">No cameras yet. Add one under CCTV &gt; Cameras.</div>
+            <div class="jftech_grid">
+                <div t-foreach="state.cameras" t-as="cam" t-key="cam.id" class="jftech_tile">
+                    <div class="jftech_tile_head">
+                        <span class="fw-bold" t-esc="cam.name"/>
+                        <span class="text-muted ms-2" t-esc="cam.location"/>
+                        <button t-if="cam.local and state.quality[cam.id]" class="btn btn-sm btn-outline-primary ms-auto"
+                                t-on-click="() => this.toggleQuality(cam.id)" title="Switch between Full HD and standard quality (lower delay)">
+                            <t t-if="state.quality[cam.id] === '0'">Full HD</t><t t-else="">SD</t>
+                        </button>
+                        <button class="btn btn-sm btn-link" t-att-class="cam.local and state.quality[cam.id] ? '' : 'ms-auto'" t-on-click="() => this.play(cam.id)" title="Reload">
+                            <i class="fa fa-refresh"/>
+                        </button>
+                    </div>
+                    <div class="jftech_tile_body">
+                        <video t-att-id="'jftech_video_' + cam.id" muted="muted" playsinline="playsinline" controls="controls"/>
+                        <div t-if="state.tiles[cam.id] and state.tiles[cam.id].status === 'loading'" class="jftech_overlay">
+                            <i class="fa fa-spinner fa-spin"/> Connecting...
+                        </div>
+                        <div t-if="state.tiles[cam.id] and state.tiles[cam.id].status === 'error'" class="jftech_overlay"
+                             t-att-class="state.tiles[cam.id].offline ? 'jftech_offline' : 'text-danger'">
+                            <span><i t-if="state.tiles[cam.id].offline" class="fa fa-plug me-2"/><t t-esc="state.tiles[cam.id].message"/></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

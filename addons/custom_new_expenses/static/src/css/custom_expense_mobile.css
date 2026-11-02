@@ -1,0 +1,231 @@
+/* Custom Expense Mobile Responsive Styling */
+
+@media (max-width: 767.98px) {
+    .o_kanban_renderer:has(.custom_expense_dashboard_card) {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    /* Style the Kanban view when embedded in a form view */
+    .o_form_view .o_field_widget .o_kanban_renderer.o_kanban_mobile {
+        background-color: transparent !important;
+        padding: 0 !important;
+    }
+
+    .custom_expense_line_card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        padding: 14px 16px !important;
+        margin-bottom: 12px !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+        cursor: pointer !important;
+        position: relative !important;
+        overflow: hidden !important;
+    }
+
+    .custom_expense_line_card:hover,
+    .custom_expense_line_card:active {
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    .custom_card_header {
+        font-size: 13px !important;
+        font-family: 'Outfit', 'Inter', sans-serif !important;
+    }
+
+    .custom_card_date {
+        color: #64748b !important;
+        font-weight: 500 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+
+    .custom_card_date i {
+        color: #94a3b8 !important;
+    }
+
+    .custom_card_subtotal {
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        color: #0f172a !important; /* Premium dark color */
+        background: rgba(15, 23, 42, 0.05) !important;
+        padding: 4px 10px !important;
+        border-radius: 8px !important;
+        display: inline-block !important;
+    }
+
+    .custom_card_body {
+        margin: 10px 0 !important;
+    }
+
+    .custom_card_desc {
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+        line-height: 1.4 !important;
+        word-break: break-word !important;
+    }
+
+    .custom_card_footer {
+        font-size: 12px !important;
+    }
+
+    .custom_card_receipt {
+        color: #475569 !important;
+        font-weight: 500 !important;
+        max-width: calc(100% - 60px) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+
+    .custom_card_receipt i {
+        font-size: 14px !important;
+    }
+
+    .custom_card_actions {
+        display: inline-flex !important;
+        align-items: center !important;
+    }
+
+    /* Target the file upload / binary widget button inside kanban card to make it clean and neat */
+    .custom_card_actions .o_field_binary {
+        display: inline-block !important;
+    }
+
+    .custom_card_actions .o_select_file_button {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+        border-radius: 6px !important;
+    }
+}
+
+/* Custom Expense Dashboard Kanban View Styling */
+.o_kanban_renderer:has(.custom_expense_dashboard_card),
+.o_kanban_group:has(.custom_expense_dashboard_card) {
+    gap: 2px !important;
+}
+
+.o_kanban_renderer .o_kanban_record:has(.custom_expense_dashboard_card) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important; /* Reset margins so gap handles the spacing */
+}
+
+.custom_expense_dashboard_card {
+    background: #ffffff !important;
+    border: 2px solid #000000 !important; /* Solid black border */
+    border-radius: 12px !important;
+    padding: 8px !important; /* Minimized padding */
+    margin: 0 !important; /* Zero margin on the inner card to avoid double gaps */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+    cursor: pointer !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.custom_expense_dashboard_card:hover,
+.custom_expense_dashboard_card:active {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04) !important;
+    transform: translateY(-2px) !important;
+}
+
+/* Minimize line space and vertical margins between text */
+.custom_expense_dashboard_card .custom_card_header,
+.custom_expense_dashboard_card .custom_card_body {
+    margin-bottom: 2px !important;
+}
+
+.custom_expense_dashboard_card .o_kanban_record_title {
+    margin-bottom: 2px !important;
+    line-height: 1.1 !important;
+    display: inline-block !important;
+}
+
+.custom_expense_dashboard_card .o_kanban_record_subtitle,
+.custom_expense_dashboard_card .o_kanban_record_manager {
+    margin-top: 2px !important;
+    margin-bottom: 0 !important;
+    line-height: 1.1 !important;
+}
+
+.custom_expense_dashboard_card .custom_card_footer {
+    padding-top: 4px !important;
+    margin-top: 2px !important;
+    line-height: 1.1 !important;
+}
+
+.custom_expense_dashboard_card strong,
+.custom_expense_dashboard_card span,
+.custom_expense_dashboard_card div,
+.custom_expense_dashboard_card i {
+    line-height: 1.1 !important;
+}
+
+.custom_expense_dashboard_card strong,
+.custom_expense_dashboard_card span:not(.badge):not(.badge *),
+.custom_expense_dashboard_card div:not(.badge):not(.badge *),
+.custom_expense_dashboard_card i:not(.badge):not(.badge *) {
+    color: #000000 !important;
+}
+
+/* Minimized Dashboard size only for mobile Kanban view */
+@media (max-width: 767.98px) {
+    .custom_kanban_dashboard .o_expense_container {
+        min-height: auto !important;
+        padding: 4px !important;
+        gap: 2px !important;
+    }
+
+    .custom_kanban_dashboard .o_expense_card {
+        padding: 4px 2px !important;
+        font-size: 11px !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
+
+    /* Reduce the size of the amount display */
+    .custom_kanban_dashboard .o_expense_card span.h2 {
+        font-size: 13px !important;
+        font-weight: bold !important;
+    }
+
+    /* Reduce the size of the description text */
+    .custom_kanban_dashboard .o_expense_card b {
+        font-size: 9px !important;
+        margin: 0 !important;
+        font-weight: 500 !important;
+        text-transform: capitalize !important;
+        white-space: nowrap !important;
+    }
+
+    /* Reduce the arrow size and padding */
+    .custom_kanban_dashboard .o_expense_card i.fa-angle-right {
+        font-size: 14px !important;
+        height: auto !important;
+        width: auto !important;
+    }
+    
+    .custom_kanban_dashboard .o_expense_card i.fa-angle-right::before {
+        font-size: 16px !important;
+    }
+
+    /* Adjust the help/debug question mark */
+    .custom_kanban_dashboard .o_expense_container .fa-question-circle-o {
+        padding: 4px !important;
+        font-size: 12px !important;
+    }
+}

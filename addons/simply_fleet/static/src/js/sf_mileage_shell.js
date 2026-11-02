@@ -17,6 +17,7 @@ function sfCalYearOptions(centerYear) {
 }
 
 const MORE_FILTER_CATEGORIES = ["Entered By", "Date", "Starting Odo", "Ending Odo", "Distance", "Comments"];
+const MOBILE_PAGE_CHUNK = 20;
 
 const DATE_PRESETS = [
     "All Time", "This Month", "Last Week", "Last Month",
@@ -66,19 +67,31 @@ class SfMileageShellView extends Component {
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
             </t>
             <t t-else="">
+            <span class="sf-fbar-mobile-icon">
+                <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/>
+            </span>
             <input class="sf-finput" type="text"
                    placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleGroupDropdown">
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
+                <t t-if="state.filterGroup">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+                </t>
                 <t t-if="state.showGroupDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title">All groups</div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">Search</label>
+                            <t t-if="state.groupSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -93,15 +106,29 @@ class SfMileageShellView extends Component {
                 </t>
             </div>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterVehicle ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleVehicleDropdown">
                     <span><t t-esc="selectedVehicleLabel"/></span>
                 </button>
+                <t t-if="state.filterVehicle">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear vehicle filter">&#10005;</button>
+                </t>
                 <t t-if="state.showVehicleDropdown">
-                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                        <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                        <div class="sf-dd-title">All vehicles</div>
+                        <div class="sf-dd-search">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">name, make, model or lic</label>
+                            <t t-if="state.vehicleSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
+                        </div>
                         <div class="sf-dd-list">
-                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">Search vehicles</div>
-                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All Vehicles</div>
+                            <t t-foreach="filteredVehicleOptions" t-as="v" t-key="v.id">
                                 <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                    <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                     <div class="sf-dd-veh-info">
                                         <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                         <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
@@ -109,10 +136,16 @@ class SfMileageShellView extends Component {
                                     <span t-att-class="'sf-dd-status ' + this.vehicleStatusMeta(v).cls"><t t-esc="this.vehicleStatusMeta(v).label"/></span>
                                 </div>
                             </t>
+                            <t t-if="filteredVehicleOptions.length === 0">
+                                <div class="sf-dd-empty">No matches</div>
+                            </t>
                         </div>
                     </div>
                 </t>
             </div>
+            <t t-if="state.showGroupDropdown or state.showVehicleDropdown">
+                <div class="sf-dd-backdrop"/>
+            </t>
             <button class="sf-morefilter-btn" t-on-click="onOpenMoreFilters">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 More Filters
@@ -127,7 +160,7 @@ class SfMileageShellView extends Component {
         </div>
 
         <div class="sf-log-panels-row">
-        <div class="sf-log-table-col">
+        <div class="sf-log-table-col" t-ref="logTableCol">
         <t t-if="state.loading">
             <div class="sf-loading">Loading&#8230;</div>
         </t>
@@ -204,6 +237,32 @@ class SfMileageShellView extends Component {
                         </t>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="sf-mobile-mileage-list">
+                <t t-if="mobilePaged.length === 0">
+                    <div class="sf-mmc-empty">
+                        <div class="sf-mmc-empty-title">No Mileage Entries Yet</div>
+                        <div class="sf-mmc-empty-desc">Log a vehicle's starting and ending odometer for the day.</div>
+                    </div>
+                </t>
+                <t t-foreach="mobilePaged" t-as="m" t-key="m.id">
+                    <div class="sf-mmc-row" t-on-click="() => this.onEditMileage(m.id)">
+                        <span class="sf-mmc-avatar">
+                            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                        </span>
+                        <div class="sf-mmc-main">
+                            <div class="sf-mmc-vehicle"><t t-esc="m.vehicle_name"/></div>
+                            <div class="sf-mmc-line">
+                                <span class="sf-mmc-date"><t t-esc="m.date_display"/></span>
+                                <span class="sf-mmc-distance">Distance: <t t-esc="m.distance_display"/></span>
+                            </div>
+                            <div class="sf-mmc-line">
+                                <span class="sf-mmc-odo">Odo: <t t-esc="m.is_distance_entry ? '-' : (m.end_km_display !== '-' ? m.end_km_display : m.start_km_display)"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </t>
             </div>
 
             <t t-if="total > 0">
@@ -300,6 +359,11 @@ class SfMileageShellView extends Component {
         </t>
         </div>
     </div>
+
+    <button type="button" class="sf-mobile-fab" t-on-click="onAddMileage" aria-label="Add Mileage">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add</span>
+    </button>
 
     <!-- ═══════════════ DELETE CONFIRM MODAL (single record) ═══════════════ -->
     <t t-if="state.showDeleteConfirm">
@@ -552,7 +616,38 @@ class SfMileageShellView extends Component {
         this.orm    = useService("orm");
         this.action = useService("action");
         this.selectAllRef = useRef("selectAllChk");
+        this.logTableColRef = useRef("logTableCol");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         this.state = useState({
             loading: true,
@@ -566,6 +661,7 @@ class SfMileageShellView extends Component {
             filterVehicle: "",
             page: 1,
             pageSize: 10,
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             sortAsc: false,
             selectedIds: [],
             showDeleteSelectedConfirm: false,
@@ -577,6 +673,8 @@ class SfMileageShellView extends Component {
             showGroupDropdown: false,
             showVehicleDropdown: false,
             groupSearchText: "",
+            vehicleSearchText: "",
+            dropdownExpanded: false,
 
             showMoreFilters: false,
             moreFilterCategory: "Entered By",
@@ -588,7 +686,11 @@ class SfMileageShellView extends Component {
             mfDraft: this._emptyMfState(),
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.logTableColRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -599,7 +701,7 @@ class SfMileageShellView extends Component {
                 this.orm.searchRead(
                     "simply.fleet.mileage",
                     [],
-                    ["id", "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments"],
+                    ["id", "vehicle_id", "driver_id", "date", "start_km", "end_km", "distance", "comments", "is_distance_entry"],
                     { order: "date desc, id desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
@@ -717,6 +819,20 @@ class SfMileageShellView extends Component {
         const s = (this.state.page - 1) * this.state.pageSize;
         return this.filtered.slice(s, s + this.state.pageSize);
     }
+    /* Mobile card list — infinite scroll instead of numbered pages. */
+    get mobilePaged() {
+        return this.filtered.slice(0, this.state.mobileVisibleCount);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.filtered.length
+            );
+        }
+    }
     get pageNums() {
         const t = this.totalPages, p = this.state.page;
         const s = Math.max(1, Math.min(p - 2, t - 4));
@@ -770,9 +886,9 @@ class SfMileageShellView extends Component {
         return g ? g.name : "All Groups";
     }
     get selectedVehicleLabel() {
-        if (!this.state.filterVehicle) return "Search vehicles";
+        if (!this.state.filterVehicle) return "All vehicles";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
-        return v ? v.name : "Search vehicles";
+        return v ? v.name : "All vehicles";
     }
     get filteredGroupOptions() {
         const kw = (this.state.groupSearchText || "").toLowerCase().trim();
@@ -780,18 +896,41 @@ class SfMileageShellView extends Component {
         if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
         return list;
     }
+    get filteredVehicleOptions() {
+        const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
+        let list = this.state.vehicles;
+        if (kw) list = list.filter(v => (v.name || "").toLowerCase().includes(kw));
+        return list;
+    }
     onToggleGroupDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = false;
         this.state.showGroupDropdown = !this.state.showGroupDropdown;
         this.state.groupSearchText = "";
+        this.state.dropdownExpanded = false;
     }
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showGroupDropdown = false;
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.vehicleSearchText = "";
+        this.state.dropdownExpanded = false;
     }
-    onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onGroupSearchInput(ev)   { this.state.groupSearchText = ev.target.value; }
+    onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
+    onClearGroupSearch()   { this.state.groupSearchText = ""; }
+    onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
     isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }

@@ -161,6 +161,9 @@
                 <filter string="Completed" name="completed_inspections"
                         domain="[('state', '=', 'completed')]"/>
                 <separator/>
+                <filter string="Last 7 Days" name="last_7_days"
+                        domain="[('inspection_date', '&gt;=', (context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
                 <filter string="Has Failed Tasks" name="with_issues"
                         domain="[('total_issues', '>', 0)]"/>
                 <group expand="0" string="Group By">
@@ -182,5 +185,6 @@
         <field name="name">Inspection Submissions</field>
         <field name="res_model">simply.fleet.vehicle.inspection</field>
         <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_last_7_days': 1}</field>
     </record>
 </odoo>

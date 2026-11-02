@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="release_note_dashboard_v2" model="simply.fleet.release.note">
+        <field name="name">A new Dashboard, and AI Insights</field>
+        <field name="tag">new</field>
+        <field name="date">2026-11-02</field>
+        <field name="body">The Dashboard now has a KPI bar and a metrics grid, and you choose which metrics you see and in what order from Customize Dashboard.
+
+AI Insights is new too. It reads your fleet data and surfaces what needs attention, like stalled work orders, overdue renewals and stale odometer readings.</field>
+    </record>
+    <record id="release_note_topbar" model="simply.fleet.release.note">
+        <field name="name">Notifications and What's new</field>
+        <field name="tag">new</field>
+        <field name="date">2026-11-02</field>
+        <field name="body">The bell in the top bar now lists maintenance reminders and vehicle renewals that are overdue or due within 7 days. Dismiss the ones you have dealt with. This panel shows release notes like this one.</field>
+    </record>
+</odoo>
