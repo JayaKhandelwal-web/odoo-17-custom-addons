@@ -175,14 +175,30 @@ class KredilyController(http.Controller):
             ('employee_id', 'in', employees.ids), ('state', '=', 'draft'),
         ])
         prejoiner_emps = draft_contracts.mapped('employee_id')
-        onboarding_emps = employees.filtered(lambda e: e.create_date and e.create_date.date() >= cutoff_30)
-        notice_emps = employees.filtered(lambda e: e.departure_date and e.departure_date >= today)
+        def _exit_date(e):
+            return e.kredily_last_working_day or e.departure_date
+
+        def _is_notice(e):
+            exit_date = _exit_date(e)
+            if exit_date:
+                return exit_date >= today
+            return e.kredily_resignation_status in ('pending', 'approved')
+
+        def _joined_recently(e):
+            joined = e.kredily_date_of_joining or (e.create_date.date() if e.create_date else None)
+            return bool(joined) and cutoff_30 <= joined <= today
+
+        notice_emps = employees.filtered(_is_notice)
+        onboarding_emps = (employees - notice_emps).filtered(_joined_recently)
         active_emps = employees - onboarding_emps - notice_emps
 
         cutoff_90 = today - datetime.timedelta(days=90)
-        exited_emps = env['hr.employee'].search([
-            ('active', '=', False), ('departure_date', '>=', cutoff_90), ('departure_date', '<=', today),
-        ])
+
+        def _exited_recently(e):
+            exit_date = _exit_date(e) or (e.write_date.date() if e.write_date else None)
+            return bool(exit_date) and cutoff_90 <= exit_date <= today
+
+        exited_emps = env['hr.employee'].search([('active', '=', False)]).filtered(_exited_recently)
 
         prejoiners = len(prejoiner_emps)
         onboarding = len(onboarding_emps)
@@ -197,7 +213,8 @@ class KredilyController(http.Controller):
             first = (emp.name or '?').strip().split(' ')[0]
             return {
                 'id': emp.id,
-                'name': emp.name,
+                'name': first,
+                'has_photo': bool(emp.with_context(bin_size=True).image_1920),
                 'initial': first[0].upper() if first else '?',
                 'color': COLORS[emp.id % len(COLORS)],
                 'role': emp.job_title or '',
@@ -1478,6 +1495,45 @@ class KredilyController(http.Controller):
             ('Content-Disposition', 'attachment; filename="%s"' % filename),
         ])
 
+    COMPLIANCE_FILE_LABELS = {
+        'pf_challan': 'PF Excel Export',
+        'esi_challan': 'ESI Excel Export',
+        'tds_24q': 'TDS 24Q Excel Export',
+    }
+
+    @http.route('/kredily/compliance/queue_export', type='json', auth='user')
+    def compliance_queue_export(self, kind, payroll_id):
+        """Generate a Filings & Challans file and park it in File Manager."""
+        env = request.env
+        if kind not in self.COMPLIANCE_FILE_LABELS:
+            return {'success': False, 'error': 'Unknown compliance file.'}
+        try:
+            filename, content, count = env['kredily.pay.register'].build_compliance_file(kind, int(payroll_id))
+        except UserError as e:
+            return {'success': False, 'error': e.args[0]}
+        payroll = env['kredily.payroll'].browse(int(payroll_id))
+        env['kredily.export.file'].create({
+            'request_type': '%s - %s' % (self.COMPLIANCE_FILE_LABELS[kind], payroll.period_start.strftime('%b %Y')),
+            'format': 'XLSX',
+            'size_kb': len(content) / 1024.0,
+            'status': 'success',
+            'file': base64.b64encode(content),
+            'file_filename': filename,
+            'requested_by': env.user.id,
+        })
+        env['kredily.compliance.audit.log'].record(self.COMPLIANCE_AUDIT_LABELS[kind], count)
+        return {'success': True}
+
+    @http.route('/kredily/filemanager/download', type='http', auth='user', methods=['GET'], csrf=False)
+    def filemanager_download(self, id, **kwargs):
+        rec = request.env['kredily.export.file'].browse(int(id))
+        if not rec.exists() or rec.requested_by != request.env.user or not rec.file:
+            return request.make_response('File not available.', status=404)
+        return request.make_response(base64.b64decode(rec.file), headers=[
+            ('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+            ('Content-Disposition', 'attachment; filename="%s"' % (rec.file_filename or 'export.xlsx')),
+        ])
+
     @http.route('/kredily/jv_output/list', type='json', auth='user')
     def jv_output_list(self, payroll_id):
         return request.env['kredily.pay.register'].get_jv_output(payroll_id)
@@ -1524,9 +1580,9 @@ class KredilyController(http.Controller):
 
     # ── Payout ─────────────────────────────────────────────────
     @http.route('/kredily/payout/list', type='json', auth='user')
-    def payout_list(self, payroll_id, page=1, per_page=20, search=''):
+    def payout_list(self, payroll_id, page=1, per_page=20, search='', payment_mode=''):
         return request.env['kredily.pay.register'].get_payout_list(
-            payroll_id, page=page, per_page=per_page, search=search)
+            payroll_id, page=page, per_page=per_page, search=search, payment_mode=payment_mode)
 
     @http.route('/kredily/payout/update_status', type='json', auth='user')
     def payout_update_status(self, record_id, new_status, transaction_ref='', reason=''):
@@ -1607,6 +1663,13 @@ class KredilyController(http.Controller):
     @http.route('/kredily/tax_override/update', type='json', auth='user')
     def tax_override_update(self, record_id, amount, amount_ytd):
         return request.env['kredily.tax.override'].update_entry(record_id, amount, amount_ytd)
+
+    @http.route('/kredily/tax_override/save', type='json', auth='user')
+    def tax_override_save(self, payroll_id, employee_id, tab='income_tax', amount=None):
+        result = request.env['kredily.tax.override'].save_amount(
+            payroll_id, employee_id, tab=tab, amount=amount)
+        self._log_activity('Update Tax Override')
+        return result
 
     @http.route('/kredily/tax_override/delete', type='json', auth='user')
     def tax_override_delete(self, record_id):
@@ -1867,13 +1930,9 @@ class KredilyController(http.Controller):
             parts = emp.name.strip().split()
             initials = (parts[0][0] + (parts[-1][0] if len(parts) > 1 else '')).upper()
 
-            entry_id = (getattr(emp, 'employee_number', None)
-                        or getattr(emp, 'barcode', None)
-                        or 'AT{}'.format(emp.id))
-
             rows.append({
                 'id': emp.id,
-                'entry_id': entry_id,
+                'entry_id': emp._payroll_id(),
                 'emp_code': emp._payroll_id(),
                 'name': emp.name,
                 'avatar': initials,
@@ -2855,6 +2914,9 @@ class KredilyController(http.Controller):
     def directory_data(self, search='', filters=None, page=1, per_page=10, sort_by='id', sort_dir='asc', **kwargs):
         env = request.env
         domain = []
+        if filters and filters.get('include_inactive'):
+            # Archived employees are hidden from searches by default.
+            env = env(context=dict(env.context, active_test=False))
 
         if search:
             domain.append('|')
@@ -3369,9 +3431,9 @@ class KredilyController(http.Controller):
     @http.route('/kredily/filemanager/list', type='json', auth='user')
     def filemanager_list(self, search='', page=1, per_page=20):
         env = request.env
-        domain = []
+        domain = [('requested_by', '=', env.user.id)]
         if search:
-            domain = [('request_type', 'ilike', search)]
+            domain.append(('request_type', 'ilike', search))
         page, per_page = max(1, int(page)), int(per_page)
         total = env['kredily.export.file'].search_count(domain)
         recs = env['kredily.export.file'].search(domain, limit=per_page, offset=(page - 1) * per_page)
@@ -4251,6 +4313,11 @@ class KredilyController(http.Controller):
                 except (ValueError, TypeError):
                     pass
         elif section == 'resignation':
+            if vals.get('employee_status') in ('active', 'inactive'):
+                make_active = vals['employee_status'] == 'active'
+                if not make_active and emp.user_id and emp.user_id == request.env.user:
+                    return {'success': False, 'error': 'You cannot make your own profile inactive.'}
+                write_vals['active'] = make_active
             write_vals.update({
                 'kredily_resignation_date': vals.get('resignation_date') or False,
                 'kredily_resignation_status': vals.get('resignation_status') or 'none',

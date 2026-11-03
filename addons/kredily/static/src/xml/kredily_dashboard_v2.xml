@@ -1355,7 +1355,7 @@
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'overview' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('overview')">Overview</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'people' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('people')">People <span class="knd2-pplv2-tab-badge" t-esc="state.peopleOverview.total_employees"/></button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'org_chart' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('org_chart')">Org Chart</button>
-            <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'lifecycle' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('lifecycle')">Lifecycle <span class="knd2-pplv2-tab-badge" t-if="state.peopleOverview.lifecycle.notice" t-esc="state.peopleOverview.lifecycle.notice"/></button>
+            <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'lifecycle' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('lifecycle')">Lifecycle <span class="knd2-pplv2-tab-badge knd2-pplv2-tab-badge-warn" t-if="state.peopleOverview.lifecycle.notice" t-esc="state.peopleOverview.lifecycle.notice"/></button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'insights' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('insights')">Insights</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'settings' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('settings')">Settings</button>
           </div>
@@ -1701,7 +1701,7 @@
                 <div class="knd2-lca-col-sub">Offer accepted</div>
                 <div class="knd2-lca-empty" t-if="!state.peopleOverview.lifecycle.prejoiners_list.length">None</div>
                 <div class="knd2-lca-chip" t-foreach="state.peopleOverview.lifecycle.prejoiners_list" t-as="p" t-key="p.id">
-                  <span class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
+                  <img t-if="p.has_photo" class="knd2-lca-avatar knd2-lca-avatar-img" t-att-src="'/web/image/hr.employee/' + p.id + '/avatar_128'" alt=""/><span t-else="" class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
                   <div><div class="knd2-lca-name" t-esc="p.name"/><div class="knd2-lca-role" t-esc="p.role || '&#8212;'"/></div>
                 </div>
               </div>
@@ -1710,7 +1710,7 @@
                 <div class="knd2-lca-col-sub">First 30 days</div>
                 <div class="knd2-lca-empty" t-if="!state.peopleOverview.lifecycle.onboarding_list.length">None</div>
                 <div class="knd2-lca-chip" t-foreach="state.peopleOverview.lifecycle.onboarding_list" t-as="p" t-key="p.id">
-                  <span class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
+                  <img t-if="p.has_photo" class="knd2-lca-avatar knd2-lca-avatar-img" t-att-src="'/web/image/hr.employee/' + p.id + '/avatar_128'" alt=""/><span t-else="" class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
                   <div><div class="knd2-lca-name" t-esc="p.name"/><div class="knd2-lca-role" t-esc="p.role || '&#8212;'"/></div>
                 </div>
               </div>
@@ -1719,7 +1719,7 @@
                 <div class="knd2-lca-col-sub">Confirmed</div>
                 <div class="knd2-lca-empty" t-if="!state.peopleOverview.lifecycle.active_list.length">None</div>
                 <div class="knd2-lca-chip" t-foreach="state.peopleOverview.lifecycle.active_list" t-as="p" t-key="p.id">
-                  <span class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
+                  <img t-if="p.has_photo" class="knd2-lca-avatar knd2-lca-avatar-img" t-att-src="'/web/image/hr.employee/' + p.id + '/avatar_128'" alt=""/><span t-else="" class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
                   <div><div class="knd2-lca-name" t-esc="p.name"/><div class="knd2-lca-role" t-esc="p.role || '&#8212;'"/></div>
                 </div>
               </div>
@@ -1728,7 +1728,7 @@
                 <div class="knd2-lca-col-sub">Serving notice</div>
                 <div class="knd2-lca-empty" t-if="!state.peopleOverview.lifecycle.notice_list.length">None</div>
                 <div class="knd2-lca-chip" t-foreach="state.peopleOverview.lifecycle.notice_list" t-as="p" t-key="p.id">
-                  <span class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
+                  <img t-if="p.has_photo" class="knd2-lca-avatar knd2-lca-avatar-img" t-att-src="'/web/image/hr.employee/' + p.id + '/avatar_128'" alt=""/><span t-else="" class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
                   <div><div class="knd2-lca-name" t-esc="p.name"/><div class="knd2-lca-role" t-esc="p.role || '&#8212;'"/></div>
                 </div>
               </div>
@@ -1737,7 +1737,7 @@
                 <div class="knd2-lca-col-sub">Last 90 days</div>
                 <div class="knd2-lca-empty" t-if="!state.peopleOverview.lifecycle.exited_list.length">None</div>
                 <div class="knd2-lca-chip" t-foreach="state.peopleOverview.lifecycle.exited_list" t-as="p" t-key="p.id">
-                  <span class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
+                  <img t-if="p.has_photo" class="knd2-lca-avatar knd2-lca-avatar-img" t-att-src="'/web/image/hr.employee/' + p.id + '/avatar_128'" alt=""/><span t-else="" class="knd2-lca-avatar" t-att-style="'background:' + p.color" t-esc="p.initial"/>
                   <div><div class="knd2-lca-name" t-esc="p.name"/><div class="knd2-lca-role" t-esc="p.role || '&#8212;'"/></div>
                 </div>
               </div>
@@ -1795,7 +1795,7 @@
           </t>
 
           <t t-if="state.peopleV2Tab === 'settings'">
-            <div class="p2-card">
+            <div class="p2-card knd2-pplv2-privacy-card">
               <div class="p2-card-title">&#128274; Privacy &amp; Visibility</div>
               <div class="knd2-pplv2-settings-sub">Control which fields employees can see in the directory.</div>
 
@@ -1819,6 +1819,41 @@
                 <div><div class="knd2-pplv2-setting-title">Work location</div><div class="knd2-pplv2-setting-sub">Show office / location in the directory</div></div>
                 <label class="koe-switch"><input type="checkbox" t-att-checked="state.setupSettings.dirShowLocation" t-on-change="() => this.toggleDirVisibility('dirShowLocation')"/><span class="koe-switch-slider"/></label>
               </div>
+            </div>
+
+            <div class="p2-card knd2-pplv2-empid-card">
+              <div class="knd2-pplv2-empid-head">
+                <div class="p2-card-title">&#128290; Employee ID Generation</div>
+                <span class="knd2-pplv2-empid-edit" t-if="state.empIdSettings.enabled &amp;&amp; !state.empIdEditing" t-on-click="startEditEmpId"><i class="fa fa-pencil"/> Edit</span>
+              </div>
+              <div class="knd2-pplv2-settings-sub">When on, a person added with a blank Employee ID gets the next ID in this series.</div>
+
+              <div class="knd2-pplv2-setting-row">
+                <div><div class="knd2-pplv2-setting-title">Enable Employee ID Generation</div></div>
+                <label class="koe-switch"><input type="checkbox" t-att-checked="state.empIdSettings.enabled" t-att-disabled="state.empIdSaving" t-on-change="toggleEmpIdGeneration"/><span class="koe-switch-slider"/></label>
+              </div>
+
+              <t t-if="state.empIdSettings.enabled">
+                <div class="knd2-ce-form" t-if="state.empIdEditing">
+                  <div class="knd2-ce-grid">
+                    <label class="knd2-ce-field"><span>Prefix (Max 4 Digit)</span><input type="text" maxlength="4" placeholder="ATT" t-model="state.empIdSettings.prefix"/></label>
+                    <label class="knd2-ce-field"><span>No of Digits</span><input type="number" min="0" placeholder="3" t-model="state.empIdSettings.digits"/></label>
+                    <label class="knd2-ce-field"><span>Starting From</span><input type="number" min="0" t-att-placeholder="state.empIdSettings.suggestedStart" t-model="state.empIdSettings.starting_from"/></label>
+                    <label class="knd2-ce-field"><span>Next Employee ID (Auto-Generated)</span><input type="text" readonly="readonly" t-att-value="nextEmployeeIdPreview"/></label>
+                  </div>
+                  <div class="knd2-ce-actions">
+                    <button type="button" class="knd2-ce-cancel" t-on-click="cancelEditEmpId">&#10005; Cancel</button>
+                    <button type="button" class="knd2-ce-save" t-on-click="saveEmpIdSettings" t-att-disabled="state.empIdSaving"><t t-esc="state.empIdSaving ? 'Saving…' : '✓ Save'"/></button>
+                  </div>
+                </div>
+                <t t-else="">
+                  <div class="knd2-pplv2-setting-row">
+                    <div><div class="knd2-pplv2-setting-title">Prefix</div><div class="knd2-pplv2-setting-sub" t-esc="state.empIdSettings.prefix || '—'"/></div>
+                    <div><div class="knd2-pplv2-setting-title">No of Digits</div><div class="knd2-pplv2-setting-sub" t-esc="state.empIdSettings.digits || '—'"/></div>
+                    <div><div class="knd2-pplv2-setting-title">Next Employee ID</div><div class="knd2-pplv2-setting-sub" t-esc="nextEmployeeIdPreview"/></div>
+                  </div>
+                </t>
+              </t>
             </div>
           </t>
 
@@ -3529,8 +3564,35 @@
               </div>
 
               <div class="knd2-cpv2-card">
-                <div class="knd2-cpv2-section-title">Work Info</div>
-                <div class="knd2-cpv2-grid">
+                <div class="knd2-cpv2-section-title-row">
+                  <span>Work Info</span>
+                  <i class="fa fa-pencil knd2-cp2-edit-icon" title="Edit" t-if="state.myProfileV2.editSection !== 'work_info'" t-on-click="startEditWorkInfo"/>
+                </div>
+                <div class="knd2-ce-form" t-if="state.myProfileV2.editSection === 'work_info'">
+                  <div class="knd2-ce-grid">
+                    <label class="knd2-ce-field">
+                      <span>Designation</span>
+                      <select t-model="state.myProfileV2.workForm.designation">
+                        <option value="">Select</option>
+                        <option t-foreach="state.onboardOptions.designations" t-as="desig" t-key="desig.id" t-att-value="desig.id"><t t-esc="desig.name"/></option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field"><span>Job Title</span><input type="text" t-model="state.myProfileV2.workForm.job_title"/></label>
+                    <label class="knd2-ce-field">
+                      <span>Department</span>
+                      <select t-model="state.myProfileV2.workForm.department">
+                        <option value="">Select</option>
+                        <option t-foreach="state.onboardOptions.departments" t-as="dept" t-key="dept.id" t-att-value="dept.id"><t t-esc="dept.name"/></option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field"><span>Sub Department</span><input type="text" t-model="state.myProfileV2.workForm.sub_department"/></label>
+                  </div>
+                  <div class="knd2-ce-actions">
+                    <button type="button" class="knd2-ce-cancel" t-on-click="cancelEditWorkInfo">&#10005; Cancel</button>
+                    <button type="button" class="knd2-ce-save" t-on-click="saveWorkInfo" t-att-disabled="state.myProfileV2.saving"><t t-esc="state.myProfileV2.saving ? 'Saving…' : '✓ Save'"/></button>
+                  </div>
+                </div>
+                <div class="knd2-cpv2-grid" t-if="state.myProfileV2.editSection !== 'work_info'">
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Designation</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.designation || '—'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Job Title</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.job_title || '—'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Department</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.department || '—'"/></div>
@@ -3564,8 +3626,38 @@
               </div>
 
               <div class="knd2-cpv2-card">
-                <div class="knd2-cpv2-section-title">Resignation Info</div>
-                <div class="knd2-cpv2-grid">
+                <div class="knd2-cpv2-section-title-row">
+                  <span>Resignation Info</span>
+                  <i class="fa fa-pencil knd2-cp2-edit-icon" title="Edit" t-if="state.myProfileV2.editSection !== 'resignation'" t-on-click="startEditResignation"/>
+                </div>
+                <div class="knd2-ce-form" t-if="state.myProfileV2.editSection === 'resignation'">
+                  <div class="knd2-ce-grid">
+                    <label class="knd2-ce-field">
+                      <span>Employee Status</span>
+                      <select t-model="state.myProfileV2.resignForm.employee_status">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field"><span>Resignation Date</span><input type="date" t-model="state.myProfileV2.resignForm.resignation_date"/></label>
+                    <label class="knd2-ce-field">
+                      <span>Resignation Status</span>
+                      <select t-model="state.myProfileV2.resignForm.resignation_status">
+                        <option value="none">None</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </label>
+                    <label class="knd2-ce-field"><span>Notice Period</span><input type="text" t-model="state.myProfileV2.resignForm.notice_period"/></label>
+                    <label class="knd2-ce-field"><span>Last Working Day</span><input type="date" t-model="state.myProfileV2.resignForm.last_working_day"/></label>
+                  </div>
+                  <div class="knd2-ce-actions">
+                    <button type="button" class="knd2-ce-cancel" t-on-click="cancelEditResignation">&#10005; Cancel</button>
+                    <button type="button" class="knd2-ce-save" t-on-click="saveResignation" t-att-disabled="state.myProfileV2.saving"><t t-esc="state.myProfileV2.saving ? 'Saving…' : '✓ Save'"/></button>
+                  </div>
+                </div>
+                <div class="knd2-cpv2-grid" t-if="state.myProfileV2.editSection !== 'resignation'">
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Employee Status</div><div class="knd2-cpv2-value"><span class="knd2-mp-tag knd2-mp-tag-green" t-esc="state.myProfileV2.data.employee_status || 'Active'"/></div></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Resignation Date</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.resignation_date || '—'"/></div>
                   <div class="knd2-cpv2-field"><div class="knd2-cpv2-label">Resignation Status</div><div class="knd2-cpv2-value" t-esc="state.myProfileV2.data.resignation_status || 'None'"/></div>
@@ -4225,7 +4317,10 @@
                       <td t-esc="fm.scheduled_on"/>
                       <td><t t-esc="fm.size_kb"/> KB</td>
                       <td><span t-attf-class="knd2-mp-fm-status {{ fm.status }}" t-esc="fm.status_label.charAt(0)"/></td>
-                      <td><i class="fa fa-cloud-download" t-if="fm.has_file"/><t t-else="">&#8212;</t></td>
+                      <td>
+                        <a t-if="fm.has_file" t-att-href="'/kredily/filemanager/download?id=' + fm.id" title="Download" style="color:inherit;"><i class="fa fa-cloud-download"/></a>
+                        <t t-else="">&#8212;</t>
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -9367,24 +9462,23 @@
                             <td class="k2-pin k2-pin-l-edge" style="left:100px;width:200px;min-width:200px;max-width:200px;"><span t-esc="row.employee_name"/></td>
                             <td style="width:180px;min-width:180px;max-width:180px;">
                               <t t-if="state.txEditId === row.id">
-                                <input type="number" class="kd-inline-input" t-att-value="state.txEditAmount" t-on-input="onTxEditAmount" t-on-keydown="onTxEditKeydown"/>
+                                <input type="number" min="0" class="kd-inline-input" t-att-value="state.txEditAmount" t-on-input="onTxEditAmount" t-on-keydown="onTxEditKeydown"/>
                               </t>
                               <t t-else=""><span t-esc="'&#8377;' + formatNumber(row.amount)"/></t>
                             </td>
                             <td style="width:180px;min-width:180px;max-width:180px;">
-                              <t t-if="state.txEditId === row.id">
-                                <input type="number" class="kd-inline-input" t-att-value="state.txEditAmountYtd" t-on-input="onTxEditAmountYtd" t-on-keydown="onTxEditKeydown"/>
-                              </t>
-                              <t t-else=""><span t-esc="'&#8377;' + formatNumber(row.amount_ytd)"/></t>
+                              <span t-esc="'&#8377;' + formatNumber(row.amount_ytd)"/>
                             </td>
                             <td class="k2-pin k2-pin-r-edge" style="right:0px;width:100px;min-width:100px;max-width:100px;">
                               <t t-if="state.txEditId === row.id">
-                                <span class="p2-ed-act"><button class="p2-ic-btn" type="button" t-on-click="() => this.saveTxEdit(row.id)" title="Save">&#10003;</button></span>
+                                <span class="p2-ed-act">
+                                  <button class="p2-ic-btn" type="button" t-on-click="() => this.saveTxEdit(row.id)" title="Save">&#10003;</button>
+                                  <button class="p2-ic-btn" type="button" t-on-click="cancelTxEdit" title="Cancel">&#10005;</button>
+                                </span>
                               </t>
                               <t t-else="">
                                 <span class="p2-ed-act">
                                   <button class="p2-ic-btn" type="button" t-on-click="() => this.startTxEdit(row)" title="Edit">&#9998;</button>
-                                  <button class="p2-ic-btn" type="button" t-on-click="() => this.deleteTxEntry(row.id)" title="Delete">&#128465;</button>
                                 </span>
                               </t>
                             </td>
@@ -17957,9 +18051,8 @@
                             <select class="kd-pse-select" t-on-change="onPayoutEditPaymentModeChange">
                               <option value="">Select</option>
                               <option value="Bank Transfer" t-att-selected="state.payoutEditForm.payment_mode === 'Bank Transfer'">Bank Transfer</option>
-                              <option value="Cash" t-att-selected="state.payoutEditForm.payment_mode === 'Cash'">Cash</option>
                               <option value="Cheque" t-att-selected="state.payoutEditForm.payment_mode === 'Cheque'">Cheque</option>
-                              <option value="NEFT" t-att-selected="state.payoutEditForm.payment_mode === 'NEFT'">NEFT</option>
+                              <option value="Cash" t-att-selected="state.payoutEditForm.payment_mode === 'Cash'">Cash</option>
                             </select>
                             <i class="fa fa-caret-down kd-pse-select-caret"/>
                           </div>
@@ -22680,11 +22773,11 @@
       </span>
       <span class="ktbl-toolbar-gap"/>
       <span style="display:flex; gap:7px; align-items:center;">
-        <select class="f-input f-select" style="width:140px; max-width:140px; padding:6px 11px; font-size:12.5px; overflow:hidden; text-overflow:ellipsis;" t-on-change="onAsDeptChange">
+        <select class="f-input f-select" style="width:165px; max-width:165px; padding:6px 11px; font-size:14.5px; overflow:hidden; text-overflow:ellipsis;" t-on-change="onAsDeptChange">
           <option value="">All Departments</option>
           <option t-foreach="state.asDepartments" t-as="dep" t-key="dep.id" t-att-value="dep.id" t-att-selected="('' + state.asDeptId) === ('' + dep.id)" t-esc="dep.name"/>
         </select>
-        <select class="f-input f-select" style="width:150px; max-width:150px; padding:6px 11px; font-size:12.5px; overflow:hidden; text-overflow:ellipsis;" t-on-change="onAsStructFilterChange">
+        <select class="f-input f-select" style="width:165px; max-width:165px; padding:6px 11px; font-size:14.5px; overflow:hidden; text-overflow:ellipsis;" t-on-change="onAsStructFilterChange">
           <option value="">All Structures</option>
           <option t-foreach="state.asFilterStructures" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + state.asFilterStructId) === ('' + st.id)" t-esc="st.name"/>
         </select>
@@ -23702,8 +23795,8 @@
                 </div>
               </t>
 
-              <!-- Generic table for remaining tabs -->
-              <t t-if="state.declPageTab !== 'hra' &amp;&amp; state.declPageTab !== 'deduction' &amp;&amp; state.declPageTab !== 'house_property' &amp;&amp; state.declPageTab !== 'lta' &amp;&amp; state.declPageTab !== 'prev_employer' &amp;&amp; state.declPageTab !== 'reimbursements' &amp;&amp; state.declPageTab !== 'forms'">
+              <!-- Generic table for remaining tabs (Tax Scheme has its own table above) -->
+              <t t-if="state.declPageTab !== 'tax_scheme' &amp;&amp; state.declPageTab !== 'hra' &amp;&amp; state.declPageTab !== 'deduction' &amp;&amp; state.declPageTab !== 'house_property' &amp;&amp; state.declPageTab !== 'lta' &amp;&amp; state.declPageTab !== 'prev_employer' &amp;&amp; state.declPageTab !== 'reimbursements' &amp;&amp; state.declPageTab !== 'forms'">
                 <table class="kd-decl-table">
                   <thead>
                     <tr>
@@ -24105,6 +24198,22 @@
 
     <t t-if="state.complianceTab === 'jv'">
       <t t-call="kredily.JournalVoucherSection"/>
+    </t>
+
+    <t t-if="state.complianceExportQueued">
+      <div class="kd-modal-overlay" t-on-click="closeComplianceExportQueued"/>
+      <div class="kd-export-dialog">
+        <div class="kd-export-dialog-icon"><i class="fa fa-info-circle"/></div>
+        <div class="kd-export-dialog-title">Your request for export has been queued</div>
+        <div class="kd-export-dialog-msg">
+          As soon as the export process is complete, you will receive an email with the download link.
+          You may also view the status of your request by clicking <b>File Manager</b>.
+        </div>
+        <div class="kd-export-dialog-btns">
+          <button type="button" class="kd-btn-close-export" t-on-click="closeComplianceExportQueued">Close</button>
+          <button type="button" class="kd-btn-file-manager" t-on-click="openFileManagerTab">File Manager</button>
+        </div>
+      </div>
     </t>
   </div>
 </t>

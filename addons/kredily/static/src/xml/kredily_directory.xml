@@ -2415,9 +2415,8 @@
                                     <select t-model="state.onboardForm.payment_mode">
                                         <option value="">Select</option>
                                         <option value="Bank Transfer">Bank Transfer</option>
-                                        <option value="Cash">Cash</option>
                                         <option value="Cheque">Cheque</option>
-                                        <option value="NEFT">NEFT</option>
+                                        <option value="Cash">Cash</option>
                                     </select>
                                 </div>
                             </div>
