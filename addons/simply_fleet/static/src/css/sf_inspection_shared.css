@@ -7212,6 +7212,18 @@
     #sf_maintenance_reminder_form_root .sf-mob-only {
         display: block;
     }
+    /* .sf-tpl-modal-overlay needs display:flex (for its own
+       align-items/justify-content centering) — the generic .sf-mob-only
+       rule above has higher specificity than that un-scoped base class
+       and was forcing display:block, which silently breaks the flex
+       centering and drops the modal into normal flow near the top
+       instead of the middle of the screen. */
+    #sf_maintenance_reminder_form_root .sf-tpl-modal-overlay.sf-mob-only {
+        display: flex !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-desktop-only {
+        display: none !important;
+    }
     #sf_maintenance_reminder_form_root .sf-hdr {
         background: #14325c !important;
         padding: 14px 16px !important;
@@ -7329,6 +7341,17 @@
         height: 4px;
         border-radius: 2px;
         background: #d0d3d8;
+    }
+    /* The global desktop default caps .sf-dd-list at max-height:260px —
+       without overriding that here the list stays boxed to a small
+       fixed-height scroll area regardless of how tall the sheet itself
+       is, leaving a big blank gap below it once the sheet is expanded. */
+    #sf_maintenance_reminder_form_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
     }
     #sf_maintenance_reminder_form_root .sf-dd-search {
         position: relative;
@@ -7494,17 +7517,172 @@
     #sf_maintenance_reminder_form_root .sf-mr-mob-task-field .sf-tpl-select-btn {
         display: none !important;
     }
-    #sf_maintenance_reminder_form_root .sf-tpl-dropdown {
-        position: fixed !important;
-        left: 16px !important;
-        right: 16px !important;
-        top: auto !important;
-        bottom: 80px !important;
-        width: auto !important;
-        max-height: 60vh;
-        border-radius: 12px !important;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2) !important;
-        z-index: 1500 !important;
+    /* Service Tasks bottom sheet — "Service Tasks" title + "+ New Task"
+       link, a plain search box, and task rows with a "Last service: -"
+       subtitle (no per-task last-service data is loaded for this list,
+       so it's a static placeholder rather than a computed value).
+       Uses the same fixed 55vh / drag-to-92vh sizing as every other
+       picker sheet (.sf-dd-panel) — a content-fit auto-height variant
+       was tried and broke the drag gesture, so it's the plain, proven
+       recipe here instead, matching the vehicle picker above. */
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-sheet-hdr {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 18px 14px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-sheet-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-sheet-new {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: #14325c;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-item {
+        display: block;
+        padding: 12px 18px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-item-name {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: #112b3c;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-task-item-sub {
+        font-size: 12px;
+        color: #8a94a6;
+        margin-top: 2px;
+    }
+
+    /* Mobile "Service Task" modal — dedicated simple markup (see the
+       template), so it just needs the same compact header/footer
+       treatment used by the Expense Task modal it mirrors. */
+    #sf_maintenance_reminder_form_root .sf-task-modal-hdr {
+        font-size: 19px;
+        font-weight: 700;
+        border-bottom: none;
+    }
+    #sf_maintenance_reminder_form_root .sf-task-modal-footer {
+        border-top: none;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    #sf_maintenance_reminder_form_root .sf-task-modal-footer .sf-cancel-btn,
+    #sf_maintenance_reminder_form_root .sf-task-modal-footer .sf-save-btn {
+        flex: 1 1 0;
+        height: 44px;
+        margin-left: 0;
+        font-size: 14.5px;
+    }
+
+    /* "Last service: - [Change]" row — replaces the "Add Service Task"
+       bar once a task is picked. */
+    #sf_maintenance_reminder_form_root .sf-mr-mob-last-service-row {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-last-service-label {
+        font-size: 13.5px;
+        color: #495057;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-change-task-btn {
+        flex: 0 0 auto;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* Section titles ("Service Interval", "Reminder Settings",
+       "Schedule Preview") — bold title + an (i) info icon instead of
+       the desktop circular badge. */
+    #sf_maintenance_reminder_form_root .sf-mr-section-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #112b3c;
+        margin: 18px 0 10px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-section-title-with-badge {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-section-title-with-badge svg {
+        color: #8a94a6;
+    }
+
+    /* "Duration" method dropdown + whichever value field it reveals —
+       the desktop dual-field "whichever comes first" row becomes a
+       single full-width dropdown, then a single full-width value field. */
+    #sf_maintenance_reminder_form_root .sf-mr-duration-field {
+        width: 100% !important;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-interval-field {
+        width: 100%;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-before-note {
+        font-size: 12px;
+        color: #6c757d;
+        margin: -4px 0 14px;
+    }
+
+    /* "Send notification to" — a plain input + "Add" link, matching the
+       reference; stays disabled (same not-yet-enabled paid feature as
+       the desktop version's disabled "Notification Recipients" button). */
+    #sf_maintenance_reminder_form_root .sf-mr-mob-email-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-email-row .sf-form-input {
+        flex: 1 1 auto;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-mob-email-add {
+        flex: 0 0 auto;
+        color: #14325c;
+        font-weight: 600;
+        font-size: 13.5px;
+        cursor: pointer;
+    }
+
+    /* Mobile Schedule Preview — inline instead of the desktop side
+       panel (hidden on mobile via .sf-mr-schedule-preview display:none
+       elsewhere), reusing the same list/item classes. */
+    #sf_maintenance_reminder_form_root .sf-mr-schedule-preview-hint {
+        font-size: 12.5px;
+        color: #8a94a6;
+        line-height: 1.5;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-schedule-preview-subtitle {
+        font-size: 13px;
+        font-weight: 600;
+        color: #112b3c;
+        margin-bottom: 8px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-schedule-list {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 14px;
+    }
+    #sf_maintenance_reminder_form_root .sf-mr-schedule-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #eff1f5;
+        font-size: 13px;
+        color: #112b3c;
     }
 }
 
