@@ -26,7 +26,7 @@ services:
       - ./addons/jftech_cctv/recorder/recorder.py:/app/recorder.py:ro
     restart: always
   db:
-    image: postgres:13
+    image: postgres:16
     environment:
       - POSTGRES_USER=odoo
       - POSTGRES_PASSWORD=odoo
@@ -40,4 +40,4 @@ volumes:
     name: odoo17-docker_odoo-web-data
   odoo-db-data:
     external: true
-    name: odoo-17-docker_odoo-db-data
+    name: odoo17-docker_odoo-db-data
