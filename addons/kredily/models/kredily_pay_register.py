@@ -504,7 +504,7 @@ class KredilyPayRegister(models.Model):
         return date(year, month, day)
 
     @api.model
-    def get_payout_list(self, payroll_id, page=1, per_page=20, search=''):
+    def get_payout_list(self, payroll_id, page=1, per_page=20, search='', payment_mode=''):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
             return {'rows': [], 'total': 0, 'page': 1, 'pages': 1,
@@ -512,6 +512,8 @@ class KredilyPayRegister(models.Model):
         self._seed_data(payroll)
         domain = [('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed'),
                   ('employee_id.active', '=', True)]
+        if payment_mode:
+            domain.append(('payment_mode', '=', payment_mode))
         if search:
             by_serial = [e for e, n in self.env['hr.employee']._payroll_serials().items() if str(n) == search.strip()]
             if search.strip().isdigit():
@@ -912,7 +914,7 @@ class KredilyPayRegister(models.Model):
                 continue
             mode = 'RTGS' if r.net_pay >= 200000 else 'NEFT'
             w.writerow([r.employee_name, r.bank_account, r.ifsc_code, '%.2f' % r.net_pay, mode,
-                        'Salary %s' % (payroll.name or ''), r.entry_id])
+                        'Salary %s' % (payroll.name or ''), r.employee_id._payroll_id(r.entry_id)])
             count += 1
         return 'SalaryPayout_%s.csv' % (payroll.name or payroll_id).replace(' ', '_'), out.getvalue().encode('utf-8'), count, skipped
 
@@ -1407,7 +1409,7 @@ class KredilyPayRegister(models.Model):
         for i, rec in enumerate(sorted(by_emp.values(), key=lambda x: x['row'].employee_name or ''), start=1):
             r = rec['row']
             ws.write_number(i, 0, i, f['int'])
-            ws.write(i, 1, r.entry_id or '', f['txt'])
+            ws.write(i, 1, r.employee_id._payroll_id(r.entry_id), f['txt'])
             ws.write(i, 2, r.employee_name or '', f['txt'])
             ws.write(i, 3, r.pan_number or 'PANNOTAVBL', f['txt'])
             total_tds = 0.0

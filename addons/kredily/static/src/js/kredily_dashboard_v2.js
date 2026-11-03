@@ -605,6 +605,8 @@ export class KredilyDashboard extends Component {
                 viewingOther: false,
                 editSection: null,
                 basicForm: {},
+                workForm: {},
+                resignForm: {},
                 data: null,
                 loading: false,
                 eduModalOpen: false,
@@ -1321,6 +1323,7 @@ export class KredilyDashboard extends Component {
             myPay: { loaded: false, loading: false, data: null, tab: 'hub', search: '', fy: '', taxTab: 'summary', tax: null, decl: null, declForm: {}, declMsg: '', structure: null, bank: null, declTab: 'overview', formTab: '12bb', declOpen: true, scheme: 'New Tax Scheme', idModal: { open: false, aadhaar: '', saving: false, error: '' }, bankModal: { open: false, holder: '', account: '', ifsc: '', date: '', saving: false, error: '', errors: {} } },
             pplTab: 'structures',
             complianceTab: 'filings',
+            complianceExportQueued: false,
             complianceAuditRows: [],
             complianceAuditTotal: 0,
             p2Activity: [],
@@ -1331,6 +1334,9 @@ export class KredilyDashboard extends Component {
             peopleV2Tab: 'overview',
             orgChart: { loading: false, loaded: false, employees: [], zoom: 1 },
             lifecycleNudgeMsg: '',
+            empIdSettings: { enabled: false, prefix: '', digits: '', starting_from: '', suggestedStart: 1 },
+            empIdEditing: false,
+            empIdSaving: false,
             onbNewIds: [],
             peopleTabFilter: 'active',
             peopleViewMode: 'grid',
@@ -7630,6 +7636,7 @@ export class KredilyDashboard extends Component {
             const r = await this.rpc('/kredily/payout/list', {
                 payroll_id: this.state.payrollId,
                 page: p, per_page, search: this.state.poSearch,
+                payment_mode: this.state.poModeFilter,
             });
             this.state.poList = r.rows || [];
             this.state.poTotal = r.total || 0;
@@ -7677,13 +7684,11 @@ export class KredilyDashboard extends Component {
     }
 
     get poPaymentModes() {
-        const modes = new Set(this.state.poList.map(r => r.payment_mode).filter(Boolean));
-        return [...modes];
+        return ['Bank Transfer', 'Cheque', 'Cash'];
     }
 
     get filteredPoList() {
-        if (!this.state.poModeFilter) return this.state.poList;
-        return this.state.poList.filter(r => r.payment_mode === this.state.poModeFilter);
+        return this.state.poList;
     }
 
     // ---- Reimagined Payout grid: sorting, column filters, status chips ----
@@ -7770,6 +7775,8 @@ export class KredilyDashboard extends Component {
     setPoModeFilter(mode) {
         this.state.poModeFilter = mode;
         this.state.poShowModeDrop = false;
+        this.state.poSelectedIds = [];
+        this._loadPayout(1);
     }
 
     toggleAllPo(ev) {
@@ -8515,21 +8522,22 @@ export class KredilyDashboard extends Component {
     startTxEdit(row) {
         this.state.txEditId = row.id;
         this.state.txEditAmount = String(row.amount);
-        this.state.txEditAmountYtd = String(row.amount_ytd);
     }
     onTxEditAmount(ev) { this.state.txEditAmount = ev.target.value; }
-    onTxEditAmountYtd(ev) { this.state.txEditAmountYtd = ev.target.value; }
+    cancelTxEdit() { this.state.txEditId = null; }
     onTxEditKeydown(ev) {
         if (ev.key === 'Enter') this.saveTxEdit(this.state.txEditId);
-        if (ev.key === 'Escape') this.state.txEditId = null;
+        if (ev.key === 'Escape') this.cancelTxEdit();
     }
 
     async saveTxEdit(id) {
+        const raw = String(this.state.txEditAmount).trim();
         try {
-            const updated = await this.rpc('/kredily/tax_override/update', {
-                record_id: id,
-                amount: parseFloat(this.state.txEditAmount) || 0,
-                amount_ytd: parseFloat(this.state.txEditAmountYtd) || 0,
+            const updated = await this.rpc('/kredily/tax_override/save', {
+                payroll_id: this.state.payrollId,
+                employee_id: id,
+                tab: this.state.txTab,
+                amount: raw === '' ? null : parseFloat(raw) || 0,
             });
             if (updated) {
                 const idx = this.state.txList.findIndex(r => r.id === id);
@@ -12653,6 +12661,70 @@ export class KredilyDashboard extends Component {
         if (tab === 'org_chart' && !this.state.orgChart.loaded) {
             this.loadOrgChart();
         }
+        if (tab === 'settings') {
+            this.loadEmpIdSettings();
+        }
+    }
+
+    async loadEmpIdSettings() {
+        try {
+            const res = await this.rpc('/kredily/directory/settings/employee_id/get', {});
+            this.state.empIdSettings = {
+                enabled: res.enabled,
+                prefix: res.prefix,
+                digits: res.digits,
+                starting_from: res.starting_from,
+                suggestedStart: res.suggestedStart,
+            };
+            this.state.empIdEditing = false;
+        } catch (e) {
+            console.error('Error loading employee ID settings:', e);
+        }
+    }
+
+    startEditEmpId() {
+        this.state.empIdEditing = true;
+    }
+
+    cancelEditEmpId() {
+        this.loadEmpIdSettings();
+    }
+
+    async toggleEmpIdGeneration(ev) {
+        this.state.empIdSettings.enabled = ev.target.checked;
+        await this.saveEmpIdSettings();
+    }
+
+    async saveEmpIdSettings() {
+        const s = this.state.empIdSettings;
+        this.state.empIdSaving = true;
+        try {
+            const res = await this.rpc('/kredily/directory/settings/employee_id/save', {
+                enabled: s.enabled,
+                prefix: s.prefix,
+                digits: s.digits,
+                starting_from: s.starting_from,
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to save Employee ID settings.');
+                return;
+            }
+            this.state.empIdSettings = { ...s, ...res.settings };
+            this.state.empIdEditing = false;
+        } catch (e) {
+            console.error('Error saving employee ID settings:', e);
+            alert('Failed to save Employee ID settings.');
+        } finally {
+            this.state.empIdSaving = false;
+        }
+    }
+
+    get nextEmployeeIdPreview() {
+        const s = this.state.empIdSettings;
+        const digits = parseInt(s.digits, 10) || 0;
+        const start = parseInt(s.starting_from, 10) || parseInt(s.suggestedStart, 10) || 0;
+        const padded = digits > 0 ? String(start).padStart(digits, '0') : String(start);
+        return (s.prefix || '') + padded;
     }
 
     onLifecycleAutoNudge() {
@@ -16585,28 +16657,30 @@ export class KredilyDashboard extends Component {
             return;
         }
         try {
-            const res = await fetch(`/kredily/compliance/download?kind=${encodeURIComponent(kind)}&payroll_id=${this.state.payrollId}`, {
-                credentials: 'same-origin',
+            const res = await this.rpc('/kredily/compliance/queue_export', {
+                kind, payroll_id: this.state.payrollId,
             });
-            if (!res.ok) {
-                alert((await res.text()) || 'Could not generate the file.');
+            if (!res || !res.success) {
+                alert((res && res.error) || 'Could not generate the file.');
                 return;
             }
-            const disposition = res.headers.get('Content-Disposition') || '';
-            const match = /filename="?([^";]+)"?/.exec(disposition);
-            const url = URL.createObjectURL(await res.blob());
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = match ? match[1] : `${kind}.xlsx`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
+            this.state.myProfileV2.fileManager.loaded = false;
+            this.state.complianceExportQueued = true;
             await this._loadComplianceAuditLog();
         } catch (e) {
             console.error('Compliance download error:', e);
             alert('Download failed. Please try again.');
         }
+    }
+
+    closeComplianceExportQueued() {
+        this.state.complianceExportQueued = false;
+    }
+
+    async openFileManagerTab() {
+        this.state.complianceExportQueued = false;
+        await this.openMyProfileV2();
+        this.setMyProfileV2Tab('file_manager');
     }
 
     toggleP2MonthPicker() {
@@ -17513,6 +17587,75 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    startEditWorkInfo() {
+        const d = this.state.myProfileV2.data;
+        if (!this.state.onboardOptionsLoaded) this.loadOnboardOptions();
+        this.state.myProfileV2.workForm = {
+            designation: d.raw_designation_id || '',
+            job_title: d.job_title || '',
+            department: d.raw_department_id || '',
+            sub_department: d.sub_department || '',
+        };
+        this.state.myProfileV2.editSection = 'work_info';
+    }
+
+    cancelEditWorkInfo() {
+        this.state.myProfileV2.editSection = null;
+        this.state.myProfileV2.workForm = {};
+    }
+
+    async saveWorkInfo() {
+        await this._saveMyProfileSection('work_info', this.state.myProfileV2.workForm, () => this.cancelEditWorkInfo());
+    }
+
+    startEditResignation() {
+        const d = this.state.myProfileV2.data;
+        this.state.myProfileV2.resignForm = {
+            employee_status: d.employee_status === 'Inactive' ? 'inactive' : 'active',
+            resignation_date: d.raw_resignation_date || '',
+            resignation_status: d.raw_resignation_status || 'none',
+            notice_period: d.notice_period || '',
+            last_working_day: d.raw_last_working_day || '',
+        };
+        this.state.myProfileV2.editSection = 'resignation';
+    }
+
+    cancelEditResignation() {
+        this.state.myProfileV2.editSection = null;
+        this.state.myProfileV2.resignForm = {};
+    }
+
+    async saveResignation() {
+        const f = this.state.myProfileV2.resignForm;
+        if (f.employee_status === 'inactive' && !f.last_working_day) {
+            alert('Please enter the Last Working Day to make the employee inactive.');
+            return;
+        }
+        await this._saveMyProfileSection('resignation', f, () => this.cancelEditResignation());
+    }
+
+    async _saveMyProfileSection(section, vals, onDone) {
+        this.state.myProfileV2.saving = true;
+        try {
+            const res = await this.rpc('/kredily/directory/update_profile', {
+                employee_id: this.state.myProfileV2.empId,
+                section,
+                vals: { ...vals },
+            });
+            if (!res.success) {
+                alert(res.error || 'Failed to save.');
+                return;
+            }
+            await this.loadMyProfileV2();
+            onDone();
+        } catch (e) {
+            console.error('Error saving ' + section + ':', e);
+            alert('Failed to save.');
+        } finally {
+            this.state.myProfileV2.saving = false;
+        }
+    }
+
     startEditProfileSection(section) {
         this.openUpdateInfoModal();
         this.state.myProfileV2.updateModalOpen = false;
@@ -17717,7 +17860,7 @@ export class KredilyDashboard extends Component {
         this.state.peopleDiscover.loading = true;
         try {
             const res = await this.rpc('/kredily/directory/data', {
-                search: '', filters: {}, page: 1, per_page: 200, sort_by: 'name', sort_dir: 'asc',
+                search: '', filters: { include_inactive: true }, page: 1, per_page: 200, sort_by: 'name', sort_dir: 'asc',
             });
             this.state.peopleDiscover.rows = res.rows || [];
             this.state.peopleDiscover.mobileUsersCount = res.mobile_users_count || 0;

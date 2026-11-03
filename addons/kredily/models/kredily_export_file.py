@@ -25,7 +25,7 @@ class KredilyExportFile(models.Model):
             'request_type': self.request_type,
             'format': self.format or '',
             'scheduled_on': self.scheduled_on.strftime('%d %b %Y, %I:%M %p') if self.scheduled_on else '',
-            'size_kb': round(self.size_kb, 1) if self.size_kb else 0,
+            'size_kb': max(1, round(self.size_kb)) if self.size_kb else 0,
             'status': self.status,
             'status_label': dict(self._fields['status'].selection).get(self.status, self.status),
             'has_file': bool(self.file),

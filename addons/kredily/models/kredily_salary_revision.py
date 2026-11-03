@@ -272,6 +272,7 @@ class KredilyWageInput(models.Model):
         by_key = {}
         for r in records:
             by_key[(r.entry_id or '').strip().lower()] = r
+            by_key[(r.employee_id._payroll_id() or '').strip().lower()] = r
             by_key[(r.employee_name or '').strip().lower()] = r
         updated, skipped = 0, []
 
