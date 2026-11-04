@@ -6037,7 +6037,7 @@ class KredilyController(http.Controller):
         if not request.env.user.has_group('hr.group_hr_manager'):
             return {'success': False, 'error': 'Only HR managers can revert penalties.'}
         rows = request.env['kredily.attendance.anomaly'].browse([int(i) for i in ids or []]).exists()
-        rows.write({'reverted': True, 'reverted_by_id': request.env.user.id})
+        rows.action_revert(request.env.user)
         return {'success': True, 'count': len(rows)}
 
     @http.route('/kredily/attendance/run_nightly', type='json', auth='user')

@@ -702,9 +702,8 @@ class KredilyPayRegister(models.Model):
         penalty_lop_by_emp = {}
         for an in self.env['kredily.attendance.anomaly'].search([
                 ('employee_id', 'in', emp_ids), ('date', '>=', cyc_start), ('date', '<=', cyc_end),
-                ('penalty_type', '!=', 'none'), ('reverted', '=', False),
-                ('leave_type', '=', 'Loss of Pay')]):
-            penalty_lop_by_emp[an.employee_id.id] = penalty_lop_by_emp.get(an.employee_id.id, 0.0) + an.penalty_days
+                ('penalty_type', '!=', 'none'), ('reverted', '=', False), ('lop_penalty_days', '>', 0)]):
+            penalty_lop_by_emp[an.employee_id.id] = penalty_lop_by_emp.get(an.employee_id.id, 0.0) + an.lop_penalty_days
         auto_ot_min_by_emp = {}
         for cr in self.env['kredily.attendance.credit'].search([
                 ('employee_id', 'in', emp_ids), ('kind', '=', 'overtime'), ('status', '=', 'approved'),

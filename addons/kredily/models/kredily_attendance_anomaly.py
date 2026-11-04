@@ -67,7 +67,8 @@ class KredilyAttendanceAnomaly(models.Model):
     penalty_type = fields.Selection(
         [(k, v) for k, v in PENALTY_LABELS.items()], default='none', required=True)
     penalty_days = fields.Float(default=0.0)
-    leave_type = fields.Char(help='First leave type in the rule deduction order.')
+    leave_type = fields.Char(help='Leave types the penalty was settled from, e.g. "Casual Leave, Loss of Pay".')
+    lop_penalty_days = fields.Float(help='Part of the penalty that could not be covered by leave balance and becomes Loss of Pay.')
     reverted = fields.Boolean(default=False)
     reverted_by_id = fields.Many2one('res.users', ondelete='set null')
     applied_on = fields.Date()
@@ -240,17 +241,71 @@ class KredilyAttendanceAnomaly(models.Model):
             allowed = rule[allowed_f] or 0
             interval = max(1, rule[interval_f] or 1)
             penalty = rule[penalty_f] or 'half_day'
-            first_leave = ((rule[deduction_f] or 'loss_of_pay').split(',')[0]).strip()
             for count, row in enumerate(rows, start=1):
                 if row.penalty_type != 'none' or row.reverted:
                     continue
                 if count > allowed and (count - allowed) % interval == 0:
+                    days = 1.0 if penalty == 'full_day' else 0.5
+                    used, lop_days = row._settle_from_leave(rule[deduction_f], days)
                     row.write({
                         'penalty_type': penalty,
-                        'penalty_days': 1.0 if penalty == 'full_day' else 0.5,
-                        'leave_type': LEAVE_LABELS.get(first_leave, 'Loss of Pay'),
+                        'penalty_days': days,
+                        'leave_type': ', '.join(used) if used else 'Loss of Pay',
+                        'lop_penalty_days': lop_days,
                         'applied_on': today,
                     })
+
+    # ── Settling a penalty against leave balance ───────────────
+
+    def _find_leave_type(self, key):
+        """Leave rule type for a deduction-order key such as 'casual_leave'."""
+        label = LEAVE_LABELS.get(key)
+        if not label or key == 'loss_of_pay':
+            return self.env['kredily.leave.rule.type']
+        Type = self.env['kredily.leave.rule.type']
+        return Type.search([('disabled', '=', False), '|', ('name', '=ilike', label),
+                            ('name', 'ilike', label.split()[0])], limit=1)
+
+    def _settle_from_leave(self, order, days):
+        """Take `days` off the leave balances named in the rule's deduction
+        order (first listed first). What the balances cannot cover is Loss of
+        Pay. Returns ([leave names used], loss-of-pay days)."""
+        self.ensure_one()
+        Ledger = self.env['kredily.leave.ledger'].sudo()
+        remaining, used = days, []
+        for key in [k.strip() for k in (order or 'loss_of_pay').split(',') if k.strip()]:
+            if remaining <= 0:
+                break
+            if key == 'loss_of_pay':
+                break
+            leave_type = self._find_leave_type(key)
+            if not leave_type:
+                continue
+            year = Ledger.leave_year_of(self.date)
+            available = Ledger.balance(self.employee_id, leave_type, year)['remaining']
+            take = min(max(available, 0.0), remaining)
+            if take <= 0:
+                continue
+            Ledger.create({
+                'employee_id': self.employee_id.id, 'rule_type_id': leave_type.id,
+                'leave_year': year, 'date': self.date, 'kind': 'adjustment', 'days': -take,
+                'accrual_key': 'penalty-%d' % self.id,
+                'note': 'Attendance penalty on %s' % self.date,
+            })
+            used.append(leave_type.name)
+            remaining -= take
+        if remaining > 0:
+            used.append('Loss of Pay')
+        return used, round(max(remaining, 0.0), 2)
+
+    def action_revert(self, user=None):
+        """Revert a penalty: give leave back and drop its Loss of Pay."""
+        for row in self:
+            self.env['kredily.leave.ledger'].sudo().search([
+                ('employee_id', '=', row.employee_id.id), ('accrual_key', '=', 'penalty-%d' % row.id)]).unlink()
+            row.write({'reverted': True, 'lop_penalty_days': 0.0,
+                       'reverted_by_id': (user or self.env.user).id})
+        return True
 
     # ── Penalty Log feed ───────────────────────────────────────
 
