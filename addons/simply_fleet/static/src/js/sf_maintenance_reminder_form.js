@@ -78,9 +78,12 @@ class SfMaintenanceReminderFormView extends Component {
                 </div>
             </t>
             <t t-else="">
-                <div class="sf-mr-mob-last-service-row sf-mob-only">
+                <div class="sf-mr-mob-task-display sf-mob-only">
+                    <div class="sf-mr-mob-task-name-row">
+                        <span class="sf-mr-mob-task-name"><t t-esc="selectedTask ? selectedTask.name : ''"/></span>
+                        <button type="button" class="sf-mr-mob-change-task-btn" t-on-click="onToggleTaskDropdown">Change</button>
+                    </div>
                     <span class="sf-mr-mob-last-service-label">Last service: <t t-esc="state.lastServiceFound and state.form.last_serviced_date ? state.form.last_serviced_date : '-'"/></span>
-                    <button type="button" class="sf-mr-mob-change-task-btn" t-on-click="onToggleTaskDropdown">Change</button>
                 </div>
             </t>
 
@@ -305,35 +308,27 @@ class SfMaintenanceReminderFormView extends Component {
                     <div class="sf-mr-section-title sf-mob-only">Service Interval</div>
                     <div class="sf-form-label sf-mob-only">Service Every</div>
                     <div class="sf-form-field sf-mob-only">
-                        <select class="sf-form-select" t-on-change="(ev) => state.mobIntervalMethod = ev.target.value">
-                            <option value="" t-att-selected="!state.mobIntervalMethod" disabled="disabled">Duration</option>
-                            <option value="odometer" t-att-selected="state.mobIntervalMethod === 'odometer'">Odometer</option>
-                            <option value="duration" t-att-selected="state.mobIntervalMethod === 'duration'">Duration</option>
-                        </select>
+                        <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
+                            <label class="sf-mr-duration-floating-label">Duration</label>
+                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.recurring_interval_days" t-on-input="(ev) => state.form.recurring_interval_days = ev.target.value"/>
+                            <div class="sf-mr-custom-dropdown-wrap">
+                                <button class="sf-form-select sf-mr-duration-select-btn" t-on-click="onToggleDurationDropdown" t-att-aria-label="'Unit: ' + durationUnitLabel">
+                                    <t t-if="state.durationUnitChosen"><span t-esc="durationUnitLabel"/></t>
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4.5 6 9.5 11 4.5"/></svg>
+                                </button>
+                                <t t-if="state.showDurationDropdown">
+                                    <div class="sf-mr-duration-dropdown-panel">
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('days')">Days</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('weeks')">Weeks</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('months')">Months</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('years')">Years</div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
                     </div>
-                    <t t-if="state.mobIntervalMethod === 'odometer'">
-                        <div class="sf-form-field sf-mob-only">
-                            <div class="sf-mr-interval-field">
-                                <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.recurring_interval_odometer" t-on-input="(ev) => state.form.recurring_interval_odometer = ev.target.value"/>
-                                <span class="sf-mr-interval-suffix">Km</span>
-                            </div>
-                        </div>
-                    </t>
-                    <t t-if="state.mobIntervalMethod === 'duration'">
-                        <div class="sf-form-field sf-mob-only">
-                            <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
-                                <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.recurring_interval_days" t-on-input="(ev) => state.form.recurring_interval_days = ev.target.value"/>
-                                <select class="sf-qty-unit-select sf-mr-duration-select" t-on-change="(ev) => state.form.recurring_interval_unit = ev.target.value">
-                                    <option value="days" t-att-selected="state.form.recurring_interval_unit === 'days'">Days</option>
-                                    <option value="weeks" t-att-selected="state.form.recurring_interval_unit === 'weeks'">Weeks</option>
-                                    <option value="months" t-att-selected="state.form.recurring_interval_unit === 'months'">Months</option>
-                                    <option value="years" t-att-selected="state.form.recurring_interval_unit === 'years'">Years</option>
-                                </select>
-                            </div>
-                        </div>
-                    </t>
                     <t t-if="recurringIntervalRequiredMissing">
-                        <div class="sf-required-msg sf-mob-only">Either Odometer or Duration is required</div>
+                        <div class="sf-required-msg sf-mob-only">Duration is required</div>
                     </t>
 
                     <div class="sf-mr-section-title sf-mr-section-title-with-badge sf-mob-only">
@@ -342,33 +337,25 @@ class SfMaintenanceReminderFormView extends Component {
                     </div>
                     <div class="sf-form-label sf-mob-only">Notify me</div>
                     <div class="sf-form-field sf-mob-only">
-                        <select class="sf-form-select" t-on-change="(ev) => state.mobNotifyMethod = ev.target.value">
-                            <option value="" t-att-selected="!state.mobNotifyMethod" disabled="disabled">Duration</option>
-                            <option value="odometer" t-att-selected="state.mobNotifyMethod === 'odometer'">Odometer</option>
-                            <option value="duration" t-att-selected="state.mobNotifyMethod === 'duration'">Duration</option>
-                        </select>
+                        <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
+                            <label class="sf-mr-duration-floating-label">Duration</label>
+                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
+                            <div class="sf-mr-custom-dropdown-wrap">
+                                <button class="sf-form-select sf-mr-duration-select-btn" t-on-click="onToggleNotifyDurationDropdown" t-att-aria-label="'Unit: ' + notifyDurationUnitLabel">
+                                    <t t-if="state.notifyDurationUnitChosen"><span t-esc="notifyDurationUnitLabel"/></t>
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4.5 6 9.5 11 4.5"/></svg>
+                                </button>
+                                <t t-if="state.showNotifyDurationDropdown">
+                                    <div class="sf-mr-duration-dropdown-panel">
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('days')">Days</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('weeks')">Weeks</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('months')">Months</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('years')">Years</div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
                     </div>
-                    <t t-if="state.mobNotifyMethod === 'odometer'">
-                        <div class="sf-form-field sf-mob-only">
-                            <div class="sf-mr-interval-field">
-                                <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.notify_before_odometer" t-on-input="(ev) => state.form.notify_before_odometer = ev.target.value"/>
-                                <span class="sf-mr-interval-suffix">Km</span>
-                            </div>
-                        </div>
-                    </t>
-                    <t t-if="state.mobNotifyMethod === 'duration'">
-                        <div class="sf-form-field sf-mob-only">
-                            <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
-                                <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
-                                <select class="sf-qty-unit-select sf-mr-duration-select" t-on-change="(ev) => state.form.notify_before_unit = ev.target.value">
-                                    <option value="days" t-att-selected="state.form.notify_before_unit === 'days'">Days</option>
-                                    <option value="weeks" t-att-selected="state.form.notify_before_unit === 'weeks'">Weeks</option>
-                                    <option value="months" t-att-selected="state.form.notify_before_unit === 'months'">Months</option>
-                                    <option value="years" t-att-selected="state.form.notify_before_unit === 'years'">Years</option>
-                                </select>
-                            </div>
-                        </div>
-                    </t>
                     <div class="sf-mr-mob-before-note sf-mob-only">before service schedule</div>
 
                     <div class="sf-form-label sf-mob-only">Send notification to</div>
@@ -821,7 +808,7 @@ class SfMaintenanceReminderFormView extends Component {
                     <button class="sf-mf-close" t-on-click="onCloseCreateTask">&#10005;</button>
                 </div>
                 <div class="sf-task-modal-body">
-                    <div class="sf-form-field">
+                    <div class="sf-form-field sf-floating-field">
                         <input t-attf-class="sf-form-input{{ state.attemptedSaveTask and !state.newTask.name ? ' sf-input-invalid' : '' }}" type="text" placeholder="Service task name" t-att-value="state.newTask.name" t-on-input="(ev) => state.newTask.name = ev.target.value"/>
                         <t t-if="state.attemptedSaveTask and !state.newTask.name">
                             <div class="sf-required-msg">This is required</div>
@@ -838,8 +825,8 @@ class SfMaintenanceReminderFormView extends Component {
                         Apply to all assets
                     </label>
 
-                    <div class="sf-form-field">
-                        <textarea class="sf-form-textarea" rows="2" placeholder="Comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"><t t-esc="state.newTask.comments"/></textarea>
+                    <div class="sf-form-field sf-floating-field">
+                        <textarea class="sf-form-textarea" rows="3" placeholder="Comments" t-on-input="(ev) => state.newTask.comments = ev.target.value"><t t-esc="state.newTask.comments"/></textarea>
                     </div>
 
                     <div class="sf-task-recurring-hint">* You can set reminders for recurring tasks only</div>
@@ -1261,6 +1248,14 @@ class SfMaintenanceReminderFormView extends Component {
             </div>
         </div>
     </t>
+
+    <!-- ═══════════════ TOAST NOTIFICATION ═══════════════ -->
+    <t t-if="state.showTaskAddedToast">
+        <div class="sf-task-added-toast">
+            <span class="sf-toast-text">Service Task Added</span>
+            <button class="sf-toast-dismiss" t-on-click="onDismissToast">Dismiss</button>
+        </div>
+    </t>
 </div>`;
 
     setup() {
@@ -1285,6 +1280,10 @@ class SfMaintenanceReminderFormView extends Component {
                 this.state.showDueDateCalendar = false;
                 this.state.showScheduleOverrideCalendar = false;
                 this.state.showPurchaseDateCalendar = false;
+            }
+            if (!ev.target.closest(".sf-mr-custom-dropdown-wrap")) {
+                this.state.showDurationDropdown = false;
+                this.state.showNotifyDurationDropdown = false;
             }
         });
 
@@ -1340,8 +1339,10 @@ class SfMaintenanceReminderFormView extends Component {
             purchaseDateCalendarMonth: new Date(),
             showTaskDropdown: false,
             taskPickerSearchText: "",
-            mobIntervalMethod: "",
-            mobNotifyMethod: "",
+            showDurationDropdown: false,
+            showNotifyDurationDropdown: false,
+            durationUnitChosen: false,
+            notifyDurationUnitChosen: false,
             showAddTaskModal: false,
             showTaskCategoryDropdown: false,
             categorySearchText: "",
@@ -1351,6 +1352,7 @@ class SfMaintenanceReminderFormView extends Component {
             editCategoryId: false,
             editCategoryName: "",
             showDeleteCategoryConfirm: false,
+            showTaskAddedToast: false,
             newTask: { name: "", categoryId: "", comments: "", hours: 0, minutes: 0, is_recurring: true, apply_to_all: true, parts: [] },
             showTaskPartsModal: false,
             taskPartsSearch: "",
@@ -1434,6 +1436,8 @@ class SfMaintenanceReminderFormView extends Component {
                 notify_before_odometer: rec.notify_before_odometer || "",
                 notify_before_unit: "days",
             };
+            this.state.durationUnitChosen = !!rec.recurring_interval_days;
+            this.state.notifyDurationUnitChosen = !!rec.notify_before_days;
             await this._refreshScheduleContext();
         }
         this.state.loading = false;
@@ -1732,7 +1736,7 @@ class SfMaintenanceReminderFormView extends Component {
         this.state.showTaskDropdown = false;
         this.state.newTask = {
             name: "", categoryId: "", comments: "", hours: 0, minutes: 0,
-            is_recurring: this.state.form.is_recurring, apply_to_all: true, parts: [],
+            is_recurring: true, apply_to_all: true, parts: [],
         };
         this.state.categorySearchText = "";
         this.state.attemptedSaveTask = false;
@@ -2029,6 +2033,41 @@ class SfMaintenanceReminderFormView extends Component {
         const tk = this.state.tasks.find(t => t.id === created[0]);
         if (tk) this.onSelectTask(tk);
         this.state.showAddTaskModal = false;
+        this.state.showTaskAddedToast = true;
+        setTimeout(() => { this.state.showTaskAddedToast = false; }, 4000);
+    }
+    onDismissToast() {
+        this.state.showTaskAddedToast = false;
+    }
+
+    get durationUnitLabel() {
+        const unit = this.state.form.recurring_interval_unit || "days";
+        return unit.charAt(0).toUpperCase() + unit.slice(1);
+    }
+
+    onToggleDurationDropdown() {
+        this.state.showDurationDropdown = !this.state.showDurationDropdown;
+    }
+
+    onSelectDurationUnit(unit) {
+        this.state.form.recurring_interval_unit = unit;
+        this.state.durationUnitChosen = true;
+        this.state.showDurationDropdown = false;
+    }
+
+    get notifyDurationUnitLabel() {
+        const unit = this.state.form.notify_before_unit || "days";
+        return unit.charAt(0).toUpperCase() + unit.slice(1);
+    }
+
+    onToggleNotifyDurationDropdown() {
+        this.state.showNotifyDurationDropdown = !this.state.showNotifyDurationDropdown;
+    }
+
+    onSelectNotifyDurationUnit(unit) {
+        this.state.form.notify_before_unit = unit;
+        this.state.notifyDurationUnitChosen = true;
+        this.state.showNotifyDurationDropdown = false;
     }
 
     /* Switching Recurring/One Time changes which fields are even relevant
