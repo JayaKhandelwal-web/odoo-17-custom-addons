@@ -24,6 +24,7 @@ class KredilyLeaveRuleType(models.Model):
     leave_encash_enabled = fields.Boolean(default=False)
     max_leaves_encashable = fields.Char(default='00')
     carry_forward_enabled = fields.Boolean(default=False)
+    max_leaves_carry_forward = fields.Char(default='0', help='Days carried into the next leave year when All Remaining Leaves is off.')
     all_remaining_leaves = fields.Boolean(default=False)
     disabled = fields.Boolean(default=False)
     employees = fields.Char(default='No Employees')
@@ -72,6 +73,7 @@ class KredilyLeaveRuleType(models.Model):
             'leaveEncashEnabled': self.leave_encash_enabled,
             'maxLeavesEncashable': self.max_leaves_encashable,
             'carryForwardEnabled': self.carry_forward_enabled,
+            'maxLeavesCarryForward': self.max_leaves_carry_forward or '0',
             'allRemainingLeaves': self.all_remaining_leaves,
             'disabled': self.disabled,
             'employees': employees_label,

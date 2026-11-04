@@ -99,7 +99,40 @@ class KredilyDeclaration(models.Model):
         ('reimbursements', 'Reimbursements'),
         ('sec_80c', 'Section 80C'),
         ('sec_80d', 'Section 80D'),
+        ('nps', 'NPS - Section 80CCD(1B)'),
     ]
+
+    @api.model
+    def form12bb_rows(self, financial_year, search=''):
+        """Form 12BB: what each employee declared for the year (submitted ones only)."""
+        import json as _json
+        fy = str(financial_year or '').replace(' ', '')
+        variants = [fy, fy.replace('-', ' - ')]
+        domain = [('financial_year', 'in', variants), ('employee_id.active', '=', True)]
+        if search:
+            domain.append(('employee_name', 'ilike', search))
+        rows = []
+        for r in self.search(domain, order='employee_name'):
+            try:
+                items = _json.loads(r.items or '{}')
+            except ValueError:
+                items = {}
+            rows.append({
+                'id': r.id,
+                'emp_code': r.employee_id._payroll_id(),
+                'name': r.employee_name,
+                'regime': dict(self._fields['regime'].selection).get(r.regime, ''),
+                'status': dict(self._fields['status'].selection).get(r.status, ''),
+                'submitted': r.status in ('submitted', 'approved'),
+                'hra': float(items.get('hra') or 0),
+                'lta': float(items.get('lta') or 0),
+                'house_property': float(items.get('house_property') or 0),
+                'sec_80c': float(items.get('sec_80c') or 0),
+                'sec_80d': float(items.get('sec_80d') or 0),
+                'nps': float(items.get('nps') or 0),
+                'prev_employer': float(items.get('prev_employer') or 0),
+            })
+        return rows
 
     @api.model
     def fy_of(self, day=None):
@@ -198,8 +231,8 @@ class KredilyDeclaration(models.Model):
             if v < 0:
                 raise UserError('Amounts cannot be negative.')
             clean[k] = v
-        if regime == 'new' and any(clean[k] for k in ('hra', 'sec_80c', 'sec_80d', 'house_property')):
-            raise UserError('HRA, 80C, 80D and house property are not allowed under the new regime.')
+        if regime == 'new' and any(clean[k] for k in ('hra', 'sec_80c', 'sec_80d', 'nps', 'house_property')):
+            raise UserError('HRA, 80C, 80D, NPS and house property are not allowed under the new regime.')
         rec = self._employee_record(employee, self.fy_of())
         rec.write({'regime': regime, 'items': _json.dumps(clean), 'status': 'submitted',
                    'submitted_on': fields.Datetime.now()})

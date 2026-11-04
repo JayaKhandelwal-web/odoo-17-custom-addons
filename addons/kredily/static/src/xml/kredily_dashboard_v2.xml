@@ -2169,7 +2169,7 @@
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">Plan</button>
+            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button>
           </div>
 
           <t t-if="state.companyProfileTab === 'overview' &amp;&amp; state.companyProfile">
@@ -3131,11 +3131,75 @@
             </t>
           </t>
 
-          <t t-if="!['overview','address','department','designation','policies','statutory','custom_fields','announcements','admin'].includes(state.companyProfileTab)">
+          <t t-if="!['overview','address','department','designation','policies','statutory','custom_fields','announcements','admin','my_plan'].includes(state.companyProfileTab)">
             <div class="knd2-ppl-empty-state">
               <div class="knd2-ppl-empty-icon">&#128196;</div>
               <div class="knd2-ppl-empty-title">Coming soon</div>
               <div class="knd2-ppl-empty-sub">This section isn't wired up yet.</div>
+            </div>
+          </t>
+
+          <t t-if="state.companyProfileTab === 'my_plan'">
+            <div class="knd2-plan-hero">
+              <div class="knd2-plan-hero-icon">&#128640;</div>
+              <div class="knd2-plan-hero-body">
+                <div class="knd2-plan-hero-title" t-esc="myPlanConfig.label + ' Plan'"/>
+                <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till 26-05-2027</div>
+                <div class="knd2-plan-hero-badges">
+                  <span class="knd2-plan-pill green">ACTIVE</span>
+                  <span class="knd2-plan-pill blue">SINCE 27-05-2023</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="knd2-plan-stats">
+              <div class="knd2-plan-stat">
+                <div class="knd2-plan-stat-row"><span>Seats used</span><b><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/></b></div>
+                <div class="knd2-plan-bar"><div class="knd2-plan-bar-fill" t-attf-style="width: {{ myPlanSeatPct }}%;"/></div>
+              </div>
+              <div class="knd2-plan-stat">
+                <div class="knd2-plan-stat-row"><span>Available seats</span><b t-esc="state.myPlan.seatsTotal - state.myPlan.seatsUsed"/></div>
+                <div class="knd2-plan-stat-sub">free to assign</div>
+              </div>
+              <div class="knd2-plan-stat">
+                <div class="knd2-plan-stat-row"><span>Plan</span><b t-esc="myPlanConfig.label + ' Plan'"/></div>
+                <div class="knd2-plan-stat-sub">current tier</div>
+              </div>
+              <div class="knd2-plan-stat">
+                <div class="knd2-plan-stat-row"><span>Renews</span><b>26-05-2027</b></div>
+                <div class="knd2-plan-stat-sub">next cycle</div>
+              </div>
+            </div>
+
+            <div class="knd2-plan-card">
+              <div class="knd2-plan-compare-title">COMPARE PLANS</div>
+              <div class="knd2-plan-scroll">
+              <table class="knd2-plan-table">
+                <colgroup><col style="width:34%"/><col style="width:22%"/><col style="width:22%"/><col style="width:22%"/></colgroup>
+                <thead>
+                  <tr>
+                    <th class="knd2-plan-fcol">FEATURES</th>
+                    <th>FREE FOREVER<span>&#8377;0/MONTH</span></th>
+                    <th>PROFESSIONAL<span>&#8377;1749/MO &#183; 25 EMP</span></th>
+                    <th class="knd2-plan-ecol knd2-plan-ehead">ENTERPRISE<span>&#8377;3750/MO &#183; 25 EMP</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <t t-foreach="myPlanRows" t-as="frow" t-key="frow_index">
+                    <tr t-if="frow.rtype === 'category'" class="knd2-plan-cat"><td colspan="3" t-esc="frow.name"/><td class="knd2-plan-ecol"/></tr>
+                    <tr t-if="frow.rtype === 'feature'">
+                      <td class="knd2-plan-fname" t-esc="frow.name"/>
+                      <td t-foreach="frow.cells" t-as="cell" t-key="cell_index" t-att-class="'knd2-plan-cell' + (cell_index === 2 ? ' knd2-plan-ecol' : '')">
+                        <i t-if="cell.type === 'check'" class="fa fa-check knd2-plan-check"/>
+                        <i t-if="cell.type === 'cross'" class="fa fa-times knd2-plan-cross"/>
+                        <span t-if="cell.type === 'text'" t-esc="cell.value"/>
+                        <span t-if="cell.type === 'addon'"><i class="fa fa-times knd2-plan-cross"/><t t-esc="cell.value"/></span>
+                      </td>
+                    </tr>
+                  </t>
+                </tbody>
+              </table>
+              </div>
             </div>
           </t>
 
@@ -5927,7 +5991,7 @@
               <span class="k2-hint">&#8984;K</span>
               <button type="button" class="btn bs bsm" style="flex-shrink:0;">&#8853; Filter</button>
               <button type="button" class="btn br bsm" t-att-disabled="!state.compOffLogs.selectedIds.length" t-on-click="onBulkRevertCompOff">&#8635; Bulk Revert</button>
-              <button type="button" class="btn bgr bsm" disabled="disabled">&#10003; Bulk Approve</button>
+              <button type="button" class="btn bgr bsm" t-att-disabled="!state.compOffLogs.selectedIds.length" t-on-click="onBulkApproveCompOff">&#10003; Bulk Approve</button>
               <button type="button" class="btn bs bsm">&#8681; Export</button>
               <button type="button" class="btn bs bsm" title="Save view" aria-label="Save view" style="flex-shrink:0;">&#9733; Save view</button>
               <span style="flex:1 1 auto; min-width:8px;"/>
@@ -5984,7 +6048,10 @@
                           </span>
                         </t>
                         <t t-else="">
-                          <button type="button" class="btn bs bsm" t-on-click="() => this.onRevertCompOff(row.id)">&#8635; Revert</button>
+                          <div style="display:flex; gap:6px;">
+                            <button t-if="row.status === 'Pending'" type="button" class="btn bgr bsm" t-on-click="() => this.onApproveCompOff(row.id)">&#10003; Approve</button>
+                            <button type="button" class="btn bs bsm" t-on-click="() => this.onRevertCompOff(row.id)">&#8635; Revert</button>
+                          </div>
                         </t>
                       </td>
                     </tr>
@@ -6454,6 +6521,12 @@
                     <div><div class="knd2-att-rule-row-title">IP Address Restriction <span class="knd2-att-tier-badge">PROFESSIONAL</span></div><div class="knd2-att-rule-row-sub">Allow clock-in only from approved office IP addresses</div></div>
                     <span t-att-class="'knd2-att-toggle' + (state.attRules.ipRestrictionEnabled ? ' on' : '')" t-on-click="() => this.toggleRulesField('ipRestrictionEnabled')"/>
                   </div>
+                  <t t-if="state.attRules.ipRestrictionEnabled">
+                    <div class="kd-adv-geo-panel">
+                      <label class="kd-adv-geo-label">Allowed IP addresses (one per line, CIDR ranges allowed)</label>
+                      <textarea class="kd-adv-geo-select" rows="3" placeholder="203.0.113.10&#10;198.51.100.0/24" t-model="state.attRules.allowedIps"/>
+                    </div>
+                  </t>
 
                   <div class="knd2-att-rule-section-label">Advanced (Add-ons)</div>
                   <div class="knd2-att-rule-toggle-row">
@@ -6630,6 +6703,8 @@
                         <input type="text" class="a2-roster-name" placeholder="New Roster" t-att-value="selectedRoster.name" t-on-change="onRosterNameChange"/>
                         <span class="a2-roster-emp"><t t-esc="selectedRoster.employeeCount || 0"/> employees assigned</span>
                         <span style="flex:1;"/>
+                        <button type="button" class="btn bs bsm" title="Import shifts from a CSV file" t-on-click="onImportRoster">&#8681; Import</button>
+                        <button type="button" class="btn bs bsm" title="Download this roster's shifts as CSV" t-on-click="onExportRosterShifts">&#8679; Export</button>
                         <button type="button" class="btn bs bsm" t-on-click="() => this.duplicateRoster(selectedRoster.id)">&#10063; Copy</button>
                         <button type="button" class="btn br bsm" title="Delete roster" t-on-click="() => this.deleteRoster(selectedRoster.id)">&#128465;</button>
                       </div>
@@ -6734,6 +6809,7 @@
                         <button type="button" class="dnav-btn" t-on-click="prevRotWeek">&#8249; Prev</button>
                         <span style="font-size: 12.5px; font-weight: 600; padding: 0px 8px;" t-esc="rotWeekRangeLabel"/>
                         <button type="button" class="dnav-btn" t-on-click="nextRotWeek">Next &#8250;</button>
+                        <button type="button" class="dnav-btn" title="Download this week's roster as CSV" t-on-click="onExportRosterCalendar">&#8679; Export</button>
                       </div>
                     </div>
                     <t t-if="selectedRoster and rotWeekRows.length">
@@ -7550,7 +7626,8 @@
                   <div class="mlv-rule-name" t-esc="lb.name"/>
                   <div class="mlv-type-line"><b t-esc="fmtLeaveDays(lb.remaining)"/> <span>/ <t t-esc="fmtLeaveDays(lb.total)"/> days left</span></div>
                   <div class="mlv-bar"><div class="mlv-bar-fill" t-attf-style="width:{{ leaveBalancePct(lb) }}%;"/></div>
-                  <div class="mlv-rule-desc" style="margin-top:8px;">Used <t t-esc="fmtLeaveDays(lb.used)"/></div>
+                  <div class="mlv-rule-desc" style="margin-top:8px;">Used <t t-esc="fmtLeaveDays(lb.used)"/><t t-if="lb.encashed"> &#183; Encashed <t t-esc="fmtLeaveDays(lb.encashed)"/></t></div>
+                  <div style="margin-top:8px;" t-if="lb.leave_encash_enabled and lb.remaining > 0"><button type="button" class="mlv-pill" t-on-click="() => this.onEncashLeave(lb)">Encash leave</button></div>
                 </div>
                 <div class="mlv-empty" t-if="!state.myLeaveBalance.length">No leave types available.</div>
               </div>
@@ -7913,6 +7990,23 @@
                 </div>
               </div>
             </div>
+            <div class="p2-card" style="margin-top:18px;" t-if="state.leaveEncashments.rows.length">
+              <div class="knd2-lv-lr-head-title" style="margin-bottom:10px;">Encashment Requests</div>
+              <div class="knd2-lv-table-wrap">
+                <table class="knd2-lv-table">
+                  <thead><tr><th>ID</th><th>Employee</th><th>Leave Type</th><th>Days</th><th>Reason</th><th>Action</th></tr></thead>
+                  <tbody>
+                    <tr t-foreach="state.leaveEncashments.rows" t-as="en" t-key="en.id">
+                      <td t-esc="en.code"/><td t-esc="en.employee_name"/><td t-esc="en.leave_type"/><td t-esc="en.days"/><td t-esc="en.reason"/>
+                      <td>
+                        <button type="button" class="knd2-lv-approve-all-btn" t-on-click="() => this.decideLeaveEncashment(en.id, 'approved')">&#10003; Approve</button>
+                        <button type="button" class="knd2-ppl-btn-outline" t-on-click="() => this.decideLeaveEncashment(en.id, 'rejected')">&#10005; Reject</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </t>
 
           <!-- Leave Rules -->
@@ -8170,6 +8264,15 @@
                   <div class="knd2-lv-section-label">Carry-forward &amp; Encashment</div>
                   <label class="knd2-lv-check-row"><input type="checkbox" t-att-checked="ef.carryForwardEnabled" t-on-change="() => this.toggleLeaveV2EditBool('carryForwardEnabled')"/> Enable carry-forward</label>
                   <label class="knd2-lv-check-row"><input type="checkbox" t-att-checked="ef.leaveEncashEnabled" t-on-change="() => this.toggleLeaveV2EditBool('leaveEncashEnabled')"/> Allow encashment</label>
+                  <div class="knd2-lv-form-row" t-if="ef.leaveEncashEnabled">
+                    <label>Max days encashable per leave year</label>
+                    <input type="text" t-att-value="ef.maxLeavesEncashable" t-on-input="(ev) => this.onLeaveV2EditField('maxLeavesEncashable', ev.target.value)"/>
+                  </div>
+                  <label class="knd2-lv-check-row" t-if="ef.carryForwardEnabled"><input type="checkbox" t-att-checked="ef.allRemainingLeaves" t-on-change="() => this.toggleLeaveV2EditBool('allRemainingLeaves')"/> Carry forward all remaining leaves</label>
+                  <div class="knd2-lv-form-row" t-if="ef.carryForwardEnabled and !ef.allRemainingLeaves">
+                    <label>Max days carried forward</label>
+                    <input type="text" t-att-value="ef.maxLeavesCarryForward" t-on-input="(ev) => this.onLeaveV2EditField('maxLeavesCarryForward', ev.target.value)"/>
+                  </div>
                   <div class="knd2-lv-form-row-split">
                     <label class="knd2-lv-check-row"><input type="checkbox" t-att-checked="ef.allowedUnderProbation" t-on-change="() => this.toggleLeaveV2EditBool('allowedUnderProbation')"/> Applies during probation</label>
                     <label class="knd2-lv-check-row"><input type="checkbox" t-att-checked="ef.allowedUnderNotice" t-on-change="() => this.toggleLeaveV2EditBool('allowedUnderNotice')"/> Allowed under notice period</label>
@@ -8538,7 +8641,6 @@
                     <span class="p2-cycle-dot"/>Cycle &#183; <b t-esc="state.currentMonthName + ' ' + state.currentYear"/>
                     <span t-attf-class="p2-stab-n {{ p2CycleStatusLabel === 'Completed' ? 'p2-stab-green' : 'p2-stab-amber' }}" style="margin-left:6px;" t-esc="p2CycleStatusLabel"/>
                   </div>
-                  <button class="btn bs bsm" type="button" t-on-click="prevMonth">&#8249; Prev</button>
                   <div class="p2-mpick-wrap">
                     <button class="btn bs bsm p2-mpick-btn" type="button" title="Jump to any month" t-on-click="toggleP2MonthPicker">
                       <span t-esc="state.currentMonthName + ' ' + state.currentYear"/> <span class="p2-mpick-caret">&#9662;</span>
@@ -8594,7 +8696,7 @@
                         <div class="p2-hero-period" t-esc="'CURRENT CYCLE &#183; ' + (state.periodRange || '')"/>
                         <div class="p2-hero-h" t-esc="p2CycleStatusLabel === 'Completed' ? 'Payroll completed' : 'Payroll in progress'"/>
                         <div class="p2-hero-sub">
-                          Step <t t-esc="p2HeroStageIndex"/> of 4 &#183; <b t-esc="p2HeroStageName"/> &#8212; <t t-esc="(state.data.total_employees || 0) + ' employees'"/> &#183; <t t-esc="(state.data.pending_count || 0) + ' needing attention'"/>
+                          Step <t t-esc="p2HeroStageIndex"/> of 5 &#183; <b t-esc="p2HeroStageName"/> &#8212; <t t-esc="(state.data.total_employees || 0) + ' employees'"/> &#183; <t t-esc="(state.data.pending_count || 0) + ' needing attention'"/>
                         </div>
                         <div class="p2-hero-steps">
                           <div t-foreach="p2HeroSteps" t-as="st" t-key="st_index" t-attf-class="p2-hero-step {{ st.state }}"/>
@@ -8664,10 +8766,10 @@
                         <div class="p2-action-title">Generate Payslips</div>
                         <div class="p2-action-sub">Bulk PDF &#183; email</div>
                       </button>
-                      <button type="button" class="p2-action" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('setup'); }">
+                      <button type="button" class="p2-action" t-on-click="() => { this.setP2Tab('run'); this.setStep('variable_adhoc'); }">
                         <div class="p2-action-icon" style="background:rgba(13,148,136,.14);color:var(--teal);">&#127919;</div>
                         <div class="p2-action-title">Bonus Run</div>
-                        <div class="p2-action-sub">Off-cycle disbursement</div>
+                        <div class="p2-action-sub">Add bonus &#183; adhoc earnings</div>
                       </button>
                       <button type="button" class="p2-action" t-on-click="() => { this.setP2Tab('run'); this.setStep('attendance'); }">
                         <div class="p2-action-icon" style="background:rgba(224,138,0,.14);color:var(--warning);">&#128229;</div>
@@ -8679,7 +8781,7 @@
                         <div class="p2-action-title">Bank Advice</div>
                         <div class="p2-action-sub">HDFC &#183; ICICI &#183; NEFT file</div>
                       </button>
-                      <button type="button" class="p2-action" t-on-click="() => { this.openSidebarModule('payroll'); this.setMainTab('setup'); }">
+                      <button type="button" class="p2-action" t-on-click="() => { this.setP2Tab('people'); this.setPplTab('structures'); }">
                         <div class="p2-action-icon" style="background:linear-gradient(135deg,rgba(91,91,255,.18),rgba(138,77,255,.14));color:var(--accent);">&#10022;</div>
                         <div class="p2-action-title">AI Setup Wizard</div>
                         <div class="p2-action-sub">Structure auto-design</div>
@@ -10459,7 +10561,50 @@
             </t>
 
             <t t-if="state.p2Tab === 'insights'">
-              <div class="p2-card" style="text-align:center;padding:48px;color:var(--ink-subtle);">Payroll Insights is coming soon.</div>
+              <t t-set="ins" t-value="state.insights.data"/>
+              <div t-if="state.insights.loading and !ins" class="p2-card" style="text-align:center;padding:48px;">Loading insights...</div>
+              <div t-elif="!ins or !ins.latest" class="p2-card" style="text-align:center;padding:48px;color:var(--ink-subtle);">No finalized payroll yet. Run and finalize a payroll to see insights.</div>
+              <t t-else="">
+                <div class="p2-kpi" style="margin-bottom:18px;grid-template-columns:repeat(5,1fr);">
+                  <div class="p2-kpi-tile"><div class="p2-kpi-lbl">Headcount</div><div class="p2-kpi-val" t-esc="ins.latest.headcount"/><div class="p2-kpi-sub" t-esc="ins.latest.label"/></div>
+                  <div class="p2-kpi-tile"><div class="p2-kpi-lbl">Gross Pay</div><div class="p2-kpi-val" t-esc="fmtInr(ins.latest.gross)"/><div class="p2-kpi-sub">latest month</div></div>
+                  <div class="p2-kpi-tile"><div class="p2-kpi-lbl">Net Pay</div><div class="p2-kpi-val" t-esc="fmtInr(ins.latest.net)"/>
+                    <div class="p2-kpi-sub"><t t-if="ins.net_change_pct !== null"><t t-esc="(ins.net_change_pct >= 0 ? '+' : '') + ins.net_change_pct"/>% vs previous month</t><t t-else="">no previous month</t></div></div>
+                  <div class="p2-kpi-tile"><div class="p2-kpi-lbl">Statutory (PF+ESI+PT)</div><div class="p2-kpi-val" t-esc="fmtInr(ins.latest.pf + ins.latest.esi + ins.latest.pt)"/><div class="p2-kpi-sub">employer + employee</div></div>
+                  <div class="p2-kpi-tile"><div class="p2-kpi-lbl">TDS Deducted</div><div class="p2-kpi-val" t-esc="fmtInr(ins.latest.tds)"/><div class="p2-kpi-sub">income tax</div></div>
+                </div>
+                <div class="p2-card" style="margin-bottom:18px;">
+                  <div class="p2-card-title">Net pay trend (last <t t-esc="ins.trend.length"/> months)</div>
+                  <div t-foreach="ins.trend" t-as="t" t-key="t.label" style="display:flex;align-items:center;gap:10px;margin:8px 0;">
+                    <span style="width:80px;font-size:12.5px;" t-esc="t.label"/>
+                    <div style="flex:1;background:var(--surface-2,#f1f3f6);border-radius:6px;height:16px;">
+                      <div t-att-style="'height:16px;border-radius:6px;background:var(--accent,#2563eb);width:' + insBarPct(t.net) + '%'"/>
+                    </div>
+                    <span style="width:110px;text-align:right;font-size:12.5px;" t-esc="fmtInr(t.net)"/>
+                  </div>
+                </div>
+                <div class="p2-card" style="margin-bottom:18px;">
+                  <div class="p2-card-title">Month-wise breakup</div>
+                  <table class="kf24-table">
+                    <thead><tr><th>Month</th><th>Employees</th><th>Gross</th><th>LOP</th><th>Overtime</th><th>Leave Encashment</th><th>PF</th><th>ESI</th><th>PT</th><th>TDS</th><th>Net Pay</th></tr></thead>
+                    <tbody>
+                      <tr t-foreach="ins.trend" t-as="t" t-key="t.label">
+                        <td t-esc="t.label"/><td t-esc="t.headcount"/><td t-esc="fmtInr(t.gross)"/><td t-esc="fmtInr(t.lop)"/><td t-esc="fmtInr(t.overtime)"/><td t-esc="fmtInr(t.encashment)"/>
+                        <td t-esc="fmtInr(t.pf)"/><td t-esc="fmtInr(t.esi)"/><td t-esc="fmtInr(t.pt)"/><td t-esc="fmtInr(t.tds)"/><td t-esc="fmtInr(t.net)"/>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="p2-card">
+                  <div class="p2-card-title">Department-wise net pay (<t t-esc="ins.latest.label"/>)</div>
+                  <table class="kf24-table">
+                    <thead><tr><th>Department</th><th>Employees</th><th>Net Pay</th></tr></thead>
+                    <tbody>
+                      <tr t-foreach="ins.departments" t-as="d" t-key="d.name"><td t-esc="d.name"/><td t-esc="d.headcount"/><td t-esc="fmtInr(d.net)"/></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </t>
             </t>
           </div>
         </div>
@@ -19433,7 +19578,7 @@
                               <td><t t-esc="row.month"/></td>
                               <td><t t-esc="row.challanNo"/></td>
                               <td><t t-esc="row.challanAmount"/></td>
-                              <td><i class="fa fa-trash kf24-action-icon"/></td>
+                              <td><i class="fa fa-trash kf24-action-icon" style="cursor:pointer" t-on-click="() => this.deleteChallan(row.id)"/></td>
                             </tr>
                           </t>
                         </tbody>
@@ -20428,7 +20573,7 @@
                 <div class="p2-ai-icon">&#10022;</div>
                 <div class="p2-ai-body">
                   <div class="p2-ai-label">Personal Tax Tip</div>
-                  <div class="p2-ai-text">AI-powered tax tips are coming soon. Visit the Tax Center to see your savings opportunities.</div>
+                  <div class="p2-ai-text" t-esc="(state.myPay.data and state.myPay.data.tax_tip) or 'Visit the Tax Center to see your savings opportunities.'"/>
                 </div>
                 <div class="p2-ai-chips">
                   <button class="p2-ai-chip" type="button" t-on-click="() => this.setMyPayTab('tax')">Open Tax Center</button>
@@ -23791,7 +23936,31 @@
                           t-on-click="() => { this.state.formsInnerTab = 'form16'; }">Form 16</button>
                 </div>
                 <div class="kd-forms-content">
-                  <span class="kd-forms-coming-soon">Coming Soon.</span>
+                  <t t-if="state.formsInnerTab === 'form12bb'">
+                    <table class="kd-decl-table">
+                      <thead><tr><th>ID</th><th>Employee Name</th><th>Regime</th><th>Status</th><th>HRA</th><th>LTA</th><th>House Property</th><th>80C</th><th>80D</th><th>NPS</th><th>Prev. Employer</th></tr></thead>
+                      <tbody>
+                        <tr t-if="state.form12bbRows.length === 0"><td colspan="11" class="kd-decl-empty-cell">No declarations for this financial year yet.</td></tr>
+                        <tr t-foreach="state.form12bbRows" t-as="r" t-key="r.id">
+                          <td t-esc="r.emp_code"/><td t-esc="r.name"/><td t-esc="r.regime"/><td t-esc="r.status"/>
+                          <td t-esc="fmtInr(r.hra)"/><td t-esc="fmtInr(r.lta)"/><td t-esc="fmtInr(r.house_property)"/>
+                          <td t-esc="fmtInr(r.sec_80c)"/><td t-esc="fmtInr(r.sec_80d)"/><td t-esc="fmtInr(r.nps)"/><td t-esc="fmtInr(r.prev_employer)"/>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </t>
+                  <t t-else="">
+                    <table class="kd-decl-table">
+                      <thead><tr><th>ID</th><th>Employee Name</th><th>PAN</th><th>Generated On</th><th>Released On</th><th>Download</th></tr></thead>
+                      <tbody>
+                        <tr t-if="state.form16Rows.length === 0"><td colspan="6" class="kd-decl-empty-cell">No Form 16 generated for this financial year. Generate it from Statutory Reports &#8250; Form 16.</td></tr>
+                        <tr t-foreach="state.form16Rows" t-as="r" t-key="r.id">
+                          <td t-esc="r.emp_code"/><td t-esc="r.employeeName"/><td t-esc="r.panNo || '-'"/><td t-esc="r.generatedDate || '-'"/><td t-esc="r.releasedOn || 'Not released'"/>
+                          <td><a t-att-href="'/kredily/form16/download?record_id=' + r.id" target="_blank">Download</a></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </t>
                 </div>
               </t>
 

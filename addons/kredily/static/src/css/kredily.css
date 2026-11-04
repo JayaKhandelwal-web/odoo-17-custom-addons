@@ -24742,3 +24742,21 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .p2-run-stage-line.done { background: var(--success); }
 .p2-run-stage-title.p2-run-title-active { color: var(--accent); }
 .p2-run-badge-done { font-weight: 800; }
+
+/* Kredily-style light glass Hub hero */
+.knd2-home:not([data-theme="dark"]) .p2-hero {
+  background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(238,233,255,.9));
+  border: 1px solid #e4defa; box-shadow: 0 10px 30px rgba(99,82,220,.12);
+  color: #1f2430; border-radius: 24px; padding: 32px;
+}
+.knd2-home:not([data-theme="dark"]) .p2-hero-period { color: #6a4df0; letter-spacing: 1.2px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-h { color: #14151f; font-size: 40px; letter-spacing: -.5px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-sub { color: #4a4d5a; font-size: 15px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-step { height: 7px; background: #e6e2f7; border-radius: 6px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-step.active { background: linear-gradient(90deg,#6a7bff,#8a4df0); }
+.knd2-home:not([data-theme="dark"]) .p2-hero-step-lbls { color: #5b5e6b; font-size: 13px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-step-lbls span { flex: 1; text-align: center; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-step-lbls .cur { color: #5b5bf0; font-weight: 500; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-amount-lbl { color: #5b5e6b; letter-spacing: 1.2px; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-amount { color: #5b5bf0; }
+.knd2-home:not([data-theme="dark"]) .p2-hero-grid > div:last-child > div[style] { color: #4a4d5a !important; }
