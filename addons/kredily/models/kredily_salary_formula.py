@@ -14,11 +14,16 @@ All inputs/outputs are MONTHLY amounts, unrounded - callers round for display.
                         (company "Apply statutory minimum ceiling" setting, or
                         the employee's own Statutory Minimum flag)
     PF Employee       = same as PF Employer
-    ESI Employer      = 3.25% of CTC
-    ESI Employee      = 0.75% of CTC
+    ESI Employer      = 3.25% of Gross Salary (employer share, part of CTC)
+    ESI Employee      = 0.75% of Gross Salary
     Special Allowance = CTC - (Basic + PF Employer + ESI Employer)
-    Gross Salary      = Basic + Special Allowance + ESI Employer + ESI Employee
+    Gross Salary      = Basic + Special Allowance   (what the payslip lists as Earnings)
     Net Salary        = Gross - (PF Employee + ESI Employee)
+
+ESI is charged on Gross Salary, and Special Allowance depends on the ESI
+Employer share, so the two are solved together (iterated) - this matches the
+payslips the original Kredily produces (CTC 14,900 -> Basic 7,450, Special
+6,115, PF 894, ESI 102, Net 12,569).
 
 ``pf_applicable`` / ``esi_applicable`` switch the respective contribution off
 (company PF/ESI settings, individual PF/ESI override flags, ESI wage limit) -
@@ -83,30 +88,33 @@ def standard_breakup(ctc, pf_applicable=True, esi_applicable=True, pf_ceiling=Fa
     hra = 0.0
     da = max(float(da or 0.0), 0.0)
 
-    # ESI is charged on the monthly CTC. Overtime only joins the ESI wage when
-    # the company opts in (wage_esi_overtime); it is paid on top of CTC, so its
-    # ESI is never carved out of the Special Allowance.
-    # esi_exempt is the part of CTC paid as components flagged "ESI Applicable =
-    # No" (they never join the ESI wage).
+    # ESI is charged on Gross Salary (Basic + DA + components + Special
+    # Allowance). Overtime only joins the ESI wage when the company opts in
+    # (wage_esi_overtime); it is paid on top of CTC, so its ESI is never
+    # carved out of the Special Allowance. esi_exempt is the part of CTC paid
+    # as components flagged "ESI Applicable = No" (they never join the ESI wage).
+    # Special Allowance is what is left of CTC after the employer PF / ESI that
+    # are part of CTC, and both depend on it, so iterate to convergence.
     comp_in_ctc = max(float(comp_in_ctc or 0.0), 0.0)
-    esi_wage = max(ctc - max(float(esi_exempt or 0.0), 0.0), 0.0)
-    if esi_new_wage_definition:
-        esi_wage = max(esi_wage, ctc * 0.5)  # wages are at least 50% of remuneration
+    esi_exempt = max(float(esi_exempt or 0.0), 0.0)
     ot = max(float(esi_overtime or 0.0), 0.0)
-    esi_employer_base = esi_wage * ESI_EMPLOYER_PCT if esi_applicable else 0.0
-    esi_employee_base = esi_wage * ESI_EMPLOYEE_PCT if esi_applicable else 0.0
-    esi_employer = esi_employer_base + (ot * ESI_EMPLOYER_PCT if esi_applicable else 0.0)
-    esi_employee = esi_employee_base + (ot * ESI_EMPLOYEE_PCT if esi_applicable else 0.0)
-    esi_carved = esi_employer_base if esi_in_ctc else 0.0
 
-    # PF wage depends on the contribution formula. "Basic + Special Allowance"
-    # is circular (Special Allowance is what is left after PF), so iterate.
-    # comp_in_ctc is the part of CTC paid as separate recurring components
-    # (Included in CTC = Yes); it is carved out of the Special Allowance.
-    special_allowance = ctc - basic - da - comp_in_ctc - esi_carved
+    special_allowance = ctc - basic - da - comp_in_ctc
     pf_wage = pf_employer = edli_admin = 0.0
-    if pf_applicable:
-        for _ in range(50):
+    esi_employer_base = esi_employee_base = 0.0
+    for _ in range(100):
+        gross_now = basic + da + comp_in_ctc + special_allowance
+        esi_wage = max(gross_now - esi_exempt, 0.0)
+        if esi_new_wage_definition:
+            esi_wage = max(esi_wage, gross_now * 0.5)  # wages are at least 50% of remuneration
+        esi_employer_base = esi_wage * ESI_EMPLOYER_PCT if esi_applicable else 0.0
+        esi_employee_base = esi_wage * ESI_EMPLOYEE_PCT if esi_applicable else 0.0
+        esi_carved = esi_employer_base if esi_in_ctc else 0.0
+
+        pf_wage = pf_employer = edli_admin = 0.0
+        if pf_applicable:
+            # "Basic + Special Allowance" is circular too (Special Allowance is
+            # what is left after PF).
             if pf_formula == 'basic_da_12':
                 pf_wage = basic + da
             elif pf_formula == 'basic_sa_12':
@@ -117,21 +125,23 @@ def standard_breakup(ctc, pf_applicable=True, esi_applicable=True, pf_ceiling=Fa
                 pf_wage = min(pf_wage, PF_WAGE_CEILING)
             pf_employer = pf_wage * PF_PCT
             edli_admin = min(pf_wage, PF_WAGE_CEILING) * EDLI_PCT + pf_wage * PF_ADMIN_PCT
-            new_special = (ctc - basic - da - comp_in_ctc - esi_carved
-                           - (pf_employer if pf_in_ctc else 0.0)
-                           - (edli_admin if edli_admin_in_ctc else 0.0))
-            converged = abs(new_special - special_allowance) < 1e-9
-            special_allowance = new_special
-            if converged:
-                break
+        new_special = (ctc - basic - da - comp_in_ctc - esi_carved
+                       - (pf_employer if pf_in_ctc else 0.0)
+                       - (edli_admin if edli_admin_in_ctc else 0.0))
+        converged = abs(new_special - special_allowance) < 1e-9
+        special_allowance = new_special
+        if converged:
+            break
     pf_employee = pf_employer
+    esi_employer = esi_employer_base + (ot * ESI_EMPLOYER_PCT if esi_applicable else 0.0)
+    esi_employee = esi_employee_base + (ot * ESI_EMPLOYEE_PCT if esi_applicable else 0.0)
 
     if special_allowance < 0 and comp_in_ctc > 0:
         # Components cannot exceed what is left of the CTC.
         comp_in_ctc = max(comp_in_ctc + special_allowance, 0.0)
         special_allowance = max(special_allowance, 0.0) if comp_in_ctc else special_allowance
 
-    gross = basic + da + comp_in_ctc + special_allowance + esi_carved + esi_employee_base
+    gross = basic + da + comp_in_ctc + special_allowance
     net = gross - (pf_employee + esi_employee)
     return {
         'ctc': ctc,
