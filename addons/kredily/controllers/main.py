@@ -2839,6 +2839,9 @@ class KredilyController(http.Controller):
                     calc_text = rule.amount_python_compute.strip().replace('\n', ' ')
                     if 'contract.wage' in calc_text:
                         calc_text = 'CTC * 0.45' if '0.45' in calc_text else 'System Calculated'
+                if rule.name.strip().lower() == 'basic':
+                    default_pct = env['kredily.payroll.settings'].get_settings().get('basic_pct') or 45.0
+                    calc_text = '%g%% OF CTC' % (s.kredily_basic_pct or default_pct)
 
                 # Friendly labels for the reserved default-template rules,
                 # instead of raw python formula text or the generic fallback.
@@ -3054,6 +3057,25 @@ class KredilyController(http.Controller):
         except Exception as e:
             return {'success': False, 'error': str(e)}
 
+    @staticmethod
+    def _parse_basic_pct(calc):
+        """'50% of CTC' / 'CTC * 0.5' / '50' -> 50.0; None when it is not a usable percentage."""
+        import re as _re
+        text = (calc or '').strip().lower()
+        m = _re.search(r'(\d+(?:\.\d+)?)\s*%', text)
+        if m:
+            pct = float(m.group(1))
+        else:
+            m = _re.search(r'ctc\s*\*\s*(\d*\.?\d+)', text)
+            if m:
+                pct = float(m.group(1)) * 100.0
+            else:
+                try:
+                    pct = float(text)
+                except ValueError:
+                    return None
+        return pct if 0 < pct <= 100 else None
+
     @http.route('/kredily/salary_structure/save', type='json', auth='user')
     def salary_structure_save(self, structure_id, name, description, earnings, deductions):
         try:
@@ -3066,6 +3088,15 @@ class KredilyController(http.Controller):
                 'name': name,
                 'note': description
             })
+
+            # Basic % of CTC lives on the structure itself (the Basic salary
+            # rule is shared by every structure, so it cannot hold it).
+            for earn in earnings:
+                if (earn.get('name') or '').strip().lower() == 'basic':
+                    pct = self._parse_basic_pct(earn.get('calc'))
+                    if pct is not None:
+                        struct.kredily_basic_pct = pct
+                    break
 
             rule_ids = []
             for earn in earnings:

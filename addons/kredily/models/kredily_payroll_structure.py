@@ -1,8 +1,13 @@
-from odoo import models
+from odoo import fields, models
 
 
 class HrPayrollStructure(models.Model):
     _inherit = 'hr.payroll.structure'
+
+    kredily_basic_pct = fields.Float(
+        string='Basic % of CTC', default=0.0,
+        help='Basic as a percentage of CTC for employees on this structure. '
+             '0 uses the company default from Payroll Settings.')
 
     def kredily_compute_rules(self, wage, employee=None):
         """Evaluate this structure's salary rules (and its parent structure's

@@ -9748,6 +9748,7 @@ export class KredilyDashboard extends Component {
         if (/^system calculated$/i.test(trimmed)) return null;
         if (/^balancing amount/i.test(trimmed)) return null;
         if (/^-?\d+(\.\d+)?%?$/.test(trimmed)) return null;
+        if (/^\d+(\.\d+)?\s*%\s*of\s*ctc$/i.test(trimmed)) return null;
         const validWords = this._csFormulaValidWords();
         const tokens = trimmed.toUpperCase().split(/[^A-Z]+/).filter(t => t.length > 0);
         for (const tok of tokens) {

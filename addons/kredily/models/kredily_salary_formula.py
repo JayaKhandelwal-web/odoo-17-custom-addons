@@ -64,6 +64,14 @@ def breakup_kwargs(settings, employee=None, da=0.0, esi_overtime=0.0):
     """Keyword arguments for standard_breakup() taken from the company payroll
     settings (kredily.payroll.settings.get_settings()). DA and overtime only
     count when the matching company option is switched on."""
+    basic_pct = settings.get('basic_pct') or None
+    if employee is not None and getattr(employee, 'id', False):
+        # Each salary structure can carry its own Basic % of CTC.
+        contract = employee.env['hr.contract'].search(
+            [('employee_id', '=', employee.id), ('state', 'not in', ['cancel'])],
+            order='date_start desc', limit=1)
+        if contract and contract.struct_id.kredily_basic_pct:
+            basic_pct = contract.struct_id.kredily_basic_pct
     return {
         'pf_ceiling': pf_ceiling_applies(settings, employee),
         'pf_formula': settings.get('employee_contribution') or 'basic_12',
@@ -71,7 +79,7 @@ def breakup_kwargs(settings, employee=None, da=0.0, esi_overtime=0.0):
         'esi_in_ctc': bool(settings.get('esi_in_ctc', True)),
         'edli_admin_in_ctc': bool(settings.get('pf_edli_in_ctc', False)),
         'esi_new_wage_definition': bool(settings.get('esi_wage_based', False)),
-        'basic_pct': settings.get('basic_pct') or None,
+        'basic_pct': basic_pct,
         'da': da if settings.get('enable_da') else 0.0,
         'esi_overtime': esi_overtime if settings.get('wage_esi_overtime') else 0.0,
     }
