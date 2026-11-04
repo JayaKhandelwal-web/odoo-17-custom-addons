@@ -23938,13 +23938,13 @@
                 <div class="kd-forms-content">
                   <t t-if="state.formsInnerTab === 'form12bb'">
                     <table class="kd-decl-table">
-                      <thead><tr><th>ID</th><th>Employee Name</th><th>Regime</th><th>Status</th><th>HRA</th><th>LTA</th><th>House Property</th><th>80C</th><th>80D</th><th>Prev. Employer</th></tr></thead>
+                      <thead><tr><th>ID</th><th>Employee Name</th><th>Regime</th><th>Status</th><th>HRA</th><th>LTA</th><th>House Property</th><th>80C</th><th>80D</th><th>NPS</th><th>Prev. Employer</th></tr></thead>
                       <tbody>
-                        <tr t-if="state.form12bbRows.length === 0"><td colspan="10" class="kd-decl-empty-cell">No declarations for this financial year yet.</td></tr>
+                        <tr t-if="state.form12bbRows.length === 0"><td colspan="11" class="kd-decl-empty-cell">No declarations for this financial year yet.</td></tr>
                         <tr t-foreach="state.form12bbRows" t-as="r" t-key="r.id">
                           <td t-esc="r.emp_code"/><td t-esc="r.name"/><td t-esc="r.regime"/><td t-esc="r.status"/>
                           <td t-esc="fmtInr(r.hra)"/><td t-esc="fmtInr(r.lta)"/><td t-esc="fmtInr(r.house_property)"/>
-                          <td t-esc="fmtInr(r.sec_80c)"/><td t-esc="fmtInr(r.sec_80d)"/><td t-esc="fmtInr(r.prev_employer)"/>
+                          <td t-esc="fmtInr(r.sec_80c)"/><td t-esc="fmtInr(r.sec_80d)"/><td t-esc="fmtInr(r.nps)"/><td t-esc="fmtInr(r.prev_employer)"/>
                         </tr>
                       </tbody>
                     </table>

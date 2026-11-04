@@ -254,15 +254,16 @@ class KredilyPayRegister(models.Model):
         pt = sum(round(r.pt or 0) for r in rows)
         out = {'gross': gross, 'exempt': exempt, 'one_time': round(one_time), 'regime': regime, 'pt': pt,
                'tax_paid': sum(round(r.income_tax or 0) for r in rows), 'std_deduction': 75000,
-               'hra_exemption': 0, 'c80': 0, 'd80': 0}
+               'hra_exemption': 0, 'c80': 0, 'd80': 0, 'nps': 0}
         if regime == 'old':
             out['std_deduction'] = 50000
             out['c80'] = min(float(items.get('sec_80c') or 0), 150000)
             out['d80'] = min(float(items.get('sec_80d') or 0), 25000)
+            out['nps'] = min(float(items.get('nps') or 0), 50000)  # 80CCD(1B), old regime only
             hra_ok = decl.status == 'approved' if settings.get('dont_consider_hra_default') else True
             out['hra_exemption'] = float(items.get('hra') or 0) if hra_ok else 0
         taxable = max(gross - exempt - out['hra_exemption'] - pt - out['std_deduction']
-                      - out['c80'] - out['d80'], 0)
+                      - out['c80'] - out['d80'] - out['nps'], 0)
         out['taxable'] = taxable
         out.update(compute_income_tax(taxable, regime))
         return out

@@ -4831,6 +4831,9 @@ class KredilyController(http.Controller):
         if gap > 0:
             return 'You have declared %s under Section 80C. You can invest %s more to use the full ₹1,50,000 limit and cut your tax. TDS so far this year: %s.' % (
                 inr(amounts.get('sec_80c') or 0), inr(gap), inr(fy_tds))
+        nps_gap = 50000 - (amounts.get('nps') or 0)
+        if nps_gap > 0:
+            return 'Your 80C limit is fully used. You can also invest up to %s in NPS (Section 80CCD(1B)) for an extra deduction. TDS so far this year: %s.' % (inr(nps_gap), inr(fy_tds))
         return 'Your 80C limit is fully used. TDS so far this year: %s. Review HRA and 80D for more savings.' % inr(fy_tds)
 
     @http.route('/kredily/my_pay/hub', type='json', auth='user')
@@ -5100,7 +5103,7 @@ class KredilyController(http.Controller):
             'net_salary': net_salary,
             'other_income': 0, 'house_property': 0, 'prev_employer_income': 0,
             'gross_total': net_salary,
-            'chapter_via': t['c80'] + t['d80'], 'c80': t['c80'], 'd80': t['d80'], 'nps': 0, 'other_ded': 0,
+            'chapter_via': t['c80'] + t['d80'] + t['nps'], 'c80': t['c80'], 'd80': t['d80'], 'nps': t['nps'], 'other_ded': 0,
             'taxable': t['taxable'],
             'tax_on_income': t['tax_on_income'], 'rebate': t['rebate'], 'relief89': 0, 'surcharge': 0,
             'cess': t['cess'], 'total_tax': t['total_tax'],

@@ -99,6 +99,7 @@ class KredilyDeclaration(models.Model):
         ('reimbursements', 'Reimbursements'),
         ('sec_80c', 'Section 80C'),
         ('sec_80d', 'Section 80D'),
+        ('nps', 'NPS - Section 80CCD(1B)'),
     ]
 
     @api.model
@@ -128,6 +129,7 @@ class KredilyDeclaration(models.Model):
                 'house_property': float(items.get('house_property') or 0),
                 'sec_80c': float(items.get('sec_80c') or 0),
                 'sec_80d': float(items.get('sec_80d') or 0),
+                'nps': float(items.get('nps') or 0),
                 'prev_employer': float(items.get('prev_employer') or 0),
             })
         return rows
@@ -229,8 +231,8 @@ class KredilyDeclaration(models.Model):
             if v < 0:
                 raise UserError('Amounts cannot be negative.')
             clean[k] = v
-        if regime == 'new' and any(clean[k] for k in ('hra', 'sec_80c', 'sec_80d', 'house_property')):
-            raise UserError('HRA, 80C, 80D and house property are not allowed under the new regime.')
+        if regime == 'new' and any(clean[k] for k in ('hra', 'sec_80c', 'sec_80d', 'nps', 'house_property')):
+            raise UserError('HRA, 80C, 80D, NPS and house property are not allowed under the new regime.')
         rec = self._employee_record(employee, self.fy_of())
         rec.write({'regime': regime, 'items': _json.dumps(clean), 'status': 'submitted',
                    'submitted_on': fields.Datetime.now()})
