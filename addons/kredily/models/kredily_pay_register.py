@@ -103,6 +103,8 @@ class KredilyPayRegister(models.Model):
     comp_taxable = fields.Float(string='Taxable Component Pay', default=0.0)
     comp_breakup = fields.Text(string='Component Breakup (JSON)')
     overtime = fields.Float(string='Overtime', default=0.0)
+    leave_encashment = fields.Float(string='Leave Encashment', default=0.0)
+    penalty_lop_days = fields.Float(string='Penalty LOP Days', default=0.0)
     hotel_allowance = fields.Float(string='Hotel Allowance', default=0.0)
     medical_allowance = fields.Float(string='Medical Allowance', default=0.0)
     petrol = fields.Float(string='PETROL', default=0.0)
@@ -691,6 +693,28 @@ class KredilyPayRegister(models.Model):
         base_days = pay_base_days(settings, ps, holidays)
         cyc_start, cyc_end = cycle_dates(ps, settings.get('pay_cycle_from') or 1)
 
+        # Attendance-engine feeds (nightly job + approvals), all inside the pay cycle:
+        #  - penalties whose deduction order starts with Loss of Pay -> extra LOP days
+        #  - approved overtime -> overtime pay (unless a manual overtime entry exists)
+        #  - approved leave encashments -> extra earning
+        # Comp-off is leave balance, not pay, so it never reaches payroll.
+        penalty_lop_by_emp = {}
+        for an in self.env['kredily.attendance.anomaly'].search([
+                ('employee_id', 'in', emp_ids), ('date', '>=', cyc_start), ('date', '<=', cyc_end),
+                ('penalty_type', '!=', 'none'), ('reverted', '=', False),
+                ('leave_type', '=', 'Loss of Pay')]):
+            penalty_lop_by_emp[an.employee_id.id] = penalty_lop_by_emp.get(an.employee_id.id, 0.0) + an.penalty_days
+        auto_ot_min_by_emp = {}
+        for cr in self.env['kredily.attendance.credit'].search([
+                ('employee_id', 'in', emp_ids), ('kind', '=', 'overtime'), ('status', '=', 'approved'),
+                ('date', '>=', cyc_start), ('date', '<=', cyc_end)]):
+            auto_ot_min_by_emp[cr.employee_id.id] = auto_ot_min_by_emp.get(cr.employee_id.id, 0) + cr.overtime_minutes
+        encash_days_by_emp = {}
+        for en in self.env['kredily.leave.encashment'].search([
+                ('employee_id', 'in', emp_ids), ('status', '=', 'approved'),
+                ('decided_on', '>=', cyc_start), ('decided_on', '<=', cyc_end)]):
+            encash_days_by_emp[en.employee_id.id] = encash_days_by_emp.get(en.employee_id.id, 0.0) + en.days
+
         for row in rows:
             emp = row.employee_id
             contract = contract_by_emp.get(emp.id) if emp else False
@@ -711,6 +735,8 @@ class KredilyPayRegister(models.Model):
             is_on_hold = bool(emp and hold_by_emp.get(emp.id) == 'on_hold')
 
             lop_days = lop_days_by_emp.get(emp.id, 0) if emp else 0
+            penalty_lop = penalty_lop_by_emp.get(emp.id, 0.0) if emp else 0.0
+            lop_days += penalty_lop
             # Joined part-way through the pay cycle: days before joining are unpaid.
             doj = emp.kredily_date_of_joining if emp else False
             if doj and cyc_start < doj <= cyc_end and not self._joins_after_cutoff(emp, ps, settings):
@@ -719,6 +745,10 @@ class KredilyPayRegister(models.Model):
             lop_amount = per_day * lop_days
 
             overtime_pay = overtime_by_emp.get(emp.id, 0.0) if emp else 0.0
+            if emp and not overtime_pay and auto_ot_min_by_emp.get(emp.id):
+                # 8h working day, single rate; a manual overtime entry wins.
+                overtime_pay = round(per_day / 8.0 * auto_ot_min_by_emp[emp.id] / 60.0, 2)
+            leave_encash = round(per_day * encash_days_by_emp.get(emp.id, 0.0), 2) if emp else 0.0
             adhoc_earn = adhoc_earn_by_name.get(row.employee_name, 0.0)
             adhoc_deduct = adhoc_deduct_by_name.get(row.employee_name, 0.0)
 
@@ -813,6 +843,7 @@ class KredilyPayRegister(models.Model):
                 income_tax = 0.0
 
             net_pay = (net_pay_baseline - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
+                       + leave_encash
                        + comp_ontop_amt - comp_deduct_amt
                        - pt - income_tax + extra_deduction)
 
@@ -841,6 +872,8 @@ class KredilyPayRegister(models.Model):
                 'working_days': '%g/%d' % (max(base_days - lop_days, 0), base_days),
                 'lop': 0.0 if is_on_hold else lop_amount,
                 'overtime': 0.0 if is_on_hold else overtime_pay,
+                'leave_encashment': 0.0 if is_on_hold else leave_encash,
+                'penalty_lop_days': penalty_lop,
                 'pf_employee': pf_employee,
                 'pf_employer': pf_employer,
                 'esi_employee': esi_employee,
@@ -860,6 +893,52 @@ class KredilyPayRegister(models.Model):
             }
             if changed:
                 row.write(changed)
+
+    @api.model
+    def payroll_insights(self, months=6):
+        """Trend + breakdown figures for the Payroll Insights tab, built from
+        finalized (completed) pay register rows of the latest payroll months."""
+        payrolls = self.env['kredily.payroll'].search([], order='period_start desc', limit=months)
+        payrolls = payrolls.sorted('period_start')
+        trend = []
+        for p in payrolls:
+            rows = self._completed_rows(p.ids)
+            trend.append({
+                'label': p.period_start.strftime('%b %Y'),
+                'headcount': len(rows),
+                'gross': round(sum(rows.mapped('gross')), 2),
+                'net': round(sum(rows.mapped('net_pay')), 2),
+                'lop': round(sum(rows.mapped('lop')), 2),
+                'overtime': round(sum(rows.mapped('overtime')), 2),
+                'encashment': round(sum(rows.mapped('leave_encashment')), 2),
+                'pf': round(sum(rows.mapped('pf_employee')) + sum(rows.mapped('pf_employer')), 2),
+                'esi': round(sum(rows.mapped('esi_employee')) + sum(rows.mapped('esi_employer')), 2),
+                'pt': round(sum(rows.mapped('pt')), 2),
+                'tds': round(sum(rows.mapped('income_tax')), 2),
+            })
+        # Months with no finalized rows (future / not run yet) are noise.
+        trend = [t for t in trend if t['headcount']]
+        latest = payrolls.filtered(lambda p: p.period_start.strftime('%b %Y') == trend[-1]['label'])[-1:] if trend else payrolls[:0]
+        depts = {}
+        if latest:
+            for r in self._completed_rows(latest.ids):
+                name = r.employee_id.department_id.name if (r.employee_id and r.employee_id.department_id) else 'Unassigned'
+                d = depts.setdefault(name, {'name': name, 'headcount': 0, 'net': 0.0})
+                d['headcount'] += 1
+                d['net'] += r.net_pay
+        dept_rows = sorted(depts.values(), key=lambda d: -d['net'])
+        for d in dept_rows:
+            d['net'] = round(d['net'], 2)
+        change = None
+        if len(trend) >= 2 and trend[-2]['net']:
+            change = round((trend[-1]['net'] - trend[-2]['net']) / trend[-2]['net'] * 100, 1)
+        return {
+            'trend': trend,
+            'latest': trend[-1] if trend else None,
+            'net_change_pct': change,
+            'departments': dept_rows,
+            'max_net': max([t['net'] for t in trend] or [0]),
+        }
 
     @api.model
     def update_payout_status(self, record_id, new_status, transaction_ref='', reason=''):
@@ -1235,7 +1314,12 @@ class KredilyPayRegister(models.Model):
     @api.model
     def _lop_days_by_employee(self, payroll_id):
         entries = self.env['kredily.attendance.entry'].search([('payroll_id', '=', payroll_id)])
-        return {e.employee_id.id: e.total_lop for e in entries if e.employee_id}
+        out = {e.employee_id.id: e.total_lop for e in entries if e.employee_id}
+        # Penalty LOP days (stored on the register row when payroll runs) count too.
+        for r in self.search([('payroll_id', '=', payroll_id), ('penalty_lop_days', '>', 0)]):
+            if r.employee_id:
+                out[r.employee_id.id] = out.get(r.employee_id.id, 0) + r.penalty_lop_days
+        return out
 
     @api.model
     def _xlsx_pf_ecr(self, payroll):

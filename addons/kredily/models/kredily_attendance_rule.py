@@ -7,6 +7,8 @@ class KredilyAttendanceGeoLocation(models.Model):
     _order = 'id asc'
 
     name = fields.Char(required=True)
+    latitude = fields.Float(digits=(10, 7))
+    longitude = fields.Float(digits=(10, 7))
 
 
 class KredilyAttendanceRule(models.Model):
@@ -65,6 +67,7 @@ class KredilyAttendanceRule(models.Model):
     web_clock_enabled = fields.Boolean(string="Enable Web Clock", default=False)
     live_gps_tracking_enabled = fields.Boolean(string="Enable Live GPS Tracking (Android)", default=False)
     ip_restriction_enabled = fields.Boolean(string="Enable IP Restriction", default=False)
+    allowed_ips = fields.Text(string="Allowed IP Addresses", help="One IP or CIDR range per line (or comma separated).")
     kredeye_enabled = fields.Boolean(string="Enable KredEYE", default=False)
     auto_clock_in_out_enabled = fields.Boolean(string="Enable Auto Clock IN/OUT Rule", default=False)
     selfie_attendance_enabled = fields.Boolean(string="Enable Attendance with Selfie", default=False)
@@ -152,6 +155,7 @@ class KredilyAttendanceRule(models.Model):
             'web_clock_enabled': self.web_clock_enabled,
             'live_gps_tracking_enabled': self.live_gps_tracking_enabled,
             'ip_restriction_enabled': self.ip_restriction_enabled,
+            'allowed_ips': self.allowed_ips or '',
             'kredeye_enabled': self.kredeye_enabled,
             'auto_clock_in_out_enabled': self.auto_clock_in_out_enabled,
             'selfie_attendance_enabled': self.selfie_attendance_enabled,

@@ -102,6 +102,37 @@ class KredilyDeclaration(models.Model):
     ]
 
     @api.model
+    def form12bb_rows(self, financial_year, search=''):
+        """Form 12BB: what each employee declared for the year (submitted ones only)."""
+        import json as _json
+        fy = str(financial_year or '').replace(' ', '')
+        variants = [fy, fy.replace('-', ' - ')]
+        domain = [('financial_year', 'in', variants), ('employee_id.active', '=', True)]
+        if search:
+            domain.append(('employee_name', 'ilike', search))
+        rows = []
+        for r in self.search(domain, order='employee_name'):
+            try:
+                items = _json.loads(r.items or '{}')
+            except ValueError:
+                items = {}
+            rows.append({
+                'id': r.id,
+                'emp_code': r.employee_id._payroll_id(),
+                'name': r.employee_name,
+                'regime': dict(self._fields['regime'].selection).get(r.regime, ''),
+                'status': dict(self._fields['status'].selection).get(r.status, ''),
+                'submitted': r.status in ('submitted', 'approved'),
+                'hra': float(items.get('hra') or 0),
+                'lta': float(items.get('lta') or 0),
+                'house_property': float(items.get('house_property') or 0),
+                'sec_80c': float(items.get('sec_80c') or 0),
+                'sec_80d': float(items.get('sec_80d') or 0),
+                'prev_employer': float(items.get('prev_employer') or 0),
+            })
+        return rows
+
+    @api.model
     def fy_of(self, day=None):
         import datetime as _dt
         day = day or _dt.date.today()

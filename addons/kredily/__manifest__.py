@@ -12,6 +12,8 @@
         'data/kredily_departments.xml',
         'data/kredily_designations.xml',
         'data/kredily_effective_date_cron.xml',
+        'data/kredily_attendance_cron.xml',
+        'data/kredily_leave_cron.xml',
         'views/menu.xml',
         'views/effective_date_log_views.xml',
     ],

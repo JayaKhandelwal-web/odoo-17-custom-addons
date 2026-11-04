@@ -62,3 +62,13 @@ access_bank_statement_user,bank_statement user,model_kredily_bank_statement,base
 access_bank_statement_manager,bank_statement manager,model_kredily_bank_statement,base.group_system,1,1,1,1
 access_form16_user,form16 user,model_kredily_form16,base.group_user,1,0,0,0
 access_form16_manager,form16 manager,model_kredily_form16,base.group_system,1,1,1,1
+access_kredily_attendance_anomaly_user,kredily.attendance.anomaly user,model_kredily_attendance_anomaly,base.group_user,1,0,0,0
+access_kredily_attendance_anomaly_manager,kredily.attendance.anomaly manager,model_kredily_attendance_anomaly,base.group_system,1,1,1,1
+access_kredily_attendance_credit_user,kredily.attendance.credit user,model_kredily_attendance_credit,base.group_user,1,0,0,0
+access_kredily_attendance_credit_manager,kredily.attendance.credit manager,model_kredily_attendance_credit,base.group_system,1,1,1,1
+access_kredily_leave_ledger_user,kredily.leave.ledger user,model_kredily_leave_ledger,base.group_user,1,0,0,0
+access_kredily_leave_ledger_manager,kredily.leave.ledger manager,model_kredily_leave_ledger,base.group_system,1,1,1,1
+access_kredily_leave_encashment_user,kredily.leave.encashment user,model_kredily_leave_encashment,base.group_user,1,1,1,0
+access_kredily_leave_encashment_manager,kredily.leave.encashment manager,model_kredily_leave_encashment,base.group_system,1,1,1,1
+access_tds_challan_user,tds challan user,model_kredily_tds_challan,base.group_user,1,0,0,0
+access_tds_challan_manager,tds challan manager,model_kredily_tds_challan,base.group_system,1,1,1,1

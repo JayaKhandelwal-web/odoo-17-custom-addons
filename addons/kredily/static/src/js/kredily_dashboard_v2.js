@@ -129,8 +129,8 @@ const PLAN_FEATURE_ROWS = [
     planRow('Customizable Attendance Rules', '1', 'Unlimited', 'Unlimited'),
     planRow('Attendance Penalty Rules', '✗', '✓', '✓'),
     planRow('Selfie / GPS Attendance', '✗', '✓', '✓'),
-    planRow('Attendance IP Restriction', '✗', 'addon:₹10/user/month', '✓'),
-    planRow('Geo-Fencing', '✗', 'addon:₹20/user/month', '✓'),
+    planRow('Attendance IP Restriction', '✗', 'addon:₹10/user/mo', '✓'),
+    planRow('Geo-Fencing', '✗', 'addon:₹20/user/mo', '✓'),
 
     planCategory('Payroll'),
     planRow('Customized Salary Structure', '1', 'Unlimited', 'Unlimited'),
@@ -141,21 +141,21 @@ const PLAN_FEATURE_ROWS = [
     planRow('PF, ESI Challan generation', '✗', '✓', '✓'),
     planRow('Form 16 & 12BB', '✗', '✓', '✓'),
     planRow('Income Tax Projections for Employees', '✗', '✓', '✓'),
-    planRow('Income Tax Computation', '✗', 'addon:₹20/user/month', '✓'),
+    planRow('Income Tax Computation', '✗', 'addon:₹20/user/mo', '✓'),
     planRow('Overtime Calculation', '✗', '✓', '✓'),
     planRow('Daily/Weekly Wages with OT', '✗', '✓', '✓'),
-    planRow('Payslips Bulk Download', '✗', 'addon:₹10/user/month', '✓'),
+    planRow('Payslips Bulk Download', '✗', 'addon:₹10/user/mo', '✓'),
     planRow('Mid Month Variable Payout', '✗', '✓', '✓'),
-    planRow('Exit Management', '✗', 'addon:₹20/user/month', '✓'),
+    planRow('Exit Management', '✗', 'addon:₹20/user/mo', '✓'),
 
     planCategory('Expense Management'),
     planRow('Expense Payout', '✗', '✓', '✓'),
-    planRow('Expense Approval Workflow', '✗', 'addon:₹20/user/month', '✓'),
+    planRow('Expense Approval Workflow', '✗', 'addon:₹20/user/mo', '✓'),
 
     planCategory('Additional Features'),
     planRow('ESS Portal', '✓', '✓', '✓'),
-    planRow('Letter Generation', '✗', 'addon:₹30/user/month', '✓'),
-    planRow('Asset Management', '✗', 'addon:₹10/user/month', '✓'),
+    planRow('Letter Generation', '✗', 'addon:₹30/user/mo', '✓'),
+    planRow('Asset Management', '✗', 'addon:₹10/user/mo', '✓'),
     planRow('Kredily Prime', '✓', '✓', '✓'),
     planRow('Analytics & Reports', '✗', '✓', '✓'),
     planRow('Konnect (Employee Social Network)', '✗', '✓', '✓'),
@@ -172,13 +172,13 @@ const PLAN_FEATURE_ROWS = [
     planRow('Training for Employees', '✗', '✗', '✓'),
 
     planCategory('Add Ons'),
-    planRow('Multicompany Support', '✗', 'addon:₹20/user/month', 'addon:₹20/user/month'),
-    planRow('Live Tracking (Android Only)', '✗', 'addon:₹50/user/month', 'addon:₹50/user/month'),
-    planRow('Rewards and Recognition', '✗', 'addon:₹30/user/month', 'addon:₹30/user/month'),
-    planRow('Roster/Rotational Shift', '✗', 'addon:₹30/user/month', 'addon:₹30/user/month'),
-    planRow('Performance Management', '✗', 'addon:₹40/user/month', 'addon:₹40/user/month'),
-    planRow('Kredeye-AI Attendance System', '✗', 'addon:₹50/user/month', 'addon:₹50/user/month'),
-    planRow('Klocky', '✗', 'addon:₹50/user/month', 'addon:₹50/user/month'),
+    planRow('Multicompany Support', '✗', 'addon:₹20/user/mo', 'addon:₹20/user/mo'),
+    planRow('Live Tracking (Android Only)', '✗', 'addon:₹50/user/mo', 'addon:₹50/user/mo'),
+    planRow('Rewards and Recognition', '✗', 'addon:₹30/user/mo', 'addon:₹30/user/mo'),
+    planRow('Roster/Rotational Shift', '✗', 'addon:₹30/user/mo', 'addon:₹30/user/mo'),
+    planRow('Performance Management', '✗', 'addon:₹40/user/mo', 'addon:₹40/user/mo'),
+    planRow('Kredeye-AI Attendance System', '✗', 'addon:₹50/user/mo', 'addon:₹50/user/mo'),
+    planRow('Klocky', '✗', 'addon:₹50/user/mo', 'addon:₹50/user/mo'),
     planRow('Custom Branding', '✗', '✓', '✓'),
     planRow('Timesheet', '✗', 'Coming Soon', 'Coming Soon'),
     planRow('Background Verification', '✗', 'Coming Soon', 'Coming Soon'),
@@ -399,29 +399,6 @@ export class KredilyDashboard extends Component {
 
         this.form16Records = [];
 
-        this.f24qQuarters = [
-            { id: 'q1', label: 'Q1 - Apr 2026 - Jun 2026', months: [
-                { month: 'April 2026',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 88' },
-                { month: 'May 2026',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 88' },
-                { month: 'June 2026',   taxDeducted: '0',    challanAmount: '0 (0 Challan)', difference: '0',    mapping: '0 / 0'  },
-            ]},
-            { id: 'q2', label: 'Q2 - Jul 2026 - Sep 2026', months: [
-                { month: 'July 2026',      taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'August 2026',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'September 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-            ]},
-            { id: 'q3', label: 'Q3 - Oct 2026 - Dec 2026', months: [
-                { month: 'October 2026',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'November 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'December 2026', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-            ]},
-            { id: 'q4', label: 'Q4 - Jan 2027 - Mar 2027', months: [
-                { month: 'January 2027',  taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'February 2027', taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-                { month: 'March 2027',    taxDeducted: '0.00', challanAmount: '0 (0 Challan)', difference: '0.00', mapping: '0 / 0' },
-            ]},
-        ];
-
         this.attColumnDefs = [
             { key: 'id', label: 'ID' },
             { key: 'name', label: 'Employee Name' },
@@ -524,6 +501,7 @@ export class KredilyDashboard extends Component {
                 page: 1, perPage: 25, filterOpen: false,
             },
             leaveHub: { loaded: false, loading: false, data: {} },
+            leaveEncashments: { rows: [], loading: false },
             leaveApprovals: {
                 loaded: false, loading: false, rows: [], total: 0, page: 1, pages: 1, perPage: 25,
                 search: '', statusFilter: 'pending', sortBy: 'id', sortDir: 'desc',
@@ -657,6 +635,8 @@ export class KredilyDashboard extends Component {
                 selectedPlan: 'enterprise',
                 duration: '1 Year',
                 employees: 94,
+                seatsUsed: 102,
+                seatsTotal: 125,
             },
             companyProfileForm: {},
             companyAddresses: [],
@@ -1110,6 +1090,7 @@ export class KredilyDashboard extends Component {
                 dailyAttendanceReportReminder: false,
                 lateEarlyPunchReminder: false,
             },
+            clockReq: { ask_selfie: true, geo_required: false },
             attCycleEditMode: false,
             attCycleDayDropOpen: false,
             attCyclePenaltyRunning: false,
@@ -1178,6 +1159,7 @@ export class KredilyDashboard extends Component {
                     departments: [], grades: [], locations: [],
                 },
                 ipRestrictionEnabled: false,
+                allowedIps: '',
                 kredEyeEnabled: false,
                 autoClockInOutEnabled: false,
                 selfieAttendanceEnabled: false,
@@ -1263,6 +1245,9 @@ export class KredilyDashboard extends Component {
             partBFileName: '',
             f16admin: { name: '', designation: '', fatherName: '', location: '', tdsAddress: '', signingDate: '', generatedDate: '' },
             f16adminEditMode: false,
+            f24qData: [],
+            form12bbRows: [],
+            insights: { loaded: false, loading: false, data: null },
             f24qTab: 'overview',
             f24qActiveQuarter: 'q1',
             f24qChallanQuarter: 'q4',
@@ -2209,6 +2194,7 @@ export class KredilyDashboard extends Component {
             const res = await this.rpc('/kredily/attendance/clock_status', {});
             if (res && !res.error) {
                 this.state.clockedIn = res.checked_in;
+                this.state.clockReq = res.requirements || this.state.clockReq;
                 this.state.attClockInIso = res.check_in_iso || null;
                 this.state.attElapsedSeconds = res.check_in_iso
                     ? Math.max(0, Math.floor((Date.now() - new Date(res.check_in_iso).getTime()) / 1000))
@@ -2220,6 +2206,10 @@ export class KredilyDashboard extends Component {
     }
 
     async toggleClock() {
+        if (!this.state.clockReq.ask_selfie) {
+            await this.confirmClockIn();
+            return;
+        }
         this.state.selfieModalOpen = true;
         this.state.selfieStage = 'camera';
         this.state.selfieCapturedData = '';
@@ -2296,11 +2286,28 @@ export class KredilyDashboard extends Component {
         if (this.state.clockLoading) return;
         this.state.clockLoading = true;
         try {
+            let latitude = null;
+            let longitude = null;
+            if (this.state.clockReq.geo_required) {
+                try {
+                    const pos = await new Promise((resolve, reject) =>
+                        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 }));
+                    latitude = pos.coords.latitude;
+                    longitude = pos.coords.longitude;
+                } catch (geoErr) {
+                    alert('Location access is required to clock in or out under your attendance rule. Please allow location permission and try again.');
+                    this.closeSelfieModal();
+                    return;
+                }
+            }
             const res = await this.rpc('/kredily/attendance/clock_toggle', {
                 photo: this.state.selfieCapturedData || null,
+                latitude,
+                longitude,
             });
             if (res.error) {
                 alert(res.error);
+                this.closeSelfieModal();
                 return;
             }
             this.state.clockedIn = res.checked_in;
@@ -2350,7 +2357,7 @@ export class KredilyDashboard extends Component {
     setMainTab(tab) {
         if (tab === 'advanced') this.state.showExtraAdvTabs = true;
         this.state.activeMainTab = tab;
-        if (tab === 'statutory') this.loadForm16();
+        if (tab === 'statutory') { this.loadForm16(); this.loadF24q(); }
         if ((tab === 'setup' || tab === 'advanced') && !this.state.setupSettingsLoaded) {
             this.loadPayrollSettings();
         }
@@ -2379,6 +2386,9 @@ export class KredilyDashboard extends Component {
         }
         if (tab === 'rules' && this.state.attRules.groups.length === 0) {
             this.loadAttendanceRules();
+        }
+        if (tab === 'settings') {
+            this.loadAttSettings();
         }
     }
 
@@ -2570,24 +2580,20 @@ export class KredilyDashboard extends Component {
     async loadPenaltyLogs() {
         this.state.penaltyLogs.loading = true;
         try {
-            const res = await this.rpc('/kredily/directory/data', {
-                search: '', filters: {}, page: 1, per_page: 1000, sort_by: 'name', sort_dir: 'asc',
-            });
-            const anomalyTypes = ['Absent', 'Late Login', 'Missed Punch'];
-            const penaltyTypes = ['Full Day', 'Half Day'];
-            this.state.penaltyLogs.allRows = res.rows.map((emp, idx) => ({
-                id: emp.id,
-                entryId: emp.emp_code,
-                name: emp.name,
-                avatar: emp.avatar,
-                avatarColor: emp.avatar_color,
-                anomalyType: anomalyTypes[idx % anomalyTypes.length],
-                penaltyType: penaltyTypes[idx % penaltyTypes.length],
-                leaveType: 'Loss of Pay',
-                deduction: (7 + (idx % 4) * 6.5).toFixed(1),
-                month: 'Mar 2025',
-                appliedOn: '02-04-2025',
-                reverted: idx % 9 === 0,
+            const res = await this.rpc('/kredily/attendance/penalty/logs', { search: '' });
+            this.state.penaltyLogs.allRows = res.rows.map((r) => ({
+                id: r.id,
+                entryId: r.entry_id,
+                name: r.name,
+                avatar: r.avatar,
+                avatarColor: r.avatar_color,
+                anomalyType: r.anomaly_type,
+                penaltyType: r.penalty_type,
+                leaveType: r.leave_type,
+                deduction: r.deduction,
+                month: r.month,
+                appliedOn: r.applied_on,
+                reverted: r.reverted,
             }));
         } catch (e) {
             console.error('Error loading penalty logs:', e);
@@ -2709,10 +2715,21 @@ export class KredilyDashboard extends Component {
         this.state.penaltyLogs.selectedIds = this.state.penaltyLogs.selectedIds.filter((i) => i !== id);
     }
 
-    onBulkRevertCCPenalty() {
-        const ids = this.state.penaltyLogs.selectedIds;
-        this.state.penaltyLogs.allRows.forEach((r) => { if (ids.includes(r.id)) r.reverted = true; });
-        this.state.penaltyLogs.selectedIds = [];
+    async onBulkRevertCCPenalty() {
+        const ids = [...this.state.penaltyLogs.selectedIds];
+        if (!ids.length) return;
+        try {
+            const res = await this.rpc('/kredily/attendance/penalty/revert', { ids });
+            if (!res.success) {
+                alert(res.error || 'Could not revert the selected penalties.');
+                return;
+            }
+            this.state.penaltyLogs.allRows.forEach((r) => { if (ids.includes(r.id)) r.reverted = true; });
+            this.state.penaltyLogs.selectedIds = [];
+        } catch (e) {
+            console.error('Penalty revert error:', e);
+            alert('Could not revert the selected penalties.');
+        }
     }
 
     onPenaltyPerPageChange(ev) {
@@ -2761,16 +2778,46 @@ export class KredilyDashboard extends Component {
         return pages;
     }
 
-    onRevertCompOff(id) {
-        const row = this.state.compOffLogs.rows.find((r) => r.id === id);
-        if (row) row.reverted = true;
-        this.state.compOffLogs.selectedIds = this.state.compOffLogs.selectedIds.filter((i) => i !== id);
+    async _decideCredits(ids, status) {
+        try {
+            const res = await this.rpc('/kredily/attendance/credit/decide', { ids, status });
+            if (!res.success) {
+                alert(res.error || 'Could not update the selected records.');
+                return false;
+            }
+            return true;
+        } catch (e) {
+            console.error('Overtime / comp-off update error:', e);
+            alert('Could not update the selected records.');
+            return false;
+        }
     }
 
-    onBulkRevertCompOff() {
+    async onRevertCompOff(id) {
+        if (await this._decideCredits([id], 'reverted')) {
+            this.state.compOffLogs.selectedIds = this.state.compOffLogs.selectedIds.filter((i) => i !== id);
+            await this.loadCompOffLogs();
+        }
+    }
+
+    async onApproveCompOff(id) {
+        if (await this._decideCredits([id], 'credited')) await this.loadCompOffLogs();
+    }
+
+    async onBulkRevertCompOff() {
         const c = this.state.compOffLogs;
-        c.rows.forEach((r) => { if (c.selectedIds.includes(r.id)) r.reverted = true; });
-        c.selectedIds = [];
+        if (await this._decideCredits([...c.selectedIds], 'reverted')) {
+            c.selectedIds = [];
+            await this.loadCompOffLogs();
+        }
+    }
+
+    async onBulkApproveCompOff() {
+        const c = this.state.compOffLogs;
+        if (await this._decideCredits([...c.selectedIds], 'credited')) {
+            c.selectedIds = [];
+            await this.loadCompOffLogs();
+        }
     }
 
     onOvertimeSearch(ev) {
@@ -2831,17 +2878,21 @@ export class KredilyDashboard extends Component {
             : o.selectedIds.filter((id) => !ids.includes(id));
     }
 
-    setOvertimeStatus(id, status) {
+    async setOvertimeStatus(id, status) {
         const o = this.state.overtimeLogs;
-        const row = o.rows.find((r) => r.id === id);
-        if (row) row.status = status;
-        o.selectedIds = o.selectedIds.filter((i) => i !== id);
+        if (await this._decideCredits([id], status.toLowerCase())) {
+            o.selectedIds = o.selectedIds.filter((i) => i !== id);
+            await this.loadOvertimeLogs();
+        }
     }
 
-    setOvertimeBulkStatus(status) {
+    async setOvertimeBulkStatus(status) {
         const o = this.state.overtimeLogs;
-        o.rows.forEach((r) => { if (o.selectedIds.includes(r.id) && r.status === 'Open') r.status = status; });
-        o.selectedIds = [];
+        const ids = o.rows.filter((r) => o.selectedIds.includes(r.id) && r.status === 'Open').map((r) => r.id);
+        if (ids.length && await this._decideCredits(ids, status.toLowerCase())) {
+            o.selectedIds = [];
+            await this.loadOvertimeLogs();
+        }
     }
 
     penaltyInitials(name) {
@@ -3398,11 +3449,45 @@ export class KredilyDashboard extends Component {
     }
 
     onMyMonthlyExport() {
-        alert('Export is not available yet.');
+        const m = this.state.myAttendanceMonthlyLog;
+        if (!m.rows.length) {
+            alert('There is no attendance to export for this date range.');
+            return;
+        }
+        const rows = [['Date', 'Status', 'In Time', 'Out Time', 'Work Duration', 'Overtime Duration', 'Break Duration']];
+        m.rows.forEach((r) => rows.push([r.iso || r.date, r.status, r.in_time, r.out_time, r.work_duration, r.overtime_duration, r.break_duration]));
+        const from = m.dateFrom || (m.rows[m.rows.length - 1].iso || '');
+        const to = m.dateTo || (m.rows[0].iso || '');
+        this._downloadCsv(`my_attendance_${from}_to_${to}.csv`, rows);
     }
 
-    onMyMonthlyBulkApproval() {
-        alert('Bulk approval is not available yet.');
+    async onMyMonthlyBulkApproval() {
+        const m = this.state.myAttendanceMonthlyLog;
+        const dates = m.selectedIds.map((i) => m.rows[i]).filter((r) => r && r.iso).map((r) => r.iso);
+        if (!dates.length) {
+            alert('Select the days you want to send for regularisation first.');
+            return;
+        }
+        const reason = prompt(`Reason for regularising ${dates.length} day(s):`, 'Missed punch');
+        if (reason === null) return;
+        try {
+            const res = await this.rpc('/kredily/attendance/my_requests/bulk_add', { dates, reason });
+            if (!res.success) {
+                alert(res.error || 'Could not send the regularisation requests.');
+                return;
+            }
+            let msg = `${res.created} regularisation request(s) sent for approval.`;
+            if (res.skipped.length) {
+                msg += '\n\nSkipped:\n' + res.skipped.slice(0, 8).map((s) => `${s.date}: ${s.reason}`).join('\n')
+                    + (res.skipped.length > 8 ? `\n...and ${res.skipped.length - 8} more.` : '');
+            }
+            alert(msg);
+            m.selectedIds = [];
+            await this.loadMyAttendanceMonthlyLog();
+        } catch (e) {
+            console.error('Bulk regularisation error:', e);
+            alert('Could not send the regularisation requests.');
+        }
     }
 
     async openPrEmployeeDetail(row, source = 'register') {
@@ -4349,8 +4434,155 @@ export class KredilyDashboard extends Component {
         this.persistRoster(roster, 'Roster saved successfully');
     }
 
+    _csvEscape(value) {
+        let s = value === null || value === undefined ? '' : String(value);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;  // keep spreadsheets from running cell contents as formulas
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    _downloadCsv(filename, rows) {
+        const csv = '\ufeff' + rows.map((r) => r.map((c) => this._csvEscape(c)).join(',')).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    _parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let quoted = false;
+        const src = text.replace(/^\ufeff/, '');
+        for (let i = 0; i < src.length; i++) {
+            const ch = src[i];
+            if (quoted) {
+                if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+                else if (ch === '"') quoted = false;
+                else cell += ch;
+            } else if (ch === '"') quoted = true;
+            else if (ch === ',') { row.push(cell); cell = ''; }
+            else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && src[i + 1] === '\n') i++;
+                row.push(cell);
+                cell = '';
+                rows.push(row);
+                row = [];
+            } else cell += ch;
+        }
+        if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+        return rows.filter((r) => r.some((c) => c.trim() !== ''));
+    }
+
+    _rosterFileSlug(roster) {
+        return (roster.name || 'roster').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'roster';
+    }
+
+    onExportRosterShifts() {
+        const roster = this.selectedRoster;
+        if (!roster) return;
+        const rows = [['Shift Name', 'Attendance Rule', 'Work Week', 'Frequency Value', 'Frequency Unit']];
+        roster.shiftRows.forEach((r) => rows.push([r.shiftName, r.attendanceRule, r.workWeek, r.frequencyValue, r.frequencyUnit]));
+        this._downloadCsv(`${this._rosterFileSlug(roster)}_shifts.csv`, rows);
+    }
+
+    onExportRosterCalendar() {
+        const roster = this.selectedRoster;
+        if (!roster) return;
+        const days = this.rotWeekDays;
+        const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const dayLabel = (d) => isoLocal(d.date) + ' ' + d.label.split(' ')[0];
+        const rows = [['Employee Code', 'Employee', 'Department', 'Manager', ...days.map(dayLabel)]];
+        this.rotWeekRows.forEach((wr) => rows.push([
+            wr.emp.emp_code, wr.emp.name, wr.emp.department, wr.emp.manager,
+            ...wr.cells.map((c) => (c.name === '\u2014' ? '' : c.name + (c.time ? ' (' + c.time + ')' : ''))),
+        ]));
+        const start = isoLocal(days[0].date);
+        this._downloadCsv(`${this._rosterFileSlug(roster)}_calendar_${start}.csv`, rows);
+    }
+
     onImportRoster() {
-        alert('Import roster shifts from a file (not yet implemented).');
+        const roster = this.selectedRoster;
+        if (!roster) {
+            alert('Create or select a roster before importing shifts.');
+            return;
+        }
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.csv,text/csv';
+        input.onchange = async () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 1024 * 1024) {
+                alert('The file is too large. Roster files must be under 1 MB.');
+                return;
+            }
+            const parsed = this._parseRosterShiftCsv(await file.text());
+            if (parsed.errors.length) {
+                alert('Import failed. Nothing was changed.\n\n' + parsed.errors.slice(0, 6).join('\n')
+                    + (parsed.errors.length > 6 ? `\n...and ${parsed.errors.length - 6} more.` : ''));
+                return;
+            }
+            if (!confirm(`Replace the ${roster.shiftRows.length} shift(s) in "${roster.name}" with the ${parsed.rows.length} shift(s) from ${file.name}?`)) return;
+            const res = await this.rpc('/kredily/attendance/roster/save', {
+                roster_id: roster.id,
+                name: roster.name,
+                effective_date: roster.effectiveDate || '',
+                shift_rows: parsed.rows,
+                employee_ids: (roster.assignedEmployees || []).map((e) => e.id),
+            });
+            if (res && res.success) {
+                await this.loadRosters(roster.id);
+                this.showRosterToast(`Imported ${parsed.rows.length} shift(s)`);
+            } else {
+                alert((res && res.error) || 'Could not import the roster shifts.');
+            }
+        };
+        input.click();
+    }
+
+    _parseRosterShiftCsv(text) {
+        const errors = [];
+        const table = this._parseCsv(text);
+        const wanted = ['shift name', 'attendance rule', 'work week', 'frequency value', 'frequency unit'];
+        if (!table.length) return { rows: [], errors: ['The file is empty.'] };
+        const header = table[0].map((h) => h.trim().toLowerCase());
+        if (!header.includes('shift name')) {
+            return { rows: [], errors: ['The first row must be a header containing at least "Shift Name". Expected columns: Shift Name, Attendance Rule, Work Week, Frequency Value, Frequency Unit.'] };
+        }
+        const col = Object.fromEntries(wanted.map((w) => [w, header.indexOf(w)]));
+        const get = (r, key) => (col[key] >= 0 ? (r[col[key]] || '').trim().replace(/^'(?=[=+\-@])/, '') : '');
+        const ruleNames = new Map((this.state.attRules.groups || []).map((g) => [g.name.toLowerCase(), g.name]));
+        const weekOptions = new Map(this.rosterWorkWeekOptions.map((o) => [o.toLowerCase(), o]));
+        const units = new Map([['day', 'Day'], ['week', 'Week'], ['month', 'Month']]);
+        const body = table.slice(1);
+        if (!body.length) errors.push('The file has a header but no shifts.');
+        if (body.length > 50) errors.push('A roster can have at most 50 shifts.');
+        const rows = [];
+        body.forEach((r, i) => {
+            const line = i + 2;
+            const shiftName = get(r, 'shift name');
+            if (!shiftName) { errors.push(`Row ${line}: Shift Name is required.`); return; }
+            if (shiftName.length > 80) errors.push(`Row ${line}: Shift Name is longer than 80 characters.`);
+            const ruleRaw = get(r, 'attendance rule');
+            const attendanceRule = ruleRaw ? ruleNames.get(ruleRaw.toLowerCase()) : '';
+            if (ruleRaw && !attendanceRule) errors.push(`Row ${line}: attendance rule "${ruleRaw}" does not exist.`);
+            const weekRaw = get(r, 'work week');
+            const workWeek = weekRaw ? weekOptions.get(weekRaw.toLowerCase()) : '';
+            if (weekRaw && !workWeek) errors.push(`Row ${line}: work week "${weekRaw}" must be one of ${this.rosterWorkWeekOptions.join(', ')}.`);
+            const freqRaw = get(r, 'frequency value');
+            const frequencyValue = freqRaw === '' ? 1 : Number(freqRaw);
+            if (!Number.isInteger(frequencyValue) || frequencyValue < 1 || frequencyValue > 31) errors.push(`Row ${line}: frequency value must be a whole number from 1 to 31.`);
+            const unitRaw = get(r, 'frequency unit');
+            const frequencyUnit = unitRaw === '' ? 'Day' : units.get(unitRaw.toLowerCase());
+            if (!frequencyUnit) errors.push(`Row ${line}: frequency unit must be Day, Week or Month.`);
+            rows.push({ shiftName, attendanceRule: attendanceRule || '', workWeek: workWeek || '', frequencyValue, frequencyUnit });
+        });
+        return { rows, errors };
     }
 
     updateRosterEffectiveDate(value) {
@@ -4684,6 +4916,7 @@ export class KredilyDashboard extends Component {
         r.webClockEnabled = rule.web_clock_enabled;
         r.liveGpsTrackingEnabled = rule.live_gps_tracking_enabled;
         r.ipRestrictionEnabled = rule.ip_restriction_enabled;
+        r.allowedIps = rule.allowed_ips || '';
         r.kredEyeEnabled = rule.kredeye_enabled;
         r.autoClockInOutEnabled = rule.auto_clock_in_out_enabled;
         r.selfieAttendanceEnabled = rule.selfie_attendance_enabled;
@@ -4960,7 +5193,14 @@ export class KredilyDashboard extends Component {
     async onAddGeoLocation() {
         const name = prompt('Enter new location name:');
         if (!name) return;
-        const res = await this.rpc('/kredily/attendance/geo/create', { name });
+        const coords = prompt('Enter the office coordinates as "latitude, longitude" (e.g. 28.6139, 77.2090).\nClock-in is restricted to the radius around this point:');
+        if (!coords) return;
+        const [latitude, longitude] = coords.split(',').map((v) => parseFloat(v));
+        if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+            alert('Please enter valid coordinates, e.g. 28.6139, 77.2090');
+            return;
+        }
+        const res = await this.rpc('/kredily/attendance/geo/create', { name, latitude, longitude });
         if (res.success) {
             this.state.attRules.geoLocations.push(res.location);
             this.state.attRules.selectedLocationId = res.location.id;
@@ -5009,6 +5249,7 @@ export class KredilyDashboard extends Component {
             web_clock_enabled: r.webClockEnabled,
             live_gps_tracking_enabled: r.liveGpsTrackingEnabled,
             ip_restriction_enabled: r.ipRestrictionEnabled,
+            allowed_ips: r.allowedIps,
             kredeye_enabled: r.kredEyeEnabled,
             auto_clock_in_out_enabled: r.autoClockInOutEnabled,
             selfie_attendance_enabled: r.selfieAttendanceEnabled,
@@ -5061,22 +5302,51 @@ export class KredilyDashboard extends Component {
         alert('General attendance rules saved.');
     }
 
+    async loadAttSettings() {
+        try {
+            const res = await this.rpc('/kredily/attendance/settings/get', {});
+            Object.assign(this.state.attSettings, res.settings || {});
+        } catch (e) {
+            console.error('Attendance settings load error:', e);
+        }
+    }
+
+    async saveAttSettings() {
+        try {
+            const res = await this.rpc('/kredily/attendance/settings/save', { vals: { ...this.state.attSettings } });
+            if (!res.success) {
+                alert(res.error || 'Could not save attendance settings.');
+                await this.loadAttSettings();
+            }
+        } catch (e) {
+            console.error('Attendance settings save error:', e);
+            alert('Could not save attendance settings.');
+            await this.loadAttSettings();
+        }
+    }
+
     toggleAttSetting(key) {
         this.state.attSettings[key] = !this.state.attSettings[key];
+        this.saveAttSettings();
     }
     onEditAttCycleFrom() {
         const val = prompt('Attendance cycle start day (1-31):', this.state.attSettings.cycleFrom);
         const num = parseInt(val, 10);
-        if (num >= 1 && num <= 31) this.state.attSettings.cycleFrom = num;
+        if (num >= 1 && num <= 31) {
+            this.state.attSettings.cycleFrom = num;
+            this.saveAttSettings();
+        }
     }
     onDownloadBiometricPackage(name) {
         alert(`${name} package isn't available in this preview environment yet.`);
     }
     onBackdatedARDaysChange(ev) {
         this.state.attSettings.backdatedARDays = ev.target.value;
+        this.saveAttSettings();
     }
     onArPerMonthLimitChange(ev) {
         this.state.attSettings.arPerMonthLimit = ev.target.value;
+        this.saveAttSettings();
     }
 
     openAttCycleEdit() {
@@ -5097,17 +5367,28 @@ export class KredilyDashboard extends Component {
         this.state.attCycleDayDropOpen = false;
     }
 
-    saveAttCycle() {
+    async saveAttCycle() {
         this.state.attCycleEditMode = false;
-        alert('Attendance cycle settings saved.');
+        await this.saveAttSettings();
     }
 
-    runPenaltyDeduction() {
+    async runPenaltyDeduction() {
         this.state.attCyclePenaltyRunning = true;
-        setTimeout(() => {
+        try {
+            const res = await this.rpc('/kredily/attendance/run_nightly', {});
+            if (res.success) {
+                this.state.penaltyLogs.allRows = [];
+                await this.loadPenaltyLogs();
+                alert('Attendance processing completed. Penalties are listed under Logs > Penalty Logs.');
+            } else {
+                alert(res.error || 'Could not run attendance processing.');
+            }
+        } catch (e) {
+            console.error('Attendance processing error:', e);
+            alert('Could not run attendance processing.');
+        } finally {
             this.state.attCyclePenaltyRunning = false;
-            alert('Penalty deduction run completed.');
-        }, 800);
+        }
     }
 
     toggleLeaveSetting(key) {
@@ -5125,12 +5406,26 @@ export class KredilyDashboard extends Component {
 
     onAuditSearch(ev) { this.state.auditSearch = ev.target.value; }
 
-    setStatSubTab(tab) { this.state.statSubTab = tab; if (tab === 'form16') this.loadForm16(); }
+    setStatSubTab(tab) { this.state.statSubTab = tab; if (tab === 'form16') this.loadForm16(); if (tab === 'form24q') this.loadF24q(); }
     setF24qTab(tab) { this.state.f24qTab = tab; }
     setF24qQuarter(id) { this.state.f24qActiveQuarter = id; }
     setF24qChallanQuarter(id) { this.state.f24qChallanQuarter = id; }
 
-    get challanRows() { return []; }
+    get f24qQuarters() { return this.state.f24qData; }
+    async loadF24q() {
+        try {
+            const res = await this.rpc('/kredily/f24q/overview', { fy: this.state.financialYear });
+            if (res && res.success) this.state.f24qData = res.data;
+        } catch (e) { console.error('F24Q load error:', e); }
+    }
+    get challanRows() {
+        const q = this.state.f24qData.find(x => x.id === this.state.f24qChallanQuarter);
+        return q ? q.months.flatMap(m => m.challans) : [];
+    }
+    async deleteChallan(id) {
+        await this.rpc('/kredily/f24q/challan/delete', { challan_id: id });
+        await this.loadF24q();
+    }
 
     exportChallan() {
         const quarter = this.state.f24qTab === 'challan'
@@ -5163,7 +5458,14 @@ export class KredilyDashboard extends Component {
     }
     openAddChallan() { this.state.showAddChallan = true; }
     closeAddChallan() { this.state.showAddChallan = false; }
-    saveAddChallan() { this.state.showAddChallan = false; }
+    async saveAddChallan() {
+        try {
+            const res = await this.rpc('/kredily/f24q/challan/add', { vals: { ...this.state.challan } });
+            if (!res || !res.success) { window.alert((res && res.error) || 'Could not save challan.'); return; }
+            this.state.showAddChallan = false;
+            await this.loadF24q();
+        } catch (e) { console.error(e); }
+    }
 
     get wzHeaderDateTime() {
         const now = new Date();
@@ -5182,11 +5484,11 @@ export class KredilyDashboard extends Component {
     }
 
     get f24qMonthRows() {
-        const q = this.f24qQuarters.find(x => x.id === this.state.f24qActiveQuarter);
+        const q = this.state.f24qData.find(x => x.id === this.state.f24qActiveQuarter);
         return q ? q.months : [];
     }
     setForm16Tab(tab) { this.state.form16InnerTab = tab; }
-    onFYChange(ev) { this.state.financialYear = ev.target.value; this.loadForm16(); }
+    onFYChange(ev) { this.state.financialYear = ev.target.value; this.loadForm16(); this.loadF24q(); }
     onForm16Search(ev) { this.state.form16Search = ev.target.value; }
     triggerPartA() { this.__owl__.refs.filePartA.click(); }
     triggerPartB() { this.__owl__.refs.filePartB.click(); }
@@ -8737,6 +9039,20 @@ export class KredilyDashboard extends Component {
         this.state.declSelectedIds = [];
         if (tab === 'deduction') this.state.dedInnerTab = 'sec80c';
         if (tab === 'tax_scheme') this._loadDeclarations();
+        if (tab === 'forms') { this.loadForm12bb(); this.loadForm16Admin(); }
+    }
+
+    async loadForm12bb() {
+        try {
+            this.state.form12bbRows = await this.rpc('/kredily/declaration/form12bb', {
+                financial_year: this.state.declFinYear, search: '' });
+        } catch (e) { console.error('Form 12BB load error:', e); }
+    }
+    async loadForm16Admin() {
+        try {
+            this.state.form16Rows = await this.rpc('/kredily/form16/list', {
+                fy: this.state.declFinYear.replace(/\s/g, ''), search: '' });
+        } catch (e) { console.error('Form 16 load error:', e); }
     }
 
     async _loadDeclarations() {
@@ -10529,6 +10845,11 @@ export class KredilyDashboard extends Component {
         this.state.myPlan.employees = isNaN(val) ? 0 : val;
     }
 
+    get myPlanSeatPct() {
+        const { seatsUsed, seatsTotal } = this.state.myPlan;
+        return seatsTotal ? Math.min(100, Math.round((seatsUsed / seatsTotal) * 100)) : 0;
+    }
+
     get myPlanConfig() {
         return PLAN_CONFIG[this.state.myPlan.selectedPlan] || PLAN_CONFIG.enterprise;
     }
@@ -11741,6 +12062,7 @@ export class KredilyDashboard extends Component {
             maxLeavesEncashable: r.maxLeavesEncashable,
             carryForwardEnabled: r.carryForwardEnabled,
             allRemainingLeaves: r.allRemainingLeaves,
+            maxLeavesCarryForward: r.maxLeavesCarryForward,
             maxLeavesAllowedInMonth: r.maxLeavesAllowedInMonth,
             continuousLeavesAllowed: r.continuousLeavesAllowed,
             negativeLeavesAllowed: r.negativeLeavesAllowed,
@@ -11829,6 +12151,7 @@ export class KredilyDashboard extends Component {
                     max_leaves_encashable: details.maxLeavesEncashable,
                     carry_forward_enabled: details.carryForwardEnabled,
                     all_remaining_leaves: details.allRemainingLeaves,
+                    max_leaves_carry_forward: details.maxLeavesCarryForward,
                 },
             });
         }
@@ -13881,6 +14204,9 @@ export class KredilyDashboard extends Component {
         if (tab === 'approvals' && !this.state.leaveApprovals.loaded && !this.state.leaveApprovals.loading) {
             this.loadLeaveV2Approvals();
         }
+        if (tab === 'approvals') {
+            this.loadLeaveEncashments();
+        }
         if (tab === 'leave_rules' && !this.state.leaveV2Rules.loaded && !this.state.leaveV2Rules.loading) {
             this.loadLeaveV2Rules();
         }
@@ -13955,6 +14281,48 @@ export class KredilyDashboard extends Component {
         await this.rpc('/kredily/leave/settings/save', {
             vals: { peer_to_peer_donation: s.peerToPeerDonation },
         });
+    }
+
+    async loadLeaveEncashments() {
+        const e = this.state.leaveEncashments;
+        e.loading = true;
+        try {
+            const res = await this.rpc('/kredily/leave_v2/encashments', { status: 'pending' });
+            e.rows = res.rows || [];
+        } catch (err) {
+            console.error('Encashment load error:', err);
+        } finally {
+            e.loading = false;
+        }
+    }
+
+    async decideLeaveEncashment(id, decision) {
+        try {
+            const res = await this.rpc('/kredily/leave_v2/encash_decide', { encashment_id: id, decision });
+            if (res && !res.success) alert(res.error || 'Could not update this request.');
+            await this.loadLeaveEncashments();
+            await this.loadLeaveV2Approvals();
+        } catch (err) {
+            console.error('Encashment decision error:', err);
+        }
+    }
+
+    async onEncashLeave(lb) {
+        const days = prompt(`How many days of ${lb.name} do you want to encash? (${lb.remaining} available)`, '1');
+        if (days === null) return;
+        const reason = prompt('Reason (optional):', '') || '';
+        try {
+            const res = await this.rpc('/kredily/leave/encash/apply', { rule_id: lb.id, days: parseFloat(days), reason });
+            if (!res.success) {
+                alert(res.error || 'Could not send the encashment request.');
+                return;
+            }
+            alert('Encashment request sent for approval.');
+            await this.loadMyLeaveBalance();
+        } catch (err) {
+            console.error('Encashment request error:', err);
+            alert('Could not send the encashment request.');
+        }
     }
 
     async loadLeaveV2Approvals(page) {
@@ -14051,7 +14419,11 @@ export class KredilyDashboard extends Component {
 
     async approveAllLeaveApplications() {
         try {
-            await this.rpc('/kredily/leave_v2/approve_all', {});
+            const res = await this.rpc('/kredily/leave_v2/approve_all', {});
+            if (res && res.failed && res.failed.length) {
+                alert(`${res.count} request(s) approved. ${res.failed.length} could not be approved:\n\n`
+                    + res.failed.slice(0, 6).map((f) => `${f.employee}: ${f.error}`).join('\n'));
+            }
             await this.loadLeaveV2Approvals(1);
             await this.loadLeaveV2Hub();
         } catch (e) {
@@ -14078,7 +14450,8 @@ export class KredilyDashboard extends Component {
 
     async decideLeaveApplication(id, decision) {
         try {
-            await this.rpc('/kredily/leave_v2/decide', { application_id: id, decision });
+            const res = await this.rpc('/kredily/leave_v2/decide', { application_id: id, decision });
+            if (res && !res.success) alert(res.error || 'Could not update this request.');
             await this.loadLeaveV2Approvals();
             await this.loadLeaveV2Hub();
         } catch (e) {
@@ -14393,6 +14766,7 @@ export class KredilyDashboard extends Component {
             leavesAllowed: '0', weekendsCountAsLeave: false, holidaysBetweenLeave: false,
             accrualBasis: true, presentDayBasis: false, accrualFrequency: 'Monthly', accrualPeriod: 'Start',
             carryForwardEnabled: false, leaveEncashEnabled: false,
+            allRemainingLeaves: false, maxLeavesCarryForward: '0', maxLeavesEncashable: '0',
             allowedUnderProbation: false, allowedUnderNotice: false,
             maxLeavesAllowedInMonth: '0', continuousLeavesAllowed: '0',
             negativeLeavesAllowed: false,
@@ -14431,6 +14805,9 @@ export class KredilyDashboard extends Component {
             accrualPeriod: rule.accrualPeriod,
             carryForwardEnabled: rule.carryForwardEnabled,
             leaveEncashEnabled: rule.leaveEncashEnabled,
+            allRemainingLeaves: rule.allRemainingLeaves,
+            maxLeavesCarryForward: rule.maxLeavesCarryForward || '0',
+            maxLeavesEncashable: rule.maxLeavesEncashable || '0',
             allowedUnderProbation: rule.allowedUnderProbation,
             allowedUnderNotice: rule.allowedUnderNotice,
             maxLeavesAllowedInMonth: rule.maxLeavesAllowedInMonth,
@@ -14497,6 +14874,9 @@ export class KredilyDashboard extends Component {
             accrual_period: f.accrualPeriod,
             carry_forward_enabled: f.carryForwardEnabled,
             leave_encash_enabled: f.leaveEncashEnabled,
+            all_remaining_leaves: f.allRemainingLeaves,
+            max_leaves_carry_forward: f.maxLeavesCarryForward,
+            max_leaves_encashable: f.maxLeavesEncashable,
             allowed_under_probation: f.allowedUnderProbation,
             allowed_under_notice: f.allowedUnderNotice,
             max_leaves_allowed_in_month: f.maxLeavesAllowedInMonth,
@@ -14969,6 +15349,9 @@ export class KredilyDashboard extends Component {
         }
         if (tab === 'devices' && !this.state.attCCDevices.loaded && !this.state.attCCDevices.loading) {
             this.loadAttCCDevices();
+        }
+        if (tab === 'settings') {
+            this.loadAttSettings();
         }
     }
 
@@ -16342,7 +16725,17 @@ export class KredilyDashboard extends Component {
         if (tab === 'people') await this.setPplTab(this.state.pplTab);
         if (tab === 'declarations' && this.state.declPageTab === 'tax_scheme') await this._loadDeclarations();
         if (tab === 'compliance') this.setComplianceTab(this.state.complianceTab);
+        if (tab === 'insights') await this.loadPayrollInsights();
     }
+
+    async loadPayrollInsights() {
+        const ins = this.state.insights;
+        ins.loading = true;
+        try { ins.data = await this.rpc('/kredily/payroll/insights', { months: 6 }); ins.loaded = true; }
+        catch (e) { console.error('Insights error:', e); }
+        ins.loading = false;
+    }
+    insBarPct(v) { const m = (this.state.insights.data || {}).max_net || 0; return m ? Math.max(Math.round(v / m * 100), 2) : 0; }
 
     async setPplTab(tab) {
         this.state.pplTab = tab;
@@ -16770,16 +17163,16 @@ export class KredilyDashboard extends Component {
     }
 
     get p2HeroStageIndex() {
-        return this.state.data.state === 'done' ? 4 : 3;
+        return this.state.data.state === 'done' ? 5 : 3;
     }
 
     get p2HeroStageName() {
-        return this.p2HeroStageIndex === 4 ? 'Disburse' : 'Calculate';
+        return this.p2HeroStageIndex === 5 ? 'Disburse' : 'Calculate';
     }
 
     get p2HeroSteps() {
         const idx = this.p2HeroStageIndex;
-        const labels = ['Pre-checks', 'Inputs', 'Calculate', 'Disburse'];
+        const labels = ['Pre-check', 'Inputs', 'Calculate', 'Approve', 'Disburse'];
         return labels.map((label, i) => ({
             label,
             state: (i + 1) < idx ? 'done' : (i + 1) === idx ? 'active' : '',

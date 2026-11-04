@@ -391,20 +391,21 @@ class KredilyController(http.Controller):
         application = request.env['kredily.leave.application'].browse(int(application_id))
         if not application.exists():
             return {'success': False, 'error': 'Application not found'}
-        application.write({
-            'status': decision,
-            'actioned_by_id': request.env.user.employee_id.id or False,
-        })
-        return {'success': True}
+        error = application.action_decide(decision)
+        return {'success': not error, 'error': error}
 
     @http.route('/kredily/leave_v2/approve_all', type='json', auth='user')
     def leave_v2_approve_all(self):
-        pending = request.env['kredily.leave.application'].search([('status', '=', 'pending')])
-        pending.write({
-            'status': 'approved',
-            'actioned_by_id': request.env.user.employee_id.id or False,
-        })
-        return {'success': True, 'count': len(pending)}
+        approved, failed = 0, []
+        for application in request.env['kredily.leave.application'].search([('status', '=', 'pending')]):
+            if not application._can_be_actioned_by(request.env.user):
+                continue
+            error = application.action_decide('approved')
+            if error:
+                failed.append({'id': application.id, 'employee': application.employee_id.name, 'error': error})
+            else:
+                approved += 1
+        return {'success': True, 'count': approved, 'failed': failed}
 
     @http.route('/kredily/onboarding/import_employees', type='http', auth='user', methods=['POST'], csrf=False)
     def onboarding_import_employees(self, **kwargs):
@@ -587,6 +588,65 @@ class KredilyController(http.Controller):
         return []
 
     # ── Attendance / Leave / Overtime ──────────────────────────
+    @staticmethod
+    def _haversine_m(lat1, lon1, lat2, lon2):
+        import math
+        p1, p2 = math.radians(lat1), math.radians(lat2)
+        dp, dl = p2 - p1, math.radians(lon2 - lon1)
+        a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 6371000 * 2 * math.asin(math.sqrt(a))
+
+    def _clock_requirements(self, employee):
+        """What the employee's attendance rule asks for when clocking in/out."""
+        rule = employee.kredily_attendance_rule_id
+        if not rule:
+            return {'ask_selfie': True, 'geo_required': False}
+        loc = rule.geo_location_id
+        return {
+            'ask_selfie': bool(rule.selfie_attendance_enabled),
+            'geo_required': bool(rule.geo_fencing_enabled and loc and (loc.latitude or loc.longitude)),
+        }
+
+    def _clock_rule_error(self, employee, photo=None, latitude=None, longitude=None):
+        """Return a message when the clock action breaks the employee's attendance rule, else None."""
+        import ipaddress
+        rule = employee.kredily_attendance_rule_id
+        if not rule:
+            return None
+        if rule.clock_device == 'mobile' and not rule.web_clock_enabled:
+            return 'Web clock is not enabled in your attendance rule. Please use the mobile app.'
+        if rule.selfie_attendance_enabled and not photo:
+            return 'A selfie is required to clock in or out under your attendance rule.'
+        if rule.ip_restriction_enabled:
+            entries = [e.strip() for e in re.split(r'[\s,;]+', rule.allowed_ips or '') if e.strip()]
+            if entries:
+                try:
+                    client = ipaddress.ip_address(request.httprequest.remote_addr or '')
+                except ValueError:
+                    return 'Could not verify your IP address.'
+                allowed = False
+                for entry in entries:
+                    try:
+                        if client in ipaddress.ip_network(entry, strict=False):
+                            allowed = True
+                            break
+                    except ValueError:
+                        continue
+                if not allowed:
+                    return 'You can only clock in or out from an approved office network.'
+        if rule.geo_fencing_enabled and rule.geo_location_id:
+            loc = rule.geo_location_id
+            if loc.latitude or loc.longitude:
+                try:
+                    lat, lng = float(latitude), float(longitude)
+                except (TypeError, ValueError):
+                    return 'Location access is required to clock in or out under your attendance rule.'
+                radius = rule.attendance_radius or 50
+                dist = self._haversine_m(lat, lng, loc.latitude, loc.longitude)
+                if dist > radius:
+                    return 'You are %d m from %s. You must be within %d m to clock in or out.' % (round(dist), loc.name, radius)
+        return None
+
     @http.route('/kredily/attendance/clock_status', type='json', auth='user')
     def attendance_clock_status(self):
         employee = request.env.user.employee_id
@@ -595,15 +655,19 @@ class KredilyController(http.Controller):
         open_att = request.env['hr.attendance'].search([
             ('employee_id', '=', employee.id), ('check_out', '=', False),
         ], limit=1)
+        requirements = self._clock_requirements(employee)
         if open_att:
-            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z'}
-        return {'checked_in': False, 'check_in_iso': None}
+            return {'checked_in': True, 'check_in_iso': open_att.check_in.isoformat() + 'Z', 'requirements': requirements}
+        return {'checked_in': False, 'check_in_iso': None, 'requirements': requirements}
 
     @http.route('/kredily/attendance/clock_toggle', type='json', auth='user')
-    def attendance_clock_toggle(self, photo=None):
+    def attendance_clock_toggle(self, photo=None, latitude=None, longitude=None):
         employee = request.env.user.employee_id
         if not employee:
             return {'error': 'No employee record linked to this user.'}
+        rule_error = self._clock_rule_error(employee, photo, latitude, longitude)
+        if rule_error:
+            return {'error': rule_error}
         Attendance = request.env['hr.attendance']
         open_att = Attendance.search([
             ('employee_id', '=', employee.id), ('check_out', '=', False),
@@ -1325,6 +1389,84 @@ class KredilyController(http.Controller):
         reqs = request.env['kredily.regularisation.request'].search([('employee_id', '=', employee.id)])
         return {'rows': [r._to_dict() for r in reqs]}
 
+    def _regularisation_limit_error(self, employee, dates):
+        """Enforce the back-dated and per-month regularisation limits from Attendance Settings."""
+        settings = self._att_settings_read()
+        today = fields.Date.context_today(request.env.user)
+        days_limit = str(settings.get('backdatedARDays') or '')
+        if settings.get('limitBackdatedAR') and days_limit.isdigit():
+            for d in dates:
+                if (today - d).days > int(days_limit):
+                    return 'Regularisation is only allowed for the last %s day(s); %s is older.' % (days_limit, d.strftime('%d %b %Y'))
+        month_limit = str(settings.get('arPerMonthLimit') or '')
+        if settings.get('limitARPerMonth') and month_limit.isdigit():
+            by_month = {}
+            for d in dates:
+                by_month.setdefault((d.year, d.month), []).append(d)
+            for (year, month), month_dates in by_month.items():
+                first = datetime.date(year, month, 1)
+                nxt = (first.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
+                existing = request.env['kredily.regularisation.request'].search_count([
+                    ('employee_id', '=', employee.id), ('status', '!=', 'rejected'),
+                    ('attendance_date', '>=', first), ('attendance_date', '<', nxt),
+                ])
+                if existing + len(month_dates) > int(month_limit):
+                    return 'Only %s regularisation request(s) are allowed per month. %s already has %d and you are adding %d.' % (
+                        month_limit, first.strftime('%b %Y'), existing, len(month_dates))
+        return None
+
+    @http.route('/kredily/attendance/my_requests/bulk_add', type='json', auth='user')
+    def attendance_my_requests_bulk_add(self, dates, reason='', requested_in_time='', requested_out_time=''):
+        """Raise regularisation requests for several days at once (Monthly Log > Bulk Approval)."""
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'success': False, 'error': 'No employee record linked to this user.'}
+        today = fields.Date.context_today(request.env.user)
+        wanted, skipped = [], []
+        for raw in dates or []:
+            try:
+                d = fields.Date.from_string(raw)
+            except (TypeError, ValueError):
+                skipped.append({'date': str(raw), 'reason': 'Invalid date'})
+                continue
+            if d > today:
+                skipped.append({'date': raw, 'reason': 'Future date'})
+            elif d not in wanted:
+                wanted.append(d)
+        if len(wanted) > 31:
+            return {'success': False, 'error': 'You can regularise at most 31 days at once.'}
+        Req = request.env['kredily.regularisation.request']
+        eligible = []
+        for d in wanted:
+            if Req.search_count([('employee_id', '=', employee.id), ('attendance_date', '=', d),
+                                 ('status', 'in', ('pending', 'approved'))]):
+                skipped.append({'date': d.isoformat(), 'reason': 'A request already exists'})
+                continue
+            start = fields.Datetime.to_datetime(d)
+            complete = request.env['hr.attendance'].search_count([
+                ('employee_id', '=', employee.id), ('check_in', '>=', start),
+                ('check_in', '<', start + datetime.timedelta(days=1)), ('check_out', '!=', False),
+            ])
+            if complete:
+                skipped.append({'date': d.isoformat(), 'reason': 'Attendance is already complete'})
+                continue
+            eligible.append(d)
+        error = self._regularisation_limit_error(employee, eligible)
+        if error:
+            return {'success': False, 'error': error}
+        rule = employee.kredily_attendance_rule_id or request.env['kredily.attendance.rule'].search(
+            [('is_default', '=', True)], limit=1)
+        in_time = (requested_in_time or '').strip() or (rule.in_time if rule else '')
+        out_time = (requested_out_time or '').strip() or (rule.out_time if rule else '')
+        created = Req
+        for d in eligible:
+            created |= Req.create({
+                'employee_id': employee.id, 'attendance_date': d,
+                'requested_in_time': in_time, 'requested_out_time': out_time,
+                'reason': (reason or '').strip()[:250],
+            })
+        return {'success': True, 'created': len(created), 'skipped': skipped}
+
     @http.route('/kredily/attendance/my_requests/add', type='json', auth='user')
     def attendance_my_requests_add(self, vals):
         employee = request.env.user.employee_id
@@ -1332,6 +1474,12 @@ class KredilyController(http.Controller):
             return {'success': False, 'error': 'No employee record linked to this user.'}
         if not vals.get('attendance_date'):
             return {'success': False, 'error': 'Please select the attendance date to regularise.'}
+        try:
+            limit_error = self._regularisation_limit_error(employee, [fields.Date.from_string(vals.get('attendance_date'))])
+        except (TypeError, ValueError):
+            return {'success': False, 'error': 'Invalid attendance date.'}
+        if limit_error:
+            return {'success': False, 'error': limit_error}
         req = request.env['kredily.regularisation.request'].create({
             'employee_id': employee.id,
             'attendance_date': vals.get('attendance_date'),
@@ -1616,6 +1764,10 @@ class KredilyController(http.Controller):
             payroll_id, page=page, per_page=per_page, search=search)
 
     # ── Declarations ───────────────────────────────────────────
+    @http.route('/kredily/declaration/form12bb', type='json', auth='user')
+    def declaration_form12bb(self, financial_year, search=''):
+        return request.env['kredily.declaration'].form12bb_rows(financial_year, search)
+
     @http.route('/kredily/declaration/list', type='json', auth='user')
     def declaration_list(self, financial_year, page=1, per_page=20, search=''):
         return request.env['kredily.declaration'].get_list(
@@ -2590,6 +2742,22 @@ class KredilyController(http.Controller):
         )
 
 
+    @http.route('/kredily/payroll/insights', type='json', auth='user')
+    def payroll_insights(self, months=6):
+        return request.env['kredily.pay.register'].payroll_insights(months)
+
+    @http.route('/kredily/f24q/overview', type='json', auth='user')
+    def f24q_overview(self, fy):
+        return self._bank_call(request.env['kredily.tds.challan'].overview, fy)
+
+    @http.route('/kredily/f24q/challan/add', type='json', auth='user')
+    def f24q_challan_add(self, vals):
+        return self._bank_call(request.env['kredily.tds.challan'].add_challan, vals)
+
+    @http.route('/kredily/f24q/challan/delete', type='json', auth='user')
+    def f24q_challan_delete(self, challan_id):
+        return self._bank_call(request.env['kredily.tds.challan'].delete_challan, challan_id)
+
     # ── Challan Export ─────────────────────────────────────────
     @http.route('/kredily/challan/export', type='http', auth='user', methods=['GET'], csrf=False)
     def challan_export(self, quarter='q4', financial_year='2026-2027', **kwargs):
@@ -2615,6 +2783,10 @@ class KredilyController(http.Controller):
         for col, h in enumerate(headers):
             worksheet.set_column(col, col, max(len(h) + 4, 16))
             worksheet.write(0, col, h, hdr_fmt)
+
+        for r_idx, data_row in enumerate(request.env['kredily.tds.challan'].export_rows(financial_year, quarter), start=1):
+            for c_idx, val in enumerate(data_row):
+                worksheet.write(r_idx, c_idx, val)
 
         workbook.close()
         output.seek(0)
@@ -3207,32 +3379,41 @@ class KredilyController(http.Controller):
     # ── Self-service: Apply Leave ─────────────────────────────
     @http.route('/kredily/leave/apply', type='json', auth='user')
     def leave_apply(self, vals):
+        vals = dict(vals or {})
+        user = request.env.user
+        if not user.has_group('hr.group_hr_manager') and not user.has_group('base.group_system'):
+            # Employees can only apply for themselves.
+            if not user.employee_id:
+                return {'success': False, 'error': 'No employee record linked to this user.'}
+            vals['employee_id'] = user.employee_id.id
         return request.env['kredily.leave.application'].sudo().apply(vals)
 
     @http.route('/kredily/leave/my_balance', type='json', auth='user')
     def leave_my_balance(self):
-        """Leave balance per leave type for the logged-in user's employee record."""
+        """Leave balance per assigned leave type for the logged-in user's employee record."""
         env = request.env
         employee = env['hr.employee'].search([('user_id', '=', env.user.id)], limit=1)
         if not employee:
             return {'rows': []}
-        leave_types = env['hr.leave.type'].with_context(employee_id=employee.id).search([])
+        Ledger = env['kredily.leave.ledger'].sudo()
+        rules = env['kredily.leave.rule.type'].sudo().search([
+            ('assigned_employee_ids', 'in', employee.id), ('disabled', '=', False)], order='id asc')
         rows = []
-        for lt in leave_types:
-            total = lt.max_leaves or 0.0
-            used = lt.leaves_taken or 0.0
+        for rule in rules:
+            bal = Ledger.balance(employee, rule)
             rows.append({
-                'id': lt.id,
-                'name': lt.name,
-                'total': total,
-                'used': used,
-                'remaining': lt.virtual_remaining_leaves or 0.0,
-                'effective_date': lt.kredily_effective_date.strftime('%d %b') if lt.kredily_effective_date else '',
-                'description': lt.kredily_description or '',
-                'accrual_frequency': lt.kredily_accrual_frequency or 'Monthly',
-                'carry_forward_enabled': lt.kredily_carry_forward_enabled,
-                'leave_encash_enabled': lt.kredily_leave_encash_enabled,
-                'weekends_count_as_leave': lt.kredily_weekends_count_as_leave,
+                'id': rule.id,
+                'name': rule.name,
+                'total': bal['total'],
+                'used': bal['used'],
+                'remaining': bal['remaining'],
+                'effective_date': rule.effective_date.strftime('%d %b') if rule.effective_date else '',
+                'description': rule.description or '',
+                'accrual_frequency': rule.accrual_frequency or 'Monthly',
+                'encashed': bal['encashed'],
+                'carry_forward_enabled': rule.carry_forward_enabled,
+                'leave_encash_enabled': rule.leave_encash_enabled,
+                'weekends_count_as_leave': rule.weekends_count_as_leave,
             })
         return {'rows': rows}
 
@@ -3240,24 +3421,25 @@ class KredilyController(http.Controller):
     def leave_balance_bulk(self):
         """Leave balance per leave type for every employee, for the org-wide Balances table."""
         env = request.env
+        Ledger = env['kredily.leave.ledger'].sudo()
+        rules = env['kredily.leave.rule.type'].sudo().search([('disabled', '=', False)], order='name asc')
         employees = env['hr.employee'].search([], order='name asc')
-        leave_types = env['hr.leave.type'].search([], order='name asc')
         rows = []
         for emp in employees:
-            types_ctx = leave_types.with_context(employee_id=emp.id)
             balances = {}
             total_allocated = 0.0
             total_used = 0.0
             has_policy = False
-            for lt in types_ctx:
-                total = lt.max_leaves or 0.0
-                used = lt.leaves_taken or 0.0
-                remaining = lt.virtual_remaining_leaves or 0.0
-                balances[lt.id] = {'total': total, 'used': used, 'remaining': remaining}
-                if total > 0:
+            for rule in rules:
+                if emp in rule.assigned_employee_ids:
+                    bal = Ledger.balance(emp, rule)
+                else:
+                    bal = {'total': 0.0, 'used': 0.0, 'encashed': 0.0, 'remaining': 0.0}
+                balances[rule.id] = bal
+                if bal['total'] > 0:
                     has_policy = True
-                total_allocated += total
-                total_used += used
+                total_allocated += bal['total']
+                total_used += bal['used']
             used_pct = round((total_used / total_allocated) * 100, 1) if total_allocated else 0.0
             if not has_policy:
                 risk = 'no_policy'
@@ -3274,9 +3456,37 @@ class KredilyController(http.Controller):
                 'risk': risk,
             })
         return {
-            'leave_types': [{'id': lt.id, 'name': lt.name} for lt in leave_types],
+            'leave_types': [{'id': r.id, 'name': r.name} for r in rules],
             'rows': rows,
         }
+
+    @http.route('/kredily/leave/encash/apply', type='json', auth='user')
+    def leave_encash_apply(self, rule_id, days, reason=''):
+        env = request.env
+        employee = env.user.employee_id
+        if not employee:
+            return {'success': False, 'error': 'No employee record linked to this user.'}
+        rule = env['kredily.leave.rule.type'].sudo().browse(int(rule_id)).exists()
+        if not rule or employee not in rule.assigned_employee_ids:
+            return {'success': False, 'error': 'This leave type is not assigned to you.'}
+        return env['kredily.leave.encashment'].sudo().apply(employee, rule, days, reason)
+
+    @http.route('/kredily/leave_v2/encashments', type='json', auth='user')
+    def leave_v2_encashments(self, status='pending'):
+        env = request.env
+        domain = [] if status == 'all' else [('status', '=', status)]
+        records = env['kredily.leave.encashment'].search(domain, limit=100)
+        return {'rows': [r._to_dict() for r in records if r._can_be_actioned_by(env.user)]}
+
+    @http.route('/kredily/leave_v2/encash_decide', type='json', auth='user')
+    def leave_v2_encash_decide(self, encashment_id, decision):
+        if decision not in ('approved', 'rejected'):
+            return {'success': False, 'error': 'Invalid decision'}
+        rec = request.env['kredily.leave.encashment'].browse(int(encashment_id)).exists()
+        if not rec:
+            return {'success': False, 'error': 'Request not found'}
+        error = rec.action_decide(decision)
+        return {'success': not error, 'error': error}
 
     @http.route('/kredily/leave/settings/get', type='json', auth='user')
     def leave_settings_get(self):
@@ -3300,6 +3510,60 @@ class KredilyController(http.Controller):
         if 'peer_to_peer_donation' in vals:
             icp.set_param('kredily.leave_peer_to_peer_donation', bool(vals['peer_to_peer_donation']))
         return {'success': True}
+
+    _ATT_SETTING_DEFAULTS = {
+        'cycleFrom': 1,
+        'limitBackdatedAR': False,
+        'backdatedARDays': '',
+        'limitARPerMonth': False,
+        'arPerMonthLimit': '',
+        'manualPenaltyDeduction': False,
+        'compOffReminder': False,
+        'skipLevelApproval': True,
+        'pendingApprovalDigest': False,
+        'anomalyAlertSlack': False,
+        'dailyAttendanceReportReminder': False,
+        'lateEarlyPunchReminder': False,
+        'missedPunchReminder': True,
+    }
+
+    def _att_settings_read(self):
+        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.attendance_settings', '{}')
+        try:
+            saved = json.loads(raw) or {}
+        except ValueError:
+            saved = {}
+        settings = dict(self._ATT_SETTING_DEFAULTS)
+        settings.update({k: v for k, v in saved.items() if k in settings})
+        return settings
+
+    @http.route('/kredily/attendance/settings/get', type='json', auth='user')
+    def attendance_settings_get(self):
+        return {'settings': self._att_settings_read()}
+
+    @http.route('/kredily/attendance/settings/save', type='json', auth='user')
+    def attendance_settings_save(self, vals):
+        if not request.env.user.has_group('hr.group_hr_manager'):
+            return {'success': False, 'error': 'Only HR managers can change attendance settings.'}
+        settings = self._att_settings_read()
+        for key, default in self._ATT_SETTING_DEFAULTS.items():
+            if key not in vals:
+                continue
+            value = vals[key]
+            if isinstance(default, bool):
+                settings[key] = bool(value)
+            elif key == 'cycleFrom':
+                try:
+                    day = int(value)
+                except (TypeError, ValueError):
+                    return {'success': False, 'error': 'Cycle start day must be a number.'}
+                if not 1 <= day <= 31:
+                    return {'success': False, 'error': 'Cycle start day must be between 1 and 31.'}
+                settings[key] = day
+            else:
+                settings[key] = str(value or '').strip()
+        request.env['ir.config_parameter'].sudo().set_param('kredily.attendance_settings', json.dumps(settings))
+        return {'success': True, 'settings': settings}
 
     @http.route('/kredily/leave/team_calendar', type='json', auth='user')
     def leave_team_calendar(self, year, month):
@@ -4548,6 +4812,27 @@ class KredilyController(http.Controller):
         emp = request.env.user.employee_id
         return {'employee_id': emp.id if emp else False, 'name': emp.name if emp else ''}
 
+    @staticmethod
+    def _personal_tax_tip(emp, fy_tds):
+        """Rule-based tip from the employee's own declaration (no external AI)."""
+        try:
+            d = request.env['kredily.declaration'].employee_view(emp)
+        except Exception:
+            return ''
+        amounts = {x['key']: x['amount'] for x in d.get('sections', [])}
+        inr = lambda v: '₹{:,.0f}'.format(v)
+        if d.get('status') != 'submitted':
+            if d.get('window', {}).get('open'):
+                return 'You have not submitted your investment declaration yet. Submit it in Tax Center so TDS is not over-deducted.'
+            return 'Your declaration window is closed and nothing was submitted, so TDS is computed without exemptions.'
+        if d.get('regime') == 'new':
+            return 'You are on the new tax regime, so 80C, HRA and 80D do not apply. If your investments are large, compare the old regime in Tax Center.'
+        gap = 150000 - (amounts.get('sec_80c') or 0)
+        if gap > 0:
+            return 'You have declared %s under Section 80C. You can invest %s more to use the full ₹1,50,000 limit and cut your tax. TDS so far this year: %s.' % (
+                inr(amounts.get('sec_80c') or 0), inr(gap), inr(fy_tds))
+        return 'Your 80C limit is fully used. TDS so far this year: %s. Review HRA and 80D for more savings.' % inr(fy_tds)
+
     @http.route('/kredily/my_pay/hub', type='json', auth='user')
     def my_pay_hub(self):
         """Employee-facing Payroll 2.0 Hub: latest payslip + financial-year-to-date totals."""
@@ -4569,6 +4854,7 @@ class KredilyController(http.Controller):
         net = latest.net_pay or 0
         return {
             'found': True,
+            'tax_tip': self._personal_tax_tip(emp, round(sum(fy_regs.mapped('income_tax')))),
             'employee_name': emp.name,
             'period_label': start.strftime('%b %Y').upper(),
             'period_short': start.strftime('%b %Y'),
@@ -5735,171 +6021,46 @@ class KredilyController(http.Controller):
 
         return {'success': True, 'id': record.id}
 
+    @http.route('/kredily/attendance/penalty/logs', type='json', auth='user')
+    def attendance_penalty_logs(self, search=''):
+        domain = [('penalty_type', '!=', 'none')]
+        if search:
+            domain.append(('employee_id.name', 'ilike', search))
+        rows = request.env['kredily.attendance.anomaly'].search(domain, order='date desc, id desc', limit=2000)
+        return {'rows': [r._to_penalty_row() for r in rows]}
+
+    @http.route('/kredily/attendance/penalty/revert', type='json', auth='user')
+    def attendance_penalty_revert(self, ids):
+        if not request.env.user.has_group('hr.group_hr_manager'):
+            return {'success': False, 'error': 'Only HR managers can revert penalties.'}
+        rows = request.env['kredily.attendance.anomaly'].browse([int(i) for i in ids or []]).exists()
+        rows.write({'reverted': True, 'reverted_by_id': request.env.user.id})
+        return {'success': True, 'count': len(rows)}
+
+    @http.route('/kredily/attendance/run_nightly', type='json', auth='user')
+    def attendance_run_nightly(self):
+        if not request.env.user.has_group('hr.group_hr_manager'):
+            return {'success': False, 'error': 'Only HR managers can run attendance processing.'}
+        request.env['kredily.attendance.anomaly'].cron_process_attendance()
+        return {'success': True}
+
     @http.route('/kredily/attendance/compoff/logs', type='json', auth='user')
     def attendance_compoff_logs(self, page=1, per_page=10, days=60, month=None, search=''):
-        env = request.env
-        import math
-
-        emp_domain = [('kredily_attendance_rule_id.comp_off_enabled', '=', True)]
-        if search:
-            emp_domain.append(('name', 'ilike', search))
-        employees = env['hr.employee'].search(emp_domain)
-
-        today = datetime.date.today()
-        if month:
-            first = datetime.datetime.strptime(month + '-01', '%Y-%m-%d').date()
-            nxt = (first.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
-            last = min(nxt - datetime.timedelta(days=1), today)
-            day_list = [first + datetime.timedelta(days=i) for i in range(max(0, (last - first).days + 1))]
-        else:
-            day_list = [today - datetime.timedelta(days=i) for i in range(int(days))]
-        rows = []
-        row_id = 1
-        for emp in employees:
-            for d in day_list:
-                if d.weekday() != 6:  # only Sunday counts as a week-off for now
-                    continue
-                day_start = datetime.datetime.combine(d, datetime.time.min)
-                day_end = datetime.datetime.combine(d, datetime.time.max)
-                attendances = env['hr.attendance'].search([
-                    ('employee_id', '=', emp.id),
-                    ('check_in', '>=', day_start),
-                    ('check_in', '<=', day_end),
-                ], order='check_in asc')
-                if not attendances:
-                    continue
-                if any(not a.check_out for a in attendances):
-                    continue  # incomplete punch (anomaly) -> not eligible
-
-                first_in = attendances[0].check_in
-                last_out = attendances[-1].check_out
-                total_seconds = sum(
-                    (a.check_out - a.check_in).total_seconds()
-                    for a in attendances if a.check_in and a.check_out
-                )
-                hours, remainder = divmod(int(total_seconds), 3600)
-                minutes = remainder // 60
-
-                rows.append({
-                    'id': row_id,
-                    'employee_id': emp.id,
-                    'employee_name': emp.name,
-                    'emp_code': emp._payroll_id(str(emp.id)),
-                    'department': emp.department_id.name or '',
-                    'in_time': first_in.strftime('%I:%M %p') if first_in else '',
-                    'out_time': last_out.strftime('%I:%M %p') if last_out else '',
-                    'work_duration': f'{hours}h {minutes}m',
-                    'date': d.isoformat(),
-                    'leave_type': 'Comp Off',
-                    'comp_off_earned': '1 Day',
-                    'date_earned': d.isoformat(),
-                    'duration': '1 Day',
-                    'applied_on': d.isoformat(),
-                    'status': 'Credited',
-                })
-                row_id += 1
-
-        rows.sort(key=lambda r: r['date_earned'], reverse=True)
-        total = len(rows)
-        offset = (max(1, int(page)) - 1) * int(per_page)
-        page_rows = rows[offset:offset + int(per_page)]
-        pages = max(1, math.ceil(total / int(per_page))) if per_page else 1
-
-        return {
-            'rows': page_rows,
-            'total': total,
-            'page': int(page),
-            'pages': pages,
-        }
+        return request.env['kredily.attendance.credit'].get_page('comp_off', month, search, page, per_page)
 
     @http.route('/kredily/attendance/overtime/logs', type='json', auth='user')
     def attendance_overtime_logs(self, page=1, per_page=10, days=60, month=None, search=''):
-        env = request.env
-        import math
+        return request.env['kredily.attendance.credit'].get_page('overtime', month, search, page, per_page)
 
-        emp_domain = [('kredily_attendance_rule_id.overtime_enabled', '=', True)]
-        if search:
-            emp_domain.append(('name', 'ilike', search))
-        employees = env['hr.employee'].search(emp_domain)
-
-        today = datetime.date.today()
-        if month:
-            first = datetime.datetime.strptime(month + '-01', '%Y-%m-%d').date()
-            nxt = (first.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
-            last = min(nxt - datetime.timedelta(days=1), today)
-            day_list = [first + datetime.timedelta(days=i) for i in range(max(0, (last - first).days + 1))]
-        else:
-            day_list = [today - datetime.timedelta(days=i) for i in range(int(days))]
-        rows = []
-        row_id = 1
-        for emp in employees:
-            for d in day_list:
-                day_start = datetime.datetime.combine(d, datetime.time.min)
-                day_end = datetime.datetime.combine(d, datetime.time.max)
-                attendances = env['hr.attendance'].search([
-                    ('employee_id', '=', emp.id),
-                    ('check_in', '>=', day_start),
-                    ('check_in', '<=', day_end),
-                ], order='check_in asc')
-                if not attendances:
-                    continue
-                if any(not a.check_out for a in attendances):
-                    continue  # incomplete punch (anomaly) -> not eligible
-
-                first_in = attendances[0].check_in
-                last_out = attendances[-1].check_out
-                work_seconds = sum(
-                    (a.check_out - a.check_in).total_seconds()
-                    for a in attendances if a.check_in and a.check_out
-                )
-                work_hours = work_seconds / 3600.0
-                standard_hours = 9.0
-                if work_hours <= standard_hours:
-                    continue  # not overtime-eligible
-
-                break_seconds = sum(
-                    max(0.0, (attendances[i + 1].check_in - attendances[i].check_out).total_seconds())
-                    for i in range(len(attendances) - 1)
-                )
-                overtime_seconds = (work_hours - standard_hours) * 3600
-
-                def _fmt(seconds):
-                    h, r = divmod(int(seconds), 3600)
-                    m = r // 60
-                    return f'{h}h {m}m'
-
-                rows.append({
-                    'id': row_id,
-                    'employee_id': emp.id,
-                    'employee_name': emp.name,
-                    'emp_code': emp._payroll_id(str(emp.id)),
-                    'department': emp.department_id.name or '',
-                    'manager': emp.parent_id.name or '',
-                    'attendance_status': 'Present',
-                    'attendance_date': d.isoformat(),
-                    'in_time': first_in.strftime('%I:%M %p') if first_in else '',
-                    'out_time': last_out.strftime('%I:%M %p') if last_out else '',
-                    'break_duration': _fmt(break_seconds),
-                    'overtime_duration': _fmt(overtime_seconds),
-                    'total_work_hour': _fmt(work_seconds),
-                    'audit_trail': 'Auto-detected from attendance',
-                    'ot_hours': round(work_hours - standard_hours, 2),
-                    'status': 'Open',
-                })
-                row_id += 1
-
-        rows.sort(key=lambda r: r['attendance_date'], reverse=True)
-        total = len(rows)
-        offset = (max(1, int(page)) - 1) * int(per_page)
-        page_rows = rows[offset:offset + int(per_page)]
-        pages = math.ceil(total / int(per_page)) if total and per_page else 0
-
-        return {
-            'rows': page_rows,
-            'total': total,
-            'page': int(page) if total else 0,
-            'pages': pages,
-        }
+    @http.route('/kredily/attendance/credit/decide', type='json', auth='user')
+    def attendance_credit_decide(self, ids, status):
+        """Approve/reject overtime or credit/revert comp-off for the selected log rows."""
+        if not request.env.user.has_group('hr.group_hr_manager'):
+            return {'success': False, 'error': 'Only HR managers can action overtime and comp-off.'}
+        if status not in ('approved', 'rejected', 'credited', 'reverted'):
+            return {'success': False, 'error': 'Invalid status.'}
+        rows = request.env['kredily.attendance.credit'].browse([int(i) for i in ids or []]).exists()
+        return {'success': True, 'count': rows.action_decide(status)}
 
     @http.route('/kredily/directory/attendance/daily_log', type='json', auth='user')
     def directory_attendance_daily_log(self, employee_id, date=None):
@@ -6787,7 +6948,7 @@ class KredilyController(http.Controller):
         'max_break_duration', 'max_breaks_enabled', 'max_breaks_count', 'auto_clock_out_enabled', 'clock_device', 'overtime_enabled',
         'overtime_approval_enabled', 'overtime_basis', 'overtime_min_work_hours', 'overtime_before_shift_enabled',
         'overtime_after_shift_enabled', 'overtime_break_impact', 'overtime_round_up_from', 'overtime_ignore_up_till',
-        'shift_24_hours_enabled', 'web_clock_enabled', 'live_gps_tracking_enabled', 'ip_restriction_enabled', 'kredeye_enabled',
+        'shift_24_hours_enabled', 'web_clock_enabled', 'live_gps_tracking_enabled', 'ip_restriction_enabled', 'allowed_ips', 'kredeye_enabled',
         'auto_clock_in_out_enabled', 'selfie_attendance_enabled', 'geo_fencing_enabled', 'geo_location_id',
         'attendance_radius', 'map_type', 'comp_off_enabled', 'comp_off_auto_approve_enabled',
         'simple_punches_enabled', 'penalty_rules_enabled',
@@ -6925,22 +7086,30 @@ class KredilyController(http.Controller):
     @http.route('/kredily/attendance/geo/list', type='json', auth='user')
     def attendance_geo_list(self):
         locations = request.env['kredily.attendance.geo.location'].search([], order='id asc')
-        return {'locations': [{'id': l.id, 'name': l.name} for l in locations]}
+        return {'locations': [{'id': l.id, 'name': l.name, 'latitude': l.latitude, 'longitude': l.longitude} for l in locations]}
 
     @http.route('/kredily/attendance/geo/create', type='json', auth='user')
-    def attendance_geo_create(self, name):
+    def attendance_geo_create(self, name, latitude=0.0, longitude=0.0):
         name = (name or '').strip()
         if not name:
             return {'success': False, 'error': 'Location name is required'}
-        loc = request.env['kredily.attendance.geo.location'].sudo().create({'name': name})
-        return {'success': True, 'location': {'id': loc.id, 'name': loc.name}}
+        try:
+            latitude, longitude = float(latitude or 0.0), float(longitude or 0.0)
+        except (TypeError, ValueError):
+            return {'success': False, 'error': 'Latitude and longitude must be numbers'}
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            return {'success': False, 'error': 'Latitude must be -90..90 and longitude -180..180'}
+        loc = request.env['kredily.attendance.geo.location'].sudo().create({
+            'name': name, 'latitude': latitude, 'longitude': longitude,
+        })
+        return {'success': True, 'location': {'id': loc.id, 'name': loc.name, 'latitude': loc.latitude, 'longitude': loc.longitude}}
 
     # ── Leave Rule Types ───────────────────────────────────────────
     LEAVE_RULE_TYPE_FIELDS = [
         'name', 'description', 'short_name', 'leaves_allowed', 'weekends_count_as_leave',
         'holidays_between_leave', 'accrual_basis', 'present_day_basis', 'accrual_frequency',
         'accrual_period', 'allowed_under_probation', 'allowed_under_notice', 'leave_encash_enabled',
-        'max_leaves_encashable', 'carry_forward_enabled', 'all_remaining_leaves',
+        'max_leaves_encashable', 'carry_forward_enabled', 'max_leaves_carry_forward', 'all_remaining_leaves',
         'max_leaves_allowed_in_month', 'continuous_leaves_allowed', 'negative_leaves_allowed',
         'negative_leaves_count', 'future_dated_leaves_allowed', 'future_dated_leaves_allowed_after',
         'backdated_leaves_allowed', 'backdated_leaves_allowed_up_to', 'apply_leaves_for_next_year_till',

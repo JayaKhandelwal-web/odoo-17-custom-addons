@@ -45,3 +45,8 @@ from . import kredily_arrear
 from . import kredily_pt
 from . import kredily_bank_integration
 from . import kredily_form16
+from . import kredily_attendance_anomaly
+from . import kredily_attendance_credit
+from . import kredily_leave_ledger
+from . import kredily_leave_encashment
+from . import kredily_tds_challan
