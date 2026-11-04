@@ -3226,7 +3226,28 @@ class KredilyController(http.Controller):
                 'billable': dict(env['hr.employee']._fields['kredily_billing_status'].selection).get(emp.kredily_billing_status, '') if emp.kredily_billing_status else '',
                 'contract_valid_upto': emp.kredily_contract_valid_upto.strftime('%d %b %Y') if emp.kredily_contract_valid_upto else '',
             })
-            
+
+        # Directory visibility (Payroll Settings): HR sees everything; other users only
+        # see the columns the company chose to show, apart from their own row.
+        user = env.user
+        if not (user.has_group('hr.group_hr_manager') or user.has_group('base.group_system')):
+            ds = env['kredily.payroll.settings'].get_settings()
+            hidden = {
+                'department': not ds.get('dir_show_department'),
+                'designation': not ds.get('dir_show_designation'),
+                'role': not ds.get('dir_show_designation'),
+                'email': not ds.get('dir_show_email'),
+                'phone': not ds.get('dir_show_phone'),
+                'location': not ds.get('dir_show_location'),
+            }
+            own_id = user.employee_id.id
+            for r in rows:
+                if r['id'] == own_id:
+                    continue
+                for key, hide in hidden.items():
+                    if hide:
+                        r[key] = ''
+
         import math
         pages = max(1, math.ceil(total / int(per_page))) if per_page else 1
 
