@@ -886,7 +886,7 @@ class SfExpenseFormView extends Component {
             showExpenseDateCalendar: false,
             expenseDateCalendarMonth: new Date(),
             viewingAttachment: null,
-            form: this._blankForm(),
+            form: this._blankForm(params.vehicleId),
 
             showTaskPicker: false,
             showExpenseTasksPage: false,
@@ -902,9 +902,9 @@ class SfExpenseFormView extends Component {
         onWillStart(async () => { await this._load(); });
     }
 
-    _blankForm() {
+    _blankForm(vehicleId) {
         return {
-            vehicle_id: "",
+            vehicle_id: vehicleId || "",
             datetime: this._nowLocal(),
             odometer: "",
             no_mileage: false,
