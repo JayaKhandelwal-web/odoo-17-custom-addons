@@ -129,6 +129,17 @@ class Vehicle(models.Model):
     color = fields.Char(string='Color')
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Notes')
+    asset_condition = fields.Selection([
+        ('good', 'Good'),
+        ('fair', 'Fair'),
+        ('poor', 'Poor'),
+        ('unserviceable', 'Unserviceable'),
+    ], string='Asset Condition', tracking=True)
+    recommend_maintenance_schedule = fields.Boolean(
+        string='Recommend Maintenance Schedule',
+        help='Recommend a maintenance schedule for this vehicle based on its '
+             'make, model, vehicle type and year.',
+    )
     
     # Group and Management
     group_id = fields.Many2one(
