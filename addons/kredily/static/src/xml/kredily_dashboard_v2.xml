@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -509,7 +509,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -903,7 +903,7 @@
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'payroll_v2' ? ' knd2-nav-active' : '')" t-on-click="openPayrollV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M6 8h8M6 11h5M10 14h4"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/></svg><span>Payroll 2.0</span>
           </div>
-          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('expense')">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'expense_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('expense')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M5 2.5h10v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2z"/><path d="M8 7h4M8 10h4"/></svg><span>Expense 2.0</span>
           </div>
           <div class="knd2-nav-item">
@@ -999,10 +999,13 @@
           <div class="p2-ai-body">
             <div class="p2-ai-label" t-esc="'Kredily AI &#183; ' + dateLabel"/>
             <div class="p2-ai-text">
+              <t t-if="state.claudeInsight"><t t-esc="state.claudeInsight"/></t>
+              <t t-else="">
               <t t-esc="state.data.total_employees"/> active employees &#183;
               <t t-esc="formatShort(state.data.net_pay)"/> net payroll this cycle
               <t t-if="state.data.missing_pan_count"> &#183; <t t-esc="state.data.missing_pan_count"/> employees missing PAN</t>
               <t t-if="state.data.pending_count"> &#183; <t t-esc="state.data.pending_count"/> payroll entries pending</t>
+              </t>
             </div>
           </div>
           <div class="p2-ai-chips">
@@ -10687,6 +10690,11 @@
             <t t-call="kredily.MyPayContent"/>
           </div>
         </div>
+      </t>
+
+      <!-- Expense Admin -->
+      <t t-elif="state.activeApp === 'expense_v2'">
+        <div class="knd2-ppl-page"><KredilyExpenseAdmin/></div>
       </t>
 
       <!-- Letters 2.0 -->

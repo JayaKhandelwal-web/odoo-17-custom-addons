@@ -1107,6 +1107,11 @@ class KredilyPayRegister(models.Model):
         deductions = [(l, v) for l, v in deductions if v]
         total_deductions = sum(v for _, v in deductions)
 
+        if theme['format'] == '1':
+            # Format 1 is the layout of the original Kredily payslip.
+            return self._payslip_pdf_kredily(company, month_name, year, earnings, deductions,
+                                             total_earnings, total_deductions)
+
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle('title', parent=styles['Heading1'], alignment=TA_CENTER, fontSize=15,
                                      fontName=bold_font)
@@ -1219,6 +1224,117 @@ class KredilyPayRegister(models.Model):
         elements.append(Paragraph('This is a system generated payslip and does not require signature.', note_style))
 
         doc.build(elements)
+        return buf.getvalue()
+
+    def _payslip_pdf_kredily(self, company, month_name, year, earnings, deductions,
+                             total_earnings, total_deductions):
+        """Payslip laid out exactly like the original Kredily PDF: logo left with the
+        company name and address centred, a boxed employee block, one boxed
+        Earnings | Deductions table, amounts with one decimal and the Net Pay line."""
+        import base64
+        import io
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_CENTER
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        black = colors.black
+        money = lambda v: '%.1f' % round(float(v or 0), 1)
+        W = 174 * mm
+
+        title = ParagraphStyle('kt', fontName='Helvetica', fontSize=19, leading=24, alignment=TA_CENTER)
+        addr = ParagraphStyle('ka', fontName='Helvetica', fontSize=10, leading=14, alignment=TA_CENTER)
+        month = ParagraphStyle('km', fontName='Helvetica', fontSize=15, leading=20, alignment=TA_CENTER)
+        foot = ParagraphStyle('kf', fontName='Helvetica', fontSize=11, leading=14, alignment=TA_CENTER)
+        words = ParagraphStyle('kw', fontName='Helvetica', fontSize=8.5, leading=11)
+
+        buf = io.BytesIO()
+        doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=16 * mm, bottomMargin=16 * mm,
+                                leftMargin=18 * mm, rightMargin=18 * mm)
+        els = []
+
+        addr_bits = [company.street, company.street2, company.city,
+                     company.state_id.name if company.state_id else '', company.zip]
+        addr_text = ', '.join(b for b in addr_bits if b)
+        logo = ''
+        if company.logo:
+            try:
+                logo = Image(io.BytesIO(base64.b64decode(company.logo)), width=28 * mm, height=28 * mm,
+                             kind='proportional')
+                logo.hAlign = 'LEFT'
+            except Exception:
+                logo = ''
+        text_block = [Paragraph(company.name or 'Company', title)]
+        if addr_text:
+            text_block.append(Paragraph(addr_text, addr))
+        head = Table([[logo, text_block, '']], colWidths=[34 * mm, 106 * mm, 34 * mm])
+        head.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                                  ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                                  ('RIGHTPADDING', (0, 0), (-1, -1), 0)]))
+        els += [head, Spacer(1, 12), Paragraph('Payslip for the Month of %s, %s' % (month_name, year), month),
+                Spacer(1, 12)]
+
+        lop_total = float(self._lop_days() or 0) + float(self.penalty_lop_days or 0)
+        wd = (self.working_days or '').split('/')[0].strip()
+        try:
+            wd = '%g' % float(wd)
+        except ValueError:
+            pass
+        info = [
+            ['Name', ': %s' % (self.employee_name or ''), 'Employee ID', ': %s' % (self.employee_id._payroll_id() or '')],
+            ['Designation', ': %s' % (self.designation or ''), 'Bank Name', ': %s' % (self.bank_name or '')],
+            ['Department', ': %s' % (self.department or ''), 'Bank Account No', ': %s' % (self.bank_account or '')],
+            ['Location', ': %s' % (self.location or ''), 'PAN No', ': %s' % (self.pan_number or '')],
+            ['Effective Work Days', ': %s' % wd, '', ''],
+            ['LOP', ': %s' % money(lop_total), '', ''],
+        ]
+        info_t = Table(info, colWidths=[41.5 * mm, 45.5 * mm, 41.5 * mm, 45.5 * mm])
+        info_t.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'), ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('BOX', (0, 0), (-1, -1), 1, black), ('LINEAFTER', (1, 0), (1, -1), 1, black),
+            ('TOPPADDING', (0, 0), (-1, -1), 4.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 4.5),
+            ('LEFTPADDING', (0, 0), (-1, -1), 5),
+        ]))
+        els += [info_t, Spacer(1, 12)]
+
+        n = max(len(earnings), len(deductions), 1)
+        rows = [['Earnings', 'Amount', 'Deductions', 'Amount']]
+        for i in range(n):
+            e = earnings[i] if i < len(earnings) else ('', None)
+            d = deductions[i] if i < len(deductions) else ('', None)
+            rows.append([e[0], money(e[1]) if e[1] is not None else '',
+                         d[0], money(d[1]) if d[1] is not None else ''])
+        rows.append(['Total Earnings (Rs)', money(total_earnings), 'Total Deductions (Rs)', money(total_deductions)])
+        ed = Table(rows, colWidths=[60 * mm, 27 * mm, 60 * mm, 27 * mm])
+        last = len(rows) - 1
+        ed.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'), ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('ALIGN', (1, 0), (1, -1), 'RIGHT'), ('ALIGN', (3, 0), (3, -1), 'RIGHT'),
+            ('BOX', (0, 0), (-1, -1), 1, black), ('LINEAFTER', (1, 0), (1, -1), 1, black),
+            ('LINEBELOW', (0, 0), (-1, 0), 1, black), ('LINEABOVE', (0, last), (-1, last), 1, black),
+            ('TOPPADDING', (0, 0), (-1, -1), 4.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 4.5),
+            ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ]))
+        els += [ed, Spacer(1, 6)]
+
+        net = Table([['Net Pay For The Month', ': %s' % money(self.net_pay)]], colWidths=[55 * mm, 32 * mm])
+        net.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'), ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'), ('LEFTPADDING', (0, 0), (0, 0), 3),
+            ('RIGHTPADDING', (1, 0), (1, 0), 5),
+        ]))
+        net.hAlign = 'LEFT'
+        els += [net, Spacer(1, 14),
+                Paragraph('(Rupees %s)' % self._number_to_words_indian(self.net_pay), words),
+                Spacer(1, 22)]
+        rule = Table([['']], colWidths=[W - 24 * mm], rowHeights=[1])
+        rule.setStyle(TableStyle([('LINEABOVE', (0, 0), (-1, 0), 1, black)]))
+        els += [rule, Spacer(1, 12),
+                Paragraph('This is a system generated payslip and does not require signature.', foot)]
+        doc.build(els)
         return buf.getvalue()
 
     @api.model

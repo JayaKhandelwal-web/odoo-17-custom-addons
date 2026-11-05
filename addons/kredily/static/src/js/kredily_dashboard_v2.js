@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { Component, useState, useRef, onWillStart, onMounted, onPatched, onWillUnmount, useEffect } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
+import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 
 // The Kredily wordmark uses Open Sans, which Odoo only bundles for its
 // print/report assets, not the backend UI this app runs in - load it
@@ -369,6 +370,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
+    static components = { KredilyExpenseAdmin };
 
     setup() {
         _ensureKredilyFont();
@@ -1248,6 +1250,7 @@ export class KredilyDashboard extends Component {
             f24qData: [],
             form12bbRows: [],
             insights: { loaded: false, loading: false, data: null },
+            claudeInsight: '',
             f24qTab: 'overview',
             f24qActiveQuarter: 'q1',
             f24qChallanQuarter: 'q4',
@@ -2020,7 +2023,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'idstudio'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'idstudio'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -2151,6 +2154,21 @@ export class KredilyDashboard extends Component {
         return this._loadDataPromise;
     }
 
+    async loadClaudeInsight() {
+        if (this.state.dashRole !== 'ceo') return;
+        const d = this.state.data || {};
+        try {
+            const res = await this.rpc('/kredily/ai/insight', { metrics: {
+                total_employees: d.total_employees, net_pay: d.net_pay,
+                missing_pan_count: d.missing_pan_count, pending_count: d.pending_count,
+                avg_presence_pct: d.avg_presence_pct, attrition_pct: d.attrition_pct,
+            } });
+            this.state.claudeInsight = (res && res.text) || '';
+        } catch (e) {
+            console.warn('Claude insight unavailable:', e);
+        }
+    }
+
     async _loadDataNow(openActiveCycle = false) {
         // First load (and every fresh entry into Payroll 2.0) asks the server for
         // the cycle that is active today instead of a month picked by the client.
@@ -2183,6 +2201,7 @@ export class KredilyDashboard extends Component {
                 await this.loadAdhocData();
             }
             this.loadSalaryStructures();
+            this.loadClaudeInsight();
         } catch (e) {
             console.error('Kredily load error:', e);
         }
@@ -10545,6 +10564,15 @@ export class KredilyDashboard extends Component {
         }
         if (module === 'holiday') {
             this.openHolidayV2();
+            return;
+        }
+        if (module === 'expense' && this.state.dashRole === 'ceo') {
+            this._applyActiveApp('expense_v2');
+            this._syncAppHash('expense_v2');
+            return;
+        }
+        if (module === 'expense') {
+            this.openMyProfileV2().then(() => this.setMyProfileV2Tab('expense'));
             return;
         }
         if (module === 'letter_ai') {

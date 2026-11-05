@@ -62,6 +62,16 @@ class KredilyController(http.Controller):
                         request.env.user.login, period_start, result.get('month_start'))
         return result
 
+    @http.route('/kredily/ai/insight', type='json', auth='user')
+    def ai_insight(self, metrics=None):
+        if not request.env.user.has_group('base.group_system') and \
+                not request.env.user.has_group('hr.group_hr_manager'):
+            return {'error': 'forbidden'}
+        allowed = ('total_employees', 'net_pay', 'missing_pan_count',
+                   'pending_count', 'avg_presence_pct', 'attrition_pct')
+        clean = {k: (metrics or {}).get(k) for k in allowed if k in (metrics or {})}
+        return request.env['kredily.claude'].ceo_insight(clean)
+
     @staticmethod
     def _parse_hhmm(text, fmt):
         try:
