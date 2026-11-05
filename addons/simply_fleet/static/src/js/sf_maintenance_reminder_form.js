@@ -318,10 +318,10 @@ class SfMaintenanceReminderFormView extends Component {
                                 </button>
                                 <t t-if="state.showDurationDropdown">
                                     <div class="sf-mr-duration-dropdown-panel">
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('days')">Days</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('weeks')">Weeks</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('months')">Months</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectDurationUnit('years')">Years</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectDurationUnit('days')">Days</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectDurationUnit('weeks')">Weeks</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectDurationUnit('months')">Months</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectDurationUnit('years')">Years</div>
                                     </div>
                                 </t>
                             </div>
@@ -347,10 +347,10 @@ class SfMaintenanceReminderFormView extends Component {
                                 </button>
                                 <t t-if="state.showNotifyDurationDropdown">
                                     <div class="sf-mr-duration-dropdown-panel">
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('days')">Days</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('weeks')">Weeks</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('months')">Months</div>
-                                        <div class="sf-mr-dd-item" t-on-click="() => onSelectNotifyDurationUnit('years')">Years</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectNotifyDurationUnit('days')">Days</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectNotifyDurationUnit('weeks')">Weeks</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectNotifyDurationUnit('months')">Months</div>
+                                        <div class="sf-mr-dd-item" t-on-click="() => this.onSelectNotifyDurationUnit('years')">Years</div>
                                     </div>
                                 </t>
                             </div>

@@ -8081,24 +8081,21 @@
         flex: 1 1 0;
         height: 44px;
         margin-left: 0;
-        font-size: 19.5px;
-    }
-    #sf_maintenance_reminder_form_root .sf-task-modal {
-        font-size: 19px;
+        font-size: 14.5px;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-form-input {
         height: 43px;
-        font-size: 19px;
+        font-size: 14.5px;
         border-color: #6c757d;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-form-textarea {
         height: 43px;
-        font-size: 19px;
+        font-size: 14.5px;
         resize: none;
         border-color: #6c757d;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-mf-checkbox-row2 {
-        font-size: 19px;
+        font-size: 13px;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-mf-checkbox-row2 input[type="checkbox"] {
         accent-color: #14325c;
@@ -8108,7 +8105,7 @@
         border-color: #14325c;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-task-recurring-hint {
-        font-size: 18px;
+        font-size: 11.5px;
     }
     /* Dark gray borders for all form inputs and selects */
     #sf_maintenance_reminder_form_root .sf-form-input,
@@ -8142,12 +8139,12 @@
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-floating-field .sf-form-input::placeholder,
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-floating-field .sf-form-textarea::placeholder {
         color: #999 !important;
-        font-size: 19px;
+        font-size: 14.5px;
     }
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-floating-field .sf-form-input:not(:placeholder-shown)::placeholder,
     #sf_maintenance_reminder_form_root .sf-task-modal .sf-floating-field .sf-form-textarea:not(:placeholder-shown)::placeholder {
         color: #666;
-        font-size: 17px;
+        font-size: 12.5px;
     }
 
     /* Add gap below form labels (Service Every, Notify me, etc.) */
@@ -8881,24 +8878,21 @@
         flex: 1 1 0;
         height: 44px;
         margin-left: 0;
-        font-size: 19.5px;
-    }
-    #sf_vehicle_renewal_form_root .sf-task-modal {
-        font-size: 19px;
+        font-size: 14.5px;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-form-input {
         height: 43px;
-        font-size: 19px;
+        font-size: 14.5px;
         border-color: #6c757d;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-form-textarea {
         height: 43px;
-        font-size: 19px;
+        font-size: 14.5px;
         resize: none;
         border-color: #6c757d;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-mf-checkbox-row2 {
-        font-size: 19px;
+        font-size: 13px;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-mf-checkbox-row2 input[type="checkbox"] {
         accent-color: #14325c;
@@ -8908,7 +8902,7 @@
         border-color: #14325c;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-task-recurring-hint {
-        font-size: 18px;
+        font-size: 11.5px;
     }
     /* Dark gray borders for all form inputs and selects */
     #sf_vehicle_renewal_form_root .sf-form-input,
@@ -8942,12 +8936,12 @@
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-floating-field .sf-form-input::placeholder,
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-floating-field .sf-form-textarea::placeholder {
         color: #999 !important;
-        font-size: 19px;
+        font-size: 14.5px;
     }
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-floating-field .sf-form-input:not(:placeholder-shown)::placeholder,
     #sf_vehicle_renewal_form_root .sf-task-modal .sf-floating-field .sf-form-textarea:not(:placeholder-shown)::placeholder {
         color: #666;
-        font-size: 17px;
+        font-size: 12.5px;
     }
 
     /* Add gap below form labels (Service Every, Notify me, etc.) */
@@ -20152,3 +20146,781 @@ body.knk_night_mode .sf-inspection-page .sf-dd-item-active .sf-dd-veh-name {
     display: flex; align-items: center; justify-content: center; font-size: 12px; color: #000;
 }
 .sf-attach-dropzone-fu .sf-attach-browse-link { color: #2b7fff; text-decoration: none; font-size: 12px; }
+
+/* ============================================================
+   ISSUES — mobile card list (filter bar, search, status chips,
+   card list, floating Add button). Same recipe as Vehicle
+   Renewals' mobile view; priority line + status badge match the
+   Simply Fleet Android app's Issues screen. See sf_issue_shell.js.
+   ============================================================ */
+@media (max-width: 767px) {
+    #sf_issue_shell_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_issue_shell_root .sf-mob-only {
+        display: block;
+    }
+    #sf_issue_shell_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_issue_shell_root .sf-hdr,
+    #sf_issue_shell_root .sf-mr-mob-filterbar,
+    #sf_issue_shell_root .sf-mr-mob-searchbar,
+    #sf_issue_shell_root .sf-trip-chip-row {
+        flex-shrink: 0 !important;
+    }
+    #sf_issue_shell_root .sf-is-mob-list {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #sf_issue_shell_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px 14px 48px !important;
+        margin: 0 !important;
+    }
+    #sf_issue_shell_root .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Bottom-sheet pickers (All assets / All groups) — same .sf-dd-*
+       recipe used across every other mobile picker in this app. */
+    #sf_issue_shell_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1490;
+    }
+    #sf_issue_shell_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_issue_shell_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_issue_shell_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_issue_shell_root .sf-dd-handle-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_issue_shell_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_issue_shell_root .sf-dd-title {
+        flex: 0 0 auto;
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+    #sf_issue_shell_root .sf-dd-search {
+        position: relative;
+        flex: 0 0 auto;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #sf_issue_shell_root .sf-dd-search input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14.5px !important;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_issue_shell_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_issue_shell_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_issue_shell_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_issue_shell_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_issue_shell_root .sf-dd-search-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: #6c757d;
+        font-size: 13px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+    #sf_issue_shell_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+    #sf_issue_shell_root .sf-dd-item {
+        padding: 13px 12px !important;
+        font-size: 14.5px !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        border-bottom: none !important;
+        box-shadow: inset 0 -1px 0 0 #d5d5d5 !important;
+    }
+    /* Drop the "All Assets"/"All Groups" reset row — it's the first item
+       and would otherwise show a stray highlighted header bar since the
+       sheet's own title already reads "All assets"/"All groups". */
+    #sf_issue_shell_root .sf-dd-list > .sf-dd-item:first-child {
+        display: none !important;
+    }
+    #sf_issue_shell_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_issue_shell_root .sf-dd-veh-icon {
+        flex: 0 0 34px !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+        box-sizing: border-box !important;
+        border-radius: 50% !important;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    #sf_issue_shell_root .sf-dd-veh-icon img {
+        width: 20px !important;
+        height: 20px !important;
+        max-width: 20px !important;
+        object-fit: contain;
+        display: block;
+    }
+    #sf_issue_shell_root .sf-dd-veh-info {
+        min-width: 0;
+    }
+    #sf_issue_shell_root .sf-dd-veh-type {
+        display: none !important;
+    }
+    #sf_issue_shell_root .sf-mr-chevron-open {
+        transform: rotate(180deg);
+    }
+
+    /* Single "All assets | All groups" bar with one icon avatar, same
+       recipe as the Vehicle Renewals filter bar. */
+    #sf_issue_shell_root .sf-mr-mob-filterbar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        background: #DFE3EE;
+        padding: 10px 12px;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_issue_shell_root .sf-mr-mob-filterbar-icon {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a90d9;
+    }
+    #sf_issue_shell_root .sf-mr-mob-filterbar-divider {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 24px;
+        background: #d6d8de;
+    }
+    #sf_issue_shell_root .sf-mr-mob-filter-seg {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_issue_shell_root .sf-mr-mob-filter-seg span {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #sf_issue_shell_root .sf-mr-mob-filter-clear {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        color: #495057;
+        font-size: 12px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    /* Search bar */
+    #sf_issue_shell_root .sf-mvc-searchbar {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 12px 10px 12px;
+        padding: 14px 12px;
+        box-sizing: border-box;
+        background: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #3b3a42;
+        color: #3b3a42;
+    }
+    #sf_issue_shell_root .sf-mvc-searchbar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 15px;
+        font-family: inherit;
+        color: #112b3c;
+    }
+    #sf_issue_shell_root .sf-mvc-searchbar input::placeholder {
+        color: transparent !important;
+    }
+    #sf_issue_shell_root .sf-mvc-search-label {
+        position: absolute;
+        top: 50%;
+        left: 35px;
+        max-width: calc(100% - 100px);
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 15px;
+        color: #3b3a42;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_issue_shell_root .sf-mvc-searchbar:has(input:focus) .sf-mvc-search-label,
+    #sf_issue_shell_root .sf-mvc-searchbar:has(input:not(:placeholder-shown)) .sf-mvc-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_issue_shell_root .sf-mr-mob-icon-btn {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border: none;
+        background: transparent;
+        color: #3b3a42;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    /* Status filter chips (Open / In Progress / Closed) */
+    #sf_issue_shell_root .sf-trip-chip-row {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 12px;
+        background: #ffffff;
+        overflow-x: auto;
+    }
+    #sf_issue_shell_root .sf-mvc-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        height: 40px;
+        padding: 0 20px;
+        border-radius: 5px;
+        border: 1px solid #c3cad6;
+        background: #ffffff;
+        color: #495057;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    #sf_issue_shell_root .sf-mvc-chip svg {
+        display: none;
+    }
+    #sf_issue_shell_root .sf-mvc-chip-active {
+        background: #2d6187;
+        border-color: #2d6187;
+        color: #ffffff;
+    }
+    #sf_issue_shell_root .sf-mvc-chip-active svg {
+        display: block;
+    }
+
+    /* Floating Add button */
+    #sf_issue_shell_root .sf-mobile-fab {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        height: 50px;
+        padding: 0 22px;
+        background: #14325c;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        z-index: 20;
+        cursor: pointer;
+    }
+
+    /* Card list — vehicle + status badge on top row, issue title,
+       reported-by, date, priority line below. */
+    #sf_issue_shell_root .sf-is-mob-list {
+        background: #ffffff;
+        padding-bottom: 90px;
+    }
+    #sf_issue_shell_root .sf-mmc-empty {
+        padding: 48px 20px;
+        text-align: center;
+    }
+    #sf_issue_shell_root .sf-mmc-empty-title {
+        font-weight: 600;
+        color: #333;
+    }
+    #sf_issue_shell_root .sf-is-mob-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 16px;
+        border-bottom: 1px solid #d6d8de;
+    }
+    #sf_issue_shell_root .sf-is-mob-avatar {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_issue_shell_root .sf-is-mob-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_issue_shell_root .sf-is-mob-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_issue_shell_root .sf-is-mob-vehicle {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0d6efd;
+    }
+    #sf_issue_shell_root .sf-is-mob-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #112b3c;
+        margin-top: 3px;
+    }
+    #sf_issue_shell_root .sf-is-mob-line {
+        font-size: 12.5px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    #sf_issue_shell_root .sf-is-mob-priority {
+        font-size: 12.5px;
+        color: #495057;
+        margin-top: 2px;
+    }
+}
+
+/* Add/Edit Issue form — desktop layout (replaces old inline styles). */
+#sf_issue_form_root .sf-issue-form-layout {
+    display: flex;
+    gap: 100px;
+    align-items: flex-start;
+}
+#sf_issue_form_root .sf-issue-form-main {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+#sf_issue_form_root .sf-issue-form-side {
+    flex: 0 0 200px;
+}
+
+/* ═══════════════ Add/Edit Issue form — mobile ═══════════════
+   Mirrors the established sf_vehicle_renewal_form_root mobile pattern:
+   full-screen page, mobile vehicle bar reusing the desktop dropdown
+   panel as a bottom sheet, .sf-mileage-top-row collapsed to a single
+   column. */
+@media (max-width: 767px) {
+    #sf_issue_form_root.sf-inspection-page {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+    #sf_issue_form_root .sf-mob-only {
+        display: block;
+    }
+    #sf_issue_form_root .sf-desktop-only {
+        display: none !important;
+    }
+    #sf_issue_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 14px 16px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+    }
+    #sf_issue_form_root .sf-mob-back-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: #ffffff;
+        padding: 0;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #sf_issue_form_root .sf-title-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_issue_form_root .sf-title {
+        color: #ffffff !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+    }
+    #sf_issue_form_root .sf-hdr .sf-save-btn {
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zM15 9H5V5h10v4zm-3 10c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'/%3E%3C/svg%3E") no-repeat center / 19px !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0 !important;
+    }
+
+    /* Mobile vehicle bar at the top of the page. */
+    #sf_issue_form_root .sf-mob-veh-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        background: #DFE3EE;
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid #6b6b6b;
+    }
+    #sf_issue_form_root .sf-mob-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 2px solid #4a90d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_issue_form_root .sf-mob-veh-name {
+        flex: 1 1 auto;
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #112b3c;
+    }
+    #sf_issue_form_root .sf-issue-mob-status-row {
+        padding: 10px 16px 0;
+        background: #ffffff;
+    }
+
+    /* Asset field: label/desktop toggle hidden (mobile bar above drives
+       the same picker); keep the wrapper itself un-hidden since the
+       dropdown panel renders via position:fixed from inside it. */
+    #sf_issue_form_root .sf-form-field-vehicle {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+    #sf_issue_form_root .sf-mileage-top-row > .sf-form-field-vehicle:first-child .sf-form-label,
+    #sf_issue_form_root .sf-mileage-top-row > .sf-form-field-vehicle:first-child .sf-dd-toggle {
+        display: none !important;
+    }
+    #sf_issue_form_root .sf-mileage-top-row > .sf-form-field-vehicle:first-child {
+        display: contents;
+    }
+    #sf_issue_form_root .sf-dd-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        z-index: 1400;
+    }
+    #sf_issue_form_root .sf-dd-panel {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 55vh;
+        max-height: 94vh;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2) !important;
+        z-index: 1500 !important;
+        display: flex;
+        flex-direction: column;
+        transition: height 0.25s ease;
+    }
+    #sf_issue_form_root .sf-dd-panel.sf-dd-expanded {
+        height: 92vh;
+    }
+    #sf_issue_form_root .sf-dd-panel.sf-dd-dragging {
+        transition: none;
+    }
+    #sf_issue_form_root .sf-dd-handle-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #sf_issue_form_root .sf-dd-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d0d3d8;
+    }
+    #sf_issue_form_root .sf-dd-list {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #sf_issue_form_root .sf-dd-search {
+        position: relative;
+        margin: 0 18px 10px;
+        padding: 10px 12px !important;
+        border: 1px solid #3d3d3d !important;
+        border-radius: 8px !important;
+    }
+    #sf_issue_form_root .sf-dd-search input::placeholder {
+        color: transparent !important;
+    }
+    #sf_issue_form_root .sf-dd-search-label {
+        position: absolute;
+        top: 50%;
+        left: 38px;
+        transform: translateY(-50%);
+        background: transparent;
+        padding: 0;
+        font-size: 14.5px;
+        color: #6b6b6b;
+        transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background 0.15s ease;
+        pointer-events: none;
+    }
+    #sf_issue_form_root .sf-dd-search:has(input:focus) .sf-dd-search-label,
+    #sf_issue_form_root .sf-dd-search:has(input:not(:placeholder-shown)) .sf-dd-search-label {
+        top: 0;
+        left: 10px;
+        transform: translateY(-50%);
+        background: #ffffff;
+        padding: 0 6px;
+        font-size: 12px;
+        color: #5e5c62;
+    }
+    #sf_issue_form_root .sf-dd-veh-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d3e4f6;
+        border: 1px solid #a9c6ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #sf_issue_form_root .sf-dd-veh-item {
+        gap: 12px !important;
+    }
+    #sf_issue_form_root .sf-dd-veh-type,
+    #sf_issue_form_root .sf-dd-status {
+        display: none !important;
+    }
+    #sf_issue_form_root .sf-dd-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #112b3c;
+        padding: 4px 18px 14px;
+    }
+
+    /* Single-column layout: the two-column Asset/Odometer, Date/Time,
+       Reported By/Source rows all stack; the right sidebar (Status,
+       Priority, Out of service) drops below the main column. */
+    #sf_issue_form_root .sf-issue-form-layout {
+        display: block !important;
+        gap: 0 !important;
+    }
+    #sf_issue_form_root .sf-mileage-top-row {
+        display: block !important;
+    }
+    #sf_issue_form_root .sf-card {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 12px 16px !important;
+    }
+    #sf_issue_form_root .sf-form-label {
+        margin-bottom: 8px;
+        font-size: 14.5px !important;
+    }
+    #sf_issue_form_root .sf-form-input,
+    #sf_issue_form_root .sf-form-select,
+    #sf_issue_form_root .sf-form-textarea {
+        border-color: #6c757d !important;
+        font-size: 14.5px !important;
+    }
+    #sf_issue_form_root .sf-form-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23495057' d='M1 4l5 4 5-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 12px;
+        padding-right: 36px;
+        cursor: pointer;
+    }
+    #sf_issue_form_root .sf-issue-priority-field {
+        margin-top: 14px;
+    }
+
+    /* Out of service — styled as a toggle switch instead of a plain
+       checkbox for easier tapping. */
+    #sf_issue_form_root .sf-issue-oos-toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 16px;
+        font-size: 14px;
+        color: #112b3c;
+        cursor: pointer;
+    }
+    #sf_issue_form_root .sf-issue-oos-switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 22px;
+        flex: 0 0 auto;
+    }
+    #sf_issue_form_root .sf-issue-oos-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    #sf_issue_form_root .sf-issue-oos-slider {
+        position: absolute;
+        inset: 0;
+        background: #c3cad6;
+        border-radius: 999px;
+        transition: background 0.15s ease;
+    }
+    #sf_issue_form_root .sf-issue-oos-slider::before {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        left: 2px;
+        top: 2px;
+        background: #ffffff;
+        border-radius: 50%;
+        transition: transform 0.15s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    #sf_issue_form_root .sf-issue-oos-switch input:checked + .sf-issue-oos-slider {
+        background: #dc3545;
+    }
+    #sf_issue_form_root .sf-issue-oos-switch input:checked + .sf-issue-oos-slider::before {
+        transform: translateX(18px);
+    }
+}

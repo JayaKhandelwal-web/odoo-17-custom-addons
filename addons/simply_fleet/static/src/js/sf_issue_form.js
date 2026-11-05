@@ -38,12 +38,15 @@ class SfIssueFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_issue_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Issue' : 'Add Issue'"/></span>
         </div>
         <div class="sf-hdr-right">
             <t t-if="state.resId">
-                <div class="sf-hdr-dd-wrap">
+                <div class="sf-hdr-dd-wrap sf-desktop-only">
                     <button class="sf-cancel-btn sf-hdr-dd-btn" t-on-click.stop="onToggleCloseMenu">
                         Close Issue
                         <svg class="sf-cat-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
@@ -55,10 +58,10 @@ class SfIssueFormView extends Component {
                         </div>
                     </t>
                 </div>
-                <button class="sf-cancel-btn" t-on-click="onHeaderCreateWorkOrder">Create Work Order</button>
+                <button class="sf-cancel-btn sf-desktop-only" t-on-click="onHeaderCreateWorkOrder">Create Work Order</button>
             </t>
             <button class="sf-save-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onSave">Save</button>
-            <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
+            <button class="sf-cancel-btn sf-desktop-only" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
 
@@ -68,9 +71,26 @@ class SfIssueFormView extends Component {
         </div>
     </t>
     <t t-else="">
+        <!-- Mobile-only vehicle bar — reuses the same dropdown state/panel
+             as the desktop Asset field below. -->
+        <div class="sf-mob-veh-bar sf-mob-only" t-on-click="onToggleVehicleDropdown">
+            <span class="sf-mob-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:22px;height:22px;"/></span>
+            <span class="sf-mob-veh-name"><t t-esc="selectedVehicle ? selectedVehicle.name : 'Select vehicle'"/></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+
+        <!-- Mobile-only status/priority chip row, always visible even
+             before a vehicle is picked (mirrors the native app's Add
+             Issue screen showing Status/Priority up top). -->
+        <t t-if="state.resId">
+            <div class="sf-mob-only sf-issue-mob-status-row">
+                <span t-attf-class="sf-badge {{statusMeta.cls}}"><t t-esc="statusMeta.label"/></span>
+            </div>
+        </t>
+
         <div class="sf-card sf-form-card">
-            <div style="display:flex; gap:100px; align-items:flex-start;">
-                <div style="flex:0 1 auto; min-width:0;">
+            <div class="sf-issue-form-layout">
+                <div class="sf-issue-form-main">
                     <div class="sf-mileage-top-row">
                         <div class="sf-form-field sf-form-field-vehicle">
                             <label class="sf-form-label">Asset</label>
@@ -79,10 +99,14 @@ class SfIssueFormView extends Component {
                                     <span><t t-esc="selectedVehicle ? selectedVehicle.name : 'Search assets'"/></span>
                                 </button>
                                 <t t-if="state.showVehicleDropdown">
-                                    <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-backdrop sf-mob-only" t-on-click="onToggleVehicleDropdown"/>
+                                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                        <div class="sf-dd-title sf-mob-only">All vehicles</div>
                                         <div class="sf-dd-search">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                             <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                            <label class="sf-dd-search-label sf-mob-only">Search</label>
                                             <t t-if="state.vehicleSearchText">
                                                 <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
                                             </t>
@@ -90,6 +114,7 @@ class SfIssueFormView extends Component {
                                         <div class="sf-dd-list">
                                             <t t-foreach="filteredVehicles" t-as="v" t-key="v.id">
                                                 <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isSel(v.id, state.form.vehicle_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFromDropdown(v.id)">
+                                                    <span class="sf-dd-veh-icon sf-mob-only"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                                     <div class="sf-dd-veh-info">
                                                         <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
                                                         <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
@@ -247,14 +272,14 @@ class SfIssueFormView extends Component {
                 </div>
 
                 <t t-if="state.form.vehicle_id">
-                <div style="flex:0 0 200px;">
-                    <div class="sf-form-field">
+                <div class="sf-issue-form-side">
+                    <div class="sf-form-field sf-desktop-only">
                         <label class="sf-form-label">Status</label>
                         <div>
                             <span t-attf-class="sf-badge {{statusMeta.cls}}"><t t-esc="statusMeta.label"/></span>
                         </div>
                     </div>
-                    <div class="sf-form-field" style="margin-top:14px;">
+                    <div class="sf-form-field sf-issue-priority-field">
                         <label class="sf-form-label">Priority</label>
                         <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.priority ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('priority', ev.target.value)">
                             <option value="" t-att-selected="state.form.priority === ''">Select Priority</option>
@@ -266,8 +291,11 @@ class SfIssueFormView extends Component {
                             <div class="sf-required-msg">This is required</div>
                         </t>
                     </div>
-                    <label style="display:flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;color:#333;cursor:pointer;">
-                        <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
+                    <label class="sf-issue-oos-toggle-row">
+                        <span class="sf-issue-oos-switch">
+                            <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
+                            <span class="sf-issue-oos-slider"></span>
+                        </span>
                         Asset out of service
                     </label>
                 </div>
@@ -295,6 +323,34 @@ class SfIssueFormView extends Component {
             }
         });
 
+        /* Mobile bottom-sheet drag for the vehicle picker — imperative,
+           not state-driven, so dragging stays smooth. Copied verbatim
+           from sf_vehicle_renewal_form.js. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
+
         const params = this.props.action && this.props.action.params || {};
         this.state = useState({
             loading: true,
@@ -302,6 +358,7 @@ class SfIssueFormView extends Component {
             vehicles: [],
             users: [],
             showVehicleDropdown: false,
+            dropdownExpanded: false,
             vehicleSearchText: "",
             showReportedDateCalendar: false,
             reportedDateCalendarMonth: new Date(),
@@ -465,6 +522,18 @@ class SfIssueFormView extends Component {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
         this.state.vehicleSearchText = "";
+        this.state.dropdownExpanded = false;
+    }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
     onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
