@@ -1,6 +1,6 @@
 /** @odoo-module */
 
-import { Component, onWillStart, onMounted, onWillUnmount, useState, useRef, useExternalListener } from "@odoo/owl";
+import { Component, onWillStart, onMounted, onPatched, onWillUnmount, useState, useRef, useExternalListener } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadJS } from "@web/core/assets";
@@ -91,10 +91,12 @@ export class FleetDashboard extends Component {
             rangeTo: '',
             isLoading: true,
             v2: {
-                kpi: [], grid: [], kpiData: [], gridData: [], catalog: [],
+                kpi: [], grid: [], kpiData: [], gridData: [], catalog: { kpi: [], grid: [] },
                 showCustomize: false, draft: { kpi: [], grid: [] },
-                search: '', openCats: {},
-                showInsights: false, insights: [], insightsRun: '', insightsLoading: false, expanded: {},
+                search: '', kpiSearch: '', showKpiPicker: false, openCats: {},
+                showInsights: false, insights: [], insightSettings: {}, insightsLoading: false, expanded: {},
+                showInsightSettings: false, settingsDraft: { enabled: true, frequency: 'weekly' },
+                dataModal: null,
             },
         });
 
@@ -102,6 +104,9 @@ export class FleetDashboard extends Component {
         this.chartInstance = null;
 
         useExternalListener(window, "click", (ev) => {
+            if (!ev.target.closest(".sf_v2_kpi_picker_wrap")) {
+                this.state.v2.showKpiPicker = false;
+            }
             if (!ev.target.closest(".sf_dd_wrap")) {
                 this.state.showGroupDropdown = false;
                 this.state.showVehicleDropdown = false;
@@ -183,8 +188,11 @@ export class FleetDashboard extends Component {
             this.state.isLoading = false;
         });
 
+        onPatched(() => this._renderV2Charts());
+
         onMounted(() => {
             this.renderChart();
+            this._renderV2Charts();
             /* Auto-refresh so edits made in other modules (fuel logs, trips,
                services, expenses, etc.) show up here without a manual page
                reload. Also refetch immediately whenever the user comes back
@@ -201,6 +209,7 @@ export class FleetDashboard extends Component {
         });
 
         onWillUnmount(() => {
+            this._destroyV2Charts();
             if (this.chartInstance) {
                 this.chartInstance.destroy();
                 this.chartInstance = null;
@@ -238,11 +247,15 @@ export class FleetDashboard extends Component {
         await this.loadV2();
     }
 
-    /* ── New desktop dashboard: KPI bar + metrics grid ─────────────── */
+    /* ── Desktop dashboard: KPI bar + metrics grid ───────────────────
+       Mirrors web.simplyfleet.app: separate KPI / grid catalogs, ranked
+       bars (top 5), time-series line charts, a pie for repair reasons.
+       The server returns raw numbers; formatting happens here so it
+       matches the reference app's Intl (en-IN) output exactly. */
 
     async loadV2() {
         const v2 = this.state.v2;
-        if (!v2.catalog.length) {
+        if (!v2.catalog.kpi.length) {
             const [layout, catalog] = await Promise.all([
                 this.orm.call("simply.fleet.dashboard", "get_layout", []),
                 this.orm.call("simply.fleet.dashboard", "get_catalog", []),
@@ -253,24 +266,20 @@ export class FleetDashboard extends Component {
         }
         const custom = this.state.dateFilter === 'custom';
         const data = await this.orm.call("simply.fleet.dashboard", "get_metrics", [
-            [...v2.kpi, ...v2.grid],
+            v2.kpi,
+            v2.grid,
             this.state.dateFilter,
             parseInt(this.state.groupFilter) || 0,
             parseInt(this.state.vehicleFilter) || 0,
             custom ? this.state.rangeFrom : false,
             custom ? this.state.rangeTo : false,
         ]);
-        const byKey = Object.fromEntries(data.map((m) => [m.key, m]));
-        v2.kpiData = v2.kpi.map((k) => byKey[k]).filter(Boolean);
-        v2.gridData = v2.grid.map((k) => byKey[k]).filter(Boolean);
+        v2.kpiData = data.kpi;
+        v2.gridData = data.grid;
     }
 
     get rangeButtons() {
         return RANGE_BUTTONS;
-    }
-
-    catColor(cat) {
-        return CATEGORY_COLORS[cat] || '#0b66c3';
     }
 
     async setRange(key) {
@@ -295,25 +304,238 @@ export class FleetDashboard extends Component {
         await this.fetchData();
     }
 
-    /* Customize drawer */
+    /* ── Value formatting (en-IN, same rules as the reference app) ── */
 
-    catalogItem(key) {
-        for (const cat of this.state.v2.catalog) {
-            const m = cat.metrics.find((x) => x.key === key);
-            if (m) return { ...m, category: cat.name };
-        }
-        return { key, label: key, category: '' };
+    _num(v, min, max) {
+        return new Intl.NumberFormat('en-IN', { minimumFractionDigits: min, maximumFractionDigits: max }).format(v);
     }
+
+    fmt(value, format, where = 'kpi') {
+        if (value === null || value === undefined || (typeof value === 'number' && isNaN(value))) return '—';
+        const f = format || {};
+        const dec = f.decimals === undefined ? 2 : f.decimals;
+        switch (f.type) {
+            case 'currency': {
+                if (where === 'kpi' && f.compact && Math.abs(value) >= 100000) {
+                    return '₹' + new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 2 }).format(value);
+                }
+                if (where === 'axis') {
+                    return new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+                }
+                return '₹' + this._num(value, dec, dec);
+            }
+            case 'currency_per_distance':
+                return '₹' + this._num(value, dec, dec) + '/km';
+            case 'efficiency':
+                return this._num(value, dec, dec) + ' km/L';
+            case 'volume':
+                return this._num(value, 0, dec) + ' L';
+            case 'percent':
+                return this._num(value, dec, dec) + '%';
+            case 'count':
+                return this._num(Math.round(value), 0, 0);
+            case 'odometer':
+                return this._num(value, 0, dec) + ' km';
+            case 'number':
+                return this._num(value, dec, dec) + (f.unit ? ' ' + f.unit : '');
+            default:
+                return this._num(value, 0, dec);
+        }
+    }
+
+    axisUnit(format) {
+        switch ((format || {}).type) {
+            case 'currency': return 'INR';
+            case 'volume': return 'L';
+            case 'percent': return '%';
+            default: return '';
+        }
+    }
+
+    _shortDate(iso) {
+        const d = new Date(iso + 'T00:00:00');
+        const m = d.toLocaleDateString('en-IN', { month: 'short' });
+        return `${d.getDate()} ${m}`;
+    }
+
+    hasSeriesData(m) {
+        return !!(m.values && m.values.some((v) => v));
+    }
+
+    hasPieData(m) {
+        return !!(m.slices && m.slices.length);
+    }
+
+    /* Chart.js line / pie charts for the grid. Charts are rebuilt only
+       when their data changes, so opening a dropdown doesn't redraw. */
+    _renderV2Charts() {
+        if (!window.Chart) return;
+        this._v2Charts = this._v2Charts || {};
+        const seen = new Set();
+        for (const m of this.state.v2.gridData) {
+            if (m.chart !== 'timeSeries' && m.chart !== 'pie') continue;
+            const canvas = document.querySelector(`canvas[data-sf-chart="${m.id}"]`);
+            if (!canvas) continue;
+            seen.add(m.id);
+            const sig = JSON.stringify([m.labels, m.values, m.slices]);
+            const prev = this._v2Charts[m.id];
+            if (prev && prev.sig === sig && prev.canvas === canvas) continue;
+            if (prev) prev.chart.destroy();
+            const chart = m.chart === 'pie' ? this._pieChart(canvas, m) : this._lineChart(canvas, m);
+            this._v2Charts[m.id] = { chart, sig, canvas };
+        }
+        for (const id of Object.keys(this._v2Charts)) {
+            if (!seen.has(id)) {
+                this._v2Charts[id].chart.destroy();
+                delete this._v2Charts[id];
+            }
+        }
+    }
+
+    _destroyV2Charts() {
+        for (const c of Object.values(this._v2Charts || {})) c.chart.destroy();
+        this._v2Charts = {};
+    }
+
+    _lineChart(canvas, m) {
+        const self = this;
+        const crosshair = {
+            id: 'sfCrosshair',
+            afterDatasetsDraw(chart) {
+                const a = chart.tooltip && chart.tooltip.getActiveElements();
+                if (!a || !a.length) return;
+                const x = a[0].element.x;
+                const { top, bottom } = chart.chartArea;
+                const ctx = chart.ctx;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(x, top);
+                ctx.lineTo(x, bottom);
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#cccccc';
+                ctx.stroke();
+                ctx.restore();
+            },
+        };
+        return new window.Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: m.labels.map((l) => this._shortDate(l)),
+                datasets: [{
+                    data: m.values,
+                    borderColor: m.color,
+                    backgroundColor: m.color,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 3,
+                    tension: 0.3,
+                    fill: false,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                interaction: { mode: 'index', intersect: false },
+                layout: { padding: { right: 6 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#f1f3f6',
+                        titleColor: '#000000',
+                        titleFont: { size: 12, weight: '500', family: 'Inter, sans-serif' },
+                        bodyColor: m.color,
+                        bodyFont: { size: 12, family: 'Inter, sans-serif' },
+                        padding: 10,
+                        displayColors: false,
+                        cornerRadius: 6,
+                        callbacks: {
+                            title: (items) => items[0] ? items[0].label : '',
+                            label: (item) => ': ' + self.fmt(item.raw, m.format, 'tooltip'),
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: m.color, width: 0 },
+                        ticks: { color: '#333333', font: { size: 10, family: 'Inter, sans-serif' }, maxRotation: 0, autoSkip: true, autoSkipPadding: 14 },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: {
+                            color: '#333333',
+                            font: { size: 10, family: 'Inter, sans-serif' },
+                            maxTicksLimit: 5,
+                            precision: 0,
+                            callback: (v) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v),
+                        },
+                    },
+                },
+            },
+            plugins: [crosshair],
+        });
+    }
+
+    _pieChart(canvas, m) {
+        const palette = ['#FFC872', '#F2A07B', '#6254C7', '#30A0E0', '#6FC3B2', '#006BBB', '#9aa0a6'];
+        return new window.Chart(canvas, {
+            type: 'pie',
+            data: {
+                labels: m.slices.map((s) => s.label),
+                datasets: [{
+                    data: m.slices.map((s) => s.value),
+                    backgroundColor: m.slices.map((_, i) => palette[i % palette.length]),
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', color: '#333333', font: { size: 11, family: 'Inter, sans-serif' } },
+                    },
+                    tooltip: {
+                        backgroundColor: '#f1f3f6', titleColor: '#000000', bodyColor: '#333333', displayColors: true, padding: 10,
+                        callbacks: { label: (item) => ` ${item.label}: ${item.raw}` },
+                    },
+                },
+            },
+        });
+    }
+
+    /* ── Customize drawer ───────────────────────────────────────── */
+
+    _catalogFind(list, id) {
+        for (const cat of this.state.v2.catalog[list] || []) {
+            const m = cat.metrics.find((x) => x.id === id);
+            if (m) return { ...m, category: cat.name, color: cat.color };
+        }
+        return { id, label: id, category: '', color: '#888888' };
+    }
+
+    kpiItem(id) { return this._catalogFind('kpi', id); }
+    gridItem(id) { return this._catalogFind('grid', id); }
 
     openCustomize() {
         const v2 = this.state.v2;
         v2.draft = { kpi: [...v2.kpi], grid: [...v2.grid] };
         v2.search = '';
+        v2.kpiSearch = '';
+        v2.showKpiPicker = false;
+        v2.openCats = Object.fromEntries((v2.catalog.grid || []).map((c) => [c.id, true]));
         v2.showCustomize = true;
     }
 
     closeCustomize() {
         this.state.v2.showCustomize = false;
+        this.state.v2.showKpiPicker = false;
     }
 
     async saveCustomize() {
@@ -322,6 +544,7 @@ export class FleetDashboard extends Component {
         v2.kpi = saved.kpi;
         v2.grid = saved.grid;
         v2.showCustomize = false;
+        v2.showKpiPicker = false;
         await this.loadV2();
     }
 
@@ -329,42 +552,67 @@ export class FleetDashboard extends Component {
         this.state.v2.search = ev.target.value;
     }
 
-    get filteredCatalog() {
+    onKpiSearch(ev) {
+        this.state.v2.kpiSearch = ev.target.value;
+    }
+
+    toggleKpiPicker() {
+        const v2 = this.state.v2;
+        if (!v2.showKpiPicker && v2.draft.kpi.length >= 5) {
+            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
+        }
+        v2.kpiSearch = '';
+        v2.showKpiPicker = !v2.showKpiPicker;
+    }
+
+    get kpiPickerGroups() {
+        const v2 = this.state.v2;
+        const kw = (v2.kpiSearch || '').toLowerCase().trim();
+        return (v2.catalog.kpi || [])
+            .map((c) => ({
+                ...c,
+                metrics: c.metrics.filter((m) => !v2.draft.kpi.includes(m.id) && (!kw || m.label.toLowerCase().includes(kw))),
+            }))
+            .filter((c) => c.metrics.length);
+    }
+
+    addKpi(id) {
+        const d = this.state.v2.draft;
+        if (d.kpi.includes(id)) return;
+        if (d.kpi.length >= 5) {
+            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
+        }
+        d.kpi.push(id);
+        this.state.v2.showKpiPicker = false;
+    }
+
+    get filteredGridCatalog() {
         const kw = (this.state.v2.search || '').toLowerCase().trim();
-        return this.state.v2.catalog
+        return (this.state.v2.catalog.grid || [])
             .map((c) => ({ ...c, metrics: kw ? c.metrics.filter((m) => m.label.toLowerCase().includes(kw)) : c.metrics }))
             .filter((c) => c.metrics.length);
     }
 
-    isCatOpen(name) {
-        return !!this.state.v2.search || !!this.state.v2.openCats[name];
+    isCatOpen(id) {
+        return !!this.state.v2.search || !!this.state.v2.openCats[id];
     }
 
-    toggleCat(name) {
-        this.state.v2.openCats[name] = !this.state.v2.openCats[name];
+    toggleCat(id) {
+        this.state.v2.openCats[id] = !this.state.v2.openCats[id];
     }
 
     catSelectedCount(cat) {
         const d = this.state.v2.draft;
-        return cat.metrics.filter((m) => d.grid.includes(m.key)).length;
+        return cat.metrics.filter((m) => d.grid.includes(m.id)).length;
     }
 
-    addToGrid(key) {
+    toggleGridMetric(id) {
         const d = this.state.v2.draft;
-        if (d.grid.includes(key)) return this.removeByKey('grid', key);
+        if (d.grid.includes(id)) return this.removeByKey('grid', id);
         if (d.grid.length >= 12) {
             return this.notification.add("The metrics grid is full (12 max).", { type: "warning" });
         }
-        d.grid.push(key);
-    }
-
-    addToKpi(key) {
-        const d = this.state.v2.draft;
-        if (d.kpi.includes(key)) return;
-        if (d.kpi.length >= 5) {
-            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
-        }
-        d.kpi.push(key);
+        d.grid.push(id);
     }
 
     removeSelected(list, index) {
@@ -433,16 +681,19 @@ export class FleetDashboard extends Component {
         window.addEventListener("pointercancel", up);
     }
 
-    /* AI Insights drawer */
+    /* ── AI Insights side panel ─────────────────────────────────── */
 
-    async openInsights() {
+    async toggleInsights() {
         const v2 = this.state.v2;
+        if (v2.showInsights) return this.closeInsights();
+        const root = document.querySelector('.sf_dashboard');
+        if (root) root.style.setProperty('--sf-ai-top', Math.max(root.getBoundingClientRect().top, 0) + 'px');
         v2.showInsights = true;
         v2.insightsLoading = true;
         try {
             const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
             v2.insights = res.insights;
-            v2.insightsRun = res.last_run;
+            v2.insightSettings = res.settings;
         } finally {
             v2.insightsLoading = false;
         }
@@ -450,6 +701,8 @@ export class FleetDashboard extends Component {
 
     closeInsights() {
         this.state.v2.showInsights = false;
+        this.state.v2.showInsightSettings = false;
+        this.state.v2.dataModal = null;
     }
 
     insightsBySeverity(sev) {
@@ -460,15 +713,56 @@ export class FleetDashboard extends Component {
         this.state.v2.expanded[key] = !this.state.v2.expanded[key];
     }
 
+    get insightsMeta() {
+        const s = this.state.v2.insightSettings || {};
+        const freq = { daily: 'Runs daily', weekly: 'Runs weekly', monthly: 'Runs monthly' }[s.frequency] || 'Runs weekly';
+        if (s.enabled === false) return 'Paused · No insights are generated';
+        let when = 'just now';
+        if (s.last_run) {
+            const secs = Math.max(0, (Date.now() - new Date(s.last_run + 'Z').getTime()) / 1000);
+            if (secs >= 86400) when = `${Math.floor(secs / 86400)} day${secs >= 172800 ? 's' : ''} ago`;
+            else if (secs >= 3600) when = `${Math.floor(secs / 3600)} hour${secs >= 7200 ? 's' : ''} ago`;
+            else if (secs >= 60) when = `${Math.floor(secs / 60)} min ago`;
+        }
+        return `Last run ${when} · ${freq}`;
+    }
+
     openInsightData(ins) {
-        this.state.v2.showInsights = false;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: ins.label,
-            res_model: ins.model,
-            views: [[false, "list"], [false, "form"]],
-            domain: [["id", "in", ins.ids]],
-        });
+        this.state.v2.dataModal = { title: ins.title, table: ins.table };
+    }
+
+    closeInsightData() {
+        this.state.v2.dataModal = null;
+    }
+
+    openInsightSettings() {
+        const s = this.state.v2.insightSettings || {};
+        this.state.v2.settingsDraft = { enabled: s.enabled !== false, frequency: s.frequency || 'weekly' };
+        this.state.v2.showInsightSettings = true;
+    }
+
+    closeInsightSettings() {
+        this.state.v2.showInsightSettings = false;
+    }
+
+    async saveInsightSettings() {
+        const d = this.state.v2.settingsDraft;
+        this.state.v2.insightSettings = await this.orm.call(
+            "simply.fleet.dashboard", "save_insight_settings", [d.enabled, d.frequency]);
+        this.state.v2.showInsightSettings = false;
+        this.state.v2.insightsLoading = true;
+        try {
+            const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
+            this.state.v2.insights = res.insights;
+            this.state.v2.insightSettings = res.settings;
+        } finally {
+            this.state.v2.insightsLoading = false;
+        }
+    }
+
+    get settingsRunsText() {
+        const f = (this.state.v2.settingsDraft || {}).frequency;
+        return { daily: 'Insights refresh every day', weekly: 'Insights refresh once a week', monthly: 'Insights refresh once a month' }[f] || '';
     }
 
     get dateFilterOptions() {
