@@ -112,6 +112,7 @@
             '/simply_fleet/static/src/css/inspection_form_styles.css',
             '/simply_fleet/static/src/css/sf_inspection_shared.css',
             '/simply_fleet/static/src/css/sf_inspection_tasks.css',
+            '/simply_fleet/static/src/css/sf_vehicle_form_original.css',
             '/simply_fleet/static/src/js/barcode_handler.js',
             '/simply_fleet/static/src/js/odometer_upload.js',
             '/simply_fleet/static/src/js/inspection_ui.js',
