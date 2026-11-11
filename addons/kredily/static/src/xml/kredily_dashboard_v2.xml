@@ -1000,6 +1000,7 @@
             <div class="knd2-festive-title">Wishing your team a bright and joyful Diwali</div>
             <div class="knd2-festive-sub" t-esc="(companyName || 'Annapurna Travels') + ' &#183; Post your festive notice from Announcements'"/>
           </div>
+          <button type="button" class="knd2-festive-cta" t-on-click="() => this.sideAnnStart(null)">Post announcement &#8594;</button>
           <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
         </div>
 

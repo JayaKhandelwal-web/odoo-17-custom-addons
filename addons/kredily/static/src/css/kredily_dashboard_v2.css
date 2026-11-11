@@ -102,3 +102,16 @@ body.kredily-force-fullscreen .o_content {
 .knd2-festive-sub { margin-top: 4px; font-size: 12.5px; color: rgba(255,255,255,.7); }
 .knd2-festive-x { position: absolute; top: 10px; right: 12px; background: transparent; border: none; color: rgba(255,255,255,.6); font-size: 20px; cursor: pointer; }
 .knd2-festive-x:hover { color: #fff; }
+
+/* ── Match Kredily app: warm pastel page background, hidden classic-view link, banner CTA ── */
+.knd2-home:not([data-theme="dark"]) {
+  background-image:
+    radial-gradient(50% 42% at 8% 6%, rgba(255,179,200,.7) 0%, rgba(0,0,0,0) 68%),
+    radial-gradient(38% 46% at 95% 10%, rgba(255,217,163,.62) 0%, rgba(0,0,0,0) 65%),
+    radial-gradient(46% 50% at 5% 95%, rgba(142,197,255,.65) 0%, rgba(0,0,0,0) 68%),
+    radial-gradient(50% 46% at 96% 88%, rgba(201,179,255,.65) 0%, rgba(0,0,0,0) 65%),
+    radial-gradient(32% 32%, rgba(174,240,209,.45) 0%, rgba(0,0,0,0) 62%),
+    linear-gradient(#fbf3ec 0%, #f5eefb 100%) !important;
+}
+.knd2-classic-link { display: none !important; }
+.knd2-festive-cta { flex-shrink: 0; margin-right: 18px; padding: 10px 18px; border: none; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; color: #3b2a00; background: linear-gradient(135deg, #ffd36b, #ffb347); box-shadow: 0 6px 16px rgba(255,179,71,.35); }
