@@ -964,7 +964,7 @@
       </nav>
 
       <!-- Main -->
-      <div class="knd2-main">
+      <div t-att-class="'knd2-main' + (state.activeApp === 'launcher' ? ' knd2-main-home' : '')">
       <div class="knd2-weather-fx" t-att-data-weather="state.weather">
         <t t-if="state.weather === 'rain' || state.weather === 'storm'">
           <div class="knd2-wfx-drop" t-foreach="weatherRainDrops" t-as="d" t-key="d_index"
@@ -1036,8 +1036,8 @@
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Monthly Payroll</div>
-            <div class="p2-kpi-val" style="color:var(--success);" t-esc="formatShort(state.data.net_pay)"/>
-            <div class="p2-kpi-sub" t-esc="state.currentMonthName + ' ' + state.currentYear + ' &#183; net payout'"/>
+            <div class="p2-kpi-val" style="color:var(--success);" t-esc="formatShort(state.lastCycle ? state.lastCycle.net : state.data.net_pay)"/>
+            <div class="p2-kpi-sub" t-esc="(state.lastCycle ? state.lastCycle.label : state.currentMonthName + ' ' + state.currentYear) + ' &#183; net payout'"/>
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Compliance Score</div>
@@ -11160,15 +11160,20 @@
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
             <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
-            <span class="knd2-side-link">All brands &#8594;</span>
+            <span class="knd2-side-link" t-if="state.vouchers.total">All brands &#8594;</span>
           </div>
-          <div class="knd2-vch-row">
-            <span class="knd2-vch-tile"><b style="color:#2563eb;">F</b><i style="background:#22c55e;">5%</i></span>
-            <span class="knd2-vch-tile"><b style="color:#111;">a</b><i style="background:#22c55e;">4%</i></span>
-            <span class="knd2-vch-tile"><b style="color:#e11d48;">M</b><i style="background:#22c55e;">12%</i></span>
-            <span class="knd2-side-note">+97 more brands</span>
-          </div>
-          <button type="button" class="knd2-refer-btn">Shop 100+ Brands &#8594;</button>
+          <t t-if="!state.vouchers.items.length">
+            <div class="knd2-side-empty">No vouchers configured yet.</div>
+          </t>
+          <t t-else="">
+            <div class="knd2-vch-row">
+              <span class="knd2-vch-tile" t-foreach="state.vouchers.items" t-as="v" t-key="v_index" t-att-title="v.brand">
+                <b t-att-style="'color:' + v.color + ';'" t-esc="v.initial"/><i style="background:#22c55e;" t-esc="v.discount + '%'"/>
+              </span>
+              <span class="knd2-side-note" t-if="state.vouchers.more" t-esc="'+' + state.vouchers.more + ' more brands'"/>
+            </div>
+            <button type="button" class="knd2-refer-btn" t-esc="'Shop ' + (state.vouchers.total) + ' Brands &#8594;'"/>
+          </t>
         </div>
 
         <div class="knd2-side-card">

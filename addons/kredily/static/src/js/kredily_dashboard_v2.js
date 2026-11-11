@@ -1385,6 +1385,8 @@ export class KredilyDashboard extends Component {
             upcomingBirthdays: [],
             aiInsightDismissed: false,
             compliance: null,
+            lastCycle: null,
+            vouchers: { items: [], more: 0, total: 0 },
             festiveDismissed: false,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
@@ -2220,6 +2222,7 @@ export class KredilyDashboard extends Component {
             if (document.hidden || this.state.activeApp !== 'launcher') return;
             this.loadAttendanceSnapshot();
             this.loadCompliance();
+            this.loadLastCycle();
             this.loadDashboardTrends();
             this.loadData(false, true);
         }, 60000);
@@ -12601,6 +12604,8 @@ export class KredilyDashboard extends Component {
         if (!this.state.headcountTrend.length) this.loadDashboardTrends();
         this.loadAttendanceSnapshot();
         this.loadCompliance();
+        this.loadLastCycle();
+        this.loadVouchers();
     }
 
     async loadAttendanceSnapshot() {
@@ -12625,6 +12630,24 @@ export class KredilyDashboard extends Component {
             console.error('Dashboard trends load error:', e);
         }
         this.state.trendsLoading = false;
+    }
+
+    async loadVouchers() {
+        try {
+            const res = await this.rpc('/kredily/dashboard/vouchers', {});
+            if (res && res.items) this.state.vouchers = res;
+        } catch (e) {
+            console.error('Vouchers load error:', e);
+        }
+    }
+
+    async loadLastCycle() {
+        try {
+            const res = await this.rpc('/kredily/dashboard/last_cycle', {});
+            this.state.lastCycle = (res && res.label) ? res : null;
+        } catch (e) {
+            console.error('Last cycle load error:', e);
+        }
     }
 
     async loadCompliance() {

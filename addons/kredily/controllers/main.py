@@ -211,6 +211,44 @@ class KredilyController(http.Controller):
             spend.append({'label': mo['label'], 'value': total or 0})
         return {'headcount': headcount, 'payroll_spend': spend}
 
+    def _last_cycle(self):
+        """Latest payroll cycle (not in the future) in which payroll was actually processed."""
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+        for p in env['kredily.payroll'].search([('period_start', '<=', today)], order='period_start desc'):
+            regs = env['kredily.pay.register'].search([('payroll_id', '=', p.id), ('employee_id.active', '=', True)])
+            if any(r.payroll_status == 'completed' for r in regs):
+                return {'label': p.period_start.strftime('%B %Y'),
+                        'net': int(sum(regs.mapped('net_pay'))), 'gross': int(sum(regs.mapped('gross')))}
+        return None
+
+    @http.route('/kredily/dashboard/last_cycle', type='json', auth='user')
+    def dashboard_last_cycle(self):
+        return self._last_cycle() or {}
+
+    @http.route('/kredily/dashboard/vouchers', type='json', auth='user')
+    def dashboard_vouchers(self):
+        """Discount vouchers shown on the dashboard. Managed by an admin in
+        Settings > Technical > System Parameters, key `kredily.vouchers`, as JSON:
+        [{"brand": "Flipkart", "discount": 5, "color": "#2563eb"}, ...]. Empty by default."""
+        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.vouchers') or '[]'
+        try:
+            items = json.loads(raw)
+        except ValueError:
+            items = []
+        out = []
+        for it in items if isinstance(items, list) else []:
+            brand = str((it or {}).get('brand') or '').strip()
+            if not brand:
+                continue
+            try:
+                discount = float(it.get('discount') or 0)
+            except (TypeError, ValueError):
+                discount = 0
+            out.append({'brand': brand, 'initial': brand[0].upper(),
+                        'discount': ('%g' % discount), 'color': str(it.get('color') or '#5b5bff')})
+        return {'items': out[:3], 'more': max(len(out) - 3, 0), 'total': len(out)}
+
     @http.route('/kredily/dashboard/insight', type='json', auth='user')
     def dashboard_insight(self):
         """CEO insight computed live from current records (no stored or canned text)."""
@@ -241,11 +279,9 @@ class KredilyController(http.Controller):
             if change is not None:
                 parts.append('Payroll %s %s%% vs %s.' % ('up' if cur >= prev else 'down', change, done[-2]['label']))
         else:
-            data = env['kredily.payroll'].get_dashboard_data(refresh=False)
-            if data.get('net_pay'):
-                parts.append(u'Net payroll for %s is ₹%s (%d entries pending).' % (
-                    data.get('period_label') or 'this cycle',
-                    '{:,}'.format(int(data['net_pay'])), data.get('pending_count') or 0))
+            cyc = self._last_cycle()
+            if cyc and cyc['net']:
+                parts.append(u'Net payroll for %s is ₹%s.' % (cyc['label'], '{:,}'.format(int(cyc['net']))))
 
         # Attrition over the last 30 days
         cutoff = fields.Date.context_today(request.env.user) - datetime.timedelta(days=30)
@@ -390,7 +426,7 @@ class KredilyController(http.Controller):
         cutoff_90 = today - datetime.timedelta(days=90)
 
         def _exited_recently(e):
-            exit_date = _exit_date(e) or (e.write_date.date() if e.write_date else None)
+            exit_date = _exit_date(e)  # only a recorded exit date counts (matches the attrition KPI)
             return bool(exit_date) and cutoff_90 <= exit_date <= today
 
         exited_emps = env['hr.employee'].search([('active', '=', False)]).filtered(_exited_recently)

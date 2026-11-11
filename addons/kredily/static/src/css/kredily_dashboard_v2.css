@@ -192,3 +192,29 @@ body.kredily-force-fullscreen .o_content {
 .o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb,
 .o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb:hover,
 .o_web_client.kredily-active .knd2-home[data-theme="light"]::-webkit-scrollbar-thumb { background: #bdbae4 !important; }
+
+/* ── Match Kredily app: dashboard spacing + type sizes (home only; rendered px / .8 because .kd-root is zoom:.8) ── */
+.knd2-body .knd2-main.knd2-main-home { margin-left: calc(24px / .8); padding: calc(22px / .8) calc(5px / .8) 40px 0; }
+.knd2-body:has(.knd2-main-home) .knd2-side { width: calc(292px / .8); min-width: calc(292px / .8); margin: 0 calc(28px / .8) 0 calc(18px / .8); padding: calc(24px / .8) calc(5px / .8) 40px 0; }
+.knd2-main-home .p2-ai { margin: 0 0 calc(35px / .8) !important; min-height: calc(88px / .8); }
+.knd2-main-home .p2-ai-text { font-size: calc(13px / .8); font-weight: 600; line-height: calc(18.2px / .8); }
+.knd2-main-home .p2-kpi { gap: calc(10px / .8) !important; margin-bottom: calc(13px / .8) !important; }
+.knd2-main-home .p2-kpi-tile { padding: calc(14px / .8) calc(15px / .8); }
+.knd2-main-home .p2-kpi-lbl { font-size: calc(10px / .8); font-weight: 700; line-height: calc(15px / .8); }
+.knd2-main-home .p2-kpi-val { font-size: calc(22px / .8); font-weight: 800; line-height: 1; margin-top: calc(6px / .8); }
+.knd2-main-home .p2-kpi-sub { font-size: calc(11px / .8); font-weight: 500; line-height: calc(16.5px / .8); margin-top: calc(4px / .8); }
+.knd2-main-home .knd2-promo-row { gap: calc(14px / .8) !important; }
+.knd2-main-home .knd2-promo-row .p2-card { min-height: calc(178px / .8); }
+
+/* ── Match Kredily app: text rendering and type scale on the home dashboard ── */
+.knd2-home { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.knd2-main-home .knd2-company { font-size: calc(13px / .8); font-weight: 500; color: rgba(14,17,22,.7); }
+.knd2-main-home .p2-card-title, .knd2-main-home .knd2-attsnap-title { font-size: calc(13px / .8); font-weight: 700; }
+.knd2-side .knd2-side-title { font-size: calc(13px / .8) !important; font-weight: 700; }
+.knd2-main-home .p2-kpi-lbl { letter-spacing: calc(.8px / .8); }
+.knd2-main-home .p2-kpi-sub { color: rgba(14,17,22,.7); }
+.knd2-main-home .p2-task-title { font-size: calc(12px / .8); font-weight: 600; }
+.knd2-main-home .p2-task-meta { font-size: calc(11px / .8); font-weight: 400; color: rgba(14,17,22,.7); }
+.knd2-main-home .knd2-qa-label { font-size: calc(13px / .8); font-weight: 500; color: rgb(71,85,105); }
+.knd2-main-home .knd2-attsnap-viewall { font-size: calc(12px / .8); font-weight: 600; }
+.knd2-main-home .knd2-attsnap-col-label { font-size: calc(12px / .8); font-weight: 700; }
