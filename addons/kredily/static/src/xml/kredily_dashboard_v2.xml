@@ -993,6 +993,16 @@
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
         </div>
 
+        <div class="knd2-festive" t-if="state.dashRole === 'ceo' &amp;&amp; !state.festiveDismissed">
+          <div class="knd2-festive-lamp">&#129684;</div>
+          <div class="knd2-festive-body">
+            <span class="knd2-festive-chip">FESTIVE GREETING</span>
+            <div class="knd2-festive-title">Wishing your team a bright and joyful Diwali</div>
+            <div class="knd2-festive-sub" t-esc="(companyName || 'Annapurna Travels') + ' &#183; Post your festive notice from Announcements'"/>
+          </div>
+          <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
+        </div>
+
         <t t-if="state.dashRole === 'ceo'">
         <div class="p2-ai" style="margin:0 0 18px;" t-if="!state.aiInsightDismissed">
           <div class="p2-ai-icon">&#10022;</div>

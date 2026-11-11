@@ -549,7 +549,7 @@ export class KredilyDashboard extends Component {
             onLeaveTodayCount: 0,
             wfhTodayCount: 0,
             teamAbsentList: [],
-            sidebarCollapsed: localStorage.getItem('kd_sidebar_collapsed') === '1',
+            sidebarCollapsed: localStorage.getItem('kd_sidebar_collapsed') !== '0',
             peopleDiscover: {
                 tab: 'discover',
                 search: '',
@@ -1384,6 +1384,7 @@ export class KredilyDashboard extends Component {
             upcomingBirthdays: [],
             aiInsightDismissed: false,
             compliance: null,
+            festiveDismissed: false,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
@@ -6006,6 +6007,10 @@ export class KredilyDashboard extends Component {
     }
 
     // ── Misc buttons ──
+    dismissFestive() {
+        this.state.festiveDismissed = true;
+    }
+
     dismissAiInsight() {
         this.state.aiInsightDismissed = true;
     }
