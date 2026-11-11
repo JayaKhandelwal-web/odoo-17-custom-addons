@@ -86,7 +86,7 @@ class KredilyController(http.Controller):
         return self._compliance_data()
 
     def _compliance_data(self):
-        """Compliance checked against real employee data (not just settings toggles)."""
+        """Compliance checked against real employee / payroll data, like the Kredily app."""
         env = request.env
         cfg = env['kredily.payroll.settings'].get_settings()
         employees = env['hr.employee'].search([('active', '=', True)])
@@ -95,37 +95,72 @@ class KredilyController(http.Controller):
         def add(area, status, checked, summary):
             areas.append({'area': area, 'status': status, 'checked': checked, 'summary': summary})
 
-        # PF: enrolled employees must carry a UAN
+        # Latest payroll that actually has registers: used for gross / PF / PT amounts
+        regs = env['kredily.pay.register']
+        today = fields.Date.context_today(request.env.user)
+        payroll = env['kredily.payroll'].search([('period_start', '<=', today)], order='period_start desc')
+        for p in payroll:
+            found = regs.search([('payroll_id', '=', p.id), ('employee_id', 'in', employees.ids)])
+            if found:
+                regs = found
+                break
+        else:
+            regs = regs.browse()
+
+        # PF: enrolled employees must carry a UAN (counted even if the setting is off)
         pf_emp = employees.filtered('kredily_pf_applicable')
-        if not cfg.get('has_pf'):
-            add('PF', 'violation', 0, 'PF is not enabled in payroll settings.')
+        miss = len(pf_emp.filtered(lambda e: not e.kredily_uan))
+        add('PF', 'violation' if miss else 'compliant', len(pf_emp),
+            '%d PF-enrolled employees; %d missing a UAN.' % (len(pf_emp), miss))
+
+        # PF wage ceiling: with the ceiling policy on, employee PF must not exceed 12% of 15,000
+        if regs and cfg.get('pf_ceiling', True):
+            over = len(regs.filtered(lambda r: (r.pf_employee or 0) > 1800.5))
+            if over:
+                add('PF wage ceiling', 'violation', len(regs),
+                    '%d employees have PF above the wage ceiling.' % over)
+            else:
+                add('PF wage ceiling', 'compliant', len(regs),
+                    'PF contributions are within the wage-ceiling policy.')
         else:
-            miss = len(pf_emp.filtered(lambda e: not e.kredily_uan))
-            add('PF', 'violation' if miss else 'compliant', len(pf_emp),
-                '%d PF-enrolled employees; %d missing a UAN.' % (len(pf_emp), miss))
-        # PF wage ceiling: needs a configured ceiling to be assessable
-        if cfg.get('has_pf') and cfg.get('pf_ceiling'):
-            add('PF wage ceiling', 'compliant', 0, 'PF contributions are within the wage-ceiling policy.')
-        else:
-            add('PF wage ceiling', 'not_assessed', 0, 'PF wage ceiling is not configured.')
+            add('PF wage ceiling', 'not_assessed', 0, 'No payroll register or ceiling policy to assess.')
+
         # ESI: covered employees must carry an ESI/IP number
         esi_emp = employees.filtered('kredily_esi_applicable')
-        if not cfg.get('has_esi'):
-            add('ESI', 'warning', 0, 'ESI is not enabled in payroll settings.')
+        miss = len(esi_emp.filtered(lambda e: not e.kredily_esi_number))
+        add('ESI', 'warning' if miss else 'compliant', len(esi_emp),
+            '%d ESI-covered employees; %d missing an ESI/IP number.' % (len(esi_emp), miss))
+
+        # ESI eligibility: employees under the wage limit must be covered
+        if regs:
+            gross_by_emp = {r.employee_id.id: (r.gross or 0) for r in regs}
+            low = employees.filtered(lambda e: gross_by_emp.get(e.id) and esi_wage_eligible(gross_by_emp[e.id]))
+            uncovered = len(low.filtered(lambda e: not e.kredily_esi_applicable))
+            add('ESI eligibility', 'warning' if uncovered else 'compliant', len(low),
+                '%d active employees with estimated monthly gross <= Rs 21,000 are not ESI-covered.' % uncovered)
         else:
-            miss = len(esi_emp.filtered(lambda e: not e.kredily_esi_number))
-            add('ESI', 'warning' if miss else 'compliant', len(esi_emp),
-                '%d ESI-covered employees; %d missing an ESI/IP number.' % (len(esi_emp), miss))
-        add('ESI eligibility', 'not_assessed', 0, 'ESI eligibility needs wage data to assess.')
-        # PT: enabled and a state chosen
-        if cfg.get('has_pt') and (cfg.get('pt_all_states') or cfg.get('pt_states') or cfg.get('pt_default_state')):
-            add('PT', 'compliant', 0, 'Professional tax is configured.')
+            add('ESI eligibility', 'not_assessed', 0, 'ESI eligibility needs payroll gross to assess.')
+
+        # PT: employees with PT applicable must have a PT amount
+        pt_emp = employees.filtered('kredily_pt_applicable')
+        if regs:
+            zero = len(regs.filtered(lambda r: r.employee_id in pt_emp and not (r.pt or 0)))
+            add('PT', 'warning' if zero else 'compliant', len(pt_emp),
+                '%d employees with PT applicable; %d have a zero/blank PT amount.' % (len(pt_emp), zero))
+        elif cfg.get('has_pt') and (cfg.get('pt_all_states') or cfg.get('pt_states') or cfg.get('pt_default_state')):
+            add('PT', 'compliant', len(pt_emp), 'Professional tax is configured.')
         else:
-            add('PT', 'warning', 0, 'Professional tax is not fully configured.')
-        # TDS: every active employee needs a PAN
-        miss = len(employees.filtered(lambda e: not e.kredily_pan_number))
-        add('TDS', 'violation' if miss else 'compliant', len(employees),
-            '%d of %d employees are missing a PAN.' % (miss, len(employees)))
+            add('PT', 'warning', len(pt_emp), 'Professional tax is not fully configured.')
+
+        # TDS: the company TAN is required; employee PANs are checked next
+        tan = (env.company.kredily_company_tan or '').strip() if 'kredily_company_tan' in env.company._fields else ''
+        no_pan = len(employees.filtered(lambda e: not e.kredily_pan_number))
+        if not tan:
+            add('TDS', 'violation', len(employees), 'Company TAN is missing')
+        elif no_pan:
+            add('TDS', 'warning', len(employees), '%d of %d employees are missing a PAN.' % (no_pan, len(employees)))
+        else:
+            add('TDS', 'compliant', len(employees), 'TAN and employee PANs are on file.')
 
         assessed = [a for a in areas if a['status'] != 'not_assessed']
         good = [a for a in assessed if a['status'] == 'compliant']
