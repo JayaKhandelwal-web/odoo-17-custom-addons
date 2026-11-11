@@ -187,3 +187,8 @@ body.kredily-force-fullscreen .o_content {
 .o_web_client.kredily-active *::-webkit-scrollbar-corner { background: transparent !important; }
 .o_web_client.kredily-active *::-webkit-scrollbar-thumb,
 .o_web_client.kredily-active *::-webkit-scrollbar-thumb:hover { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+
+/* Scrollbar thumb: exact colour #bdbae4 (solid, so it looks identical on every background). Light theme only. */
+.o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb,
+.o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb:hover,
+.o_web_client.kredily-active .knd2-home[data-theme="light"]::-webkit-scrollbar-thumb { background: #bdbae4 !important; }
