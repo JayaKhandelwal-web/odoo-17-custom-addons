@@ -1715,6 +1715,10 @@
               </div>
             </div>
 
+            <div class="knd2-ppl-inactive-note" t-if="state.peopleTabFilter === 'inactive'">
+              <i class="fa fa-info-circle"/> Inactive includes past employees and new hires added through Onboarding who are still waiting for admin approval. Neither is counted in headcount or payroll.
+            </div>
+
             <div class="knd2-pplv2-list" t-if="state.peopleViewMode === 'list'">
               <div class="knd2-pplv2-list-row knd2-pplv2-list-head" t-att-style="peopleListStyle">
                 <span>Name</span>
@@ -1725,7 +1729,7 @@
                 <span t-if="state.peopleCols.status">Status</span>
               </div>
               <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
-                <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/></span>
+                <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></span>
                 <span t-if="state.peopleCols.designation" t-esc="p.designation || '—'"/>
                 <span t-if="state.peopleCols.department" t-esc="p.department || '—'"/>
                 <span t-if="state.peopleCols.email" t-esc="p.email || '—'"/>
@@ -1741,7 +1745,7 @@
                   <t t-if="!p.image_url" t-esc="p.avatar"/>
                   <span class="knd2-ppl-status-dot" t-attf-style="background:{{ p.signed_in === 'Yes' ? '#16a34a' : '#f59e0b' }};" t-att-title="p.signed_in === 'Yes' ? 'online' : 'away'"/>
                 </div>
-                <div class="knd2-ppl-card-name" t-esc="p.name"/>
+                <div class="knd2-ppl-card-name"><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></div>
                 <div class="knd2-ppl-card-role" t-if="p.designation || p.department" t-esc="(p.designation &amp;&amp; p.department) ? (p.designation + ' · ' + p.department) : (p.designation || p.department)"/>
                 <div class="knd2-ppl-card-tenure" t-if="p.location || personTenureLabel(p)">
                   <t t-esc="p.location"/><span class="knd2-ppl-card-dot" t-if="p.location &amp;&amp; personTenureLabel(p)"/><t t-esc="personTenureLabel(p)"/>
@@ -5186,13 +5190,13 @@
                 </div>
                 <div class="onb-gantt-row" t-foreach="[
                      ['🎬','Kickoff &amp; discovery',1,1,'green',''],
-                     ['📦','Data migration',2,1,'green','Data migration'],
-                     ['💸','Payroll configuration',3,1,'purple','Payroll configuration'],
-                     ['🕐','Attendance &amp; biometric',4,1,'purple','Attendance &amp; biometric'],
-                     ['🔁','Parallel payroll run',5,1,'gray',''],
-                     ['🎓','Admin training',5,1,'orange','◆ Admin'],
-                     ['👥','Employee training',6,1,'orange','◆ Employee'],
-                     ['🚀','Go-live',6,1,'orange','◆ Go-live'],
+                     ['📦','Data migration',1,2,'green','Data migration'],
+                     ['💸','Payroll configuration',2,2,'purple','Payroll configuration'],
+                     ['🕐','Attendance &amp; biometric',2,2,'purple','Attendance &amp; biometric'],
+                     ['🔁','Parallel payroll run',4,1,'gray',''],
+                     ['🎓','Admin training',4,1,'orange','◆ Admin'],
+                     ['👥','Employee training',5,1,'orange','◆ Employee'],
+                     ['🚀','Go-live',5,1,'orange','◆ Go-live'],
                      ['🛟','Hypercare support',6,1,'gray','']
                    ]" t-as="row" t-key="row_index">
                   <div class="onb-gantt-lbl"><span t-esc="row[0]"/> <span t-esc="row[1]"/></div>

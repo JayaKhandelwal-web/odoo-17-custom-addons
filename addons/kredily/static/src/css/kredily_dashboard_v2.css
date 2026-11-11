@@ -358,3 +358,12 @@ body.kredily-force-fullscreen .o_content {
 
 .kai-support-bar { display: flex; align-items: center; justify-content: space-between; padding: calc(7px / .8) calc(14px / .8); background: rgba(91,91,255,.08); border-bottom: 1px solid rgba(91,91,255,.15); font-size: calc(10.5px / .8); font-weight: 700; color: #4a4aa8; }
 .kai-msg-agent { align-self: flex-start; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: #0e1116; }
+
+.knd2-ppl-inactive-note { margin: 8px 0; padding: 9px 12px; border-radius: 10px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); color: #92580a; font-size: 12.5px; }
+.knd2-ppl-inactive-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(245,158,11,.16); color: #b45309; font-size: 10.5px; font-weight: 700; vertical-align: middle; }
+
+/* Guided: Kredily row height (content zoom .8 x 1.12) */
+.onb-gantt-row { min-height: calc(36px / .896); align-items: center; min-width: 0; grid-template-columns: 170px minmax(0, 1fr); }
+.onb-gantt-head { min-width: 0; grid-template-columns: 174px repeat(6, minmax(0, 1fr)); column-gap: 6px; }
+.onb-gantt-track { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.onb-gantt-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
