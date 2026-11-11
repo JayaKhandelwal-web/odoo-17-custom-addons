@@ -219,7 +219,8 @@ class KredilyController(http.Controller):
             regs = env['kredily.pay.register'].search([('payroll_id', '=', p.id), ('employee_id.active', '=', True)])
             if any(r.payroll_status == 'completed' for r in regs):
                 return {'label': p.period_start.strftime('%B %Y'),
-                        'net': int(sum(regs.mapped('net_pay'))), 'gross': int(sum(regs.mapped('gross')))}
+                        'net': int(sum(regs.mapped('net_pay'))), 'gross': int(sum(regs.mapped('gross'))),
+                        'all_completed': all(r.payroll_status == 'completed' for r in regs)}
         return None
 
     @http.route('/kredily/dashboard/last_cycle', type='json', auth='user')
@@ -878,6 +879,11 @@ class KredilyController(http.Controller):
             people.append({'first': parts[0], 'last': parts[1] if len(parts) > 1 else '',
                            'email': email or '', 'phone': phone or '', 'department': '', 'designation': '', 'doj': ''})
         return people
+
+    @http.route('/kredily/kai/status', type='json', auth='user')
+    def kai_status(self):
+        key = (request.env['ir.config_parameter'].sudo().get_param('kredily.anthropic_api_key') or '').strip()
+        return {'ai_configured': bool(key), 'support_email': request.env.company.email or ''}
 
     @http.route('/kredily/kai/chat', type='json', auth='user')
     def kai_chat(self, message=''):

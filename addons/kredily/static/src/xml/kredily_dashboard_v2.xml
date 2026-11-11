@@ -987,16 +987,18 @@
       </div>
       <!-- Kai assistant (right-side drawer) -->
       <button type="button" class="kai-fab" t-if="!state.kai.open" t-on-click="kaiToggle" title="Ask Kai">&#10022;</button>
-      <aside class="kai-drawer" t-if="state.kai.open">
+      <aside t-attf-class="kai-drawer{{ state.kai.wide ? ' kai-wide' : '' }}" t-if="state.kai.open">
         <div class="kai-head">
           <span class="kai-title"><span class="kai-spark">&#10022;</span> KAI</span>
           <span class="kai-head-icons">
-            <button type="button" class="kai-ic" title="New chat" t-on-click="() => { this.state.kai.messages = []; this.state.kai.view = 'menu'; }">&#8635;</button>
+            <button type="button" class="kai-ic" title="Kai settings" t-on-click="kaiOpenSettings">&#9881;</button>
+            <button type="button" class="kai-ic" title="Wider / narrower panel" t-on-click="kaiToggleWide">&#9707;</button>
+            <button type="button" class="kai-ic" title="Support" t-on-click="kaiOpenSupport">&#127911;</button>
             <button type="button" class="kai-ic" title="Close" t-on-click="kaiToggle">&#10005;</button>
           </span>
         </div>
         <div class="kai-body">
-          <div class="kai-row">
+          <div class="kai-row" t-if="state.kai.view !== 'empty'">
             <span class="kai-av">&#10022;</span>
             <div class="kai-card">
               <t t-if="state.kai.view === 'menu'">
@@ -1033,6 +1035,23 @@
                 <button type="button" class="kai-opt" t-on-click="() => this.kaiPickFile('payroll')">
                   <span class="kai-opt-ic">&#11014;</span><span class="kai-opt-tx"><b>Upload payroll sheet</b><i>Employee names / IDs with CTC or salary components</i></span>
                 </button>
+              </t>
+              <t t-if="state.kai.view === 'settings'">
+                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
+                <div class="kai-card-title">Kai settings</div>
+                <div class="kai-card-sub">
+                  <t t-if="state.kai.status and state.kai.status.ai_configured">AI answers are connected.</t>
+                  <t t-else="">AI answers are not connected. An admin can add an API key in Settings &#8250; Technical &#8250; System Parameters (kredily.anthropic_api_key). Adding people, Quick Setup and the setup summary work without it.</t>
+                </div>
+                <button type="button" class="kai-opt" t-on-click="kaiNewChat">
+                  <span class="kai-opt-ic">&#8635;</span><span class="kai-opt-tx"><b>New chat</b><i>Clear this conversation</i></span>
+                </button>
+              </t>
+              <t t-if="state.kai.view === 'support'">
+                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
+                <div class="kai-card-title">Support</div>
+                <div class="kai-card-sub" t-if="state.kai.status and state.kai.status.support_email">Questions about setup? Write to <a t-att-href="'mailto:' + state.kai.status.support_email" t-esc="state.kai.status.support_email"/>.</div>
+                <div class="kai-card-sub" t-else="">No support email is set for this company yet. Add one under Company Profile and it will show here.</div>
               </t>
             </div>
           </div>
@@ -4821,7 +4840,7 @@
               <span class="p2-pill" style="margin-left:8px;">Setup OS</span>
               <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">From signup to your first payslip &#8212; in minutes, not weeks.</div>
             </div>
-            <button type="button" class="btn bp bsm" t-on-click="() => this.setOnbTab('ai_setup')">Resume setup &#8594;</button>
+            <button type="button" class="btn bp bsm" t-on-click="resumeSetup">Resume setup &#8594;</button>
           </div>
 
           <div class="onb-tabs">
@@ -4841,12 +4860,12 @@
                   <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;text-align:center;">Just upload your employee data &#8212; our AI will structure, validate, and set everything up for you.</div>
                   <div class="onb-step-row" style="justify-content:center;">
                     <div t-att-class="'onb-step-circle' + (state.onbStep === 1 ? ' active' : '')" t-on-click="() => this.setOnbStep(1)">
-                      <span class="onb-step-num">1</span>
+                      <span class="onb-step-num" t-esc="state.data.total_employees > 0 ? '✓' : '1'"/>
                       <span class="onb-step-lbl">Add Employees</span>
                     </div>
                     <div class="onb-step-line"/>
                     <div t-att-class="'onb-step-circle' + (state.onbStep === 2 ? ' active' : '')" t-on-click="() => this.setOnbStep(2)">
-                      <span class="onb-step-num">2</span>
+                      <span class="onb-step-num" t-esc="onbPayrollDone ? '✓' : '2'"/>
                       <span class="onb-step-lbl">Setup Payroll</span>
                     </div>
                   </div>
@@ -4980,20 +4999,6 @@
                       <button type="button" class="onb-describe-btn" t-on-click="() => this.openOnbDescribe()">&#10022; Describe my people</button>
                     </div>
                   </div>
-
-                  <div class="p2-card" style="margin-bottom:16px;">
-                    <div class="p2-card-title">Recently onboarded <span style="font-weight:400;font-size:12px;color:var(--ink-subtle);">&#183; <t t-esc="onbRecentRows.length"/> in the last 30 days</span></div>
-                    <div t-if="!onbRecentRows.length" style="font-size:13px;color:var(--ink-muted);">No employees added yet.</div>
-                    <div t-foreach="onbRecentRows" t-as="e" t-key="e.id" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(15,18,30,.06);">
-                      <div t-att-style="'width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;background:' + e.avatar_color" t-esc="e.avatar"/>
-                      <div style="flex:1;min-width:0;">
-                        <div style="font-weight:700;font-size:13px;" t-esc="e.name"/>
-                        <div style="font-size:12px;color:var(--ink-muted);" t-esc="[e.designation, e.department].filter(v => v).join(' · ') || 'No role yet'"/>
-                      </div>
-                      <div style="font-size:12px;color:var(--ink-muted);" t-esc="e.date_of_joining ? 'Joined ' + e.date_of_joining : ''"/>
-                      <span t-att-style="'font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;' + (state.onbNewIds.includes(e.id) ? 'background:rgba(91,91,255,.12);color:#5b5bff;' : 'background:rgba(224,138,0,.12);color:#e08a00;')" t-esc="state.onbNewIds.includes(e.id) ? 'Just added' : (e.signed_in === 'Yes' ? 'Active' : 'Pending activation')"/>
-                    </div>
-                  </div>
                 </t>
 
                 <t t-if="state.onbStep === 2">
@@ -5028,7 +5033,7 @@
               </div>
               <div style="flex:1;">
                 <div style="font-size:22px;font-weight:800;" t-esc="companyName + ' is ' + onbActivationPct + '% ready'"/>
-                <div style="font-size:15px;color:var(--ink-muted);margin-top:4px;">Complete setup to unlock every reward.</div>
+                <div style="font-size:15px;color:var(--ink-muted);margin-top:4px;">Finish setup to unlock your First Payroll Preview &#8212; the 15-minute milestone.</div>
                 <div style="display:flex;gap:10px;margin-top:12px;">
                   <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#127981; Industry &#183; --</span>
                   <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#128101; Size &#183; <t t-esc="state.data.total_employees"/></span>
@@ -5040,10 +5045,9 @@
               <div class="p2-card-title" style="font-size:17px;">Bharat Payroll OS Challenge <span style="font-weight:400;font-size:14px;color:var(--ink-subtle);">&#183; 5 missions to a live payroll</span></div>
               <div class="onb-mission-row">
                 <div t-foreach="[[10,'📥','Upload employees', state.data.total_employees + ' imported'],[20,'📅','Configure attendance','Shifts &amp; calendar'],[40,'💸','Configure payroll','Structure ready'],[80,'🎯','Run payroll preview','Generate breakup'],[100,'🚀','Run first payroll','Go live']]" t-as="m" t-key="m[0]"
-                     t-attf-class="onb-mission-card {{ onbActivationPct >= m[0] ? 'done' : '' }}"
+                     t-attf-class="onb-mission-card {{ onbMissionDone(m[0]) ? 'done' : '' }}"
                      t-on-click="() => this.onMissionClick(m[0])">
-                  <span class="onb-mission-icon" t-esc="onbActivationPct >= m[0] ? '✓' : m[1]"/>
-                  <span class="onb-mission-pct" t-esc="m[0] + '%'"/>
+                  <div class="onb-mission-top"><span class="onb-mission-icon" t-esc="onbMissionDone(m[0]) ? '✓' : m[1]"/><span class="onb-mission-pct" t-esc="m[0] + '%'"/></div>
                   <div class="onb-mission-title" t-esc="m[2]"/>
                   <div class="onb-mission-sub" t-esc="m[3]"/>
                 </div>
@@ -5060,6 +5064,7 @@
               </div>
             </div>
 
+            <div class="onb-two-col">
             <div class="p2-card" style="margin-top:16px;">
               <div class="p2-card-title">Setup readiness</div>
               <div class="onb-progress-row" t-foreach="onbSetupCategories" t-as="cat" t-key="cat_index">
@@ -5076,10 +5081,10 @@
                 <div style="font-size:13px;color:var(--ink-muted);">Nothing pending &#8212; you're all caught up.</div>
               </t>
               <div class="onb-task-card" style="margin-bottom:8px;" t-foreach="onbJourneyTasks.filter(t => t.status !== 'done')" t-as="task" t-key="task_index">
-                <span class="onb-task-icon" t-esc="task.icon"/>
-                <div class="onb-task-title" t-esc="task.title"/>
-                <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
               </div>
+            </div>
             </div>
 
             <div class="p2-card" style="margin-top:16px;">
@@ -5088,17 +5093,17 @@
                 <button type="button" class="p2-action" t-on-click="openOnbImport">
                   <div class="p2-action-icon" style="background:rgba(91,91,255,.14);color:var(--accent);">&#128229;</div>
                   <div class="p2-action-title">Import employees</div>
-                  <div class="p2-action-sub">People 2.0</div>
+                  <div class="p2-action-sub">Excel &#183; Zoho &#183; GreytHR &#183; Keka</div>
                 </button>
                 <button type="button" class="p2-action" t-on-click="openPayrollV2">
                   <div class="p2-action-icon" style="background:rgba(22,163,74,.14);color:var(--success);">&#128176;</div>
                   <div class="p2-action-title">Payroll preview</div>
                   <div class="p2-action-sub">Breakup + payslip</div>
                 </button>
-                <button type="button" class="p2-action" t-on-click="openCompanyProfileV2">
+                <button type="button" class="p2-action" t-on-click="kaiAskSetup">
                   <div class="p2-action-icon" style="background:rgba(138,77,255,.14);color:var(--accent-2);">&#10022;</div>
-                  <div class="p2-action-title">Company setup</div>
-                  <div class="p2-action-sub">Departments &amp; locations</div>
+                  <div class="p2-action-title">Ask Kai about setup</div>
+                  <div class="p2-action-sub">Import, payroll, what&#8217;s left</div>
                 </button>
               </div>
             </div>
@@ -5121,25 +5126,22 @@
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">TO DO <span class="onb-kanban-count" t-esc="onbJourneyTasks.filter(t => t.status === 'todo').length"/></div>
                 <div class="onb-task-card" t-foreach="onbJourneyTasks.filter(t => t.status === 'todo')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon" t-esc="task.icon"/>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">IN PROGRESS <span class="onb-kanban-count" t-esc="onbJourneyTasks.filter(t => t.status === 'in_progress').length"/></div>
                 <div class="onb-task-card" t-foreach="onbJourneyTasks.filter(t => t.status === 'in_progress')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon" t-esc="task.icon"/>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">DONE <span class="onb-kanban-count onb-kanban-count-done" t-esc="onbJourneyTasks.filter(t => t.status === 'done').length"/></div>
                 <div class="onb-task-card onb-task-done" t-foreach="onbJourneyTasks.filter(t => t.status === 'done')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon" t-esc="task.icon"/>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
             </div>

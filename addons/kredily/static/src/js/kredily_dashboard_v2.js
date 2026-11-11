@@ -1388,7 +1388,7 @@ export class KredilyDashboard extends Component {
             lastCycle: null,
             vouchers: { items: [], more: 0, total: 0 },
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
-            kai: { open: false, view: 'menu', messages: [], input: '', loading: false },
+            kai: { open: false, view: 'menu', messages: [], input: '', loading: false, wide: false, status: null },
             onbDescribe: { open: false, rows: [], search: '', saving: false, msg: '' },
             onbMeta: { loaded: false, isNewSignup: false },
             festiveDismissed: false,
@@ -13733,6 +13733,7 @@ export class KredilyDashboard extends Component {
         }
         if (!this.state.setupSettingsLoaded) this.loadPayrollSettings();
         if (!this.state.onbMeta.loaded) this.loadOnbMeta();
+        if (!this.state.lastCycle) this.loadLastCycle();
         if (!this.state.onbCountsLoaded) this.loadOnbCounts();
         this.state.kai.open = true;
     }
@@ -13825,9 +13826,73 @@ export class KredilyDashboard extends Component {
         this.state.onbDescribe.open = true;
         this.state.onbDescribe.msg = '';
         if (!silent) {
+            // like the Kredily app: the assistant opens as an empty chat, the table explains what to type
             this.state.kai.open = true;
-            this.kaiPush('assistant', 'Tell me who to add, for example: "Add Sasi Kumar, sasi@acme.com". They will show up in the table.');
+            this.state.kai.messages = [];
+            this.state.kai.view = 'empty';
         }
+    }
+
+    resumeSetup() {
+        this.setOnbTab('ai_setup');
+        this.setOnbStep(1);
+    }
+
+    get onbPayrollDone() {
+        const s = this.state.setupSettings;
+        return !!(s.hasPF && s.hasESI && s.hasPT);
+    }
+
+    // A mission counts as done only when its own check passes (not by the overall percentage).
+    onbMissionDone(pct) {
+        const cats = this.onbSetupCategories;
+        const total = this.state.data.total_employees || 0;
+        const att = (cats.find((c) => c.label === 'Attendance') || {}).pct || 0;
+        if (pct === 10) return total > 0;
+        if (pct === 20) return att === 100;
+        if (pct === 40) return this.onbPayrollDone;
+        if (pct === 80) return this.onbPayrollDone && (this.state.data.net_pay || 0) > 0;
+        if (pct === 100) return !!(this.state.lastCycle && this.state.lastCycle.all_completed);
+        return false;
+    }
+
+    kaiAskSetup() {
+        this.state.kai.open = true;
+        this.state.kai.view = 'menu';
+        this.kaiPush('user', "What's left in my setup?");
+        const left = this.onbJourneyTasks.filter((t) => t.status !== 'done');
+        this.kaiPush('assistant', left.length
+            ? `${this.onbTasksDone} of ${this.onbJourneyTasks.length} setup tasks are done. Still to do:\n` + left.map((t) => `- ${t.title} (${t.meta})`).join('\n')
+            : 'Every setup task is done. Run your first live payroll to finish.');
+    }
+
+    kaiToggleWide() {
+        this.state.kai.wide = !this.state.kai.wide;
+    }
+
+    async kaiOpenSettings() {
+        this.state.kai.view = 'settings';
+        try {
+            this.state.kai.status = await this.rpc('/kredily/kai/status', {});
+        } catch (e) {
+            this.state.kai.status = { ai_configured: false, support_email: '' };
+        }
+    }
+
+    async kaiOpenSupport() {
+        this.state.kai.view = 'support';
+        if (!this.state.kai.status) {
+            try {
+                this.state.kai.status = await this.rpc('/kredily/kai/status', {});
+            } catch (e) {
+                this.state.kai.status = { ai_configured: false, support_email: '' };
+            }
+        }
+    }
+
+    kaiNewChat() {
+        this.state.kai.messages = [];
+        this.state.kai.view = 'menu';
     }
 
     addDescribeRow() {

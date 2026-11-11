@@ -303,3 +303,34 @@ body.kredily-force-fullscreen .o_content {
 .onb-smart-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
 .onb-describe-btn { border: 1px solid rgba(15,18,30,.1); background: #fff; border-radius: 10px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .onb-bare-note { text-align: center; color: var(--ink-muted); padding: 22px 0; font-size: 13px; }
+
+/* ── Onboarding Hub / Journey: Kredily sizes (rendered px / .896) ── */
+.onb-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: calc(14px / .896); margin-top: calc(16px / .896); align-items: start; }
+.onb-two-col > .p2-card { margin-top: 0 !important; }
+.onb-ring { width: calc(130px / .896) !important; height: calc(130px / .896) !important; }
+.onb-ring-inner { width: calc(104px / .896) !important; height: calc(104px / .896) !important; }
+.onb-mission-row { grid-template-columns: repeat(5, 1fr) !important; gap: calc(10px / .896) !important; }
+.onb-mission-row .onb-mission-card { display: block !important; text-align: left !important; padding: calc(13px / .896) !important; border-radius: calc(15px / .896) !important;
+  background: rgba(255,255,255,.66) !important; border: calc(1.33px / .896) solid rgba(15,18,30,.08) !important; min-height: calc(100px / .896); }
+.onb-mission-row .onb-mission-card.done { background: rgba(22,163,74,.1) !important; border-color: rgba(22,163,74,.3) !important; }
+.onb-mission-top { display: flex; align-items: center; justify-content: space-between; height: calc(30px / .896); }
+.onb-mission-row .onb-mission-icon { font-size: calc(18px / .896); display: inline; }
+.onb-mission-row .onb-mission-pct { display: inline !important; margin: 0 !important; padding: 0 !important; background: none !important; font-size: calc(10.5px / .896); font-weight: 700; color: rgba(14,17,22,.45); }
+.onb-mission-row .onb-mission-card.done .onb-mission-pct { color: #16a34a; }
+.onb-mission-row .onb-mission-title { font-size: calc(12.5px / .896); font-weight: 700; margin-top: calc(6px / .896); }
+.onb-mission-row .onb-mission-sub { font-size: calc(10.5px / .896); font-weight: 600; color: rgba(14,17,22,.7); margin-top: calc(3px / .896); }
+.onb-task-card { padding: calc(11px / .896) !important; border-radius: calc(12px / .896) !important; background: rgba(255,255,255,.85) !important; margin-bottom: calc(8px / .896) !important; }
+.onb-task-row { display: flex; align-items: center; gap: calc(7px / .896); }
+.onb-task-row .onb-task-icon { font-size: calc(14px / .896); }
+.onb-task-row .onb-task-title { font-size: calc(12.5px / .896) !important; font-weight: 700; margin: 0 !important; }
+.onb-task-meta2 { display: flex; align-items: center; gap: calc(6px / .896); margin-top: calc(6px / .896); font-size: calc(11px / .896); color: rgba(14,17,22,.7); }
+.onb-task-meta2 .onb-task-cat { font-size: calc(9px / .896); font-weight: 800; padding: calc(2px / .896) calc(7px / .896); border-radius: calc(8px / .896); background: rgba(91,91,255,.1); color: #5b5bff; letter-spacing: .3px; }
+.kai-drawer.kai-wide { width: calc(640px / .8); }
+.knd2-home:has(.kai-wide) .knd2-body { margin-right: calc(656px / .8); }
+.kai-card a { color: #5b5bff; }
+
+.onb-ring { box-sizing: border-box !important; }
+.onb-mission-row .onb-mission-title { font-size: calc(12px / .896); white-space: nowrap; }
+.onb-mission-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.onb-mission-row .onb-mission-title { line-height: calc(16px / .896); margin-top: calc(4px / .896); overflow: hidden; text-overflow: ellipsis; }
+.onb-mission-row .onb-mission-sub { line-height: calc(16px / .896); margin-top: 0; }
