@@ -54,3 +54,11 @@ body.kredily-force-fullscreen .o_content {
 .knd2-plan-table td.knd2-plan-ecol .knd2-plan-cross, .knd2-plan-table td.knd2-plan-ecol .knd2-plan-check { color:#fff; }
 .knd2-plan-table tbody tr:last-child td.knd2-plan-ecol { border-radius:0 0 18px 18px; }
 @media (max-width: 900px) { .knd2-plan-stats { grid-template-columns:1fr 1fr; } .knd2-plan-hero { flex-direction:column; align-items:flex-start; } }
+
+/* ── Match Kredily app: chart bars + attendance chips ── */
+.knd2-chart-bars { height: 110px; gap: 12px; }
+.knd2-chart-bar { width: 100%; max-width: 64px; border-radius: 8px; }
+.knd2-chart-bar-lbl { font-size: 11px; font-weight: 600; text-transform: none; }
+.knd2-attsnap-avatars { flex-direction: row; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.knd2-attsnap-avatar-row { gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: rgba(255,255,255,.7); border: 1px solid rgba(15,18,30,.06); }
+.knd2-attsnap-avatar-name { font-size: 12.5px; }

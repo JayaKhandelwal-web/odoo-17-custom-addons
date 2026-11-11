@@ -770,8 +770,8 @@
             <kbd>&#8984;K</kbd>
           </div>
           <div class="knd2-tb-roles">
-            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
             <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'ceo' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('ceo')">CEO</button>
+            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
           </div>
           <div class="knd2-scene-wrap">
             <button type="button" class="knd2-tb-icon-btn knd2-tb-weather" title="Scene &amp; Weather" t-on-click="toggleSceneMenu">
@@ -1051,8 +1051,7 @@
             <div class="knd2-chart-bars">
               <t t-foreach="state.headcountTrend" t-as="m" t-key="m_index">
                 <div class="knd2-chart-bar-col">
-                  <div class="knd2-chart-bar-val" t-esc="m.value"/>
-                  <div class="knd2-chart-bar" t-attf-style="height:{{ Math.max(4, Math.round((m.value / headcountTrendMax) * 100)) }}%;background:var(--accent);"/>
+                  <div class="knd2-chart-bar" t-att-title="m.label + ': ' + m.value" t-attf-style="height:{{ Math.max(4, Math.round((m.value / headcountTrendMax) * 100)) }}%;background:{{ m_last ? 'var(--accent)' : 'rgba(91,91,255,.42)' }};"/>
                   <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
                 </div>
               </t>
@@ -1070,20 +1069,15 @@
               <div class="p2-card-title">&#128176; Payroll Spend</div>
               <span style="font-size:12px;color:var(--ink-subtle);">&#8377; Cr &#183; 6 months</span>
             </div>
-            <t t-if="!payrollTrendHasData">
-              <div class="knd2-chart-empty">No completed payroll run in this period</div>
-            </t>
-            <t t-else="">
-              <div class="knd2-chart-bars">
-                <t t-foreach="state.payrollTrend" t-as="m" t-key="m_index">
-                  <div class="knd2-chart-bar-col">
-                    <div class="knd2-chart-bar-val" t-esc="formatShort(m.value)"/>
-                    <div class="knd2-chart-bar" t-attf-style="height:{{ Math.max(4, Math.round((m.value / payrollTrendMax) * 100)) }}%;background:var(--success);"/>
-                    <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
-                  </div>
-                </t>
-              </div>
-            </t>
+            <div class="knd2-chart-bars">
+              <t t-foreach="state.payrollTrend" t-as="m" t-key="m_index">
+                <div class="knd2-chart-bar-col">
+                  <div class="knd2-chart-bar" t-att-title="m.label + ': ' + formatShort(m.value)" t-attf-style="height:{{ payrollTrendHasData ? Math.max(4, Math.round((m.value / payrollTrendMax) * 100)) : 3 }}%;background:{{ m_last ? 'var(--success)' : 'rgba(34,197,94,.35)' }};"/>
+                  <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
+                </div>
+              </t>
+            </div>
+            <div t-if="!payrollTrendHasData" style="font-size:12px;color:var(--ink-subtle);margin-top:10px;">No completed payroll run in this period</div>
           </div>
         </div>
 
