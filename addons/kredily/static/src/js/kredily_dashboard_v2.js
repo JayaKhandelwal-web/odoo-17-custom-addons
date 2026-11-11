@@ -1383,6 +1383,7 @@ export class KredilyDashboard extends Component {
             },
             upcomingBirthdays: [],
             aiInsightDismissed: false,
+            compliance: null,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
@@ -1960,7 +1961,7 @@ export class KredilyDashboard extends Component {
                     }
                 })
                 .catch((e) => console.error('Employee name lookup error:', e));
-            await Promise.all([nameLookup, this.loadData()]);
+            await Promise.all([nameLookup, this.loadData(false, _landsOnLauncher)]);
             this.loadMyLeaveBalance();
             const ctx = this.props.action && this.props.action.context;
             const initialModule = ctx && ctx.open_module;
@@ -2142,14 +2143,15 @@ export class KredilyDashboard extends Component {
 
     // ── Data loading ──────────────────────────────────────────
 
-    loadData(openActiveCycle = false) {
+    loadData(openActiveCycle = false, light = false) {
         // Opening Payroll 2.0 triggers loadData from several places at once; they all
         // want the same cycle, so share the request that is already in flight.
-        const key = (openActiveCycle || !this._activeCycleResolved)
-            ? 'active' : `${this.state.currentYear}-${this.state.currentMonth}`;
+        // `light` = home dashboard landing: read-only, no payroll recompute.
+        const key = ((openActiveCycle || !this._activeCycleResolved)
+            ? 'active' : `${this.state.currentYear}-${this.state.currentMonth}`) + (light ? ':light' : '');
         if (this._loadDataPromise && this._loadDataKey === key) return this._loadDataPromise;
         this._loadDataKey = key;
-        this._loadDataPromise = this._loadDataNow(openActiveCycle).finally(() => {
+        this._loadDataPromise = this._loadDataNow(openActiveCycle, light).finally(() => {
             this._loadDataPromise = null;
         });
         return this._loadDataPromise;
@@ -2170,14 +2172,16 @@ export class KredilyDashboard extends Component {
         }
     }
 
-    async _loadDataNow(openActiveCycle = false) {
+    async _loadDataNow(openActiveCycle = false, light = false) {
         // First load (and every fresh entry into Payroll 2.0) asks the server for
         // the cycle that is active today instead of a month picked by the client.
         const ask = openActiveCycle || !this._activeCycleResolved;
         const y = this.state.currentYear;
         const m = String(this.state.currentMonth).padStart(2, '0');
         try {
-            const result = await this.rpc('/kredily/dashboard/data', ask ? {} : { period_start: `${y}-${m}-01` });
+            const params = ask ? {} : { period_start: `${y}-${m}-01` };
+            if (light) params.refresh = false;
+            const result = await this.rpc('/kredily/dashboard/data', params);
             if (ask && result.month_start) {
                 const [ay, am] = result.month_start.split('-').map(Number);
                 this.state.currentYear = ay;
@@ -12539,6 +12543,7 @@ export class KredilyDashboard extends Component {
         this.loadUpcomingBirthdays();
         if (!this.state.headcountTrend.length) this.loadDashboardTrends();
         this.loadAttendanceSnapshot();
+        this.loadCompliance();
     }
 
     async loadAttendanceSnapshot() {
@@ -12556,44 +12561,21 @@ export class KredilyDashboard extends Component {
     async loadDashboardTrends() {
         this.state.trendsLoading = true;
         try {
-            const months = [];
-            const now = new Date();
-            for (let i = 5; i >= 0; i--) {
-                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-                const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-                months.push({
-                    label: d.toLocaleDateString('en-US', { month: 'short' }),
-                    year: d.getFullYear(),
-                    month: d.getMonth() + 1,
-                    endIso: `${monthEnd.getFullYear()}-${String(monthEnd.getMonth() + 1).padStart(2, '0')}-${String(monthEnd.getDate()).padStart(2, '0')} 23:59:59`,
-                });
-            }
-
-            const headcountCounts = await Promise.all(months.map((m) =>
-                this.orm.searchCount('hr.employee', [['create_date', '<=', m.endIso]])
-            ));
-            this.state.headcountTrend = months.map((m, i) => ({ label: m.label, value: headcountCounts[i] || 0 }));
-
-            const payrollRecords = await this.orm.searchRead(
-                'kredily.payroll', [], ['id', 'period_start'], { order: 'period_start desc', limit: 12 }
-            );
-            const byMonth = {};
-            payrollRecords.forEach((r) => { byMonth[String(r.period_start).slice(0, 7)] = r.id; });
-
-            const spendValues = await Promise.all(months.map(async (m) => {
-                const key = `${m.year}-${String(m.month).padStart(2, '0')}`;
-                const payrollId = byMonth[key];
-                if (!payrollId) return 0;
-                const groups = await this.orm.readGroup(
-                    'kredily.pay.register', [['payroll_id', '=', payrollId]], ['net_pay:sum'], []
-                );
-                return (groups[0] && groups[0].net_pay) || 0;
-            }));
-            this.state.payrollTrend = months.map((m, i) => ({ label: m.label, value: spendValues[i] || 0 }));
+            const res = await this.rpc('/kredily/dashboard/trends', {});
+            this.state.headcountTrend = res.headcount || [];
+            this.state.payrollTrend = res.payroll_spend || [];
         } catch (e) {
             console.error('Dashboard trends load error:', e);
         }
         this.state.trendsLoading = false;
+    }
+
+    async loadCompliance() {
+        try {
+            this.state.compliance = await this.rpc('/kredily/dashboard/compliance', {});
+        } catch (e) {
+            console.error('Compliance load error:', e);
+        }
     }
 
     get headcountTrendMax() {
@@ -12975,6 +12957,8 @@ export class KredilyDashboard extends Component {
     }
 
     get complianceCaption() {
+        const c = this.state.compliance;
+        if (c) return c.attention_areas.length ? '▼ ' + c.attention_areas.slice(0, 3).join(' · ') + (c.attention_areas.length > 3 ? ` +${c.attention_areas.length - 3}` : '') : '✓ All compliant';
         const s = this.state.setupSettings;
         const missing = [['PF', s.hasPF], ['ESI', s.hasESI], ['PT', s.hasPT], ['TDS', !!(this.state.data && this.state.data.income_tax)]]
             .filter((x) => !x[1]).map((x) => x[0]);
@@ -12984,6 +12968,7 @@ export class KredilyDashboard extends Component {
     }
 
     get complianceReadinessPct() {
+        if (this.state.compliance) return this.state.compliance.score;
         const s = this.state.setupSettings;
         const total = [s.hasPF, s.hasESI, s.hasPT].filter((v) => v !== undefined).length || 3;
         const done = [s.hasPF, s.hasESI, s.hasPT].filter(Boolean).length;

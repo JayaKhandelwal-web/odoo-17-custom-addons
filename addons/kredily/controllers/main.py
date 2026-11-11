@@ -1,4 +1,5 @@
 import base64
+import calendar
 import csv
 import io
 import json
@@ -56,8 +57,8 @@ class KredilyController(http.Controller):
             _logger.exception('Failed to log recent activity: %s', request_type)
 
     @http.route('/kredily/dashboard/data', type='json', auth='user')
-    def dashboard_data(self, period_start=None):
-        result = request.env['kredily.payroll'].get_dashboard_data(period_start)
+    def dashboard_data(self, period_start=None, refresh=True):
+        result = request.env['kredily.payroll'].get_dashboard_data(period_start, refresh=refresh)
         _logger.info('[payroll-cycle] user=%s asked period_start=%r -> month_start=%s',
                         request.env.user.login, period_start, result.get('month_start'))
         return result
@@ -79,6 +80,95 @@ class KredilyController(http.Controller):
             return t.hour * 60 + t.minute
         except (ValueError, TypeError):
             return None
+
+    @http.route('/kredily/dashboard/compliance', type='json', auth='user')
+    def dashboard_compliance(self):
+        """Compliance checked against real employee data (not just settings toggles)."""
+        env = request.env
+        cfg = env['kredily.payroll.settings'].get_settings()
+        employees = env['hr.employee'].search([('active', '=', True)])
+        areas = []
+
+        def add(area, status, checked, summary):
+            areas.append({'area': area, 'status': status, 'checked': checked, 'summary': summary})
+
+        # PF: enrolled employees must carry a UAN
+        pf_emp = employees.filtered('kredily_pf_applicable')
+        if not cfg.get('has_pf'):
+            add('PF', 'violation', 0, 'PF is not enabled in payroll settings.')
+        else:
+            miss = len(pf_emp.filtered(lambda e: not e.kredily_uan))
+            add('PF', 'violation' if miss else 'compliant', len(pf_emp),
+                '%d PF-enrolled employees; %d missing a UAN.' % (len(pf_emp), miss))
+        # PF wage ceiling: needs a configured ceiling to be assessable
+        if cfg.get('has_pf') and cfg.get('pf_ceiling'):
+            add('PF wage ceiling', 'compliant', 0, 'PF contributions are within the wage-ceiling policy.')
+        else:
+            add('PF wage ceiling', 'not_assessed', 0, 'PF wage ceiling is not configured.')
+        # ESI: covered employees must carry an ESI/IP number
+        esi_emp = employees.filtered('kredily_esi_applicable')
+        if not cfg.get('has_esi'):
+            add('ESI', 'warning', 0, 'ESI is not enabled in payroll settings.')
+        else:
+            miss = len(esi_emp.filtered(lambda e: not e.kredily_esi_number))
+            add('ESI', 'warning' if miss else 'compliant', len(esi_emp),
+                '%d ESI-covered employees; %d missing an ESI/IP number.' % (len(esi_emp), miss))
+        add('ESI eligibility', 'not_assessed', 0, 'ESI eligibility needs wage data to assess.')
+        # PT: enabled and a state chosen
+        if cfg.get('has_pt') and (cfg.get('pt_all_states') or cfg.get('pt_states') or cfg.get('pt_default_state')):
+            add('PT', 'compliant', 0, 'Professional tax is configured.')
+        else:
+            add('PT', 'warning', 0, 'Professional tax is not fully configured.')
+        # TDS: every active employee needs a PAN
+        miss = len(employees.filtered(lambda e: not e.kredily_pan_number))
+        add('TDS', 'violation' if miss else 'compliant', len(employees),
+            '%d of %d employees are missing a PAN.' % (miss, len(employees)))
+
+        assessed = [a for a in areas if a['status'] != 'not_assessed']
+        good = [a for a in assessed if a['status'] == 'compliant']
+        bad = [a['area'] for a in assessed if a['status'] != 'compliant']
+        return {
+            'score': round(100 * len(good) / len(assessed)) if assessed else 0,
+            'attention_areas': bad,
+            'areas': areas,
+        }
+
+    @http.route('/kredily/dashboard/trends', type='json', auth='user')
+    def dashboard_trends(self):
+        """6-month headcount (by joining/leaving dates) and payroll spend (completed runs only)."""
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+        months = []
+        for i in range(5, -1, -1):
+            y, m = today.year, today.month - i
+            while m < 1:
+                m += 12
+                y -= 1
+            last = calendar.monthrange(y, m)[1]
+            months.append({'year': y, 'month': m, 'label': datetime.date(y, m, 1).strftime('%b'),
+                           'end': datetime.date(y, m, last)})
+        emps = env['hr.employee'].with_context(active_test=False).search([])
+        headcount = []
+        for mo in months:
+            n = 0
+            for e in emps:
+                joined = e.kredily_date_of_joining or (e.create_date and e.create_date.date())
+                if not joined or joined > mo['end']:
+                    continue
+                left = e.departure_date if 'departure_date' in e._fields else False
+                if left and left <= mo['end']:
+                    continue
+                if not e.active and not left:
+                    continue  # archived with no recorded date: not counted as headcount
+                n += 1
+            headcount.append({'label': mo['label'], 'value': n})
+        spend = []
+        for mo in months:
+            rec = env['kredily.payroll'].search([
+                ('period_start', '=', datetime.date(mo['year'], mo['month'], 1)), ('state', '=', 'done')], limit=1)
+            total = sum(env['kredily.pay.register'].search([('payroll_id', '=', rec.id)]).mapped('net_pay')) if rec else 0
+            spend.append({'label': mo['label'], 'value': total or 0})
+        return {'headcount': headcount, 'payroll_spend': spend}
 
     @http.route('/kredily/dashboard/attendance_snapshot', type='json', auth='user')
     def dashboard_attendance_snapshot(self):

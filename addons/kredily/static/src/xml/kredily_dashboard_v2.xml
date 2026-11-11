@@ -1249,33 +1249,13 @@
           <div class="p2-card" style="flex:1;">
             <div class="p2-card-title">&#9878;&#65039; Compliance Status</div>
             <div class="knd2-compliance-list">
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">PF</span>
-                <t t-if="state.setupSettings.hasPF"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
-                <t t-else=""><span t-att-style="'font-weight:700;color:#dc2626;'">&#9888; Violation</span></t>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">PF wage ceiling</span>
-                <span style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">ESI</span>
-                <t t-if="state.setupSettings.hasESI"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
-                <t t-else=""><span t-att-style="'font-weight:700;color:#d97706;'">&#9888; Needs review</span></t>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">ESI eligibility</span>
-                <span style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">PT</span>
-                <t t-if="state.setupSettings.hasPT"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
-                <t t-else=""><span t-att-style="'font-weight:700;color:#d97706;'">&#9888; Needs review</span></t>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
-                <span class="knd2-compliance-label">TDS</span>
-                <t t-if="state.data.income_tax"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
-                <t t-else=""><span t-att-style="'font-weight:700;color:#dc2626;'">&#9888; Violation</span></t>
+              <t t-if="!state.compliance"><div class="knd2-side-empty">Checking compliance&#8230;</div></t>
+              <div t-foreach="state.compliance ? state.compliance.areas : []" t-as="ca" t-key="ca.area" t-att-title="ca.summary" style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
+                <span class="knd2-compliance-label" t-esc="ca.area"/>
+                <span t-if="ca.status === 'compliant'" style="color:#16a34a;font-weight:700;">&#10003; Compliant</span>
+                <span t-elif="ca.status === 'violation'" style="color:#dc2626;font-weight:700;">&#9888; Violation</span>
+                <span t-elif="ca.status === 'warning'" style="color:#d97706;font-weight:700;">&#9888; Needs review</span>
+                <span t-else="" style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
               </div>
             </div>
           </div>
