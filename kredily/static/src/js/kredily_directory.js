@@ -261,6 +261,9 @@ export class KredilyDirectory extends Component {
         if (module === 'home') {
             this.router.pushState({ kd_view: 'home' });
             this.action.doAction('kredily.action_kredily_home');
+        } else if (module === 'leave') {
+            this.router.pushState({ kd_view: 'leave' });
+            this.action.doAction('kredily.action_kredily_leave');
         } else if (module !== 'directory') {
             this.router.pushState({ kd_view: 'dashboard' });
             this.action.doAction('kredily.action_kredily_dashboard');

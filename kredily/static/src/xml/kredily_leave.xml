@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.LeaveDashboard" owl="1">
+        <div class="kdlv-root">
+            <!-- Sidebar -->
+            <aside class="kdlv-sidebar">
+                <div class="kdlv-company-box">
+                    <div class="kdlv-company-logo"><i class="fa fa-ship"/></div>
+                    <div>
+                        <div class="kdlv-company-name" t-esc="state.companyName"/>
+                        <div class="kdlv-company-powered">POWERED BY KREDILY</div>
+                    </div>
+                </div>
+
+                <div class="kdlv-nav-scroll">
+                    <div class="kdlv-section-label">CORE HR</div>
+                    <div class="kdlv-nav-item"><i class="fa fa-list-alt"/><span>Onboarding 2.0</span></div>
+                    <div class="kdlv-nav-item" t-on-click="openDirectory"><i class="fa fa-users"/><span>People 2.0</span></div>
+                    <div class="kdlv-nav-item"><i class="fa fa-file-text-o"/><span>Company Profile</span></div>
+                    <div class="kdlv-nav-item"><i class="fa fa-id-card-o"/><span>My Profile</span></div>
+                    <div class="kdlv-nav-item"><i class="fa fa-envelope-o"/><span>Letters</span></div>
+                    <div class="kdlv-nav-item"><i class="fa fa-shield"/><span>Insurance 2.0</span></div>
+
+                    <div class="kdlv-section-label">TIME &amp; ATTENDANCE</div>
+                    <div class="kdlv-nav-item"><i class="fa fa-sliders"/><span>Attendance 2.0</span></div>
+                    <div class="kdlv-nav-item kdlv-nav-active"><i class="fa fa-th-large"/><span>Leave 2.0</span></div>
+                    <div class="kdlv-nav-item"><i class="fa fa-clock-o"/><span>Timesheet</span></div>
+
+                    <div class="kdlv-section-label">PAYROLL &amp; EXPENSES</div>
+                    <div class="kdlv-nav-item" t-on-click="openPayroll"><i class="fa fa-credit-card"/><span>Payroll 2.0</span></div>
+                </div>
+
+                <div class="kdlv-sidebar-footer">
+                    <img t-att-src="avatarUrl" class="kdlv-footer-avatar" alt="User"/>
+                    <div>
+                        <div class="kdlv-footer-name" t-esc="state.userName"/>
+                        <div class="kdlv-footer-role" t-esc="state.userRole"/>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="kdlv-main">
+                <!-- Topbar -->
+                <header class="kdlv-topbar">
+                    <i class="fa fa-bars kdlv-burger"/>
+                    <div class="kdlv-logo">K<span class="kdlv-logo-mark">R</span>EDILY</div>
+                    <div class="kdlv-search">
+                        <i class="fa fa-search"/>
+                        <input type="text" placeholder="Search emplo..."/>
+                        <span class="kdlv-kbd">⌘K</span>
+                    </div>
+                    <div class="kdlv-topbar-spacer"/>
+                    <div class="kdlv-pill-toggle">
+                        <span t-attf-class="{{ state.roleView === 'ceo' ? 'active' : '' }}" t-on-click="() => this.setRoleView('ceo')">CEO</span>
+                        <span t-attf-class="{{ state.roleView === 'employee' ? 'active' : '' }}" t-on-click="() => this.setRoleView('employee')">Employee</span>
+                    </div>
+                    <div class="kdlv-icon-btn"><i class="fa fa-sun-o"/><i class="fa fa-caret-down" style="font-size:10px;"/></div>
+                    <div class="kdlv-icon-btn"><i class="fa fa-bell-o"/></div>
+                    <img t-att-src="avatarUrl" class="kdlv-avatar-img" alt="User"/>
+                </header>
+
+                <div class="kdlv-content">
+                    <!-- Page header -->
+                    <div class="kdlv-page-header">
+                        <div class="kdlv-header-left">
+                            <div class="kdlv-page-title-row">
+                                <h1>Leave Operations</h1>
+                                <span class="kdlv-badge-reimagined">REIMAGINED</span>
+                            </div>
+                            <div class="kdlv-page-sub">Org-wide leave intelligence, policy &amp; balance management</div>
+                        </div>
+                        <div class="kdlv-header-actions">
+                            <button class="kdlv-btn-outline"><i class="fa fa-pencil"/> Edit Leave Rules</button>
+                            <button class="kdlv-btn-dark"><i class="fa fa-download"/> Export</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="kdlv-tabs">
+                        <t t-foreach="tabs" t-as="tab" t-key="tab.key">
+                            <div t-attf-class="kdlv-tab {{ state.activeTab === tab.key ? 'kdlv-tab-active' : '' }}"
+                                 t-on-click="() => this.setTab(tab.key)">
+                                <i t-if="tab.key === 'hub'" class="fa fa-magic"/>
+                                <span t-esc="tab.label"/>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- Hub tab -->
+                    <t t-if="state.activeTab === 'hub'">
+                        <div class="kdlv-ai-banner">
+                            <div class="kdlv-ai-icon"><i class="fa fa-magic"/></div>
+                            <div class="kdlv-ai-text">
+                                <div class="kdlv-ai-label">AI · ORG INTELLIGENCE</div>
+                                <div class="kdlv-ai-msg">
+                                    No pending approvals right now. <t t-esc="state.data.approvedThisMonth"/> approved this month · <t t-esc="state.data.onLeaveToday"/> on leave today.
+                                </div>
+                            </div>
+                            <div class="kdlv-ai-actions">
+                                <button class="kdlv-pill-btn">Audit anomalies</button>
+                                <button class="kdlv-pill-btn">Nudge employees</button>
+                            </div>
+                        </div>
+
+                        <div class="kdlv-stats-row">
+                            <div class="kdlv-stat-card">
+                                <div class="kdlv-stat-top">
+                                    <div class="kdlv-stat-icon kdlv-icon-blue"><i class="fa fa-umbrella"/></div>
+                                    <span class="kdlv-stat-label">ON LEAVE TODAY</span>
+                                </div>
+                                <div class="kdlv-stat-value" t-esc="state.data.onLeaveToday"/>
+                                <div class="kdlv-stat-caption">approved &amp; active today</div>
+                            </div>
+                            <div class="kdlv-stat-card">
+                                <div class="kdlv-stat-top">
+                                    <div class="kdlv-stat-icon kdlv-icon-orange"><i class="fa fa-hourglass-half"/></div>
+                                    <span class="kdlv-stat-label">PENDING ORG-WIDE</span>
+                                </div>
+                                <div class="kdlv-stat-value kdlv-value-orange" t-esc="state.data.pendingOrgWide"/>
+                                <div class="kdlv-stat-caption">awaiting approval</div>
+                            </div>
+                            <div class="kdlv-stat-card">
+                                <div class="kdlv-stat-top">
+                                    <div class="kdlv-stat-icon kdlv-icon-green"><i class="fa fa-check"/></div>
+                                    <span class="kdlv-stat-label">APPROVED (MO)</span>
+                                </div>
+                                <div class="kdlv-stat-value kdlv-value-green" t-esc="state.data.approvedThisMonth"/>
+                                <div class="kdlv-stat-caption">this month</div>
+                            </div>
+                            <div class="kdlv-stat-card">
+                                <div class="kdlv-stat-top">
+                                    <div class="kdlv-stat-icon kdlv-icon-purple"><i class="fa fa-file-text-o"/></div>
+                                    <span class="kdlv-stat-label">TOTAL REQUESTS</span>
+                                </div>
+                                <div class="kdlv-stat-value" t-esc="state.data.totalRequests"/>
+                                <div class="kdlv-stat-caption">this cycle</div>
+                            </div>
+                        </div>
+
+                        <div class="kdlv-panel-row">
+                            <div class="kdlv-panel">
+                                <div class="kdlv-panel-head">
+                                    <h3>Latest Pending Requests</h3>
+                                    <span class="kdlv-panel-link">See all →</span>
+                                </div>
+                                <div class="kdlv-panel-empty" t-if="!state.pendingRequests.length">No pending requests 🎉</div>
+                            </div>
+                            <div class="kdlv-panel">
+                                <div class="kdlv-panel-head">
+                                    <h3>Hot Leave Types · this month</h3>
+                                </div>
+                                <div class="kdlv-panel-empty" t-if="!state.hotLeaveTypes.length">No leave requests yet</div>
+                            </div>
+                        </div>
+
+                        <div class="kdlv-section-title">Org Actions</div>
+                        <div class="kdlv-org-actions">
+                            <div class="kdlv-org-card">
+                                <div class="kdlv-org-icon kdlv-icon-green"><i class="fa fa-check"/></div>
+                                <div>
+                                    <div class="kdlv-org-title">Bulk approve</div>
+                                    <div class="kdlv-org-caption" t-esc="state.data.bulkApproveCount + ' within policy'"/>
+                                </div>
+                            </div>
+                            <div class="kdlv-org-card" t-on-click="openLeaveRulesEdit">
+                                <div class="kdlv-org-icon kdlv-icon-green"><i class="fa fa-leaf"/></div>
+                                <div>
+                                    <div class="kdlv-org-title">Edit leave rules</div>
+                                    <div class="kdlv-org-caption" t-esc="state.data.ruleCount + ' rules · assign directly'"/>
+                                </div>
+                            </div>
+                            <div class="kdlv-org-card">
+                                <div class="kdlv-org-icon kdlv-icon-orange"><i class="fa fa-refresh"/></div>
+                                <div>
+                                    <div class="kdlv-org-title">Close cycle</div>
+                                    <div class="kdlv-org-caption" t-esc="state.data.cycleRange"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kdlv-section-title">Insights</div>
+                        <div class="kdlv-insight-row">
+                            <div class="kdlv-panel">
+                                <div class="kdlv-panel-head"><h3>Leave by department · this quarter</h3></div>
+                                <div class="kdlv-panel-empty" t-if="!state.deptData.length">No department data</div>
+                            </div>
+                            <div class="kdlv-panel">
+                                <div class="kdlv-panel-head"><h3>Leave type distribution</h3></div>
+                                <div class="kdlv-donut-wrap">
+                                    <svg width="130" height="130" viewBox="0 0 130 130">
+                                        <circle cx="65" cy="65" r="52" fill="none" stroke="#eef0f6" stroke-width="16"/>
+                                    </svg>
+                                    <span class="kdlv-donut-label">No data</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kdlv-volume-card">
+                            <div class="kdlv-panel-head"><h3>Monthly org-wide volume</h3></div>
+                            <div class="kdlv-volume-chart">
+                                <t t-foreach="months" t-as="m" t-key="m">
+                                    <div class="kdlv-volume-col">
+                                        <div class="kdlv-volume-track"/>
+                                        <div class="kdlv-volume-month" t-esc="m"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Other tabs: placeholder -->
+                    <t t-if="state.activeTab !== 'hub'">
+                        <div class="kdlv-tab-placeholder">
+                            <t t-esc="activeTabLabel"/> is coming soon.
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

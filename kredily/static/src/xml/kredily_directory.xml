@@ -110,14 +110,6 @@
                                     <input type="text" placeholder="Search..." t-on-keyup="onSearch"/>
                                     <i class="fa fa-search search-icon"></i>
                                 </div>
-                                
-                                <button class="dir-icon-btn">
-                                    <div class="icon-circle-blue"><i class="fa fa-check-square-o"></i></div> <span>Bulk Edit</span>
-                                </button>
-                                
-                                <button class="dir-icon-btn" t-on-click="() => this.onBulkAction('invite')">
-                                    <div class="icon-circle-blue"><i class="fa fa-envelope"></i></div> <span>Mail</span>
-                                </button>
                             </div>
                             
                             <div class="dir-action-right">

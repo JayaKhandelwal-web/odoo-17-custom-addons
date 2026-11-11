@@ -12,6 +12,7 @@ const KD_ACTION_BY_VIEW = {
     home: 'kredily.action_kredily_home',
     dashboard: 'kredily.action_kredily_dashboard',
     directory: 'kredily.action_kredily_directory',
+    leave: 'kredily.action_kredily_leave',
 };
 
 export class KredilyHome extends Component {
@@ -103,6 +104,8 @@ export class KredilyHome extends Component {
             this.openDirectory();
         } else if (key === 'payroll') {
             this.openPayroll();
+        } else if (key === 'leave') {
+            this.openLeave();
         }
     }
 
@@ -115,6 +118,12 @@ export class KredilyHome extends Component {
         this.router.pushState({ kd_view: 'dashboard' });
         this.action.doAction('kredily.action_kredily_dashboard');
     }
+
+    openLeave() {
+        this.router.pushState({ kd_view: 'leave' });
+        this.action.doAction('kredily.action_kredily_leave');
+    }
+
 }
 
 KredilyHome.template = "kredily.Home";

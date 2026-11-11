@@ -2182,7 +2182,7 @@
 
                 <!-- Download Sample Format link -->
                 <div class="kd-cs-top-bar">
-                  <a class="kd-cs-download-link" href="#"><i class="fa fa-download"/> Download Sample Format</a>
+                  <a class="kd-cs-download-link" href="/kredily/static/src/xlsx/Sample_Salary_Structure.xlsx" download="Sample Salary Structure.xlsx"><i class="fa fa-download"/> Download Sample Format</a>
                 </div>
 
                 <div class="kd-cs-wrapper">
