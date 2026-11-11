@@ -1390,6 +1390,7 @@ export class KredilyDashboard extends Component {
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
             kai: { open: false, view: 'menu', messages: [], input: '', loading: false, wide: false, status: null,
                    settingsOpen: false,
+                   support: { active: false, waiting: true, lastId: 0, timer: null },
                    nav: (() => { try { return localStorage.getItem('kd_kai_nav') !== '0'; } catch (e) { return true; } })(),
                    dock: (() => { try { return localStorage.getItem('kd_kai_dock') !== '0'; } catch (e) { return true; } })() },
             onbDescribe: { open: false, rows: [], search: '', saving: false, msg: '' },
@@ -13788,7 +13789,8 @@ export class KredilyDashboard extends Component {
             await this.uploadOnboardingFile(file);
             const r = this.state.onbUploadResult || {};
             this.kaiPush('assistant', (r.errors && r.errors.length) ? r.errors.join(' ')
-                : `${r.created || 0} employee(s) added` + (r.skipped ? `, ${r.skipped} skipped (already exist or blank name).` : '.'));
+                : `${r.created || 0} employee(s) added` + (r.pending_approval ? ` (${r.pending_approval} waiting for approval)` : '')
+                    + (r.skipped ? `, ${r.skipped} skipped (already exist, duplicate email/phone or blank name).` : '.'));
         }
     }
 
@@ -13802,6 +13804,11 @@ export class KredilyDashboard extends Component {
         const text = (fromInput ? (k.input || '') : textOverride).trim();
         if (!text || k.loading) return;
         if (fromInput) k.input = '';
+        if (k.support.active) {
+            this.kaiPush('user', text);
+            await this.kaiSupportSend(text);
+            return;
+        }
         this.kaiPush('user', text);
         k.loading = true;
         try {
@@ -13916,15 +13923,50 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    // "Talk to a human": a Discuss chat with your Odoo admins; their replies appear here.
     async kaiOpenSupport() {
-        this.state.kai.view = 'support';
-        if (!this.state.kai.status) {
-            try {
-                this.state.kai.status = await this.rpc('/kredily/kai/status', {});
-            } catch (e) {
-                this.state.kai.status = { ai_configured: false, support_email: '' };
-            }
+        const k = this.state.kai;
+        if (k.support.active) return;
+        try {
+            const res = await this.rpc('/kredily/kai/support/start', {});
+            k.support = { active: true, waiting: true, lastId: res.last_id || 0, timer: null };
+            this.kaiPush('assistant', res.agents
+                ? 'Connecting you to a support agent \u2014 their replies will appear here. You can keep typing in the meantime.'
+                : 'No other admin is set up to answer yet. Your messages are saved in Discuss for your admins.');
+            k.support.timer = setInterval(() => this.kaiSupportPoll(), 6000);
+        } catch (e) {
+            this.kaiPush('assistant', 'Could not start a support chat. Please try again.');
         }
+    }
+
+    async kaiSupportSend(text) {
+        try {
+            await this.rpc('/kredily/kai/support/send', { message: text });
+        } catch (e) {
+            this.kaiPush('assistant', 'That message could not be sent. Please try again.');
+        }
+    }
+
+    async kaiSupportPoll() {
+        const k = this.state.kai;
+        if (!k.support.active) return;
+        try {
+            const res = await this.rpc('/kredily/kai/support/poll', { last_id: k.support.lastId });
+            k.support.lastId = res.last_id || k.support.lastId;
+            for (const m of res.messages || []) {
+                k.support.waiting = false;
+                this.kaiPush('agent', `${m.author}: ${m.text}`);
+            }
+        } catch (e) {
+            console.error('Support poll error:', e);
+        }
+    }
+
+    kaiSupportEnd() {
+        const k = this.state.kai;
+        if (k.support.timer) clearInterval(k.support.timer);
+        k.support = { active: false, waiting: true, lastId: 0, timer: null };
+        this.kaiPush('assistant', 'Support chat ended. You are back with Kai.');
     }
 
     kaiNewChat() {
@@ -13963,7 +14005,8 @@ export class KredilyDashboard extends Component {
         d.saving = true;
         try {
             const res = await this.rpc('/kredily/onboarding/save_people', { rows: d.rows });
-            d.msg = `${res.created} employee(s) added` + (res.skipped ? `, ${res.skipped} skipped (already exist or blank name).` : '.');
+            d.msg = `${res.created} employee(s) added` + (res.pending_approval ? ` (${res.pending_approval} waiting for approval)` : '')
+                + (res.skipped ? `, ${res.skipped} skipped (already exist or blank name).` : '.');
             if (res.created) {
                 d.rows = [];
                 await this.loadData();

@@ -10,6 +10,7 @@ import zipfile
 from odoo import http, fields
 from odoo.exceptions import UserError
 from odoo.http import request
+from odoo.tools import html2plaintext
 from odoo.addons.kredily.models.kredily_salary_formula import standard_breakup, esi_wage_eligible, pf_ceiling_applies, breakup_kwargs, pay_base_days, cycle_dates, effective_on, PAYSLIP_FORMATS
 
 _logger = logging.getLogger(__name__)
@@ -794,21 +795,26 @@ class KredilyController(http.Controller):
             result['errors'].append("The sheet needs a 'Name' column (or 'First Name' and 'Last Name').")
             return respond()
         try:
-            Employee = request.env['hr.employee'].sudo()
+            # new hires may start inactive (pending approval), so look at inactive employees too
+            Employee = request.env['hr.employee'].sudo().with_context(active_test=False)
+            result['pending_approval'] = 0
             for row in rows:
                 name = self._sheet_name(row)
-                if not name or Employee.search([('name', '=', name)], limit=1):
+                email = self._pick(row, 'email', 'official email id', 'official email', 'work email', 'work_email', 'email id')
+                phone = self._pick(row, 'phone', 'mobile', 'contact number', 'phone number', 'mobile number', 'contact')
+                if (not name or Employee.search([('name', '=ilike', name)], limit=1)
+                        or self._employee_duplicate_messages(request.env, phone, email)):
                     result['skipped'] += 1
                     continue
                 vals = {'name': name}
-                email = self._pick(row, 'email', 'official email id', 'official email', 'work email', 'work_email', 'email id')
-                phone = self._pick(row, 'phone', 'mobile', 'contact number', 'phone number', 'mobile number', 'contact')
                 if email:
                     vals['work_email'] = email
                 if phone:
                     vals['mobile_phone'] = phone
-                Employee.create(vals)
+                rec = Employee.create(vals)
                 result['created'] += 1
+                if not rec.active:
+                    result['pending_approval'] += 1
         except Exception as e:
             _logger.exception('Onboarding import failed')
             result['errors'].append('Could not import the file: %s' % str(e))
@@ -982,6 +988,88 @@ class KredilyController(http.Controller):
             (r"^\s*(hi|hello|hey|help)\b", hello),
         ]
 
+    # ── Kai: "Talk to a human" = a Discuss chat with your Odoo admins ──────
+    def _support_channel(self):
+        env = request.env
+        user = env.user
+        Channel = env['discuss.channel'].sudo()
+        name = 'Kai support: %s' % user.name
+        channel = Channel.search([('name', '=', name)], limit=1)
+        agents = env['res.users'].sudo().search([
+            ('groups_id', 'in', env.ref('base.group_system').id), ('share', '=', False), ('id', '!=', user.id)])
+        if not channel:
+            partners = agents.mapped('partner_id') | user.partner_id
+            channel = Channel.create({
+                'name': name, 'channel_type': 'group',
+                'channel_member_ids': [(0, 0, {'partner_id': pid}) for pid in partners.ids],
+            })
+        return channel, len(agents)
+
+    @http.route('/kredily/kai/support/start', type='json', auth='user')
+    def kai_support_start(self):
+        channel, agents = self._support_channel()
+        last = request.env['mail.message'].sudo().search(
+            [('model', '=', 'discuss.channel'), ('res_id', '=', channel.id)], order='id desc', limit=1)
+        return {'agents': agents, 'last_id': last.id or 0}
+
+    @http.route('/kredily/kai/support/send', type='json', auth='user')
+    def kai_support_send(self, message=''):
+        message = (message or '').strip()
+        if not message:
+            return {'ok': False}
+        channel, _agents = self._support_channel()
+        msg = channel.message_post(
+            body=message, message_type='comment', subtype_xmlid='mail.mt_comment',
+            author_id=request.env.user.partner_id.id)
+        return {'ok': True, 'id': msg.id}
+
+    @http.route('/kredily/kai/support/poll', type='json', auth='user')
+    def kai_support_poll(self, last_id=0):
+        channel, _agents = self._support_channel()
+        me = request.env.user.partner_id.id
+        out, newest = [], int(last_id or 0)
+        for m in request.env['mail.message'].sudo().search([
+                ('model', '=', 'discuss.channel'), ('res_id', '=', channel.id), ('id', '>', int(last_id or 0))], order='id'):
+            newest = max(newest, m.id)
+            if m.author_id.id != me and m.message_type == 'comment':
+                out.append({'id': m.id, 'author': m.author_id.name or 'Support', 'text': html2plaintext(m.body or '').strip()})
+        return {'messages': out, 'last_id': newest}
+
+    @staticmethod
+    def _kai_faq(low):
+        """General payroll / HR facts and how-tos that need no AI and no company data."""
+        note = '\n\n(General information, check the current rules for your state or company.)'
+        entries = [
+            (r"(what is|explain|tell me about).*\b(pf|provident fund)\b|\bpf rate\b|pf contribution",
+             "Provident Fund (PF): the employee contributes 12% of PF wages (basic + DA) and the employer matches 12% "
+             "(8.33% goes to EPS, the rest to EPF, plus EDLI and admin charges). With the wage-ceiling policy, PF is "
+             "calculated on at most ₹15,000 a month. Your payroll settings control this." + note, []),
+            (r"(what is|explain|tell me about).*\besi\b|\besi rate\b|esi contribution",
+             "ESI: the employee contributes 0.75% and the employer 3.25% of gross wages. It applies to employees "
+             "earning up to ₹21,000 a month." + note, [{'label': 'Open compliance', 'go': 'compliance'}]),
+            (r"professional tax|what is pt\b",
+             "Professional tax is a state-level tax on salaried income, deducted monthly. Slabs and limits differ by state, "
+             "so set your states in the payroll settings." + note, []),
+            (r"gratuity",
+             "Gratuity is payable after 5 years of continuous service: 15 days of last drawn basic (+DA) for each completed "
+             "year, i.e. basic × 15 ÷ 26 × years of service, capped at ₹20 lakh." + note, []),
+            (r"(what is|explain).*(tds|income tax)|how does tds work",
+             "TDS on salary is deducted every month from the projected yearly tax of each employee under the chosen tax "
+             "regime. It needs your company's TAN and each employee's PAN." + note,
+             [{'label': 'Open compliance', 'go': 'compliance'}]),
+            (r"how (do|can|to) .*(add|create|onboard).*(employee|people|staff)",
+             "To add people: open Onboarding > AI Setup, then upload a sheet (.xlsx or .csv), use + Add Individually, or "
+             "type here, for example \"Add Sasi Kumar, sasi@acme.com\" and press Save Changes.",
+             [{'label': 'Open AI Setup', 'go': 'journey'}]),
+            (r"how (do|can|to) .*run (the )?payroll",
+             "Open Payroll, pick the cycle, then follow the steps: Pre-check, Inputs, Calculate, Approve and Disburse.",
+             [{'label': 'Open payroll', 'go': 'payroll'}]),
+        ]
+        for pattern, text, actions in entries:
+            if re.search(pattern, low):
+                return {'reply': text, 'actions': actions}
+        return None
+
     @http.route('/kredily/kai/chat', type='json', auth='user')
     def kai_chat(self, message=''):
         message = (message or '').strip()
@@ -1003,6 +1091,9 @@ class KredilyController(http.Controller):
                 if re.search(pat, nav.group(4)):
                     return {'reply': 'Opening %s.' % label,
                             'actions': [{'label': 'Open ' + label, 'go': go, 'auto': True}]}
+        faq = self._kai_faq(low)
+        if faq:
+            return faq
         parts, actions = [], []
         for pattern, handler in self._kai_intents():
             if re.search(pattern, low):
@@ -1056,11 +1147,13 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/onboarding/save_people', type='json', auth='user')
     def onboarding_save_people(self, rows=None):
-        Employee = request.env['hr.employee']
-        created, skipped = 0, 0
+        # new hires may start inactive (pending approval), so look at inactive employees too
+        Employee = request.env['hr.employee'].with_context(active_test=False)
+        created, skipped, pending = 0, 0, 0
         for r in rows or []:
             name = ' '.join(x for x in ((r.get('first') or '').strip(), (r.get('last') or '').strip()) if x)
-            if not name or Employee.search([('name', '=ilike', name)], limit=1):
+            if (not name or Employee.search([('name', '=ilike', name)], limit=1)
+                    or self._employee_duplicate_messages(request.env, (r.get('phone') or '').strip(), (r.get('email') or '').strip())):
                 skipped += 1
                 continue
             vals = {'name': name}
@@ -1084,9 +1177,11 @@ class KredilyController(http.Controller):
                     vals['kredily_date_of_joining'] = datetime.datetime.strptime(doj, '%Y-%m-%d').date()
                 except ValueError:
                     pass
-            Employee.create(vals)
+            rec = Employee.create(vals)
             created += 1
-        return {'created': created, 'skipped': skipped}
+            if not rec.active:
+                pending += 1
+        return {'created': created, 'skipped': skipped, 'pending_approval': pending}
 
     @http.route('/kredily/onboarding/meta', type='json', auth='user')
     def onboarding_meta(self):

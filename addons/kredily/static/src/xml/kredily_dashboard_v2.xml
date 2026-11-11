@@ -991,11 +991,15 @@
         <div class="kai-head">
           <span class="kai-title"><span class="kai-spark">&#10022;</span> KAI</span>
           <span class="kai-head-icons">
-            <button type="button" class="kai-ic" title="Panel settings" t-on-click="kaiOpenSettings">&#9881;</button>
-            <button type="button" class="kai-ic" title="Wider / narrower panel" t-on-click="kaiToggleWide">&#9707;</button>
-            <button type="button" class="kai-ic" title="Support" t-on-click="kaiOpenSupport">&#127911;</button>
+            <button type="button" class="kai-ic" title="Kai settings" t-on-click="kaiOpenSettings">&#9881;</button>
+            <button type="button" class="kai-ic" title="Pop out — floating panel" t-on-click="kaiToggleDock">&#9707;</button>
+            <button type="button" class="kai-ic" title="Talk to a human" t-on-click="kaiOpenSupport">&#127911;</button>
             <button type="button" class="kai-ic" title="Close" t-on-click="kaiToggle">&#10005;</button>
           </span>
+        </div>
+        <div class="kai-support-bar" t-if="state.kai.support.active">
+          <span t-esc="state.kai.support.waiting ? 'Support chat — waiting for an agent' : 'Support chat — connected'"/>
+          <button type="button" class="kai-chip" t-on-click="kaiSupportEnd">End chat</button>
         </div>
         <div class="kai-pop" t-if="state.kai.settingsOpen">
           <div class="kai-pop-title">PANEL SETTINGS</div>
@@ -4999,7 +5003,7 @@
                         <div t-foreach="state.onbUploadResult.errors" t-as="err" t-key="err_index" t-esc="err"/>
                       </t>
                       <t t-else="">
-                        <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist or blank name)' : '') + '.'"/>
+                        <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.pending_approval ? ' (' + state.onbUploadResult.pending_approval + ' waiting for approval)' : '') + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist, duplicate email/phone or blank name)' : '') + '.'"/>
                       </t>
                     </div>
 
@@ -5076,7 +5080,7 @@
                   <div t-foreach="state.onbUploadResult.errors" t-as="err" t-key="err_index" t-esc="err"/>
                 </t>
                 <t t-else="">
-                  <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist or blank name)' : '') + '.'"/>
+                  <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.pending_approval ? ' (' + state.onbUploadResult.pending_approval + ' waiting for approval)' : '') + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist, duplicate email/phone or blank name)' : '') + '.'"/>
                 </t>
               </div>
             </div>
@@ -5405,8 +5409,8 @@
                       <div class="p2-ai-label">Do this next</div>
                       <div class="p2-ai-text" t-esc="onbTasksDone === onbJourneyTasks.length ? 'All steps done — run your first live payroll to finish.' : 'Next up: ' + (onbJourneyTasks.find(t => t.status !== 'done') || {}).title + '.'"/>
                     </div>
+                    <div class="p2-ai-chips"><button type="button" class="p2-ai-chip" t-on-click="() => this.setOnbTab('journey')">Go &#8594;</button></div>
                   </div>
-                  <button type="button" class="btn bp bsm" style="margin-top:12px;width:100%;justify-content:center;" t-on-click="() => this.setOnbTab('journey')">Go &#8594;</button>
                 </div>
               </div>
             </div>

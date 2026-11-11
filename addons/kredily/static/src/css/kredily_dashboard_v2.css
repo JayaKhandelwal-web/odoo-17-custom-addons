@@ -355,3 +355,6 @@ body.kredily-force-fullscreen .o_content {
 .kai-pop-ai { font-size: calc(9.5px / .8); color: #6b6f85; margin: 8px 0 10px; }
 .knd2-home:has(.kai-float) .knd2-body, .knd2-home:has(.kai-float.kai-wide) .knd2-body { margin-right: 0 !important; }
 .kai-drawer.kai-float { box-shadow: 0 20px 60px rgba(60,50,120,.3); }
+
+.kai-support-bar { display: flex; align-items: center; justify-content: space-between; padding: calc(7px / .8) calc(14px / .8); background: rgba(91,91,255,.08); border-bottom: 1px solid rgba(91,91,255,.15); font-size: calc(10.5px / .8); font-weight: 700; color: #4a4aa8; }
+.kai-msg-agent { align-self: flex-start; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: #0e1116; }
