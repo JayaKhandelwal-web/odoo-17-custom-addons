@@ -115,3 +115,29 @@ body.kredily-force-fullscreen .o_content {
 }
 .knd2-classic-link { display: none !important; }
 .knd2-festive-cta { flex-shrink: 0; margin-right: 18px; padding: 10px 18px; border: none; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; color: #3b2a00; background: linear-gradient(135deg, #ffd36b, #ffb347); box-shadow: 0 6px 16px rgba(255,179,71,.35); }
+
+/* ── Match Kredily app: navbar (icon rail + top bar). .kd-root is zoom:.8, so sizes are target/.8 ── */
+.knd2-nav.knd2-nav-collapsed { width: calc(56px / .8) !important; min-width: calc(56px / .8) !important; }
+.knd2-brand.knd2-nav-collapsed { width: calc(56px / .8) !important; height: calc(58px / .8) !important; padding: 0 !important; justify-content: center; }
+.knd2-brand.knd2-nav-collapsed .knd2-brand-logo { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8) !important; }
+.knd2-topbar { height: calc(58px / .8) !important; min-height: calc(58px / .8) !important; }
+.knd2-topbar.knd2-topbar-collapsed { margin-left: calc(56px / .8) !important; }
+.knd2-nav.knd2-nav-collapsed .knd2-nav-scroll { padding: calc(29px / .8) 0 12px !important; }
+.knd2-nav-collapsed .knd2-nav-item {
+  width: calc(38px / .8) !important; height: calc(38px / .8) !important;
+  margin: 0 auto calc(1.4px / .8) !important; padding: 0 !important;
+  border-radius: calc(12px / .8) !important; justify-content: center; align-items: center;
+}
+.knd2-nav-collapsed .knd2-nav-item i, .knd2-nav-collapsed .knd2-nav-item svg { width: calc(18px / .8) !important; height: calc(18px / .8) !important; }
+.knd2-nav-collapsed .knd2-nav-group-label {
+  display: block !important; font-size: 0 !important; line-height: 0 !important; overflow: hidden;
+  height: 1px !important; width: calc(24px / .8) !important; padding: 0 !important;
+  margin: calc(10px / .8) auto calc(11px / .8) !important; background: rgba(15,18,30,.08);
+}
+.knd2-nav-collapsed .knd2-nav-group-label:first-child { display: none !important; }
+.knd2-tb-menu { width: calc(34px / .8) !important; height: calc(34px / .8) !important; border-radius: calc(10px / .8); }
+.knd2-tb-search { width: calc(190px / .8) !important; height: calc(36px / .8); padding: 0 calc(12px / .8) !important; box-sizing: border-box; }
+.knd2-tb-role-btn { height: calc(28px / .8); padding: 0 calc(12px / .8); font-size: calc(13px / .8); }
+.knd2-tb-icon-btn { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8); }
+.knd2-tb-icon-btn.knd2-tb-weather { width: calc(54px / .8) !important; }
+.knd2-tb-avatar { width: calc(36px / .8) !important; height: calc(36px / .8) !important; }

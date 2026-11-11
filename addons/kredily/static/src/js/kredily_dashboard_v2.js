@@ -1943,6 +1943,8 @@ export class KredilyDashboard extends Component {
         this._hashInitialized = false;
 
         onMounted(() => this.startLiveRefresh());
+        onMounted(() => this.applyNavTitles());
+        onPatched(() => this.applyNavTitles());
         onWillUnmount(() => { if (this._liveTimer) clearInterval(this._liveTimer); });
 
         onWillStart(async () => {
@@ -2169,6 +2171,15 @@ export class KredilyDashboard extends Component {
         } catch (e) {
             console.warn('Live insight unavailable:', e);
         }
+    }
+
+    // Icon rail: show each item's label as a tooltip (like the Kredily app).
+    applyNavTitles() {
+        document.querySelectorAll('.knd2-nav .knd2-nav-item').forEach((n) => {
+            if (n.title) return;
+            const label = n.querySelector('span');
+            if (label && label.textContent.trim()) n.title = label.textContent.trim();
+        });
     }
 
     // Home dashboard stays live: re-read the widgets every minute while it is visible.
