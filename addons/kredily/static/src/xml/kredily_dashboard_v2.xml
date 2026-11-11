@@ -1370,6 +1370,7 @@
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'org_chart' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('org_chart')">Org Chart</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'lifecycle' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('lifecycle')">Lifecycle <span class="knd2-pplv2-tab-badge knd2-pplv2-tab-badge-warn" t-if="state.peopleOverview.lifecycle.notice" t-esc="state.peopleOverview.lifecycle.notice"/></button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'insights' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('insights')">Insights</button>
+            <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'verify' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('verify')">Verify</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'settings' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('settings')">Settings</button>
           </div>
 
@@ -1803,6 +1804,46 @@
                 <span class="knd2-insight-bar-lbl" t-esc="bucket"/>
                 <div class="knd2-cp2-bar-track" style="flex:1;"><div class="knd2-cp2-bar-fill" t-attf-style="width:{{ Math.max(2, state.peopleOverview.tenure_breakdown[bucket] / peopleTenureMax * 100) }}%;"/></div>
                 <span class="knd2-insight-bar-val" t-esc="state.peopleOverview.tenure_breakdown[bucket]"/>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="state.peopleV2Tab === 'verify'">
+            <div class="p2-card knd2-vfy">
+              <div class="knd2-vfy-bar">
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'all' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('all')">All &#183; <t t-esc="verifyCounts.all"/></button>
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'ready' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('ready')">Ready to verify &#183; <t t-esc="verifyCounts.ready"/></button>
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'incomplete' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('incomplete')">Incomplete &#183; <t t-esc="verifyCounts.incomplete"/></button>
+                <span class="knd2-vfy-legend"><b class="vfy-v">Verified</b> <b class="vfy-p">Pending &#8211; ready to verify</b> <b class="vfy-i">Incomplete &#8211; missing data</b></span>
+                <span class="knd2-vfy-msg" t-if="state.verify.msg" t-esc="state.verify.msg"/>
+                <button type="button" class="knd2-vfy-act" t-att-disabled="!state.verify.selected.length" t-on-click="verifySelected">Verify selected <t t-if="state.verify.selected.length">(<t t-esc="state.verify.selected.length"/>)</t></button>
+              </div>
+              <div class="knd2-vfy-scroll">
+                <div t-if="state.verify.loading and !state.verify.loaded" class="knd2-side-empty">Loading&#8230;</div>
+                <table class="knd2-vfy-table" t-if="state.verify.loaded">
+                  <thead>
+                    <tr>
+                      <th rowspan="2"><input type="checkbox" t-on-change="toggleVerifyAll"/></th>
+                      <th rowspan="2" class="knd2-vfy-emp">EMPLOYEE</th>
+                      <th t-foreach="verifyGroups" t-as="g" t-key="g.name" t-att-colspan="g.span" class="knd2-vfy-grp" t-esc="g.name.toUpperCase()"/>
+                    </tr>
+                    <tr><th t-foreach="state.verify.columns" t-as="c" t-key="c.key" t-esc="c.label.toUpperCase()"/></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="verifyRows" t-as="r" t-key="r.id">
+                      <td><input type="checkbox" t-att-checked="state.verify.selected.includes(r.id)" t-on-change="() => this.toggleVerifyRow(r.id)"/></td>
+                      <td class="knd2-vfy-emp"><b t-esc="r.name"/><span t-esc="r.code"/></td>
+                      <td t-foreach="state.verify.columns" t-as="c" t-key="c.key">
+                        <t t-set="cell" t-value="r.cells[c.key]"/>
+                        <span t-attf-class="knd2-vfy-cell vfy-{{ cell.status }}" t-att-title="cell.value">
+                          <t t-if="cell.status === 'verified'">&#10003; Verified</t>
+                          <t t-elif="cell.status === 'pending'">Pending</t>
+                          <t t-else="">Incomplete</t>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </t>

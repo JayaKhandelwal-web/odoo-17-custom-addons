@@ -1387,6 +1387,7 @@ export class KredilyDashboard extends Component {
             compliance: null,
             lastCycle: null,
             vouchers: { items: [], more: 0, total: 0 },
+            verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
             festiveDismissed: false,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
@@ -13096,6 +13097,73 @@ export class KredilyDashboard extends Component {
         if (tab === 'settings') {
             this.loadEmpIdSettings();
         }
+        if (tab === 'verify') {
+            this.loadVerify();
+        }
+    }
+
+    async loadVerify() {
+        this.state.verify.loading = true;
+        try {
+            const res = await this.rpc('/kredily/people/verify', {});
+            this.state.verify.columns = res.columns || [];
+            this.state.verify.rows = res.rows || [];
+            this.state.verify.loaded = true;
+        } catch (e) {
+            console.error('Verify load error:', e);
+        }
+        this.state.verify.loading = false;
+    }
+
+    get verifyGroups() {
+        const groups = [];
+        for (const c of this.state.verify.columns) {
+            const last = groups[groups.length - 1];
+            if (last && last.name === c.group) last.span += 1;
+            else groups.push({ name: c.group, span: 1 });
+        }
+        return groups;
+    }
+
+    verifyRowFlags(r) {
+        const st = Object.values(r.cells).map((c) => c.status);
+        return { ready: st.includes('pending'), incomplete: st.includes('incomplete') };
+    }
+
+    get verifyCounts() {
+        const rows = this.state.verify.rows;
+        return {
+            all: rows.length,
+            ready: rows.filter((r) => this.verifyRowFlags(r).ready).length,
+            incomplete: rows.filter((r) => this.verifyRowFlags(r).incomplete).length,
+        };
+    }
+
+    get verifyRows() {
+        const f = this.state.verify.filter;
+        return this.state.verify.rows.filter((r) => f === 'all' || (f === 'ready' ? this.verifyRowFlags(r).ready : this.verifyRowFlags(r).incomplete));
+    }
+
+    setVerifyFilter(f) { this.state.verify.filter = f; }
+
+    toggleVerifyRow(id) {
+        const sel = this.state.verify.selected;
+        const i = sel.indexOf(id);
+        if (i >= 0) sel.splice(i, 1); else sel.push(id);
+    }
+
+    toggleVerifyAll() {
+        const ids = this.verifyRows.map((r) => r.id);
+        const all = ids.length && ids.every((id) => this.state.verify.selected.includes(id));
+        this.state.verify.selected = all ? [] : ids;
+    }
+
+    async verifySelected() {
+        if (!this.state.verify.selected.length) return;
+        const res = await this.rpc('/kredily/people/verify/mark', { employee_ids: this.state.verify.selected });
+        this.state.verify.msg = res && res.error ? 'You need HR manager rights to verify.' : 'Verified ' + res.verified_fields + ' field(s).';
+        this.state.verify.selected = [];
+        await this.loadVerify();
     }
 
     async loadEmpIdSettings() {

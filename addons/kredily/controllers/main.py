@@ -369,6 +369,70 @@ class KredilyController(http.Controller):
             'absent_list': [_emp_chip(e) for e in absent_employees[:6]],
         }
 
+    # ── People > Verify ───────────────────────────────────────
+    def _verify_columns(self):
+        """(key, label, group, value getter, verified-flag field)."""
+        def f(*names):
+            def get(e):
+                for n in names:
+                    if n in e._fields and e[n]:
+                        v = e[n]
+                        return v.strftime('%d %b, %Y') if hasattr(v, 'strftime') else str(v)
+                return ''
+            return get
+        return [
+            ('email', 'Official email', 'Contact', f('work_email'), 'kredily_email_verified'),
+            ('phone', 'Phone', 'Contact', f('mobile_phone', 'work_phone'), 'kredily_phone_verified'),
+            ('dob', 'DOB', 'Identity', f('birthday'), 'kredily_dob_verified'),
+            ('pan', 'PAN number', 'Identity', f('kredily_pan_number'), 'kredily_pan_verified'),
+            ('perm', 'Permanent address', 'Address', f('private_street', 'kredily_permanent_address'), 'kredily_permanent_address_verified'),
+            ('curr', 'Current address', 'Address', f('kredily_current_address'), 'kredily_current_address_verified'),
+            ('pemail', 'Personal email', 'Personal', f('private_email'), 'kredily_personal_email_verified'),
+            ('alt', 'Alternate phone', 'Personal', f('kredily_alternate_phone'), 'kredily_alternate_phone_verified'),
+            ('gender', 'Gender', 'Personal', f('gender'), 'kredily_gender_verified'),
+            ('blood', 'Blood group', 'Personal', f('kredily_blood_group'), 'kredily_blood_group_verified'),
+            ('marital', 'Marital status', 'Personal', f('marital'), 'kredily_marital_status_verified'),
+            ('edu', 'Education', 'Personal', f('certificate'), 'kredily_education_verified'),
+            ('family', 'Family details', 'Personal', f('kredily_family_details'), 'kredily_family_details_verified'),
+            ('emerg', 'Emergency contact', 'Personal', f('emergency_contact'), 'kredily_emergency_contact_verified'),
+        ]
+
+    @http.route('/kredily/people/verify', type='json', auth='user')
+    def people_verify(self):
+        cols = self._verify_columns()
+        rows = []
+        for e in request.env['hr.employee'].search([('active', '=', True)], order='name'):
+            cells = {}
+            for key, label, group, getter, flag in cols:
+                value = getter(e)
+                if not value:
+                    status = 'incomplete'
+                elif flag in e._fields and e[flag]:
+                    status = 'verified'
+                else:
+                    status = 'pending'
+                cells[key] = {'status': status, 'value': value}
+            rows.append({'id': e.id, 'name': e.name, 'code': (e.barcode if 'barcode' in e._fields else '') or (e.registration_number if 'registration_number' in e._fields else '') or str(e.id),
+                         'cells': cells})
+        return {'columns': [{'key': c[0], 'label': c[1], 'group': c[2]} for c in cols], 'rows': rows}
+
+    @http.route('/kredily/people/verify/mark', type='json', auth='user')
+    def people_verify_mark(self, employee_ids=None):
+        """Mark every filled-in, still-pending field of the selected employees as verified."""
+        if not (request.env.user.has_group('hr.group_hr_manager') or request.env.user.has_group('base.group_system')):
+            return {'error': 'forbidden'}
+        cols = self._verify_columns()
+        done = 0
+        for e in request.env['hr.employee'].browse(employee_ids or []).exists():
+            vals = {}
+            for key, label, group, getter, flag in cols:
+                if flag in e._fields and getter(e) and not e[flag]:
+                    vals[flag] = True
+            if vals:
+                e.write(vals)
+                done += len(vals)
+        return {'verified_fields': done}
+
     @http.route('/kredily/people/overview', type='json', auth='user')
     def people_overview(self):
         env = request.env

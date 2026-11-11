@@ -218,3 +218,27 @@ body.kredily-force-fullscreen .o_content {
 .knd2-main-home .knd2-qa-label { font-size: calc(13px / .8); font-weight: 500; color: rgb(71,85,105); }
 .knd2-main-home .knd2-attsnap-viewall { font-size: calc(12px / .8); font-weight: 600; }
 .knd2-main-home .knd2-attsnap-col-label { font-size: calc(12px / .8); font-weight: 700; }
+
+/* ── People > Verify tab ── */
+.knd2-vfy { padding: 0; overflow: hidden; }
+.knd2-vfy-bar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid rgba(15,18,30,.06); }
+.knd2-vfy-chip { border: 1px solid rgba(91,91,255,.25); background: rgba(255,255,255,.7); color: #4a4aa8; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.knd2-vfy-chip.active { background: #5b5bff; color: #fff; border-color: #5b5bff; }
+.knd2-vfy-legend { margin-left: 10px; font-size: 11px; display: flex; gap: 10px; }
+.knd2-vfy-legend b { font-weight: 700; }
+.vfy-v { color: #16a34a; } .vfy-p { color: #d97706; } .vfy-i { color: #dc2626; }
+.knd2-vfy-msg { font-size: 12px; color: #16a34a; font-weight: 700; margin-left: auto; }
+.knd2-vfy-act { margin-left: auto; border: none; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
+.knd2-vfy-act:disabled { opacity: .45; cursor: default; }
+.knd2-vfy-msg + .knd2-vfy-act { margin-left: 8px; }
+.knd2-vfy-scroll { overflow: auto; max-height: calc(70vh / .8); }
+.knd2-vfy-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.knd2-vfy-table th { position: sticky; top: 0; background: rgba(245,243,255,.95); font-size: 10px; letter-spacing: .06em; color: #6b6f85; padding: 8px 10px; white-space: nowrap; text-align: left; z-index: 1; }
+.knd2-vfy-table th.knd2-vfy-grp { text-align: center; color: #4a4aa8; border-left: 1px solid rgba(91,91,255,.12); }
+.knd2-vfy-table td { padding: 8px 10px; border-top: 1px solid rgba(15,18,30,.05); white-space: nowrap; }
+.knd2-vfy-emp b { display: block; font-size: 12px; }
+.knd2-vfy-emp span { font-size: 10px; color: #8a8f9c; }
+.knd2-vfy-cell { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+.knd2-vfy-cell.vfy-verified { color: #16a34a; background: rgba(34,197,94,.12); }
+.knd2-vfy-cell.vfy-pending { color: #d97706; background: rgba(245,158,11,.14); }
+.knd2-vfy-cell.vfy-incomplete { color: #dc2626; background: rgba(239,68,68,.1); }
