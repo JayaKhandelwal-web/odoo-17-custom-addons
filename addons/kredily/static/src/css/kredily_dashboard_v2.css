@@ -242,3 +242,12 @@ body.kredily-force-fullscreen .o_content {
 .knd2-vfy-cell.vfy-verified { color: #16a34a; background: rgba(34,197,94,.12); }
 .knd2-vfy-cell.vfy-pending { color: #d97706; background: rgba(245,158,11,.14); }
 .knd2-vfy-cell.vfy-incomplete { color: #dc2626; background: rgba(239,68,68,.1); }
+
+/* ── Banner: Kredily-style offer layout ── */
+.knd2-festive { min-height: calc(86px / .8); }
+.knd2-festive-hl { color: #ffd36b; }
+.knd2-festive-price { text-align: right; margin-left: auto; margin-right: 18px; }
+.knd2-festive-amt b { font-size: calc(30px / .8); font-weight: 800; color: #ffd36b; letter-spacing: -.02em; }
+.knd2-festive-amt span { font-size: calc(13px / .8); color: rgba(255,255,255,.85); margin-left: 4px; }
+.knd2-festive-note { font-size: calc(10px / .8); color: rgba(255,255,255,.6); margin-top: 2px; }
+.knd2-festive-cta { margin-right: 24px; }

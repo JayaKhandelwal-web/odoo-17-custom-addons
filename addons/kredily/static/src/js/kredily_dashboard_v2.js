@@ -1389,6 +1389,7 @@ export class KredilyDashboard extends Component {
             vouchers: { items: [], more: 0, total: 0 },
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
             festiveDismissed: false,
+            promo: null,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
@@ -12607,6 +12608,7 @@ export class KredilyDashboard extends Component {
         this.loadCompliance();
         this.loadLastCycle();
         this.loadVouchers();
+        this.loadPromo();
     }
 
     async loadAttendanceSnapshot() {
@@ -12631,6 +12633,15 @@ export class KredilyDashboard extends Component {
             console.error('Dashboard trends load error:', e);
         }
         this.state.trendsLoading = false;
+    }
+
+    async loadPromo() {
+        try {
+            const res = await this.rpc('/kredily/dashboard/promo', {});
+            this.state.promo = (res && res.title) ? res : null;
+        } catch (e) {
+            console.error('Promo load error:', e);
+        }
     }
 
     async loadVouchers() {

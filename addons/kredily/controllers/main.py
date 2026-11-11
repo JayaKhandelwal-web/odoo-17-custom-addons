@@ -236,6 +236,10 @@ class KredilyController(http.Controller):
             items = json.loads(raw)
         except ValueError:
             items = []
+        total_override = None
+        if isinstance(items, dict):
+            total_override = items.get('total')
+            items = items.get('items') or []
         out = []
         for it in items if isinstance(items, list) else []:
             brand = str((it or {}).get('brand') or '').strip()
@@ -247,18 +251,43 @@ class KredilyController(http.Controller):
                 discount = 0
             out.append({'brand': brand, 'initial': brand[0].upper(),
                         'discount': ('%g' % discount), 'color': str(it.get('color') or '#5b5bff')})
-        return {'items': out[:3], 'more': max(len(out) - 3, 0), 'total': len(out)}
+        total = int(total_override) if str(total_override or '').isdigit() else len(out)
+        return {'items': out[:3], 'more': max(total - 3, 0), 'total': total}
+
+    @http.route('/kredily/dashboard/promo', type='json', auth='user')
+    def dashboard_promo(self):
+        """Top-of-dashboard banner. Defaults mirror the Kredily app's festive offer; an admin can
+        change or hide it with system parameter `kredily.promo_banner` (JSON object; {} hides it)."""
+        default = {
+            'chip': 'DIWALI OFFER',
+            'title': 'This Diwali, step up to ',
+            'highlight': 'Elite',
+            'sub': u'Enterprise \u2192 Elite \u00b7 Offer ends 15 Nov',
+            'price': u'\u20b929',
+            'unit': '/user/mo',
+            'note': u'till your plan expiry \u00b7 min 25 users \u00b7 + GST',
+            'cta': u'Claim offer \u2192',
+        }
+        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.promo_banner')
+        if raw:
+            try:
+                val = json.loads(raw)
+            except ValueError:
+                val = default
+            if isinstance(val, dict):
+                return dict(default, **val) if val else {}
+        return default
 
     @http.route('/kredily/dashboard/insight', type='json', auth='user')
     def dashboard_insight(self):
-        """CEO insight computed live from current records (no stored or canned text)."""
+        """CEO insight computed live from current records, phrased like the Kredily app."""
         env = request.env
+        today = fields.Date.context_today(request.env.user)
         parts = []
 
         def pct(cur, prev):
             return round(abs(cur - prev) * 100.0 / prev, 1) if prev else None
 
-        # Headcount: this month-end vs previous month-end
         trend = self._trend_data()
         hc = trend['headcount']
         if len(hc) >= 2:
@@ -271,7 +300,6 @@ class KredilyController(http.Controller):
             else:
                 parts.append('Headcount is steady at %d.' % cur)
 
-        # Payroll: latest completed run vs the one before it
         done = [x for x in trend['payroll_spend'] if x['value']]
         if len(done) >= 2:
             cur, prev = done[-1]['value'], done[-2]['value']
@@ -281,21 +309,23 @@ class KredilyController(http.Controller):
         else:
             cyc = self._last_cycle()
             if cyc and cyc['net']:
-                parts.append(u'Net payroll for %s is ₹%s.' % (cyc['label'], '{:,}'.format(int(cyc['net']))))
+                parts.append(u'Net payroll for %s is \u20b9%s.' % (cyc['label'], '{:,}'.format(int(cyc['net']))))
 
-        # Attrition over the last 30 days
-        cutoff = fields.Date.context_today(request.env.user) - datetime.timedelta(days=30)
+        cutoff = today - datetime.timedelta(days=30)
         exits = env['hr.employee'].with_context(active_test=False).search_count([
             ('active', '=', False), ('departure_date', '>=', cutoff)])
         if exits:
-            parts.append('%d exit%s recorded in the last 30 days.' % (exits, '' if exits == 1 else 's'))
+            parts.append('Attrition risk: %d exit%s recorded in the last 30 days.' % (exits, '' if exits == 1 else 's'))
 
-        # Compliance items needing attention
         comp = self._compliance_data()
-        if comp['attention_areas']:
-            parts.append('%d compliance item%s need%s attention: %s.' % (
-                len(comp['attention_areas']), '' if len(comp['attention_areas']) == 1 else 's',
-                's' if len(comp['attention_areas']) == 1 else '', ', '.join(comp['attention_areas'])))
+        n = len(comp['attention_areas'])
+        if n:
+            # PF/ESI/TDS returns are due on the 15th (7th for TDS); point at the next 15th
+            due = today.replace(day=15)
+            if due < today:
+                due = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=15)
+            parts.append('%d compliance item%s need%s attention before %s.' % (
+                n, '' if n == 1 else 's', 's' if n == 1 else '', due.strftime('%d %b')))
         else:
             parts.append('All assessed compliance areas are in order.')
 
