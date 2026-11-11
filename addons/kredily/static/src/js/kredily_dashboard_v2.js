@@ -1388,7 +1388,10 @@ export class KredilyDashboard extends Component {
             lastCycle: null,
             vouchers: { items: [], more: 0, total: 0 },
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
-            kai: { open: false, view: 'menu', messages: [], input: '', loading: false, wide: false, status: null },
+            kai: { open: false, view: 'menu', messages: [], input: '', loading: false, wide: false, status: null,
+                   settingsOpen: false,
+                   nav: (() => { try { return localStorage.getItem('kd_kai_nav') !== '0'; } catch (e) { return true; } })(),
+                   dock: (() => { try { return localStorage.getItem('kd_kai_dock') !== '0'; } catch (e) { return true; } })() },
             onbDescribe: { open: false, rows: [], search: '', saving: false, msg: '' },
             onbMeta: { loaded: false, isNewSignup: false },
             festiveDismissed: false,
@@ -13793,11 +13796,12 @@ export class KredilyDashboard extends Component {
         window.location.href = '/kredily/onboarding/salary_template';
     }
 
-    async kaiSend() {
+    async kaiSend(textOverride) {
         const k = this.state.kai;
-        const text = (k.input || '').trim();
+        const fromInput = typeof textOverride !== 'string';
+        const text = (fromInput ? (k.input || '') : textOverride).trim();
         if (!text || k.loading) return;
-        k.input = '';
+        if (fromInput) k.input = '';
         this.kaiPush('user', text);
         k.loading = true;
         try {
@@ -13806,11 +13810,46 @@ export class KredilyDashboard extends Component {
                 if (!this.state.onbDescribe.open) this.openOnbDescribe(true);
                 for (const p of res.people) this.state.onbDescribe.rows.push(p);
             }
-            this.kaiPush('assistant', res.reply || '');
+            const auto = (res.actions || []).find((a) => a.auto);
+            const reply = (auto && !k.nav) ? (res.reply || '').replace(/^Opening /, 'You can open ') : (res.reply || '');
+            this.kaiPush('assistant', reply, { actions: res.actions || [], answerFor: text, fb: null });
+            if (auto && k.nav) this.kaiGo(auto);
         } catch (e) {
             this.kaiPush('assistant', 'Something went wrong. Please try again.');
         }
         k.loading = false;
+    }
+
+    kaiGo(action) {
+        const go = action && action.go;
+        if (go === 'people') this.openPeopleDiscover();
+        else if (go === 'attendance') this.openAttendanceV2();
+        else if (go === 'leave') this.openLeaveV2();
+        else if (go === 'payroll') this.openPayrollV2();
+        else if (go === 'compliance') this.openCompliance();
+        else if (go === 'journey') { this.openOnboarding(); this.setOnbTab('journey'); }
+        else if (go === 'profile') this.openMyProfileV2();
+        this.state.kai.open = true;
+    }
+
+    async kaiFeedback(msg, rating) {
+        if (msg.fb) return;
+        msg.fb = rating;
+        try {
+            await this.rpc('/kredily/kai/feedback', { rating, question: msg.answerFor || '', answer: msg.text || '' });
+        } catch (e) {
+            console.error('Kai feedback error:', e);
+        }
+    }
+
+    kaiToggleNav() {
+        this.state.kai.nav = !this.state.kai.nav;
+        try { localStorage.setItem('kd_kai_nav', this.state.kai.nav ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+
+    kaiToggleDock() {
+        this.state.kai.dock = !this.state.kai.dock;
+        try { localStorage.setItem('kd_kai_dock', this.state.kai.dock ? '1' : '0'); } catch (e) { /* ignore */ }
     }
 
     onKaiKeydown(ev) {
@@ -13859,11 +13898,7 @@ export class KredilyDashboard extends Component {
     kaiAskSetup() {
         this.state.kai.open = true;
         this.state.kai.view = 'menu';
-        this.kaiPush('user', "What's left in my setup?");
-        const left = this.onbJourneyTasks.filter((t) => t.status !== 'done');
-        this.kaiPush('assistant', left.length
-            ? `${this.onbTasksDone} of ${this.onbJourneyTasks.length} setup tasks are done. Still to do:\n` + left.map((t) => `- ${t.title} (${t.meta})`).join('\n')
-            : 'Every setup task is done. Run your first live payroll to finish.');
+        this.kaiSend("What's left in my setup?");
     }
 
     kaiToggleWide() {
@@ -13871,11 +13906,13 @@ export class KredilyDashboard extends Component {
     }
 
     async kaiOpenSettings() {
-        this.state.kai.view = 'settings';
-        try {
-            this.state.kai.status = await this.rpc('/kredily/kai/status', {});
-        } catch (e) {
-            this.state.kai.status = { ai_configured: false, support_email: '' };
+        this.state.kai.settingsOpen = !this.state.kai.settingsOpen;
+        if (this.state.kai.settingsOpen && !this.state.kai.status) {
+            try {
+                this.state.kai.status = await this.rpc('/kredily/kai/status', {});
+            } catch (e) {
+                this.state.kai.status = { ai_configured: false, support_email: '' };
+            }
         }
     }
 

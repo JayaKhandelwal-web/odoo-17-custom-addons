@@ -885,6 +885,103 @@ class KredilyController(http.Controller):
         key = (request.env['ir.config_parameter'].sudo().get_param('kredily.anthropic_api_key') or '').strip()
         return {'ai_configured': bool(key), 'support_email': request.env.company.email or ''}
 
+    # ── Kai: answers from the company's own records ───────────────
+    def _setup_tasks(self):
+        env = request.env
+        data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+        total = data.get('total_employees') or 0
+        missing_bank = data.get('missing_bank_count') or 0
+        cfg = env['kredily.payroll.settings'].get_settings()
+        n = lambda model: env[model].search_count([]) if model in env else 0
+        devices, depts, desigs, locs = n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
+        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('hr.leave.type')
+        pay_ok = bool(cfg.get('has_pf') and cfg.get('has_esi') and cfg.get('has_pt'))
+        return [
+            ('Connect biometric devices', devices > 0, 'KredSync is off' if not devices else '%d device(s) connected' % devices, 'attendance'),
+            ('Add missing bank details', missing_bank == 0, '%d employees still need bank account information' % missing_bank, 'people'),
+            ('Company profile and branding', bool(env.company.name), env.company.name or 'not set', 'journey'),
+            ('Departments and designations', depts > 0 and desigs > 0, '%d departments, %d designations' % (depts, desigs), 'journey'),
+            ('Work locations', locs > 0, '%d work locations' % locs, 'journey'),
+            ('Import employee master', total > 0, 'All %d employees imported' % total, 'people'),
+            ('Attendance rules', rules > 0, '%d attendance rules configured' % rules, 'attendance'),
+            ('Holiday calendar', hols > 0, '%d holidays in the calendar' % hols, 'attendance'),
+            ('Leave types', leaves > 0, '%d leave types set up' % leaves, 'leave'),
+            ('Salary structures', pay_ok, 'configured' if pay_ok else 'PF, ESI and PT are not all configured', 'payroll'),
+        ]
+
+    def _kai_intents(self):
+        """(regex, handler) pairs; each handler returns (text, actions)."""
+        env = request.env
+
+        def employees():
+            n = env['hr.employee'].search_count([('active', '=', True)])
+            return 'You have %d active employees.' % n, [{'label': 'Open employee directory', 'go': 'people'}]
+
+        def setup():
+            tasks = self._setup_tasks()
+            done = [t for t in tasks if t[1]]
+            left = [t for t in tasks if not t[1]]
+            lines = ['Your setup is %d of %d tasks done.' % (len(done), len(tasks))]
+            if left:
+                lines.append("\nWhat's left:")
+                lines += ['- %s: %s' % (t[0], t[2]) for t in left]
+            if done:
+                lines.append('\nAlready done:')
+                lines += ['- %s' % t[2] for t in done]
+            actions = [{'label': 'Open setup journey', 'go': 'journey'}]
+            if left:
+                actions.insert(0, {'label': 'Fix: ' + left[0][0], 'go': left[0][3]})
+            return '\n'.join(lines), actions
+
+        def attendance():
+            s = self.dashboard_attendance_snapshot()
+            names = lambda lst: ', '.join(x['name'] for x in lst[:6]) or 'none'
+            return ('Today, %d of %d employees: %d absent (%s), %d late (%s), %d on leave (%s).' % (
+                s['absent_count'], s['total_employees'], s['absent_count'], names(s['absent_list']),
+                s['late_count'], names(s['late_list']), s['on_leave_count'], names(s['on_leave_list']))), \
+                [{'label': 'Open attendance', 'go': 'attendance'}]
+
+        def leave():
+            n = env['kredily.leave.application'].search_count([('status', '=', 'pending')])
+            return ('%d leave request(s) are waiting for approval.' % n if n else 'No leave requests are waiting for approval.'), \
+                [{'label': 'Open leave approvals', 'go': 'leave'}]
+
+        def payroll():
+            cyc = self._last_cycle()
+            data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+            lines = []
+            if cyc:
+                lines.append('Last processed cycle: %s, net payout ₹%s.' % (cyc['label'], '{:,}'.format(cyc['net'])))
+            else:
+                lines.append('No payroll cycle has been fully processed yet.')
+            lines.append('Current cycle (%s): net ₹%s, %d entries pending.' % (
+                data.get('period_label'), '{:,}'.format(int(data.get('net_pay') or 0)), data.get('pending_count') or 0))
+            return '\n'.join(lines), [{'label': 'Open payroll', 'go': 'payroll'}]
+
+        def compliance():
+            c = self._compliance_data()
+            lines = ['Compliance score: %d%%.' % c['score']]
+            for a in c['areas']:
+                if a['status'] not in ('compliant', 'not_assessed'):
+                    lines.append('- %s: %s' % (a['area'], a['summary']))
+            if len(lines) == 1:
+                lines.append('All assessed areas are in order.')
+            return '\n'.join(lines), [{'label': 'Open compliance', 'go': 'compliance'}]
+
+        def hello():
+            return ("Hi! I can tell you your employee count, setup status, who is absent today, pending leave, "
+                    "payroll and compliance. You can also say \"Add Sasi Kumar, sasi@acme.com\"."), []
+
+        return [
+            (r"how many (employees|people|staff)|headcount|employee count|total employees|number of employees", employees),
+            (r"setup|set up|what'?s left|whats left|left in|pending task|onboarding|remaining", setup),
+            (r"absent|present today|late today|who is late|on leave today|attendance today|who.*(leave|absent)", attendance),
+            (r"pending leave|leave request|leave approval|approvals?", leave),
+            (r"payroll|net pay|salary cost|payslip", payroll),
+            (r"compliance|\bpf\b|\besi\b|\btds\b|\bpan\b|\buan\b", compliance),
+            (r"^\s*(hi|hello|hey|help)\b", hello),
+        ]
+
     @http.route('/kredily/kai/chat', type='json', auth='user')
     def kai_chat(self, message=''):
         message = (message or '').strip()
@@ -895,17 +992,67 @@ class KredilyController(http.Controller):
             if people:
                 return {'reply': 'Added %d %s to the overview. Review them, then press Save Changes.'
                         % (len(people), 'person' if len(people) == 1 else 'people'), 'people': people}
+        low = message.lower()
+        nav = re.match(r"^\s*(please\s+)?(open|go to|take me to|show me|show)\s+(the\s+)?(.+)$", low)
+        if nav:
+            for pat, label, go in [
+                    (r'employee|people|directory', 'the employee directory', 'people'),
+                    (r'attendance', 'attendance', 'attendance'), (r'leave', 'leave', 'leave'),
+                    (r'payroll|payslip', 'payroll', 'payroll'), (r'compliance', 'compliance', 'compliance'),
+                    (r'setup|onboarding|journey', 'the setup journey', 'journey'), (r'profile', 'your profile', 'profile')]:
+                if re.search(pat, nav.group(4)):
+                    return {'reply': 'Opening %s.' % label,
+                            'actions': [{'label': 'Open ' + label, 'go': go, 'auto': True}]}
+        parts, actions = [], []
+        for pattern, handler in self._kai_intents():
+            if re.search(pattern, low):
+                try:
+                    text, acts = handler()
+                except Exception:
+                    _logger.exception('Kai intent failed')
+                    continue
+                parts.append(text)
+                for a in acts:
+                    if a not in actions:
+                        actions.append(a)
+        if parts:
+            return {'reply': '\n\n'.join(parts), 'actions': actions[:3]}
+        # Open-ended question: AI (if a key is set) with a snapshot of the company's numbers
+        snapshot = {}
+        try:
+            data = request.env['kredily.payroll'].get_dashboard_data(refresh=False)
+            tasks = self._setup_tasks()
+            snapshot = {
+                'employees': data.get('total_employees'),
+                'setup_done': '%d/%d' % (len([t for t in tasks if t[1]]), len(tasks)),
+                'setup_left': [t[0] for t in tasks if not t[1]],
+                'compliance_score': self._compliance_data()['score'],
+            }
+        except Exception:
+            _logger.exception('Kai snapshot failed')
         text, err = request.env['kredily.claude'].ask(
             "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
-            "Answer briefly in plain text about HR, leave, attendance and payroll. "
-            "You cannot see this company's data in this chat, so never invent figures.", message, max_tokens=300)
+            "Answer briefly in plain text. Use only the JSON snapshot for company figures; "
+            "if the answer is not in it, say you don't have that data. Never invent numbers.",
+            json.dumps({'question': message, 'snapshot': snapshot}, default=str), max_tokens=300)
         if text:
             return {'reply': text}
         if err == 'not_configured':
-            return {'reply': "Kai's AI isn't connected on this server yet (no API key is set). "
-                             "You can still use Quick Setup, Set up payroll, or tell me who to add, e.g. "
-                             "\"Add Sasi Kumar, sasi@acme.com\"."}
+            return {'reply': "I can answer questions about your employee count, setup status, who is absent today, "
+                             "pending leave, payroll and compliance from your own records. For other questions, "
+                             "an admin needs to connect Kai's AI (system parameter kredily.anthropic_api_key). "
+                             "You can also tell me who to add, e.g. \"Add Sasi Kumar, sasi@acme.com\"."}
         return {'reply': "I couldn't reach the AI service just now. Please try again in a moment."}
+
+    @http.route('/kredily/kai/feedback', type='json', auth='user')
+    def kai_feedback(self, rating='', question='', answer=''):
+        """Thumbs up/down on a Kai answer, kept in Settings > Technical > Logging."""
+        request.env['ir.logging'].sudo().create({
+            'name': 'kredily.kai.feedback', 'type': 'server', 'level': 'INFO',
+            'dbname': request.env.cr.dbname, 'path': 'kredily/kai', 'line': '0', 'func': 'feedback',
+            'message': 'rating=%s | question=%s | answer=%s' % (rating, (question or '')[:300], (answer or '')[:600]),
+        })
+        return {'ok': True}
 
     @http.route('/kredily/onboarding/save_people', type='json', auth='user')
     def onboarding_save_people(self, rows=None):

@@ -987,15 +987,33 @@
       </div>
       <!-- Kai assistant (right-side drawer) -->
       <button type="button" class="kai-fab" t-if="!state.kai.open" t-on-click="kaiToggle" title="Ask Kai">&#10022;</button>
-      <aside t-attf-class="kai-drawer{{ state.kai.wide ? ' kai-wide' : '' }}" t-if="state.kai.open">
+      <aside t-attf-class="kai-drawer{{ state.kai.wide ? ' kai-wide' : '' }}{{ state.kai.dock ? '' : ' kai-float' }}" t-if="state.kai.open">
         <div class="kai-head">
           <span class="kai-title"><span class="kai-spark">&#10022;</span> KAI</span>
           <span class="kai-head-icons">
-            <button type="button" class="kai-ic" title="Kai settings" t-on-click="kaiOpenSettings">&#9881;</button>
+            <button type="button" class="kai-ic" title="Panel settings" t-on-click="kaiOpenSettings">&#9881;</button>
             <button type="button" class="kai-ic" title="Wider / narrower panel" t-on-click="kaiToggleWide">&#9707;</button>
             <button type="button" class="kai-ic" title="Support" t-on-click="kaiOpenSupport">&#127911;</button>
             <button type="button" class="kai-ic" title="Close" t-on-click="kaiToggle">&#10005;</button>
           </span>
+        </div>
+        <div class="kai-pop" t-if="state.kai.settingsOpen">
+          <div class="kai-pop-title">PANEL SETTINGS</div>
+          <label class="kai-tg">
+            <span><b>Kai can navigate for me</b><i>Open the screen an answer refers to, automatically</i></span>
+            <input type="checkbox" t-att-checked="state.kai.nav" t-on-change="kaiToggleNav"/>
+          </label>
+          <label class="kai-tg">
+            <span><b>Dock Kai to the side</b><i>Keep the screen visible beside the chat</i></span>
+            <input type="checkbox" t-att-checked="state.kai.dock" t-on-change="kaiToggleDock"/>
+          </label>
+          <div class="kai-pop-ai">
+            <t t-if="state.kai.status and state.kai.status.ai_configured">AI answers are connected.</t>
+            <t t-else="">AI answers for other questions are not connected (admin: system parameter kredily.anthropic_api_key). Questions about your own records work without it.</t>
+          </div>
+          <button type="button" class="kai-opt" t-on-click="() => { this.kaiNewChat(); this.state.kai.settingsOpen = false; }">
+            <span class="kai-opt-ic">&#8635;</span><span class="kai-opt-tx"><b>New chat</b><i>Clear this conversation</i></span>
+          </button>
         </div>
         <div class="kai-body">
           <div class="kai-row" t-if="state.kai.view !== 'empty'">
@@ -1036,17 +1054,6 @@
                   <span class="kai-opt-ic">&#11014;</span><span class="kai-opt-tx"><b>Upload payroll sheet</b><i>Employee names / IDs with CTC or salary components</i></span>
                 </button>
               </t>
-              <t t-if="state.kai.view === 'settings'">
-                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
-                <div class="kai-card-title">Kai settings</div>
-                <div class="kai-card-sub">
-                  <t t-if="state.kai.status and state.kai.status.ai_configured">AI answers are connected.</t>
-                  <t t-else="">AI answers are not connected. An admin can add an API key in Settings &#8250; Technical &#8250; System Parameters (kredily.anthropic_api_key). Adding people, Quick Setup and the setup summary work without it.</t>
-                </div>
-                <button type="button" class="kai-opt" t-on-click="kaiNewChat">
-                  <span class="kai-opt-ic">&#8635;</span><span class="kai-opt-tx"><b>New chat</b><i>Clear this conversation</i></span>
-                </button>
-              </t>
               <t t-if="state.kai.view === 'support'">
                 <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
                 <div class="kai-card-title">Support</div>
@@ -1055,7 +1062,17 @@
               </t>
             </div>
           </div>
-          <div t-foreach="state.kai.messages" t-as="m" t-key="m_index" t-attf-class="kai-msg kai-msg-{{ m.role }}"><span t-esc="m.text"/></div>
+          <div t-foreach="state.kai.messages" t-as="m" t-key="m_index" t-attf-class="kai-msg kai-msg-{{ m.role }}">
+            <span t-esc="m.text"/>
+            <div class="kai-acts" t-if="m.actions and m.actions.length">
+              <button type="button" class="kai-chip" t-foreach="m.actions" t-as="a" t-key="a_index" t-on-click="() => this.kaiGo(a)" t-esc="a.label"/>
+            </div>
+            <div class="kai-fb" t-if="m.role === 'assistant' and m.answerFor">
+              <button type="button" t-att-class="'kai-fb-btn' + (m.fb === 'up' ? ' on' : '')" t-att-disabled="!!m.fb" title="Helpful" t-on-click="() => this.kaiFeedback(m, 'up')">&#128077;</button>
+              <button type="button" t-att-class="'kai-fb-btn' + (m.fb === 'down' ? ' on' : '')" t-att-disabled="!!m.fb" title="Not helpful" t-on-click="() => this.kaiFeedback(m, 'down')">&#128078;</button>
+              <span class="kai-fb-thanks" t-if="m.fb">Thanks for the feedback.</span>
+            </div>
+          </div>
           <div class="kai-msg kai-msg-assistant" t-if="state.kai.loading"><span>&#8230;</span></div>
         </div>
         <div class="kai-foot">

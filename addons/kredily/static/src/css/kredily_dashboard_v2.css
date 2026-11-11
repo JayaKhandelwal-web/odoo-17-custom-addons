@@ -334,3 +334,24 @@ body.kredily-force-fullscreen .o_content {
 .onb-mission-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 .onb-mission-row .onb-mission-title { line-height: calc(16px / .896); margin-top: calc(4px / .896); overflow: hidden; text-overflow: ellipsis; }
 .onb-mission-row .onb-mission-sub { line-height: calc(16px / .896); margin-top: 0; }
+
+/* ── Kai: action chips, feedback, panel settings, undocked mode ── */
+.kai-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kai-chip { border: 1px solid rgba(91,91,255,.3); background: #fff; color: #4a4aa8; border-radius: 999px; padding: calc(4px / .8) calc(11px / .8); font-size: calc(10.5px / .8); font-weight: 700; cursor: pointer; font-family: inherit; }
+.kai-chip:hover { background: rgba(91,91,255,.08); }
+.kai-fb { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.kai-fb-btn { border: none; background: transparent; cursor: pointer; font-size: calc(12px / .8); opacity: .55; padding: 2px; }
+.kai-fb-btn:hover:not(:disabled) { opacity: 1; }
+.kai-fb-btn.on { opacity: 1; }
+.kai-fb-btn:disabled:not(.on) { opacity: .2; cursor: default; }
+.kai-fb-thanks { font-size: calc(10px / .8); color: #6b6f85; }
+.kai-pop { position: absolute; top: calc(44px / .8); right: calc(12px / .8); z-index: 5; width: calc(300px / .8); background: rgba(255,255,255,.97); border: 1px solid rgba(15,18,30,.08); border-radius: 14px; box-shadow: 0 14px 40px rgba(60,50,120,.22); padding: calc(12px / .8); }
+.kai-pop-title { font-size: calc(9px / .8); font-weight: 800; letter-spacing: .08em; color: #6b6f85; margin-bottom: 8px; }
+.kai-tg { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; cursor: pointer; }
+.kai-tg span { display: flex; flex-direction: column; }
+.kai-tg b { font-size: calc(11px / .8); }
+.kai-tg i { font-style: normal; font-size: calc(9.5px / .8); color: #6b6f85; }
+.kai-tg input { width: calc(30px / .8); height: calc(16px / .8); accent-color: #6a5cff; flex-shrink: 0; }
+.kai-pop-ai { font-size: calc(9.5px / .8); color: #6b6f85; margin: 8px 0 10px; }
+.knd2-home:has(.kai-float) .knd2-body, .knd2-home:has(.kai-float.kai-wide) .knd2-body { margin-right: 0 !important; }
+.kai-drawer.kai-float { box-shadow: 0 20px 60px rgba(60,50,120,.3); }
