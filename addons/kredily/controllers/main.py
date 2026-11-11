@@ -83,6 +83,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/dashboard/compliance', type='json', auth='user')
     def dashboard_compliance(self):
+        return self._compliance_data()
+
+    def _compliance_data(self):
         """Compliance checked against real employee data (not just settings toggles)."""
         env = request.env
         cfg = env['kredily.payroll.settings'].get_settings()
@@ -135,6 +138,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/dashboard/trends', type='json', auth='user')
     def dashboard_trends(self):
+        return self._trend_data()
+
+    def _trend_data(self):
         """6-month headcount (by joining/leaving dates) and payroll spend (completed runs only)."""
         env = request.env
         today = fields.Date.context_today(request.env.user)
@@ -169,6 +175,60 @@ class KredilyController(http.Controller):
             total = sum(env['kredily.pay.register'].search([('payroll_id', '=', rec.id)]).mapped('net_pay')) if rec else 0
             spend.append({'label': mo['label'], 'value': total or 0})
         return {'headcount': headcount, 'payroll_spend': spend}
+
+    @http.route('/kredily/dashboard/insight', type='json', auth='user')
+    def dashboard_insight(self):
+        """CEO insight computed live from current records (no stored or canned text)."""
+        env = request.env
+        parts = []
+
+        def pct(cur, prev):
+            return round(abs(cur - prev) * 100.0 / prev, 1) if prev else None
+
+        # Headcount: this month-end vs previous month-end
+        trend = self._trend_data()
+        hc = trend['headcount']
+        if len(hc) >= 2:
+            cur, prev = hc[-1]['value'], hc[-2]['value']
+            change = pct(cur, prev)
+            if cur > prev and change is not None:
+                parts.append('Headcount grew %s%% this month.' % change)
+            elif cur < prev and change is not None:
+                parts.append('Headcount fell %s%% this month.' % change)
+            else:
+                parts.append('Headcount is steady at %d.' % cur)
+
+        # Payroll: latest completed run vs the one before it
+        done = [x for x in trend['payroll_spend'] if x['value']]
+        if len(done) >= 2:
+            cur, prev = done[-1]['value'], done[-2]['value']
+            change = pct(cur, prev)
+            if change is not None:
+                parts.append('Payroll %s %s%% vs %s.' % ('up' if cur >= prev else 'down', change, done[-2]['label']))
+        else:
+            data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+            if data.get('net_pay'):
+                parts.append(u'Net payroll for %s is ₹%s (%d entries pending).' % (
+                    data.get('period_label') or 'this cycle',
+                    '{:,}'.format(int(data['net_pay'])), data.get('pending_count') or 0))
+
+        # Attrition over the last 30 days
+        cutoff = fields.Date.context_today(request.env.user) - datetime.timedelta(days=30)
+        exits = env['hr.employee'].with_context(active_test=False).search_count([
+            ('active', '=', False), ('departure_date', '>=', cutoff)])
+        if exits:
+            parts.append('%d exit%s recorded in the last 30 days.' % (exits, '' if exits == 1 else 's'))
+
+        # Compliance items needing attention
+        comp = self._compliance_data()
+        if comp['attention_areas']:
+            parts.append('%d compliance item%s need%s attention: %s.' % (
+                len(comp['attention_areas']), '' if len(comp['attention_areas']) == 1 else 's',
+                's' if len(comp['attention_areas']) == 1 else '', ', '.join(comp['attention_areas'])))
+        else:
+            parts.append('All assessed compliance areas are in order.')
+
+        return {'text': ' '.join(parts), 'generated_at': fields.Datetime.now().isoformat()}
 
     @http.route('/kredily/dashboard/attendance_snapshot', type='json', auth='user')
     def dashboard_attendance_snapshot(self):

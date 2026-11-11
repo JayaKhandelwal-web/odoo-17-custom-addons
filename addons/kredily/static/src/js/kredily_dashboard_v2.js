@@ -1942,6 +1942,9 @@ export class KredilyDashboard extends Component {
 
         this._hashInitialized = false;
 
+        onMounted(() => this.startLiveRefresh());
+        onWillUnmount(() => { if (this._liveTimer) clearInterval(this._liveTimer); });
+
         onWillStart(async () => {
             const _earlyCtx = this.props.action && this.props.action.context;
             const _earlyApp = this.router.current.hash.kd_app;
@@ -2160,17 +2163,23 @@ export class KredilyDashboard extends Component {
 
     async loadClaudeInsight() {
         if (this.state.dashRole !== 'ceo') return;
-        const d = this.state.data || {};
         try {
-            const res = await this.rpc('/kredily/ai/insight', { metrics: {
-                total_employees: d.total_employees, net_pay: d.net_pay,
-                missing_pan_count: d.missing_pan_count, pending_count: d.pending_count,
-                avg_presence_pct: d.avg_presence_pct, attrition_pct: d.attrition_pct,
-            } });
+            const res = await this.rpc('/kredily/dashboard/insight', {});
             this.state.claudeInsight = (res && res.text) || '';
         } catch (e) {
-            console.warn('Claude insight unavailable:', e);
+            console.warn('Live insight unavailable:', e);
         }
+    }
+
+    // Home dashboard stays live: re-read the widgets every minute while it is visible.
+    startLiveRefresh() {
+        this._liveTimer = setInterval(() => {
+            if (document.hidden || this.state.activeApp !== 'launcher') return;
+            this.loadAttendanceSnapshot();
+            this.loadCompliance();
+            this.loadDashboardTrends();
+            this.loadData(false, true);
+        }, 60000);
     }
 
     async _loadDataNow(openActiveCycle = false, light = false) {
