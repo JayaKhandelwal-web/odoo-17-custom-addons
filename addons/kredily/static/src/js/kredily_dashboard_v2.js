@@ -1388,13 +1388,16 @@ export class KredilyDashboard extends Component {
             lastCycle: null,
             vouchers: { items: [], more: 0, total: 0 },
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
+            kai: { open: false, view: 'menu', messages: [], input: '', loading: false },
+            onbDescribe: { open: false, rows: [], search: '', saving: false, msg: '' },
+            onbMeta: { loaded: false, isNewSignup: false },
             festiveDismissed: false,
             promo: null,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
             onbCountsLoaded: false,
-            onbCounts: { designations: 0, locations: 0, attendanceRules: 0, leaveTypes: 0, holidaysTotal: 0 },
+            onbCounts: { designations: 0, locations: 0, attendanceRules: 0, leaveTypes: 0, holidaysTotal: 0, biometric: 0, mailServers: 0 },
             onbDesignations: [],
             onbLocations: [],
             onbDragging: false,
@@ -13729,6 +13732,166 @@ export class KredilyDashboard extends Component {
             this.loadPeopleDiscover();
         }
         if (!this.state.setupSettingsLoaded) this.loadPayrollSettings();
+        if (!this.state.onbMeta.loaded) this.loadOnbMeta();
+        if (!this.state.onbCountsLoaded) this.loadOnbCounts();
+        this.state.kai.open = true;
+    }
+
+    // ── Kai assistant drawer + "Describe my people" ──────────────
+    kaiToggle() {
+        this.state.kai.open = !this.state.kai.open;
+    }
+
+    kaiSetView(view) {
+        this.state.kai.view = view;
+    }
+
+    kaiPush(role, text, extra) {
+        this.state.kai.messages.push(Object.assign({ role, text }, extra || {}));
+        setTimeout(() => {
+            const box = document.querySelector('.kai-body');
+            if (box) box.scrollTop = box.scrollHeight;
+        }, 30);
+    }
+
+    kaiPickFile(kind) {
+        this._kaiFileKind = kind;
+        const input = document.querySelector('.kai-file-input');
+        if (input) input.click();
+    }
+
+    async onKaiFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        if (this._kaiFileKind === 'payroll') {
+            this.kaiPush('user', 'Upload payroll sheet: ' + file.name);
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await (await fetch('/kredily/onboarding/payroll_sheet', { method: 'POST', body: fd, credentials: 'same-origin' })).json();
+                if (res.errors && res.errors.length) {
+                    this.kaiPush('assistant', res.errors.join(' '));
+                } else {
+                    const un = res.unmatched.length ? ` ${res.unmatched.length} row(s) did not match an employee: ${res.unmatched.slice(0, 5).join(', ')}.` : '';
+                    this.kaiPush('assistant', `Matched ${res.matched} employee(s) in the sheet.${un} This is a preview only - nothing was saved. Set the salaries in Payroll > People & Salaries.`);
+                }
+            } catch (e) {
+                this.kaiPush('assistant', 'Could not read that file. Please try again.');
+            }
+        } else {
+            this.kaiPush('user', 'Upload employees: ' + file.name);
+            await this.uploadOnboardingFile(file);
+            const r = this.state.onbUploadResult || {};
+            this.kaiPush('assistant', (r.errors && r.errors.length) ? r.errors.join(' ')
+                : `${r.created || 0} employee(s) added` + (r.skipped ? `, ${r.skipped} skipped (already exist or blank name).` : '.'));
+        }
+    }
+
+    kaiDownloadSalaryTemplate() {
+        window.location.href = '/kredily/onboarding/salary_template';
+    }
+
+    async kaiSend() {
+        const k = this.state.kai;
+        const text = (k.input || '').trim();
+        if (!text || k.loading) return;
+        k.input = '';
+        this.kaiPush('user', text);
+        k.loading = true;
+        try {
+            const res = await this.rpc('/kredily/kai/chat', { message: text });
+            if (res.people && res.people.length) {
+                if (!this.state.onbDescribe.open) this.openOnbDescribe(true);
+                for (const p of res.people) this.state.onbDescribe.rows.push(p);
+            }
+            this.kaiPush('assistant', res.reply || '');
+        } catch (e) {
+            this.kaiPush('assistant', 'Something went wrong. Please try again.');
+        }
+        k.loading = false;
+    }
+
+    onKaiKeydown(ev) {
+        if (ev.key === 'Enter' && !ev.shiftKey) {
+            ev.preventDefault();
+            this.kaiSend();
+        }
+    }
+
+    openOnbDescribe(silent) {
+        this.setOnbTab('ai_setup');
+        this.state.onbStep = 1;
+        this.state.onbDescribe.open = true;
+        this.state.onbDescribe.msg = '';
+        if (!silent) {
+            this.state.kai.open = true;
+            this.kaiPush('assistant', 'Tell me who to add, for example: "Add Sasi Kumar, sasi@acme.com". They will show up in the table.');
+        }
+    }
+
+    addDescribeRow() {
+        this.state.onbDescribe.rows.push({ first: '', last: '', email: '', phone: '', department: '', designation: '', doj: '' });
+    }
+
+    removeDescribeRow(i) {
+        this.state.onbDescribe.rows.splice(i, 1);
+    }
+
+    closeDescribe() {
+        this.state.onbDescribe.open = false;
+        this.state.onbDescribe.rows = [];
+    }
+
+    exportDescribe() {
+        const head = ['First Name', 'Last Name', 'Official Email ID', 'Contact Number', 'Department', 'Designation', 'Date of Joining'];
+        const lines = [head.join(',')].concat(this.state.onbDescribe.rows.map((r) =>
+            [r.first, r.last, r.email, r.phone, r.department, r.designation, r.doj].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+        a.download = 'kredily_new_people.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
+    async saveDescribe() {
+        const d = this.state.onbDescribe;
+        if (!d.rows.length || d.saving) return;
+        d.saving = true;
+        try {
+            const res = await this.rpc('/kredily/onboarding/save_people', { rows: d.rows });
+            d.msg = `${res.created} employee(s) added` + (res.skipped ? `, ${res.skipped} skipped (already exist or blank name).` : '.');
+            if (res.created) {
+                d.rows = [];
+                await this.loadData();
+                this.loadPeopleDiscover();
+            }
+        } catch (e) {
+            d.msg = 'Could not save. Please try again.';
+        }
+        d.saving = false;
+    }
+
+    async loadOnbMeta() {
+        try {
+            const res = await this.rpc('/kredily/onboarding/meta', {});
+            this.state.onbMeta = { loaded: true, isNewSignup: !!(res && res.is_new_signup) };
+        } catch (e) {
+            console.error('Onboarding meta load error:', e);
+        }
+    }
+
+    get onbPrizeMonths() {
+        if (!this.state.onbMeta.isNewSignup) return 0;
+        const p = this.onbActivationPct;
+        return p >= 100 ? 12 : (p >= 80 ? 3 : 0);
+    }
+
+    get describeRows() {
+        const q = (this.state.onbDescribe.search || '').trim().toLowerCase();
+        return this.state.onbDescribe.rows.map((r, i) => ({ r, i }))
+            .filter((x) => !q || JSON.stringify(x.r).toLowerCase().includes(q));
     }
 
     get onbRecentRows() {
@@ -13758,19 +13921,21 @@ export class KredilyDashboard extends Component {
     async loadOnbCounts() {
         this.state.onbCountsLoaded = true;
         try {
-            const [designationRows, locationRows, attendanceRules, leaveTypes, holidaysTotal] = await Promise.all([
+            const [designationRows, locationRows, attendanceRules, leaveTypes, holidaysTotal, biometric, mailServers] = await Promise.all([
                 this.orm.searchRead('hr.job', [], ['id', 'name']).catch(() => []),
                 this.orm.searchRead('hr.work.location', [], ['id', 'name']).catch(() => []),
                 this.orm.searchCount('kredily.attendance.rule', []).catch(() => 0),
                 this.orm.searchCount('hr.leave.type', []).catch(() => 0),
                 this.orm.searchCount('kredily.holiday', []).catch(() => 0),
+                this.orm.searchCount('kredily.biometric.device', []).catch(() => 0),
+                this.orm.searchCount('ir.mail_server', []).catch(() => 0),
             ]);
             this.state.onbDesignations = designationRows;
             this.state.onbLocations = locationRows;
             this.state.onbCounts = {
                 designations: designationRows.length,
                 locations: locationRows.length,
-                attendanceRules, leaveTypes, holidaysTotal,
+                attendanceRules, leaveTypes, holidaysTotal, biometric, mailServers,
             };
         } catch (e) {
             console.error('Onboarding journey counts load error:', e);
@@ -13867,15 +14032,23 @@ export class KredilyDashboard extends Component {
     // loaded elsewhere in the app (no fabricated numbers).
     get onbSetupCategories() {
         const s = this.state.setupSettings;
+        const c = this.state.onbCounts;
         const total = this.state.data.total_employees || 0;
         const empPct = total > 0 ? Math.round(((total - (this.state.notActivatedCount || 0)) / total) * 100) : 0;
         const payrollPct = Math.round((([s.hasPF, s.hasESI, s.hasPT].filter(Boolean).length) / 3) * 100);
-        const panPct = total > 0 ? Math.round(((total - (this.state.data.missing_pan_count || 0)) / total) * 100) : 0;
+        const companyChecks = [!!this.companyName, this.state.companyDepartments.length > 0, c.designations > 0, c.locations > 0];
+        const companyPct = Math.round(100 * companyChecks.filter(Boolean).length / companyChecks.length);
+        const attChecks = [c.attendanceRules > 0, c.holidaysTotal > 0, c.leaveTypes > 0];
+        const attPct = Math.round(100 * attChecks.filter(Boolean).length / attChecks.length);
+        const missingBank = this.state.data.missing_bank_count || 0;
+        const intChecks = [c.biometric > 0, c.mailServers > 0, total > 0 && missingBank === 0];
+        const intPct = Math.round(100 * intChecks.filter(Boolean).length / intChecks.length);
         return [
-            { icon: '\u{1F3E2}', label: 'Company setup', pct: this.companyName ? 100 : 0 },
+            { icon: '\u{1F3E2}', label: 'Company setup', pct: companyPct },
             { icon: '\u{1F465}', label: 'Employee data', pct: Math.max(0, Math.min(100, empPct)) },
-            { icon: '\u{1FAAA}', label: 'PAN & bank details', pct: Math.max(0, Math.min(100, panPct)) },
-            { icon: '\u{1F4B0}', label: 'Payroll setup', pct: payrollPct },
+            { icon: '\u{1F550}', label: 'Attendance', pct: attPct },
+            { icon: '\u{1F4B8}', label: 'Payroll', pct: payrollPct },
+            { icon: '\u{1F517}', label: 'Integrations', pct: intPct },
         ];
     }
 
@@ -13892,9 +14065,9 @@ export class KredilyDashboard extends Component {
         const deptCount = this.state.companyDepartments.length;
         return [
             { status: 'todo', icon: '\u{1F590}\u{FE0F}', title: 'Connect biometric devices', meta: 'KredSync off', category: 'ATTENDANCE' },
-            { status: missingBank === 0 ? 'done' : (missingBank < total ? 'in_progress' : 'todo'), icon: '\u{1F4B3}', title: 'Add missing bank details', meta: `${missingBank} pending`, category: 'EMPLOYEES' },
+            { status: missingBank === 0 ? 'done' : (missingBank < total ? 'in_progress' : 'todo'), icon: '\u{1FAAA}', title: 'Add missing bank details', meta: `${missingBank} pending`, category: 'EMPLOYEES' },
             { status: this.companyName ? 'done' : 'todo', icon: '\u{1F3E2}', title: 'Company profile & branding', meta: this.companyName || 'Not set', category: 'COMPANY' },
-            { status: (deptCount > 0 && c.designations > 0) ? 'done' : 'todo', icon: '\u{1F4C1}', title: 'Departments & designations', meta: `${deptCount} depts · ${c.designations} roles`, category: 'COMPANY' },
+            { status: (deptCount > 0 && c.designations > 0) ? 'done' : 'todo', icon: '\u{1F5C2}\u{FE0F}', title: 'Departments & designations', meta: `${deptCount} depts · ${c.designations} roles`, category: 'COMPANY' },
             { status: c.locations > 0 ? 'done' : 'todo', icon: '\u{1F4CD}', title: 'Work locations & branches', meta: `${c.locations} sites`, category: 'COMPANY' },
             { status: total > 0 ? 'done' : 'todo', icon: '\u{1F4E5}', title: 'Import employee master', meta: total > 0 ? `${total} imported` : 'Not started', category: 'EMPLOYEES' },
             { status: c.attendanceRules > 0 ? 'done' : 'todo', icon: '\u{1F550}', title: 'Attendance rules & shifts', meta: `${c.attendanceRules} rules`, category: 'ATTENDANCE' },

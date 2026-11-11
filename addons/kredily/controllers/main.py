@@ -732,46 +732,216 @@ class KredilyController(http.Controller):
                 approved += 1
         return {'success': True, 'count': approved, 'failed': failed}
 
+    # ── Onboarding: sheet reading, Kai assistant ─────────────────
+    @staticmethod
+    def _read_sheet(upload):
+        """Read a .csv / .xlsx / .xls upload. Returns a list of dicts keyed by lower-cased header."""
+        fname = (upload.filename or '').lower()
+        data = upload.read()
+        if fname.endswith('.csv'):
+            matrix = list(csv.reader(io.StringIO(data.decode('utf-8-sig', errors='ignore'))))
+        elif fname.endswith(('.xlsx', '.xls')):
+            import xlrd
+            sheet = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+            matrix = []
+            for i in range(sheet.nrows):
+                matrix.append([
+                    ('' if c in (None, '') else (str(int(c)) if isinstance(c, float) and c.is_integer() else str(c))).strip()
+                    for c in sheet.row_values(i)])
+        else:
+            raise ValueError('Only .csv, .xlsx and .xls files are supported.')
+        matrix = [r for r in matrix if any((c or '').strip() for c in r)]
+        if not matrix:
+            return []
+        headers = [(h or '').strip().lower() for h in matrix[0]]
+        return [{headers[i]: (row[i] if i < len(row) else '') for i in range(len(headers)) if headers[i]}
+                for row in matrix[1:]]
+
+    @staticmethod
+    def _pick(row, *keys):
+        for k in keys:
+            v = (row.get(k) or '').strip()
+            if v:
+                return v
+        return ''
+
+    def _sheet_name(self, row):
+        name = self._pick(row, 'name', 'employee name', 'full name', 'employee')
+        if not name:
+            name = ' '.join(x for x in (self._pick(row, 'first name', 'firstname'), self._pick(row, 'last name', 'lastname')) if x)
+        return name
+
     @http.route('/kredily/onboarding/import_employees', type='http', auth='user', methods=['POST'], csrf=False)
     def onboarding_import_employees(self, **kwargs):
         upload = request.httprequest.files.get('file')
         result = {'created': 0, 'skipped': 0, 'errors': []}
+        def respond():
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
         if not upload or not upload.filename:
             result['errors'].append('No file received.')
-            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
-        if not upload.filename.lower().endswith('.csv'):
-            result['errors'].append('Only .csv files are supported right now. Export your sheet as CSV (File > Save As > CSV) and try again.')
-            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            return respond()
         try:
-            content = upload.read().decode('utf-8-sig', errors='ignore')
-            reader = csv.DictReader(io.StringIO(content))
-            fieldnames = {(f or '').strip().lower(): f for f in (reader.fieldnames or [])}
-            name_key = fieldnames.get('name')
-            email_key = fieldnames.get('email') or fieldnames.get('work email') or fieldnames.get('work_email')
-            phone_key = fieldnames.get('phone') or fieldnames.get('mobile')
-            if not name_key:
-                result['errors'].append("The CSV needs a 'Name' column.")
-                return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            rows = self._read_sheet(upload)
+        except ValueError as e:
+            result['errors'].append(str(e))
+            return respond()
+        except Exception as e:
+            _logger.exception('Onboarding sheet read failed')
+            result['errors'].append('Could not read the file: %s' % str(e))
+            return respond()
+        if not rows or not any(self._sheet_name(r) for r in rows):
+            result['errors'].append("The sheet needs a 'Name' column (or 'First Name' and 'Last Name').")
+            return respond()
+        try:
             Employee = request.env['hr.employee'].sudo()
-            for row in reader:
-                name = (row.get(name_key) or '').strip()
-                if not name:
-                    result['skipped'] += 1
-                    continue
-                if Employee.search([('name', '=', name)], limit=1):
+            for row in rows:
+                name = self._sheet_name(row)
+                if not name or Employee.search([('name', '=', name)], limit=1):
                     result['skipped'] += 1
                     continue
                 vals = {'name': name}
-                if email_key and (row.get(email_key) or '').strip():
-                    vals['work_email'] = row.get(email_key).strip()
-                if phone_key and (row.get(phone_key) or '').strip():
-                    vals['mobile_phone'] = row.get(phone_key).strip()
+                email = self._pick(row, 'email', 'official email id', 'official email', 'work email', 'work_email', 'email id')
+                phone = self._pick(row, 'phone', 'mobile', 'contact number', 'phone number', 'mobile number', 'contact')
+                if email:
+                    vals['work_email'] = email
+                if phone:
+                    vals['mobile_phone'] = phone
                 Employee.create(vals)
                 result['created'] += 1
         except Exception as e:
-            _logger.exception('Onboarding CSV import failed')
-            result['errors'].append('Could not read the file: %s' % str(e))
-        return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            _logger.exception('Onboarding import failed')
+            result['errors'].append('Could not import the file: %s' % str(e))
+        return respond()
+
+    @http.route('/kredily/onboarding/salary_template', type='http', auth='user')
+    def onboarding_salary_template(self, **kwargs):
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(['Employee ID', 'Employee Name', 'Monthly CTC', 'Basic', 'HRA', 'Special Allowance'])
+        for e in request.env['hr.employee'].search([('active', '=', True)], order='name'):
+            code = (e.barcode if 'barcode' in e._fields else '') or str(e.id)
+            w.writerow([code, e.name, '', '', '', ''])
+        return request.make_response(out.getvalue(), headers=[
+            ('Content-Type', 'text/csv; charset=utf-8'),
+            ('Content-Disposition', 'attachment; filename="kredily_salary_template.csv"')])
+
+    @http.route('/kredily/onboarding/payroll_sheet', type='http', auth='user', methods=['POST'], csrf=False)
+    def onboarding_payroll_sheet(self, **kwargs):
+        """Preview only: match a payroll sheet to employees. Nothing is saved."""
+        upload = request.httprequest.files.get('file')
+        result = {'matched': 0, 'unmatched': [], 'rows': [], 'errors': []}
+        def respond():
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+        if not upload or not upload.filename:
+            result['errors'].append('No file received.')
+            return respond()
+        try:
+            rows = self._read_sheet(upload)
+        except Exception as e:
+            result['errors'].append(str(e))
+            return respond()
+        Employee = request.env['hr.employee']
+        for row in rows:
+            code = self._pick(row, 'employee id', 'id', 'emp id', 'employee code')
+            name = self._sheet_name(row)
+            emp = Employee
+            if code and 'barcode' in Employee._fields:
+                emp = Employee.search([('barcode', '=', code)], limit=1)
+            if not emp and name:
+                emp = Employee.search([('name', '=ilike', name)], limit=1)
+            ctc = self._pick(row, 'monthly ctc', 'ctc', 'monthly salary', 'salary')
+            if emp:
+                result['matched'] += 1
+                result['rows'].append({'name': emp.name, 'ctc': ctc})
+            elif name or code:
+                result['unmatched'].append(name or code)
+        return respond()
+
+    @staticmethod
+    def _parse_people_text(text):
+        """Rule-based parser for 'Add Sasi Kumar, sasi@acme.com' style messages."""
+        text = re.sub(r'^\s*(please\s+)?(add|create|onboard|new employee)s?\b[:\s-]*', '', text or '', flags=re.I)
+        chunks = [c for c in re.split(r'[;\n]+|\band\b(?=\s+[A-Z])', text) if c.strip()]
+        people = []
+        for chunk in chunks:
+            email = (re.search(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', chunk) or [None])[0] if re.search(r'@', chunk) else None
+            phone = (re.search(r'(?<!\d)(\d{10})(?!\d)', chunk) or [None, None])[1] if re.search(r'\d{10}', chunk) else None
+            rest = chunk
+            for token in (email, phone):
+                if token:
+                    rest = rest.replace(token, ' ')
+            name = re.sub(r'[,\|]+', ' ', rest)
+            name = ' '.join(w for w in re.sub(r'[^A-Za-z .\'-]', ' ', name).split() if w)
+            if not name:
+                continue
+            parts = name.split(' ', 1)
+            people.append({'first': parts[0], 'last': parts[1] if len(parts) > 1 else '',
+                           'email': email or '', 'phone': phone or '', 'department': '', 'designation': '', 'doj': ''})
+        return people
+
+    @http.route('/kredily/kai/chat', type='json', auth='user')
+    def kai_chat(self, message=''):
+        message = (message or '').strip()
+        if not message:
+            return {'reply': 'Ask me something, or use Quick Setup to add your people.'}
+        if re.match(r'^\s*(please\s+)?(add|create|onboard)\b', message, flags=re.I):
+            people = self._parse_people_text(message)
+            if people:
+                return {'reply': 'Added %d %s to the overview. Review them, then press Save Changes.'
+                        % (len(people), 'person' if len(people) == 1 else 'people'), 'people': people}
+        text, err = request.env['kredily.claude'].ask(
+            "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
+            "Answer briefly in plain text about HR, leave, attendance and payroll. "
+            "You cannot see this company's data in this chat, so never invent figures.", message, max_tokens=300)
+        if text:
+            return {'reply': text}
+        if err == 'not_configured':
+            return {'reply': "Kai's AI isn't connected on this server yet (no API key is set). "
+                             "You can still use Quick Setup, Set up payroll, or tell me who to add, e.g. "
+                             "\"Add Sasi Kumar, sasi@acme.com\"."}
+        return {'reply': "I couldn't reach the AI service just now. Please try again in a moment."}
+
+    @http.route('/kredily/onboarding/save_people', type='json', auth='user')
+    def onboarding_save_people(self, rows=None):
+        Employee = request.env['hr.employee']
+        created, skipped = 0, 0
+        for r in rows or []:
+            name = ' '.join(x for x in ((r.get('first') or '').strip(), (r.get('last') or '').strip()) if x)
+            if not name or Employee.search([('name', '=ilike', name)], limit=1):
+                skipped += 1
+                continue
+            vals = {'name': name}
+            if (r.get('email') or '').strip():
+                vals['work_email'] = r['email'].strip()
+            if (r.get('phone') or '').strip():
+                vals['mobile_phone'] = r['phone'].strip()
+            dept = (r.get('department') or '').strip()
+            if dept:
+                d = request.env['hr.department'].search([('name', '=ilike', dept)], limit=1)
+                if d:
+                    vals['department_id'] = d.id
+            desig = (r.get('designation') or '').strip()
+            if desig:
+                j = request.env['hr.job'].search([('name', '=ilike', desig)], limit=1)
+                if j:
+                    vals['job_id'] = j.id
+            doj = (r.get('doj') or '').strip()
+            if doj and 'kredily_date_of_joining' in Employee._fields:
+                try:
+                    vals['kredily_date_of_joining'] = datetime.datetime.strptime(doj, '%Y-%m-%d').date()
+                except ValueError:
+                    pass
+            Employee.create(vals)
+            created += 1
+        return {'created': created, 'skipped': skipped}
+
+    @http.route('/kredily/onboarding/meta', type='json', auth='user')
+    def onboarding_meta(self):
+        """Setup prizes only apply to new signups (company created in the last 30 days)."""
+        company = request.env.company
+        created = company.create_date.date() if company.create_date else None
+        today = fields.Date.context_today(request.env.user)
+        return {'is_new_signup': bool(created and (today - created).days <= 30)}
 
     @http.route('/kredily/setup/payroll_settings/get', type='json', auth='user')
     def payroll_settings_get(self):
