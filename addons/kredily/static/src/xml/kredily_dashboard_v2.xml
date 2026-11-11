@@ -1028,7 +1028,7 @@
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Compliance Score</div>
             <div class="p2-kpi-val" t-attf-style="color:{{ complianceReadinessPct === 100 ? 'var(--success)' : 'var(--warning)' }};" t-esc="complianceReadinessPct + '%'"/>
-            <div class="p2-kpi-sub">PF &#183; ESI &#183; PT configured</div>
+            <div class="p2-kpi-sub" t-esc="complianceCaption"/>
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Avg Presence</div>
@@ -11168,12 +11168,12 @@
             <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
             <span class="knd2-side-link">All brands &#8594;</span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;">
-            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">F &#183; 5%</span>
-            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">amazon &#183; 4%</span>
-            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">M &#183; 12%</span>
+          <div class="knd2-vch-row">
+            <span class="knd2-vch-tile"><b style="color:#2563eb;">F</b><i style="background:#22c55e;">5%</i></span>
+            <span class="knd2-vch-tile"><b style="color:#111;">a</b><i style="background:#22c55e;">4%</i></span>
+            <span class="knd2-vch-tile"><b style="color:#e11d48;">M</b><i style="background:#22c55e;">12%</i></span>
+            <span class="knd2-side-note">+97 more brands</span>
           </div>
-          <div class="knd2-side-note">+97 more brands</div>
           <button type="button" class="knd2-refer-btn">Shop 100+ Brands &#8594;</button>
         </div>
 
@@ -11182,16 +11182,17 @@
           <t t-if="!state.upcomingBirthdays.length">
             <div class="knd2-side-empty">No upcoming birthdays.</div>
           </t>
-          <div t-foreach="state.upcomingBirthdays" t-as="bd" t-key="bd_index" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;">
-            <span style="font-size:13px;font-weight:600;" t-esc="bd.name"/>
-            <span style="font-size:12px;color:var(--ink-subtle);" t-esc="bd.dateLabel"/>
+          <div t-foreach="state.upcomingBirthdays" t-as="bd" t-key="bd_index" class="knd2-bd-row">
+            <span class="knd2-bd-avatar" t-esc="bd.name.split(' ').filter((w) =&gt; w).map((p) =&gt; p[0]).join('').toUpperCase().slice(0,2)"/>
+            <span class="knd2-bd-name" t-esc="bd.name"/>
+            <span class="knd2-bd-date" t-esc="bd.dateLabel"/>
           </div>
         </div>
 
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
             <div class="knd2-side-title"><i class="fa fa-calendar"/> Holidays</div>
-            <span class="knd2-side-link" t-on-click="openHolidayV2">View all</span>
+            <span class="knd2-side-link" t-on-click="openHolidayV2">View all &#8594;</span>
           </div>
           <t t-if="!state.holidaysList.length">
             <div class="knd2-side-empty">No upcoming holidays.</div>

@@ -12969,8 +12969,18 @@ export class KredilyDashboard extends Component {
                 return { name: r.name, dateLabel: next.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), sortKey: next };
             });
             withNextDate.sort((a, b) => a.sortKey - b.sortKey);
-            this.state.upcomingBirthdays = withNextDate.slice(0, 3);
+            const soon = withNextDate.filter((r) => (r.sortKey - now) / 86400000 <= 30).slice(0, 3);
+            this.state.upcomingBirthdays = soon.length ? soon : withNextDate.slice(0, 1);
         } catch (e) { console.error('Birthday load error:', e); }
+    }
+
+    get complianceCaption() {
+        const s = this.state.setupSettings;
+        const missing = [['PF', s.hasPF], ['ESI', s.hasESI], ['PT', s.hasPT], ['TDS', !!(this.state.data && this.state.data.income_tax)]]
+            .filter((x) => !x[1]).map((x) => x[0]);
+        if (!missing.length) return '✓ All compliant';
+        const extra = missing.length > 3 ? ` +${missing.length - 3}` : '';
+        return '▼ ' + missing.slice(0, 3).join(' · ') + extra;
     }
 
     get complianceReadinessPct() {
@@ -17138,7 +17148,13 @@ export class KredilyDashboard extends Component {
     }
 
     get p2ActivityFormatted() {
-        return (this.state.p2Activity || []).map((r) => {
+        const seen = new Set();
+        const uniq = (this.state.p2Activity || []).filter((r) => {
+            if (seen.has(r.request_type)) return false;
+            seen.add(r.request_type);
+            return true;
+        }).slice(0, 3);
+        return uniq.map((r) => {
             const pass = r.outcome_pass || 0;
             const fail = r.outcome_fail || 0;
             let meta = `by ${r.actioned_by || 'System'} · ${pass} employee${pass === 1 ? '' : 's'}`;
