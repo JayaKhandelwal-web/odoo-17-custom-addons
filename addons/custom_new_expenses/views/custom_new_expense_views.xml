@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_custom_new_expense_tree" model="ir.ui.view">
+        <field name="name">custom.new.expense.tree</field>
+        <field name="model">custom.new.expense</field>
+        <field name="arch" type="xml">
+            <tree string="New Expenses" js_class="custom_expense_dashboard_tree">
+                <field name="expense_date"/>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="manager_id"/>
+                <field name="total_amount"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'" decoration-success="state in ('approved', 'paid')" decoration-danger="state in ('rejected', 'failed')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_custom_new_expense_form" model="ir.ui.view">
+        <field name="name">custom.new.expense.form</field>
+        <field name="model">custom.new.expense</field>
+        <field name="arch" type="xml">
+            <form string="New Expense">
+                <header>
+                    <button name="action_submit" string="Submit to Manager" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight" invisible="state != 'submitted' or not is_current_user_manager"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state != 'submitted' or not is_current_user_manager"/>
+                    <button name="action_verify_bank_account" string="Verify Bank Account" type="object"
+                        class="btn-warning"
+                        invisible="state not in ('approved', 'failed') or employee_bank_verified == 'verified' or not is_current_user_manager"
+                        confirm="This will verify the employee bank account with Cashfree. Proceed?"
+                    />
+                    <button name="action_pay_cashfree" string="Pay via Cashfree" type="object" class="oe_highlight" invisible="state not in ('approved', 'failed') or not is_current_user_manager"/>
+                    <button name="action_check_transfer_status" string="Check Transfer Status" type="object" invisible="state not in ('paid', 'failed')"/>
+                    <button name="action_send_receipt" string="Send Receipt" type="object" class="oe_highlight" invisible="state != 'paid'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,paid,failed"/>
+                    <!-- Hidden fields needed for invisible conditions -->
+                    <field name="employee_bank_verified" invisible="1"/>
+                    <field name="is_current_user_manager" invisible="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_get_balance" type="object" class="oe_stat_button" icon="fa-money" invisible="state not in ('approved', 'failed')">
+                            <div class="o_stat_info">
+                                <field name="available_balance" class="o_stat_value" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                <span class="o_stat_text">Available</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Lunch with Customer" readonly="state in ('approved', 'paid', 'failed', 'rejected')"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_id" readonly="state in ('approved', 'paid', 'failed', 'rejected')"/>
+                            <field name="total_amount"/>
+                        </group>
+                        <group>
+                            <field name="expense_date" readonly="state in ('approved', 'paid', 'failed', 'rejected')"/>
+                            <field name="employee_id" readonly="state in ('approved', 'paid', 'failed', 'rejected')"/>
+                            <field name="manager_id" readonly="1" force_save="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Expense" name="expense_lines">
+                            <field name="expense_line_ids" readonly="state in ('approved', 'paid', 'failed', 'rejected')">
+                                <tree editable="bottom">
+                                    <field name="expense_date"/>
+                                    <field name="name"/>
+                                    <field name="subtotal"/>
+                                    <field name="receipt" filename="receipt_name" widget="binary"/>
+                                    <field name="receipt_name" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="approval_status" column_invisible="parent.state == 'draft'" readonly="not parent.is_current_user_manager"/>
+                                    <field name="rejection_reason" placeholder="Reason for rejection" column_invisible="parent.state == 'draft'" invisible="approval_status != 'reject'" required="approval_status == 'reject'" readonly="not parent.is_current_user_manager"/>
+                                </tree>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="expense_date"/>
+                                    <field name="name"/>
+                                    <field name="subtotal"/>
+                                    <field name="receipt"/>
+                                    <field name="receipt_name"/>
+                                    <field name="currency_id"/>
+                                    <field name="approval_status"/>
+                                    <field name="rejection_reason"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div class="oe_kanban_global_click custom_expense_line_card">
+                                                <div class="custom_card_header d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="custom_card_date">
+                                                        <i class="fa fa-calendar me-1"/>
+                                                        <field name="expense_date"/>
+                                                    </span>
+                                                    <span class="custom_card_subtotal text-primary fw-bold">
+                                                        <field name="subtotal" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                                    </span>
+                                                </div>
+                                                <div class="custom_card_body mb-2">
+                                                    <div class="custom_card_desc text-dark fw-semibold">
+                                                        <field name="name"/>
+                                                    </div>
+                                                    <div class="mt-1" t-if="record.approval_status.raw_value == 'reject'">
+                                                        <span class="badge rounded-pill text-bg-danger">Rejected</span>
+                                                        <div class="text-danger small mt-1" t-if="record.rejection_reason.raw_value">
+                                                            <strong>Reason:</strong> <field name="rejection_reason"/>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="custom_card_footer d-flex justify-content-between align-items-center pt-2 border-top">
+                                                    <span class="custom_card_receipt small">
+                                                        <t t-if="record.receipt.raw_value">
+                                                            <i class="fa fa-paperclip me-1 text-success"/>
+                                                            <field name="receipt_name"/>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <i class="fa fa-exclamation-triangle me-1 text-warning"/> No receipt
+                                                        </t>
+                                                    </span>
+                                                    <div class="custom_card_actions" onclick="event.stopPropagation();">
+                                                        <field name="receipt" filename="receipt_name" widget="binary"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form string="Expense Line">
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="expense_date"/>
+                                                <field name="name" string="Description"/>
+                                            </group>
+                                            <group>
+                                                <field name="subtotal"/>
+                                                <field name="receipt" filename="receipt_name" widget="binary"/>
+                                                <field name="receipt_name" invisible="1"/>
+                                                <field name="currency_id" invisible="1"/>
+                                            </group>
+                                        </group>
+                                        <group string="Approval Status" invisible="parent.state == 'draft'">
+                                            <group>
+                                                <field name="approval_status" readonly="not parent.is_current_user_manager"/>
+                                            </group>
+                                            <group>
+                                                <field name="rejection_reason" invisible="approval_status != 'reject'" required="approval_status == 'reject'" readonly="not parent.is_current_user_manager"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                            <group class="oe_subtotal_footer oe_right">
+                                <field name="total_amount" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="Transfer Details" name="transfer_details" invisible="state not in ('approved', 'paid', 'failed')">
+                            <!-- Bank Account Details Section -->
+                            <group string="Employee Bank Account" invisible="not employee_bank_account_no">
+                                <group>
+                                    <field name="employee_bank_account_no" string="Account Number"/>
+                                    <field name="employee_bank_name" string="Bank"/>
+                                    <field name="employee_bank_ifsc" string="IFSC Code"/>
+                                    <field name="employee_bank_holder" string="Account Holder"/>
+                                </group>
+                                <group>
+                                    <field name="employee_bank_verified"
+                                        string="Verification Status"
+                                        widget="badge"
+                                        decoration-success="employee_bank_verified == 'verified'"
+                                        decoration-danger="employee_bank_verified == 'failed'"
+                                        decoration-warning="employee_bank_verified == 'not_verified'"
+                                    />
+                                    <field name="employee_bank_verified_name" string="Verified Name at Bank"
+                                        invisible="not employee_bank_verified_name"
+                                    />
+                                    <field name="employee_bank_verify_message" string="Verification Note"
+                                        invisible="not employee_bank_verify_message"
+                                    />
+                                    <!-- Inline verify button -->
+                                    <div class="o_field_widget" invisible="employee_bank_verified == 'verified'">
+                                        <button name="action_verify_bank_account" type="object"
+                                            string="Verify via Cashfree"
+                                            class="btn btn-sm btn-warning"
+                                            confirm="This will verify the employee bank account with Cashfree. Proceed?"
+                                        />
+                                    </div>
+                                    <div class="o_field_widget" invisible="employee_bank_verified != 'verified'">
+                                        <span class="badge rounded-pill text-bg-success">
+                                            ✅ Bank Account Verified
+                                        </span>
+                                    </div>
+                                </group>
+                            </group>
+                            <div class="alert alert-warning" role="alert"
+                                 invisible="employee_bank_account_no or state not in ('approved', 'paid', 'failed')">
+                                <strong>⚠️ No Bank Account</strong> — Employee <strong>
+                                    <field name="employee_id" readonly="1" nolabel="1"/>
+                                </strong> has no bank account configured. Please add one before processing payment.
+                            </div>
+                            <!-- Transfer Status Section -->
+                            <group string="Cashfree Transfer" invisible="state not in ('paid', 'failed')">
+                                <group>
+                                    <field name="transfer_id"/>
+                                    <field name="cf_transfer_id"/>
+                                    <field name="payout_utr"/>
+                                </group>
+                                <group>
+                                    <field name="payout_status" decoration-success="payout_status == 'SUCCESS'" decoration-danger="payout_status in ('FAILED', 'REVERSED')" decoration-warning="payout_status == 'PENDING'" widget="badge"/>
+                                    <field name="payout_status_code"/>
+                                </group>
+                            </group>
+                            <group invisible="state not in ('paid', 'failed')">
+                                <field name="payout_description"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_custom_new_expense_kanban" model="ir.ui.view">
+        <field name="name">custom.new.expense.kanban</field>
+        <field name="model">custom.new.expense</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" js_class="custom_expense_dashboard_kanban">
+                <field name="name"/>
+                <field name="expense_date"/>
+                <field name="employee_id"/>
+                <field name="manager_id"/>
+                <field name="total_amount"/>
+                <field name="state"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_global_click custom_expense_dashboard_card shadow-sm border-0 state_#{record.state.raw_value}">
+                            <div class="custom_card_header d-flex justify-content-between align-items-center mb-2">
+                                <span class="custom_card_date text-muted">
+                                    <i class="fa fa-calendar me-1"/>
+                                    <field name="expense_date"/>
+                                </span>
+                                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'" decoration-success="state in ('approved', 'paid')" decoration-danger="state in ('rejected', 'failed')"/>
+                            </div>
+                            <div class="custom_card_body mb-2">
+                                <strong class="o_kanban_record_title text-dark fs-5">
+                                    <field name="name"/>
+                                </strong>
+                                <div class="o_kanban_record_subtitle mt-1 text-muted">
+                                    <i class="fa fa-user me-1"/> <field name="employee_id"/>
+                                </div>
+                                <div class="o_kanban_record_manager mt-1 text-muted small" t-if="record.manager_id.raw_value">
+                                    <i class="fa fa-chevron-circle-right me-1"/> Manager: <field name="manager_id"/>
+                                </div>
+                            </div>
+                            <div class="custom_card_footer d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="text-muted small">Total Amount</span>
+                                <span class="text-primary fw-bold fs-5">
+                                    <field name="total_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_custom_new_expense" model="ir.actions.act_window">
+        <field name="name">New Expenses</field>
+        <field name="res_model">custom.new.expense</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="help" type="html">
+          <p class="o_view_nocontent_smiling_face">
+            Create a new expense
+          </p>
+        </field>
+    </record>
+
+    <!-- Add New Expenses under the standard Expenses > My Expenses menu -->
+    <menuitem id="menu_custom_new_expense_main" 
+              name="New Expenses" 
+              parent="hr_expense.menu_hr_expense_my_expenses" 
+              action="action_custom_new_expense" 
+              sequence="1"/>
+
+    <!-- Hide the original My Expenses sub-menu -->
+    <record id="hr_expense.menu_hr_expense_my_expenses_all" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
+    <!-- Restrict Expenses settings menu to System Administrator only -->
+    <record id="hr_expense.menu_hr_expense_global_settings" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+
+    <!-- Wizard View for Rejecting Expense -->
+    <record id="view_custom_new_expense_reject_wizard_form" model="ir.ui.view">
+        <field name="name">custom.new.expense.reject.wizard.form</field>
+        <field name="model">custom.new.expense.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Expense">
+                <group>
+                    <field name="reason" placeholder="Reason for rejection..."/>
+                </group>
+                <footer>
+                    <button name="action_reject_expense" string="Reject" type="object" class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

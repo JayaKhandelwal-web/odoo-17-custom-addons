@@ -71,6 +71,7 @@ const COLUMN_DEFS = [
     { key: "reported_date", label: "Reported Date" },
     { key: "reported_by", label: "Reported By" },
 ];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfIssueShellView extends Component {
     static components = {};
@@ -83,11 +84,129 @@ class SfIssueShellView extends Component {
             <span class="sf-title">Issues</span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddIssue">Add Issue</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddIssue">Add Issue</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE FILTER BAR (All assets / All groups) ═══════════════ -->
+    <div class="sf-mob-only sf-mr-mob-filterbar">
+        <div class="sf-mr-mob-filterbar-icon">
+            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/>
+        </div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleVehicleDropdown">
+            <span><t t-esc="selectedVehicleLabelMobile"/></span>
+            <t t-if="state.filterVehicle">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear asset filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showVehicleDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showVehicleDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All assets</div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All Assets</div>
+                        <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
+                                <div class="sf-dd-veh-info">
+                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                    <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+        <div class="sf-mr-mob-filterbar-divider"></div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleGroupDropdown">
+            <span><t t-esc="selectedGroupLabel"/></span>
+            <t t-if="state.filterGroup">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showGroupDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showGroupDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All groups</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
+                        <label class="sf-dd-search-label">Search group</label>
+                        <t t-if="state.groupSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
+                        <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                            <div class="sf-dd-item" t-att-class="isGroupSelected(g.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </div>
+    <t t-if="state.showVehicleDropdown or state.showGroupDropdown">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAllMobileDropdowns"/>
+    </t>
+
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search issues" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search issues</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE STATUS CHIP ROW ═══════════════ -->
+    <div class="sf-mob-only sf-trip-chip-row">
+        <t t-foreach="statusFilterOptions" t-as="s" t-key="s.value">
+            <button type="button" t-attf-class="sf-mvc-chip {{state.mobileStatusFilters.includes(s.value) ? 'sf-mvc-chip-active' : ''}}" t-on-click="() => this.onToggleMobileStatusFilter(s.value)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <t t-esc="s.label"/>
+            </button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE ISSUE CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileIssueList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Issues</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onEditIssue(r.id)">
+                <span class="sf-is-mob-avatar">
+                    <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                </span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.vehicle_name"/></span>
+                        <span t-attf-class="sf-badge {{statusMeta(r.status).cls}}"><t t-esc="statusMeta(r.status).label"/></span>
+                    </div>
+                    <div class="sf-is-mob-title"><t t-esc="r.name"/></div>
+                    <div class="sf-is-mob-line"><t t-esc="r.reported_by_name"/></div>
+                    <div class="sf-is-mob-line"><t t-esc="r.reported_date_display"/></div>
+                    <div class="sf-is-mob-priority">Priority: <t t-esc="priorityLabel(r.priority)"/></div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddIssue" aria-label="Add Issue">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <t t-if="state.selectedIds.length">
                 <button class="sf-add-outline-btn" t-on-click="onCreateWorkOrder">Create Work Order</button>
@@ -99,14 +218,20 @@ class SfIssueShellView extends Component {
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleGroupDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterGroup ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleGroupDropdown">
                     <span><t t-esc="selectedGroupLabel"/></span>
                 </button>
+                <t t-if="state.filterGroup">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+                </t>
                 <t t-if="state.showGroupDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search" autofocus="autofocus"/>
+                            <t t-if="state.groupSearchText">
+                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                            </t>
                         </div>
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
@@ -121,9 +246,12 @@ class SfIssueShellView extends Component {
                 </t>
             </div>
             <div class="sf-dd-wrap">
-                <button type="button" class="sf-fselect sf-dd-toggle" t-on-click="onToggleVehicleDropdown">
+                <button type="button" class="sf-fselect sf-dd-toggle" t-att-class="state.filterVehicle ? 'sf-dd-toggle-filled' : ''" t-on-click="onToggleVehicleDropdown">
                     <span><t t-esc="selectedVehicleLabel"/></span>
                 </button>
+                <t t-if="state.filterVehicle">
+                    <button type="button" class="sf-dd-toggle-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear vehicle filter">&#10005;</button>
+                </t>
                 <t t-if="state.showVehicleDropdown">
                     <div class="sf-dd-panel" t-on-click.stop="() => {}">
                         <div class="sf-dd-list">
@@ -770,7 +898,38 @@ class SfIssueShellView extends Component {
         this.notification = useService("notification");
         this.selectAllRef = useRef("selectAllChk");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileIssueList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        /* Mobile bottom-sheet drag (asset/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         this.state = useState({
             loading: true,
@@ -790,6 +949,10 @@ class SfIssueShellView extends Component {
             showMultiVehicleWarning: false,
             showCreateWorkOrderConfirm: false,
             createWorkOrderFromDetail: false,
+
+            dropdownExpanded: false,
+            mobileStatusFilters: ["open", "in_progress", "closed"],
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -825,7 +988,11 @@ class SfIssueShellView extends Component {
             showDetailMoreMenu: false,
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -968,10 +1135,51 @@ class SfIssueShellView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onSort()       { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — separate status chip row (mobileStatusFilters)
+       layered on top of the shared asset/group/keyword filters above, plus
+       its own infinite-scroll chunk instead of the desktop's numbered pages. */
+    get mobileFiltered() {
+        return this.filtered.filter(r => this.state.mobileStatusFilters.includes(r.status));
+    }
+    get mobilePaged() {
+        return this.mobileFiltered.slice(0, this.state.mobileVisibleCount);
+    }
+    onToggleMobileStatusFilter(value) {
+        const ids = this.state.mobileStatusFilters;
+        const i = ids.indexOf(value);
+        if (i === -1) ids.push(value); else ids.splice(i, 1);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.mobileFiltered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.mobileFiltered.length
+            );
+        }
+    }
+    onCloseAllMobileDropdowns() {
+        this.state.showVehicleDropdown = false;
+        this.state.showGroupDropdown = false;
+    }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
 
     /* ── Group / Asset / Status / Priority dropdown filters ──────── */
     get selectedGroupLabel() {
@@ -983,6 +1191,11 @@ class SfIssueShellView extends Component {
         if (!this.state.filterVehicle) return "Search assets";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
         return v ? v.name : "Search assets";
+    }
+    get selectedVehicleLabelMobile() {
+        if (!this.state.filterVehicle) return "All assets";
+        const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
+        return v ? v.name : "All assets";
     }
     get statusFilterOptions() { return STATUS_FILTER_OPTIONS; }
     get selectedStatusLabel() {
@@ -1041,17 +1254,20 @@ class SfIssueShellView extends Component {
         this.state.showPriorityDropdown = !this.state.showPriorityDropdown;
     }
     onGroupSearchInput(ev) { this.state.groupSearchText = ev.target.value; }
+    onClearGroupSearch() { this.state.groupSearchText = ""; }
     isGroupSelected(id)    { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id)  { return String(this.state.filterVehicle) === String(id); }
     onSelectGroup(id) {
         this.state.filterGroup = id;
         this.state.filterVehicle = "";
         this.state.page = 1;
+        this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK;
         this.state.showGroupDropdown = false;
     }
     onSelectVehicle(id) {
         this.state.filterVehicle = id;
         this.state.page = 1;
+        this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK;
         this.state.showVehicleDropdown = false;
     }
     onToggleStatusFilter(value) {

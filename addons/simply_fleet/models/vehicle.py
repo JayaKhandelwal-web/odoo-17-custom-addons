@@ -7,12 +7,13 @@ _logger = logging.getLogger(__name__)
 class VehicleType(models.Model):
     _name = 'simply.fleet.vehicle.type'
     _description = 'Vehicle Type'
-    _order = 'name'
+    _order = 'sequence, name'
 
     name = fields.Char(string='Type Name', required=True)
     code = fields.Char(string='Code', required=True)
     description = fields.Text(string='Description')
     active = fields.Boolean(default=True)
+    sequence = fields.Integer(default=10)
     
     def _compute_vehicle_count(self):
         for record in self:
@@ -50,6 +51,12 @@ class VehicleGroup(models.Model):
     name = fields.Char(string='Group Name', required=True, tracking=True)
     ref = fields.Char(string='Reference', readonly=True, copy=False)
     description = fields.Text(string='Description')
+    parent_id = fields.Many2one(
+        'simply.fleet.vehicle.group',
+        string='Parent Group',
+        tracking=True,
+        help='Parent group this group belongs to, for grouping groups hierarchically'
+    )
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Notes')
     vehicle_count = fields.Integer(string='Vehicle Count', compute='_compute_vehicle_count')
@@ -122,6 +129,17 @@ class Vehicle(models.Model):
     color = fields.Char(string='Color')
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Notes')
+    asset_condition = fields.Selection([
+        ('good', 'Good'),
+        ('fair', 'Fair'),
+        ('poor', 'Poor'),
+        ('unserviceable', 'Unserviceable'),
+    ], string='Asset Condition', tracking=True)
+    recommend_maintenance_schedule = fields.Boolean(
+        string='Recommend Maintenance Schedule',
+        help='Recommend a maintenance schedule for this vehicle based on its '
+             'make, model, vehicle type and year.',
+    )
     
     # Group and Management
     group_id = fields.Many2one(
@@ -247,6 +265,11 @@ class Vehicle(models.Model):
         tracking=True,
         help='Enable if this vehicle runs on two fuel types (e.g. Petrol + LPG)'
     )
+    has_def = fields.Boolean(
+        string='Uses DEF/AdBlue',
+        tracking=True,
+        help='Enable if this diesel vehicle uses DEF/AdBlue (SCR system)'
+    )
     fuel_type_secondary = fields.Selection([
         ('petrol', 'Petrol'),
         ('diesel', 'Diesel'),
@@ -272,27 +295,27 @@ class Vehicle(models.Model):
     	help='Maximum expected mileage value in km/l or MPG',
     	tracking=True
     )
-    fuel_tank_capacity = fields.Float(
-        string='Fuel Tank Capacity (L)',
+    fuel_tank_capacity = fields.Char(
+        string='Fuel Tank Capacity',
         required=True,
         tracking=True,
-        help='Total fuel tank capacity in liters'
+        help='Total fuel tank capacity'
     )
 
     # Vehicle Specifications tab (dimensions / tires / fluids / custom specs)
-    spec_width = fields.Float(string='Width')
-    spec_height = fields.Float(string='Height')
-    spec_length = fields.Float(string='Length')
-    spec_weight = fields.Float(string='Weight')
-    spec_cargo_volume = fields.Float(string='Cargo Volume')
-    spec_max_payload = fields.Float(string='Max Payload')
+    spec_width = fields.Char(string='Width')
+    spec_height = fields.Char(string='Height')
+    spec_length = fields.Char(string='Length')
+    spec_weight = fields.Char(string='Weight')
+    spec_cargo_volume = fields.Char(string='Cargo Volume')
+    spec_max_payload = fields.Char(string='Max Payload')
     front_tire_info = fields.Char(string='Front Tire Info')
     front_tire_psi = fields.Float(string='Front Tire PSI')
     rear_tire_info = fields.Char(string='Rear Tire Info')
     rear_tire_psi = fields.Float(string='Rear Tire PSI')
     fuel_quality = fields.Char(string='Fuel Quality')
     oil = fields.Char(string='Oil')
-    oil_capacity = fields.Float(string='Oil Capacity')
+    oil_capacity = fields.Char(string='Oil Capacity')
     custom_specs = fields.Text(string='Custom Specifications', help='JSON-encoded list of {name, value} pairs')
 
     average_efficiency = fields.Float(
@@ -469,13 +492,23 @@ class Vehicle(models.Model):
 
     # CRUD Methods
     @api.model_create_multi
+    @api.onchange('name')
+    def _onchange_name_uppercase(self):
+        if self.name:
+            self.name = self.name.upper()
+
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get('name'):
+                vals['name'] = vals['name'].upper()
             if not vals.get('ref'):
                 vals['ref'] = self.env['ir.sequence'].next_by_code('simply.fleet.vehicle')
         return super().create(vals_list)
 
     def write(self, vals):
+        if vals.get('name'):
+            vals['name'] = vals['name'].upper()
         result = super().write(vals)
         if 'fuel_type' in vals:
             for vehicle in self:

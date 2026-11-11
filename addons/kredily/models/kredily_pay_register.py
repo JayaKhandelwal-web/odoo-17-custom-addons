@@ -11,6 +11,7 @@ from .kredily_salary_formula import (
     PF_ADMIN_PCT, EDLI_PCT,
 )
 
+
 _COLORS = [
     '#4f46e5', '#16a34a', '#dc2626', '#2563eb', '#0891b2',
     '#7c3aed', '#d97706', '#059669', '#db2777', '#ea580c',

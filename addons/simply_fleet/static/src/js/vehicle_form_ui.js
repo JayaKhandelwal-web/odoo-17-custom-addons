@@ -238,3 +238,45 @@
 
     init();
 })();
+
+// Force uppercase on vehicle name input on every keystroke
+(function () {
+    function enforceUppercase(input) {
+        input.addEventListener('input', function () {
+            var pos = this.selectionStart;
+            this.value = this.value.toUpperCase();
+            this.setSelectionRange(pos, pos);
+        });
+    }
+
+    function applyToNameFields() {
+        document.querySelectorAll(
+            '.sf-form-field input[placeholder="Vehicle Name"], .o_field_widget[name="name"] input'
+        ).forEach(function (input) {
+            if (!input.dataset.sfUppercase) {
+                input.dataset.sfUppercase = '1';
+                enforceUppercase(input);
+            }
+        });
+    }
+
+    function init() {
+        if (document.body) {
+            new MutationObserver(applyToNameFields).observe(document.body, {
+                childList: true,
+                subtree: true,
+            });
+            applyToNameFields();
+        } else {
+            document.addEventListener('DOMContentLoaded', function () {
+                new MutationObserver(applyToNameFields).observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                });
+                applyToNameFields();
+            });
+        }
+    }
+
+    init();
+})();

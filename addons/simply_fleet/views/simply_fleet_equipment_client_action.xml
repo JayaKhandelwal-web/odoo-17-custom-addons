@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Custom "Small Equipment" list page (Simply Fleet reference look) -->
+    <record id="action_sf_equipment_shell_client" model="ir.actions.client">
+        <field name="name">Small Equipment</field>
+        <field name="tag">sf_equipment_shell</field>
+    </record>
+
+    <!-- Custom "Add/Edit Equipment" page -->
+    <record id="action_sf_equipment_form_client" model="ir.actions.client">
+        <field name="name">Add Equipment</field>
+        <field name="tag">sf_equipment_form</field>
+    </record>
+
+    <!-- New "Assets" menu group, nesting Vehicles and Small Equipment
+         (matches the reference app's Assets > Vehicles / Small Equipment
+         sidebar). Re-declares the existing top-level Vehicles menu to move
+         it under this new parent. -->
+    <menuitem
+        id="menu_simply_fleet_assets"
+        name="Assets"
+        parent="menu_simply_fleet_root"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_simply_fleet_vehicles"
+        name="Vehicles"
+        parent="menu_simply_fleet_assets"
+        action="action_sf_vehicles_shell_client"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_simply_fleet_equipment"
+        name="Small Equipment"
+        parent="menu_simply_fleet_assets"
+        action="action_sf_equipment_shell_client"
+        sequence="20"/>
+</odoo>

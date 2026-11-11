@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_jftech_root" name="Cofe CCTV" sequence="61" web_icon="jftech_cctv,static/description/icon.png"
+              groups="jftech_cctv.group_jftech_cctv_user"/>
+    <menuitem id="menu_jftech_wall" name="Live Wall" parent="menu_jftech_root" sequence="10"
+              action="action_jftech_live_wall"/>
+    <menuitem id="menu_jftech_cameras" name="Cameras" parent="menu_jftech_root" sequence="20"
+              action="action_jftech_camera"/>
+    <menuitem id="menu_jftech_recordings" name="Recordings" parent="menu_jftech_root" sequence="25"
+              action="action_jftech_recording"/>
+    <menuitem id="menu_jftech_connect" name="Connect Camera" parent="menu_jftech_root" sequence="28"
+              action="action_jftech_connect_camera" groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_import" name="Pre-register Cameras" parent="menu_jftech_root" sequence="27"
+              action="action_jftech_camera_import" groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_sync" name="Sync from JFTECH" parent="menu_jftech_root" sequence="30"
+              action="action_jftech_sync" groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_config" name="Configuration" parent="menu_jftech_root" sequence="90"
+              groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_sites" name="Sites" parent="menu_jftech_config" sequence="5"
+              action="action_jftech_site" groups="jftech_cctv.group_jftech_cctv_manager"/>
+    <menuitem id="menu_jftech_settings" name="Settings" parent="menu_jftech_config" sequence="10"
+              action="action_jftech_settings" groups="jftech_cctv.group_jftech_cctv_manager"/>
+</odoo>

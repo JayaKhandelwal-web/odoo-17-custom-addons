@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet',
-    'version': '17.0.1.0.82',
+    'version': '17.0.1.0.83',
     'category': 'Fleet',
     'summary': 'Vehicle Fleet Management System with Advanced Document Tracking',
     'sequence': 1,
@@ -38,6 +38,7 @@
         'hr',  # Added HR dependency for driver management
         'stock',  # Added for parts management in work orders
         'uom',  # Added for unit of measure support in parts
+        'auth_signup',  # For res.users.action_reset_password() on the Users page
     ],
     'data': [
         # Security - Note the order
@@ -89,6 +90,17 @@
         'views/simply_fleet_parts_menus.xml',
         'views/simply_fleet_usage_menus.xml',
         'views/simply_fleet_vehicles_client_action.xml',
+        'views/simply_fleet_equipment_client_action.xml',
+        'views/simply_fleet_users_client_action.xml',
+        'views/simply_fleet_operator_settings_client_action.xml',
+        'views/simply_fleet_import_client_action.xml',
+        'views/simply_fleet_groups_client_action.xml',
+        'views/simply_fleet_notification_settings_client_action.xml',
+        'views/simply_fleet_organization_settings_client_action.xml',
+        'views/simply_fleet_integrations_client_action.xml',
+        'views/simply_fleet_reporting_client_action.xml',
+        'views/simply_fleet_work_order_settings_client_action.xml',
+        'views/simply_fleet_billing_client_action.xml',
     ],
     # Assets Configuration
     'assets': {
@@ -100,8 +112,8 @@
             '/simply_fleet/static/src/css/inspection_form_styles.css',
             '/simply_fleet/static/src/css/sf_inspection_shared.css',
             '/simply_fleet/static/src/css/sf_inspection_tasks.css',
+            '/simply_fleet/static/src/css/sf_vehicle_form_original.css',
             '/simply_fleet/static/src/js/barcode_handler.js',
-            '/simply_fleet/static/src/js/vehicle_form_ui.js',
             '/simply_fleet/static/src/js/odometer_upload.js',
             '/simply_fleet/static/src/js/inspection_ui.js',
             '/simply_fleet/static/src/js/sf_inspection_tasks.js',
@@ -136,6 +148,19 @@
             '/simply_fleet/static/src/js/sf_usage_shell.js',
             '/simply_fleet/static/src/js/sf_vehicles_shell.js',
             '/simply_fleet/static/src/js/sf_vehicle_form.js',
+            '/simply_fleet/static/src/js/sf_equipment_shell.js',
+            '/simply_fleet/static/src/js/sf_equipment_form.js',
+            '/simply_fleet/static/src/js/sf_users_shell.js',
+            '/simply_fleet/static/src/js/sf_user_form.js',
+            '/simply_fleet/static/src/js/sf_operator_settings_form.js',
+            '/simply_fleet/static/src/js/sf_import_form.js',
+            '/simply_fleet/static/src/js/sf_groups_shell.js',
+            '/simply_fleet/static/src/js/sf_notification_settings_form.js',
+            '/simply_fleet/static/src/js/sf_organization_settings_form.js',
+            '/simply_fleet/static/src/js/sf_integrations_form.js',
+            '/simply_fleet/static/src/js/sf_reporting_form.js',
+            '/simply_fleet/static/src/js/sf_work_order_settings_form.js',
+            '/simply_fleet/static/src/js/sf_billing_form.js',
         ],
     },
     'demo': [],

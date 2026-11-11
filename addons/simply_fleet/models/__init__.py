@@ -32,3 +32,10 @@ from . import user_renewal
 from . import issue
 from . import technician
 from . import part
+from . import equipment
+from . import user_extend
+from . import operator_settings
+from . import notification_settings
+from . import organization_settings
+from . import work_order_settings
+from . import reporting

@@ -1,5 +1,5 @@
 from odoo import models, api, fields
-from datetime import timedelta
+from datetime import timedelta, datetime, time
 
 
 class SimplyFleetDashboard(models.AbstractModel):
@@ -74,6 +74,85 @@ class SimplyFleetDashboard(models.AbstractModel):
             'vehicle_id': vehicle_id,
         }
 
+    def _format_timedelta(self, td):
+        total_seconds = int(td.total_seconds())
+        if total_seconds <= 0:
+            return '-'
+        days, rem = divmod(total_seconds, 86400)
+        hours, rem = divmod(rem, 3600)
+        minutes = rem // 60
+        parts = []
+        if days:
+            parts.append(f'{days}d')
+        if hours or days:
+            parts.append(f'{hours}h')
+        parts.append(f'{minutes}m')
+        return ' '.join(parts)
+
+    def _compute_vehicle_downtime(self, vehicle_ids, start_date, end_date):
+        if not vehicle_ids:
+            return '-'
+        return self._format_timedelta(self._downtime_td(vehicle_ids, start_date, end_date))
+
+    def _downtime_td(self, vehicle_ids, start_date, end_date):
+        """Total time vehicles in `vehicle_ids` spent in a non-'active'
+        state (maintenance/inactive) during [start_date, end_date], derived
+        from the state field's mail.thread tracking history (chatter log) —
+        there's no separate downtime-tracking model, so this reconstructs
+        it from the audit trail Odoo already keeps for tracked fields.
+        Vehicles whose state has never changed simply contribute 0, since
+        there's no history to reconstruct downtime from before tracking
+        started. """
+        if not vehicle_ids:
+            return timedelta()
+
+        window_end = datetime.combine(end_date, time.max) if end_date else fields.Datetime.now()
+        window_end = min(window_end, fields.Datetime.now())
+
+        label_to_state = {'Active': 'active', 'In Maintenance': 'maintenance', 'Inactive': 'inactive'}
+        tracking = self.env['mail.tracking.value'].search([
+            ('mail_message_id.model', '=', 'simply.fleet.vehicle'),
+            ('mail_message_id.res_id', 'in', vehicle_ids),
+            ('field_id.name', '=', 'state'),
+        ])
+        events_by_vehicle = {}
+        for tv in tracking:
+            vid = tv.mail_message_id.res_id
+            events_by_vehicle.setdefault(vid, []).append((tv.mail_message_id.create_date, tv.new_value_char))
+
+        total_downtime = timedelta()
+        for v in self.env['simply.fleet.vehicle'].browse(vehicle_ids):
+            events = sorted(events_by_vehicle.get(v.id, []), key=lambda e: e[0])
+            if not events:
+                continue  # no tracked history for this vehicle — nothing to reconstruct
+
+            window_start = datetime.combine(start_date, time.min) if start_date else fields.Datetime.to_datetime(v.create_date)
+            window_start = max(window_start, fields.Datetime.to_datetime(v.create_date))
+            if window_start >= window_end:
+                continue
+
+            current_state = 'active'
+            idx = 0
+            for dt, label in events:
+                if dt <= window_start:
+                    current_state = label_to_state.get(label, current_state)
+                    idx += 1
+                else:
+                    break
+
+            cursor = window_start
+            for dt, label in events[idx:]:
+                if dt >= window_end:
+                    break
+                if current_state in ('maintenance', 'inactive') and dt > cursor:
+                    total_downtime += (dt - cursor)
+                cursor = dt
+                current_state = label_to_state.get(label, current_state)
+            if cursor < window_end and current_state in ('maintenance', 'inactive'):
+                total_downtime += (window_end - cursor)
+
+        return total_downtime
+
     # ---------------------------------------------------------------
     # Main entry point
     # ---------------------------------------------------------------
@@ -97,9 +176,27 @@ class SimplyFleetDashboard(models.AbstractModel):
             'type_name': v.vehicle_type_id.name or '-',
         } for v in vehicles_in_scope]
 
+        equipment_domain = list(vehicle_domain)  # group_id filter applies the same way
+        all_equipment_list = [{
+            'id': e.id,
+            'name': e.name,
+            'state': e.state,
+            'type_name': e.equipment_type_id.name or '-',
+        } for e in self.env['simply.fleet.equipment'].search(equipment_domain)]
+
         if vehicle_id:
             vehicles_in_scope = vehicles_in_scope.filtered(lambda v: v.id == int(vehicle_id))
         vehicle_ids = vehicles_in_scope.ids
+
+        # Maintenance Reminders / Vehicle Renewals should match their own
+        # dedicated list pages, which don't hide records just because the
+        # linked vehicle happens to be archived — so widen the vehicle scope
+        # for those two widgets only (cost/KPI totals above intentionally
+        # stay archived-vehicle-free).
+        vehicles_in_scope_all = self.env['simply.fleet.vehicle'].with_context(active_test=False).search(vehicle_domain)
+        if vehicle_id:
+            vehicles_in_scope_all = vehicles_in_scope_all.filtered(lambda v: v.id == int(vehicle_id))
+        vehicle_ids_all = vehicles_in_scope_all.ids
 
         Fuel = self.env['simply.fleet.fuel.log']
         Service = self.env['simply.fleet.vehicle.service']
@@ -107,6 +204,8 @@ class SimplyFleetDashboard(models.AbstractModel):
         Document = self.env['simply.fleet.document']
         Battery = self.env['simply.fleet.battery']
         BatteryMaint = self.env['simply.fleet.battery.maintenance']
+        MaintReminder = self.env['simply.fleet.maintenance.reminder']
+        Issue = self.env['simply.fleet.issue']
         LogbookLine = self._model('simply.fleet.logbook.line')
         Inspection = self.env['simply.fleet.vehicle.inspection']
 
@@ -166,16 +265,20 @@ class SimplyFleetDashboard(models.AbstractModel):
         # --- KPIs ---
         assets_out_of_service = len(vehicles_in_scope.filtered(lambda v: v.state != 'active'))
 
-        efficiencies = [v.average_efficiency for v in vehicles_in_scope if v.average_efficiency]
-        average_mileage = round(sum(efficiencies) / len(efficiencies), 2) if efficiencies else 0.0
-
         open_work_orders = WorkOrder.search_count([
             ('vehicle_id', 'in', vehicle_ids),
             ('state', 'in', ['draft', 'confirmed', 'in_progress']),
         ])
 
-        # --- Maintenance Reminders (battery + service) ---
+        open_issues_count = Issue.search_count([
+            ('vehicle_id', 'in', vehicle_ids),
+            ('status', '!=', 'closed'),
+        ])
+
+        # --- Maintenance Reminders (dedicated reminders + battery + service) ---
         maintenance_rows = []
+        for reminder in MaintReminder.search([('vehicle_id', 'in', vehicle_ids_all), ('active', '=', True), ('due_date', '!=', False)]):
+            maintenance_rows.append(self._status_row(reminder.vehicle_id.name, reminder.task_id.name or 'Maintenance', reminder.due_date, reminder.vehicle_id.id))
         for battery in Battery.search([('vehicle_id', 'in', vehicle_ids), ('expiry_date', '!=', False), ('active', '=', True)]):
             maintenance_rows.append(self._status_row(battery.vehicle_id.name, f'Battery Replacement - {battery.name}', battery.expiry_date, battery.vehicle_id.id))
         for bm in BatteryMaint.search([('battery_id.vehicle_id', 'in', vehicle_ids), ('next_maintenance_date', '!=', False)]):
@@ -188,7 +291,7 @@ class SimplyFleetDashboard(models.AbstractModel):
 
         # --- Vehicle Renewals (documents) ---
         renewal_rows = []
-        for doc in Document.search([('vehicle_id', 'in', vehicle_ids), ('active', '=', True), ('expiry_date', '!=', False)]):
+        for doc in Document.search([('vehicle_id', 'in', vehicle_ids_all), ('active', '=', True), ('expiry_date', '!=', False)]):
             renewal_rows.append(self._status_row(doc.vehicle_id.name, doc.name or 'Document', doc.expiry_date, doc.vehicle_id.id))
 
         renewal_overdue = sorted([r for r in renewal_rows if r['overdue']], key=lambda r: r['days'])
@@ -260,7 +363,7 @@ class SimplyFleetDashboard(models.AbstractModel):
             dist_logs = logs.filtered(lambda l: l.distance_travelled > 0)
 
             fleet = {
-                'fuel_efficiency': round(sum(mileage_logs.mapped('mileage')) / len(mileage_logs), 2) if mileage_logs else 0.0,
+                'fuel_efficiency': round(sum(mileage_logs.mapped('distance_travelled')) / sum(mileage_logs.mapped('liters')), 2) if mileage_logs and sum(mileage_logs.mapped('liters')) else 0.0,
                 'avg_price': round(total_cost / total_liters, 2) if total_liters else 0.0,
                 'cost_per_fillup': round(total_cost / total_count, 2) if total_count else 0.0,
                 'total_fillups': total_count,
@@ -337,6 +440,12 @@ class SimplyFleetDashboard(models.AbstractModel):
         fuel_tab = tab(range_fuel, fuel_series, fuel_vehicle_breakdown)
         fuel_tab.update(fuel_fleet_metrics)
 
+        # Computed fresh from fuel logs in the selected range (rather than
+        # the vehicle's stored average_efficiency field, which only
+        # recomputes when fuel_log_count changes and can go stale for
+        # records created outside the normal create() flow).
+        average_mileage = fuel_fleet_metrics['fuel_efficiency']
+
         service_breakdown = vehicle_breakdown(False, True, True)
         service_count = Service.search_count(dated_domain([('vehicle_id', 'in', vehicle_ids), ('state', '!=', 'cancelled')], 'service_date')) \
             + WorkOrder.search_count(dated_domain([('vehicle_id', 'in', vehicle_ids), ('state', '!=', 'cancelled')], 'date'))
@@ -366,20 +475,23 @@ class SimplyFleetDashboard(models.AbstractModel):
             'trip': trip_tab,
         }
 
+        vehicle_downtime = self._compute_vehicle_downtime(vehicle_ids, start_date, end_date)
+
         return {
             'filters': {
                 'groups': [{'id': g.id, 'name': g.name} for g in groups],
                 'vehicles': all_vehicle_list,
+                'equipment': all_equipment_list,
             },
             'kpis': {
                 'total_cost_ownership': round(total_cost_ownership, 2),
                 'total_expense': round(total_expense, 2),
-                'vehicle_downtime': '-',
+                'vehicle_downtime': vehicle_downtime,
                 'assets_out_of_service': assets_out_of_service,
                 'overdue_maintenance_count': len(maintenance_overdue),
                 'overdue_renewal_count': len(renewal_overdue),
                 'average_mileage': average_mileage,
-                'open_issues': 0,
+                'open_issues': open_issues_count,
                 'open_work_orders': open_work_orders,
                 'currency_symbol': self.env.company.currency_id.name or '',
             },
