@@ -141,3 +141,20 @@ body.kredily-force-fullscreen .o_content {
 .knd2-tb-icon-btn { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8); }
 .knd2-tb-icon-btn.knd2-tb-weather { width: calc(54px / .8) !important; }
 .knd2-tb-avatar { width: calc(36px / .8) !important; height: calc(36px / .8) !important; }
+
+/* ── Navbar pixel fine-tuning against the Kredily app (rendered px / .8) ── */
+.knd2-nav-collapsed .knd2-nav-item { margin-left: calc(8px / .8) !important; margin-right: 0 !important; }
+.knd2-nav-collapsed .knd2-nav-group-label { margin-left: calc(15px / .8) !important; margin-right: 0 !important; }
+.knd2-topbar { padding-right: calc(20px / .8) !important; }
+.knd2-tb-menu { margin-left: calc(4px / .8) !important; }
+.knd2-tb-search { margin-left: calc(-6px / .8) !important; }
+
+/* ── Navbar right-side spacing (rendered px / .8) ── */
+.knd2-topbar { gap: calc(10px / .8) !important; }
+.knd2-tb-search { margin-left: calc(-0.4px / .8) !important; }
+.knd2-tb-roles { margin-right: calc(4px / .8); }
+.knd2-tb-role-btn { text-align: center; }
+.knd2-tb-role-btn:first-child { width: calc(51px / .8); padding: 0; }
+.knd2-tb-role-btn:last-child { width: calc(81px / .8); padding: 0; }
+.knd2-tb-search { margin-left: calc(-3.4px / .8) !important; }
+.knd2-tb-roles { margin-right: calc(2px / .8); }

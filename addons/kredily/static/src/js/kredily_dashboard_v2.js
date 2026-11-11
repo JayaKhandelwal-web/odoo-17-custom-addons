@@ -378,6 +378,7 @@ export class KredilyDashboard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.router = useService("router");
+        this.notification = useService("notification");
         const uid = session.uid;
         this.avatarUrl = `/web/image/res.users/${uid}/image_128`;
         const companyId = session.user_companies ? session.user_companies.current_company : session.company_id;
@@ -2173,13 +2174,44 @@ export class KredilyDashboard extends Component {
         }
     }
 
-    // Icon rail: show each item's label as a tooltip (like the Kredily app).
+    // Icon rail: tooltips worded like the Kredily app.
     applyNavTitles() {
+        const TITLES = {
+            'Dashboard': 'Dashboard',
+            'Onboarding 2.0': 'Onboarding · Setup OS (Preview)',
+            'People 2.0': 'People · Directory (Preview)',
+            'Company Profile': 'Company Profile (Preview)',
+            'My Profile': 'My Profile (Preview)',
+            'Letters': 'Letters · Letter Studio (Preview)',
+            'Insurance 2.0': 'Insurance · Group Health (Preview)',
+            'Attendance 2.0': 'Attendance · Command Center (Preview)',
+            'Leave 2.0': 'Leave · Reimagined (Preview)',
+            'Holiday Calendar': 'Holiday Calendar — company holidays & multi-location calendars',
+            'Timesheet': 'Timesheet · Time & Billing (Preview)',
+            'Payroll 2.0': 'Payroll · Command Center (Preview)',
+            'Expense 2.0': 'Expense · Reimagined (Preview)',
+            'Loans': 'Loans & Advances · payroll-native lending (Preview)',
+            'Assets 2.0': 'Assets · Asset Management (Preview)',
+            'PeopleXP': 'PeopleXP · Culture & Engagement',
+            'Performance 2.0': 'Performance · PMS (Preview)',
+            'Learn 2.0': 'Learn · Learning Journeys (Preview)',
+            'Hiring OS': 'Hiring OS · ATS (Preview)',
+            'Reports': 'Reports',
+            'Compliance': 'Compliance · Statutory Engine (Preview)',
+            'Referrals': 'Referrals — Kredily Circle referral engine',
+            'Subscription': 'Subscription — plans, add-ons & billing',
+            'Settings': 'Settings',
+            'ID Studio': 'ID Studio · Identity & Cards (Preview)',
+        };
         document.querySelectorAll('.knd2-nav .knd2-nav-item').forEach((n) => {
-            if (n.title) return;
             const label = n.querySelector('span');
-            if (label && label.textContent.trim()) n.title = label.textContent.trim();
+            const key = label && label.textContent.trim();
+            if (key) n.title = TITLES[key] || key;
         });
+    }
+
+    openSubscription() {
+        this.notification.add('Subscription plans and billing are not set up in this workspace yet.', { type: 'info' });
     }
 
     // Home dashboard stays live: re-read the widgets every minute while it is visible.
