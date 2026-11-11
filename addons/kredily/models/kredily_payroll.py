@@ -108,7 +108,9 @@ class KredilyPayroll(models.Model):
         return current
 
     @api.model
-    def get_dashboard_data(self, period_start=None):
+    def get_dashboard_data(self, period_start=None, refresh=True):
+        """refresh=False is a read-only call (home dashboard): it never creates a
+        payroll record or recomputes the pay register, it only reads what is stored."""
         if not period_start:
             # No month asked for: open the cycle that is active right now.
             period_start = self.active_period_start()
@@ -122,7 +124,7 @@ class KredilyPayroll(models.Model):
             ('period_start', '=', period_start),
         ], limit=1)
 
-        if not record:
+        if not record and refresh:
             record = self.create({
                 'period_start': period_start,
                 'period_end': period_end,
@@ -130,11 +132,15 @@ class KredilyPayroll(models.Model):
             })
 
         pay_cycle_from = self.env['kredily.payroll.settings'].get_settings().get('pay_cycle_from') or 1
-        record.sync_cycle_dates()
         pay_register = self.env['kredily.pay.register']
-        pay_register._seed_data(record)
-        pay_register._compute_payroll(record.id)
-        registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
+        if record and refresh:
+            record.sync_cycle_dates()
+            pay_register._seed_data(record)
+            pay_register._compute_payroll(record.id)
+        if record:
+            registers = pay_register.search([('payroll_id', '=', record.id), ('employee_id.active', '=', True)])
+        else:
+            registers = pay_register.browse()
 
         total_employees = self.env['hr.employee'].search_count([('active', '=', True)])
         active_employees = self.env['hr.employee'].search([('active', '=', True)])
@@ -206,7 +212,7 @@ class KredilyPayroll(models.Model):
         attrition_pct = round(100 * departed_30d / attrition_base) if attrition_base else 0
 
         return {
-            'payroll_id': record.id,
+            'payroll_id': record.id if record else False,
             'avg_presence_pct': avg_presence_pct,
             'attrition_pct': attrition_pct,
             # The pay cycle ("Pay Cycle From" setting) the month label covers.
@@ -214,14 +220,14 @@ class KredilyPayroll(models.Model):
             'period_end': fields.Date.to_string(cycle_dates(period_start, pay_cycle_from)[1]),
             'month_start': fields.Date.to_string(period_start),
             'period_label': period_start.strftime('%B %Y'),
-            'state': record.state,
+            'state': record.state if record else 'pending',
             'total_employees': total_employees,
             'not_activated_count': not_activated_count,
             'invalid_email_count': invalid_email_count,
             'mobile_not_verified_count': mobile_not_verified_count,
-            'new_employees': record.new_employees,
+            'new_employees': record.new_employees if record else 0,
             'payroll_completed': payroll_completed,
-            'new_payroll_completed': record.new_payroll_completed,
+            'new_payroll_completed': record.new_payroll_completed if record else 0,
             'gross_pay': int(gross_pay),
             'net_pay': int(net_pay),
             'total_payout': total_payout,

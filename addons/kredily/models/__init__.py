@@ -35,6 +35,7 @@ from . import kredily_deletion_request
 from . import kredily_effective_date_log
 from . import kredily_holiday
 from . import kredily_letter
+from . import kredily_expense_category
 from . import kredily_expense_claim
 from . import kredily_pms_review_cycle
 from . import kredily_export_file
@@ -50,3 +51,4 @@ from . import kredily_attendance_credit
 from . import kredily_leave_ledger
 from . import kredily_leave_encashment
 from . import kredily_tds_challan
+from . import kredily_claude

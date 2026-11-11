@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -509,7 +509,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -770,8 +770,8 @@
             <kbd>&#8984;K</kbd>
           </div>
           <div class="knd2-tb-roles">
-            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
             <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'ceo' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('ceo')">CEO</button>
+            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
           </div>
           <div class="knd2-scene-wrap">
             <button type="button" class="knd2-tb-icon-btn knd2-tb-weather" title="Scene &amp; Weather" t-on-click="toggleSceneMenu">
@@ -903,7 +903,7 @@
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'payroll_v2' ? ' knd2-nav-active' : '')" t-on-click="openPayrollV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M6 8h8M6 11h5M10 14h4"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/></svg><span>Payroll 2.0</span>
           </div>
-          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('expense')">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'expense_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('expense')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M5 2.5h10v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2z"/><path d="M8 7h4M8 10h4"/></svg><span>Expense 2.0</span>
           </div>
           <div class="knd2-nav-item">
@@ -939,6 +939,9 @@
           <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('rewards')">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="8" width="14" height="8.6" rx="1.6"/><path d="M3 11h14M10 8v8.6"/><path d="M10 8C8.2 8 6.3 7.2 6.3 5.6 6.3 4.5 7.2 3.7 8.2 3.7c1.3 0 1.8 1.5 1.8 4.3 0-2.8.5-4.3 1.8-4.3 1 0 1.9.8 1.9 1.9C13.7 7.2 11.8 8 10 8z"/></svg><span>Referrals</span>
           </div>
+          <div class="knd2-nav-item" t-on-click="openSubscription">
+            <svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 20 20" width="16" height="16"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M2.5 8.5h15M5.5 12.5h3"/></svg><span>Subscription</span>
+          </div>
           <div class="knd2-nav-item">
             <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M17 10h-2M5 10H3M14.7 5.3l-1.4 1.4M6.7 13.3l-1.4 1.4M14.7 14.7l-1.4-1.4M6.7 6.7L5.3 5.3"/></svg><span>Settings</span>
           </div>
@@ -961,7 +964,7 @@
       </nav>
 
       <!-- Main -->
-      <div class="knd2-main">
+      <div t-att-class="'knd2-main' + (state.activeApp === 'launcher' ? ' knd2-main-home' : '')">
       <div class="knd2-weather-fx" t-att-data-weather="state.weather">
         <t t-if="state.weather === 'rain' || state.weather === 'storm'">
           <div class="knd2-wfx-drop" t-foreach="weatherRainDrops" t-as="d" t-key="d_index"
@@ -982,6 +985,107 @@
         <t t-if="state.weather === 'haze'"><div class="knd2-wfx-haze"/></t>
         <t t-if="state.weather === 'clear'"><div class="knd2-wfx-sun"/></t>
       </div>
+      <!-- Kai assistant (right-side drawer) -->
+      <button type="button" class="kai-fab" t-if="!state.kai.open" t-on-click="kaiToggle" title="Ask Kai">&#10022;</button>
+      <aside t-attf-class="kai-drawer{{ state.kai.wide ? ' kai-wide' : '' }}{{ state.kai.dock ? '' : ' kai-float' }}" t-if="state.kai.open">
+        <div class="kai-head">
+          <span class="kai-title"><span class="kai-spark">&#10022;</span> KAI</span>
+          <span class="kai-head-icons">
+            <button type="button" class="kai-ic" title="Kai settings" t-on-click="kaiOpenSettings">&#9881;</button>
+            <button type="button" class="kai-ic" title="Pop out — floating panel" t-on-click="kaiToggleDock">&#9707;</button>
+            <button type="button" class="kai-ic" title="Talk to a human" t-on-click="kaiOpenSupport">&#127911;</button>
+            <button type="button" class="kai-ic" title="Close" t-on-click="kaiToggle">&#10005;</button>
+          </span>
+        </div>
+        <div class="kai-support-bar" t-if="state.kai.support.active">
+          <span t-esc="state.kai.support.waiting ? 'Support chat — waiting for an agent' : 'Support chat — connected'"/>
+          <button type="button" class="kai-chip" t-on-click="kaiSupportEnd">End chat</button>
+        </div>
+        <div class="kai-pop" t-if="state.kai.settingsOpen">
+          <div class="kai-pop-title">PANEL SETTINGS</div>
+          <label class="kai-tg">
+            <span><b>Kai can navigate for me</b><i>Open the screen an answer refers to, automatically</i></span>
+            <input type="checkbox" t-att-checked="state.kai.nav" t-on-change="kaiToggleNav"/>
+          </label>
+          <label class="kai-tg">
+            <span><b>Dock Kai to the side</b><i>Keep the screen visible beside the chat</i></span>
+            <input type="checkbox" t-att-checked="state.kai.dock" t-on-change="kaiToggleDock"/>
+          </label>
+          <div class="kai-pop-ai">
+            <t t-if="state.kai.status and state.kai.status.ai_configured">AI answers are connected.</t>
+            <t t-else="">AI answers for other questions are not connected (admin: system parameter kredily.anthropic_api_key). Questions about your own records work without it.</t>
+          </div>
+          <button type="button" class="kai-opt" t-on-click="() => { this.kaiNewChat(); this.state.kai.settingsOpen = false; }">
+            <span class="kai-opt-ic">&#8635;</span><span class="kai-opt-tx"><b>New chat</b><i>Clear this conversation</i></span>
+          </button>
+        </div>
+        <div class="kai-body">
+          <div class="kai-row" t-if="state.kai.view !== 'empty'">
+            <span class="kai-av">&#10022;</span>
+            <div class="kai-card">
+              <t t-if="state.kai.view === 'menu'">
+                <div class="kai-card-title">Set up with Kai</div>
+                <div class="kai-card-sub">Pick how much Kai sets up. Nothing is saved until you say so.</div>
+                <button type="button" class="kai-opt" t-on-click="() => this.kaiSetView('quick')">
+                  <span class="kai-opt-ic">&#9636;</span><span class="kai-opt-tx"><b>Quick Setup</b><i>Add your people fast</i></span><span class="kai-chev">&#8250;</span>
+                </button>
+                <button type="button" class="kai-opt" t-on-click="() => this.kaiSetView('payroll')">
+                  <span class="kai-opt-ic">&#9636;</span><span class="kai-opt-tx"><b>Set up payroll</b><i>Salary structures for your existing team</i></span><span class="kai-chev">&#8250;</span>
+                </button>
+              </t>
+              <t t-if="state.kai.view === 'quick'">
+                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
+                <div class="kai-card-title">Quick Setup</div>
+                <div class="kai-card-sub">Add your people fast.</div>
+                <button type="button" class="kai-opt" t-on-click="downloadOnboardingTemplate">
+                  <span class="kai-opt-ic">&#11015;</span><span class="kai-opt-tx"><b>Use our template</b><i>Download it and fill in your people</i></span>
+                </button>
+                <button type="button" class="kai-opt" t-on-click="() => this.kaiPickFile('employees')">
+                  <span class="kai-opt-ic">&#11014;</span><span class="kai-opt-tx"><b>Upload the filled template</b><i>No column matching needed</i></span>
+                </button>
+                <button type="button" class="kai-opt" t-on-click="() => this.kaiPickFile('employees')">
+                  <span class="kai-opt-ic">&#11014;</span><span class="kai-opt-tx"><b>Upload my own sheet</b><i>Any employee sheet &#8212; you check how columns match</i></span>
+                </button>
+              </t>
+              <t t-if="state.kai.view === 'payroll'">
+                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
+                <div class="kai-card-title">Set up payroll</div>
+                <div class="kai-card-sub">Salary structures for your existing team. Kai proposes them, you check the settings and approve.</div>
+                <button type="button" class="kai-opt" t-on-click="kaiDownloadSalaryTemplate">
+                  <span class="kai-opt-ic">&#11015;</span><span class="kai-opt-tx"><b>Download your salary template</b><i>Your salary components as columns, ready to fill in</i></span>
+                </button>
+                <button type="button" class="kai-opt" t-on-click="() => this.kaiPickFile('payroll')">
+                  <span class="kai-opt-ic">&#11014;</span><span class="kai-opt-tx"><b>Upload payroll sheet</b><i>Employee names / IDs with CTC or salary components</i></span>
+                </button>
+              </t>
+              <t t-if="state.kai.view === 'support'">
+                <button type="button" class="kai-back" t-on-click="() => this.kaiSetView('menu')">&#8249; Back</button>
+                <div class="kai-card-title">Support</div>
+                <div class="kai-card-sub" t-if="state.kai.status and state.kai.status.support_email">Questions about setup? Write to <a t-att-href="'mailto:' + state.kai.status.support_email" t-esc="state.kai.status.support_email"/>.</div>
+                <div class="kai-card-sub" t-else="">No support email is set for this company yet. Add one under Company Profile and it will show here.</div>
+              </t>
+            </div>
+          </div>
+          <div t-foreach="state.kai.messages" t-as="m" t-key="m_index" t-attf-class="kai-msg kai-msg-{{ m.role }}">
+            <span t-esc="m.text"/>
+            <div class="kai-acts" t-if="m.actions and m.actions.length">
+              <button type="button" class="kai-chip" t-foreach="m.actions" t-as="a" t-key="a_index" t-on-click="() => this.kaiGo(a)" t-esc="a.label"/>
+            </div>
+            <div class="kai-fb" t-if="m.role === 'assistant' and m.answerFor">
+              <button type="button" t-att-class="'kai-fb-btn' + (m.fb === 'up' ? ' on' : '')" t-att-disabled="!!m.fb" title="Helpful" t-on-click="() => this.kaiFeedback(m, 'up')">&#128077;</button>
+              <button type="button" t-att-class="'kai-fb-btn' + (m.fb === 'down' ? ' on' : '')" t-att-disabled="!!m.fb" title="Not helpful" t-on-click="() => this.kaiFeedback(m, 'down')">&#128078;</button>
+              <span class="kai-fb-thanks" t-if="m.fb">Thanks for the feedback.</span>
+            </div>
+          </div>
+          <div class="kai-msg kai-msg-assistant" t-if="state.kai.loading"><span>&#8230;</span></div>
+        </div>
+        <div class="kai-foot">
+          <button type="button" class="kai-ic" title="Attach an employee sheet" t-on-click="() => this.kaiPickFile('employees')">&#128206;</button>
+          <input type="text" class="kai-input" placeholder="Ask about leave, attendance, payroll..." t-model="state.kai.input" t-on-keydown="onKaiKeydown"/>
+          <button type="button" class="kai-send" t-att-disabled="!state.kai.input.trim() || state.kai.loading" t-on-click="kaiSend">&#10148;</button>
+        </div>
+        <input type="file" class="kai-file-input" accept=".csv,.xlsx,.xls" style="display:none;" t-on-change="onKaiFile"/>
+      </aside>
       <t t-if="state.activeApp === 'launcher'">
         <div class="knd2-header">
           <div>
@@ -993,20 +1097,39 @@
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
         </div>
 
+        <div class="knd2-festive" t-if="state.promo and state.dashRole === 'ceo' &amp;&amp; !state.festiveDismissed">
+          <div class="knd2-festive-lamp">&#129684;</div>
+          <div class="knd2-festive-body">
+            <span class="knd2-festive-chip" t-esc="state.promo.chip"/>
+            <div class="knd2-festive-title"><t t-esc="state.promo.title"/><span class="knd2-festive-hl" t-esc="state.promo.highlight"/></div>
+            <div class="knd2-festive-sub" t-esc="state.promo.sub"/>
+          </div>
+          <div class="knd2-festive-price">
+            <div class="knd2-festive-amt"><b t-esc="state.promo.price"/><span t-esc="state.promo.unit"/></div>
+            <div class="knd2-festive-note" t-esc="state.promo.note"/>
+          </div>
+          <button type="button" class="knd2-festive-cta" t-on-click="openSubscription" t-esc="state.promo.cta"/>
+          <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
+        </div>
+
         <t t-if="state.dashRole === 'ceo'">
-        <div class="p2-ai" style="margin:0 0 18px;">
+        <div class="p2-ai" style="margin:0 0 18px;" t-if="!state.aiInsightDismissed">
           <div class="p2-ai-icon">&#10022;</div>
           <div class="p2-ai-body">
-            <div class="p2-ai-label" t-esc="'Kredily AI &#183; ' + dateLabel"/>
+            <div class="p2-ai-label" t-esc="'KAI &#183; CEO Insight'.toUpperCase()"/>
             <div class="p2-ai-text">
+              <t t-if="state.claudeInsight"><t t-esc="state.claudeInsight"/></t>
+              <t t-else="">
               <t t-esc="state.data.total_employees"/> active employees &#183;
               <t t-esc="formatShort(state.data.net_pay)"/> net payroll this cycle
               <t t-if="state.data.missing_pan_count"> &#183; <t t-esc="state.data.missing_pan_count"/> employees missing PAN</t>
               <t t-if="state.data.pending_count"> &#183; <t t-esc="state.data.pending_count"/> payroll entries pending</t>
+              </t>
             </div>
           </div>
           <div class="p2-ai-chips">
-            <button type="button" class="p2-ai-chip" t-on-click="openPayrollV2">View Payroll &#8594;</button>
+            <button type="button" class="p2-ai-chip" t-on-click="openPayrollV2">View Report &#8594;</button>
+            <button type="button" class="p2-ai-chip" t-on-click="dismissAiInsight">Dismiss</button>
           </div>
         </div>
 
@@ -1018,13 +1141,13 @@
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Monthly Payroll</div>
-            <div class="p2-kpi-val" style="color:var(--success);" t-esc="formatShort(state.data.net_pay)"/>
-            <div class="p2-kpi-sub" t-esc="state.currentMonthName + ' ' + state.currentYear + ' &#183; net payout'"/>
+            <div class="p2-kpi-val" style="color:var(--success);" t-esc="formatShort(state.lastCycle ? state.lastCycle.net : state.data.net_pay)"/>
+            <div class="p2-kpi-sub" t-esc="(state.lastCycle ? state.lastCycle.label : state.currentMonthName + ' ' + state.currentYear) + ' &#183; net payout'"/>
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Compliance Score</div>
             <div class="p2-kpi-val" t-attf-style="color:{{ complianceReadinessPct === 100 ? 'var(--success)' : 'var(--warning)' }};" t-esc="complianceReadinessPct + '%'"/>
-            <div class="p2-kpi-sub">PF &#183; ESI &#183; PT configured</div>
+            <div class="p2-kpi-sub" t-esc="complianceCaption"/>
           </div>
           <div class="p2-kpi-tile">
             <div class="p2-kpi-lbl">Avg Presence</div>
@@ -1040,33 +1163,40 @@
 
         <div class="knd2-promo-row" style="margin-bottom:18px;">
           <div class="p2-card" style="flex:1;">
-            <div class="p2-card-title">&#128200; Headcount Trend</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="p2-card-title">&#128200; Headcount Trend</div>
+              <span style="font-size:12px;color:var(--ink-subtle);">6 months</span>
+            </div>
             <div class="knd2-chart-bars">
               <t t-foreach="state.headcountTrend" t-as="m" t-key="m_index">
                 <div class="knd2-chart-bar-col">
-                  <div class="knd2-chart-bar-val" t-esc="m.value"/>
-                  <div class="knd2-chart-bar" t-attf-style="height:{{ Math.max(4, Math.round((m.value / headcountTrendMax) * 100)) }}%;background:var(--accent);"/>
+                  <div class="knd2-chart-bar" t-att-title="m.label + ': ' + m.value" t-attf-style="height:{{ Math.max(4, Math.round((m.value / headcountTrendMax) * 100)) }}%;background:{{ m_last ? 'var(--accent)' : 'rgba(91,91,255,.42)' }};"/>
                   <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
                 </div>
               </t>
             </div>
-          </div>
-          <div class="p2-card" style="flex:1;">
-            <div class="p2-card-title">&#128176; Payroll Spend</div>
-            <t t-if="!payrollTrendHasData">
-              <div class="knd2-chart-empty">No completed payroll run in this period</div>
-            </t>
-            <t t-else="">
-              <div class="knd2-chart-bars">
-                <t t-foreach="state.payrollTrend" t-as="m" t-key="m_index">
-                  <div class="knd2-chart-bar-col">
-                    <div class="knd2-chart-bar-val" t-esc="formatShort(m.value)"/>
-                    <div class="knd2-chart-bar" t-attf-style="height:{{ Math.max(4, Math.round((m.value / payrollTrendMax) * 100)) }}%;background:var(--success);"/>
-                    <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
-                  </div>
-                </t>
+            <t t-if="state.headcountTrend.length">
+              <t t-set="hcDelta" t-value="state.headcountTrend[state.headcountTrend.length - 1].value - state.headcountTrend[0].value"/>
+              <div style="font-size:12px;color:var(--ink-subtle);margin-top:10px;">
+                <t t-esc="state.headcountTrend[state.headcountTrend.length - 1].value"/> employees &#183;
+                <span t-att-style="'font-weight:700;color:' + (hcDelta &gt;= 0 ? '#16a34a' : '#dc2626')"><t t-esc="hcDelta &gt;= 0 ? '&#9650; +' : '&#9660; '"/><t t-esc="hcDelta"/></span> over 6 months
               </div>
             </t>
+          </div>
+          <div class="p2-card" style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="p2-card-title">&#128176; Payroll Spend</div>
+              <span style="font-size:12px;color:var(--ink-subtle);">&#8377; Cr &#183; 6 months</span>
+            </div>
+            <div class="knd2-chart-bars">
+              <t t-foreach="state.payrollTrend" t-as="m" t-key="m_index">
+                <div class="knd2-chart-bar-col">
+                  <div class="knd2-chart-bar" t-att-title="m.label + ': ' + formatShort(m.value)" t-attf-style="height:{{ payrollTrendHasData ? Math.max(4, Math.round((m.value / payrollTrendMax) * 100)) : 3 }}%;background:{{ m_last ? 'var(--success)' : 'rgba(34,197,94,.35)' }};"/>
+                  <div class="knd2-chart-bar-lbl" t-esc="m.label"/>
+                </div>
+              </t>
+            </div>
+            <div t-if="!payrollTrendHasData" style="font-size:12px;color:var(--ink-subtle);margin-top:10px;">No completed payroll run in this period</div>
           </div>
         </div>
 
@@ -1237,26 +1367,14 @@
         <div class="knd2-promo-row" style="margin-bottom:18px;align-items:stretch;">
           <div class="p2-card" style="flex:1;">
             <div class="p2-card-title">&#9878;&#65039; Compliance Status</div>
-            <div class="knd2-compliance-row">
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasPF ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
-                <span class="knd2-compliance-label">PF</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasPF ? 'Configured' : 'Not configured'"/>
-              </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasESI ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
-                <span class="knd2-compliance-label">ESI</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasESI ? 'Configured' : 'Not configured'"/>
-              </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasPT ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
-                <span class="knd2-compliance-label">PT</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasPT ? 'Configured' : 'Not configured'"/>
-              </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.data.income_tax ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
-                <span class="knd2-compliance-label">TDS</span>
-                <span class="knd2-compliance-state" t-esc="state.data.income_tax ? 'Active this cycle' : 'No deductions this cycle'"/>
+            <div class="knd2-compliance-list">
+              <t t-if="!state.compliance"><div class="knd2-side-empty">Checking compliance&#8230;</div></t>
+              <div t-foreach="state.compliance ? state.compliance.areas : []" t-as="ca" t-key="ca.area" t-att-title="ca.summary" style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
+                <span class="knd2-compliance-label" t-esc="ca.area"/>
+                <span t-if="ca.status === 'compliant'" style="color:#16a34a;font-weight:700;">&#10003; Compliant</span>
+                <span t-elif="ca.status === 'violation'" style="color:#dc2626;font-weight:700;">&#9888; Violation</span>
+                <span t-elif="ca.status === 'warning'" style="color:#d97706;font-weight:700;">&#9888; Needs review</span>
+                <span t-else="" style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
               </div>
             </div>
           </div>
@@ -1357,6 +1475,7 @@
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'org_chart' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('org_chart')">Org Chart</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'lifecycle' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('lifecycle')">Lifecycle <span class="knd2-pplv2-tab-badge knd2-pplv2-tab-badge-warn" t-if="state.peopleOverview.lifecycle.notice" t-esc="state.peopleOverview.lifecycle.notice"/></button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'insights' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('insights')">Insights</button>
+            <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'verify' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('verify')">Verify</button>
             <button type="button" t-att-class="'knd2-pplv2-tab' + (state.peopleV2Tab === 'settings' ? ' active' : '')" t-on-click="() => this.setPeopleV2Tab('settings')">Settings</button>
           </div>
 
@@ -1596,6 +1715,10 @@
               </div>
             </div>
 
+            <div class="knd2-ppl-inactive-note" t-if="state.peopleTabFilter === 'inactive'">
+              <i class="fa fa-info-circle"/> Inactive includes past employees and new hires added through Onboarding who are still waiting for admin approval. Neither is counted in headcount or payroll.
+            </div>
+
             <div class="knd2-pplv2-list" t-if="state.peopleViewMode === 'list'">
               <div class="knd2-pplv2-list-row knd2-pplv2-list-head" t-att-style="peopleListStyle">
                 <span>Name</span>
@@ -1606,7 +1729,7 @@
                 <span t-if="state.peopleCols.status">Status</span>
               </div>
               <div class="knd2-pplv2-list-row" t-att-style="peopleListStyle" t-foreach="peopleTabPaged" t-as="p" t-key="p.id" t-on-click="() => this.onDashboardSearchResultClick(p.id)">
-                <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/></span>
+                <span class="knd2-pplv2-list-name"><span class="knd2-pplv2-list-av" t-att-style="'background:' + p.avatar_color" t-esc="p.avatar"/><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></span>
                 <span t-if="state.peopleCols.designation" t-esc="p.designation || '—'"/>
                 <span t-if="state.peopleCols.department" t-esc="p.department || '—'"/>
                 <span t-if="state.peopleCols.email" t-esc="p.email || '—'"/>
@@ -1622,7 +1745,7 @@
                   <t t-if="!p.image_url" t-esc="p.avatar"/>
                   <span class="knd2-ppl-status-dot" t-attf-style="background:{{ p.signed_in === 'Yes' ? '#16a34a' : '#f59e0b' }};" t-att-title="p.signed_in === 'Yes' ? 'online' : 'away'"/>
                 </div>
-                <div class="knd2-ppl-card-name" t-esc="p.name"/>
+                <div class="knd2-ppl-card-name"><t t-esc="p.name"/><span class="knd2-ppl-inactive-badge" t-if="p.payroll !== 'Active'">Inactive</span></div>
                 <div class="knd2-ppl-card-role" t-if="p.designation || p.department" t-esc="(p.designation &amp;&amp; p.department) ? (p.designation + ' · ' + p.department) : (p.designation || p.department)"/>
                 <div class="knd2-ppl-card-tenure" t-if="p.location || personTenureLabel(p)">
                   <t t-esc="p.location"/><span class="knd2-ppl-card-dot" t-if="p.location &amp;&amp; personTenureLabel(p)"/><t t-esc="personTenureLabel(p)"/>
@@ -1790,6 +1913,46 @@
                 <span class="knd2-insight-bar-lbl" t-esc="bucket"/>
                 <div class="knd2-cp2-bar-track" style="flex:1;"><div class="knd2-cp2-bar-fill" t-attf-style="width:{{ Math.max(2, state.peopleOverview.tenure_breakdown[bucket] / peopleTenureMax * 100) }}%;"/></div>
                 <span class="knd2-insight-bar-val" t-esc="state.peopleOverview.tenure_breakdown[bucket]"/>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="state.peopleV2Tab === 'verify'">
+            <div class="p2-card knd2-vfy">
+              <div class="knd2-vfy-bar">
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'all' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('all')">All &#183; <t t-esc="verifyCounts.all"/></button>
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'ready' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('ready')">Ready to verify &#183; <t t-esc="verifyCounts.ready"/></button>
+                <button type="button" t-att-class="'knd2-vfy-chip' + (state.verify.filter === 'incomplete' ? ' active' : '')" t-on-click="() => this.setVerifyFilter('incomplete')">Incomplete &#183; <t t-esc="verifyCounts.incomplete"/></button>
+                <span class="knd2-vfy-legend"><b class="vfy-v">Verified</b> <b class="vfy-p">Pending &#8211; ready to verify</b> <b class="vfy-i">Incomplete &#8211; missing data</b></span>
+                <span class="knd2-vfy-msg" t-if="state.verify.msg" t-esc="state.verify.msg"/>
+                <button type="button" class="knd2-vfy-act" t-att-disabled="!state.verify.selected.length" t-on-click="verifySelected">Verify selected <t t-if="state.verify.selected.length">(<t t-esc="state.verify.selected.length"/>)</t></button>
+              </div>
+              <div class="knd2-vfy-scroll">
+                <div t-if="state.verify.loading and !state.verify.loaded" class="knd2-side-empty">Loading&#8230;</div>
+                <table class="knd2-vfy-table" t-if="state.verify.loaded">
+                  <thead>
+                    <tr>
+                      <th rowspan="2"><input type="checkbox" t-on-change="toggleVerifyAll"/></th>
+                      <th rowspan="2" class="knd2-vfy-emp">EMPLOYEE</th>
+                      <th t-foreach="verifyGroups" t-as="g" t-key="g.name" t-att-colspan="g.span" class="knd2-vfy-grp" t-esc="g.name.toUpperCase()"/>
+                    </tr>
+                    <tr><th t-foreach="state.verify.columns" t-as="c" t-key="c.key" t-esc="c.label.toUpperCase()"/></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="verifyRows" t-as="r" t-key="r.id">
+                      <td><input type="checkbox" t-att-checked="state.verify.selected.includes(r.id)" t-on-change="() => this.toggleVerifyRow(r.id)"/></td>
+                      <td class="knd2-vfy-emp"><b t-esc="r.name"/><span t-esc="r.code"/></td>
+                      <td t-foreach="state.verify.columns" t-as="c" t-key="c.key">
+                        <t t-set="cell" t-value="r.cells[c.key]"/>
+                        <span t-attf-class="knd2-vfy-cell vfy-{{ cell.status }}" t-att-title="cell.value">
+                          <t t-if="cell.status === 'verified'">&#10003; Verified</t>
+                          <t t-elif="cell.status === 'pending'">Pending</t>
+                          <t t-else="">Incomplete</t>
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </t>
@@ -4702,7 +4865,7 @@
               <span class="p2-pill" style="margin-left:8px;">Setup OS</span>
               <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">From signup to your first payslip &#8212; in minutes, not weeks.</div>
             </div>
-            <button type="button" class="btn bp bsm" t-on-click="() => this.setOnbTab('ai_setup')">Resume setup &#8594;</button>
+            <button type="button" class="btn bp bsm" t-on-click="resumeSetup">Resume setup &#8594;</button>
           </div>
 
           <div class="onb-tabs">
@@ -4719,15 +4882,15 @@
           <t t-if="state.onbTab === 'ai_setup'">
                 <div class="p2-card" style="margin-bottom:16px;">
                   <div style="font-size:19px;font-weight:800;text-align:center;" t-esc="'Welcome, ' + companyName + '! Let\'s onboard your team in minutes 🚀'"/>
-                  <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;text-align:center;">Just upload your employee data &#8212; we&#8217;ll validate it and set everything up for you.</div>
+                  <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;text-align:center;">Just upload your employee data &#8212; our AI will structure, validate, and set everything up for you.</div>
                   <div class="onb-step-row" style="justify-content:center;">
                     <div t-att-class="'onb-step-circle' + (state.onbStep === 1 ? ' active' : '')" t-on-click="() => this.setOnbStep(1)">
-                      <span class="onb-step-num">1</span>
+                      <span class="onb-step-num" t-esc="state.data.total_employees > 0 ? '✓' : '1'"/>
                       <span class="onb-step-lbl">Add Employees</span>
                     </div>
                     <div class="onb-step-line"/>
                     <div t-att-class="'onb-step-circle' + (state.onbStep === 2 ? ' active' : '')" t-on-click="() => this.setOnbStep(2)">
-                      <span class="onb-step-num">2</span>
+                      <span class="onb-step-num" t-esc="onbPayrollDone ? '✓' : '2'"/>
                       <span class="onb-step-lbl">Setup Payroll</span>
                     </div>
                   </div>
@@ -4738,7 +4901,7 @@
                     <div class="p2-ai-icon">&#128229;</div>
                     <div class="p2-ai-body">
                       <div class="p2-ai-label">Add Employees &#183; Step 1 of 2</div>
-                      <div class="p2-ai-text">Upload a CSV of your employee data. <strong>Name is all we need to start</strong> &#8212; email, phone, salary and PAN can be added later.</div>
+                      <div class="p2-ai-text">Upload your employee data to continue &#8212; our AI structures, validates and maps it. <strong>Names are all we need to start;</strong> salary, PAN and bank can be added later.</div>
                     </div>
                     <div class="p2-ai-chips">
                       <button type="button" class="p2-ai-chip" t-on-click="downloadOnboardingTemplate">&#8595; Template</button>
@@ -4782,12 +4945,52 @@
                     </div>
                   </div>
 
-                  <div class="p2-card" style="margin-bottom:16px;" t-if="!state.onbQuickAdd">
-                    <div class="p2-card-title">Smart Upload <span class="p2-link" t-on-click="downloadOnboardingTemplate">&#8595; Download Template</span></div>
+                  <div class="p2-card onb-desc" style="margin-bottom:16px;" t-if="state.onbDescribe.open">
+                    <div class="p2-card-title">Employee Data Overview <span class="onb-desc-sub">&#8212; all imported columns &#183; review &amp; edit before saving</span></div>
+                    <div class="onb-desc-note">We analyzed your input and extracted the employee details below. Review the information before proceeding.</div>
+                    <div class="onb-desc-bar">
+                      <span class="onb-desc-search"><b>&#10022;</b><input type="text" placeholder="Search name, ID, email..." t-model="state.onbDescribe.search"/></span>
+                      <button type="button" class="onb-desc-btn" t-on-click="addDescribeRow">&#10010; Add row</button>
+                      <button type="button" class="onb-desc-btn" t-on-click="exportDescribe">&#11015; Export</button>
+                    </div>
+                    <div class="onb-desc-scroll">
+                      <table class="onb-desc-table">
+                        <thead><tr><th>SL.NO</th><th>FIRST NAME</th><th>LAST NAME</th><th>OFFICIAL EMAIL ID</th><th>CONTACT NUMBER</th><th>DEPARTMENT</th><th>DESIGNATION</th><th>DATE OF JOINING</th><th/></tr></thead>
+                        <tbody>
+                          <tr t-foreach="describeRows" t-as="x" t-key="x.i">
+                            <td t-esc="x.i + 1"/>
+                            <td><input type="text" t-model="x.r.first"/></td>
+                            <td><input type="text" t-model="x.r.last"/></td>
+                            <td><input type="text" t-model="x.r.email"/></td>
+                            <td><input type="text" t-model="x.r.phone"/></td>
+                            <td><input type="text" t-model="x.r.department"/></td>
+                            <td><input type="text" t-model="x.r.designation"/></td>
+                            <td><input type="date" t-model="x.r.doj"/></td>
+                            <td><button type="button" class="onb-qa-remove" title="Remove" t-on-click="() => this.removeDescribeRow(x.i)">&#10005;</button></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div class="onb-desc-empty" t-if="!state.onbDescribe.rows.length">Tell Kai who to add in the chat, e.g. "Add Sasi Kumar, sasi@acme.com". They'll show up here.</div>
+                    </div>
+                    <div class="onb-desc-count">Show <b>25</b> items of <t t-esc="state.onbDescribe.rows.length"/></div>
+                    <div t-if="state.onbDescribe.msg" class="onb-upload-result success" t-esc="state.onbDescribe.msg"/>
+                    <div class="onb-qa-footer">
+                      <span class="p2-link" t-on-click="closeDescribe">&#8592; Back</span>
+                      <span class="onb-qa-actions">
+                        <button type="button" class="onb-qa-cancel" t-on-click="closeDescribe">Discard</button>
+                        <button type="button" class="onb-qa-done" t-att-disabled="!state.onbDescribe.rows.length || state.onbDescribe.saving" t-on-click="saveDescribe"><t t-esc="state.onbDescribe.saving ? 'Saving…' : 'Save Changes'"/></button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="p2-card" style="margin-bottom:16px;" t-if="!state.onbQuickAdd and !state.onbDescribe.open">
+                    <div class="p2-card-title">1. Add employees</div>
+                    <div class="onb-qa-note">Upload your employee data to continue. We recommend including a phone number or email, salary or other employee details for a smoother setup.</div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px;"><b style="font-size:12px;">Smart Upload</b> <span class="p2-link" t-on-click="downloadOnboardingTemplate">&#8595; Download Template</span></div>
                     <div t-attf-class="onb-drop-zone {{ state.onbDragging ? 'dragging' : '' }}"
                          t-on-dragover="onOnbDragOver" t-on-dragleave="onOnbDragLeave" t-on-drop="onOnbDrop"
                          t-on-click="openOnbFilePicker">
-                      <input type="file" class="onb-file-input" accept=".csv" style="display:none;" t-on-change="onOnbFileInput"/>
+                      <input type="file" class="onb-file-input" accept=".csv,.xlsx,.xls" style="display:none;" t-on-change="onOnbFileInput"/>
                       <t t-if="state.onbUploading">
                         <div class="onb-drop-icon">&#8987;</div>
                         <div class="onb-drop-title">Uploading&#8230;</div>
@@ -4795,7 +4998,7 @@
                       <t t-else="">
                         <div class="onb-drop-icon">&#11014;&#65039;</div>
                         <div class="onb-drop-title">Drag &amp; Drop file here <span style="color:var(--accent);">(or) Browse File</span></div>
-                        <div class="onb-drop-sub">Upload your employee master data as .csv (Name column required)</div>
+                        <div class="onb-drop-sub">Upload your employee master data / all employees data sheet &#183; .xlsx &#183; .csv</div>
                       </t>
                     </div>
 
@@ -4804,7 +5007,7 @@
                         <div t-foreach="state.onbUploadResult.errors" t-as="err" t-key="err_index" t-esc="err"/>
                       </t>
                       <t t-else="">
-                        <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist or blank name)' : '') + '.'"/>
+                        <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.pending_approval ? ' (' + state.onbUploadResult.pending_approval + ' waiting for approval)' : '') + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist, duplicate email/phone or blank name)' : '') + '.'"/>
                       </t>
                     </div>
 
@@ -4816,19 +5019,9 @@
                       <span class="onb-export-chip">Darwinbox</span>
                       <span class="p2-link" style="margin-left:auto;" t-on-click="openQuickAdd">+ Add Individually</span>
                     </div>
-                  </div>
-
-                  <div class="p2-card" style="margin-bottom:16px;">
-                    <div class="p2-card-title">Recently onboarded <span style="font-weight:400;font-size:12px;color:var(--ink-subtle);">&#183; <t t-esc="onbRecentRows.length"/> in the last 30 days</span></div>
-                    <div t-if="!onbRecentRows.length" style="font-size:13px;color:var(--ink-muted);">No employees added yet.</div>
-                    <div t-foreach="onbRecentRows" t-as="e" t-key="e.id" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(15,18,30,.06);">
-                      <div t-att-style="'width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;background:' + e.avatar_color" t-esc="e.avatar"/>
-                      <div style="flex:1;min-width:0;">
-                        <div style="font-weight:700;font-size:13px;" t-esc="e.name"/>
-                        <div style="font-size:12px;color:var(--ink-muted);" t-esc="[e.designation, e.department].filter(v => v).join(' · ') || 'No role yet'"/>
-                      </div>
-                      <div style="font-size:12px;color:var(--ink-muted);" t-esc="e.date_of_joining ? 'Joined ' + e.date_of_joining : ''"/>
-                      <span t-att-style="'font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;' + (state.onbNewIds.includes(e.id) ? 'background:rgba(91,91,255,.12);color:#5b5bff;' : 'background:rgba(224,138,0,.12);color:#e08a00;')" t-esc="state.onbNewIds.includes(e.id) ? 'Just added' : (e.signed_in === 'Yes' ? 'Active' : 'Pending activation')"/>
+                    <div class="onb-smart-foot">
+                      <span class="p2-link" t-on-click="openAppLauncher">Skip to Dashboard</span>
+                      <button type="button" class="onb-describe-btn" t-on-click="() => this.openOnbDescribe()">&#10022; Describe my people</button>
                     </div>
                   </div>
                 </t>
@@ -4852,6 +5045,7 @@
               </div>
               <div class="p2-ai-chips">
                 <button type="button" class="p2-ai-chip" t-on-click="() => this.setOnbTab('journey')">Continue &#8594;</button>
+                <button type="button" class="p2-ai-chip" t-on-click="() => this.state.kai.open = true">Open assistant</button>
               </div>
             </div>
 
@@ -4864,7 +5058,7 @@
               </div>
               <div style="flex:1;">
                 <div style="font-size:22px;font-weight:800;" t-esc="companyName + ' is ' + onbActivationPct + '% ready'"/>
-                <div style="font-size:15px;color:var(--ink-muted);margin-top:4px;">Complete setup to unlock every reward.</div>
+                <div style="font-size:15px;color:var(--ink-muted);margin-top:4px;">Finish setup to unlock your First Payroll Preview &#8212; the 15-minute milestone.</div>
                 <div style="display:flex;gap:10px;margin-top:12px;">
                   <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#127981; Industry &#183; --</span>
                   <span class="onb-export-chip" style="font-size:14px;padding:6px 12px;">&#128101; Size &#183; <t t-esc="state.data.total_employees"/></span>
@@ -4876,28 +5070,28 @@
               <div class="p2-card-title" style="font-size:17px;">Bharat Payroll OS Challenge <span style="font-weight:400;font-size:14px;color:var(--ink-subtle);">&#183; 5 missions to a live payroll</span></div>
               <div class="onb-mission-row">
                 <div t-foreach="[[10,'📥','Upload employees', state.data.total_employees + ' imported'],[20,'📅','Configure attendance','Shifts &amp; calendar'],[40,'💸','Configure payroll','Structure ready'],[80,'🎯','Run payroll preview','Generate breakup'],[100,'🚀','Run first payroll','Go live']]" t-as="m" t-key="m[0]"
-                     t-attf-class="onb-mission-card {{ onbActivationPct >= m[0] ? 'done' : '' }}"
+                     t-attf-class="onb-mission-card {{ onbMissionDone(m[0]) ? 'done' : '' }}"
                      t-on-click="() => this.onMissionClick(m[0])">
-                  <span class="onb-mission-icon" t-esc="onbActivationPct >= m[0] ? '✓' : m[1]"/>
-                  <span class="onb-mission-pct" t-esc="m[0] + '%'"/>
+                  <div class="onb-mission-top"><span class="onb-mission-icon" t-esc="onbMissionDone(m[0]) ? '✓' : m[1]"/><span class="onb-mission-pct" t-esc="m[0] + '%'"/></div>
                   <div class="onb-mission-title" t-esc="m[2]"/>
                   <div class="onb-mission-sub" t-esc="m[3]"/>
                 </div>
               </div>
-              <input type="file" class="onb-hub-file-input" accept=".csv" style="display:none;" t-on-change="onOnbFileInput"/>
+              <input type="file" class="onb-hub-file-input" accept=".csv,.xlsx,.xls" style="display:none;" t-on-change="onOnbFileInput"/>
               <div t-if="state.onbUploading" style="margin-top:12px;font-size:14px;color:var(--ink-muted);">Uploading&#8230;</div>
               <div t-if="state.onbUploadResult and !state.onbUploading" t-attf-class="onb-upload-result {{ state.onbUploadResult.errors.length ? 'error' : 'success' }}" style="margin-top:12px;">
                 <t t-if="state.onbUploadResult.errors.length">
                   <div t-foreach="state.onbUploadResult.errors" t-as="err" t-key="err_index" t-esc="err"/>
                 </t>
                 <t t-else="">
-                  <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist or blank name)' : '') + '.'"/>
+                  <t t-esc="state.onbUploadResult.created + ' employee(s) added' + (state.onbUploadResult.pending_approval ? ' (' + state.onbUploadResult.pending_approval + ' waiting for approval)' : '') + (state.onbUploadResult.skipped ? ', ' + state.onbUploadResult.skipped + ' skipped (already exist, duplicate email/phone or blank name)' : '') + '.'"/>
                 </t>
               </div>
             </div>
 
+            <div class="onb-two-col">
             <div class="p2-card" style="margin-top:16px;">
-              <div class="p2-card-title">Setup Progress <span style="font-weight:400;font-size:12px;color:var(--ink-subtle);">&#183; live from your data</span></div>
+              <div class="p2-card-title">Setup readiness</div>
               <div class="onb-progress-row" t-foreach="onbSetupCategories" t-as="cat" t-key="cat_index">
                 <span class="onb-progress-icon" t-esc="cat.icon"/>
                 <span class="onb-progress-lbl" t-esc="cat.label"/>
@@ -4912,10 +5106,10 @@
                 <div style="font-size:13px;color:var(--ink-muted);">Nothing pending &#8212; you're all caught up.</div>
               </t>
               <div class="onb-task-card" style="margin-bottom:8px;" t-foreach="onbJourneyTasks.filter(t => t.status !== 'done')" t-as="task" t-key="task_index">
-                <span class="onb-task-icon" t-esc="task.icon"/>
-                <div class="onb-task-title" t-esc="task.title"/>
-                <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
               </div>
+            </div>
             </div>
 
             <div class="p2-card" style="margin-top:16px;">
@@ -4924,17 +5118,17 @@
                 <button type="button" class="p2-action" t-on-click="openOnbImport">
                   <div class="p2-action-icon" style="background:rgba(91,91,255,.14);color:var(--accent);">&#128229;</div>
                   <div class="p2-action-title">Import employees</div>
-                  <div class="p2-action-sub">People 2.0</div>
+                  <div class="p2-action-sub">Excel &#183; Zoho &#183; GreytHR &#183; Keka</div>
                 </button>
                 <button type="button" class="p2-action" t-on-click="openPayrollV2">
                   <div class="p2-action-icon" style="background:rgba(22,163,74,.14);color:var(--success);">&#128176;</div>
                   <div class="p2-action-title">Payroll preview</div>
                   <div class="p2-action-sub">Breakup + payslip</div>
                 </button>
-                <button type="button" class="p2-action" t-on-click="openCompanyProfileV2">
+                <button type="button" class="p2-action" t-on-click="kaiAskSetup">
                   <div class="p2-action-icon" style="background:rgba(138,77,255,.14);color:var(--accent-2);">&#10022;</div>
-                  <div class="p2-action-title">Company setup</div>
-                  <div class="p2-action-sub">Departments &amp; locations</div>
+                  <div class="p2-action-title">Ask Kai about setup</div>
+                  <div class="p2-action-sub">Import, payroll, what&#8217;s left</div>
                 </button>
               </div>
             </div>
@@ -4957,25 +5151,22 @@
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">TO DO <span class="onb-kanban-count" t-esc="onbJourneyTasks.filter(t => t.status === 'todo').length"/></div>
                 <div class="onb-task-card" t-foreach="onbJourneyTasks.filter(t => t.status === 'todo')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon" t-esc="task.icon"/>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">IN PROGRESS <span class="onb-kanban-count" t-esc="onbJourneyTasks.filter(t => t.status === 'in_progress').length"/></div>
                 <div class="onb-task-card" t-foreach="onbJourneyTasks.filter(t => t.status === 'in_progress')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon" t-esc="task.icon"/>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
               <div class="onb-kanban-col">
                 <div class="onb-kanban-head">DONE <span class="onb-kanban-count onb-kanban-count-done" t-esc="onbJourneyTasks.filter(t => t.status === 'done').length"/></div>
                 <div class="onb-task-card onb-task-done" t-foreach="onbJourneyTasks.filter(t => t.status === 'done')" t-as="task" t-key="task_index">
-                  <span class="onb-task-icon">&#9989;</span>
-                  <div class="onb-task-title" t-esc="task.title"/>
-                  <div class="onb-task-meta"><span class="onb-task-cat" t-esc="task.category"/> &#183; <t t-esc="task.meta"/></div>
+                  <div class="onb-task-row"><span class="onb-task-icon" t-esc="task.icon"/><span class="onb-task-title" t-esc="task.title"/></div>
+                  <div class="onb-task-meta2"><span class="onb-task-cat" t-esc="task.category"/><span t-esc="task.meta"/></div>
                 </div>
               </div>
             </div>
@@ -4999,13 +5190,13 @@
                 </div>
                 <div class="onb-gantt-row" t-foreach="[
                      ['🎬','Kickoff &amp; discovery',1,1,'green',''],
-                     ['📦','Data migration',2,1,'green','Data migration'],
-                     ['💸','Payroll configuration',3,1,'purple','Payroll configuration'],
-                     ['🕐','Attendance &amp; biometric',4,1,'purple','Attendance &amp; biometric'],
-                     ['🔁','Parallel payroll run',5,1,'gray',''],
-                     ['🎓','Admin training',5,1,'orange','◆ Admin'],
-                     ['👥','Employee training',6,1,'orange','◆ Employee'],
-                     ['🚀','Go-live',6,1,'orange','◆ Go-live'],
+                     ['📦','Data migration',1,2,'green','Data migration'],
+                     ['💸','Payroll configuration',2,2,'purple','Payroll configuration'],
+                     ['🕐','Attendance &amp; biometric',2,2,'purple','Attendance &amp; biometric'],
+                     ['🔁','Parallel payroll run',4,1,'gray',''],
+                     ['🎓','Admin training',4,1,'orange','◆ Admin'],
+                     ['👥','Employee training',5,1,'orange','◆ Employee'],
+                     ['🚀','Go-live',5,1,'orange','◆ Go-live'],
                      ['🛟','Hypercare support',6,1,'gray','']
                    ]" t-as="row" t-key="row_index">
                   <div class="onb-gantt-lbl"><span t-esc="row[0]"/> <span t-esc="row[1]"/></div>
@@ -5014,12 +5205,13 @@
                   </div>
                 </div>
               </div>
-              <button type="button" class="btn bp bsm" style="margin-top:14px;">Talk to an Implementation Manager</button>
             </div>
           </t>
 
           <!-- Rewards -->
           <t t-if="state.onbTab === 'rewards'">
+           <div class="onb-bare-note" t-if="!state.onbMeta.isNewSignup">Setup prizes are available for new signups.</div>
+           <t t-if="state.onbMeta.isNewSignup">
             <div class="p2-ai" style="margin:0 0 16px;">
               <div class="p2-ai-icon">&#127873;</div>
               <div class="p2-ai-body">
@@ -5076,6 +5268,7 @@
                 </div>
               </div>
             </div>
+           </t>
           </t>
 
           <!-- Company -->
@@ -5171,7 +5364,7 @@
               <div class="p2-ai-icon">&#128200;</div>
               <div class="p2-ai-body">
                 <div class="p2-ai-label">Activation &amp; Analytics</div>
-                <div class="p2-ai-text" t-esc="onbActivationPct === 100 ? 'Fully activated — ' + [10,25,40,80,100].filter(t => onbActivationPct >= t).length + '/5 rewards unlocked 🎉' : onbActivationPct + '% activated — keep going.'"/>
+                <div class="p2-ai-text" t-esc="onbActivationPct === 100 ? 'Fully activated — ' + onbPrizeMonths + ' free months won 🎉' : onbActivationPct + '% activated — keep going.'"/>
               </div>
             </div>
 
@@ -5193,25 +5386,20 @@
                 <div class="p2-kpi-sub">completed</div>
               </div>
               <div class="p2-kpi-tile">
-                <div class="p2-kpi-lbl">Rewards</div>
-                <div class="p2-kpi-val" style="color:var(--warning);" t-esc="[10,25,40,80,100].filter(t => onbActivationPct >= t).length + '/5'"/>
-                <div class="p2-kpi-sub">unlocked</div>
+                <div class="p2-kpi-lbl">Prizes Won</div>
+                <div class="p2-kpi-val" style="color:var(--warning);" t-esc="onbPrizeMonths + ' mo'"/>
+                <div class="p2-kpi-sub">free Payroll OS</div>
               </div>
             </div>
 
             <div class="p2-hub" style="margin-bottom:16px;">
               <div class="p2-hub-main">
                 <div class="p2-card">
-                  <div class="p2-card-title">Rewards unlocked</div>
-                  <t t-if="![10,25,40,80,100].some(t => onbActivationPct >= t)">
-                    <div style="font-size:13px;color:var(--ink-muted);">None yet &#8212; complete setup steps to start unlocking.</div>
-                  </t>
-                  <div t-foreach="[[10,'⏳','+15 days trial extension','Employees imported'],[25,'🪙','₹2,000 marketplace credits','Company configured'],[40,'🎨','Branded payslips','Attendance live'],[80,'💸','Free Payroll — 3 months','Run payroll preview'],[100,'🏆','Free Payroll OS — up to 1 year','Run first live payroll']].filter(r => onbActivationPct >= r[0])" t-as="r" t-key="r[0]" class="onb-reward-row">
-                    <span class="onb-reward-icon" t-esc="r[1]"/>
-                    <div style="flex:1;">
-                      <div style="font-weight:700;font-size:13px;" t-esc="r[2]"/>
-                      <div class="onb-task-meta" t-esc="r[3]"/>
-                    </div>
+                  <div class="p2-card-title">Prizes won</div>
+                  <div t-if="!onbPrizeMonths" style="font-size:13px;color:var(--ink-muted);">No prizes won yet &#8212; finish setup to earn them.</div>
+                  <div t-if="onbPrizeMonths" class="onb-reward-row">
+                    <span class="onb-reward-icon">&#127942;</span>
+                    <div style="flex:1;"><div style="font-weight:700;font-size:13px;" t-esc="'Free Payroll OS — ' + onbPrizeMonths + ' months'"/></div>
                     <span class="onb-reward-chip unlocked">&#10003;</span>
                   </div>
                 </div>
@@ -5223,10 +5411,10 @@
                     <div class="p2-ai-icon">&#127919;</div>
                     <div class="p2-ai-body">
                       <div class="p2-ai-label">Do this next</div>
-                      <div class="p2-ai-text">All steps done — run your first live payroll to finish.</div>
+                      <div class="p2-ai-text" t-esc="onbTasksDone === onbJourneyTasks.length ? 'All steps done — run your first live payroll to finish.' : 'Next up: ' + (onbJourneyTasks.find(t => t.status !== 'done') || {}).title + '.'"/>
                     </div>
+                    <div class="p2-ai-chips"><button type="button" class="p2-ai-chip" t-on-click="() => this.setOnbTab('journey')">Go &#8594;</button></div>
                   </div>
-                  <button type="button" class="btn bp bsm" style="margin-top:12px;width:100%;justify-content:center;" t-on-click="() => this.setOnbTab('journey')">Go &#8594;</button>
                 </div>
               </div>
             </div>
@@ -10689,6 +10877,11 @@
         </div>
       </t>
 
+      <!-- Expense Admin -->
+      <t t-elif="state.activeApp === 'expense_v2'">
+        <div class="knd2-ppl-page"><KredilyExpenseAdmin/></div>
+      </t>
+
       <!-- Letters 2.0 -->
       <t t-elif="state.activeApp === 'holiday_v2'">
         <div class="knd2-ppl-page knd2-hol">
@@ -11141,9 +11334,21 @@
 
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
-            <div class="knd2-side-title"><i class="fa fa-tag"/> Employee Discounts</div>
+            <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
+            <span class="knd2-side-link" t-if="state.vouchers.total">All brands &#8594;</span>
           </div>
-          <div class="knd2-side-empty">Brand offers coming soon.</div>
+          <t t-if="!state.vouchers.items.length">
+            <div class="knd2-side-empty">No vouchers configured yet.</div>
+          </t>
+          <t t-else="">
+            <div class="knd2-vch-row">
+              <span class="knd2-vch-tile" t-foreach="state.vouchers.items" t-as="v" t-key="v_index" t-att-title="v.brand">
+                <b t-att-style="'color:' + v.color + ';'" t-esc="v.initial"/><i style="background:#22c55e;" t-esc="v.discount + '%'"/>
+              </span>
+              <span class="knd2-side-note" t-if="state.vouchers.more" t-esc="'+' + state.vouchers.more + ' more brands'"/>
+            </div>
+            <button type="button" class="knd2-refer-btn" t-esc="'Shop ' + (state.vouchers.total) + '+ Brands &#8594;'"/>
+          </t>
         </div>
 
         <div class="knd2-side-card">
@@ -11151,16 +11356,17 @@
           <t t-if="!state.upcomingBirthdays.length">
             <div class="knd2-side-empty">No upcoming birthdays.</div>
           </t>
-          <div t-foreach="state.upcomingBirthdays" t-as="bd" t-key="bd_index" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;">
-            <span style="font-size:13px;font-weight:600;" t-esc="bd.name"/>
-            <span style="font-size:12px;color:var(--ink-subtle);" t-esc="bd.dateLabel"/>
+          <div t-foreach="state.upcomingBirthdays" t-as="bd" t-key="bd_index" class="knd2-bd-row">
+            <span class="knd2-bd-avatar" t-esc="bd.name.split(' ').filter((w) =&gt; w).map((p) =&gt; p[0]).join('').toUpperCase().slice(0,2)"/>
+            <span class="knd2-bd-name" t-esc="bd.name"/>
+            <span class="knd2-bd-date" t-esc="bd.dateLabel"/>
           </div>
         </div>
 
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
             <div class="knd2-side-title"><i class="fa fa-calendar"/> Holidays</div>
-            <span class="knd2-side-link" t-on-click="openHolidayV2">View all</span>
+            <span class="knd2-side-link" t-on-click="openHolidayV2">View all &#8594;</span>
           </div>
           <t t-if="!state.holidaysList.length">
             <div class="knd2-side-empty">No upcoming holidays.</div>
@@ -11173,7 +11379,8 @@
 
         <div class="knd2-side-card knd2-side-refer">
           <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
-          <div class="knd2-side-note">They get &#8377;40,000 plan free &#183; You get &#8377;10,000 Amazon voucher</div>
+          <div class="knd2-side-note">&#9989; They get &#8377;40,000 plan free for 1 Year</div>
+          <div class="knd2-side-note">&#9989; You get &#8377;10,000 Amazon voucher</div>
           <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
         </div>
       </aside>

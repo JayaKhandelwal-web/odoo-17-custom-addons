@@ -54,3 +54,316 @@ body.kredily-force-fullscreen .o_content {
 .knd2-plan-table td.knd2-plan-ecol .knd2-plan-cross, .knd2-plan-table td.knd2-plan-ecol .knd2-plan-check { color:#fff; }
 .knd2-plan-table tbody tr:last-child td.knd2-plan-ecol { border-radius:0 0 18px 18px; }
 @media (max-width: 900px) { .knd2-plan-stats { grid-template-columns:1fr 1fr; } .knd2-plan-hero { flex-direction:column; align-items:flex-start; } }
+
+/* ── Match Kredily app: chart bars + attendance chips ── */
+.knd2-chart-bars { height: 110px; gap: 12px; }
+.knd2-chart-bar { width: 100%; max-width: 64px; border-radius: 8px; }
+.knd2-chart-bar-lbl { font-size: 11px; font-weight: 600; text-transform: none; }
+.knd2-attsnap-avatars { flex-direction: row; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.knd2-attsnap-avatar-row { gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: rgba(255,255,255,.7); border: 1px solid rgba(15,18,30,.06); }
+.knd2-attsnap-avatar-name { font-size: 12.5px; }
+
+/* ── Match Kredily app: birthdays + voucher tiles ── */
+.knd2-bd-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.knd2-bd-avatar { width: 28px; height: 28px; border-radius: 50%; background: #5b5bff; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.knd2-bd-name { flex: 1; font-size: 13px; font-weight: 700; }
+.knd2-bd-date { font-size: 12px; color: var(--ink-subtle); }
+.knd2-vch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 10px; }
+.knd2-vch-tile { position: relative; width: 38px; height: 38px; border-radius: 10px; background: #fff; border: 1px solid rgba(15,18,30,.08); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.knd2-vch-tile i { position: absolute; bottom: -6px; right: -6px; font-style: normal; font-size: 9px; font-weight: 800; color: #fff; padding: 1px 4px; border-radius: 6px; }
+
+/* ── Match Kredily app: frosted-glass cards + festive banner ── */
+.p2-kpi-tile {
+  background: linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.56));
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 -1px 0 rgba(15,18,30,.07) inset, 0 4px 18px rgba(15,18,30,.05);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+.p2-card, .knd2-attsnap-card, .knd2-side-card {
+  background: rgba(255,255,255,.65);
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 20px;
+  box-shadow: 0 4px 28px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.95);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.knd2-festive {
+  position: relative; display: flex; align-items: center; gap: 18px;
+  margin: 0 0 18px; padding: 22px 26px; border-radius: 20px; color: #fff;
+  background: radial-gradient(circle at 12% 30%, rgba(255,170,60,.35), transparent 45%), linear-gradient(135deg, #14122b 0%, #231a4a 55%, #2f1f5c 100%);
+  box-shadow: 0 10px 30px rgba(35,26,74,.28); overflow: hidden;
+}
+.knd2-festive::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 10px; background: radial-gradient(circle, #ffd36b 0 2px, transparent 3px) 0 0 / 22px 10px repeat-x; opacity: .8; }
+.knd2-festive-lamp { font-size: 44px; line-height: 1; filter: drop-shadow(0 0 14px rgba(255,190,70,.7)); }
+.knd2-festive-body { flex: 1; min-width: 0; }
+.knd2-festive-chip { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 3px 9px; border-radius: 999px; background: rgba(255,196,80,.18); color: #ffd36b; border: 1px solid rgba(255,196,80,.4); }
+.knd2-festive-title { margin-top: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.knd2-festive-sub { margin-top: 4px; font-size: 12.5px; color: rgba(255,255,255,.7); }
+.knd2-festive-x { position: absolute; top: 10px; right: 12px; background: transparent; border: none; color: rgba(255,255,255,.6); font-size: 20px; cursor: pointer; }
+.knd2-festive-x:hover { color: #fff; }
+
+/* ── Match Kredily app: warm pastel page background, hidden classic-view link, banner CTA ── */
+.knd2-home:not([data-theme="dark"]) {
+  background-image:
+    radial-gradient(50% 42% at 8% 6%, rgba(255,179,200,.7) 0%, rgba(0,0,0,0) 68%),
+    radial-gradient(38% 46% at 95% 10%, rgba(255,217,163,.62) 0%, rgba(0,0,0,0) 65%),
+    radial-gradient(46% 50% at 5% 95%, rgba(142,197,255,.65) 0%, rgba(0,0,0,0) 68%),
+    radial-gradient(50% 46% at 96% 88%, rgba(201,179,255,.65) 0%, rgba(0,0,0,0) 65%),
+    radial-gradient(32% 32%, rgba(174,240,209,.45) 0%, rgba(0,0,0,0) 62%),
+    linear-gradient(#fbf3ec 0%, #f5eefb 100%) !important;
+}
+.knd2-classic-link { display: none !important; }
+.knd2-festive-cta { flex-shrink: 0; margin-right: 18px; padding: 10px 18px; border: none; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; color: #3b2a00; background: linear-gradient(135deg, #ffd36b, #ffb347); box-shadow: 0 6px 16px rgba(255,179,71,.35); }
+
+/* ── Match Kredily app: navbar (icon rail + top bar). .kd-root is zoom:.8, so sizes are target/.8 ── */
+.knd2-nav.knd2-nav-collapsed { width: calc(56px / .8) !important; min-width: calc(56px / .8) !important; }
+.knd2-brand.knd2-nav-collapsed { width: calc(56px / .8) !important; height: calc(58px / .8) !important; padding: 0 !important; justify-content: center; }
+.knd2-brand.knd2-nav-collapsed .knd2-brand-logo { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8) !important; }
+.knd2-topbar { height: calc(58px / .8) !important; min-height: calc(58px / .8) !important; }
+.knd2-topbar.knd2-topbar-collapsed { margin-left: calc(56px / .8) !important; }
+.knd2-nav.knd2-nav-collapsed .knd2-nav-scroll { padding: calc(29px / .8) 0 12px !important; }
+.knd2-nav-collapsed .knd2-nav-item {
+  width: calc(38px / .8) !important; height: calc(38px / .8) !important;
+  margin: 0 auto calc(1.4px / .8) !important; padding: 0 !important;
+  border-radius: calc(12px / .8) !important; justify-content: center; align-items: center;
+}
+.knd2-nav-collapsed .knd2-nav-item i, .knd2-nav-collapsed .knd2-nav-item svg { width: calc(18px / .8) !important; height: calc(18px / .8) !important; }
+.knd2-nav-collapsed .knd2-nav-group-label {
+  display: block !important; font-size: 0 !important; line-height: 0 !important; overflow: hidden;
+  height: 1px !important; width: calc(24px / .8) !important; padding: 0 !important;
+  margin: calc(10px / .8) auto calc(11px / .8) !important; background: rgba(15,18,30,.08);
+}
+.knd2-nav-collapsed .knd2-nav-group-label:first-child { display: none !important; }
+.knd2-tb-menu { width: calc(34px / .8) !important; height: calc(34px / .8) !important; border-radius: calc(10px / .8); }
+.knd2-tb-search { width: calc(190px / .8) !important; height: calc(36px / .8); padding: 0 calc(12px / .8) !important; box-sizing: border-box; }
+.knd2-tb-role-btn { height: calc(28px / .8); padding: 0 calc(12px / .8); font-size: calc(13px / .8); }
+.knd2-tb-icon-btn { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8); }
+.knd2-tb-icon-btn.knd2-tb-weather { width: calc(54px / .8) !important; }
+.knd2-tb-avatar { width: calc(36px / .8) !important; height: calc(36px / .8) !important; }
+
+/* ── Navbar pixel fine-tuning against the Kredily app (rendered px / .8) ── */
+.knd2-nav-collapsed .knd2-nav-item { margin-left: calc(8px / .8) !important; margin-right: 0 !important; }
+.knd2-nav-collapsed .knd2-nav-group-label { margin-left: calc(15px / .8) !important; margin-right: 0 !important; }
+.knd2-topbar { padding-right: calc(20px / .8) !important; }
+.knd2-tb-menu { margin-left: calc(4px / .8) !important; }
+.knd2-tb-search { margin-left: calc(-6px / .8) !important; }
+
+/* ── Navbar right-side spacing (rendered px / .8) ── */
+.knd2-topbar { gap: calc(10px / .8) !important; }
+.knd2-tb-search { margin-left: calc(-0.4px / .8) !important; }
+.knd2-tb-roles { margin-right: calc(4px / .8); }
+.knd2-tb-role-btn { text-align: center; }
+.knd2-tb-role-btn:first-child { width: calc(51px / .8); padding: 0; }
+.knd2-tb-role-btn:last-child { width: calc(81px / .8); padding: 0; }
+.knd2-tb-search { margin-left: calc(-3.4px / .8) !important; }
+.knd2-tb-roles { margin-right: calc(2px / .8); }
+
+/* ── Match Kredily app: blur strengths + scrollbars (rendered px / .8 because .kd-root is zoom:.8) ── */
+/* rail + top bar bar are not blurred in the Kredily app */
+.knd2-topbar, .knd2-brand, .knd2-nav { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* top-bar controls */
+.knd2-tb-menu, .knd2-tb-roles, .knd2-tb-icon-btn { backdrop-filter: blur(calc(12px / .8)); -webkit-backdrop-filter: blur(calc(12px / .8)); }
+.knd2-tb-search { backdrop-filter: blur(calc(14px / .8)); -webkit-backdrop-filter: blur(calc(14px / .8)); }
+/* insight strip + KPI tiles */
+.p2-ai, .p2-kpi-tile { backdrop-filter: blur(calc(32px / .8)) saturate(2) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) !important; }
+/* cards / side panels */
+.p2-card, .knd2-attsnap-card, .knd2-side-card { backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.04) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.04) !important; }
+.knd2-clock-card { backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.05) !important; }
+
+/* main + right-column scrollbars: 8px, soft lavender thumb */
+.knd2-main::-webkit-scrollbar, .knd2-side::-webkit-scrollbar { width: calc(8px / .8) !important; height: calc(8px / .8) !important; }
+.knd2-main::-webkit-scrollbar-track, .knd2-side::-webkit-scrollbar-track { background: transparent !important; }
+.knd2-main::-webkit-scrollbar-thumb, .knd2-side::-webkit-scrollbar-thumb { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+.knd2-main::-webkit-scrollbar-thumb:hover, .knd2-side::-webkit-scrollbar-thumb:hover { background: rgba(91,91,255,.25) !important; }
+/* rail scrollbar: 3px */
+.knd2-nav-scroll::-webkit-scrollbar { width: calc(3px / .8) !important; }
+.knd2-nav-scroll::-webkit-scrollbar-track { background: transparent !important; }
+.knd2-nav-scroll::-webkit-scrollbar-thumb { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+
+/* ── Scrollbar colours exactly as the Kredily app: transparent track, lavender thumb rgba(91,91,255,.25) ── */
+.o_web_client.kredily-active *::-webkit-scrollbar,
+.o_web_client.kredily-active *::-webkit-scrollbar-track,
+.o_web_client.kredily-active *::-webkit-scrollbar-corner { background: transparent !important; }
+.o_web_client.kredily-active *::-webkit-scrollbar-thumb,
+.o_web_client.kredily-active *::-webkit-scrollbar-thumb:hover { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+
+/* Scrollbar thumb: exact colour #bdbae4 (solid, so it looks identical on every background). Light theme only. */
+.o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb,
+.o_web_client.kredily-active .knd2-home[data-theme="light"] *::-webkit-scrollbar-thumb:hover,
+.o_web_client.kredily-active .knd2-home[data-theme="light"]::-webkit-scrollbar-thumb { background: #bdbae4 !important; }
+
+/* ── Match Kredily app: dashboard spacing + type sizes (home only; rendered px / .8 because .kd-root is zoom:.8) ── */
+.knd2-body .knd2-main.knd2-main-home { margin-left: calc(24px / .8); padding: calc(22px / .8) calc(5px / .8) 40px 0; }
+.knd2-body:has(.knd2-main-home) .knd2-side { width: calc(292px / .8); min-width: calc(292px / .8); margin: 0 calc(28px / .8) 0 calc(18px / .8); padding: calc(24px / .8) calc(5px / .8) 40px 0; }
+.knd2-main-home .p2-ai { margin: 0 0 calc(35px / .8) !important; min-height: calc(88px / .8); }
+.knd2-main-home .p2-ai-text { font-size: calc(13px / .8); font-weight: 600; line-height: calc(18.2px / .8); }
+.knd2-main-home .p2-kpi { gap: calc(10px / .8) !important; margin-bottom: calc(13px / .8) !important; }
+.knd2-main-home .p2-kpi-tile { padding: calc(14px / .8) calc(15px / .8); }
+.knd2-main-home .p2-kpi-lbl { font-size: calc(10px / .8); font-weight: 700; line-height: calc(15px / .8); }
+.knd2-main-home .p2-kpi-val { font-size: calc(22px / .8); font-weight: 800; line-height: 1; margin-top: calc(6px / .8); }
+.knd2-main-home .p2-kpi-sub { font-size: calc(11px / .8); font-weight: 500; line-height: calc(16.5px / .8); margin-top: calc(4px / .8); }
+.knd2-main-home .knd2-promo-row { gap: calc(14px / .8) !important; }
+.knd2-main-home .knd2-promo-row .p2-card { min-height: calc(178px / .8); }
+
+/* ── Match Kredily app: text rendering and type scale on the home dashboard ── */
+.knd2-home { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.knd2-main-home .knd2-company { font-size: calc(13px / .8); font-weight: 500; color: rgba(14,17,22,.7); }
+.knd2-main-home .p2-card-title, .knd2-main-home .knd2-attsnap-title { font-size: calc(13px / .8); font-weight: 700; }
+.knd2-side .knd2-side-title { font-size: calc(13px / .8) !important; font-weight: 700; }
+.knd2-main-home .p2-kpi-lbl { letter-spacing: calc(.8px / .8); }
+.knd2-main-home .p2-kpi-sub { color: rgba(14,17,22,.7); }
+.knd2-main-home .p2-task-title { font-size: calc(12px / .8); font-weight: 600; }
+.knd2-main-home .p2-task-meta { font-size: calc(11px / .8); font-weight: 400; color: rgba(14,17,22,.7); }
+.knd2-main-home .knd2-qa-label { font-size: calc(13px / .8); font-weight: 500; color: rgb(71,85,105); }
+.knd2-main-home .knd2-attsnap-viewall { font-size: calc(12px / .8); font-weight: 600; }
+.knd2-main-home .knd2-attsnap-col-label { font-size: calc(12px / .8); font-weight: 700; }
+
+/* ── People > Verify tab ── */
+.knd2-vfy { padding: 0; overflow: hidden; }
+.knd2-vfy-bar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid rgba(15,18,30,.06); }
+.knd2-vfy-chip { border: 1px solid rgba(91,91,255,.25); background: rgba(255,255,255,.7); color: #4a4aa8; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.knd2-vfy-chip.active { background: #5b5bff; color: #fff; border-color: #5b5bff; }
+.knd2-vfy-legend { margin-left: 10px; font-size: 11px; display: flex; gap: 10px; }
+.knd2-vfy-legend b { font-weight: 700; }
+.vfy-v { color: #16a34a; } .vfy-p { color: #d97706; } .vfy-i { color: #dc2626; }
+.knd2-vfy-msg { font-size: 12px; color: #16a34a; font-weight: 700; margin-left: auto; }
+.knd2-vfy-act { margin-left: auto; border: none; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
+.knd2-vfy-act:disabled { opacity: .45; cursor: default; }
+.knd2-vfy-msg + .knd2-vfy-act { margin-left: 8px; }
+.knd2-vfy-scroll { overflow: auto; max-height: calc(70vh / .8); }
+.knd2-vfy-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.knd2-vfy-table th { position: sticky; top: 0; background: rgba(245,243,255,.95); font-size: 10px; letter-spacing: .06em; color: #6b6f85; padding: 8px 10px; white-space: nowrap; text-align: left; z-index: 1; }
+.knd2-vfy-table th.knd2-vfy-grp { text-align: center; color: #4a4aa8; border-left: 1px solid rgba(91,91,255,.12); }
+.knd2-vfy-table td { padding: 8px 10px; border-top: 1px solid rgba(15,18,30,.05); white-space: nowrap; }
+.knd2-vfy-emp b { display: block; font-size: 12px; }
+.knd2-vfy-emp span { font-size: 10px; color: #8a8f9c; }
+.knd2-vfy-cell { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+.knd2-vfy-cell.vfy-verified { color: #16a34a; background: rgba(34,197,94,.12); }
+.knd2-vfy-cell.vfy-pending { color: #d97706; background: rgba(245,158,11,.14); }
+.knd2-vfy-cell.vfy-incomplete { color: #dc2626; background: rgba(239,68,68,.1); }
+
+/* ── Banner: Kredily-style offer layout ── */
+.knd2-festive { min-height: calc(86px / .8); }
+.knd2-festive-hl { color: #ffd36b; }
+.knd2-festive-price { text-align: right; margin-left: auto; margin-right: 18px; }
+.knd2-festive-amt b { font-size: calc(30px / .8); font-weight: 800; color: #ffd36b; letter-spacing: -.02em; }
+.knd2-festive-amt span { font-size: calc(13px / .8); color: rgba(255,255,255,.85); margin-left: 4px; }
+.knd2-festive-note { font-size: calc(10px / .8); color: rgba(255,255,255,.6); margin-top: 2px; }
+.knd2-festive-cta { margin-right: 24px; }
+
+/* ── Kai assistant drawer + onboarding "Describe my people" (sizes = rendered px / .8) ── */
+.kai-fab { position: fixed; right: calc(22px / .8); bottom: calc(22px / .8); width: calc(46px / .8); height: calc(46px / .8); border-radius: 50%; border: none; cursor: pointer; z-index: 60;
+  background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; font-size: calc(18px / .8); box-shadow: 0 10px 24px rgba(106,92,255,.4); }
+.kai-drawer { position: fixed; right: calc(10px / .8); top: calc(66px / .8); bottom: calc(10px / .8); width: calc(430px / .8); z-index: 55; display: flex; flex-direction: column;
+  background: rgba(255,255,255,.72); backdrop-filter: blur(calc(32px / .8)) saturate(2); -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2);
+  border: 1px solid rgba(255,255,255,.8); border-radius: 20px; box-shadow: 0 10px 40px rgba(60,50,120,.18); overflow: hidden; }
+.knd2-home:has(.kai-drawer) .knd2-body { margin-right: calc(446px / .8); }
+.kai-head { display: flex; align-items: center; justify-content: space-between; padding: calc(12px / .8) calc(16px / .8); border-bottom: 1px solid rgba(15,18,30,.06); }
+.kai-title { font-weight: 800; font-size: calc(13px / .8); display: flex; align-items: center; gap: 6px; }
+.kai-spark { color: #6a5cff; }
+.kai-head-icons { display: flex; gap: 6px; }
+.kai-ic { border: none; background: transparent; cursor: pointer; color: #6b6f85; font-size: calc(14px / .8); width: calc(28px / .8); height: calc(28px / .8); border-radius: 8px; }
+.kai-ic:hover { background: rgba(91,91,255,.1); color: #5b5bff; }
+.kai-body { flex: 1; overflow-y: auto; padding: calc(16px / .8); display: flex; flex-direction: column; gap: calc(10px / .8); }
+.kai-row { display: flex; gap: 10px; align-items: flex-start; }
+.kai-av { width: calc(28px / .8); height: calc(28px / .8); border-radius: 50%; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(13px / .8); flex-shrink: 0; }
+.kai-card { flex: 1; background: rgba(255,255,255,.85); border: 1px solid rgba(15,18,30,.06); border-radius: 14px; padding: calc(12px / .8); }
+.kai-card-title { font-weight: 800; font-size: calc(12px / .8); }
+.kai-card-sub { font-size: calc(10.5px / .8); color: #6b6f85; margin: 3px 0 calc(10px / .8); }
+.kai-back { border: none; background: none; color: #6b6f85; font-size: calc(10.5px / .8); cursor: pointer; padding: 0; margin-bottom: 8px; }
+.kai-opt { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid rgba(15,18,30,.07); background: #fff; border-radius: 10px; padding: calc(9px / .8) calc(10px / .8); margin-bottom: 8px; cursor: pointer; font-family: inherit; }
+.kai-opt:hover { border-color: rgba(91,91,255,.4); background: rgba(91,91,255,.04); }
+.kai-opt-ic { width: calc(24px / .8); height: calc(24px / .8); border-radius: 8px; background: rgba(91,91,255,.1); color: #5b5bff; display: flex; align-items: center; justify-content: center; font-size: calc(11px / .8); flex-shrink: 0; }
+.kai-opt-tx { flex: 1; display: flex; flex-direction: column; }
+.kai-opt-tx b { font-size: calc(11px / .8); font-weight: 700; color: #0e1116; }
+.kai-opt-tx i { font-style: normal; font-size: calc(10px / .8); color: #6b6f85; }
+.kai-chev { color: #8a8f9c; font-size: calc(16px / .8); }
+.kai-msg { max-width: 88%; padding: calc(8px / .8) calc(11px / .8); border-radius: 12px; font-size: calc(11.5px / .8); line-height: 1.45; white-space: pre-wrap; }
+.kai-msg-user { align-self: flex-end; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; }
+.kai-msg-assistant { align-self: flex-start; background: rgba(255,255,255,.9); border: 1px solid rgba(15,18,30,.06); color: #0e1116; }
+.kai-foot { display: flex; align-items: center; gap: 8px; padding: calc(10px / .8) calc(12px / .8); border-top: 1px solid rgba(15,18,30,.06); }
+.kai-input { flex: 1; border: 1px solid rgba(15,18,30,.08); background: rgba(255,255,255,.9); border-radius: 12px; padding: calc(8px / .8) calc(12px / .8); font-size: calc(11.5px / .8); outline: none; font-family: inherit; }
+.kai-send { width: calc(32px / .8); height: calc(32px / .8); border: none; border-radius: 10px; background: linear-gradient(135deg, #6a5cff, #8a4dff); color: #fff; cursor: pointer; }
+.kai-send:disabled { opacity: .4; cursor: default; }
+
+.onb-desc-sub { font-weight: 400; font-size: 12px; color: var(--ink-subtle); }
+.onb-desc-note { font-size: 12px; color: var(--ink-muted); margin: 4px 0 12px; }
+.onb-desc-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid rgba(15,18,30,.07); border-radius: 12px; background: rgba(255,255,255,.7); margin-bottom: 10px; }
+.onb-desc-search { flex: 1; display: flex; align-items: center; gap: 8px; color: #6a5cff; }
+.onb-desc-search input { flex: 1; border: none; background: transparent; outline: none; font-size: 12.5px; font-family: inherit; }
+.onb-desc-btn { border: 1px solid rgba(15,18,30,.1); background: #fff; border-radius: 10px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.onb-desc-scroll { overflow-x: auto; }
+.onb-desc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.onb-desc-table th { text-align: left; font-size: 10px; letter-spacing: .05em; color: #6b6f85; padding: 8px 6px; white-space: nowrap; }
+.onb-desc-table td { padding: 4px 4px; border-top: 1px solid rgba(15,18,30,.05); }
+.onb-desc-table input { width: 100%; min-width: 90px; border: 1px solid rgba(15,18,30,.08); border-radius: 8px; padding: 5px 7px; font-size: 12px; background: rgba(255,255,255,.85); font-family: inherit; }
+.onb-desc-empty { text-align: center; color: var(--ink-subtle); font-size: 12px; padding: 18px 0; border-top: 1px solid rgba(15,18,30,.05); }
+.onb-desc-count { text-align: right; font-size: 11px; color: var(--ink-subtle); margin: 8px 0; }
+.onb-smart-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.onb-describe-btn { border: 1px solid rgba(15,18,30,.1); background: #fff; border-radius: 10px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.onb-bare-note { text-align: center; color: var(--ink-muted); padding: 22px 0; font-size: 13px; }
+
+/* ── Onboarding Hub / Journey: Kredily sizes (rendered px / .896) ── */
+.onb-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: calc(14px / .896); margin-top: calc(16px / .896); align-items: start; }
+.onb-two-col > .p2-card { margin-top: 0 !important; }
+.onb-ring { width: calc(130px / .896) !important; height: calc(130px / .896) !important; }
+.onb-ring-inner { width: calc(104px / .896) !important; height: calc(104px / .896) !important; }
+.onb-mission-row { grid-template-columns: repeat(5, 1fr) !important; gap: calc(10px / .896) !important; }
+.onb-mission-row .onb-mission-card { display: block !important; text-align: left !important; padding: calc(13px / .896) !important; border-radius: calc(15px / .896) !important;
+  background: rgba(255,255,255,.66) !important; border: calc(1.33px / .896) solid rgba(15,18,30,.08) !important; min-height: calc(100px / .896); }
+.onb-mission-row .onb-mission-card.done { background: rgba(22,163,74,.1) !important; border-color: rgba(22,163,74,.3) !important; }
+.onb-mission-top { display: flex; align-items: center; justify-content: space-between; height: calc(30px / .896); }
+.onb-mission-row .onb-mission-icon { font-size: calc(18px / .896); display: inline; }
+.onb-mission-row .onb-mission-pct { display: inline !important; margin: 0 !important; padding: 0 !important; background: none !important; font-size: calc(10.5px / .896); font-weight: 700; color: rgba(14,17,22,.45); }
+.onb-mission-row .onb-mission-card.done .onb-mission-pct { color: #16a34a; }
+.onb-mission-row .onb-mission-title { font-size: calc(12.5px / .896); font-weight: 700; margin-top: calc(6px / .896); }
+.onb-mission-row .onb-mission-sub { font-size: calc(10.5px / .896); font-weight: 600; color: rgba(14,17,22,.7); margin-top: calc(3px / .896); }
+.onb-task-card { padding: calc(11px / .896) !important; border-radius: calc(12px / .896) !important; background: rgba(255,255,255,.85) !important; margin-bottom: calc(8px / .896) !important; }
+.onb-task-row { display: flex; align-items: center; gap: calc(7px / .896); }
+.onb-task-row .onb-task-icon { font-size: calc(14px / .896); }
+.onb-task-row .onb-task-title { font-size: calc(12.5px / .896) !important; font-weight: 700; margin: 0 !important; }
+.onb-task-meta2 { display: flex; align-items: center; gap: calc(6px / .896); margin-top: calc(6px / .896); font-size: calc(11px / .896); color: rgba(14,17,22,.7); }
+.onb-task-meta2 .onb-task-cat { font-size: calc(9px / .896); font-weight: 800; padding: calc(2px / .896) calc(7px / .896); border-radius: calc(8px / .896); background: rgba(91,91,255,.1); color: #5b5bff; letter-spacing: .3px; }
+.kai-drawer.kai-wide { width: calc(640px / .8); }
+.knd2-home:has(.kai-wide) .knd2-body { margin-right: calc(656px / .8); }
+.kai-card a { color: #5b5bff; }
+
+.onb-ring { box-sizing: border-box !important; }
+.onb-mission-row .onb-mission-title { font-size: calc(12px / .896); white-space: nowrap; }
+.onb-mission-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.onb-mission-row .onb-mission-title { line-height: calc(16px / .896); margin-top: calc(4px / .896); overflow: hidden; text-overflow: ellipsis; }
+.onb-mission-row .onb-mission-sub { line-height: calc(16px / .896); margin-top: 0; }
+
+/* ── Kai: action chips, feedback, panel settings, undocked mode ── */
+.kai-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kai-chip { border: 1px solid rgba(91,91,255,.3); background: #fff; color: #4a4aa8; border-radius: 999px; padding: calc(4px / .8) calc(11px / .8); font-size: calc(10.5px / .8); font-weight: 700; cursor: pointer; font-family: inherit; }
+.kai-chip:hover { background: rgba(91,91,255,.08); }
+.kai-fb { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.kai-fb-btn { border: none; background: transparent; cursor: pointer; font-size: calc(12px / .8); opacity: .55; padding: 2px; }
+.kai-fb-btn:hover:not(:disabled) { opacity: 1; }
+.kai-fb-btn.on { opacity: 1; }
+.kai-fb-btn:disabled:not(.on) { opacity: .2; cursor: default; }
+.kai-fb-thanks { font-size: calc(10px / .8); color: #6b6f85; }
+.kai-pop { position: absolute; top: calc(44px / .8); right: calc(12px / .8); z-index: 5; width: calc(300px / .8); background: rgba(255,255,255,.97); border: 1px solid rgba(15,18,30,.08); border-radius: 14px; box-shadow: 0 14px 40px rgba(60,50,120,.22); padding: calc(12px / .8); }
+.kai-pop-title { font-size: calc(9px / .8); font-weight: 800; letter-spacing: .08em; color: #6b6f85; margin-bottom: 8px; }
+.kai-tg { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; cursor: pointer; }
+.kai-tg span { display: flex; flex-direction: column; }
+.kai-tg b { font-size: calc(11px / .8); }
+.kai-tg i { font-style: normal; font-size: calc(9.5px / .8); color: #6b6f85; }
+.kai-tg input { width: calc(30px / .8); height: calc(16px / .8); accent-color: #6a5cff; flex-shrink: 0; }
+.kai-pop-ai { font-size: calc(9.5px / .8); color: #6b6f85; margin: 8px 0 10px; }
+.knd2-home:has(.kai-float) .knd2-body, .knd2-home:has(.kai-float.kai-wide) .knd2-body { margin-right: 0 !important; }
+.kai-drawer.kai-float { box-shadow: 0 20px 60px rgba(60,50,120,.3); }
+
+.kai-support-bar { display: flex; align-items: center; justify-content: space-between; padding: calc(7px / .8) calc(14px / .8); background: rgba(91,91,255,.08); border-bottom: 1px solid rgba(91,91,255,.15); font-size: calc(10.5px / .8); font-weight: 700; color: #4a4aa8; }
+.kai-msg-agent { align-self: flex-start; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: #0e1116; }
+
+.knd2-ppl-inactive-note { margin: 8px 0; padding: 9px 12px; border-radius: 10px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); color: #92580a; font-size: 12.5px; }
+.knd2-ppl-inactive-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(245,158,11,.16); color: #b45309; font-size: 10.5px; font-weight: 700; vertical-align: middle; }
+
+/* Guided: Kredily row height (content zoom .8 x 1.12) */
+.onb-gantt-row { min-height: calc(36px / .896); align-items: center; min-width: 0; grid-template-columns: 170px minmax(0, 1fr); }
+.onb-gantt-head { min-width: 0; grid-template-columns: 174px repeat(6, minmax(0, 1fr)); column-gap: 6px; }
+.onb-gantt-track { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.onb-gantt-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

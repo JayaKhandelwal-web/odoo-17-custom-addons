@@ -74,15 +74,15 @@ body.o_web_client.knk_night_mode {
     color: aliceblue;
 }
 
-.knk_night_mode h1,
-.knk_night_mode h2,
-.knk_night_mode h3,
-.knk_night_mode h4,
-.knk_night_mode h5,
-.knk_night_mode h6,
-.knk_night_mode label,
-.knk_night_mode b,
-.knk_night_mode p {
+.knk_night_mode h1:not(.knd2-home *),
+.knk_night_mode h2:not(.knd2-home *),
+.knk_night_mode h3:not(.knd2-home *),
+.knk_night_mode h4:not(.knd2-home *),
+.knk_night_mode h5:not(.knd2-home *),
+.knk_night_mode h6:not(.knd2-home *),
+.knk_night_mode label:not(.knd2-home *),
+.knk_night_mode b:not(.knd2-home *),
+.knk_night_mode p:not(.knd2-home *) {
     color: #CDCDCE !important;
 }
 
@@ -104,11 +104,11 @@ body.o_web_client.knk_night_mode {
     color: white !important;
 }
 
-.knk_night_mode a {
+.knk_night_mode a:not(.knd2-home *) {
     color: rgba(234, 234, 234, 0.9) !important;
 }
 
-.knk_night_mode ::placeholder {
+.knk_night_mode *:not(.knd2-home *)::placeholder {
     color: #CDCDCE;
 }
 
@@ -323,7 +323,7 @@ body.knk_night_mode .o_field_statusbar_duration > .o_statusbar_status > .o_arrow
     border-bottom: 1px solid #242733;
 }
 
-.knk_night_mode ::-webkit-scrollbar {
+.knk_night_mode *:not(.knd2-home *)::-webkit-scrollbar {
     background: #242733;
     width: 1px;
     height: 3px;
@@ -333,7 +333,7 @@ body.knk_night_mode .o_field_statusbar_duration > .o_statusbar_status > .o_arrow
     background: #3C3E4B !important;
 }
 
-.knk_night_mode ::-webkit-scrollbar-thumb {
+.knk_night_mode *:not(.knd2-home *)::-webkit-scrollbar-thumb {
     background-color: #242733;
 }
 
@@ -405,10 +405,11 @@ body.knk_night_mode .o_main_navbar .o_web_studio_navbar_item .o_nav_entry {
     box-shadow: none !important;
 }
 
-body.knk_night_mode button,
-body.knk_night_mode [type="button"],
-body.knk_night_mode [type="reset"],
-body.knk_night_mode [type="submit"] {
+// Kredily's dashboard manages its own light/dark colours; keep Odoo night mode out of it.
+body.knk_night_mode button:not(.knd2-home *),
+body.knk_night_mode [type="button"]:not(.knd2-home *),
+body.knk_night_mode [type="reset"]:not(.knd2-home *),
+body.knk_night_mode [type="submit"]:not(.knd2-home *) {
     color: white;
 }
 

@@ -72,3 +72,7 @@ access_kredily_leave_encashment_user,kredily.leave.encashment user,model_kredily
 access_kredily_leave_encashment_manager,kredily.leave.encashment manager,model_kredily_leave_encashment,base.group_system,1,1,1,1
 access_tds_challan_user,tds challan user,model_kredily_tds_challan,base.group_user,1,0,0,0
 access_tds_challan_manager,tds challan manager,model_kredily_tds_challan,base.group_system,1,1,1,1
+access_kredily_expense_category_user,kredily.expense.category user,model_kredily_expense_category,base.group_user,1,0,0,0
+access_kredily_expense_category_manager,kredily.expense.category manager,model_kredily_expense_category,base.group_system,1,1,1,1
+access_kredily_expense_subcategory_user,kredily.expense.subcategory user,model_kredily_expense_subcategory,base.group_user,1,0,0,0
+access_kredily_expense_subcategory_manager,kredily.expense.subcategory manager,model_kredily_expense_subcategory,base.group_system,1,1,1,1

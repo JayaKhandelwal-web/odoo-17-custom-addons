@@ -48,4 +48,17 @@
         action="action_kredily_directory"
     />
 
+    <record id="action_kredily_leave" model="ir.actions.client">
+        <field name="name">Leave 2.0</field>
+        <field name="tag">kredily_leave</field>
+    </record>
+
+    <menuitem
+        id="menu_kredily_leave"
+        name="Leave 2.0"
+        parent="menu_kredily_root"
+        sequence="3"
+        action="action_kredily_leave"
+    />
+
 </odoo>

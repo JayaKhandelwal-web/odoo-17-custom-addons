@@ -1,4 +1,5 @@
 import base64
+import calendar
 import csv
 import io
 import json
@@ -9,6 +10,7 @@ import zipfile
 from odoo import http, fields
 from odoo.exceptions import UserError
 from odoo.http import request
+from odoo.tools import html2plaintext
 from odoo.addons.kredily.models.kredily_salary_formula import standard_breakup, esi_wage_eligible, pf_ceiling_applies, breakup_kwargs, pay_base_days, cycle_dates, effective_on, PAYSLIP_FORMATS
 
 _logger = logging.getLogger(__name__)
@@ -56,11 +58,21 @@ class KredilyController(http.Controller):
             _logger.exception('Failed to log recent activity: %s', request_type)
 
     @http.route('/kredily/dashboard/data', type='json', auth='user')
-    def dashboard_data(self, period_start=None):
-        result = request.env['kredily.payroll'].get_dashboard_data(period_start)
+    def dashboard_data(self, period_start=None, refresh=True):
+        result = request.env['kredily.payroll'].get_dashboard_data(period_start, refresh=refresh)
         _logger.info('[payroll-cycle] user=%s asked period_start=%r -> month_start=%s',
                         request.env.user.login, period_start, result.get('month_start'))
         return result
+
+    @http.route('/kredily/ai/insight', type='json', auth='user')
+    def ai_insight(self, metrics=None):
+        if not request.env.user.has_group('base.group_system') and \
+                not request.env.user.has_group('hr.group_hr_manager'):
+            return {'error': 'forbidden'}
+        allowed = ('total_employees', 'net_pay', 'missing_pan_count',
+                   'pending_count', 'avg_presence_pct', 'attrition_pct')
+        clean = {k: (metrics or {}).get(k) for k in allowed if k in (metrics or {})}
+        return request.env['kredily.claude'].ceo_insight(clean)
 
     @staticmethod
     def _parse_hhmm(text, fmt):
@@ -69,6 +81,257 @@ class KredilyController(http.Controller):
             return t.hour * 60 + t.minute
         except (ValueError, TypeError):
             return None
+
+    @http.route('/kredily/dashboard/compliance', type='json', auth='user')
+    def dashboard_compliance(self):
+        return self._compliance_data()
+
+    def _compliance_data(self):
+        """Compliance checked against real employee / payroll data, like the Kredily app."""
+        env = request.env
+        cfg = env['kredily.payroll.settings'].get_settings()
+        employees = env['hr.employee'].search([('active', '=', True)])
+        areas = []
+
+        def add(area, status, checked, summary):
+            areas.append({'area': area, 'status': status, 'checked': checked, 'summary': summary})
+
+        # Latest payroll that actually has registers: used for gross / PF / PT amounts
+        regs = env['kredily.pay.register']
+        today = fields.Date.context_today(request.env.user)
+        payroll = env['kredily.payroll'].search([('period_start', '<=', today)], order='period_start desc')
+        for p in payroll:
+            found = regs.search([('payroll_id', '=', p.id), ('employee_id', 'in', employees.ids)])
+            if found:
+                regs = found
+                break
+        else:
+            regs = regs.browse()
+
+        # PF: enrolled employees must carry a UAN (counted even if the setting is off)
+        pf_emp = employees.filtered('kredily_pf_applicable')
+        miss = len(pf_emp.filtered(lambda e: not e.kredily_uan))
+        add('PF', 'violation' if miss else 'compliant', len(pf_emp),
+            '%d PF-enrolled employees; %d missing a UAN.' % (len(pf_emp), miss))
+
+        # PF wage ceiling: with the ceiling policy on, employee PF must not exceed 12% of 15,000
+        if regs and cfg.get('pf_ceiling', True):
+            over = len(regs.filtered(lambda r: (r.pf_employee or 0) > 1800.5))
+            if over:
+                add('PF wage ceiling', 'violation', len(regs),
+                    '%d employees have PF above the wage ceiling.' % over)
+            else:
+                add('PF wage ceiling', 'compliant', len(regs),
+                    'PF contributions are within the wage-ceiling policy.')
+        else:
+            add('PF wage ceiling', 'not_assessed', 0, 'No payroll register or ceiling policy to assess.')
+
+        # ESI: covered employees must carry an ESI/IP number
+        esi_emp = employees.filtered('kredily_esi_applicable')
+        miss = len(esi_emp.filtered(lambda e: not e.kredily_esi_number))
+        add('ESI', 'warning' if miss else 'compliant', len(esi_emp),
+            '%d ESI-covered employees; %d missing an ESI/IP number.' % (len(esi_emp), miss))
+
+        # ESI eligibility: employees under the wage limit must be covered
+        if regs:
+            gross_by_emp = {r.employee_id.id: (r.gross or 0) for r in regs}
+            low = employees.filtered(lambda e: gross_by_emp.get(e.id) and esi_wage_eligible(gross_by_emp[e.id]))
+            uncovered = len(low.filtered(lambda e: not e.kredily_esi_applicable))
+            add('ESI eligibility', 'warning' if uncovered else 'compliant', len(low),
+                '%d active employees with estimated monthly gross <= Rs 21,000 are not ESI-covered.' % uncovered)
+        else:
+            add('ESI eligibility', 'not_assessed', 0, 'ESI eligibility needs payroll gross to assess.')
+
+        # PT: employees with PT applicable must have a PT amount
+        pt_emp = employees.filtered('kredily_pt_applicable')
+        if regs:
+            zero = len(regs.filtered(lambda r: r.employee_id in pt_emp and not (r.pt or 0)))
+            add('PT', 'warning' if zero else 'compliant', len(pt_emp),
+                '%d employees with PT applicable; %d have a zero/blank PT amount.' % (len(pt_emp), zero))
+        elif cfg.get('has_pt') and (cfg.get('pt_all_states') or cfg.get('pt_states') or cfg.get('pt_default_state')):
+            add('PT', 'compliant', len(pt_emp), 'Professional tax is configured.')
+        else:
+            add('PT', 'warning', len(pt_emp), 'Professional tax is not fully configured.')
+
+        # TDS: the company TAN is required; employee PANs are checked next
+        tan = (env.company.kredily_company_tan or '').strip() if 'kredily_company_tan' in env.company._fields else ''
+        no_pan = len(employees.filtered(lambda e: not e.kredily_pan_number))
+        if not tan:
+            add('TDS', 'violation', len(employees), 'Company TAN is missing')
+        elif no_pan:
+            add('TDS', 'warning', len(employees), '%d of %d employees are missing a PAN.' % (no_pan, len(employees)))
+        else:
+            add('TDS', 'compliant', len(employees), 'TAN and employee PANs are on file.')
+
+        assessed = [a for a in areas if a['status'] != 'not_assessed']
+        good = [a for a in assessed if a['status'] == 'compliant']
+        bad = [a['area'] for a in assessed if a['status'] != 'compliant']
+        return {
+            'score': round(100 * len(good) / len(assessed)) if assessed else 0,
+            'attention_areas': bad,
+            'areas': areas,
+        }
+
+    @http.route('/kredily/dashboard/trends', type='json', auth='user')
+    def dashboard_trends(self):
+        return self._trend_data()
+
+    def _trend_data(self):
+        """6-month headcount (by joining/leaving dates) and payroll spend (completed runs only)."""
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+        months = []
+        for i in range(5, -1, -1):
+            y, m = today.year, today.month - i
+            while m < 1:
+                m += 12
+                y -= 1
+            last = calendar.monthrange(y, m)[1]
+            months.append({'year': y, 'month': m, 'label': datetime.date(y, m, 1).strftime('%b'),
+                           'end': datetime.date(y, m, last)})
+        emps = env['hr.employee'].with_context(active_test=False).search([])
+        headcount = []
+        for mo in months:
+            n = 0
+            for e in emps:
+                joined = e.kredily_date_of_joining or (e.create_date and e.create_date.date())
+                if not joined or joined > mo['end']:
+                    continue
+                left = e.departure_date if 'departure_date' in e._fields else False
+                if left and left <= mo['end']:
+                    continue
+                if not e.active and not left:
+                    continue  # archived with no recorded date: not counted as headcount
+                n += 1
+            headcount.append({'label': mo['label'], 'value': n})
+        spend = []
+        for mo in months:
+            rec = env['kredily.payroll'].search([
+                ('period_start', '=', datetime.date(mo['year'], mo['month'], 1)), ('state', '=', 'done')], limit=1)
+            total = sum(env['kredily.pay.register'].search([('payroll_id', '=', rec.id)]).mapped('net_pay')) if rec else 0
+            spend.append({'label': mo['label'], 'value': total or 0})
+        return {'headcount': headcount, 'payroll_spend': spend}
+
+    def _last_cycle(self):
+        """Latest payroll cycle (not in the future) in which payroll was actually processed."""
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+        for p in env['kredily.payroll'].search([('period_start', '<=', today)], order='period_start desc'):
+            regs = env['kredily.pay.register'].search([('payroll_id', '=', p.id), ('employee_id.active', '=', True)])
+            if any(r.payroll_status == 'completed' for r in regs):
+                return {'label': p.period_start.strftime('%B %Y'),
+                        'net': int(sum(regs.mapped('net_pay'))), 'gross': int(sum(regs.mapped('gross'))),
+                        'all_completed': all(r.payroll_status == 'completed' for r in regs)}
+        return None
+
+    @http.route('/kredily/dashboard/last_cycle', type='json', auth='user')
+    def dashboard_last_cycle(self):
+        return self._last_cycle() or {}
+
+    @http.route('/kredily/dashboard/vouchers', type='json', auth='user')
+    def dashboard_vouchers(self):
+        """Discount vouchers shown on the dashboard. Managed by an admin in
+        Settings > Technical > System Parameters, key `kredily.vouchers`, as JSON:
+        [{"brand": "Flipkart", "discount": 5, "color": "#2563eb"}, ...]. Empty by default."""
+        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.vouchers') or '[]'
+        try:
+            items = json.loads(raw)
+        except ValueError:
+            items = []
+        total_override = None
+        if isinstance(items, dict):
+            total_override = items.get('total')
+            items = items.get('items') or []
+        out = []
+        for it in items if isinstance(items, list) else []:
+            brand = str((it or {}).get('brand') or '').strip()
+            if not brand:
+                continue
+            try:
+                discount = float(it.get('discount') or 0)
+            except (TypeError, ValueError):
+                discount = 0
+            out.append({'brand': brand, 'initial': brand[0].upper(),
+                        'discount': ('%g' % discount), 'color': str(it.get('color') or '#5b5bff')})
+        total = int(total_override) if str(total_override or '').isdigit() else len(out)
+        return {'items': out[:3], 'more': max(total - 3, 0), 'total': total}
+
+    @http.route('/kredily/dashboard/promo', type='json', auth='user')
+    def dashboard_promo(self):
+        """Top-of-dashboard banner. Defaults mirror the Kredily app's festive offer; an admin can
+        change or hide it with system parameter `kredily.promo_banner` (JSON object; {} hides it)."""
+        default = {
+            'chip': 'DIWALI OFFER',
+            'title': 'This Diwali, step up to ',
+            'highlight': 'Elite',
+            'sub': u'Enterprise \u2192 Elite \u00b7 Offer ends 15 Nov',
+            'price': u'\u20b929',
+            'unit': '/user/mo',
+            'note': u'till your plan expiry \u00b7 min 25 users \u00b7 + GST',
+            'cta': u'Claim offer \u2192',
+        }
+        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.promo_banner')
+        if raw:
+            try:
+                val = json.loads(raw)
+            except ValueError:
+                val = default
+            if isinstance(val, dict):
+                return dict(default, **val) if val else {}
+        return default
+
+    @http.route('/kredily/dashboard/insight', type='json', auth='user')
+    def dashboard_insight(self):
+        """CEO insight computed live from current records, phrased like the Kredily app."""
+        env = request.env
+        today = fields.Date.context_today(request.env.user)
+        parts = []
+
+        def pct(cur, prev):
+            return round(abs(cur - prev) * 100.0 / prev, 1) if prev else None
+
+        trend = self._trend_data()
+        hc = trend['headcount']
+        if len(hc) >= 2:
+            cur, prev = hc[-1]['value'], hc[-2]['value']
+            change = pct(cur, prev)
+            if cur > prev and change is not None:
+                parts.append('Headcount grew %s%% this month.' % change)
+            elif cur < prev and change is not None:
+                parts.append('Headcount fell %s%% this month.' % change)
+            else:
+                parts.append('Headcount is steady at %d.' % cur)
+
+        done = [x for x in trend['payroll_spend'] if x['value']]
+        if len(done) >= 2:
+            cur, prev = done[-1]['value'], done[-2]['value']
+            change = pct(cur, prev)
+            if change is not None:
+                parts.append('Payroll %s %s%% vs %s.' % ('up' if cur >= prev else 'down', change, done[-2]['label']))
+        else:
+            cyc = self._last_cycle()
+            if cyc and cyc['net']:
+                parts.append(u'Net payroll for %s is \u20b9%s.' % (cyc['label'], '{:,}'.format(int(cyc['net']))))
+
+        cutoff = today - datetime.timedelta(days=30)
+        exits = env['hr.employee'].with_context(active_test=False).search_count([
+            ('active', '=', False), ('departure_date', '>=', cutoff)])
+        if exits:
+            parts.append('Attrition risk: %d exit%s recorded in the last 30 days.' % (exits, '' if exits == 1 else 's'))
+
+        comp = self._compliance_data()
+        n = len(comp['attention_areas'])
+        if n:
+            # PF/ESI/TDS returns are due on the 15th (7th for TDS); point at the next 15th
+            due = today.replace(day=15)
+            if due < today:
+                due = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=15)
+            parts.append('%d compliance item%s need%s attention before %s.' % (
+                n, '' if n == 1 else 's', 's' if n == 1 else '', due.strftime('%d %b')))
+        else:
+            parts.append('All assessed compliance areas are in order.')
+
+        return {'text': ' '.join(parts), 'generated_at': fields.Datetime.now().isoformat()}
 
     @http.route('/kredily/dashboard/attendance_snapshot', type='json', auth='user')
     def dashboard_attendance_snapshot(self):
@@ -138,6 +401,70 @@ class KredilyController(http.Controller):
             'absent_list': [_emp_chip(e) for e in absent_employees[:6]],
         }
 
+    # ── People > Verify ───────────────────────────────────────
+    def _verify_columns(self):
+        """(key, label, group, value getter, verified-flag field)."""
+        def f(*names):
+            def get(e):
+                for n in names:
+                    if n in e._fields and e[n]:
+                        v = e[n]
+                        return v.strftime('%d %b, %Y') if hasattr(v, 'strftime') else str(v)
+                return ''
+            return get
+        return [
+            ('email', 'Official email', 'Contact', f('work_email'), 'kredily_email_verified'),
+            ('phone', 'Phone', 'Contact', f('mobile_phone', 'work_phone'), 'kredily_phone_verified'),
+            ('dob', 'DOB', 'Identity', f('birthday'), 'kredily_dob_verified'),
+            ('pan', 'PAN number', 'Identity', f('kredily_pan_number'), 'kredily_pan_verified'),
+            ('perm', 'Permanent address', 'Address', f('private_street', 'kredily_permanent_address'), 'kredily_permanent_address_verified'),
+            ('curr', 'Current address', 'Address', f('kredily_current_address'), 'kredily_current_address_verified'),
+            ('pemail', 'Personal email', 'Personal', f('private_email'), 'kredily_personal_email_verified'),
+            ('alt', 'Alternate phone', 'Personal', f('kredily_alternate_phone'), 'kredily_alternate_phone_verified'),
+            ('gender', 'Gender', 'Personal', f('gender'), 'kredily_gender_verified'),
+            ('blood', 'Blood group', 'Personal', f('kredily_blood_group'), 'kredily_blood_group_verified'),
+            ('marital', 'Marital status', 'Personal', f('marital'), 'kredily_marital_status_verified'),
+            ('edu', 'Education', 'Personal', f('certificate'), 'kredily_education_verified'),
+            ('family', 'Family details', 'Personal', f('kredily_family_details'), 'kredily_family_details_verified'),
+            ('emerg', 'Emergency contact', 'Personal', f('emergency_contact'), 'kredily_emergency_contact_verified'),
+        ]
+
+    @http.route('/kredily/people/verify', type='json', auth='user')
+    def people_verify(self):
+        cols = self._verify_columns()
+        rows = []
+        for e in request.env['hr.employee'].search([('active', '=', True)], order='name'):
+            cells = {}
+            for key, label, group, getter, flag in cols:
+                value = getter(e)
+                if not value:
+                    status = 'incomplete'
+                elif flag in e._fields and e[flag]:
+                    status = 'verified'
+                else:
+                    status = 'pending'
+                cells[key] = {'status': status, 'value': value}
+            rows.append({'id': e.id, 'name': e.name, 'code': (e.barcode if 'barcode' in e._fields else '') or (e.registration_number if 'registration_number' in e._fields else '') or str(e.id),
+                         'cells': cells})
+        return {'columns': [{'key': c[0], 'label': c[1], 'group': c[2]} for c in cols], 'rows': rows}
+
+    @http.route('/kredily/people/verify/mark', type='json', auth='user')
+    def people_verify_mark(self, employee_ids=None):
+        """Mark every filled-in, still-pending field of the selected employees as verified."""
+        if not (request.env.user.has_group('hr.group_hr_manager') or request.env.user.has_group('base.group_system')):
+            return {'error': 'forbidden'}
+        cols = self._verify_columns()
+        done = 0
+        for e in request.env['hr.employee'].browse(employee_ids or []).exists():
+            vals = {}
+            for key, label, group, getter, flag in cols:
+                if flag in e._fields and getter(e) and not e[flag]:
+                    vals[flag] = True
+            if vals:
+                e.write(vals)
+                done += len(vals)
+        return {'verified_fields': done}
+
     @http.route('/kredily/people/overview', type='json', auth='user')
     def people_overview(self):
         env = request.env
@@ -195,7 +522,7 @@ class KredilyController(http.Controller):
         cutoff_90 = today - datetime.timedelta(days=90)
 
         def _exited_recently(e):
-            exit_date = _exit_date(e) or (e.write_date.date() if e.write_date else None)
+            exit_date = _exit_date(e)  # only a recorded exit date counts (matches the attrition KPI)
             return bool(exit_date) and cutoff_90 <= exit_date <= today
 
         exited_emps = env['hr.employee'].search([('active', '=', False)]).filtered(_exited_recently)
@@ -407,46 +734,462 @@ class KredilyController(http.Controller):
                 approved += 1
         return {'success': True, 'count': approved, 'failed': failed}
 
+    # ── Onboarding: sheet reading, Kai assistant ─────────────────
+    @staticmethod
+    def _read_sheet(upload):
+        """Read a .csv / .xlsx / .xls upload. Returns a list of dicts keyed by lower-cased header."""
+        fname = (upload.filename or '').lower()
+        data = upload.read()
+        if fname.endswith('.csv'):
+            matrix = list(csv.reader(io.StringIO(data.decode('utf-8-sig', errors='ignore'))))
+        elif fname.endswith(('.xlsx', '.xls')):
+            import xlrd
+            sheet = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+            matrix = []
+            for i in range(sheet.nrows):
+                matrix.append([
+                    ('' if c in (None, '') else (str(int(c)) if isinstance(c, float) and c.is_integer() else str(c))).strip()
+                    for c in sheet.row_values(i)])
+        else:
+            raise ValueError('Only .csv, .xlsx and .xls files are supported.')
+        matrix = [r for r in matrix if any((c or '').strip() for c in r)]
+        if not matrix:
+            return []
+        headers = [(h or '').strip().lower() for h in matrix[0]]
+        return [{headers[i]: (row[i] if i < len(row) else '') for i in range(len(headers)) if headers[i]}
+                for row in matrix[1:]]
+
+    @staticmethod
+    def _pick(row, *keys):
+        for k in keys:
+            v = (row.get(k) or '').strip()
+            if v:
+                return v
+        return ''
+
+    def _sheet_name(self, row):
+        name = self._pick(row, 'name', 'employee name', 'full name', 'employee')
+        if not name:
+            name = ' '.join(x for x in (self._pick(row, 'first name', 'firstname'), self._pick(row, 'last name', 'lastname')) if x)
+        return name
+
     @http.route('/kredily/onboarding/import_employees', type='http', auth='user', methods=['POST'], csrf=False)
     def onboarding_import_employees(self, **kwargs):
         upload = request.httprequest.files.get('file')
         result = {'created': 0, 'skipped': 0, 'errors': []}
+        def respond():
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
         if not upload or not upload.filename:
             result['errors'].append('No file received.')
-            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
-        if not upload.filename.lower().endswith('.csv'):
-            result['errors'].append('Only .csv files are supported right now. Export your sheet as CSV (File > Save As > CSV) and try again.')
-            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            return respond()
         try:
-            content = upload.read().decode('utf-8-sig', errors='ignore')
-            reader = csv.DictReader(io.StringIO(content))
-            fieldnames = {(f or '').strip().lower(): f for f in (reader.fieldnames or [])}
-            name_key = fieldnames.get('name')
-            email_key = fieldnames.get('email') or fieldnames.get('work email') or fieldnames.get('work_email')
-            phone_key = fieldnames.get('phone') or fieldnames.get('mobile')
-            if not name_key:
-                result['errors'].append("The CSV needs a 'Name' column.")
-                return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
-            Employee = request.env['hr.employee'].sudo()
-            for row in reader:
-                name = (row.get(name_key) or '').strip()
-                if not name:
-                    result['skipped'] += 1
-                    continue
-                if Employee.search([('name', '=', name)], limit=1):
+            rows = self._read_sheet(upload)
+        except ValueError as e:
+            result['errors'].append(str(e))
+            return respond()
+        except Exception as e:
+            _logger.exception('Onboarding sheet read failed')
+            result['errors'].append('Could not read the file: %s' % str(e))
+            return respond()
+        if not rows or not any(self._sheet_name(r) for r in rows):
+            result['errors'].append("The sheet needs a 'Name' column (or 'First Name' and 'Last Name').")
+            return respond()
+        try:
+            # new hires may start inactive (pending approval), so look at inactive employees too
+            Employee = request.env['hr.employee'].sudo().with_context(active_test=False)
+            result['pending_approval'] = 0
+            for row in rows:
+                name = self._sheet_name(row)
+                email = self._pick(row, 'email', 'official email id', 'official email', 'work email', 'work_email', 'email id')
+                phone = self._pick(row, 'phone', 'mobile', 'contact number', 'phone number', 'mobile number', 'contact')
+                if (not name or Employee.search([('name', '=ilike', name)], limit=1)
+                        or self._employee_duplicate_messages(request.env, phone, email)):
                     result['skipped'] += 1
                     continue
                 vals = {'name': name}
-                if email_key and (row.get(email_key) or '').strip():
-                    vals['work_email'] = row.get(email_key).strip()
-                if phone_key and (row.get(phone_key) or '').strip():
-                    vals['mobile_phone'] = row.get(phone_key).strip()
-                Employee.create(vals)
+                if email:
+                    vals['work_email'] = email
+                if phone:
+                    vals['mobile_phone'] = phone
+                rec = Employee.create(vals)
                 result['created'] += 1
+                if not rec.active:
+                    result['pending_approval'] += 1
         except Exception as e:
-            _logger.exception('Onboarding CSV import failed')
-            result['errors'].append('Could not read the file: %s' % str(e))
-        return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+            _logger.exception('Onboarding import failed')
+            result['errors'].append('Could not import the file: %s' % str(e))
+        return respond()
+
+    @http.route('/kredily/onboarding/salary_template', type='http', auth='user')
+    def onboarding_salary_template(self, **kwargs):
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(['Employee ID', 'Employee Name', 'Monthly CTC', 'Basic', 'HRA', 'Special Allowance'])
+        for e in request.env['hr.employee'].search([('active', '=', True)], order='name'):
+            code = (e.barcode if 'barcode' in e._fields else '') or str(e.id)
+            w.writerow([code, e.name, '', '', '', ''])
+        return request.make_response(out.getvalue(), headers=[
+            ('Content-Type', 'text/csv; charset=utf-8'),
+            ('Content-Disposition', 'attachment; filename="kredily_salary_template.csv"')])
+
+    @http.route('/kredily/onboarding/payroll_sheet', type='http', auth='user', methods=['POST'], csrf=False)
+    def onboarding_payroll_sheet(self, **kwargs):
+        """Preview only: match a payroll sheet to employees. Nothing is saved."""
+        upload = request.httprequest.files.get('file')
+        result = {'matched': 0, 'unmatched': [], 'rows': [], 'errors': []}
+        def respond():
+            return request.make_response(json.dumps(result), headers=[('Content-Type', 'application/json')])
+        if not upload or not upload.filename:
+            result['errors'].append('No file received.')
+            return respond()
+        try:
+            rows = self._read_sheet(upload)
+        except Exception as e:
+            result['errors'].append(str(e))
+            return respond()
+        Employee = request.env['hr.employee']
+        for row in rows:
+            code = self._pick(row, 'employee id', 'id', 'emp id', 'employee code')
+            name = self._sheet_name(row)
+            emp = Employee
+            if code and 'barcode' in Employee._fields:
+                emp = Employee.search([('barcode', '=', code)], limit=1)
+            if not emp and name:
+                emp = Employee.search([('name', '=ilike', name)], limit=1)
+            ctc = self._pick(row, 'monthly ctc', 'ctc', 'monthly salary', 'salary')
+            if emp:
+                result['matched'] += 1
+                result['rows'].append({'name': emp.name, 'ctc': ctc})
+            elif name or code:
+                result['unmatched'].append(name or code)
+        return respond()
+
+    @staticmethod
+    def _parse_people_text(text):
+        """Rule-based parser for 'Add Sasi Kumar, sasi@acme.com' style messages."""
+        text = re.sub(r'^\s*(please\s+)?(add|create|onboard|new employee)s?\b[:\s-]*', '', text or '', flags=re.I)
+        chunks = [c for c in re.split(r'[;\n]+|\band\b(?=\s+[A-Z])', text) if c.strip()]
+        people = []
+        for chunk in chunks:
+            email = (re.search(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', chunk) or [None])[0] if re.search(r'@', chunk) else None
+            phone = (re.search(r'(?<!\d)(\d{10})(?!\d)', chunk) or [None, None])[1] if re.search(r'\d{10}', chunk) else None
+            rest = chunk
+            for token in (email, phone):
+                if token:
+                    rest = rest.replace(token, ' ')
+            name = re.sub(r'[,\|]+', ' ', rest)
+            name = ' '.join(w for w in re.sub(r'[^A-Za-z .\'-]', ' ', name).split() if w)
+            if not name:
+                continue
+            parts = name.split(' ', 1)
+            people.append({'first': parts[0], 'last': parts[1] if len(parts) > 1 else '',
+                           'email': email or '', 'phone': phone or '', 'department': '', 'designation': '', 'doj': ''})
+        return people
+
+    @http.route('/kredily/kai/status', type='json', auth='user')
+    def kai_status(self):
+        key = (request.env['ir.config_parameter'].sudo().get_param('kredily.anthropic_api_key') or '').strip()
+        return {'ai_configured': bool(key), 'support_email': request.env.company.email or ''}
+
+    # ── Kai: answers from the company's own records ───────────────
+    def _setup_tasks(self):
+        env = request.env
+        data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+        total = data.get('total_employees') or 0
+        missing_bank = data.get('missing_bank_count') or 0
+        cfg = env['kredily.payroll.settings'].get_settings()
+        n = lambda model: env[model].search_count([]) if model in env else 0
+        devices, depts, desigs, locs = n('kredily.biometric.device'), n('hr.department'), n('hr.job'), n('hr.work.location')
+        rules, hols, leaves = n('kredily.attendance.rule'), n('kredily.holiday'), n('hr.leave.type')
+        pay_ok = bool(cfg.get('has_pf') and cfg.get('has_esi') and cfg.get('has_pt'))
+        return [
+            ('Connect biometric devices', devices > 0, 'KredSync is off' if not devices else '%d device(s) connected' % devices, 'attendance'),
+            ('Add missing bank details', missing_bank == 0, '%d employees still need bank account information' % missing_bank, 'people'),
+            ('Company profile and branding', bool(env.company.name), env.company.name or 'not set', 'journey'),
+            ('Departments and designations', depts > 0 and desigs > 0, '%d departments, %d designations' % (depts, desigs), 'journey'),
+            ('Work locations', locs > 0, '%d work locations' % locs, 'journey'),
+            ('Import employee master', total > 0, 'All %d employees imported' % total, 'people'),
+            ('Attendance rules', rules > 0, '%d attendance rules configured' % rules, 'attendance'),
+            ('Holiday calendar', hols > 0, '%d holidays in the calendar' % hols, 'attendance'),
+            ('Leave types', leaves > 0, '%d leave types set up' % leaves, 'leave'),
+            ('Salary structures', pay_ok, 'configured' if pay_ok else 'PF, ESI and PT are not all configured', 'payroll'),
+        ]
+
+    def _kai_intents(self):
+        """(regex, handler) pairs; each handler returns (text, actions)."""
+        env = request.env
+
+        def employees():
+            n = env['hr.employee'].search_count([('active', '=', True)])
+            return 'You have %d active employees.' % n, [{'label': 'Open employee directory', 'go': 'people'}]
+
+        def setup():
+            tasks = self._setup_tasks()
+            done = [t for t in tasks if t[1]]
+            left = [t for t in tasks if not t[1]]
+            lines = ['Your setup is %d of %d tasks done.' % (len(done), len(tasks))]
+            if left:
+                lines.append("\nWhat's left:")
+                lines += ['- %s: %s' % (t[0], t[2]) for t in left]
+            if done:
+                lines.append('\nAlready done:')
+                lines += ['- %s' % t[2] for t in done]
+            actions = [{'label': 'Open setup journey', 'go': 'journey'}]
+            if left:
+                actions.insert(0, {'label': 'Fix: ' + left[0][0], 'go': left[0][3]})
+            return '\n'.join(lines), actions
+
+        def attendance():
+            s = self.dashboard_attendance_snapshot()
+            names = lambda lst: ', '.join(x['name'] for x in lst[:6]) or 'none'
+            return ('Today, %d of %d employees: %d absent (%s), %d late (%s), %d on leave (%s).' % (
+                s['absent_count'], s['total_employees'], s['absent_count'], names(s['absent_list']),
+                s['late_count'], names(s['late_list']), s['on_leave_count'], names(s['on_leave_list']))), \
+                [{'label': 'Open attendance', 'go': 'attendance'}]
+
+        def leave():
+            n = env['kredily.leave.application'].search_count([('status', '=', 'pending')])
+            return ('%d leave request(s) are waiting for approval.' % n if n else 'No leave requests are waiting for approval.'), \
+                [{'label': 'Open leave approvals', 'go': 'leave'}]
+
+        def payroll():
+            cyc = self._last_cycle()
+            data = env['kredily.payroll'].get_dashboard_data(refresh=False)
+            lines = []
+            if cyc:
+                lines.append('Last processed cycle: %s, net payout ₹%s.' % (cyc['label'], '{:,}'.format(cyc['net'])))
+            else:
+                lines.append('No payroll cycle has been fully processed yet.')
+            lines.append('Current cycle (%s): net ₹%s, %d entries pending.' % (
+                data.get('period_label'), '{:,}'.format(int(data.get('net_pay') or 0)), data.get('pending_count') or 0))
+            return '\n'.join(lines), [{'label': 'Open payroll', 'go': 'payroll'}]
+
+        def compliance():
+            c = self._compliance_data()
+            lines = ['Compliance score: %d%%.' % c['score']]
+            for a in c['areas']:
+                if a['status'] not in ('compliant', 'not_assessed'):
+                    lines.append('- %s: %s' % (a['area'], a['summary']))
+            if len(lines) == 1:
+                lines.append('All assessed areas are in order.')
+            return '\n'.join(lines), [{'label': 'Open compliance', 'go': 'compliance'}]
+
+        def hello():
+            return ("Hi! I can tell you your employee count, setup status, who is absent today, pending leave, "
+                    "payroll and compliance. You can also say \"Add Sasi Kumar, sasi@acme.com\"."), []
+
+        return [
+            (r"how many (employees|people|staff)|headcount|employee count|total employees|number of employees", employees),
+            (r"setup|set up|what'?s left|whats left|left in|pending task|onboarding|remaining", setup),
+            (r"absent|present today|late today|who is late|on leave today|attendance today|who.*(leave|absent)", attendance),
+            (r"pending leave|leave request|leave approval|approvals?", leave),
+            (r"payroll|net pay|salary cost|payslip", payroll),
+            (r"compliance|\bpf\b|\besi\b|\btds\b|\bpan\b|\buan\b", compliance),
+            (r"^\s*(hi|hello|hey|help)\b", hello),
+        ]
+
+    # ── Kai: "Talk to a human" = a Discuss chat with your Odoo admins ──────
+    def _support_channel(self):
+        env = request.env
+        user = env.user
+        Channel = env['discuss.channel'].sudo()
+        name = 'Kai support: %s' % user.name
+        channel = Channel.search([('name', '=', name)], limit=1)
+        agents = env['res.users'].sudo().search([
+            ('groups_id', 'in', env.ref('base.group_system').id), ('share', '=', False), ('id', '!=', user.id)])
+        if not channel:
+            partners = agents.mapped('partner_id') | user.partner_id
+            channel = Channel.create({
+                'name': name, 'channel_type': 'group',
+                'channel_member_ids': [(0, 0, {'partner_id': pid}) for pid in partners.ids],
+            })
+        return channel, len(agents)
+
+    @http.route('/kredily/kai/support/start', type='json', auth='user')
+    def kai_support_start(self):
+        channel, agents = self._support_channel()
+        last = request.env['mail.message'].sudo().search(
+            [('model', '=', 'discuss.channel'), ('res_id', '=', channel.id)], order='id desc', limit=1)
+        return {'agents': agents, 'last_id': last.id or 0}
+
+    @http.route('/kredily/kai/support/send', type='json', auth='user')
+    def kai_support_send(self, message=''):
+        message = (message or '').strip()
+        if not message:
+            return {'ok': False}
+        channel, _agents = self._support_channel()
+        msg = channel.message_post(
+            body=message, message_type='comment', subtype_xmlid='mail.mt_comment',
+            author_id=request.env.user.partner_id.id)
+        return {'ok': True, 'id': msg.id}
+
+    @http.route('/kredily/kai/support/poll', type='json', auth='user')
+    def kai_support_poll(self, last_id=0):
+        channel, _agents = self._support_channel()
+        me = request.env.user.partner_id.id
+        out, newest = [], int(last_id or 0)
+        for m in request.env['mail.message'].sudo().search([
+                ('model', '=', 'discuss.channel'), ('res_id', '=', channel.id), ('id', '>', int(last_id or 0))], order='id'):
+            newest = max(newest, m.id)
+            if m.author_id.id != me and m.message_type == 'comment':
+                out.append({'id': m.id, 'author': m.author_id.name or 'Support', 'text': html2plaintext(m.body or '').strip()})
+        return {'messages': out, 'last_id': newest}
+
+    @staticmethod
+    def _kai_faq(low):
+        """General payroll / HR facts and how-tos that need no AI and no company data."""
+        note = '\n\n(General information, check the current rules for your state or company.)'
+        entries = [
+            (r"(what is|explain|tell me about).*\b(pf|provident fund)\b|\bpf rate\b|pf contribution",
+             "Provident Fund (PF): the employee contributes 12% of PF wages (basic + DA) and the employer matches 12% "
+             "(8.33% goes to EPS, the rest to EPF, plus EDLI and admin charges). With the wage-ceiling policy, PF is "
+             "calculated on at most ₹15,000 a month. Your payroll settings control this." + note, []),
+            (r"(what is|explain|tell me about).*\besi\b|\besi rate\b|esi contribution",
+             "ESI: the employee contributes 0.75% and the employer 3.25% of gross wages. It applies to employees "
+             "earning up to ₹21,000 a month." + note, [{'label': 'Open compliance', 'go': 'compliance'}]),
+            (r"professional tax|what is pt\b",
+             "Professional tax is a state-level tax on salaried income, deducted monthly. Slabs and limits differ by state, "
+             "so set your states in the payroll settings." + note, []),
+            (r"gratuity",
+             "Gratuity is payable after 5 years of continuous service: 15 days of last drawn basic (+DA) for each completed "
+             "year, i.e. basic × 15 ÷ 26 × years of service, capped at ₹20 lakh." + note, []),
+            (r"(what is|explain).*(tds|income tax)|how does tds work",
+             "TDS on salary is deducted every month from the projected yearly tax of each employee under the chosen tax "
+             "regime. It needs your company's TAN and each employee's PAN." + note,
+             [{'label': 'Open compliance', 'go': 'compliance'}]),
+            (r"how (do|can|to) .*(add|create|onboard).*(employee|people|staff)",
+             "To add people: open Onboarding > AI Setup, then upload a sheet (.xlsx or .csv), use + Add Individually, or "
+             "type here, for example \"Add Sasi Kumar, sasi@acme.com\" and press Save Changes.",
+             [{'label': 'Open AI Setup', 'go': 'journey'}]),
+            (r"how (do|can|to) .*run (the )?payroll",
+             "Open Payroll, pick the cycle, then follow the steps: Pre-check, Inputs, Calculate, Approve and Disburse.",
+             [{'label': 'Open payroll', 'go': 'payroll'}]),
+        ]
+        for pattern, text, actions in entries:
+            if re.search(pattern, low):
+                return {'reply': text, 'actions': actions}
+        return None
+
+    @http.route('/kredily/kai/chat', type='json', auth='user')
+    def kai_chat(self, message=''):
+        message = (message or '').strip()
+        if not message:
+            return {'reply': 'Ask me something, or use Quick Setup to add your people.'}
+        if re.match(r'^\s*(please\s+)?(add|create|onboard)\b', message, flags=re.I):
+            people = self._parse_people_text(message)
+            if people:
+                return {'reply': 'Added %d %s to the overview. Review them, then press Save Changes.'
+                        % (len(people), 'person' if len(people) == 1 else 'people'), 'people': people}
+        low = message.lower()
+        nav = re.match(r"^\s*(please\s+)?(open|go to|take me to|show me|show)\s+(the\s+)?(.+)$", low)
+        if nav:
+            for pat, label, go in [
+                    (r'employee|people|directory', 'the employee directory', 'people'),
+                    (r'attendance', 'attendance', 'attendance'), (r'leave', 'leave', 'leave'),
+                    (r'payroll|payslip', 'payroll', 'payroll'), (r'compliance', 'compliance', 'compliance'),
+                    (r'setup|onboarding|journey', 'the setup journey', 'journey'), (r'profile', 'your profile', 'profile')]:
+                if re.search(pat, nav.group(4)):
+                    return {'reply': 'Opening %s.' % label,
+                            'actions': [{'label': 'Open ' + label, 'go': go, 'auto': True}]}
+        faq = self._kai_faq(low)
+        if faq:
+            return faq
+        parts, actions = [], []
+        for pattern, handler in self._kai_intents():
+            if re.search(pattern, low):
+                try:
+                    text, acts = handler()
+                except Exception:
+                    _logger.exception('Kai intent failed')
+                    continue
+                parts.append(text)
+                for a in acts:
+                    if a not in actions:
+                        actions.append(a)
+        if parts:
+            return {'reply': '\n\n'.join(parts), 'actions': actions[:3]}
+        # Open-ended question: AI (if a key is set) with a snapshot of the company's numbers
+        snapshot = {}
+        try:
+            data = request.env['kredily.payroll'].get_dashboard_data(refresh=False)
+            tasks = self._setup_tasks()
+            snapshot = {
+                'employees': data.get('total_employees'),
+                'setup_done': '%d/%d' % (len([t for t in tasks if t[1]]), len(tasks)),
+                'setup_left': [t[0] for t in tasks if not t[1]],
+                'compliance_score': self._compliance_data()['score'],
+            }
+        except Exception:
+            _logger.exception('Kai snapshot failed')
+        text, err = request.env['kredily.claude'].ask(
+            "You are KAI, an HR and payroll assistant inside Kredily for an Indian company. "
+            "Answer briefly in plain text. Use only the JSON snapshot for company figures; "
+            "if the answer is not in it, say you don't have that data. Never invent numbers.",
+            json.dumps({'question': message, 'snapshot': snapshot}, default=str), max_tokens=300)
+        if text:
+            return {'reply': text}
+        if err == 'not_configured':
+            return {'reply': "I can answer questions about your employee count, setup status, who is absent today, "
+                             "pending leave, payroll and compliance from your own records. For other questions, "
+                             "an admin needs to connect Kai's AI (system parameter kredily.anthropic_api_key). "
+                             "You can also tell me who to add, e.g. \"Add Sasi Kumar, sasi@acme.com\"."}
+        return {'reply': "I couldn't reach the AI service just now. Please try again in a moment."}
+
+    @http.route('/kredily/kai/feedback', type='json', auth='user')
+    def kai_feedback(self, rating='', question='', answer=''):
+        """Thumbs up/down on a Kai answer, kept in Settings > Technical > Logging."""
+        request.env['ir.logging'].sudo().create({
+            'name': 'kredily.kai.feedback', 'type': 'server', 'level': 'INFO',
+            'dbname': request.env.cr.dbname, 'path': 'kredily/kai', 'line': '0', 'func': 'feedback',
+            'message': 'rating=%s | question=%s | answer=%s' % (rating, (question or '')[:300], (answer or '')[:600]),
+        })
+        return {'ok': True}
+
+    @http.route('/kredily/onboarding/save_people', type='json', auth='user')
+    def onboarding_save_people(self, rows=None):
+        # new hires may start inactive (pending approval), so look at inactive employees too
+        Employee = request.env['hr.employee'].with_context(active_test=False)
+        created, skipped, pending = 0, 0, 0
+        for r in rows or []:
+            name = ' '.join(x for x in ((r.get('first') or '').strip(), (r.get('last') or '').strip()) if x)
+            if (not name or Employee.search([('name', '=ilike', name)], limit=1)
+                    or self._employee_duplicate_messages(request.env, (r.get('phone') or '').strip(), (r.get('email') or '').strip())):
+                skipped += 1
+                continue
+            vals = {'name': name}
+            if (r.get('email') or '').strip():
+                vals['work_email'] = r['email'].strip()
+            if (r.get('phone') or '').strip():
+                vals['mobile_phone'] = r['phone'].strip()
+            dept = (r.get('department') or '').strip()
+            if dept:
+                d = request.env['hr.department'].search([('name', '=ilike', dept)], limit=1)
+                if d:
+                    vals['department_id'] = d.id
+            desig = (r.get('designation') or '').strip()
+            if desig:
+                j = request.env['hr.job'].search([('name', '=ilike', desig)], limit=1)
+                if j:
+                    vals['job_id'] = j.id
+            doj = (r.get('doj') or '').strip()
+            if doj and 'kredily_date_of_joining' in Employee._fields:
+                try:
+                    vals['kredily_date_of_joining'] = datetime.datetime.strptime(doj, '%Y-%m-%d').date()
+                except ValueError:
+                    pass
+            rec = Employee.create(vals)
+            created += 1
+            if not rec.active:
+                pending += 1
+        return {'created': created, 'skipped': skipped, 'pending_approval': pending}
+
+    @http.route('/kredily/onboarding/meta', type='json', auth='user')
+    def onboarding_meta(self):
+        """Setup prizes only apply to new signups (company created in the last 30 days)."""
+        company = request.env.company
+        created = company.create_date.date() if company.create_date else None
+        today = fields.Date.context_today(request.env.user)
+        return {'is_new_signup': bool(created and (today - created).days <= 30)}
 
     @http.route('/kredily/setup/payroll_settings/get', type='json', auth='user')
     def payroll_settings_get(self):
