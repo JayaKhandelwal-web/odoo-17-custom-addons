@@ -180,3 +180,10 @@ body.kredily-force-fullscreen .o_content {
 .knd2-nav-scroll::-webkit-scrollbar { width: calc(3px / .8) !important; }
 .knd2-nav-scroll::-webkit-scrollbar-track { background: transparent !important; }
 .knd2-nav-scroll::-webkit-scrollbar-thumb { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+
+/* ── Scrollbar colours exactly as the Kredily app: transparent track, lavender thumb rgba(91,91,255,.25) ── */
+.o_web_client.kredily-active *::-webkit-scrollbar,
+.o_web_client.kredily-active *::-webkit-scrollbar-track,
+.o_web_client.kredily-active *::-webkit-scrollbar-corner { background: transparent !important; }
+.o_web_client.kredily-active *::-webkit-scrollbar-thumb,
+.o_web_client.kredily-active *::-webkit-scrollbar-thumb:hover { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }

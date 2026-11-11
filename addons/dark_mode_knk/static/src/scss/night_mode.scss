@@ -323,7 +323,7 @@ body.knk_night_mode .o_field_statusbar_duration > .o_statusbar_status > .o_arrow
     border-bottom: 1px solid #242733;
 }
 
-.knk_night_mode ::-webkit-scrollbar {
+.knk_night_mode *:not(.knd2-home[data-theme="light"] *)::-webkit-scrollbar {
     background: #242733;
     width: 1px;
     height: 3px;
@@ -333,7 +333,7 @@ body.knk_night_mode .o_field_statusbar_duration > .o_statusbar_status > .o_arrow
     background: #3C3E4B !important;
 }
 
-.knk_night_mode ::-webkit-scrollbar-thumb {
+.knk_night_mode *:not(.knd2-home[data-theme="light"] *)::-webkit-scrollbar-thumb {
     background-color: #242733;
 }
 
