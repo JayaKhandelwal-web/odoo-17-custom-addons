@@ -994,10 +994,10 @@
         </div>
 
         <t t-if="state.dashRole === 'ceo'">
-        <div class="p2-ai" style="margin:0 0 18px;">
+        <div class="p2-ai" style="margin:0 0 18px;" t-if="!state.aiInsightDismissed">
           <div class="p2-ai-icon">&#10022;</div>
           <div class="p2-ai-body">
-            <div class="p2-ai-label" t-esc="'Kredily AI &#183; ' + dateLabel"/>
+            <div class="p2-ai-label" t-esc="'KAI &#183; CEO Insight'.toUpperCase()"/>
             <div class="p2-ai-text">
               <t t-if="state.claudeInsight"><t t-esc="state.claudeInsight"/></t>
               <t t-else="">
@@ -1009,7 +1009,8 @@
             </div>
           </div>
           <div class="p2-ai-chips">
-            <button type="button" class="p2-ai-chip" t-on-click="openPayrollV2">View Payroll &#8594;</button>
+            <button type="button" class="p2-ai-chip" t-on-click="openPayrollV2">View Report &#8594;</button>
+            <button type="button" class="p2-ai-chip" t-on-click="dismissAiInsight">Dismiss</button>
           </div>
         </div>
 
@@ -1043,7 +1044,10 @@
 
         <div class="knd2-promo-row" style="margin-bottom:18px;">
           <div class="p2-card" style="flex:1;">
-            <div class="p2-card-title">&#128200; Headcount Trend</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="p2-card-title">&#128200; Headcount Trend</div>
+              <span style="font-size:12px;color:var(--ink-subtle);">6 months</span>
+            </div>
             <div class="knd2-chart-bars">
               <t t-foreach="state.headcountTrend" t-as="m" t-key="m_index">
                 <div class="knd2-chart-bar-col">
@@ -1053,9 +1057,19 @@
                 </div>
               </t>
             </div>
+            <t t-if="state.headcountTrend.length">
+              <t t-set="hcDelta" t-value="state.headcountTrend[state.headcountTrend.length - 1].value - state.headcountTrend[0].value"/>
+              <div style="font-size:12px;color:var(--ink-subtle);margin-top:10px;">
+                <t t-esc="state.headcountTrend[state.headcountTrend.length - 1].value"/> employees &#183;
+                <span t-att-style="'font-weight:700;color:' + (hcDelta &gt;= 0 ? '#16a34a' : '#dc2626')"><t t-esc="hcDelta &gt;= 0 ? '&#9650; +' : '&#9660; '"/><t t-esc="hcDelta"/></span> over 6 months
+              </div>
+            </t>
           </div>
           <div class="p2-card" style="flex:1;">
-            <div class="p2-card-title">&#128176; Payroll Spend</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="p2-card-title">&#128176; Payroll Spend</div>
+              <span style="font-size:12px;color:var(--ink-subtle);">&#8377; Cr &#183; 6 months</span>
+            </div>
             <t t-if="!payrollTrendHasData">
               <div class="knd2-chart-empty">No completed payroll run in this period</div>
             </t>
@@ -1240,26 +1254,34 @@
         <div class="knd2-promo-row" style="margin-bottom:18px;align-items:stretch;">
           <div class="p2-card" style="flex:1;">
             <div class="p2-card-title">&#9878;&#65039; Compliance Status</div>
-            <div class="knd2-compliance-row">
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasPF ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
+            <div class="knd2-compliance-list">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
                 <span class="knd2-compliance-label">PF</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasPF ? 'Configured' : 'Not configured'"/>
+                <t t-if="state.setupSettings.hasPF"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
+                <t t-else=""><span t-att-style="'font-weight:700;color:#dc2626;'">&#9888; Violation</span></t>
               </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasESI ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
+                <span class="knd2-compliance-label">PF wage ceiling</span>
+                <span style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
                 <span class="knd2-compliance-label">ESI</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasESI ? 'Configured' : 'Not configured'"/>
+                <t t-if="state.setupSettings.hasESI"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
+                <t t-else=""><span t-att-style="'font-weight:700;color:#d97706;'">&#9888; Needs review</span></t>
               </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.setupSettings.hasPT ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
+                <span class="knd2-compliance-label">ESI eligibility</span>
+                <span style="color:var(--ink-subtle);font-weight:600;">Not assessed</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
                 <span class="knd2-compliance-label">PT</span>
-                <span class="knd2-compliance-state" t-esc="state.setupSettings.hasPT ? 'Configured' : 'Not configured'"/>
+                <t t-if="state.setupSettings.hasPT"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
+                <t t-else=""><span t-att-style="'font-weight:700;color:#d97706;'">&#9888; Needs review</span></t>
               </div>
-              <div class="knd2-compliance-item">
-                <span t-attf-class="knd2-compliance-dot {{ state.data.income_tax ? 'knd2-compliance-on' : 'knd2-compliance-off' }}"/>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;">
                 <span class="knd2-compliance-label">TDS</span>
-                <span class="knd2-compliance-state" t-esc="state.data.income_tax ? 'Active this cycle' : 'No deductions this cycle'"/>
+                <t t-if="state.data.income_tax"><span style="color:#16a34a;font-weight:700;">&#10003; Compliant</span></t>
+                <t t-else=""><span t-att-style="'font-weight:700;color:#dc2626;'">&#9888; Violation</span></t>
               </div>
             </div>
           </div>
@@ -11149,9 +11171,16 @@
 
         <div class="knd2-side-card">
           <div class="knd2-side-title-row">
-            <div class="knd2-side-title"><i class="fa fa-tag"/> Employee Discounts</div>
+            <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
+            <span class="knd2-side-link">All brands &#8594;</span>
           </div>
-          <div class="knd2-side-empty">Brand offers coming soon.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;">
+            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">F &#183; 5%</span>
+            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">amazon &#183; 4%</span>
+            <span class="knd2-ann-time" style="padding:6px 10px;border-radius:10px;background:var(--surface-2,#f4f4f8);">M &#183; 12%</span>
+          </div>
+          <div class="knd2-side-note">+97 more brands</div>
+          <button type="button" class="knd2-refer-btn">Shop 100+ Brands &#8594;</button>
         </div>
 
         <div class="knd2-side-card">
@@ -11181,7 +11210,8 @@
 
         <div class="knd2-side-card knd2-side-refer">
           <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
-          <div class="knd2-side-note">They get &#8377;40,000 plan free &#183; You get &#8377;10,000 Amazon voucher</div>
+          <div class="knd2-side-note">&#9989; They get &#8377;40,000 plan free for 1 Year</div>
+          <div class="knd2-side-note">&#9989; You get &#8377;10,000 Amazon voucher</div>
           <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
         </div>
       </aside>

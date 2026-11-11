@@ -1382,6 +1382,7 @@ export class KredilyDashboard extends Component {
                 form: { id: null, kind: 'holiday', name: '', date: '', picks: {} },
             },
             upcomingBirthdays: [],
+            aiInsightDismissed: false,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
@@ -6001,6 +6002,10 @@ export class KredilyDashboard extends Component {
     }
 
     // ── Misc buttons ──
+    dismissAiInsight() {
+        this.state.aiInsightDismissed = true;
+    }
+
     async shareReferral() {
         const text = `Run payroll, attendance and compliance on Kredily: ${window.location.origin}`;
         try {
