@@ -158,3 +158,25 @@ body.kredily-force-fullscreen .o_content {
 .knd2-tb-role-btn:last-child { width: calc(81px / .8); padding: 0; }
 .knd2-tb-search { margin-left: calc(-3.4px / .8) !important; }
 .knd2-tb-roles { margin-right: calc(2px / .8); }
+
+/* ── Match Kredily app: blur strengths + scrollbars (rendered px / .8 because .kd-root is zoom:.8) ── */
+/* rail + top bar bar are not blurred in the Kredily app */
+.knd2-topbar, .knd2-brand, .knd2-nav { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* top-bar controls */
+.knd2-tb-menu, .knd2-tb-roles, .knd2-tb-icon-btn { backdrop-filter: blur(calc(12px / .8)); -webkit-backdrop-filter: blur(calc(12px / .8)); }
+.knd2-tb-search { backdrop-filter: blur(calc(14px / .8)); -webkit-backdrop-filter: blur(calc(14px / .8)); }
+/* insight strip + KPI tiles */
+.p2-ai, .p2-kpi-tile { backdrop-filter: blur(calc(32px / .8)) saturate(2) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) !important; }
+/* cards / side panels */
+.p2-card, .knd2-attsnap-card, .knd2-side-card { backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.04) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.04) !important; }
+.knd2-clock-card { backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.05) !important; -webkit-backdrop-filter: blur(calc(32px / .8)) saturate(2) brightness(1.05) !important; }
+
+/* main + right-column scrollbars: 8px, soft lavender thumb */
+.knd2-main::-webkit-scrollbar, .knd2-side::-webkit-scrollbar { width: calc(8px / .8) !important; height: calc(8px / .8) !important; }
+.knd2-main::-webkit-scrollbar-track, .knd2-side::-webkit-scrollbar-track { background: transparent !important; }
+.knd2-main::-webkit-scrollbar-thumb, .knd2-side::-webkit-scrollbar-thumb { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
+.knd2-main::-webkit-scrollbar-thumb:hover, .knd2-side::-webkit-scrollbar-thumb:hover { background: rgba(91,91,255,.25) !important; }
+/* rail scrollbar: 3px */
+.knd2-nav-scroll::-webkit-scrollbar { width: calc(3px / .8) !important; }
+.knd2-nav-scroll::-webkit-scrollbar-track { background: transparent !important; }
+.knd2-nav-scroll::-webkit-scrollbar-thumb { background: rgba(91,91,255,.25) !important; border-radius: calc(6px / .8) !important; }
