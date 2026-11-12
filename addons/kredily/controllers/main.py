@@ -114,9 +114,9 @@ class KredilyController(http.Controller):
         add('PF', 'violation' if miss else 'compliant', len(pf_emp),
             '%d PF-enrolled employees; %d missing a UAN.' % (len(pf_emp), miss))
 
-        # PF wage ceiling: with the ceiling policy on, employee PF must not exceed 12% of 15,000
+        # PF wage ceiling: with the ceiling policy on, employee PF must not exceed 12% of 25,000
         if regs and cfg.get('pf_ceiling', True):
-            over = len(regs.filtered(lambda r: (r.pf_employee or 0) > 1800.5))
+            over = len(regs.filtered(lambda r: (r.pf_employee or 0) > 3000.5))
             if over:
                 add('PF wage ceiling', 'violation', len(regs),
                     '%d employees have PF above the wage ceiling.' % over)
@@ -1043,7 +1043,7 @@ class KredilyController(http.Controller):
             (r"(what is|explain|tell me about).*\b(pf|provident fund)\b|\bpf rate\b|pf contribution",
              "Provident Fund (PF): the employee contributes 12% of PF wages (basic + DA) and the employer matches 12% "
              "(8.33% goes to EPS, the rest to EPF, plus EDLI and admin charges). With the wage-ceiling policy, PF is "
-             "calculated on at most ₹15,000 a month. Your payroll settings control this." + note, []),
+             "calculated on at most ₹25,000 a month. Your payroll settings control this." + note, []),
             (r"(what is|explain|tell me about).*\besi\b|\besi rate\b|esi contribution",
              "ESI: the employee contributes 0.75% and the employer 3.25% of gross wages. It applies to employees "
              "earning up to ₹21,000 a month." + note, [{'label': 'Open compliance', 'go': 'compliance'}]),
