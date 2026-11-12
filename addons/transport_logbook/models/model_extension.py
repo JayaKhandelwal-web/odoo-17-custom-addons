@@ -27,8 +27,30 @@ class SimplyFleetVehicleDashboard(models.Model):
     # Add computed fields for dashboard
     logbook_trip_count = fields.Integer(string='Total Trips', compute='_compute_logbook_stats')
     logbook_total_distance = fields.Float(string='Total Distance', compute='_compute_logbook_stats')
-    logbook_entry_count = fields.Integer(string='Entry Count', compute='_compute_logbook_stats')
-    
+    logbook_entry_count = fields.Integer(
+        string='Entry Count',
+        compute='_compute_logbook_stats',
+        search='_search_logbook_entry_count',
+    )
+
+    def _search_logbook_entry_count(self, operator, value):
+        """Allow domains on the non-stored entry count by filtering in Python."""
+        ops = {
+            '=': lambda a, b: a == b,
+            '!=': lambda a, b: a != b,
+            '>': lambda a, b: a > b,
+            '>=': lambda a, b: a >= b,
+            '<': lambda a, b: a < b,
+            '<=': lambda a, b: a <= b,
+            'in': lambda a, b: a in b,
+            'not in': lambda a, b: a not in b,
+        }
+        if operator not in ops:
+            raise ValueError("Unsupported operator for logbook_entry_count: %s" % operator)
+        vehicles = self.with_context(active_test=False).sudo().search([])
+        matched = vehicles.filtered(lambda v: ops[operator](v.logbook_entry_count, value))
+        return [('id', 'in', matched.ids)]
+
     @api.depends()
     def _compute_logbook_stats(self):
         for vehicle in self:

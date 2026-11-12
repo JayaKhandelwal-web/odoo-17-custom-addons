@@ -1459,7 +1459,7 @@ class KredilyPayRegister(models.Model):
         totals = [0.0] * 5
         missing_uan = []
         for i, r in enumerate(rows, start=1):
-            epf_wages = min(r.basic, 15000.0) if capped else r.basic
+            epf_wages = min(r.basic, 25000.0) if capped else r.basic
             eps_wages = min(r.basic, 15000.0)
             edli_wages = min(r.basic, 15000.0)
             ee_share = round(r.pf_employee)

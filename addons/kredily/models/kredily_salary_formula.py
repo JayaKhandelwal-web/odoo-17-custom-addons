@@ -10,7 +10,7 @@ All inputs/outputs are MONTHLY amounts, unrounded - callers round for display.
     Basic             = 45% of CTC
     HRA               = 0
     PF Employer       = 12% of PF wage, where PF wage is Basic, capped at
-                        Rs. 15,000 when the statutory ceiling applies
+                        Rs. 25,000 when the PF ceiling applies
                         (company "Apply statutory minimum ceiling" setting, or
                         the employee's own Statutory Minimum flag)
     PF Employee       = same as PF Employer
@@ -40,7 +40,7 @@ EDLI_PCT = 0.005  # EDLI contribution (A/c 21), on PF wage capped at the ceiling
 ESI_EMPLOYER_PCT = 0.0325
 ESI_EMPLOYEE_PCT = 0.0075
 ESI_WAGE_LIMIT = 21000  # monthly CTC above which ESI does not apply
-PF_WAGE_CEILING = 15000.0  # statutory monthly PF wage ceiling
+PF_WAGE_CEILING = 25000.0  # company PF wage ceiling (Rs. 25,000 per real Kredily settings)
 
 
 def esi_wage_eligible(monthly_ctc):

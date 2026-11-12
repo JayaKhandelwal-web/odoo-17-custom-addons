@@ -13,7 +13,7 @@
              t-on-click="() => this.state.payslipActiveFormat = fmt">
           <t t-if="fmt === 'Custom'">Custom Format</t>
           <t t-else="">Format <t t-esc="fmt"/></t>
-          <i t-if="String(state.payslipDefaultFormat) === String(fmt)" class="fa fa-star" title="Company Default" style="margin-left:6px;color:#d97706;"/>
+          <i t-if="('' + state.payslipDefaultFormat) === ('' + fmt)" class="fa fa-star" title="Company Default" style="margin-left:6px;color:#d97706;"/>
         </div>
       </t>
     </div>
@@ -33,7 +33,7 @@
         <div style="display:flex;gap:10px;align-items:center;">
           <a class="kd-slip-reg-addr-link" target="_blank"
              t-att-href="'/kredily/payslip/preview?format=' + state.payslipActiveFormat">Preview PDF</a>
-          <t t-if="String(state.payslipDefaultFormat) === String(state.payslipActiveFormat)">
+          <t t-if="('' + state.payslipDefaultFormat) === ('' + state.payslipActiveFormat)">
             <button class="kd-slip-default-btn kd-slip-default-active"><i class="fa fa-check"/> Company Default</button>
           </t>
           <t t-else="">

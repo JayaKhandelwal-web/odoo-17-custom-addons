@@ -13,7 +13,7 @@ class KredilyPayrollSettings(models.Model):
         ('basic_sa_12', '(Basic + Special Allowance) * 12%'),
         ('basic_da_12', '(Basic + Da) * 12%'),
     ], string='Employee Contribution')
-    pf_ceiling = fields.Boolean(string='PF Ceiling at Rs. 15000', default=True)
+    pf_ceiling = fields.Boolean(string='PF Ceiling at Rs. 25000', default=True)
     has_esi = fields.Boolean(string='Has ESI', default=True)
     pf_in_ctc = fields.Boolean(string='Employer PF included in CTC', default=True)
     pf_edli_in_ctc = fields.Boolean(string='Include EDLI & PF admin charges in CTC', default=False)
