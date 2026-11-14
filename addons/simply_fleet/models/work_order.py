@@ -17,10 +17,12 @@ class VehicleWorkOrder(models.Model):
                                 required=True, tracking=True)
     inspection_id = fields.Many2one('simply.fleet.vehicle.inspection', 
                                    string='Related Inspection', tracking=True)
-    date = fields.Date(string='Creation Date', default=fields.Date.today, 
+    date = fields.Date(string='Creation Date', default=fields.Date.today,
                       required=True, tracking=True)
     scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
     completion_date = fields.Date(string='Completion Date', tracking=True)
+    started_on = fields.Datetime(string='Started On', tracking=True)
+    completed_on = fields.Datetime(string='Completed On', tracking=True)
     
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -91,16 +93,17 @@ class VehicleWorkOrder(models.Model):
     purchase_order_number = fields.Char(string='Purchase Order #')
     odometer = fields.Float(string='Odometer')
     repair_reason = fields.Selection([
-        ('breakdown', 'Breakdown'),
-        ('scheduled_maintenance', 'Scheduled Maintenance'),
         ('accident', 'Accident'),
-        ('inspection_failure', 'Inspection Failure'),
-        ('recall', 'Recall'),
+        ('breakdown', 'Breakdown'),
+        ('capital_improvement', 'Capital Improvement'),
+        ('drivers_report', "Driver's Report"),
+        ('no_start', 'No Start'),
         ('other', 'Other'),
+        ('pm_followup', 'PM Follow-up'),
     ], string='Repair Reason')
     repair_class = fields.Selection([
-        ('preventive', 'Preventive'),
-        ('corrective', 'Corrective'),
+        ('non_scheduled', 'Non-Scheduled'),
+        ('scheduled', 'Scheduled'),
         ('emergency', 'Emergency'),
     ], string='Repair Class')
     repair_site_id = fields.Many2one('simply.fleet.service.station', string='Repair Site')
@@ -444,27 +447,56 @@ class VehicleWorkOrder(models.Model):
             })
 
     def action_start(self):
-        """Start the work order"""
+        """Start the work order (mobile 'Accept Work Order')"""
         for order in self:
             vals = {
                 'state': 'in_progress'
             }
-            
+            if not order.started_on:
+                vals['started_on'] = fields.Datetime.now()
+
             if order.work_order_line_ids:
                 for line in order.work_order_line_ids:
                     if line.state == 'pending':
                         line.write({'state': 'in_progress'})
-            
+
             order.write(vals)
+
+    def action_pause(self):
+        """Pause an in-progress work order (mobile 'Pause WO'). Stops running task timers."""
+        for order in self:
+            if order.state != 'in_progress':
+                raise UserError(_('Only a work order that is In Progress can be paused.'))
+            order.write({'state': 'paused'})
+
+    def action_resume(self):
+        """Resume a paused work order (mobile 'Resume WO')."""
+        for order in self:
+            if order.state != 'paused':
+                raise UserError(_('Only a Paused work order can be resumed.'))
+            order.write({'state': 'in_progress'})
+
+    def action_close(self):
+        """Close a work order from mobile ('Close WO'). Blocks if any linked
+        issue is not yet closed, matching the reference app's validation,
+        then auto-completes all running tasks."""
+        for order in self:
+            unresolved = order.issue_ids.filtered(lambda i: i.status != 'closed')
+            if unresolved:
+                raise UserError(_(
+                    'Cannot close the work order. Please validate all associated issues before proceeding'
+                ))
+            order.action_complete()
 
     def action_complete(self):
         """Complete the work order and set completion date"""
         for order in self:
             vals = {
                 'state': 'done',
-                'completion_date': fields.Date.today()
+                'completion_date': fields.Date.today(),
+                'completed_on': fields.Datetime.now(),
             }
-            
+
             if order.work_order_line_ids:
                 for line in order.work_order_line_ids:
                     if line.state != 'cancelled':
@@ -472,7 +504,7 @@ class VehicleWorkOrder(models.Model):
                             'state': 'done',
                             'completion_date': fields.Date.today()
                         })
-            
+
             order.write(vals)
 
     def action_scan_barcode(self):
