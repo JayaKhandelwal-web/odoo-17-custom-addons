@@ -17,6 +17,29 @@ const VEHICLE_STATUS_META = {
     inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
 };
 
+/* Matches STATE_META in sf_work_order_shell.js — kept local to this file
+   since the two mobile components don't share module state. */
+const WO_STATE_META = {
+    draft:       { label: "Open" },
+    confirmed:   { label: "Open" },
+    in_progress: { label: "In Progress" },
+    paused:      { label: "Paused" },
+    done:        { label: "Closed" },
+    cancelled:   { label: "Cancelled" },
+};
+
+/* "Xd:Yh:Zm" (or "Yh:Zm" under a day), matching the reference app's
+   Time Since Acceptance / Time Taken To Complete display. */
+function sfWoElapsedDisplay(fromStr, toStr) {
+    if (!fromStr) return "-";
+    const from = new Date(fromStr.replace(" ", "T") + "Z");
+    const to = toStr ? new Date(toStr.replace(" ", "T") + "Z") : new Date();
+    let mins = Math.max(0, Math.round((to - from) / 60000));
+    const days = Math.floor(mins / 1440); mins -= days * 1440;
+    const hours = Math.floor(mins / 60); mins -= hours * 60;
+    return (days > 0 ? days + "d:" : "") + hours + "h:" + mins + "m";
+}
+
 let _lineSeq = 1;
 let _attachSeq = 1;
 let _batchLocSeq = 1;
@@ -35,12 +58,15 @@ class SfWorkOrderFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_work_order_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit Work Order' : 'Add Work Order'"/></span>
         </div>
         <div class="sf-hdr-right">
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
-            <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
+            <button class="sf-cancel-btn sf-desktop-only" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
 
@@ -50,7 +76,244 @@ class SfWorkOrderFormView extends Component {
         </div>
     </t>
     <t t-else="">
-        <div class="sf-card sf-form-card">
+        <!-- ═══════════════ MOBILE: Work Order Info / Issues /
+             Technicians / Timelines cards, matching the reference
+             app's mobile Edit Work Order screen exactly (captured
+             live). Service Tasks + Attachments + Invoice# reuse the
+             existing desktop markup below, just restyled to stack
+             full-width on mobile instead of sitting in a right
+             column. ═══════════════ -->
+        <t t-if="state.form.vehicle_id">
+        <div class="sf-mob-only sf-wo-mob-scroll">
+            <div class="sf-eq-mob-card">
+                <div class="sf-eq-mob-card-title" style="display:flex;align-items:center;justify-content:space-between;">
+                    Work Order Information
+                    <t t-if="state.resId">
+                        <span t-attf-class="sf-badge {{state.form.state === 'in_progress' ? 'sf-badge-warning' : (state.form.state === 'done' ? 'sf-badge-success' : (state.form.state === 'paused' ? 'sf-badge-secondary' : 'sf-badge-info'))}}"><t t-esc="stateLabel"/></span>
+                    </t>
+                </div>
+                <div class="sf-eq-mob-row2">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Work Order #</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="state.form.name || 'New'"/></div>
+                    </div>
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Priority</label>
+                        <select t-attf-class="sf-form-select{{ state.attemptedSaveOrder and !state.form.priority ? ' sf-input-invalid' : '' }}" t-on-change="(ev) => this.onField('priority', ev.target.value)">
+                            <option value="" t-att-selected="state.form.priority === ''">Select Priority</option>
+                            <option value="low" t-att-selected="state.form.priority === 'low'">Low</option>
+                            <option value="medium" t-att-selected="state.form.priority === 'medium'">Medium</option>
+                            <option value="high" t-att-selected="state.form.priority === 'high'">High</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="sf-eq-mob-row2">
+                    <input class="sf-form-input" type="text" placeholder="Purchase Order #" t-att-value="state.form.purchase_order_number" t-on-input="(ev) => this.onField('purchase_order_number', ev.target.value)"/>
+                    <input class="sf-form-input" type="text" placeholder="Invoice #" t-att-value="state.form.invoice_number" t-on-input="(ev) => this.onField('invoice_number', ev.target.value)"/>
+                </div>
+                <div class="sf-form-field">
+                    <select class="sf-form-select" t-on-change="(ev) => this.onField('repair_reason', ev.target.value)">
+                        <option value="" t-att-selected="state.form.repair_reason === ''">Repair Reason</option>
+                        <option value="accident" t-att-selected="state.form.repair_reason === 'accident'">Accident</option>
+                        <option value="breakdown" t-att-selected="state.form.repair_reason === 'breakdown'">Breakdown</option>
+                        <option value="capital_improvement" t-att-selected="state.form.repair_reason === 'capital_improvement'">Capital Improvement</option>
+                        <option value="drivers_report" t-att-selected="state.form.repair_reason === 'drivers_report'">Driver's Report</option>
+                        <option value="no_start" t-att-selected="state.form.repair_reason === 'no_start'">No Start</option>
+                        <option value="other" t-att-selected="state.form.repair_reason === 'other'">Other</option>
+                        <option value="pm_followup" t-att-selected="state.form.repair_reason === 'pm_followup'">PM Follow-up</option>
+                    </select>
+                </div>
+                <div class="sf-eq-mob-row2">
+                    <select class="sf-form-select" t-on-change="(ev) => this.onField('repair_class', ev.target.value)">
+                        <option value="" t-att-selected="state.form.repair_class === ''">Repair Class</option>
+                        <option value="non_scheduled" t-att-selected="state.form.repair_class === 'non_scheduled'">Non-Scheduled</option>
+                        <option value="scheduled" t-att-selected="state.form.repair_class === 'scheduled'">Scheduled</option>
+                        <option value="emergency" t-att-selected="state.form.repair_class === 'emergency'">Emergency</option>
+                    </select>
+                    <select class="sf-form-select" t-on-change="(ev) => this.onField('repair_site_id', ev.target.value)">
+                        <option value="" t-att-selected="state.form.repair_site_id === ''">Repair Site</option>
+                        <t t-foreach="state.stations" t-as="s" t-key="s.id">
+                            <option t-att-value="s.id" t-att-selected="this.isSel(s.id, state.form.repair_site_id)"><t t-esc="s.name"/></option>
+                        </t>
+                    </select>
+                </div>
+            </div>
+
+            <div class="sf-eq-mob-card">
+                <div class="sf-eq-mob-card-title" style="display:flex;align-items:center;justify-content:space-between;">
+                    Issues
+                    <button type="button" class="sf-add-outline-btn" t-on-click="onOpenIssuePicker">+ Add</button>
+                </div>
+                <t t-if="state.linkedIssues.length === 0">
+                    <div class="sf-eq-mob-assoc-label">No issues attached</div>
+                </t>
+                <t t-foreach="state.linkedIssues" t-as="iss" t-key="iss.id">
+                    <div class="sf-eq-mob-assoc-row">
+                        <span class="sf-eq-mob-assoc-label"><t t-esc="iss.name"/></span>
+                        <span class="sf-task-remove-btn" t-on-click="() => this.onRemoveLinkedIssue(iss.id)">&#10005;</span>
+                    </div>
+                </t>
+            </div>
+
+            <div class="sf-eq-mob-card">
+                <div class="sf-eq-mob-card-title">Technicians</div>
+                <div class="sf-eq-mob-assoc-row" style="cursor:default;" t-on-click="onOpenTechnicianPicker">
+                    <span class="sf-eq-mob-assoc-label">Lead Technician</span>
+                    <span class="sf-eq-mob-assoc-link"><t t-esc="selectedTechnician ? selectedTechnician.name : 'Not Assigned'"/></span>
+                </div>
+            </div>
+
+            <div class="sf-eq-mob-card">
+                <div class="sf-eq-mob-card-title">Timelines</div>
+                <div class="sf-eq-mob-row2">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Created On</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="state.form.create_date_display || '-'"/></div>
+                    </div>
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Created By</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="state.form.created_by_name"/></div>
+                    </div>
+                </div>
+                <div class="sf-eq-mob-row2">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Due In</label>
+                        <select class="sf-form-select" t-on-change="(ev) => this.onField('due_in', ev.target.value)">
+                            <option value="" t-att-selected="state.form.due_in === ''">Not Set</option>
+                            <option value="1" t-att-selected="state.form.due_in === '1'">1 Day</option>
+                            <option value="3" t-att-selected="state.form.due_in === '3'">3 Days</option>
+                            <option value="7" t-att-selected="state.form.due_in === '7'">1 Week</option>
+                            <option value="14" t-att-selected="state.form.due_in === '14'">2 Weeks</option>
+                            <option value="30" t-att-selected="state.form.due_in === '30'">1 Month</option>
+                        </select>
+                    </div>
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Due On</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="dueOnDisplay"/></div>
+                    </div>
+                </div>
+                <t t-if="state.resId">
+                <div class="sf-eq-mob-row2">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Started On</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="startedOnDisplay"/></div>
+                    </div>
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Completed On</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="completedOnDisplay"/></div>
+                    </div>
+                </div>
+                <t t-if="state.form.state === 'in_progress' or state.form.state === 'paused'">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Time Since Acceptance</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="timeSinceAcceptanceDisplay"/></div>
+                    </div>
+                </t>
+                <t t-if="state.form.state === 'done'">
+                    <div class="sf-form-field" style="margin:0;">
+                        <label class="sf-form-label">Time Taken To Complete</label>
+                        <div class="sf-form-input" style="background:#f7f8fa;color:#6c757d;display:flex;align-items:center;"><t t-esc="timeTakenToCompleteDisplay"/></div>
+                    </div>
+                </t>
+                </t>
+            </div>
+
+            <div class="sf-eq-mob-card">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; cursor:pointer;" t-on-click="onToggleServiceTasks">
+                    <div class="sf-eq-mob-card-title" style="margin-bottom:2px;">Service Tasks</div>
+                    <svg t-att-style="state.showServiceTasks ? 'transform:rotate(180deg);' : ''" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <t t-if="state.showServiceTasks">
+                    <t t-foreach="state.lines" t-as="line" t-key="line.key">
+                        <div class="sf-eq-mob-assoc-row">
+                            <span class="sf-eq-mob-assoc-label"><t t-esc="line.name || 'Task'"/></span>
+                            <span class="sf-eq-mob-assoc-link"><t t-esc="this.lineTotal(line)"/></span>
+                        </div>
+                    </t>
+                    <button type="button" class="sf-add-outline-btn" style="margin-top:10px;" t-on-click="onOpenServiceTaskPicker">+ Add Task</button>
+                    <div class="sf-eq-mob-row2" style="margin-top:12px;">
+                        <span>Total: <t t-esc="taskTotals.subtotal"/></span>
+                        <span>Grand Total: <t t-esc="grandTotalDisplay"/></span>
+                    </div>
+                </t>
+            </div>
+
+            <a class="sf-eq-mob-card sf-explore-link" style="display:block;text-decoration:none;" t-on-click="onOpenNotesModal">
+                Notes / Progress Updates (<t t-esc="state.notesList.length"/>)
+            </a>
+
+            <t t-if="state.resId">
+            <div class="sf-eq-mob-card" style="display:flex;gap:10px;">
+                <t t-if="state.form.state === 'draft' or state.form.state === 'confirmed'">
+                    <button type="button" class="sf-save-btn" style="flex:1;" t-on-click="onAcceptWorkOrder">Accept Work Order</button>
+                </t>
+                <t t-if="state.form.state === 'in_progress'">
+                    <button type="button" class="sf-cancel-btn" style="flex:1;" t-on-click="onOpenPauseConfirm">Pause WO</button>
+                    <button type="button" class="sf-save-btn" style="flex:1;" t-on-click="onOpenCloseConfirm">Close WO</button>
+                </t>
+                <t t-if="state.form.state === 'paused'">
+                    <button type="button" class="sf-cancel-btn" style="flex:1;" t-on-click="onOpenResumeConfirm">Resume WO</button>
+                    <button type="button" class="sf-save-btn" style="flex:1;" t-on-click="onOpenCloseConfirm">Close WO</button>
+                </t>
+            </div>
+            </t>
+        </div>
+        </t>
+
+        <!-- ═══════════════ Pause / Resume / Close confirm dialogs ═══ -->
+        <t t-if="state.showPauseConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onClosePauseConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onClosePauseConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        <strong>Pause Work Order?</strong><br/>Pausing will stop all running task timers.
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onClosePauseConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmPause">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+        <t t-if="state.showResumeConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseResumeConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseResumeConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        <strong>Resume Work Order?</strong><br/>Starting/Resuming a task will resume the work order.
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseResumeConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmResume">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+        <t t-if="state.showCloseConfirm">
+            <div class="sf-confirm-overlay" t-on-click="onCloseCloseConfirm">
+                <div class="sf-confirm-dialog" t-on-click.stop="() => {}">
+                    <span class="sf-confirm-close" t-on-click="onCloseCloseConfirm">&#10005;</span>
+                    <div class="sf-confirm-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-confirm-text">
+                        Closing this work order will auto-complete all running tasks. Continue?
+                    </div>
+                    <div class="sf-confirm-actions">
+                        <button class="sf-confirm-btn-no" t-on-click="onCloseCloseConfirm">No</button>
+                        <button class="sf-confirm-btn-yes" t-on-click="onConfirmClose">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <div class="sf-card sf-form-card sf-desktop-only">
             <div class="sf-wo-form-row">
                 <div class="sf-wo-form-col-left">
                     <div class="sf-mileage-top-row">
@@ -123,13 +386,14 @@ class SfWorkOrderFormView extends Component {
                         <div class="sf-form-field sf-wo-form-field-full">
                             <label class="sf-form-label">Repair Reason</label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('repair_reason', ev.target.value)">
-                                <option value="" t-att-selected="state.form.repair_reason === ''">Select repair reason</option>
-                                <option value="breakdown" t-att-selected="state.form.repair_reason === 'breakdown'">Breakdown</option>
-                                <option value="scheduled_maintenance" t-att-selected="state.form.repair_reason === 'scheduled_maintenance'">Scheduled Maintenance</option>
+                                <option value="" t-att-selected="state.form.repair_reason === ''">Repair Reason</option>
                                 <option value="accident" t-att-selected="state.form.repair_reason === 'accident'">Accident</option>
-                                <option value="inspection_failure" t-att-selected="state.form.repair_reason === 'inspection_failure'">Inspection Failure</option>
-                                <option value="recall" t-att-selected="state.form.repair_reason === 'recall'">Recall</option>
+                                <option value="breakdown" t-att-selected="state.form.repair_reason === 'breakdown'">Breakdown</option>
+                                <option value="capital_improvement" t-att-selected="state.form.repair_reason === 'capital_improvement'">Capital Improvement</option>
+                                <option value="drivers_report" t-att-selected="state.form.repair_reason === 'drivers_report'">Driver's Report</option>
+                                <option value="no_start" t-att-selected="state.form.repair_reason === 'no_start'">No Start</option>
                                 <option value="other" t-att-selected="state.form.repair_reason === 'other'">Other</option>
+                                <option value="pm_followup" t-att-selected="state.form.repair_reason === 'pm_followup'">PM Follow-up</option>
                             </select>
                         </div>
                     </div>
@@ -138,9 +402,9 @@ class SfWorkOrderFormView extends Component {
                         <div class="sf-form-field sf-form-field-vehicle">
                             <label class="sf-form-label">Repair Class</label>
                             <select class="sf-form-select" t-on-change="(ev) => this.onField('repair_class', ev.target.value)">
-                                <option value="" t-att-selected="state.form.repair_class === ''">Select repair class</option>
-                                <option value="preventive" t-att-selected="state.form.repair_class === 'preventive'">Preventive</option>
-                                <option value="corrective" t-att-selected="state.form.repair_class === 'corrective'">Corrective</option>
+                                <option value="" t-att-selected="state.form.repair_class === ''">Repair Class</option>
+                                <option value="non_scheduled" t-att-selected="state.form.repair_class === 'non_scheduled'">Non-Scheduled</option>
+                                <option value="scheduled" t-att-selected="state.form.repair_class === 'scheduled'">Scheduled</option>
                                 <option value="emergency" t-att-selected="state.form.repair_class === 'emergency'">Emergency</option>
                             </select>
                         </div>
@@ -1301,7 +1565,13 @@ class SfWorkOrderFormView extends Component {
                 created_by_name: "",
                 lastOdoValue: null,
                 lastOdoDate: "",
+                state: "draft",
+                started_on: "",
+                completed_on: "",
             },
+            showPauseConfirm: false,
+            showResumeConfirm: false,
+            showCloseConfirm: false,
         });
 
         if (params.issueIds && params.issueIds.length) {
@@ -1337,7 +1607,7 @@ class SfWorkOrderFormView extends Component {
             const rec = await this._loadExisting(this.state.resId);
             Object.assign(this.state.form, rec);
         } else if (this._pendingIssueIds) {
-            const issues = await this.orm.read("simply.fleet.issue", this._pendingIssueIds, ["id", "name", "description"]);
+            const issues = await this.orm.read("simply.fleet.issue", this._pendingIssueIds, ["id", "name", "description", "status"]);
             this.state.linkedIssues = issues;
         }
 
@@ -1352,14 +1622,14 @@ class SfWorkOrderFormView extends Component {
             "name", "vehicle_id", "technician_id", "purchase_order_number", "odometer", "repair_reason",
             "repair_class", "repair_site_id", "priority", "due_in", "notes", "discount",
             "tax_amount", "invoice_number", "document_ids", "issue_ids", "work_order_line_ids",
-            "create_date", "create_uid",
+            "create_date", "create_uid", "state", "started_on", "completed_on",
         ]);
         if (rec.work_order_line_ids && rec.work_order_line_ids.length) {
             const lineRecs = await this.orm.read("simply.vehicle.work.order.line", rec.work_order_line_ids, ["name", "parts_cost", "labor_cost"]);
             this.state.lines = lineRecs.map(l => ({ key: "l" + (_lineSeq++), id: l.id, name: l.name, parts_cost: l.parts_cost || "", labor_cost: l.labor_cost || "" }));
         }
         if (rec.issue_ids && rec.issue_ids.length) {
-            this.state.linkedIssues = await this.orm.read("simply.fleet.issue", rec.issue_ids, ["id", "name", "description"]);
+            this.state.linkedIssues = await this.orm.read("simply.fleet.issue", rec.issue_ids, ["id", "name", "description", "status"]);
         }
         if (rec.document_ids && rec.document_ids.length) {
             const attRecs = await this.orm.read("ir.attachment", rec.document_ids, ["name"]);
@@ -1382,6 +1652,9 @@ class SfWorkOrderFormView extends Component {
             invoice_number: rec.invoice_number || "",
             create_date_display: rec.create_date ? rec.create_date.slice(0, 10) : "",
             created_by_name: Array.isArray(rec.create_uid) ? rec.create_uid[1] : this.user.name,
+            state: rec.state || "draft",
+            started_on: rec.started_on || "",
+            completed_on: rec.completed_on || "",
         };
     }
 
@@ -1407,7 +1680,26 @@ class SfWorkOrderFormView extends Component {
     get selectedTechnician() { return this.state.technicians.find(t => this.isSel(t.id, this.state.form.technician_id)); }
 
     get stateLabel() {
-        return "New";
+        return (WO_STATE_META[this.state.form.state] || WO_STATE_META.draft).label;
+    }
+    get timeSinceAcceptanceDisplay() {
+        if (!this.state.form.started_on) return "-";
+        return sfWoElapsedDisplay(this.state.form.started_on, this.state.form.completed_on || null);
+    }
+    get timeTakenToCompleteDisplay() {
+        if (!this.state.form.started_on || !this.state.form.completed_on) return "-";
+        return sfWoElapsedDisplay(this.state.form.started_on, this.state.form.completed_on);
+    }
+    get startedOnDisplay() {
+        if (!this.state.form.started_on) return "-";
+        return this.state.form.started_on.slice(0, 16).replace("T", " ");
+    }
+    get completedOnDisplay() {
+        if (!this.state.form.completed_on) return "-";
+        return this.state.form.completed_on.slice(0, 16).replace("T", " ");
+    }
+    get unresolvedLinkedIssues() {
+        return this.state.linkedIssues.filter(i => i.status && i.status !== "closed");
     }
 
     get lastOdoHint() {
@@ -2122,6 +2414,48 @@ class SfWorkOrderFormView extends Component {
 
     async onCancel() {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_work_order_shell" });
+    }
+
+    /* ═══════════════ Lifecycle: Accept / Pause / Resume / Close
+       (matches the reference Android app's Work Order action buttons) ═══ */
+    async onAcceptWorkOrder() {
+        if (!this.state.resId) return;
+        await this.orm.call("simply.vehicle.work.order", "action_start", [[this.state.resId]]);
+        Object.assign(this.state.form, await this._loadExisting(this.state.resId));
+        this.notification.add("Work order accepted", { type: "success", sticky: false });
+    }
+    onOpenPauseConfirm()  { this.state.showPauseConfirm = true; }
+    onClosePauseConfirm() { this.state.showPauseConfirm = false; }
+    async onConfirmPause() {
+        this.state.showPauseConfirm = false;
+        await this.orm.call("simply.vehicle.work.order", "action_pause", [[this.state.resId]]);
+        Object.assign(this.state.form, await this._loadExisting(this.state.resId));
+        this.notification.add("Work order paused", { type: "success", sticky: false });
+    }
+    onOpenResumeConfirm()  { this.state.showResumeConfirm = true; }
+    onCloseResumeConfirm() { this.state.showResumeConfirm = false; }
+    async onConfirmResume() {
+        this.state.showResumeConfirm = false;
+        await this.orm.call("simply.vehicle.work.order", "action_resume", [[this.state.resId]]);
+        Object.assign(this.state.form, await this._loadExisting(this.state.resId));
+        this.notification.add("Work order resumed", { type: "success", sticky: false });
+    }
+    onOpenCloseConfirm() {
+        if (this.unresolvedLinkedIssues.length) {
+            this.notification.add(
+                "Cannot close the work order. Please validate all associated issues before proceeding",
+                { type: "danger", sticky: false }
+            );
+            return;
+        }
+        this.state.showCloseConfirm = true;
+    }
+    onCloseCloseConfirm() { this.state.showCloseConfirm = false; }
+    async onConfirmClose() {
+        this.state.showCloseConfirm = false;
+        await this.orm.call("simply.vehicle.work.order", "action_close", [[this.state.resId]]);
+        Object.assign(this.state.form, await this._loadExisting(this.state.resId));
+        this.notification.add("Work order closed", { type: "success", sticky: false });
     }
 
     async onSave() {
