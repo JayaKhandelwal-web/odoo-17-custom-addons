@@ -197,6 +197,9 @@ class SfOrganizationSettingsFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_organization_settings_form_root">
     <div class="sf-hdr">
+        <button type="button" class="sf-mob-back-btn sf-mob-only" t-on-click="onBack" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title">Organization Settings</span>
         </div>
@@ -211,7 +214,175 @@ class SfOrganizationSettingsFormView extends Component {
         </div>
     </t>
     <t t-else="">
-        <div class="sf-card sf-form-card" style="padding:24px;">
+        <!-- ═══════════════ MOBILE: matches the reference app's
+             Organization Settings screen exactly (full-width logo box
+             with corner pencil overlay, Address 1/Address 2 split,
+             Distance+Volume and Consumption+Currency paired 2-up after
+             the divider). ═══════════════ -->
+        <div class="sf-mob-only sf-orgset-mob-scroll">
+            <div class="sf-orgset-mob-logo-box" t-on-click="onClickLogoZone">
+                <t t-if="state.form.logoPreview">
+                    <img t-att-src="state.form.logoPreview" class="sf-orgset-mob-logo-img"/>
+                    <span class="sf-orgset-mob-logo-pencil">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#112b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </span>
+                </t>
+                <t t-else="">
+                    <span class="sf-add-part-mob-image-plus">+</span><span>Add Logo</span>
+                </t>
+            </div>
+
+            <div t-attf-class="sf-form-field{{ state.attemptedSave and !state.form.name ? ' sf-input-invalid' : '' }}">
+                <label class="sf-form-label">Organization Name</label>
+                <input class="sf-form-input" type="text" placeholder="Organization Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
+                <t t-if="state.attemptedSave and !state.form.name">
+                    <div class="sf-required-msg">This is required</div>
+                </t>
+            </div>
+            <div t-attf-class="sf-form-field{{ state.attemptedSave and !state.form.street ? ' sf-input-invalid' : '' }}">
+                <label class="sf-form-label">Address 1</label>
+                <input class="sf-form-input" type="text" placeholder="Address 1" t-att-value="state.form.street" t-on-input="(ev) => this.onField('street', ev.target.value)"/>
+                <t t-if="state.attemptedSave and !state.form.street">
+                    <div class="sf-required-msg">This is required</div>
+                </t>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Address 2</label>
+                <input class="sf-form-input" type="text" placeholder="Address 2" t-att-value="state.form.street2" t-on-input="(ev) => this.onField('street2', ev.target.value)"/>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Country</label>
+                <div class="sf-dd-wrap" style="width:100%;">
+                    <input type="text" class="sf-form-select sf-dd-toggle" style="width:100%;cursor:text;"
+                           t-att-value="state.openDd === 'country' ? (state.ddSearchText || selectedCountryLabel) : selectedCountryLabel"
+                           placeholder="Select Country"
+                           t-on-focus="(ev) => this.onDdInputFocus(ev, 'country')"
+                           t-on-input="onDdSearchInput"
+                           t-on-click.stop="() => {}"/>
+                    <t t-if="state.openDd === 'country'">
+                        <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                            <div class="sf-dd-list">
+                                <t t-foreach="filteredCountries" t-as="c" t-key="c.id">
+                                    <div class="sf-dd-item" t-att-class="this.isSel(c.id, state.form.country_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectCountry(c.id)"><t t-esc="c.name"/></div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Phone</label>
+                <input class="sf-form-input" type="text" inputmode="numeric" placeholder="Phone" t-att-value="state.form.phone" t-on-input="onPhoneInput"/>
+            </div>
+
+            <hr class="sf-orgset-mob-divider"/>
+
+            <div class="sf-eq-mob-row2">
+                <div class="sf-form-field" style="margin:0;flex:1;">
+                    <label class="sf-form-label">Distance</label>
+                    <div class="sf-dd-wrap" style="width:100%;">
+                        <button type="button" class="sf-form-select sf-dd-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'distance')">
+                            <span><t t-esc="selectedDistanceLabel"/></span>
+                        </button>
+                        <t t-if="state.openDd === 'distance'">
+                            <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                                <div class="sf-dd-list">
+                                    <t t-foreach="distanceOptions" t-as="o" t-key="o.value">
+                                        <div class="sf-dd-item" t-att-class="o.value === state.form.distance_uom ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectField('distance_uom', o.value)"><t t-esc="o.label"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <div class="sf-form-field" style="margin:0;flex:1;">
+                    <label class="sf-form-label">Volume</label>
+                    <div class="sf-dd-wrap" style="width:100%;">
+                        <button type="button" class="sf-form-select sf-dd-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'volume')">
+                            <span><t t-esc="selectedVolumeLabel"/></span>
+                        </button>
+                        <t t-if="state.openDd === 'volume'">
+                            <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                                <div class="sf-dd-list">
+                                    <t t-foreach="volumeOptions" t-as="o" t-key="o.value">
+                                        <div class="sf-dd-item" t-att-class="o.value === state.form.volume_uom ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectField('volume_uom', o.value)"><t t-esc="o.label"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+            <div class="sf-eq-mob-row2">
+                <div class="sf-form-field" style="margin:0;flex:1;">
+                    <label class="sf-form-label">Consumption</label>
+                    <div class="sf-dd-wrap" style="width:100%;">
+                        <button type="button" class="sf-form-select sf-dd-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'consumption')">
+                            <span><t t-esc="selectedConsumptionLabel"/></span>
+                        </button>
+                        <t t-if="state.openDd === 'consumption'">
+                            <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                                <div class="sf-dd-list">
+                                    <t t-foreach="consumptionOptions" t-as="o" t-key="o.value">
+                                        <div class="sf-dd-item" t-att-class="o.value === state.form.consumption_uom ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectField('consumption_uom', o.value)"><t t-esc="o.label"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <div class="sf-form-field" style="margin:0;flex:1;">
+                    <label class="sf-form-label">Currency</label>
+                    <div class="sf-dd-wrap" style="width:100%;">
+                        <input type="text" class="sf-form-select sf-dd-toggle" style="width:100%;cursor:text;"
+                               t-att-value="state.openDd === 'currency' ? (state.ddSearchText || selectedCurrencyLabel) : selectedCurrencyLabel"
+                               placeholder="Select Currency"
+                               t-on-focus="(ev) => this.onDdInputFocus(ev, 'currency')"
+                               t-on-input="onDdSearchInput"
+                               t-on-click.stop="() => {}"/>
+                        <t t-if="state.openDd === 'currency'">
+                            <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                                <div class="sf-dd-list">
+                                    <t t-foreach="filteredCurrencies" t-as="c" t-key="c.id">
+                                        <div class="sf-dd-item" t-att-class="this.isSel(c.id, state.form.currency_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectCurrency(c.id)"><t t-esc="c.label"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sf-orgset-mob-toggle-row">
+                <span>We have vehicles whose consumption will be calculated in Hours</span>
+                <label class="sf-toggle-switch">
+                    <input type="checkbox" t-att-checked="state.form.hourly_consumption_enabled" t-on-change="(ev) => this.onField('hourly_consumption_enabled', ev.target.checked)"/>
+                    <span class="sf-toggle-slider"></span>
+                </label>
+            </div>
+
+            <t t-if="state.form.hourly_consumption_enabled">
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Hourly Consumption</label>
+                    <div class="sf-dd-wrap" style="width:100%;">
+                        <button type="button" class="sf-form-select sf-dd-toggle" style="width:100%;" t-on-click="(ev) => this.onToggleDd(ev, 'hourly_consumption')">
+                            <span><t t-esc="selectedHourlyConsumptionLabel"/></span>
+                        </button>
+                        <t t-if="state.openDd === 'hourly_consumption'">
+                            <div class="sf-dd-panel" style="width:100%;" t-on-click.stop="() => {}">
+                                <div class="sf-dd-list">
+                                    <t t-foreach="hourlyConsumptionOptions" t-as="o" t-key="o.value">
+                                        <div class="sf-dd-item" t-att-class="o.value === state.form.hourly_consumption_uom ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectField('hourly_consumption_uom', o.value)"><t t-esc="o.label"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+
+        <div class="sf-card sf-form-card sf-desktop-only" style="padding:24px;">
             <div class="sf-vehicle-photo-row">
                 <div class="sf-photo-block">
                     <t t-if="state.form.logoPreview">
@@ -435,6 +606,7 @@ class SfOrganizationSettingsFormView extends Component {
             form: {
                 name: "",
                 street: "",
+                street2: "",
                 country_id: "",
                 phone: "",
                 currency_id: "",
@@ -456,7 +628,7 @@ class SfOrganizationSettingsFormView extends Component {
         try {
             const currencyCodes = CURRENCY_LIST.map(c => c.code);
             const [companies, countries, currencyRecords, settingsId] = await Promise.all([
-                this.orm.searchRead("res.company", [], ["id", "name", "street", "phone", "country_id", "currency_id", "logo"], { limit: 1 }),
+                this.orm.searchRead("res.company", [], ["id", "name", "street", "street2", "phone", "country_id", "currency_id", "logo"], { limit: 1 }),
                 this.orm.searchRead("res.country", [], ["id", "name"], { limit: 0, order: "name" }),
                 this.orm.searchRead("res.currency", [["name", "in", currencyCodes]], ["id", "name"], { limit: 0, context: { active_test: false } }),
                 this.orm.call("simply.fleet.organization.settings", "get_settings_id", []),
@@ -471,6 +643,7 @@ class SfOrganizationSettingsFormView extends Component {
                 .filter(c => c.id);
             this.state.form.name = company.name || "";
             this.state.form.street = company.street || "";
+            this.state.form.street2 = company.street2 || "";
             this.state.form.country_id = Array.isArray(company.country_id) ? company.country_id[0] : "";
             this.state.form.phone = company.phone || "";
             this.state.form.currency_id = Array.isArray(company.currency_id) ? company.currency_id[0] : "";
@@ -591,6 +764,7 @@ class SfOrganizationSettingsFormView extends Component {
         const companyVals = {
             name: f.name,
             street: f.street || false,
+            street2: f.street2 || false,
             country_id: f.country_id ? parseInt(f.country_id) : false,
             phone: f.phone || false,
             currency_id: f.currency_id ? parseInt(f.currency_id) : false,
@@ -613,6 +787,7 @@ class SfOrganizationSettingsFormView extends Component {
         setTimeout(() => { this.state.showSavedModal = false; }, 2500);
     }
     onCloseSavedModal() { this.state.showSavedModal = false; }
+    onBack() { window.history.back(); }
 }
 
 registry.category("actions").add("sf_organization_settings_form", SfOrganizationSettingsFormView);

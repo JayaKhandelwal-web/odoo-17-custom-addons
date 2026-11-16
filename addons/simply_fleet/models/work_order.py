@@ -15,8 +15,10 @@ class VehicleWorkOrder(models.Model):
                       readonly=True, default='New', tracking=True)
     vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle', 
                                 required=True, tracking=True)
-    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection', 
+    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection',
                                    string='Related Inspection', tracking=True)
+    reminder_id = fields.Many2one('simply.fleet.maintenance.reminder',
+                                 string='Originating Reminder', readonly=True, copy=False)
     date = fields.Date(string='Creation Date', default=fields.Date.today,
                       required=True, tracking=True)
     scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
@@ -56,6 +58,13 @@ class VehicleWorkOrder(models.Model):
     
     technician_id = fields.Many2one('simply.fleet.technician', string='Lead Technician',
                                    tracking=True)
+    assistant_technician_ids = fields.Many2many(
+        'simply.fleet.technician',
+        'simply_fleet_work_order_assistant_technician_rel',
+        'work_order_id',
+        'technician_id',
+        string='Assistant Technicians',
+    )
     
     labor_cost = fields.Float(string='Labor Cost', tracking=True)
     parts_cost = fields.Float(compute='_compute_parts_cost', store=True, 
@@ -107,14 +116,22 @@ class VehicleWorkOrder(models.Model):
         ('emergency', 'Emergency'),
     ], string='Repair Class')
     repair_site_id = fields.Many2one('simply.fleet.service.station', string='Repair Site')
+    asset_condition = fields.Selection([
+        ('good', '1 Good'),
+        ('fair', '2 Fair'),
+        ('poor', '3 Poor'),
+        ('unserviceable', '4 Unserviceable'),
+    ], string='Asset Condition')
     due_in = fields.Selection([
-        ('1', '1 Day'),
-        ('3', '3 Days'),
-        ('7', '1 Week'),
-        ('14', '2 Weeks'),
-        ('30', '1 Month'),
+        ('2h', '2 hrs'),
+        ('6h', '6 hours'),
+        ('10h', '10 hours'),
+        ('24h', '24 hours'),
+        ('2d', '2 days'),
+        ('nextweek', 'Next week'),
+        ('custom', 'Custom'),
     ], string='Due In')
-    due_on = fields.Date(string='Due On', compute='_compute_due_on', store=True)
+    due_on = fields.Date(string='Due On')
     issue_ids = fields.Many2many(
         'simply.fleet.issue',
         'simply_fleet_work_order_issue_rel',
@@ -166,13 +183,20 @@ class VehicleWorkOrder(models.Model):
         for order in self:
             order.total_cost = order.labor_cost + order.parts_cost
 
-    @api.depends('date', 'due_in')
-    def _compute_due_on(self):
-        for order in self:
-            if order.date and order.due_in:
-                order.due_on = order.date + timedelta(days=int(order.due_in))
-            else:
-                order.due_on = False
+    @api.onchange('due_in')
+    def _onchange_due_in(self):
+        """Desktop-form convenience: mirrors the mobile client's own
+        due_in -> due_on offset calculation. 'Custom' leaves due_on alone
+        so the user can pick a date by hand."""
+        if not self.due_in or self.due_in == 'custom':
+            return
+        offsets = {
+            '2h': timedelta(hours=2), '6h': timedelta(hours=6),
+            '10h': timedelta(hours=10), '24h': timedelta(hours=24),
+            '2d': timedelta(days=2), 'nextweek': timedelta(days=7),
+        }
+        base = self.date or fields.Date.today()
+        self.due_on = base + offsets[self.due_in]
 
     @api.depends(
         'work_order_line_ids.parts_cost',

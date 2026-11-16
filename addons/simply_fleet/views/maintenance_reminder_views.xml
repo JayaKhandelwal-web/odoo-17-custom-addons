@@ -23,9 +23,10 @@
             <field name="target">main</field>
         </record>
 
-        <!-- Client action: User Renewals (Simply Fleet reference styled list).
-             Add/Edit User Renewal has no separate action — it's rendered as a
-             modal by sf_user_renewals_shell.js instead of navigating away. -->
+        <!-- Client action: User Renewals. Read-only report matching the real
+             SimplyFleet mobile app's User Renewals screen — no Add/Edit/Delete,
+             just filter by user, search by document name, sort, and a
+             per-card "View Document" action. -->
         <record id="action_sf_user_renewals_client" model="ir.actions.client">
             <field name="name">User Renewals</field>
             <field name="tag">sf_user_renewals_shell</field>

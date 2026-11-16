@@ -28,6 +28,7 @@ const COLUMN_DEFS = [
     { key: "status", label: "Status" },
 ];
 const DEFAULT_VISIBLE_COLUMNS = ["email", "phone", "role", "manager"];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfUsersShellView extends Component {
     static components = {};
@@ -40,11 +41,48 @@ class SfUsersShellView extends Component {
             <span class="sf-title">Users</span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddUser">Add User</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddUser">Add User</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search by name or email" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search by name or email</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE USER CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileUserList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Users</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onEditUser(r.id)">
+                <span class="sf-is-mob-avatar sf-is-mob-avatar-initial"><t t-esc="(r.name || '?').charAt(0).toUpperCase()"/></span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.name"/></span>
+                        <span class="sf-badge sf-badge-info"><t t-esc="roleLabel(r.role_key)"/></span>
+                    </div>
+                    <div class="sf-is-mob-line"><t t-esc="r.email || '-'"/></div>
+                    <div class="sf-is-mob-line"><t t-esc="r.phone || '-'"/></div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddUser" aria-label="Add User">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
                    placeholder="Name"
@@ -268,6 +306,7 @@ class SfUsersShellView extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileUserList");
 
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) {
@@ -286,6 +325,7 @@ class SfUsersShellView extends Component {
             managerKeyword: "",
             filterRoles: [],
             filterActive: "",
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             page: 1,
             pageSize: 10,
             sortAsc: true,
@@ -306,7 +346,11 @@ class SfUsersShellView extends Component {
             deleteTargetId: null,
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     get roleDefs() { return ROLE_DEFS; }
@@ -478,7 +522,7 @@ class SfUsersShellView extends Component {
         const kw = (this.state.keyword || "").toLowerCase().trim();
         const mkw = (this.state.managerKeyword || "").toLowerCase().trim();
         let list = this.state.entries;
-        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw));
+        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw) || (r.email || "").toLowerCase().includes(kw));
         if (mkw) list = list.filter(r => (r.manager_name || "").toLowerCase().includes(mkw));
         if (this.state.filterRoles.length) list = list.filter(r => this.state.filterRoles.includes(r.role_key));
         if (this.state.filterActive === "active") list = list.filter(r => r.active !== false);
@@ -506,11 +550,28 @@ class SfUsersShellView extends Component {
         return a;
     }
 
-    onFilter(ev)        { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)        { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword()    { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onManagerFilter(ev) { this.state.managerKeyword = ev.target.value; this.state.page = 1; }
     onSort()            { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)          { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev)       { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — infinite-scroll chunk over the same
+       filtered/sorted list the desktop table paginates numerically. */
+    get mobilePaged() {
+        return this.filtered.slice(0, this.state.mobileVisibleCount);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.filtered.length
+            );
+        }
+    }
 
     get selectedRoleLabel() {
         if (!this.state.filterRoles.length) return "All Roles";

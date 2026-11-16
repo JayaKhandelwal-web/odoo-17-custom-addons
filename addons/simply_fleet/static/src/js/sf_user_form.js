@@ -31,12 +31,15 @@ class SfUserFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_user_form_root">
     <div class="sf-hdr">
+        <button class="sf-mob-back-btn sf-mob-only" t-on-click="onCancel" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title"><t t-esc="state.resId ? 'Edit User' : 'Add User'"/></span>
         </div>
         <div class="sf-hdr-right">
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
-            <button class="sf-cancel-btn" t-on-click="onCancel">Cancel</button>
+            <button class="sf-cancel-btn sf-desktop-only" t-on-click="onCancel">Cancel</button>
         </div>
     </div>
 
@@ -47,17 +50,150 @@ class SfUserFormView extends Component {
     </t>
     <t t-else="">
         <div class="sf-card sf-form-card" id="sf_user_form_card">
-            <div class="sf-vehicle-tabs">
+            <!-- Mobile-only sub-page back bar — shown only when a mobile
+                 Associations link has drilled into Documents/Asset
+                 Assignment, mirroring sf_equipment_form.js's pattern. -->
+            <t t-if="state.activeTab !== 'details'">
+                <div class="sf-mob-only sf-eq-mob-subpage-bar" t-on-click="() => this.onSelectTab('details')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span><t t-esc="state.activeTab === 'documents' ? 'Documents' : 'Asset Assignment'"/></span>
+                </div>
+            </t>
+
+            <div class="sf-vehicle-tabs sf-desktop-only">
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'details' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('details')">User Details</button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')">Documents</button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'assets' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('assets')">Asset Assignment</button>
             </div>
 
+            <!-- ═══════════════ MOBILE: single continuous scroll —
+                 same card-sectioned pattern already validated live for
+                 Equipment/Work Order. No live reference screenshot for
+                 this specific screen (Add User crashes in this test
+                 environment due to the real app's 3-user paywall), so
+                 this follows the established architecture rather than
+                 a literal capture. ═══════════════ -->
+            <t t-if="state.activeTab === 'details'">
+            <div class="sf-mob-only sf-eq-mob-scroll">
+                <div class="sf-eq-mob-photo-row">
+                    <t t-if="state.form.photoPreview">
+                        <div class="sf-eq-mob-photo-circle" t-on-click="onClickPhotoZone">
+                            <img t-att-src="state.form.photoPreview"/>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-eq-mob-photo-circle sf-eq-mob-photo-empty" t-on-click="onClickPhotoZone">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </div>
+                    </t>
+                    <span class="sf-eq-mob-photo-label">Add Photo</span>
+                </div>
+
+                <div class="sf-eq-mob-card">
+                    <div class="sf-eq-mob-card-title">User Details</div>
+                    <div class="sf-form-field">
+                        <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Name" t-att-value="state.form.name" t-on-input="(ev) => this.onField('name', ev.target.value)"/>
+                    </div>
+                    <div class="sf-form-field">
+                        <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.email ? 'sf-input-invalid' : ''" type="email" placeholder="Email" t-att-value="state.form.email" t-att-disabled="!!state.resId and !state.emailEditable" t-on-input="(ev) => this.onField('email', ev.target.value)"/>
+                    </div>
+                    <div class="sf-eq-mob-row2">
+                        <input class="sf-form-input" type="text" placeholder="Phone" t-att-value="state.form.phone" t-on-input="(ev) => this.onField('phone', ev.target.value)"/>
+                        <input class="sf-form-input" type="date" placeholder="Joining Date" t-att-value="state.form.joining_date" t-on-change="(ev) => this.onField('joining_date', ev.target.value)"/>
+                    </div>
+                </div>
+
+                <div class="sf-eq-mob-card">
+                    <div class="sf-eq-mob-card-title">Role &amp; Access</div>
+                    <div class="sf-form-field">
+                        <select class="sf-form-select" t-att-disabled="state.isSelf || !state.form.active" t-on-change="(ev) => this.onField('role', ev.target.value)">
+                            <t t-foreach="roleOptions" t-as="ro" t-key="ro.value">
+                                <option t-att-value="ro.value" t-att-selected="state.form.role === ro.value"><t t-esc="ro.label"/></option>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="sf-form-field">
+                        <div class="sf-dd-wrap" style="width:100%;">
+                            <button type="button" class="sf-form-select sf-dd-toggle" style="width:100%;" t-att-disabled="state.isSelf || !state.form.active" t-on-click="() => this.onToggleDd('manager')">
+                                <span><t t-esc="selectedManagerLabel"/></span>
+                            </button>
+                            <t t-if="state.dd.open === 'manager'">
+                                <div class="sf-dd-backdrop sf-mob-only" t-on-click.stop="() => this.onToggleDd('manager')"/>
+                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                    <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                    <div class="sf-dd-search">
+                                        <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search Employees" autofocus="autofocus"/>
+                                    </div>
+                                    <div class="sf-dd-list">
+                                        <div class="sf-dd-item" t-att-class="!state.form.manager_id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectManager('')">N/A</div>
+                                        <t t-foreach="filteredManagerOptions" t-as="m" t-key="m.id">
+                                            <div class="sf-dd-item" t-att-class="this.isSel(m.id, state.form.manager_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectManager(m.id)"><t t-esc="m.name"/></div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="sf-eq-mob-toggle-row">
+                        <span>Status: <span class="sf-eq-mob-toggle-val"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span></span>
+                        <label class="sf-toggle-switch">
+                            <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                            <span class="sf-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sf-eq-mob-card">
+                    <div class="sf-eq-mob-card-title">Address &amp; Comments</div>
+                    <div class="sf-form-field">
+                        <input class="sf-form-input" type="text" placeholder="Address" t-att-value="state.form.address" t-att-disabled="!state.form.active" t-on-input="(ev) => this.onField('address', ev.target.value)"/>
+                    </div>
+                    <div class="sf-form-field">
+                        <textarea class="sf-form-input" rows="3" placeholder="Comments" t-on-input="(ev) => this.onField('comments', ev.target.value)"><t t-esc="state.form.comments"/></textarea>
+                    </div>
+                </div>
+
+                <div class="sf-eq-mob-card">
+                    <div class="sf-eq-mob-card-title" t-on-click="onToggleLoginCredentials" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+                        Login Credentials
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" t-att-style="state.showLoginCredentials ? '' : 'transform:rotate(-90deg);'"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                    <t t-if="state.showLoginCredentials">
+                        <t t-if="!state.emailEditable">
+                            <div class="sf-eq-mob-assoc-row" style="cursor:default;">
+                                <span class="sf-eq-mob-assoc-label"><t t-esc="state.form.email"/></span>
+                                <button type="button" class="sf-add-outline-btn" t-on-click="onChangeEmail">Change Email</button>
+                            </div>
+                        </t>
+                        <div class="sf-form-field">
+                            <input class="sf-form-input" type="password" placeholder="New Password" autocomplete="new-password" t-att-value="state.newPassword" t-on-input="(ev) => this.state.newPassword = ev.target.value"/>
+                        </div>
+                        <div class="sf-form-field">
+                            <input class="sf-form-input" type="password" placeholder="Confirm Password" autocomplete="new-password" t-att-value="state.confirmPassword" t-on-input="(ev) => this.state.confirmPassword = ev.target.value"/>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="sf-eq-mob-card">
+                    <div class="sf-eq-mob-card-title">Associations</div>
+                    <div class="sf-eq-mob-assoc-row" t-on-click="() => this.onSelectTab('documents')">
+                        <span class="sf-eq-mob-assoc-label">Documents</span>
+                        <span class="sf-eq-mob-assoc-link"><t t-esc="state.documents.length"/> document<t t-if="state.documents.length !== 1">s</t></span>
+                    </div>
+                    <div class="sf-eq-mob-assoc-row" t-on-click="() => this.onSelectTab('assets')">
+                        <span class="sf-eq-mob-assoc-label">Asset Assignment</span>
+                        <span class="sf-eq-mob-assoc-link"><t t-esc="state.form.assignedVehicleIds.length + state.form.assignedEquipmentIds.length"/> assigned</span>
+                    </div>
+                </div>
+            </div>
+            </t>
+
             <div class="sf-vehicle-form-body">
 
-            <!-- ═══════════════ USER DETAILS TAB ═══════════════ -->
+            <!-- ═══════════════ USER DETAILS TAB (desktop only —
+                 mobile's version is the sf-eq-mob-scroll block above) ═══ -->
             <t t-if="state.activeTab === 'details'">
-                <div style="max-width:800px;">
+                <div style="max-width:800px;" class="sf-desktop-only">
                 <div class="sf-vehicle-details-row">
                     <div class="sf-vehicle-details-col sf-vehicle-details-col-primary">
                       <div class="sf-vehicle-photo-row">
@@ -410,6 +546,29 @@ class SfUserFormView extends Component {
             }
         });
 
+        /* Mobile bottom-sheet drag (Manager picker) — imperative, not
+           state-driven, so dragging stays smooth. Copied from
+           sf_equipment_form.js. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) this.state.dd.open = null;
+        };
+
         const params = (this.props.action && this.props.action.params) || {};
         this.state = useState({
             loading: true,
@@ -584,6 +743,17 @@ class SfUserFormView extends Component {
         this.state.dd.search = "";
     }
     onDdSearchInput(ev) { this.state.dd.search = ev.target.value; }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
 
     /* ── Login credentials ─────────────────────────────────────── */
     onToggleLoginCredentials() { this.state.showLoginCredentials = !this.state.showLoginCredentials; }
