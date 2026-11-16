@@ -26,6 +26,17 @@ const STATUS_FILTER_OPTIONS = [
     { value: "paused", label: "Paused" },
     { value: "closed", label: "Closed" },
 ];
+/* First-visit onboarding carousel — exact slide copy captured live from
+   the reference Android app (Simply Fleet, 2026-11-14). Shown once per
+   browser via localStorage, matching the app's one-time walkthrough. */
+const WO_ONBOARDING_SEEN_KEY = "sf_wo_onboarding_seen";
+const WO_ONBOARDING_SLIDES = [
+    { title: "Create Work Orders\nfor open Issues", icon: "issue" },
+    { title: "Assign Technicians\nand set Due Dates\nfor the Work Order", icon: "technician" },
+    { title: "Technician accepts\nthe Work Order to\nstart working on it", icon: "accept" },
+    { title: "Technician adds the\nservices performed\nin the Work Order", icon: "tasks" },
+    { title: "Closing a Work\nOrder automatically\ncreates a Service record", icon: "close" },
+];
 const PRIORITY_LABELS = { not_set: "Not Set", low: "Low", medium: "Medium", high: "High" };
 const REPAIR_CLASS_LABELS = { non_scheduled: "Non-Scheduled", scheduled: "Scheduled", emergency: "Emergency" };
 const PRIORITY_FILTER_OPTIONS = [
@@ -76,6 +87,40 @@ class SfWorkOrderShellView extends Component {
 
     static template = xml`
 <div class="sf-inspection-page" id="sf_work_order_shell_root">
+
+    <t t-if="state.showOnboarding">
+        <div class="sf-wo-onboarding-overlay">
+            <div class="sf-wo-onboarding-title"><t t-esc="currentOnboardingSlide.title"/></div>
+            <div class="sf-wo-onboarding-art">
+                <t t-if="currentOnboardingSlide.icon === 'issue'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'technician'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'accept'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'tasks'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'close'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                </t>
+            </div>
+            <div class="sf-wo-onboarding-footer">
+                <div class="sf-wo-onboarding-dots">
+                    <t t-foreach="onboardingSlides" t-as="s" t-key="s_index">
+                        <span t-attf-class="sf-wo-onboarding-dot {{s_index === state.onboardingSlide ? 'sf-wo-onboarding-dot-active' : ''}}"></span>
+                    </t>
+                </div>
+                <span class="sf-wo-onboarding-skip" t-on-click="onOnboardingDismiss">SKIP</span>
+                <button type="button" class="sf-wo-onboarding-next" t-on-click="onOnboardingNext">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+        </div>
+    </t>
 
     <div class="sf-hdr">
         <div class="sf-title-wrap">
@@ -837,13 +882,33 @@ class SfWorkOrderShellView extends Component {
                 assistantTechOp: "is", assistantTechValue: "",
             },
             technicians: [],
+            showOnboarding: false,
+            onboardingSlide: 0,
         });
 
         onMounted(async () => {
             await this._load();
             const scrollEl = this.mobileListRef.el;
             if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+            if (!window.localStorage.getItem(WO_ONBOARDING_SEEN_KEY)) {
+                this.state.showOnboarding = true;
+            }
         });
+    }
+
+    /* ── First-visit onboarding carousel ──────────────────────────── */
+    get onboardingSlides() { return WO_ONBOARDING_SLIDES; }
+    get currentOnboardingSlide() { return WO_ONBOARDING_SLIDES[this.state.onboardingSlide]; }
+    onOnboardingNext() {
+        if (this.state.onboardingSlide < WO_ONBOARDING_SLIDES.length - 1) {
+            this.state.onboardingSlide++;
+        } else {
+            this.onOnboardingDismiss();
+        }
+    }
+    onOnboardingDismiss() {
+        window.localStorage.setItem(WO_ONBOARDING_SEEN_KEY, "1");
+        this.state.showOnboarding = false;
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -854,7 +919,7 @@ class SfWorkOrderShellView extends Component {
                 this.orm.searchRead(
                     "simply.vehicle.work.order",
                     [],
-                    ["id", "name", "vehicle_id", "date", "technician_id", "state", "priority", "issue_ids", "repair_reason", "repair_class", "completion_date", "purchase_order_number", "invoice_number", "notes", "due_on", "odometer", "grand_total", "create_uid", "started_on"],
+                    ["id", "name", "vehicle_id", "date", "technician_id", "state", "priority", "issue_ids", "repair_reason", "repair_class", "completion_date", "purchase_order_number", "invoice_number", "notes", "due_on", "odometer", "grand_total", "create_uid", "started_on", "assistant_technician_ids"],
                     { order: "date desc, id desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
@@ -873,6 +938,7 @@ class SfWorkOrderShellView extends Component {
                 type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
             }));
             this.state.technicians = technicians;
+            const technicianNameById = Object.fromEntries(technicians.map(t => [t.id, t.name]));
 
             const allIssueIds = [...new Set(records.flatMap(r => r.issue_ids))];
             const issueRecs = allIssueIds.length ? await this.orm.read("simply.fleet.issue", allIssueIds, ["id", "name"]) : [];
@@ -896,6 +962,7 @@ class SfWorkOrderShellView extends Component {
                         ? this._durationDisplay(r.date, r.completion_date)
                         : "-",
                     time_since_acceptance: r.started_on ? this._elapsedDisplay(r.started_on) : "",
+                    assistant_technician_names: (r.assistant_technician_ids || []).map(id => technicianNameById[id]).filter(Boolean).join(", ") || "-",
                 };
             });
         } catch (e) { console.error("[SF Work Orders]", e); }
@@ -1164,7 +1231,7 @@ class SfWorkOrderShellView extends Component {
             case "invoice_no": return row.invoice_number || "-";
             case "total_cost": return row.grand_total ? row.grand_total.toFixed(2) : "-";
             case "comments": return row.notes || "-";
-            case "assistant_technicians": return row.technician_name;
+            case "assistant_technicians": return row.assistant_technician_names;
             default: return "-";
         }
     }
@@ -1353,7 +1420,7 @@ class SfWorkOrderShellView extends Component {
         list = list.filter(r => this._matchText(r.purchase_order_number, mf.poNumberOp, mf.poNumberValue));
         list = list.filter(r => this._matchText(r.invoice_number, mf.invoiceNoOp, mf.invoiceNoValue));
         list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
-        list = list.filter(r => this._matchText(r.technician_name, mf.assistantTechOp, mf.assistantTechValue));
+        list = list.filter(r => this._matchText(r.assistant_technician_names, mf.assistantTechOp, mf.assistantTechValue));
         if (mf.createdFrom) list = list.filter(r => r.date && r.date >= mf.createdFrom);
         if (mf.createdTo) list = list.filter(r => r.date && r.date <= mf.createdTo);
         if (mf.dueOnFrom) list = list.filter(r => r.due_on && r.due_on >= mf.dueOnFrom);

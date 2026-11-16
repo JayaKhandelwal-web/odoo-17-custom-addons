@@ -244,29 +244,28 @@ class SfIssueFormView extends Component {
                         </div>
 
                         <div class="sf-form-field sf-mileage-comments-field">
-                            <div class="sf-attach-label-row">
-                                <label class="sf-form-label">Attachments</label>
-                                <t t-if="state.form.attachments.length">
-                                    <span class="sf-attach-count-badge"><t t-esc="state.form.attachments.length"/></span>
+                            <label class="sf-form-label">Attachments</label>
+                            <div class="sf-ts-attach-box" t-on-click="onClickAttachmentZone">
+                                <t t-if="!state.form.attachments.length">
+                                    <button type="button" class="sf-ts-attach-add-btn" t-on-click.stop="onClickAttachmentZone">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    </button>
+                                </t>
+                                <t t-else="">
+                                    <div class="sf-ts-attach-grid">
+                                        <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                                            <div class="sf-ts-attach-chip">
+                                                <span class="sf-ts-attach-chip-name"><t t-esc="att.name"/></span>
+                                                <span class="sf-ts-attach-chip-remove" t-on-click.stop="() => this.onRemoveAttachment(att.key)">&#10005;</span>
+                                            </div>
+                                        </t>
+                                        <button type="button" class="sf-ts-attach-add-btn" t-on-click.stop="onClickAttachmentZone">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                        </button>
+                                    </div>
                                 </t>
                             </div>
-                            <div class="sf-attach-dropzone"
-                                 t-on-dragover.prevent="() => {}"
-                                 t-on-drop.prevent="onAttachmentDrop"
-                                 t-on-click="onClickAttachmentZone">
-                                <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickAttachmentZone">or click to select file</a></span>
-                            </div>
                             <input type="file" multiple="multiple" class="sf-attach-file-input" t-ref="attachmentInput" t-on-change="onAttachmentFileChange" style="display:none;"/>
-                            <t t-if="state.form.attachments.length">
-                                <div class="sf-attach-list">
-                                    <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                                        <div class="sf-attach-item">
-                                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
-                                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
-                                        </div>
-                                    </t>
-                                </div>
-                            </t>
                         </div>
                     </t>
                 </div>
@@ -608,10 +607,6 @@ class SfIssueFormView extends Component {
     /* ── Attachments ──────────────────────────────────────────── */
     onClickAttachmentZone() {
         if (this.attachmentInputRef.el) this.attachmentInputRef.el.click();
-    }
-    onAttachmentDrop(ev) {
-        const files = ev.dataTransfer && ev.dataTransfer.files;
-        if (files && files.length) this._addAttachmentFiles(files);
     }
     onAttachmentFileChange(ev) {
         const files = ev.target.files;
