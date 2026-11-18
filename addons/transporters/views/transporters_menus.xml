@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One top-level app menu pointing at the SPA shell — all in-app
+         navigation (Orders/Customers/Drivers/Finance/Transport/Reports/
+         Settings) happens inside the shell's own sidebar, not via Odoo's
+         native menu system. -->
+    <menuitem id="menu_transporters_root" name="Transporters" action="action_transporters_shell_client" sequence="5"/>
+</odoo>
