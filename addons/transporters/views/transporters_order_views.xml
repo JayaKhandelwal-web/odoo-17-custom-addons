@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_transporters_order_list" model="ir.ui.view">
+        <field name="name">transporters.order.list</field>
+        <field name="model">transporters.order</field>
+        <field name="arch" type="xml">
+            <tree string="Orders" decoration-muted="state=='cancelled'">
+                <field name="name"/>
+                <field name="customer_id"/>
+                <field name="travel_date"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="payment_state"/>
+                <field name="state" widget="badge"
+                       decoration-info="state=='quote'"
+                       decoration-warning="state=='unconfirmed'"
+                       decoration-success="state in ('confirmed','completed')"
+                       decoration-danger="state=='cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_transporters_order_form" model="ir.ui.view">
+        <field name="name">transporters.order.form</field>
+        <field name="model">transporters.order</field>
+        <field name="arch" type="xml">
+            <form string="Transport Order">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight" invisible="state != 'unconfirmed' and state != 'quote'"/>
+                    <button name="action_unconfirm" string="Mark Unconfirmed" type="object" invisible="state != 'confirmed'"/>
+                    <button name="action_complete" string="Mark Completed" type="object" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ('cancelled','completed')"/>
+                    <button name="action_reset_to_quote" string="Reset to Quote" type="object" invisible="state == 'quote'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="quote,unconfirmed,confirmed,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="customer_id"/>
+                            <field name="order_date"/>
+                            <field name="travel_date"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group>
+                            <field name="vehicle_id"/>
+                            <field name="driver_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount_total"/>
+                            <field name="amount_paid"/>
+                            <field name="amount_due" readonly="1"/>
+                            <field name="payment_state" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_transporters_order" model="ir.actions.act_window">
+        <field name="name">Orders</field>
+        <field name="res_model">transporters.order</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="action_transporters_order_quotes" model="ir.actions.act_window">
+        <field name="name">Quotes</field>
+        <field name="res_model">transporters.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('state', '=', 'quote')]</field>
+        <field name="context">{'default_state': 'quote'}</field>
+    </record>
+
+    <record id="action_transporters_order_jobs" model="ir.actions.act_window">
+        <field name="name">Jobs</field>
+        <field name="res_model">transporters.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('state', 'in', ('confirmed', 'completed'))]</field>
+    </record>
+</odoo>

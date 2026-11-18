@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_transporters_order_internal,transporters.order.internal,model_transporters_order,base.group_user,1,1,1,1
+access_transporters_driver_internal,transporters.driver.internal,model_transporters_driver,base.group_user,1,1,1,1
+access_transporters_vehicle_internal,transporters.vehicle.internal,model_transporters_vehicle,base.group_user,1,1,1,1
+access_transporters_dashboard_internal,transporters.dashboard.internal,model_transporters_dashboard,base.group_user,1,0,0,0
