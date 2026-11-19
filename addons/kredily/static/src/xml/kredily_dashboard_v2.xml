@@ -953,6 +953,10 @@
         </div>
 
         <div class="knd2-nav-footer">
+          <div class="knd2-sidebar-plan" t-if="state.myPlan.seatsTotal" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('my_plan'); }">
+            <div class="knd2-sidebar-plan-label">Current Plan</div>
+            <div class="knd2-sidebar-plan-name"><t t-esc="sidebarPlanLabel"/> Plan &#183; <t t-esc="state.myPlan.seatsTotal"/> seats</div>
+          </div>
           <div class="knd2-profile-card">
             <img t-att-src="avatarUrl" class="knd2-profile-avatar" alt="User"/>
             <div class="knd2-profile-info">
@@ -3607,7 +3611,7 @@
               </div>
               <div class="knd2-mp-tags">
                 <span class="knd2-mp-tag" t-esc="state.myProfileV2.data.employee_code || '—'"/>
-                <span class="knd2-mp-tag knd2-mp-tag-green" t-esc="state.myProfileV2.data.probation_status || 'Active'"/>
+                <span class="knd2-mp-tag knd2-mp-tag-green" t-esc="(state.myProfileV2.data.probation_status || 'Active').toUpperCase()"/>
                 <span class="knd2-mp-tag"><i class="fa fa-clock-o"/> <t t-esc="myProfileV2TenureLabel"/></span>
                 <span class="knd2-mp-tag">&#8593; REPORTS TO <t t-esc="(state.myProfileV2.data.reporting_managers[0] &amp;&amp; state.myProfileV2.data.reporting_managers[0].name) || '—'"/></span>
               </div>
@@ -8939,6 +8943,7 @@
                       </div>
                     </div>
                   </div>
+                  <button class="btn bs bsm" type="button" title="Previous month" t-on-click="prevMonth">&#8249; Prev</button>
                   <button class="btn bs bsm" type="button" t-on-click="nextMonth">Next &#8250;</button>
                   <button class="btn bp bsm" type="button" t-on-click="() => this.setP2Tab('run')">&#9654; Run Payroll</button>
                 </div>
@@ -21584,6 +21589,10 @@
 
     <!-- Reimagined filter row -->
     <t t-if="state.p2Tab === 'register'">
+      <div t-if="state.prChangedIds.length" class="p2-data-changed" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #f5c26b;">
+        <span>&#9888; There are changes in Employee Data for <b t-esc="state.prChangedIds.length"/> employee(s) since they were calculated. Recalculate to update their pay.</span>
+        <button type="button" class="btn bp bsm" t-on-click="prRecalcChanged">Recalculate changed</button>
+      </div>
       <div class="p2-filter-row" style="margin-bottom:10px;">
         <div class="srch" style="margin-right:4px;">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>

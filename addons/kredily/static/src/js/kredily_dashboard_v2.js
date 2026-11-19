@@ -1476,7 +1476,7 @@ export class KredilyDashboard extends Component {
 
             // Pay Register
             prPerPage: 25,
-            prList: [], prTotal: 0, prPage: 1, prPages: 1,
+            prList: [], prTotal: 0, prPage: 1, prPages: 1, prChangedIds: [],
             prSearch: '', prHasChanges: true,
             prStatusFilter: '', prDeptFilter: '', prDepartments: [],
             prLopOpen: false, prLopRows: [], prLopFileName: '', prLopMsg: '', prLopOk: true,
@@ -1966,6 +1966,7 @@ export class KredilyDashboard extends Component {
         onWillUnmount(() => { if (this._liveTimer) clearInterval(this._liveTimer); });
 
         onWillStart(async () => {
+            this.loadPlanForSidebar();
             const _earlyCtx = this.props.action && this.props.action.context;
             const _earlyApp = this.router.current.hash.kd_app;
             const _landsOnLauncher = !(_earlyCtx && _earlyCtx.open_module && _earlyCtx.open_module !== 'launcher')
@@ -7610,6 +7611,7 @@ export class KredilyDashboard extends Component {
                 ...this._prFilterParams(),
             });
             this.state.prDepartments = r.departments || [];
+            this.state.prChangedIds = r.changed_ids || [];
             this.state.prList = r.rows || [];
             this.state.prTotal = r.total || 0;
             this.state.prPage = r.page || 1;
@@ -7762,6 +7764,20 @@ export class KredilyDashboard extends Component {
     togglePrVerifiedCheck(ev) {
         this.state.prVerifiedCheck = ev.target.checked;
     }
+    /* "Changes in Employee Data" warning: recalculate only the affected employees. */
+    async prRecalcChanged() {
+        const ids = this.state.prChangedIds || [];
+        if (!ids.length || !this.state.payrollId) return;
+        try {
+            await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId, record_ids: ids });
+        } catch (e) {
+            console.error('Recalculate changed error', e);
+            alert('Could not recalculate the changed employees.');
+            return;
+        }
+        await this._loadPayRegister(this.state.prPage);
+    }
+
     async prConfirmRunPayroll() {
         if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
         this.state.prShowConfirmModal = false;
@@ -12112,6 +12128,26 @@ export class KredilyDashboard extends Component {
     companyTabVisible(tab) {
         const canEdit = !this.state.companyProfile || this.state.companyProfile.can_edit !== false;
         return canEdit || ['policies'].includes(tab);
+    }
+
+    /* Sidebar "Current Plan" card (same plan record as Company Profile > My Plan). */
+    async loadPlanForSidebar() {
+        try {
+            const plan = await this.rpc('/kredily/company/plan', {});
+            this.state.myPlan.selectedPlan = plan.plan;
+            this.state.myPlan.seatsTotal = plan.seats_total;
+            this.state.myPlan.seatsUsed = plan.seats_used;
+            this.state.myPlan.validTill = plan.valid_till;
+            this.state.myPlan.activeSince = plan.active_since;
+            this.state.myPlan.canEdit = plan.can_edit;
+        } catch (e) {
+            console.error('Sidebar plan load error:', e);
+        }
+    }
+
+    get sidebarPlanLabel() {
+        const cfg = PLAN_CONFIG[this.state.myPlan.selectedPlan];
+        return cfg ? cfg.label : 'Plan';
     }
 
     async loadCompanyProfile() {

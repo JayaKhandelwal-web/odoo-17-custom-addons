@@ -370,6 +370,21 @@ class KredilyPayRegister(models.Model):
         return self.search(domain).sorted(key=lambda r: (r.employee_id.id or 0, r.id))
 
     @api.model
+    def changed_row_ids(self, payroll_id):
+        """Calculated rows whose employee or contract was edited after the row was last
+        calculated. Kredily flags these as "changes in Employee Data" until recalculated."""
+        rows = self.search([('payroll_id', '=', payroll_id), ('employee_id.active', '=', True),
+                            ('payroll_status', '=', 'completed')])
+        changed = []
+        for row in rows:
+            emp = row.employee_id
+            contract = self.env['hr.contract'].sudo().search([('employee_id', '=', emp.id)],
+                                                            order='write_date desc, id desc', limit=1)
+            stamps = [emp.write_date] + ([contract.write_date] if contract else [])
+            if row.write_date and any(s and s > row.write_date for s in stamps):
+                changed.append(row.id)
+        return changed
+
     def get_list(self, payroll_id, page=1, per_page=100, search='', status_filter='', department=''):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
@@ -397,6 +412,7 @@ class KredilyPayRegister(models.Model):
         pages = max(1, -(-total // per_page))
         net_total = sum(r.net_pay for r in self.search(domain))
         return {
+            'changed_ids': self.changed_row_ids(payroll_id),
             'rows': [r._to_dict() for r in records],
             'total': total,
             'page': page,
@@ -1347,6 +1363,9 @@ class KredilyPayRegister(models.Model):
         if not (doj and cutoff):
             return False
         cs, ce = cycle_dates(period_start, settings.get('pay_cycle_from') or 1)
+        # Joined after this cycle ends: not payable this cycle either.
+        if doj > ce:
+            return True
         return bool(cs <= doj <= ce and (doj - cs).days + 1 > cutoff)
 
     @api.model

@@ -390,3 +390,15 @@ body.kredily-force-fullscreen .o_content {
 .knd2-cp-readonly .knd2-policy-delete-btn {
     display: none !important;
 }
+
+/* Sidebar "Current Plan" card (matches Kredily's left-nav plan card) */
+.knd2-sidebar-plan {
+    margin: 0 12px 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #6d3fe0, #9b5cf6);
+    color: #fff;
+    cursor: pointer;
+}
+.knd2-sidebar-plan-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.knd2-sidebar-plan-name { font-size: 14px; font-weight: 600; margin-top: 2px; }

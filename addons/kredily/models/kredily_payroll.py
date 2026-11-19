@@ -162,7 +162,8 @@ class KredilyPayroll(models.Model):
         missing_bank_count = len(registers.filtered(lambda r: not r.bank_account))
 
         months = []
-        for i in range(0, 7):
+        # Six months back, the current month, and six forward, so earlier payrolls can be reached.
+        for i in range(-6, 7):
             m = period_start.month + i
             y = period_start.year
             while m < 1:
