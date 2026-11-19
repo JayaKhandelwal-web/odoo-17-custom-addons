@@ -127,17 +127,32 @@
             </header>
 
             <!-- Subheader -->
-            <t t-if="state.view === 'list' || state.view === 'verify' || state.view === 'settings'">
+            <t t-if="['list','verify','settings','overview','orgchart','lifecycle','insights'].includes(state.view)">
             <div class="subheader kd-dir-subheader">
                 <div class="subheader-content">
                     <div class="subheader-left">
                         <div class="title-row">
-                            <h1>DIRECTORY</h1>
+                            <h1>PEOPLE</h1>
                         </div>
                         <div class="employee-count">Number of Employees : <strong><t t-esc="state.total"/></strong></div>
                         <div class="tabs">
+                            <div t-attf-class="tab {{ state.view === 'overview' ? 'active' : '' }}" t-on-click="openOverviewTab">
+                                Overview <div t-if="state.view === 'overview'" class="active-line"></div>
+                            </div>
                             <div t-attf-class="tab {{ state.view === 'list' ? 'active' : '' }}" t-on-click="openDirectoryTab">
-                                Directory <div t-if="state.view === 'list'" class="active-line"></div>
+                                People <span class="tab-count"><t t-esc="state.total"/></span> <div t-if="state.view === 'list'" class="active-line"></div>
+                            </div>
+                            <div t-attf-class="tab {{ state.view === 'orgchart' ? 'active' : '' }}" t-on-click="openOrgChartTab">
+                                Org Chart <div t-if="state.view === 'orgchart'" class="active-line"></div>
+                            </div>
+                            <div t-attf-class="tab {{ state.view === 'lifecycle' ? 'active' : '' }}" t-on-click="openLifecycleTab">
+                                Lifecycle <div t-if="state.view === 'lifecycle'" class="active-line"></div>
+                            </div>
+                            <div t-attf-class="tab {{ state.view === 'insights' ? 'active' : '' }}" t-on-click="openInsightsTab">
+                                Insights <div t-if="state.view === 'insights'" class="active-line"></div>
+                            </div>
+                            <div t-attf-class="tab {{ state.view === 'verify' ? 'active' : '' }}" t-on-click="openVerifyTab">
+                                Verify <span class="tab-count pending"><t t-esc="state.verifyPendingCount"/></span> <div t-if="state.view === 'verify'" class="active-line"></div>
                             </div>
                             <div t-attf-class="tab {{ state.view === 'settings' ? 'active' : '' }}" t-on-click="openSettingsTab">
                                 Settings
@@ -2808,6 +2823,94 @@
                             <button t-on-click="() => this.setPage(state.pages)" t-att-disabled="state.page === state.pages" class="pag-nav">&gt;|</button>
                         </div>
                     </div>
+                </div>
+            </main>
+
+            <!-- People: Overview -->
+            <main class="main-content kd-dir-main" t-if="state.view === 'overview'">
+                <div class="card kd-people-card">
+                    <div class="kd-people-loading" t-if="!state.peopleSummary.data">Loading...</div>
+                    <t t-if="state.peopleSummary.data">
+                        <div class="kd-kai-banner" t-if="state.peopleSummary.data.insights.length">
+                            <span class="kd-kai-label">KAI · PEOPLE INSIGHT</span>
+                            <span class="kd-kai-text"><t t-esc="state.peopleSummary.data.insights[0]"/></span>
+                        </div>
+                        <div class="kd-people-kpis">
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Headcount</span><strong><t t-esc="state.peopleSummary.data.headcount"/></strong><span class="kd-kpi-sub">active staff</span></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">New joiners</span><strong class="kd-ok"><t t-esc="state.peopleSummary.data.joined_30"/></strong><span class="kd-kpi-sub">last 30 days</span></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Avg tenure</span><strong><t t-esc="state.peopleSummary.data.avg_tenure"/> <small>y</small></strong><span class="kd-kpi-sub">across org</span></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Gender mix</span><strong><t t-esc="state.peopleSummary.data.female_pct"/> <small>% W</small></strong><span class="kd-kpi-sub">of workforce</span></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Profile gaps</span><strong class="kd-warn"><t t-esc="state.peopleSummary.data.pending_count"/></strong><span class="kd-kpi-sub">need attention</span></div>
+                        </div>
+                        <h3 class="kd-people-h3">Departments</h3>
+                        <table class="kd-people-table">
+                            <t t-foreach="state.peopleSummary.data.departments" t-as="dep" t-key="dep.name">
+                                <tr><td><t t-esc="dep.name"/></td><td class="kd-num"><t t-esc="dep.count"/></td></tr>
+                            </t>
+                        </table>
+                    </t>
+                </div>
+            </main>
+
+            <!-- People: Org Chart -->
+            <main class="main-content kd-dir-main" t-if="state.view === 'orgchart'">
+                <div class="card kd-people-card">
+                    <div class="kd-people-loading" t-if="!state.peopleSummary.data">Loading...</div>
+                    <t t-if="state.peopleSummary.data">
+                        <div class="kd-people-team" t-foreach="state.peopleSummary.data.teams" t-as="team" t-key="team.id">
+                            <div class="kd-team-head">
+                                <strong><t t-esc="team.name"/></strong>
+                                <span class="kd-team-role"><t t-esc="team.designation"/></span>
+                                <span class="kd-team-count"><t t-esc="team.reports.length"/> reports</span>
+                            </div>
+                            <ul class="kd-team-reports">
+                                <t t-foreach="team.reports" t-as="rep" t-key="rep.id">
+                                    <li><t t-esc="rep.name"/><t t-if="rep.designation"> · <t t-esc="rep.designation"/></t></li>
+                                </t>
+                            </ul>
+                        </div>
+                    </t>
+                </div>
+            </main>
+
+            <!-- People: Lifecycle -->
+            <main class="main-content kd-dir-main" t-if="state.view === 'lifecycle'">
+                <div class="card kd-people-card">
+                    <div class="kd-people-loading" t-if="!state.peopleSummary.data">Loading...</div>
+                    <t t-if="state.peopleSummary.data">
+                        <div class="kd-people-kpis">
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Active</span><strong><t t-esc="state.peopleSummary.data.headcount"/></strong></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Inactive</span><strong><t t-esc="state.peopleSummary.data.inactive"/></strong></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">New joiners</span><strong class="kd-ok"><t t-esc="state.peopleSummary.data.joined_30"/></strong><span class="kd-kpi-sub">last 30 days</span></div>
+                            <div class="kd-people-kpi"><span class="kd-kpi-label">Not signed in</span><strong class="kd-warn"><t t-esc="state.peopleSummary.data.not_signed_in"/></strong></div>
+                        </div>
+                    </t>
+                </div>
+            </main>
+
+            <!-- People: Insights (includes the pending list) -->
+            <main class="main-content kd-dir-main" t-if="state.view === 'insights'">
+                <div class="card kd-people-card">
+                    <div class="kd-people-loading" t-if="!state.peopleSummary.data">Loading...</div>
+                    <t t-if="state.peopleSummary.data">
+                        <ul class="kd-insights">
+                            <t t-foreach="state.peopleSummary.data.insights" t-as="ins" t-key="ins_index">
+                                <li><t t-esc="ins"/></li>
+                            </t>
+                        </ul>
+                        <h3 class="kd-people-h3">Still pending verification (<t t-esc="state.peopleSummary.data.pending_count"/>)</h3>
+                        <table class="kd-people-table kd-pending-table">
+                            <thead><tr><th>ID</th><th>Employee</th><th class="kd-num">Unverified</th><th class="kd-num">Not filled</th></tr></thead>
+                            <t t-foreach="state.peopleSummary.data.pending" t-as="p" t-key="p.id">
+                                <tr>
+                                    <td><t t-esc="p.emp_code"/></td>
+                                    <td><t t-esc="p.name"/></td>
+                                    <td class="kd-num"><t t-esc="p.unverified"/></td>
+                                    <td class="kd-num"><t t-esc="p.missing"/></td>
+                                </tr>
+                            </t>
+                        </table>
+                    </t>
                 </div>
             </main>
 

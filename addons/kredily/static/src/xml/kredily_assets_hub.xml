@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.AssetsHub" owl="1">
+        <div class="kda-shell">
+            <aside class="kda-rail">
+                <div class="kda-rail-logo"><span class="kda-mark">A</span></div>
+                <t t-foreach="railItems" t-as="item" t-key="item.label">
+                    <div t-att-class="item.active ? 'kda-rail-item active' : 'kda-rail-item'" t-att-title="item.label">
+                        <span t-esc="item.icon"/>
+                    </div>
+                </t>
+            </aside>
+            <div class="kda-main">
+                <header class="kda-topbar">
+                    <div class="kda-brand"><span class="kda-brand-k">K</span>REDILY</div>
+                    <div class="kda-search">
+                        <span>Search employees, payslip…</span>
+                        <kbd>⌘K</kbd>
+                    </div>
+                    <div class="kda-roles"><span class="active">CEO</span><span>Employee</span></div>
+                    <div class="kda-top-icons">
+                        <span class="kda-top-icon">🌤</span>
+                        <span class="kda-top-icon">🔔</span>
+                        <span class="kda-avatar">A</span>
+                    </div>
+                </header>
+        <div class="kda-page">
+            <div class="kda-header">
+                <h1 class="kda-title">Asset Management</h1>
+                <div class="kda-header-actions">
+                    <button type="button" class="kda-btn" t-on-click="openImport">⬆ Import</button>
+                    <button type="button" class="kda-btn" t-on-click="exportCsv">⬇ Export</button>
+                    <button type="button" class="kda-btn kda-btn-primary" t-on-click="openAdd">+ Add Asset</button>
+                </div>
+            </div>
+
+            <div class="kda-tabs">
+                <button type="button" class="kda-tab" t-att-class="state.tab === 'hub' ? 'kda-tab active' : 'kda-tab'" t-on-click="() => this.setTab('hub')">✦ Hub</button>
+                <button type="button" class="kda-tab" t-att-class="state.tab === 'register' ? 'kda-tab active' : 'kda-tab'" t-on-click="() => this.setTab('register')">
+                    Asset Register
+                    <span class="kda-count" t-if="state.data" t-esc="state.data.total"/>
+                </button>
+                <button type="button" class="kda-tab" t-att-class="state.tab === 'requests' ? 'kda-tab active' : 'kda-tab'" t-on-click="() => this.setTab('requests')">Requests</button>
+                <button type="button" class="kda-tab" t-att-class="state.tab === 'categories' ? 'kda-tab active' : 'kda-tab'" t-on-click="() => this.setTab('categories')">Categories</button>
+            </div>
+
+            <div t-if="state.loading" class="kda-empty">Loading assets…</div>
+            <div t-if="state.error" class="kda-empty" t-esc="state.error"/>
+
+            <!-- ============ HUB ============ -->
+            <t t-if="state.tab === 'hub' and state.data and !state.loading">
+                <div class="kda-insight">
+                    <span class="kda-insight-badge">✨ KAI · ASSET ASSISTANT</span>
+                    <span t-if="state.data.pending_requests" t-esc="state.data.pending_requests + ' asset request(s) waiting for approval.'"/>
+                    <span t-else="">Everything looks in order — no open requests or repairs.</span>
+                    <button type="button" class="kda-btn" t-on-click="() => this.setTab('requests')">Review requests</button>
+                </div>
+
+                <div class="kda-kpis">
+                    <div class="kda-kpi">
+                        <div class="kda-kpi-label">Total assets</div>
+                        <div class="kda-kpi-value kda-violet" t-esc="state.data.total"/>
+                        <div class="kda-kpi-sub" t-esc="money(state.data.book_value) + ' book value'"/>
+                    </div>
+                    <div class="kda-kpi">
+                        <div class="kda-kpi-label">Assigned</div>
+                        <div class="kda-kpi-value kda-green" t-esc="state.data.assigned"/>
+                        <div class="kda-kpi-sub" t-esc="money(state.data.assigned_value) + ' with employees'"/>
+                    </div>
+                    <div class="kda-kpi">
+                        <div class="kda-kpi-label">Available</div>
+                        <div class="kda-kpi-value kda-blue" t-esc="state.data.available"/>
+                        <div class="kda-kpi-sub">ready to issue</div>
+                    </div>
+                    <div class="kda-kpi">
+                        <div class="kda-kpi-label">In repair</div>
+                        <div class="kda-kpi-value kda-amber" t-esc="state.data.in_repair"/>
+                        <div class="kda-kpi-sub">under maintenance</div>
+                    </div>
+                </div>
+
+                <div class="kda-card">
+                    <div class="kda-card-title">Quick actions</div>
+                    <div class="kda-quick">
+                        <div class="kda-quick-item" t-on-click="openAdd">
+                            <b>Add asset</b><span>Register new hardware</span>
+                        </div>
+                        <div class="kda-quick-item" t-on-click="() => this.setTab('register')">
+                            <b>Assign asset</b><span>Open the register and assign from the asset</span>
+                        </div>
+                        <div class="kda-quick-item" t-on-click="openImport">
+                            <b>Bulk import</b><span>Excel / CSV upload</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kda-grid">
+                    <div class="kda-card">
+                        <div class="kda-card-title">Fleet by category</div>
+                        <div t-if="!state.data.fleet.length" class="kda-empty">No categories yet.</div>
+                        <div class="kda-row" t-foreach="state.data.fleet" t-as="f" t-key="f.name">
+                            <span t-esc="f.name"/><b t-esc="f.count"/>
+                        </div>
+                    </div>
+                    <div class="kda-card">
+                        <div class="kda-card-title">Recent activity</div>
+                        <div t-if="!state.data.activity.length" class="kda-empty">No activity yet.</div>
+                        <table class="kda-table" t-if="state.data.activity.length">
+                            <thead><tr><th>Asset</th><th>Action</th><th>Employee</th><th>Date</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.activity" t-as="a" t-key="a_index">
+                                    <td t-esc="a.asset"/><td t-esc="a.action"/><td t-esc="a.who"/><td t-esc="a.date"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ REGISTER ============ -->
+            <t t-if="state.tab === 'register'">
+                <div class="kda-card">
+                    <div class="kda-toolbar">
+                        <input type="text" class="kda-input" placeholder="Search name, serial or employee…"
+                               t-model="state.regSearch" t-on-keyup="(ev) => ev.key === 'Enter' and this.onRegisterFilter()"/>
+                        <select class="kda-input" t-model="state.regCategory" t-on-change="onRegisterFilter">
+                            <option value="">All categories</option>
+                            <t t-foreach="state.categoryOptions" t-as="c" t-key="c.id">
+                                <option t-att-value="c.id" t-esc="c.name"/>
+                            </t>
+                        </select>
+                        <div class="kda-chips">
+                            <t t-foreach="['all', 'assigned', 'available', 'in_repair', 'retired']" t-as="s" t-key="s">
+                                <button type="button" class="kda-chip"
+                                        t-att-class="state.regStatus === s ? 'kda-chip active' : 'kda-chip'"
+                                        t-on-click="() => this.setRegStatus(s)">
+                                    <t t-esc="s === 'all' ? 'All statuses' : s === 'in_repair' ? 'In Repair' : s.charAt(0).toUpperCase() + s.slice(1)"/>
+                                </button>
+                            </t>
+                        </div>
+                        <button type="button" class="kda-btn" t-on-click="exportCsv">⬇ Export</button>
+                    </div>
+                    <div class="kda-muted"><t t-esc="state.regTotal"/> asset(s)</div>
+                    <div class="kda-scroll">
+                        <table class="kda-table">
+                            <thead>
+                                <tr><th>Category</th><th>Device</th><th>Serial</th><th>Assigned to</th><th>Status</th><th>Condition</th><th>Location</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="!state.regRows.length"><td colspan="8" class="kda-empty">No assets match.</td></tr>
+                                <tr t-foreach="state.regRows" t-as="r" t-key="r.id">
+                                    <td t-esc="r.category"/>
+                                    <td t-esc="r.name"/>
+                                    <td t-esc="r.serial_number"/>
+                                    <td><t t-esc="r.employee || '—'"/></td>
+                                    <td><span t-attf-class="kda-badge kda-badge-{{ r.status }}" t-esc="r.status_label"/></td>
+                                    <td t-esc="r.condition_label || '—'"/>
+                                    <td t-esc="r.location || '—'"/>
+                                    <td class="kda-actions">
+                                        <button type="button" class="kda-mini" t-if="r.status === 'available'" t-on-click="() => this.rowAction(r, 'assign')">Assign</button>
+                                        <button type="button" class="kda-mini" t-if="r.status === 'assigned'" t-on-click="() => this.rowAction(r, 'return')">Return</button>
+                                        <button type="button" class="kda-mini" t-if="r.status === 'available' or r.status === 'assigned'" t-on-click="() => this.rowAction(r, 'repair')">To repair</button>
+                                        <button type="button" class="kda-mini" t-if="r.status === 'in_repair'" t-on-click="() => this.rowAction(r, 'repaired')">Repaired</button>
+                                        <button type="button" class="kda-mini kda-mini-danger" t-if="r.status !== 'retired' and r.status !== 'assigned'" t-on-click="() => this.rowAction(r, 'retire')">Retire</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ REQUESTS ============ -->
+            <t t-if="state.tab === 'requests'">
+                <div class="kda-card">
+                    <div class="kda-chips">
+                        <t t-foreach="['pending', 'approved', 'rejected', 'all']" t-as="s" t-key="s">
+                            <button type="button" class="kda-chip"
+                                    t-att-class="state.reqState === s ? 'kda-chip active' : 'kda-chip'"
+                                    t-on-click="() => this.setReqState(s)">
+                                <t t-esc="s.charAt(0).toUpperCase() + s.slice(1)"/>
+                            </button>
+                        </t>
+                    </div>
+                    <div class="kda-scroll">
+                        <table class="kda-table">
+                            <thead><tr><th>Employee</th><th>Category</th><th>Reason</th><th>Requested</th><th>Status</th><th>Asset given</th><th>Actions</th></tr></thead>
+                            <tbody>
+                                <tr t-if="!state.reqRows.length"><td colspan="7" class="kda-empty">No requests.</td></tr>
+                                <tr t-foreach="state.reqRows" t-as="q" t-key="q.id">
+                                    <td t-esc="q.employee"/>
+                                    <td t-esc="q.category"/>
+                                    <td t-esc="q.reason || '—'"/>
+                                    <td t-esc="q.request_date"/>
+                                    <td><span t-attf-class="kda-badge kda-badge-{{ q.state }}" t-esc="q.state_label"/></td>
+                                    <td t-esc="q.asset || '—'"/>
+                                    <td class="kda-actions">
+                                        <button type="button" class="kda-mini" t-if="q.state === 'pending'" t-on-click="() => this.requestAction(q, 'approve')">Approve</button>
+                                        <button type="button" class="kda-mini kda-mini-danger" t-if="q.state === 'pending'" t-on-click="() => this.requestAction(q, 'reject')">Reject</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ CATEGORIES ============ -->
+            <t t-if="state.tab === 'categories'">
+                <div class="kda-card">
+                    <div class="kda-toolbar">
+                        <input type="text" class="kda-input" placeholder="New category name…" t-model="state.newCategory"
+                               t-on-keyup="(ev) => ev.key === 'Enter' and this.addCategory()"/>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="addCategory">Add category</button>
+                    </div>
+                    <div t-if="!state.catRows.length" class="kda-empty">No categories yet — add your first category.</div>
+                    <div class="kda-row" t-foreach="state.catRows" t-as="c" t-key="c.id">
+                        <span t-esc="c.name"/><b t-esc="c.asset_count + ' asset(s)'"/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ MODALS ============ -->
+            <div t-if="state.modal" class="kda-overlay" t-on-click="closeModal">
+                <div class="kda-modal" t-on-click.stop="noop">
+                    <div class="kda-modal-head">
+                        <b t-if="state.modal === 'add'">Add Asset</b>
+                        <b t-if="state.modal === 'assign'">Assign asset</b>
+                        <b t-if="state.modal === 'import'">Import assets</b>
+                        <button type="button" class="kda-close" t-on-click="closeModal">×</button>
+                    </div>
+
+                    <!-- Add asset -->
+                    <div t-if="state.modal === 'add'" class="kda-form">
+                        <label>Asset Name *<input class="kda-input" type="text" placeholder="e.g. MacBook Pro 14" t-model="state.form.name"/></label>
+                        <label>Category *
+                            <select class="kda-input" t-model="state.form.category_id">
+                                <option value="">Select a category</option>
+                                <t t-foreach="state.categoryOptions" t-as="c" t-key="c.id">
+                                    <option t-att-value="c.id" t-esc="c.name"/>
+                                </t>
+                            </select>
+                        </label>
+                        <label>Serial Number *<input class="kda-input" type="text" placeholder="Serial / IMEI / tag" t-model="state.form.serial_number"/></label>
+                        <label>Purchase Cost (₹)<input class="kda-input" type="number" min="0" t-model="state.form.purchase_cost"/></label>
+                        <label>Purchase Date<input class="kda-input" type="date" t-model="state.form.purchase_date"/></label>
+                        <label>Warranty Until<input class="kda-input" type="date" t-model="state.form.warranty_until"/></label>
+                        <label>Condition
+                            <select class="kda-input" t-model="state.form.condition">
+                                <option value="new">New</option>
+                                <option value="good">Good</option>
+                                <option value="fair">Fair</option>
+                                <option value="poor">Poor</option>
+                            </select>
+                        </label>
+                        <label>Location<input class="kda-input" type="text" placeholder="e.g. HQ · Floor 3" t-model="state.form.location"/></label>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="saveAsset">Save Asset</button>
+                        </div>
+                    </div>
+
+                    <!-- Assign -->
+                    <div t-if="state.modal === 'assign'" class="kda-form">
+                        <div class="kda-muted">Asset: <b t-esc="state.assignAsset.name"/> · <span t-esc="state.assignAsset.serial_number"/></div>
+                        <label>Search employee
+                            <input class="kda-input" type="text" placeholder="Type a name…" t-model="state.assignTerm"
+                                   t-on-input="searchEmployees"/>
+                        </label>
+                        <select class="kda-input" size="6" t-model="state.assignEmployeeId">
+                            <t t-foreach="state.assignEmployees" t-as="e" t-key="e.id">
+                                <option t-att-value="e.id" t-esc="e.name"/>
+                            </t>
+                        </select>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="confirmAssign">Assign</button>
+                        </div>
+                    </div>
+
+                    <!-- Import -->
+                    <div t-if="state.modal === 'import'" class="kda-form">
+                        <div class="kda-muted">CSV columns: name, category, serial_number, purchase_cost, purchase_date, warranty_until, condition, location.</div>
+                        <input type="file" accept=".csv,text/csv" t-on-change="onImportFile"/>
+                        <div t-if="state.importMsg" class="kda-muted" t-esc="state.importMsg"/>
+                        <div class="kda-error" t-if="state.formError" t-esc="state.formError"/>
+                        <div class="kda-modal-foot">
+                            <button type="button" class="kda-btn" t-on-click="closeModal">Cancel</button>
+                            <button type="button" class="kda-btn kda-btn-primary" t-on-click="confirmImport" t-att-disabled="!state.importRows.length">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+            </div>
+        </div>
+    </t>
+</templates>

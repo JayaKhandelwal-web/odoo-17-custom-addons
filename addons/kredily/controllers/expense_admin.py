@@ -309,6 +309,8 @@ class KredilyExpenseAdminController(http.Controller):
         err = self._guard()
         if err:
             return err
+        if (mode or 'payroll') not in ('payroll', 'bank_transfer', 'cash'):
+            return {'error': 'Choose a valid payment mode: payroll, bank transfer or cash.'}
         domain = [('status', '=', 'approved')]
         if ids:
             domain.append(('id', 'in', [int(i) for i in ids]))

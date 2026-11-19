@@ -583,6 +583,8 @@ export class KredilyDashboard extends Component {
             myProfileV2: {
                 tab: 'personal',
                 empId: null,
+                letterheads: [],
+                otp: { policyId: null, sent: false, code: '', masked: '', error: '', busy: false },
                 viewingOther: false,
                 editSection: null,
                 basicForm: {},
@@ -638,8 +640,11 @@ export class KredilyDashboard extends Component {
                 selectedPlan: 'enterprise',
                 duration: '1 Year',
                 employees: 94,
-                seatsUsed: 102,
-                seatsTotal: 125,
+                seatsUsed: 0,
+                seatsTotal: 0,
+                validTill: '',
+                activeSince: '',
+                canEdit: false,
             },
             companyProfileForm: {},
             companyAddresses: [],
@@ -706,6 +711,7 @@ export class KredilyDashboard extends Component {
             addingGrade: false,
             newGradeForm: {},
             policiesSubTab: 'company_policies',
+            esign: { rows: [], loading: false, error: '', selectedId: null, detail: null },
             companyPolicies: [],
             expandedPolicyId: null,
             policyRowsCollapsed: {},
@@ -1470,7 +1476,7 @@ export class KredilyDashboard extends Component {
 
             // Pay Register
             prPerPage: 25,
-            prList: [], prTotal: 0, prPage: 1, prPages: 1,
+            prList: [], prTotal: 0, prPage: 1, prPages: 1, prChangedIds: [],
             prSearch: '', prHasChanges: true,
             prStatusFilter: '', prDeptFilter: '', prDepartments: [],
             prLopOpen: false, prLopRows: [], prLopFileName: '', prLopMsg: '', prLopOk: true,
@@ -1960,6 +1966,7 @@ export class KredilyDashboard extends Component {
         onWillUnmount(() => { if (this._liveTimer) clearInterval(this._liveTimer); });
 
         onWillStart(async () => {
+            this.loadPlanForSidebar();
             const _earlyCtx = this.props.action && this.props.action.context;
             const _earlyApp = this.router.current.hash.kd_app;
             const _landsOnLauncher = !(_earlyCtx && _earlyCtx.open_module && _earlyCtx.open_module !== 'launcher')
@@ -7604,6 +7611,7 @@ export class KredilyDashboard extends Component {
                 ...this._prFilterParams(),
             });
             this.state.prDepartments = r.departments || [];
+            this.state.prChangedIds = r.changed_ids || [];
             this.state.prList = r.rows || [];
             this.state.prTotal = r.total || 0;
             this.state.prPage = r.page || 1;
@@ -7756,6 +7764,20 @@ export class KredilyDashboard extends Component {
     togglePrVerifiedCheck(ev) {
         this.state.prVerifiedCheck = ev.target.checked;
     }
+    /* "Changes in Employee Data" warning: recalculate only the affected employees. */
+    async prRecalcChanged() {
+        const ids = this.state.prChangedIds || [];
+        if (!ids.length || !this.state.payrollId) return;
+        try {
+            await this.rpc('/kredily/pay_register/run', { payroll_id: this.state.payrollId, record_ids: ids });
+        } catch (e) {
+            console.error('Recalculate changed error', e);
+            alert('Could not recalculate the changed employees.');
+            return;
+        }
+        await this._loadPayRegister(this.state.prPage);
+    }
+
     async prConfirmRunPayroll() {
         if (!this.state.prVerifiedCheck || !this.state.payrollId) return;
         this.state.prShowConfirmModal = false;
@@ -10625,6 +10647,14 @@ export class KredilyDashboard extends Component {
     }
 
     openSidebarModule(module) {
+        if (module === 'assets') {
+            this.action.doAction('kredily.action_kredily_assets_hub');
+            return;
+        }
+        if (module === 'loans') {
+            this.action.doAction('kredily.action_kredily_loans');
+            return;
+        }
         if (module === 'attendance' || module === 'payroll' || module === 'launcher' || module === 'leave' || module === 'company') {
             this._applyActiveApp(module);
             this._syncAppHash(module);
@@ -10939,8 +10969,40 @@ export class KredilyDashboard extends Component {
         return PLAN_FEATURE_ROWS;
     }
 
+    async saveMyPlanDetails() {
+        const p = this.state.myPlan;
+        const seats = parseInt(p.seatsTotal, 10);
+        if (!seats || seats < 1) {
+            alert('Seats purchased must be at least 1.');
+            return;
+        }
+        try {
+            const res = await this.rpc('/kredily/company/plan/update', {
+                vals: {
+                    plan: p.selectedPlan,
+                    seats_total: seats,
+                    valid_till: p.validTill || false,
+                    active_since: p.activeSince || false,
+                },
+            });
+            if (res && res.success === false) {
+                alert(res.error || 'Could not save the plan.');
+                return;
+            }
+            alert('Plan details saved.');
+        } catch (e) {
+            console.error('Error saving plan details:', e);
+            alert('Could not save the plan.');
+        }
+    }
+
     selectMyPlan(planKey) {
         this.state.myPlan.selectedPlan = planKey;
+        if (this.state.myPlan.canEdit) {
+            this.rpc('/kredily/company/plan/update', { vals: { plan: planKey } }).catch((e) => {
+                console.error('Error saving plan:', e);
+            });
+        }
     }
 
     onMyPlanDurationChange(ev) {
@@ -11647,6 +11709,37 @@ export class KredilyDashboard extends Component {
 
     setPoliciesSubTab(tab) {
         this.state.policiesSubTab = tab;
+        if (tab === 'esign') this.loadEsignSummary();
+    }
+
+    async loadEsignSummary() {
+        this.state.esign.loading = true;
+        try {
+            const res = await this.rpc('/kredily/company/esign/list', {});
+            this.state.esign.rows = res.rows || [];
+            this.state.esign.error = res.error || '';
+        } catch (e) {
+            console.error('eSign summary load error:', e);
+            this.state.esign.error = 'Could not load acknowledgements.';
+        } finally {
+            this.state.esign.loading = false;
+        }
+    }
+
+    async selectEsignPolicy(policyId) {
+        this.state.esign.selectedId = policyId;
+        this.state.esign.detail = null;
+        try {
+            const res = await this.rpc('/kredily/company/esign/detail', { policy_id: policyId });
+            this.state.esign.detail = res;
+        } catch (e) {
+            console.error('eSign detail load error:', e);
+        }
+    }
+
+    closeEsignDetail() {
+        this.state.esign.selectedId = null;
+        this.state.esign.detail = null;
     }
 
     async loadCompanyPolicies() {
@@ -12039,12 +12132,55 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    /* Kredily shows non-admins only Overview, Address and Policies. */
+    companyTabVisible(tab) {
+        const canEdit = !this.state.companyProfile || this.state.companyProfile.can_edit !== false;
+        return canEdit || ['policies'].includes(tab);
+    }
+
+    /* Sidebar "Current Plan" card (same plan record as Company Profile > My Plan). */
+    async loadPlanForSidebar() {
+        try {
+            const plan = await this.rpc('/kredily/company/plan', {});
+            this.state.myPlan.selectedPlan = plan.plan;
+            this.state.myPlan.seatsTotal = plan.seats_total;
+            this.state.myPlan.seatsUsed = plan.seats_used;
+            this.state.myPlan.validTill = plan.valid_till;
+            this.state.myPlan.activeSince = plan.active_since;
+            this.state.myPlan.canEdit = plan.can_edit;
+        } catch (e) {
+            console.error('Sidebar plan load error:', e);
+        }
+    }
+
+    get sidebarPlanLabel() {
+        const cfg = PLAN_CONFIG[this.state.myPlan.selectedPlan];
+        return cfg ? cfg.label : 'Plan';
+    }
+
     async loadCompanyProfile() {
         try {
             const res = await this.rpc('/kredily/company/profile', {});
             this.state.companyProfile = res;
+            if (res.can_edit === false && !['overview', 'address', 'policies'].includes(this.state.companyProfileTab)) {
+                this.state.companyProfileTab = 'overview';
+            }
+            // Overview stat cards need departments and designations even before those tabs are opened.
+            this.loadCompanyDepartments();
+            this.loadCompanyList('designation');
         } catch (e) {
             console.error('Error loading company profile:', e);
+        }
+        try {
+            const plan = await this.rpc('/kredily/company/plan', {});
+            this.state.myPlan.selectedPlan = plan.plan;
+            this.state.myPlan.seatsTotal = plan.seats_total;
+            this.state.myPlan.seatsUsed = plan.seats_used;
+            this.state.myPlan.validTill = plan.valid_till;
+            this.state.myPlan.activeSince = plan.active_since;
+            this.state.myPlan.canEdit = plan.can_edit;
+        } catch (e) {
+            console.error('Error loading company plan:', e);
         }
     }
 
@@ -13565,12 +13701,23 @@ export class KredilyDashboard extends Component {
         return doi ? doi.split('-')[0] : '—';
     }
 
+    /* Kredily checklist (kredily.com support, Company Profile): website, statutory
+       details, company PAN, GST, and at least one signed-off policy. */
+    get companyProfileChecklist() {
+        const c = (this.state.companyProfile && this.state.companyProfile.completeness) || {};
+        return [
+            { key: 'website', label: 'company website', done: !!c.website, tab: 'overview' },
+            { key: 'statutory', label: 'statutory details', done: !!c.statutory, tab: 'statutory' },
+            { key: 'company_pan', label: 'company PAN', done: !!c.company_pan, tab: 'statutory' },
+            { key: 'gst', label: 'GST number', done: !!c.gst, tab: 'statutory' },
+            { key: 'signed_policy', label: 'signed-off company policy', done: !!c.signed_policy, tab: 'esign' },
+        ];
+    }
+
     get companyProfileCompletePercent() {
-        const p = this.state.companyProfile;
-        if (!p) return 0;
-        const fields = [p.name, p.brand_name, p.email, p.phone, p.website, p.domain_name, p.industry_type, this.state.companyAddresses.length > 0];
-        const filled = fields.filter((v) => v).length;
-        return Math.round((filled / fields.length) * 100);
+        const items = this.companyProfileChecklist;
+        const done = items.filter((i) => i.done).length;
+        return Math.round((done / items.length) * 100);
     }
 
     _donutSegments(rows, colors, radius = 54) {
@@ -13722,11 +13869,17 @@ export class KredilyDashboard extends Component {
     }
 
     get companyProfileFixItems() {
-        const p = this.state.companyProfile || {};
-        const items = [];
-        if (!p.email) items.push({ key: 'email', label: 'company official email' });
-        if (!p.phone) items.push({ key: 'phone', label: 'company official contact' });
-        return items;
+        return this.companyProfileChecklist.filter((i) => !i.done);
+    }
+
+    fixCompanyProfileItem(item) {
+        if (item.tab === 'esign') {
+            this.setCompanyProfileTab('policies');
+            this.setPoliciesSubTab('esign');
+        } else {
+            this.setCompanyProfileTab(item.tab);
+        }
+        if (item.tab === 'overview') this.startEditCompanyProfile();
     }
 
     openOnboarding() {
@@ -18133,6 +18286,7 @@ export class KredilyDashboard extends Component {
     setMyProfileV2Tab(tab) {
         this.state.myProfileV2.tab = tab;
         this.state.myProfileV2.editSection = null;
+        if (tab === 'stationery' && !this.state.myProfileV2.letterheads.length) this.loadMyLetterheads();
         if (tab === 'documents' && !this.state.myProfileV2.policies.length) this.loadMyPolicies();
         if (tab === 'attendance' && !['calendar', 'logs', 'my_rule', 'my_requests'].includes(this.state.attV2Tab)) {
             this.setAttV2Tab('logs');
@@ -18159,6 +18313,41 @@ export class KredilyDashboard extends Component {
             console.error('My leave requests load error:', e);
         } finally {
             this.state.myProfileV2.leaveRequests.loading = false;
+        }
+    }
+
+    get stationeryTemplates() {
+        return ID_STUDIO_TEMPLATES;
+    }
+
+    get currentCardTemplateName() {
+        const id = this.state.myProfileV2.data && this.state.myProfileV2.data.card_template;
+        const tpl = ID_STUDIO_TEMPLATES.find((t) => t.id === id);
+        return tpl ? tpl.name : (id || 'Default');
+    }
+
+    async saveMyCardTemplate(templateId) {
+        const data = this.state.myProfileV2.data;
+        if (!data || data.card_template === templateId) return;
+        try {
+            await this.rpc('/kredily/directory/stationery/save_employee', {
+                employee_id: this.state.myProfileV2.empId,
+                template: templateId,
+                color: data.card_color || '',
+            });
+            data.card_template = templateId;
+        } catch (e) {
+            console.error('Error saving ID card template:', e);
+            alert('Failed to save the ID card template.');
+        }
+    }
+
+    async loadMyLetterheads() {
+        try {
+            const rows = await this.rpc('/kredily/letter/templates/list', {});
+            this.state.myProfileV2.letterheads = rows || [];
+        } catch (e) {
+            console.error('Letter templates load error:', e);
         }
     }
 
@@ -18305,6 +18494,7 @@ export class KredilyDashboard extends Component {
     }
 
     openAddEducationModal() {
+        this.state.myProfileV2.eduEditId = null;
         this.state.myProfileV2.eduForm = {
             qualification_type: 'graduate', course_name: '', course_type: 'full_time',
             stream: '', course_start_date: '', course_end_date: '', college_name: '', university_name: '',
@@ -18312,12 +18502,29 @@ export class KredilyDashboard extends Component {
         this.state.myProfileV2.eduModalOpen = true;
     }
 
+    openEditEducationModal(edu) {
+        this.state.myProfileV2.eduEditId = edu.id;
+        this.state.myProfileV2.eduForm = Object.assign({}, edu.raw);
+        this.state.myProfileV2.eduModalOpen = true;
+    }
+
     closeEducationModal() {
         this.state.myProfileV2.eduModalOpen = false;
+        this.state.myProfileV2.eduEditId = null;
     }
 
     async saveEducation() {
+        const editId = this.state.myProfileV2.eduEditId;
         try {
+            if (editId) {
+                await this.rpc('/kredily/directory/education/update', {
+                    record_id: editId,
+                    vals: this.state.myProfileV2.eduForm,
+                });
+                await this.loadMyProfileV2();
+                this.closeEducationModal();
+                return;
+            }
             const res = await this.rpc('/kredily/directory/education/add', {
                 employee_id: this.state.myProfileV2.empId,
                 vals: this.state.myProfileV2.eduForm,
@@ -18342,17 +18549,41 @@ export class KredilyDashboard extends Component {
 
     openAddFamilyModal(kind) {
         this.state.myProfileV2.famKind = kind;
+        this.state.myProfileV2.famEditId = null;
         this.state.myProfileV2.famForm = { name: '', relationship: 'father', date_of_birth: '', dependant: false, phone_number: '' };
+        this.state.myProfileV2.famModalOpen = true;
+    }
+
+    openEditFamilyModal(member, kind) {
+        this.state.myProfileV2.famKind = kind;
+        this.state.myProfileV2.famEditId = member.id;
+        this.state.myProfileV2.famForm = Object.assign({}, member.raw);
         this.state.myProfileV2.famModalOpen = true;
     }
 
     closeFamilyModal() {
         this.state.myProfileV2.famModalOpen = false;
+        this.state.myProfileV2.famEditId = null;
     }
 
     async saveFamilyMember() {
         if (!this.state.myProfileV2.famForm.name) {
             alert('Please enter a name.');
+            return;
+        }
+        const editId = this.state.myProfileV2.famEditId;
+        if (editId) {
+            try {
+                await this.rpc('/kredily/directory/family/update', {
+                    record_id: editId,
+                    vals: this.state.myProfileV2.famForm,
+                });
+                await this.loadMyProfileV2();
+                this.closeFamilyModal();
+            } catch (e) {
+                console.error('Error updating family member:', e);
+                alert('Failed to save.');
+            }
             return;
         }
         try {
@@ -18399,12 +18630,46 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    /* Accept flow (Kredily eSign): Accept -> Send OTP by email -> enter code -> accepted. */
     async acceptMyPolicy(id) {
+        this.state.myProfileV2.otp = { policyId: id, sent: false, code: '', masked: '', error: '', busy: true };
         try {
-            await this.rpc('/kredily/my_profile/policy/accept', { policy_id: id });
-            await this.loadMyPolicies();
+            const res = await this.rpc('/kredily/my_profile/policy/send_otp', { policy_id: id });
+            if (res.success) {
+                this.state.myProfileV2.otp.sent = true;
+                this.state.myProfileV2.otp.masked = res.masked;
+            } else {
+                this.state.myProfileV2.otp.error = res.error || 'Could not send the code.';
+            }
         } catch (e) {
-            console.error('Policy accept error:', e);
+            console.error('Send OTP error:', e);
+            this.state.myProfileV2.otp.error = 'Could not send the code.';
+        } finally {
+            this.state.myProfileV2.otp.busy = false;
+        }
+    }
+
+    cancelMyPolicyOtp() {
+        this.state.myProfileV2.otp = { policyId: null, sent: false, code: '', masked: '', error: '', busy: false };
+    }
+
+    async verifyMyPolicyOtp() {
+        const otp = this.state.myProfileV2.otp;
+        otp.busy = true;
+        otp.error = '';
+        try {
+            const res = await this.rpc('/kredily/my_profile/policy/verify_otp', { policy_id: otp.policyId, code: otp.code });
+            if (res.success) {
+                this.cancelMyPolicyOtp();
+                await this.loadMyPolicies();
+            } else {
+                otp.error = res.error || 'Wrong code.';
+            }
+        } catch (e) {
+            console.error('Verify OTP error:', e);
+            otp.error = 'Could not verify the code.';
+        } finally {
+            otp.busy = false;
         }
     }
 

@@ -4044,6 +4044,8 @@ class KredilyController(http.Controller):
     @http.route('/kredily/directory/employee_profile', type='json', auth='user')
     def directory_employee_profile(self, employee_id):
         emp = request.env['hr.employee'].browse(int(employee_id))
+        if self._self_or_admin_employee(request.env, emp):
+            emp = emp.sudo()
         if not emp.exists():
             return {}
         marital_map = dict(emp._fields['marital'].selection)
@@ -5219,6 +5221,13 @@ class KredilyController(http.Controller):
             'date_of_birth': r.date_of_birth.strftime('%d %b %Y') if r.date_of_birth else '',
             'dependant': r.dependant,
             'phone_number': r.phone_number or '',
+            'raw': {
+                'name': r.name or '',
+                'relationship': r.relationship or '',
+                'date_of_birth': r.date_of_birth and r.date_of_birth.strftime('%Y-%m-%d') or '',
+                'dependant': bool(r.dependant),
+                'phone_number': r.phone_number or '',
+            },
         } for r in records]
 
     def _get_education_list(self, emp):
@@ -5236,6 +5245,16 @@ class KredilyController(http.Controller):
             'course_end_date': r.course_end_date.strftime('%d %b %Y') if r.course_end_date else '',
             'college_name': r.college_name or '',
             'university_name': r.university_name or '',
+            'raw': {
+                'qualification_type': r.qualification_type or '',
+                'course_name': r.course_name or '',
+                'course_type': r.course_type or '',
+                'stream': r.stream or '',
+                'course_start_date': r.course_start_date and r.course_start_date.strftime('%Y-%m-%d') or '',
+                'course_end_date': r.course_end_date and r.course_end_date.strftime('%Y-%m-%d') or '',
+                'college_name': r.college_name or '',
+                'university_name': r.university_name or '',
+            },
         } for r in records]
 
     @http.route('/kredily/directory/employee_photo/update', type='json', auth='user')
@@ -5425,6 +5444,37 @@ class KredilyController(http.Controller):
         rec = request.env['kredily.employee.education'].browse(int(record_id))
         if rec.exists():
             rec.unlink()
+        return {'success': True}
+
+    @http.route('/kredily/directory/education/update', type='json', auth='user')
+    def directory_education_update(self, record_id, vals):
+        rec = request.env['kredily.employee.education'].browse(int(record_id))
+        if not rec.exists():
+            return {'success': False, 'error': 'Qualification not found.'}
+        rec.write({
+            'qualification_type': vals.get('qualification_type') or False,
+            'course_name': vals.get('course_name') or False,
+            'course_type': vals.get('course_type') or False,
+            'stream': vals.get('stream') or False,
+            'course_start_date': vals.get('course_start_date') or False,
+            'course_end_date': vals.get('course_end_date') or False,
+            'college_name': vals.get('college_name') or False,
+            'university_name': vals.get('university_name') or False,
+        })
+        return {'success': True}
+
+    @http.route('/kredily/directory/family/update', type='json', auth='user')
+    def directory_family_update(self, record_id, vals):
+        rec = request.env['kredily.employee.family'].browse(int(record_id))
+        if not rec.exists():
+            return {'success': False, 'error': 'Family member not found.'}
+        rec.write({
+            'name': vals.get('name') or False,
+            'relationship': vals.get('relationship') or False,
+            'date_of_birth': vals.get('date_of_birth') or False,
+            'dependant': bool(vals.get('dependant')),
+            'phone_number': vals.get('phone_number') or False,
+        })
         return {'success': True}
 
     @http.route('/kredily/directory/family/add', type='json', auth='user')
@@ -5789,6 +5839,57 @@ class KredilyController(http.Controller):
             Acc.create({'employee_id': emp.id, 'policy_id': int(policy_id)})
         return {'success': True}
 
+    @http.route('/kredily/my_profile/policy/send_otp', type='json', auth='user')
+    def my_profile_policy_send_otp(self, policy_id):
+        """Email a one-time code before the employee can accept a policy (Kredily eSign flow)."""
+        import logging
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'success': False, 'error': 'No employee record is linked to your login.'}
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not policy:
+            return {'success': False, 'error': 'Policy not found.'}
+        if env['kredily.policy.acceptance'].sudo().search_count([
+                ('employee_id', '=', emp.id), ('policy_id', '=', policy.id)]):
+            return {'success': False, 'error': 'You have already accepted this policy.'}
+        email = emp.work_email or emp.private_email or env.user.email
+        if not email:
+            return {'success': False, 'error': 'Add an email address to your profile first.'}
+        if not env['ir.mail_server'].sudo().search_count([('active', '=', True)]):
+            return {'success': False,
+                    'error': 'Outgoing email is not set up yet. Ask your HR admin to configure SMTP.'}
+        code = env['kredily.policy.otp'].issue(emp, policy)
+        try:
+            env['mail.mail'].sudo().create({
+                'subject': 'Your policy acceptance code',
+                'body_html': '<p>Your code to accept <b>%s</b> is <b>%s</b>. It expires in 10 minutes.</p>'
+                             % (policy.name, code),
+                'email_to': email,
+                'auto_delete': True,
+            }).send(raise_exception=True)
+        except Exception:
+            logging.getLogger(__name__).exception('Policy OTP email failed')
+            return {'success': False, 'error': 'Could not send the code email. Try again later.'}
+        local, _, domain = email.partition('@')
+        masked = (local[:2] + '***@' + domain) if domain else '***'
+        return {'success': True, 'masked': masked}
+
+    @http.route('/kredily/my_profile/policy/verify_otp', type='json', auth='user')
+    def my_profile_policy_verify_otp(self, policy_id, code):
+        env = request.env
+        emp = env.user.employee_id
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not emp or not policy:
+            return {'success': False, 'error': 'Policy not found.'}
+        ok, msg = env['kredily.policy.otp'].check(emp, policy, code)
+        if not ok:
+            return {'success': False, 'error': msg}
+        Acc = env['kredily.policy.acceptance'].sudo()
+        if not Acc.search_count([('employee_id', '=', emp.id), ('policy_id', '=', policy.id)]):
+            Acc.create({'employee_id': emp.id, 'policy_id': policy.id})
+        return {'success': True}
+
     @http.route('/kredily/my_pay/identity/save', type='json', auth='user')
     def my_pay_identity_save(self, aadhaar=''):
         emp = request.env.user.employee_id
@@ -5925,6 +6026,27 @@ class KredilyController(http.Controller):
             ('check_out', '=', False),
         ])
         return {'count': count}
+
+    def _self_or_admin_employee(self, env, emp):
+        """True when the logged-in user may read this employee's full record:
+        their own record, or any record for CEO / HR admins."""
+        if not emp or not emp.exists():
+            return False
+        me = env.user.employee_id
+        if me and me.id == emp.id:
+            return True
+        return self._company_admin_error(env) is None
+
+    def _company_admin_error(self, env, ceo_only=False):
+        """Server-side guard for Company Profile writes. Returns an error dict
+        for users who are not CEO / HR admin (or system admin), else None."""
+        user = env.user
+        if user.has_group('base.group_system') or self._is_ceo(env):
+            return None
+        if not ceo_only and (user.has_group('hr.group_hr_manager') or
+                             (user.employee_id and user.employee_id.kredily_is_admin)):
+            return None
+        return {'success': False, 'error': 'Only the CEO or an HR admin can change the company profile.'}
 
     def _is_ceo(self, env):
         employee = env.user.employee_id
@@ -6294,6 +6416,100 @@ class KredilyController(http.Controller):
 
         pages = max(1, -(-total // int(per_page))) if per_page else 1
         return {'rows': rows, 'total': total, 'page': int(page), 'pages': pages, 'pending_count': pending_count}
+
+    @http.route('/kredily/directory/people_summary', type='json', auth='user')
+    def directory_people_summary(self, **kwargs):
+        """Aggregates behind the People sub-tabs: Overview, Org Chart,
+        Lifecycle, Insights and the pending-verification list."""
+        env = request.env
+        Employee = env['hr.employee']
+        colors = ['#e53935', '#8e24aa', '#1565c0', '#00897b', '#2e7d32', '#f4511e', '#6d4c41', '#546e7a', '#d81b60', '#039be5']
+        inactive_emps = Employee.with_context(active_test=False).search([('active', '=', False)])
+        active = Employee.search([])
+        total = len(active)
+
+        signed_in = active.filtered(lambda e: e.user_id and e.user_id.login_date)
+        not_signed_in = total - len(signed_in)
+
+        today = fields.Date.today()
+        cutoff = today - datetime.timedelta(days=30)
+
+        def _joined(e):
+            return e.kredily_date_of_joining or (e.create_date and e.create_date.date())
+
+        joined_30 = active.filtered(lambda e: _joined(e) and _joined(e) >= cutoff)
+        tenures = [(today - _joined(e)).days / 365.25 for e in active if _joined(e) and _joined(e) <= today]
+        avg_tenure = round(sum(tenures) / len(tenures), 1) if tenures else 0
+        women = active.filtered(lambda e: e.gender == 'female')
+        female_pct = round(100 * len(women) / total) if total else 0
+
+        # Pending verification = active employees with at least one filled,
+        # unverified field (same definition as verify/list).
+        pending = []
+        for emp in active:
+            row = self._verify_row(emp, colors)
+            row_fields = row['fields']
+            unverified = sum(1 for f in row_fields.values() if f['completed'] and not f['verified'])
+            missing = sum(1 for f in row_fields.values() if not f['completed'])
+            if unverified:
+                pending.append({
+                    'id': row['id'],
+                    'emp_code': row['emp_code'],
+                    'name': row['name'],
+                    'unverified': unverified,
+                    'missing': missing,
+                })
+        pending.sort(key=lambda p: (-p['unverified'], p['name'].lower()))
+
+        departments = {}
+        for emp in active:
+            key = emp.department_id.name if emp.department_id else 'No Department'
+            departments[key] = departments.get(key, 0) + 1
+
+        teams = []
+        for manager in active.mapped('parent_id'):
+            reports = active.filtered(lambda e: e.parent_id == manager)
+            teams.append({
+                'id': manager.id,
+                'name': manager.name,
+                'designation': manager.job_id.name or '',
+                'reports': [{
+                    'id': r.id,
+                    'name': r.name,
+                    'designation': r.job_id.name or '',
+                } for r in reports.sorted(lambda e: e.name.lower())],
+            })
+        teams.sort(key=lambda t: (-len(t['reports']), t['name'].lower()))
+
+        insights = []
+        if pending:
+            insights.append(f"{len(pending)} profiles need attention (verification pending)")
+        if not_signed_in:
+            insights.append(f"{not_signed_in} employees have not signed in yet")
+        if joined_30:
+            insights.append(f"{len(joined_30)} joined in the last 30 days")
+        if inactive_emps:
+            insights.append(f"{len(inactive_emps)} inactive employees")
+        if teams:
+            insights.append(f"{teams[0]['name']} has the largest team ({len(teams[0]['reports'])} reports)")
+
+        return {
+            'headcount': total,
+            'signed_in': len(signed_in),
+            'not_signed_in': not_signed_in,
+            'joined_30': len(joined_30),
+            'avg_tenure': avg_tenure,
+            'female_pct': female_pct,
+            'inactive': len(inactive_emps),
+            'pending_count': len(pending),
+            'pending': pending,
+            'departments': sorted(
+                [{'name': k, 'count': v} for k, v in departments.items()],
+                key=lambda d: -d['count'],
+            ),
+            'teams': teams,
+            'insights': insights,
+        }
 
     @http.route('/kredily/directory/verify/update_field', type='json', auth='user')
     def directory_verify_update_field(self, employee_id, field, value):
@@ -7059,27 +7275,73 @@ class KredilyController(http.Controller):
             'facebook_url': company.kredily_facebook_url or '',
             'twitter_url': company.kredily_twitter_url or '',
             'logo_url': f'/web/image/res.company/{company.id}/logo',
+            'email_verified': bool(company.kredily_email_verified),
+            'phone_verified': bool(company.kredily_phone_verified),
+            'can_edit': self._company_admin_error(request.env) is None,
+            'completeness': self._company_completeness(request.env, company),
+        }
+
+    def _company_completeness(self, env, company):
+        """Kredily's documented profile checklist: website, statutory details,
+        company PAN, GST and at least one signed-off policy."""
+        employees = env['hr.employee'].sudo().search([('company_id', '=', company.id), ('active', '=', True)])
+        total = len(employees)
+        signed_off = False
+        if total:
+            for policy in env['kredily.company.policy'].sudo().search([]):
+                accepted = env['kredily.policy.acceptance'].sudo().search_count([
+                    ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])
+                if accepted >= total:
+                    signed_off = True
+                    break
+        statutory_done = all([company.kredily_entity_type, company.kredily_cin,
+                              company.kredily_date_of_incorporation, company.kredily_company_pan,
+                              company.kredily_company_tan, company.kredily_gst])
+        return {
+            'website': bool(company.website),
+            'statutory': bool(statutory_done),
+            'company_pan': bool(company.kredily_company_pan),
+            'gst': bool(company.kredily_gst),
+            'signed_policy': signed_off,
         }
 
     @http.route('/kredily/company/profile/update', type='json', auth='user')
     def kredily_company_profile_update(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         company = request.env.company
-        company.write({
+        new_email = vals.get('email') or False
+        new_phone = vals.get('phone') or False
+        write_vals = {
             'name': vals.get('name') or company.name,
             'kredily_brand_name': vals.get('brand_name') or False,
-            'email': vals.get('email') or False,
-            'phone': vals.get('phone') or False,
+            'email': new_email,
+            'phone': new_phone,
             'website': vals.get('website') or False,
             'kredily_domain_name': vals.get('domain_name') or False,
             'kredily_industry_type': vals.get('industry_type') or False,
             'kredily_linkedin_url': vals.get('linkedin_url') or False,
             'kredily_facebook_url': vals.get('facebook_url') or False,
             'kredily_twitter_url': vals.get('twitter_url') or False,
-        })
+        }
+        # A changed email/contact must be verified again; otherwise keep the explicit flag.
+        if new_email != (company.email or False):
+            write_vals['kredily_email_verified'] = False
+        elif 'email_verified' in vals:
+            write_vals['kredily_email_verified'] = bool(vals.get('email_verified'))
+        if new_phone != (company.phone or False):
+            write_vals['kredily_phone_verified'] = False
+        elif 'phone_verified' in vals:
+            write_vals['kredily_phone_verified'] = bool(vals.get('phone_verified'))
+        company.write(write_vals)
         return {'success': True}
 
     @http.route('/kredily/company/profile/logo', type='json', auth='user')
     def kredily_company_profile_logo_update(self, image_base64):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         company = request.env.company
         company.write({'logo': image_base64})
         return {'success': True}
@@ -7101,6 +7363,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/address/add', type='json', auth='user')
     def kredily_company_address_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         rec = env['kredily.company.address'].create({
             'company_id': env.company.id,
@@ -7118,6 +7383,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/address/update', type='json', auth='user')
     def kredily_company_address_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         rec = request.env['kredily.company.address'].browse(int(record_id))
         if not rec.exists():
             return {'success': False, 'error': 'Address not found'}
@@ -7136,6 +7404,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/address/delete', type='json', auth='user')
     def kredily_company_address_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         rec = request.env['kredily.company.address'].browse(int(record_id))
         if rec.exists() and rec.kind == 'custom':
             rec.unlink()
@@ -7150,6 +7421,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/announcement/add', type='json', auth='user')
     def kredily_company_announcement_add(self, message):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         rec = env['kredily.announcement'].create({
             'company_id': env.company.id,
@@ -7160,6 +7434,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/announcement/edit', type='json', auth='user')
     def kredily_company_announcement_edit(self, record_id, message):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         rec = request.env['kredily.announcement'].browse(int(record_id))
         message = (message or '').strip()
         if rec.exists() and message:
@@ -7168,6 +7445,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/announcement/delete', type='json', auth='user')
     def kredily_company_announcement_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         rec = request.env['kredily.announcement'].browse(int(record_id))
         if rec.exists():
             rec.active = False
@@ -7185,6 +7465,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/ceo/add', type='json', auth='user')
     def kredily_company_ceo_add(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         env = request.env
         emp = env['hr.employee'].browse(int(employee_id))
         if not emp.exists():
@@ -7195,6 +7478,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/ceo/remove', type='json', auth='user')
     def kredily_company_ceo_remove(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if emp.exists():
             emp.kredily_is_ceo = False
@@ -7212,6 +7498,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/admin/add', type='json', auth='user')
     def kredily_company_admin_add(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if not emp.exists():
             return {'success': False, 'error': 'Employee not found'}
@@ -7220,6 +7509,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/admin/remove', type='json', auth='user')
     def kredily_company_admin_remove(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if emp.exists():
             emp.kredily_is_admin = False
@@ -7237,6 +7529,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/finance_admin/add', type='json', auth='user')
     def kredily_company_finance_admin_add(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if not emp.exists():
             return {'success': False, 'error': 'Employee not found'}
@@ -7245,6 +7540,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/finance_admin/remove', type='json', auth='user')
     def kredily_company_finance_admin_remove(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if emp.exists():
             emp.kredily_is_finance_admin = False
@@ -7262,6 +7560,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/hr_executive/add', type='json', auth='user')
     def kredily_company_hr_executive_add(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if not emp.exists():
             return {'success': False, 'error': 'Employee not found'}
@@ -7270,6 +7571,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/hr_executive/remove', type='json', auth='user')
     def kredily_company_hr_executive_remove(self, employee_id):
+        denied = self._company_admin_error(request.env, ceo_only=True)
+        if denied:
+            return denied
         emp = request.env['hr.employee'].browse(int(employee_id))
         if emp.exists():
             emp.kredily_is_hr_executive = False
@@ -7277,7 +7581,7 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/department/list', type='json', auth='user')
     def kredily_company_department_list(self):
-        env = request.env
+        env = request.env(su=True)
         departments = env['hr.department'].search([], order='name asc')
         rows = []
         for dept in departments:
@@ -7300,6 +7604,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/department/add', type='json', auth='user')
     def kredily_company_department_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         dept = env['hr.department'].create({'name': vals.get('name') or 'New Department'})
         if vals.get('head_id'):
@@ -7311,6 +7618,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/sub_department/add', type='json', auth='user')
     def kredily_company_sub_department_add(self, department_id, name):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         dept = env['hr.department'].browse(int(department_id))
         name = (name or '').strip()
@@ -7323,6 +7633,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/department/update', type='json', auth='user')
     def kredily_company_department_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         dept = env['hr.department'].browse(int(record_id))
         if not dept.exists():
@@ -7339,6 +7652,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/department/delete', type='json', auth='user')
     def kredily_company_department_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         dept = request.env['hr.department'].browse(int(record_id))
         if dept.exists():
             try:
@@ -7362,6 +7678,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/custom_field/add', type='json', auth='user')
     def kredily_company_custom_field_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         field = env['kredily.employee.custom.field'].create({
             'name': vals.get('name') or 'New Field',
@@ -7372,6 +7691,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/custom_field/update', type='json', auth='user')
     def kredily_company_custom_field_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         field = env['kredily.employee.custom.field'].browse(int(record_id))
         if not field.exists():
@@ -7385,6 +7707,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/custom_field/delete', type='json', auth='user')
     def kredily_company_custom_field_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         field = request.env['kredily.employee.custom.field'].browse(int(record_id))
         if field.exists():
             field.unlink()
@@ -7392,7 +7717,7 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/designation/list', type='json', auth='user')
     def kredily_company_designation_list(self):
-        env = request.env
+        env = request.env(su=True)
         jobs = env['hr.job'].search([], order='name asc')
         rows = [{
             'id': job.id,
@@ -7403,12 +7728,18 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/designation/add', type='json', auth='user')
     def kredily_company_designation_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         job = env['hr.job'].create({'name': vals.get('name') or 'New Designation'})
         return {'success': True, 'id': job.id}
 
     @http.route('/kredily/company/designation/update', type='json', auth='user')
     def kredily_company_designation_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         job = request.env['hr.job'].browse(int(record_id))
         if not job.exists():
             return {'success': False, 'error': 'Designation not found'}
@@ -7417,6 +7748,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/designation/delete', type='json', auth='user')
     def kredily_company_designation_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         job = request.env['hr.job'].browse(int(record_id))
         if job.exists():
             try:
@@ -7438,12 +7772,18 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/grade/add', type='json', auth='user')
     def kredily_company_grade_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         grade = env['kredily.employee.grade'].create({'name': vals.get('name') or 'New Grade'})
         return {'success': True, 'id': grade.id}
 
     @http.route('/kredily/company/grade/update', type='json', auth='user')
     def kredily_company_grade_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         grade = request.env['kredily.employee.grade'].browse(int(record_id))
         if not grade.exists():
             return {'success': False, 'error': 'Grade not found'}
@@ -7452,6 +7792,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/grade/delete', type='json', auth='user')
     def kredily_company_grade_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         grade = request.env['kredily.employee.grade'].browse(int(record_id))
         if grade.exists():
             try:
@@ -7459,6 +7802,162 @@ class KredilyController(http.Controller):
             except Exception:
                 return {'success': False, 'error': 'Cannot delete a grade that has employees assigned.'}
         return {'success': True}
+
+    @http.route('/kredily/loans/data', type='json', auth='user')
+    def kredily_loans_data(self):
+        """Loans & Advances: products, loans and the employees that can borrow."""
+        env = request.env
+        can_manage = self._company_admin_error(env) is None
+        Loan = env['kredily.loan'].sudo()
+        Product = env['kredily.loan.product'].sudo()
+        loans = Loan.search([], order='id desc')
+        active = loans.filtered(lambda l: l.state == 'active')
+        emps = env['hr.employee'].sudo().search([('active', '=', True)], order='name asc')
+        return {
+            'can_manage': can_manage,
+            'summary': {
+                'active': len(active),
+                'outstanding': round(sum(active.mapped('outstanding')), 2),
+                'closed': len(loans) - len(active),
+            },
+            'products': [{
+                'id': p.id, 'name': p.name, 'max_amount': p.max_amount, 'annual_rate': p.annual_rate,
+                'max_tenure_months': p.max_tenure_months, 'min_tenure_to_qualify': p.min_tenure_to_qualify,
+            } for p in Product.search([('active', '=', True)], order='name')],
+            'loans': [{
+                'id': l.id, 'name': l.name, 'employee': l.employee_id.name, 'product': l.product_id.name or '',
+                'principal': l.principal, 'annual_rate': l.annual_rate, 'tenure_months': l.tenure_months,
+                'emi': l.emi, 'outstanding': l.outstanding, 'state': l.state,
+                'start_month': l.start_month.strftime('%b %Y') if l.start_month else '',
+                'recovered': len(l.line_ids.filtered(lambda x: x.state == 'recovered')),
+                'lines': len(l.line_ids),
+            } for l in loans],
+            'employees': [{'id': e.id, 'name': e.name} for e in emps],
+        }
+
+    @http.route('/kredily/loans/product/save', type='json', auth='user')
+    def kredily_loans_product_save(self, vals):
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return denied
+        name = (vals.get('name') or '').strip()
+        if not name:
+            return {'success': False, 'error': 'Give the product a name.'}
+        env['kredily.loan.product'].sudo().create({
+            'name': name,
+            'max_amount': float(vals.get('max_amount') or 0),
+            'annual_rate': float(vals.get('annual_rate') or 0),
+            'max_tenure_months': int(vals.get('max_tenure_months') or 12),
+            'min_tenure_to_qualify': int(vals.get('min_tenure_to_qualify') or 0),
+        })
+        return {'success': True}
+
+    @http.route('/kredily/loans/create', type='json', auth='user')
+    def kredily_loans_create(self, vals):
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return denied
+        try:
+            emp_id = int(vals.get('employee_id'))
+            principal = float(vals.get('principal') or 0)
+            tenure = int(vals.get('tenure_months') or 0)
+            rate = float(vals.get('annual_rate') or 0)
+        except (TypeError, ValueError):
+            return {'success': False, 'error': 'Check the amount, rate and tenure.'}
+        start = vals.get('start_month')
+        if not (emp_id and principal > 0 and tenure > 0 and start):
+            return {'success': False, 'error': 'Employee, amount, tenure and first EMI month are required.'}
+        product = env['kredily.loan.product'].sudo().browse(int(vals.get('product_id') or 0)).exists()
+        if product and product.max_amount and principal > product.max_amount:
+            return {'success': False, 'error': 'Amount is above the product maximum.'}
+        if product and product.max_tenure_months and tenure > product.max_tenure_months:
+            return {'success': False, 'error': 'Tenure is above the product maximum.'}
+        loan = env['kredily.loan'].sudo().create({
+            'employee_id': emp_id,
+            'product_id': product.id if product else False,
+            'principal': principal,
+            'annual_rate': rate,
+            'tenure_months': tenure,
+            'start_month': start,
+        })
+        return {'success': True, 'name': loan.name, 'emi': loan.emi}
+
+    @http.route('/kredily/assets/summary', type='json', auth='user')
+    def kredily_assets_summary(self):
+        env = request.env(su=True)
+        Asset = env['kredily.asset']
+        assets = Asset.search([])
+        def count(st):
+            return len(assets.filtered(lambda a: a.status == st))
+        def value(st):
+            return round(sum(assets.filtered(lambda a: a.status == st).mapped('book_value')), 2)
+        cats = env['kredily.asset.category'].search([], order='name')
+        fleet = sorted([{'name': c.name, 'count': len(assets.filtered(lambda a: a.category_id == c))} for c in cats],
+                       key=lambda r: -r['count'])
+        history = env['kredily.asset.history'].search([], limit=8)
+        return {
+            'total': len(assets), 'book_value': round(sum(assets.mapped('book_value')), 2),
+            'assigned': count('assigned'), 'available': count('available'),
+            'in_repair': count('in_repair'), 'retired': count('retired'),
+            'assigned_value': value('assigned'),
+            'pending_requests': env['kredily.asset.request'].search_count([('state', '=', 'pending')]),
+            'fleet': fleet,
+            'activity': [{'asset': h.asset_id.name, 'action': h.action, 'who': h.employee_id.name or '—',
+                          'date': h.date.strftime('%d %b %Y') if h.date else ''} for h in history],
+        }
+
+    @http.route('/kredily/company/esign/list', type='json', auth='user')
+    def kredily_company_esign_list(self):
+        """Per-policy acknowledgement summary for the eSign tab (admins only)."""
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return {'rows': [], 'error': denied['error']}
+        company = env.company
+        employees = env['hr.employee'].sudo().search([('company_id', '=', company.id), ('active', '=', True)])
+        total = len(employees)
+        rows = []
+        for policy in env['kredily.company.policy'].sudo().search([]):
+            accepted = env['kredily.policy.acceptance'].sudo().search_count([
+                ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])
+            rows.append({
+                'id': policy.id,
+                'name': policy.name or '',
+                'total': total,
+                'accepted': accepted,
+                'pending': max(total - accepted, 0),
+            })
+        return {'rows': rows}
+
+    @http.route('/kredily/company/esign/detail', type='json', auth='user')
+    def kredily_company_esign_detail(self, policy_id):
+        """Who has acknowledged one policy, and who is still pending."""
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return {'rows': [], 'error': denied['error']}
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not policy:
+            return {'rows': [], 'error': 'Policy not found.'}
+        company = env.company
+        employees = env['hr.employee'].sudo().search([
+            ('company_id', '=', company.id), ('active', '=', True)], order='name asc')
+        acceptances = {a.employee_id.id: a for a in env['kredily.policy.acceptance'].sudo().search([
+            ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])}
+        rows = []
+        for emp in employees:
+            acc = acceptances.get(emp.id)
+            rows.append({
+                'employee_id': emp.id,
+                'name': emp.name or '',
+                'department': emp.department_id.name or '',
+                'status': 'accepted' if acc else 'pending',
+                'accepted_on': acc and fields.Datetime.context_timestamp(
+                    request.env.user, acc.accepted_on).strftime('%d %b %Y, %H:%M') or '',
+            })
+        return {'policy': policy.name or '', 'rows': rows}
 
     @http.route('/kredily/company/policy/list', type='json', auth='user')
     def kredily_company_policy_list(self):
@@ -7475,6 +7974,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/policy/add', type='json', auth='user')
     def kredily_company_policy_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         create_vals = {
             'name': vals.get('name') or 'New Policy',
@@ -7495,6 +7997,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/policy/update', type='json', auth='user')
     def kredily_company_policy_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         policy = request.env['kredily.company.policy'].browse(int(record_id))
         if not policy.exists():
             return {'success': False, 'error': 'Policy not found'}
@@ -7517,9 +8022,51 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/policy/delete', type='json', auth='user')
     def kredily_company_policy_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         policy = request.env['kredily.company.policy'].browse(int(record_id))
         if policy.exists():
             policy.unlink()
+        return {'success': True}
+
+    @http.route('/kredily/company/plan', type='json', auth='user')
+    def kredily_company_plan(self):
+        env = request.env
+        company = env.company
+        rec = env['kredily.company.plan'].get_for_company(company)
+        seats_used = env['hr.employee'].sudo().search_count([
+            ('company_id', '=', company.id), ('active', '=', True)])
+        return {
+            'plan': rec.plan,
+            'seats_total': rec.seats_total,
+            'seats_used': seats_used,
+            'active_since': rec.active_since and rec.active_since.strftime('%Y-%m-%d') or '',
+            'valid_till': rec.valid_till and rec.valid_till.strftime('%Y-%m-%d') or '',
+            'can_edit': self._company_admin_error(env) is None,
+        }
+
+    @http.route('/kredily/company/plan/update', type='json', auth='user')
+    def kredily_company_plan_update(self, vals):
+        env = request.env
+        denied = self._company_admin_error(env, ceo_only=True)
+        if denied:
+            return denied
+        rec = env['kredily.company.plan'].get_for_company(env.company)
+        write_vals = {}
+        if vals.get('plan') in ('free', 'professional', 'enterprise'):
+            write_vals['plan'] = vals['plan']
+        if vals.get('seats_total') not in (None, ''):
+            seats = int(vals['seats_total'])
+            if seats < 1:
+                return {'success': False, 'error': 'Seats purchased must be at least 1.'}
+            write_vals['seats_total'] = seats
+        if 'active_since' in vals:
+            write_vals['active_since'] = vals.get('active_since') or False
+        if 'valid_till' in vals:
+            write_vals['valid_till'] = vals.get('valid_till') or False
+        if write_vals:
+            rec.sudo().write(write_vals)
         return {'success': True}
 
     @http.route('/kredily/company/statutory', type='json', auth='user')
@@ -7539,6 +8086,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/statutory/update', type='json', auth='user')
     def kredily_company_statutory_update(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         company = request.env.company
         company.write({
             'kredily_entity_type': vals.get('entity_type') or False,
@@ -7575,6 +8125,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/person/add', type='json', auth='user')
     def kredily_company_person_add(self, role, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         person = env['kredily.company.person'].create({
             'company_id': env.company.id,
@@ -7594,6 +8147,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/person/update', type='json', auth='user')
     def kredily_company_person_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         person = request.env['kredily.company.person'].browse(int(record_id))
         if not person.exists():
             return {'success': False, 'error': 'Entry not found'}
@@ -7613,6 +8169,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/person/delete', type='json', auth='user')
     def kredily_company_person_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         person = request.env['kredily.company.person'].browse(int(record_id))
         if person.exists():
             person.unlink()
@@ -7644,6 +8203,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/bank/add', type='json', auth='user')
     def kredily_company_bank_add(self, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         env = request.env
         account = env['kredily.company.bank.account'].create({
             'company_id': env.company.id,
@@ -7673,6 +8235,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/bank/update', type='json', auth='user')
     def kredily_company_bank_update(self, record_id, vals):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         account = request.env['kredily.company.bank.account'].browse(int(record_id))
         if not account.exists():
             return {'success': False, 'error': 'Bank account not found'}
@@ -7703,6 +8268,9 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/bank/delete', type='json', auth='user')
     def kredily_company_bank_delete(self, record_id):
+        denied = self._company_admin_error(request.env)
+        if denied:
+            return denied
         account = request.env['kredily.company.bank.account'].browse(int(record_id))
         if account.exists():
             account.unlink()

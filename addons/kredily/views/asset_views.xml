@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Categories -->
+    <record id="view_kredily_asset_category_tree" model="ir.ui.view">
+        <field name="name">kredily.asset.category.tree</field>
+        <field name="model">kredily.asset.category</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="asset_count"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kredily_asset_category_form" model="ir.ui.view">
+        <field name="name">kredily.asset.category.form</field>
+        <field name="model">kredily.asset.category</field>
+        <field name="arch" type="xml">
+            <form string="Asset Category">
+                <group>
+                    <field name="name"/>
+                    <field name="asset_count"/>
+                    <field name="active"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Asset register -->
+    <record id="view_kredily_asset_tree" model="ir.ui.view">
+        <field name="name">kredily.asset.tree</field>
+        <field name="model">kredily.asset</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="category_id"/>
+                <field name="name"/>
+                <field name="serial_number"/>
+                <field name="employee_id"/>
+                <field name="status" decoration-success="status == 'available'" decoration-info="status == 'assigned'" decoration-warning="status == 'in_repair'" decoration-muted="status == 'retired'"/>
+                <field name="condition"/>
+                <field name="location"/>
+                <field name="book_value" sum="Total book value"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kredily_asset_search" model="ir.ui.view">
+        <field name="name">kredily.asset.search</field>
+        <field name="model">kredily.asset</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="serial_number"/>
+                <field name="employee_id"/>
+                <field name="category_id"/>
+                <filter string="Available" name="available" domain="[('status','=','available')]"/>
+                <filter string="Assigned" name="assigned" domain="[('status','=','assigned')]"/>
+                <filter string="In Repair" name="in_repair" domain="[('status','=','in_repair')]"/>
+                <filter string="Retired" name="retired" domain="[('status','=','retired')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_kredily_asset_form" model="ir.ui.view">
+        <field name="name">kredily.asset.form</field>
+        <field name="model">kredily.asset</field>
+        <field name="arch" type="xml">
+            <form string="Asset">
+                <header>
+                    <button name="action_open_assign" type="object" string="Assign" class="btn-primary"
+                            invisible="status not in ('available',)"/>
+                    <button name="action_return" type="object" string="Return" invisible="status != 'assigned'"/>
+                    <button name="action_repair" type="object" string="Send to Repair" invisible="status not in ('available','assigned')"/>
+                    <button name="action_repaired" type="object" string="Mark Repaired" invisible="status != 'in_repair'"/>
+                    <button name="action_retire" type="object" string="Retire" invisible="status == 'retired'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="available,assigned,in_repair,retired"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="category_id"/>
+                            <field name="serial_number"/>
+                            <field name="condition"/>
+                            <field name="location"/>
+                        </group>
+                        <group>
+                            <field name="purchase_cost"/>
+                            <field name="purchase_date"/>
+                            <field name="warranty_until"/>
+                            <field name="book_value"/>
+                            <field name="employee_id"/>
+                            <field name="assigned_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="History" name="history">
+                            <field name="history_ids" readonly="1">
+                                <tree>
+                                    <field name="date"/>
+                                    <field name="action"/>
+                                    <field name="employee_id"/>
+                                    <field name="user_id"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Asset requests -->
+    <record id="view_kredily_asset_request_tree" model="ir.ui.view">
+        <field name="name">kredily.asset.request.tree</field>
+        <field name="model">kredily.asset.request</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="request_date"/>
+                <field name="employee_id"/>
+                <field name="category_id"/>
+                <field name="reason"/>
+                <field name="state"/>
+                <field name="asset_id"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kredily_asset_request_form" model="ir.ui.view">
+        <field name="name">kredily.asset.request.form</field>
+        <field name="model">kredily.asset.request</field>
+        <field name="arch" type="xml">
+            <form string="Asset Request">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'pending'"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state != 'pending'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved,rejected"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="employee_id"/>
+                        <field name="category_id"/>
+                        <field name="reason"/>
+                        <field name="request_date"/>
+                        <field name="asset_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Assign wizard -->
+    <record id="view_kredily_asset_assign_wizard_form" model="ir.ui.view">
+        <field name="name">kredily.asset.assign.wizard.form</field>
+        <field name="model">kredily.asset.assign.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assign Asset">
+                <group>
+                    <field name="asset_id" readonly="1"/>
+                    <field name="employee_id"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Assign" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kredily_asset_assign_wizard" model="ir.actions.act_window">
+        <field name="name">Assign Asset</field>
+        <field name="res_model">kredily.asset.assign.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_asset_id': active_id}</field>
+    </record>
+
+    <record id="action_kredily_assets_hub" model="ir.actions.client">
+        <field name="name">Asset Management</field>
+        <field name="tag">kredily_assets_hub</field>
+        <field name="target">current</field>
+    </record>
+
+    <!-- Hub: totals by category and status (Kredily: Asset Management > Hub) -->
+    <record id="view_kredily_asset_pivot" model="ir.ui.view">
+        <field name="name">kredily.asset.pivot</field>
+        <field name="model">kredily.asset</field>
+        <field name="arch" type="xml">
+            <pivot string="Asset Hub">
+                <field name="category_id" type="row"/>
+                <field name="status" type="col"/>
+                <field name="book_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_kredily_asset_hub" model="ir.actions.act_window">
+        <field name="name">Asset Hub</field>
+        <field name="res_model">kredily.asset</field>
+        <field name="view_mode">pivot,tree,form</field>
+    </record>
+
+    <record id="action_kredily_asset_register" model="ir.actions.act_window">
+        <field name="name">Asset Register</field>
+        <field name="res_model">kredily.asset</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No assets yet</p>
+            <p>Register company hardware and uniforms, then assign them to employees.</p>
+        </field>
+    </record>
+    <record id="action_kredily_asset_requests" model="ir.actions.act_window">
+        <field name="name">Asset Requests</field>
+        <field name="res_model">kredily.asset.request</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <record id="action_kredily_asset_categories" model="ir.actions.act_window">
+        <field name="name">Asset Categories</field>
+        <field name="res_model">kredily.asset.category</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <menuitem id="menu_kredily_assets_root" name="Assets" parent="menu_kredily_root" sequence="45"/>
+    <menuitem id="menu_kredily_asset_hub" name="Hub" parent="menu_kredily_assets_root" action="action_kredily_assets_hub" sequence="5"/>
+    <menuitem id="menu_kredily_asset_register" name="Asset Register" parent="menu_kredily_assets_root"
+              action="action_kredily_asset_register" sequence="10"/>
+    <menuitem id="menu_kredily_asset_requests" name="Requests" parent="menu_kredily_assets_root"
+              action="action_kredily_asset_requests" sequence="20"/>
+    <menuitem id="menu_kredily_asset_categories" name="Categories" parent="menu_kredily_assets_root"
+              action="action_kredily_asset_categories" sequence="30"/>
+
+</odoo>

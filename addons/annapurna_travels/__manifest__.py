@@ -58,6 +58,9 @@
         # Menu (loaded after views to ensure actions exist)
         'views/menu_views.xml',
 
+        # Kredily profile embed actions
+        'data/profile_actions.xml',
+
         # Website Templates
         'templates/website_layout.xml',
         'templates/homepage.xml',
@@ -71,6 +74,7 @@
         'templates/my_bookings.xml',
         'templates/clients_section.xml',  # Add this line in templates section
         'templates/portal_save_button.xml',
+        'templates/profile_embed.xml',
     ],
     'assets': {
         'web.assets_frontend': [
