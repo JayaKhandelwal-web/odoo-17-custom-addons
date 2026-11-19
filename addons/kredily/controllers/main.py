@@ -7803,6 +7803,111 @@ class KredilyController(http.Controller):
                 return {'success': False, 'error': 'Cannot delete a grade that has employees assigned.'}
         return {'success': True}
 
+    @http.route('/kredily/loans/data', type='json', auth='user')
+    def kredily_loans_data(self):
+        """Loans & Advances: products, loans and the employees that can borrow."""
+        env = request.env
+        can_manage = self._company_admin_error(env) is None
+        Loan = env['kredily.loan'].sudo()
+        Product = env['kredily.loan.product'].sudo()
+        loans = Loan.search([], order='id desc')
+        active = loans.filtered(lambda l: l.state == 'active')
+        emps = env['hr.employee'].sudo().search([('active', '=', True)], order='name asc')
+        return {
+            'can_manage': can_manage,
+            'summary': {
+                'active': len(active),
+                'outstanding': round(sum(active.mapped('outstanding')), 2),
+                'closed': len(loans) - len(active),
+            },
+            'products': [{
+                'id': p.id, 'name': p.name, 'max_amount': p.max_amount, 'annual_rate': p.annual_rate,
+                'max_tenure_months': p.max_tenure_months, 'min_tenure_to_qualify': p.min_tenure_to_qualify,
+            } for p in Product.search([('active', '=', True)], order='name')],
+            'loans': [{
+                'id': l.id, 'name': l.name, 'employee': l.employee_id.name, 'product': l.product_id.name or '',
+                'principal': l.principal, 'annual_rate': l.annual_rate, 'tenure_months': l.tenure_months,
+                'emi': l.emi, 'outstanding': l.outstanding, 'state': l.state,
+                'start_month': l.start_month.strftime('%b %Y') if l.start_month else '',
+                'recovered': len(l.line_ids.filtered(lambda x: x.state == 'recovered')),
+                'lines': len(l.line_ids),
+            } for l in loans],
+            'employees': [{'id': e.id, 'name': e.name} for e in emps],
+        }
+
+    @http.route('/kredily/loans/product/save', type='json', auth='user')
+    def kredily_loans_product_save(self, vals):
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return denied
+        name = (vals.get('name') or '').strip()
+        if not name:
+            return {'success': False, 'error': 'Give the product a name.'}
+        env['kredily.loan.product'].sudo().create({
+            'name': name,
+            'max_amount': float(vals.get('max_amount') or 0),
+            'annual_rate': float(vals.get('annual_rate') or 0),
+            'max_tenure_months': int(vals.get('max_tenure_months') or 12),
+            'min_tenure_to_qualify': int(vals.get('min_tenure_to_qualify') or 0),
+        })
+        return {'success': True}
+
+    @http.route('/kredily/loans/create', type='json', auth='user')
+    def kredily_loans_create(self, vals):
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return denied
+        try:
+            emp_id = int(vals.get('employee_id'))
+            principal = float(vals.get('principal') or 0)
+            tenure = int(vals.get('tenure_months') or 0)
+            rate = float(vals.get('annual_rate') or 0)
+        except (TypeError, ValueError):
+            return {'success': False, 'error': 'Check the amount, rate and tenure.'}
+        start = vals.get('start_month')
+        if not (emp_id and principal > 0 and tenure > 0 and start):
+            return {'success': False, 'error': 'Employee, amount, tenure and first EMI month are required.'}
+        product = env['kredily.loan.product'].sudo().browse(int(vals.get('product_id') or 0)).exists()
+        if product and product.max_amount and principal > product.max_amount:
+            return {'success': False, 'error': 'Amount is above the product maximum.'}
+        if product and product.max_tenure_months and tenure > product.max_tenure_months:
+            return {'success': False, 'error': 'Tenure is above the product maximum.'}
+        loan = env['kredily.loan'].sudo().create({
+            'employee_id': emp_id,
+            'product_id': product.id if product else False,
+            'principal': principal,
+            'annual_rate': rate,
+            'tenure_months': tenure,
+            'start_month': start,
+        })
+        return {'success': True, 'name': loan.name, 'emi': loan.emi}
+
+    @http.route('/kredily/assets/summary', type='json', auth='user')
+    def kredily_assets_summary(self):
+        env = request.env(su=True)
+        Asset = env['kredily.asset']
+        assets = Asset.search([])
+        def count(st):
+            return len(assets.filtered(lambda a: a.status == st))
+        def value(st):
+            return round(sum(assets.filtered(lambda a: a.status == st).mapped('book_value')), 2)
+        cats = env['kredily.asset.category'].search([], order='name')
+        fleet = sorted([{'name': c.name, 'count': len(assets.filtered(lambda a: a.category_id == c))} for c in cats],
+                       key=lambda r: -r['count'])
+        history = env['kredily.asset.history'].search([], limit=8)
+        return {
+            'total': len(assets), 'book_value': round(sum(assets.mapped('book_value')), 2),
+            'assigned': count('assigned'), 'available': count('available'),
+            'in_repair': count('in_repair'), 'retired': count('retired'),
+            'assigned_value': value('assigned'),
+            'pending_requests': env['kredily.asset.request'].search_count([('state', '=', 'pending')]),
+            'fleet': fleet,
+            'activity': [{'asset': h.asset_id.name, 'action': h.action, 'who': h.employee_id.name or '—',
+                          'date': h.date.strftime('%d %b %Y') if h.date else ''} for h in history],
+        }
+
     @http.route('/kredily/company/esign/list', type='json', auth='user')
     def kredily_company_esign_list(self):
         """Per-policy acknowledgement summary for the eSign tab (admins only)."""

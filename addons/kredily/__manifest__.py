@@ -16,6 +16,8 @@
         'data/kredily_leave_cron.xml',
         'data/kredily_expense_cron.xml',
         'views/menu.xml',
+        'views/loan_views.xml',
+        'views/asset_views.xml',
         'views/effective_date_log_views.xml',
     ],
     'assets': {
@@ -38,6 +40,9 @@
             'kredily/static/src/css/kredily_letter.css',
             'kredily/static/src/xml/kredily_letter.xml',
             'kredily/static/src/js/kredily_letter.js',
+            'kredily/static/src/css/kredily_assets_hub.css',
+            'kredily/static/src/xml/kredily_assets_hub.xml',
+            'kredily/static/src/js/kredily_assets_hub.js',
         ],
     },
     'installable': True,

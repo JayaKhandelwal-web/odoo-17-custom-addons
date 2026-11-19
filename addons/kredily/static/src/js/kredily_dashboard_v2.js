@@ -10647,6 +10647,14 @@ export class KredilyDashboard extends Component {
     }
 
     openSidebarModule(module) {
+        if (module === 'assets') {
+            this.action.doAction('kredily.action_kredily_assets_hub');
+            return;
+        }
+        if (module === 'loans') {
+            this.action.doAction('kredily.action_kredily_loans');
+            return;
+        }
         if (module === 'attendance' || module === 'payroll' || module === 'launcher' || module === 'leave' || module === 'company') {
             this._applyActiveApp(module);
             this._syncAppHash(module);

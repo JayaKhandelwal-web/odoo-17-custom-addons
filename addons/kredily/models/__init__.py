@@ -2,6 +2,8 @@ from . import kredily_employee
 from . import kredily_company
 from . import kredily_company_plan
 from . import kredily_policy_otp
+from . import kredily_loan
+from . import kredily_asset
 from . import kredily_company_address
 from . import kredily_sub_department
 from . import kredily_employee_custom_field
