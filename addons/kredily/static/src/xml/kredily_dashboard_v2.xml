@@ -2320,7 +2320,7 @@
       </t>
 
       <t t-elif="state.activeApp === 'company_v2'">
-        <div class="knd2-ppl-page">
+        <div t-att-class="'knd2-ppl-page' + (state.companyProfile &amp;&amp; state.companyProfile.can_edit === false ? ' knd2-cp-readonly' : '')">
           <h1 class="knd2-ppl-title" style="margin-bottom: 16px;">Company Profile</h1>
           <div class="knd2-ppl-tabs knd2-cp2-tabs">
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'overview' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('overview')">Overview</button>
@@ -2382,8 +2382,8 @@
                   <div class="knd2-ce-grid">
                     <label class="knd2-ce-field"><span>Registered Company Name</span><input type="text" t-model="state.companyProfileForm.name"/></label>
                     <label class="knd2-ce-field"><span>Brand Name</span><input type="text" t-model="state.companyProfileForm.brand_name"/></label>
-                    <label class="knd2-ce-field"><span>Company Official Email</span><input type="text" t-model="state.companyProfileForm.email"/></label>
-                    <label class="knd2-ce-field"><span>Company Official Contact</span><input type="text" t-model="state.companyProfileForm.phone"/></label>
+                    <label class="knd2-ce-field"><span>Company Official Email</span><input type="text" t-model="state.companyProfileForm.email"/><label><span class="knd2-cp2-verify"><input type="checkbox" t-model="state.companyProfileForm.email_verified"/> Verified</span></label></label>
+                    <label class="knd2-ce-field"><span>Company Official Contact</span><input type="text" t-model="state.companyProfileForm.phone"/><label><span class="knd2-cp2-verify"><input type="checkbox" t-model="state.companyProfileForm.phone_verified"/> Verified</span></label></label>
                     <label class="knd2-ce-field"><span>Website</span><input type="text" t-model="state.companyProfileForm.website"/></label>
                     <div class="knd2-ce-field">
                       <span>Domain Name</span>
@@ -3307,7 +3307,7 @@
               <div class="knd2-plan-hero-icon">&#128640;</div>
               <div class="knd2-plan-hero-body">
                 <div class="knd2-plan-hero-title" t-esc="myPlanConfig.label + ' Plan'"/>
-                <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till 26-05-2027</div>
+                <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till <t t-esc="state.myPlan.validTill || '—'"/></div>
                 <div class="knd2-plan-hero-badges">
                   <span class="knd2-plan-pill green">ACTIVE</span>
                   <span class="knd2-plan-pill blue">SINCE 27-05-2023</span>
@@ -3329,7 +3329,7 @@
                 <div class="knd2-plan-stat-sub">current tier</div>
               </div>
               <div class="knd2-plan-stat">
-                <div class="knd2-plan-stat-row"><span>Renews</span><b>26-05-2027</b></div>
+                <div class="knd2-plan-stat-row"><span>Renews</span><b t-esc="state.myPlan.validTill || '—'"/></div>
                 <div class="knd2-plan-stat-sub">next cycle</div>
               </div>
             </div>
@@ -3975,6 +3975,7 @@
                   <div class="knd2-ppl-mini-role" t-esc="[edu.qualification_type, edu.course_type, edu.stream, edu.college_name || edu.university_name].filter((x) =&gt; x).join(' &#183; ')"/>
                   <div class="knd2-ppl-mini-role" t-if="edu.course_start_date || edu.course_end_date" t-esc="[edu.course_start_date, edu.course_end_date].filter((x) =&gt; x).join(' &#8211; ')"/>
                 </div>
+                <button type="button" class="knd2-ppl-dir-action-btn knd2-cp-write" t-on-click="() => this.openEditEducationModal(edu)"><i class="fa fa-pencil"/></button>
                 <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteEducation(edu.id)"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.education.length">
@@ -3993,6 +3994,7 @@
                   <div class="knd2-ppl-mini-name" t-esc="fam.name"/>
                   <div class="knd2-ppl-mini-role" t-esc="[fam.relationship, fam.date_of_birth].filter((x) =&gt; x).join(' &#183; ')"/>
                 </div>
+                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.openEditFamilyModal(fam, 'member')"><i class="fa fa-pencil"/></button>
                 <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteFamilyMember(fam.id, 'member')"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.family_members.length">
@@ -4602,7 +4604,35 @@
             </div>
           </t>
 
-          <t t-if="!['personal','work','team','education','family','documents','work_week','attendance','leave','payroll','expense','pms','file_manager','e_exit'].includes(state.myProfileV2.tab)">
+          <t t-if="state.myProfileV2.tab === 'stationery'">
+            <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
+              <div class="knd2-cpv2-section-title">My ID Card Template</div>
+              <div class="knd2-mp-empty-text" style="margin-bottom: 10px;">Current: <b t-esc="currentCardTemplateName"/></div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;">
+                <div t-foreach="stationeryTemplates" t-as="tpl" t-key="tpl.id"
+                     t-att-class="'knd2-stationery-card' + (state.myProfileV2.data.card_template === tpl.id ? ' active' : '')"
+                     style="cursor: pointer; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px;"
+                     t-on-click="() => this.saveMyCardTemplate(tpl.id)">
+                  <div style="font-weight: 600;" t-esc="tpl.name"/>
+                  <div style="font-size: 12px; opacity: 0.7;" t-esc="tpl.desc"/>
+                </div>
+              </div>
+            </div>
+            <div class="knd2-cpv2-card">
+              <div class="knd2-cpv2-section-title">Letterhead Templates</div>
+              <div class="knd2-mp-list-row" t-foreach="state.myProfileV2.letterheads" t-as="lh" t-key="lh.id">
+                <div>
+                  <div class="knd2-ppl-mini-name" t-esc="lh.name"/>
+                  <div class="knd2-ppl-mini-role" t-esc="lh.letter_type"/>
+                </div>
+              </div>
+              <div class="knd2-mp-empty" t-if="!state.myProfileV2.letterheads.length">
+                <div class="knd2-mp-empty-text">No letter templates yet. HR can add them under Letters.</div>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="!['stationery','personal','work','team','education','family','documents','work_week','attendance','leave','payroll','expense','pms','file_manager','e_exit'].includes(state.myProfileV2.tab)">
             <div class="knd2-ppl-empty-state">
               <div class="knd2-ppl-empty-icon">&#128196;</div>
               <div class="knd2-ppl-empty-title">Coming soon</div>
@@ -4619,7 +4649,7 @@
           <div class="knd2-scene-overlay" t-on-click="closeEducationModal"/>
           <div class="knd2-mp-modal">
             <div class="knd2-mp-modal-header">
-              <span>Add Qualification</span>
+              <span t-esc="state.myProfileV2.eduEditId ? 'Edit Qualification' : 'Add Qualification'"/>
               <button type="button" class="knd2-mp-modal-close" t-on-click="closeEducationModal">&#10005;</button>
             </div>
             <div class="knd2-mp-form-group">
@@ -4681,7 +4711,7 @@
           <div class="knd2-scene-overlay" t-on-click="closeFamilyModal"/>
           <div class="knd2-mp-modal">
             <div class="knd2-mp-modal-header">
-              <span t-esc="state.myProfileV2.famKind === 'emergency' ? 'Add Emergency Contact' : 'Add Family Member'"/>
+              <span t-esc="(state.myProfileV2.famEditId ? 'Edit ' : 'Add ') + (state.myProfileV2.famKind === 'emergency' ? 'Emergency Contact' : 'Family Member')"/>
               <button type="button" class="knd2-mp-modal-close" t-on-click="closeFamilyModal">&#10005;</button>
             </div>
             <div class="knd2-mp-form-group">

@@ -583,6 +583,7 @@ export class KredilyDashboard extends Component {
             myProfileV2: {
                 tab: 'personal',
                 empId: null,
+                letterheads: [],
                 viewingOther: false,
                 editSection: null,
                 basicForm: {},
@@ -638,8 +639,11 @@ export class KredilyDashboard extends Component {
                 selectedPlan: 'enterprise',
                 duration: '1 Year',
                 employees: 94,
-                seatsUsed: 102,
-                seatsTotal: 125,
+                seatsUsed: 0,
+                seatsTotal: 0,
+                validTill: '',
+                activeSince: '',
+                canEdit: false,
             },
             companyProfileForm: {},
             companyAddresses: [],
@@ -10941,6 +10945,11 @@ export class KredilyDashboard extends Component {
 
     selectMyPlan(planKey) {
         this.state.myPlan.selectedPlan = planKey;
+        if (this.state.myPlan.canEdit) {
+            this.rpc('/kredily/company/plan/update', { vals: { plan: planKey } }).catch((e) => {
+                console.error('Error saving plan:', e);
+            });
+        }
     }
 
     onMyPlanDurationChange(ev) {
@@ -12045,6 +12054,17 @@ export class KredilyDashboard extends Component {
             this.state.companyProfile = res;
         } catch (e) {
             console.error('Error loading company profile:', e);
+        }
+        try {
+            const plan = await this.rpc('/kredily/company/plan', {});
+            this.state.myPlan.selectedPlan = plan.plan;
+            this.state.myPlan.seatsTotal = plan.seats_total;
+            this.state.myPlan.seatsUsed = plan.seats_used;
+            this.state.myPlan.validTill = plan.valid_till;
+            this.state.myPlan.activeSince = plan.active_since;
+            this.state.myPlan.canEdit = plan.can_edit;
+        } catch (e) {
+            console.error('Error loading company plan:', e);
         }
     }
 
@@ -13568,7 +13588,16 @@ export class KredilyDashboard extends Component {
     get companyProfileCompletePercent() {
         const p = this.state.companyProfile;
         if (!p) return 0;
-        const fields = [p.name, p.brand_name, p.email, p.phone, p.website, p.domain_name, p.industry_type, this.state.companyAddresses.length > 0];
+        const fields = [
+            p.name,
+            p.brand_name,
+            p.email && p.email_verified,
+            p.phone && p.phone_verified,
+            p.website,
+            p.domain_name,
+            p.industry_type,
+            this.state.companyAddresses.length > 0,
+        ];
         const filled = fields.filter((v) => v).length;
         return Math.round((filled / fields.length) * 100);
     }
@@ -13724,8 +13753,8 @@ export class KredilyDashboard extends Component {
     get companyProfileFixItems() {
         const p = this.state.companyProfile || {};
         const items = [];
-        if (!p.email) items.push({ key: 'email', label: 'company official email' });
-        if (!p.phone) items.push({ key: 'phone', label: 'company official contact' });
+        if (!p.email || !p.email_verified) items.push({ key: 'email', label: 'company official email' });
+        if (!p.phone || !p.phone_verified) items.push({ key: 'phone', label: 'company official contact' });
         return items;
     }
 
@@ -18133,6 +18162,7 @@ export class KredilyDashboard extends Component {
     setMyProfileV2Tab(tab) {
         this.state.myProfileV2.tab = tab;
         this.state.myProfileV2.editSection = null;
+        if (tab === 'stationery' && !this.state.myProfileV2.letterheads.length) this.loadMyLetterheads();
         if (tab === 'documents' && !this.state.myProfileV2.policies.length) this.loadMyPolicies();
         if (tab === 'attendance' && !['calendar', 'logs', 'my_rule', 'my_requests'].includes(this.state.attV2Tab)) {
             this.setAttV2Tab('logs');
@@ -18159,6 +18189,41 @@ export class KredilyDashboard extends Component {
             console.error('My leave requests load error:', e);
         } finally {
             this.state.myProfileV2.leaveRequests.loading = false;
+        }
+    }
+
+    get stationeryTemplates() {
+        return ID_STUDIO_TEMPLATES;
+    }
+
+    get currentCardTemplateName() {
+        const id = this.state.myProfileV2.data && this.state.myProfileV2.data.card_template;
+        const tpl = ID_STUDIO_TEMPLATES.find((t) => t.id === id);
+        return tpl ? tpl.name : (id || 'Default');
+    }
+
+    async saveMyCardTemplate(templateId) {
+        const data = this.state.myProfileV2.data;
+        if (!data || data.card_template === templateId) return;
+        try {
+            await this.rpc('/kredily/directory/stationery/save_employee', {
+                employee_id: this.state.myProfileV2.empId,
+                template: templateId,
+                color: data.card_color || '',
+            });
+            data.card_template = templateId;
+        } catch (e) {
+            console.error('Error saving ID card template:', e);
+            alert('Failed to save the ID card template.');
+        }
+    }
+
+    async loadMyLetterheads() {
+        try {
+            const rows = await this.rpc('/kredily/letter/templates/list', {});
+            this.state.myProfileV2.letterheads = rows || [];
+        } catch (e) {
+            console.error('Letter templates load error:', e);
         }
     }
 
@@ -18305,6 +18370,7 @@ export class KredilyDashboard extends Component {
     }
 
     openAddEducationModal() {
+        this.state.myProfileV2.eduEditId = null;
         this.state.myProfileV2.eduForm = {
             qualification_type: 'graduate', course_name: '', course_type: 'full_time',
             stream: '', course_start_date: '', course_end_date: '', college_name: '', university_name: '',
@@ -18312,12 +18378,29 @@ export class KredilyDashboard extends Component {
         this.state.myProfileV2.eduModalOpen = true;
     }
 
+    openEditEducationModal(edu) {
+        this.state.myProfileV2.eduEditId = edu.id;
+        this.state.myProfileV2.eduForm = Object.assign({}, edu.raw);
+        this.state.myProfileV2.eduModalOpen = true;
+    }
+
     closeEducationModal() {
         this.state.myProfileV2.eduModalOpen = false;
+        this.state.myProfileV2.eduEditId = null;
     }
 
     async saveEducation() {
+        const editId = this.state.myProfileV2.eduEditId;
         try {
+            if (editId) {
+                await this.rpc('/kredily/directory/education/update', {
+                    record_id: editId,
+                    vals: this.state.myProfileV2.eduForm,
+                });
+                await this.loadMyProfileV2();
+                this.closeEducationModal();
+                return;
+            }
             const res = await this.rpc('/kredily/directory/education/add', {
                 employee_id: this.state.myProfileV2.empId,
                 vals: this.state.myProfileV2.eduForm,
@@ -18342,17 +18425,41 @@ export class KredilyDashboard extends Component {
 
     openAddFamilyModal(kind) {
         this.state.myProfileV2.famKind = kind;
+        this.state.myProfileV2.famEditId = null;
         this.state.myProfileV2.famForm = { name: '', relationship: 'father', date_of_birth: '', dependant: false, phone_number: '' };
+        this.state.myProfileV2.famModalOpen = true;
+    }
+
+    openEditFamilyModal(member, kind) {
+        this.state.myProfileV2.famKind = kind;
+        this.state.myProfileV2.famEditId = member.id;
+        this.state.myProfileV2.famForm = Object.assign({}, member.raw);
         this.state.myProfileV2.famModalOpen = true;
     }
 
     closeFamilyModal() {
         this.state.myProfileV2.famModalOpen = false;
+        this.state.myProfileV2.famEditId = null;
     }
 
     async saveFamilyMember() {
         if (!this.state.myProfileV2.famForm.name) {
             alert('Please enter a name.');
+            return;
+        }
+        const editId = this.state.myProfileV2.famEditId;
+        if (editId) {
+            try {
+                await this.rpc('/kredily/directory/family/update', {
+                    record_id: editId,
+                    vals: this.state.myProfileV2.famForm,
+                });
+                await this.loadMyProfileV2();
+                this.closeFamilyModal();
+            } catch (e) {
+                console.error('Error updating family member:', e);
+                alert('Failed to save.');
+            }
             return;
         }
         try {

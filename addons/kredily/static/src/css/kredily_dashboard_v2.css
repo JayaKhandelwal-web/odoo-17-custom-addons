@@ -367,3 +367,15 @@ body.kredily-force-fullscreen .o_content {
 .onb-gantt-head { min-width: 0; grid-template-columns: 174px repeat(6, minmax(0, 1fr)); column-gap: 6px; }
 .onb-gantt-track { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .onb-gantt-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Company Profile read-only mode (non-admin): hide every write control.
+   Tabs and the page title stay visible; the server rejects writes anyway. */
+.knd2-cp-readonly button:not(.knd2-ppl-tab):not(.knd2-cp-keep) {
+    display: none !important;
+}
+
+/* Stationery (My Profile): selected ID card template */
+.knd2-stationery-card.active {
+    border-color: #6d3fe0 !important;
+    box-shadow: 0 0 0 2px rgba(109, 63, 224, 0.15);
+}

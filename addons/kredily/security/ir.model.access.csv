@@ -25,6 +25,8 @@ access_kredily_employee_family_user,kredily.employee.family user,model_kredily_e
 access_kredily_employee_document_user,kredily.employee.document user,model_kredily_employee_document,base.group_user,1,1,1,1
 access_kredily_employee_file_user,kredily.employee.file user,model_kredily_employee_file,base.group_user,1,1,1,1
 access_kredily_company_address_user,kredily.company.address user,model_kredily_company_address,base.group_user,1,1,1,1
+access_kredily_company_plan_user,kredily.company.plan user,model_kredily_company_plan,base.group_user,1,0,0,0
+access_kredily_company_plan_system,kredily.company.plan system,model_kredily_company_plan,base.group_system,1,1,1,1
 access_kredily_sub_department_user,kredily.sub.department user,model_kredily_sub_department,base.group_user,1,1,1,1
 access_kredily_employee_custom_field_user,kredily.employee.custom.field user,model_kredily_employee_custom_field,base.group_user,1,1,1,1
 access_kredily_employee_custom_field_value_user,kredily.employee.custom.field.value user,model_kredily_employee_custom_field_value,base.group_user,1,1,1,1

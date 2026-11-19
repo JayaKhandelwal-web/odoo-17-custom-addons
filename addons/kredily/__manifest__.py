@@ -1,6 +1,6 @@
 {
     'name': 'Kredily',
-    'version': '17.0.1.0.7',
+    'version': '17.0.1.0.8',
     'category': 'Human Resources/Payroll',
     'summary': 'Kredily-style Payroll Dashboard',
     'description': 'A replica of the Kredily payroll dashboard interface.',
@@ -28,6 +28,7 @@
             'kredily/static/src/js/kredily_datepicker.js',
             'kredily/static/src/xml/kredily_directory.xml',
             'kredily/static/src/js/kredily_directory.js',
+            'kredily/static/src/css/kredily_people.css',
             'kredily/static/src/css/kredily_expense_admin.css',
             'kredily/static/src/xml/kredily_expense_admin.xml',
             'kredily/static/src/js/kredily_expense_admin.js',
