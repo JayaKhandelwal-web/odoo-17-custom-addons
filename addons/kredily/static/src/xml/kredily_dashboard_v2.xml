@@ -2325,14 +2325,14 @@
           <div class="knd2-ppl-tabs knd2-cp2-tabs">
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'overview' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('overview')">Overview</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'address' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('address')">Address</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'custom_fields' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('custom_fields')">Employee Custom Fields</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'department' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('department')">Department</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'designation' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('designation')">Designation</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'announcements' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('announcements')">Announcements</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button>
+            <t t-if="companyTabVisible('custom_fields')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'custom_fields' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('custom_fields')">Employee Custom Fields</button></t>
+            <t t-if="companyTabVisible('department')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'department' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('department')">Department</button></t>
+            <t t-if="companyTabVisible('designation')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'designation' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('designation')">Designation</button></t>
+            <t t-if="companyTabVisible('announcements')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'announcements' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('announcements')">Announcements</button></t>
+            <t t-if="companyTabVisible('policies')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button></t>
+            <t t-if="companyTabVisible('admin')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button></t>
+            <t t-if="companyTabVisible('statutory')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button></t>
+            <t t-if="companyTabVisible('my_plan')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button></t>
           </div>
 
           <t t-if="state.companyProfileTab === 'overview' &amp;&amp; state.companyProfile">
@@ -2444,7 +2444,7 @@
                   </div>
                   <div class="knd2-cp2-fix-row" t-foreach="companyProfileFixItems" t-as="item" t-key="item.key">
                     <span>&#9888; <t t-esc="item.label"/></span>
-                    <span class="knd2-cp2-fix-link" t-on-click="startEditCompanyProfile">Fix &#8594;</span>
+                    <span class="knd2-cp2-fix-link" t-on-click="() => this.fixCompanyProfileItem(item)">Fix &#8594;</span>
                   </div>
                 </div>
 
@@ -3303,6 +3303,26 @@
           </t>
 
           <t t-if="state.companyProfileTab === 'my_plan'">
+            <div class="knd2-cpv2-card" t-if="state.myPlan.canEdit" style="margin-bottom: 16px;">
+              <div class="knd2-cpv2-section-title">Plan details</div>
+              <div class="knd2-mp-form-row">
+                <div class="knd2-mp-form-group">
+                  <label>Seats purchased</label>
+                  <input type="number" min="1" t-model.number="state.myPlan.seatsTotal"/>
+                </div>
+                <div class="knd2-mp-form-group">
+                  <label>Active since</label>
+                  <input type="date" t-model="state.myPlan.activeSince"/>
+                </div>
+                <div class="knd2-mp-form-group">
+                  <label>Valid till</label>
+                  <input type="date" t-model="state.myPlan.validTill"/>
+                </div>
+              </div>
+              <div class="knd2-mp-modal-actions">
+                <button type="button" class="knd2-mp-btn-save" t-on-click="saveMyPlanDetails">&#10003; Save plan details</button>
+              </div>
+            </div>
             <div class="knd2-plan-hero">
               <div class="knd2-plan-hero-icon">&#128640;</div>
               <div class="knd2-plan-hero-body">
@@ -3310,7 +3330,7 @@
                 <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till <t t-esc="state.myPlan.validTill || '—'"/></div>
                 <div class="knd2-plan-hero-badges">
                   <span class="knd2-plan-pill green">ACTIVE</span>
-                  <span class="knd2-plan-pill blue">SINCE 27-05-2023</span>
+                  <span class="knd2-plan-pill blue" t-esc="'SINCE ' + (state.myPlan.activeSince || '—')"/>
                 </div>
               </div>
             </div>
@@ -3465,7 +3485,7 @@
           <t t-if="state.companyProfileTab === 'policies'">
             <div class="knd2-ppl-tabs" style="margin-bottom: 16px;">
               <button type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'company_policies' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('company_policies')">Company Policies</button>
-              <button type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'esign' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('esign')">eSign <i class="fa fa-certificate"/></button>
+              <button t-if="!state.companyProfile || state.companyProfile.can_edit !== false" type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'esign' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('esign')">eSign <i class="fa fa-certificate"/></button>
             </div>
 
             <t t-if="state.policiesSubTab === 'company_policies'">
@@ -3498,12 +3518,43 @@
             </t>
 
             <t t-if="state.policiesSubTab === 'esign'">
-              <div class="knd2-cpv2-card">
-                <div class="knd2-ppl-empty-state">
-                  <div class="knd2-ppl-empty-icon">&#128220;</div>
-                  <div class="knd2-ppl-empty-title">Coming soon</div>
-                  <div class="knd2-ppl-empty-sub">eSign configuration isn't wired up yet.</div>
+              <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
+                <div class="knd2-cpv2-section-title">eSign acknowledgements</div>
+                <div class="knd2-mp-empty-text" t-if="state.esign.error" t-esc="state.esign.error"/>
+                <div class="knd2-mp-empty-text" t-if="state.esign.loading">Loading...</div>
+                <table class="knd2-esign-table" t-if="state.esign.rows.length">
+                  <thead>
+                    <tr><th>Policy</th><th>Accepted</th><th>Pending</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.esign.rows" t-as="row" t-key="row.id">
+                      <td t-esc="row.name"/>
+                      <td t-esc="row.accepted + ' / ' + row.total"/>
+                      <td><span t-att-class="row.pending ? 'knd2-plan-pill' : 'knd2-plan-pill green'" t-esc="row.pending"/></td>
+                      <td><button type="button" class="knd2-mp-btn-save" t-on-click="() => this.selectEsignPolicy(row.id)">View</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="knd2-ppl-empty-line" t-if="!state.esign.loading and !state.esign.rows.length and !state.esign.error">No policies published yet.</div>
+              </div>
+              <div class="knd2-cpv2-card" t-if="state.esign.selectedId">
+                <div class="knd2-cpv2-section-title">
+                  <t t-esc="state.esign.detail ? state.esign.detail.policy : 'Loading...'"/>
+                  <button type="button" class="knd2-mp-btn-cancel" style="float: right;" t-on-click="closeEsignDetail">Close</button>
                 </div>
+                <table class="knd2-esign-table" t-if="state.esign.detail and state.esign.detail.rows">
+                  <thead>
+                    <tr><th>Employee</th><th>Department</th><th>Status</th><th>Accepted on</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.esign.detail.rows" t-as="emp" t-key="emp.employee_id">
+                      <td t-esc="emp.name"/>
+                      <td t-esc="emp.department || '—'"/>
+                      <td><span t-att-class="emp.status === 'accepted' ? 'knd2-plan-pill green' : 'knd2-plan-pill'" t-esc="emp.status === 'accepted' ? 'Accepted' : 'Pending'"/></td>
+                      <td t-esc="emp.accepted_on || '—'"/>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </t>
 
@@ -4090,8 +4141,22 @@
                     <tr t-foreach="state.myProfileV2.policies" t-as="pol" t-key="pol.id">
                       <td t-esc="pol_index + 1"/><td t-esc="pol.name"/><td t-esc="pol.added"/><td t-esc="pol.accepted || '—'"/>
                       <td>
-                        <button type="button" class="p2-md-accept" t-if="!pol.accepted" t-on-click="() => this.acceptMyPolicy(pol.id)">Accept</button>
-                        <span class="p2-md-accepted" t-else="">Accepted</span>
+                        <t t-if="pol.accepted"><span class="p2-md-accepted">Accepted</span></t>
+                        <t t-elif="state.myProfileV2.otp.policyId === pol.id">
+                          <div t-if="!state.myProfileV2.otp.sent">
+                            <span t-if="state.myProfileV2.otp.busy">Sending code...</span>
+                            <span t-if="state.myProfileV2.otp.error" class="p2-md-err" t-esc="state.myProfileV2.otp.error"/>
+                            <button type="button" class="p2-md-cancel" t-on-click="cancelMyPolicyOtp">Close</button>
+                          </div>
+                          <div t-if="state.myProfileV2.otp.sent">
+                            <div>Code sent to <t t-esc="state.myProfileV2.otp.masked"/></div>
+                            <input type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" t-model="state.myProfileV2.otp.code"/>
+                            <button type="button" class="p2-md-accept" t-on-click="verifyMyPolicyOtp" t-att-disabled="state.myProfileV2.otp.busy">Verify and accept</button>
+                            <button type="button" class="p2-md-cancel" t-on-click="cancelMyPolicyOtp">Cancel</button>
+                            <span t-if="state.myProfileV2.otp.error" class="p2-md-err" t-esc="state.myProfileV2.otp.error"/>
+                          </div>
+                        </t>
+                        <t t-else=""><button type="button" class="p2-md-accept" t-on-click="() => this.acceptMyPolicy(pol.id)">Accept</button></t>
                       </td>
                     </tr>
                   </tbody>

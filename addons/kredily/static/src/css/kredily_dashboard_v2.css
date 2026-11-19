@@ -379,3 +379,14 @@ body.kredily-force-fullscreen .o_content {
     border-color: #6d3fe0 !important;
     box-shadow: 0 0 0 2px rgba(109, 63, 224, 0.15);
 }
+
+/* Company Profile > Policies > eSign acknowledgement tables */
+.knd2-esign-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.knd2-esign-table th, .knd2-esign-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f6; }
+.knd2-esign-table th { font-weight: 600; opacity: 0.75; }
+
+/* Non-admins: policies are view and download only (no edit, delete or eSign management). */
+.knd2-cp-readonly .knd2-policy-icon-btn.fa-pencil,
+.knd2-cp-readonly .knd2-policy-delete-btn {
+    display: none !important;
+}

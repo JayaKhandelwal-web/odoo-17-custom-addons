@@ -4044,6 +4044,8 @@ class KredilyController(http.Controller):
     @http.route('/kredily/directory/employee_profile', type='json', auth='user')
     def directory_employee_profile(self, employee_id):
         emp = request.env['hr.employee'].browse(int(employee_id))
+        if self._self_or_admin_employee(request.env, emp):
+            emp = emp.sudo()
         if not emp.exists():
             return {}
         marital_map = dict(emp._fields['marital'].selection)
@@ -5837,6 +5839,57 @@ class KredilyController(http.Controller):
             Acc.create({'employee_id': emp.id, 'policy_id': int(policy_id)})
         return {'success': True}
 
+    @http.route('/kredily/my_profile/policy/send_otp', type='json', auth='user')
+    def my_profile_policy_send_otp(self, policy_id):
+        """Email a one-time code before the employee can accept a policy (Kredily eSign flow)."""
+        import logging
+        env = request.env
+        emp = env.user.employee_id
+        if not emp:
+            return {'success': False, 'error': 'No employee record is linked to your login.'}
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not policy:
+            return {'success': False, 'error': 'Policy not found.'}
+        if env['kredily.policy.acceptance'].sudo().search_count([
+                ('employee_id', '=', emp.id), ('policy_id', '=', policy.id)]):
+            return {'success': False, 'error': 'You have already accepted this policy.'}
+        email = emp.work_email or emp.private_email or env.user.email
+        if not email:
+            return {'success': False, 'error': 'Add an email address to your profile first.'}
+        if not env['ir.mail_server'].sudo().search_count([('active', '=', True)]):
+            return {'success': False,
+                    'error': 'Outgoing email is not set up yet. Ask your HR admin to configure SMTP.'}
+        code = env['kredily.policy.otp'].issue(emp, policy)
+        try:
+            env['mail.mail'].sudo().create({
+                'subject': 'Your policy acceptance code',
+                'body_html': '<p>Your code to accept <b>%s</b> is <b>%s</b>. It expires in 10 minutes.</p>'
+                             % (policy.name, code),
+                'email_to': email,
+                'auto_delete': True,
+            }).send(raise_exception=True)
+        except Exception:
+            logging.getLogger(__name__).exception('Policy OTP email failed')
+            return {'success': False, 'error': 'Could not send the code email. Try again later.'}
+        local, _, domain = email.partition('@')
+        masked = (local[:2] + '***@' + domain) if domain else '***'
+        return {'success': True, 'masked': masked}
+
+    @http.route('/kredily/my_profile/policy/verify_otp', type='json', auth='user')
+    def my_profile_policy_verify_otp(self, policy_id, code):
+        env = request.env
+        emp = env.user.employee_id
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not emp or not policy:
+            return {'success': False, 'error': 'Policy not found.'}
+        ok, msg = env['kredily.policy.otp'].check(emp, policy, code)
+        if not ok:
+            return {'success': False, 'error': msg}
+        Acc = env['kredily.policy.acceptance'].sudo()
+        if not Acc.search_count([('employee_id', '=', emp.id), ('policy_id', '=', policy.id)]):
+            Acc.create({'employee_id': emp.id, 'policy_id': policy.id})
+        return {'success': True}
+
     @http.route('/kredily/my_pay/identity/save', type='json', auth='user')
     def my_pay_identity_save(self, aadhaar=''):
         emp = request.env.user.employee_id
@@ -5973,6 +6026,16 @@ class KredilyController(http.Controller):
             ('check_out', '=', False),
         ])
         return {'count': count}
+
+    def _self_or_admin_employee(self, env, emp):
+        """True when the logged-in user may read this employee's full record:
+        their own record, or any record for CEO / HR admins."""
+        if not emp or not emp.exists():
+            return False
+        me = env.user.employee_id
+        if me and me.id == emp.id:
+            return True
+        return self._company_admin_error(env) is None
 
     def _company_admin_error(self, env, ceo_only=False):
         """Server-side guard for Company Profile writes. Returns an error dict
@@ -7215,6 +7278,31 @@ class KredilyController(http.Controller):
             'email_verified': bool(company.kredily_email_verified),
             'phone_verified': bool(company.kredily_phone_verified),
             'can_edit': self._company_admin_error(request.env) is None,
+            'completeness': self._company_completeness(request.env, company),
+        }
+
+    def _company_completeness(self, env, company):
+        """Kredily's documented profile checklist: website, statutory details,
+        company PAN, GST and at least one signed-off policy."""
+        employees = env['hr.employee'].sudo().search([('company_id', '=', company.id), ('active', '=', True)])
+        total = len(employees)
+        signed_off = False
+        if total:
+            for policy in env['kredily.company.policy'].sudo().search([]):
+                accepted = env['kredily.policy.acceptance'].sudo().search_count([
+                    ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])
+                if accepted >= total:
+                    signed_off = True
+                    break
+        statutory_done = all([company.kredily_entity_type, company.kredily_cin,
+                              company.kredily_date_of_incorporation, company.kredily_company_pan,
+                              company.kredily_company_tan, company.kredily_gst])
+        return {
+            'website': bool(company.website),
+            'statutory': bool(statutory_done),
+            'company_pan': bool(company.kredily_company_pan),
+            'gst': bool(company.kredily_gst),
+            'signed_policy': signed_off,
         }
 
     @http.route('/kredily/company/profile/update', type='json', auth='user')
@@ -7493,7 +7581,7 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/department/list', type='json', auth='user')
     def kredily_company_department_list(self):
-        env = request.env
+        env = request.env(su=True)
         departments = env['hr.department'].search([], order='name asc')
         rows = []
         for dept in departments:
@@ -7629,7 +7717,7 @@ class KredilyController(http.Controller):
 
     @http.route('/kredily/company/designation/list', type='json', auth='user')
     def kredily_company_designation_list(self):
-        env = request.env
+        env = request.env(su=True)
         jobs = env['hr.job'].search([], order='name asc')
         rows = [{
             'id': job.id,
@@ -7714,6 +7802,57 @@ class KredilyController(http.Controller):
             except Exception:
                 return {'success': False, 'error': 'Cannot delete a grade that has employees assigned.'}
         return {'success': True}
+
+    @http.route('/kredily/company/esign/list', type='json', auth='user')
+    def kredily_company_esign_list(self):
+        """Per-policy acknowledgement summary for the eSign tab (admins only)."""
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return {'rows': [], 'error': denied['error']}
+        company = env.company
+        employees = env['hr.employee'].sudo().search([('company_id', '=', company.id), ('active', '=', True)])
+        total = len(employees)
+        rows = []
+        for policy in env['kredily.company.policy'].sudo().search([]):
+            accepted = env['kredily.policy.acceptance'].sudo().search_count([
+                ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])
+            rows.append({
+                'id': policy.id,
+                'name': policy.name or '',
+                'total': total,
+                'accepted': accepted,
+                'pending': max(total - accepted, 0),
+            })
+        return {'rows': rows}
+
+    @http.route('/kredily/company/esign/detail', type='json', auth='user')
+    def kredily_company_esign_detail(self, policy_id):
+        """Who has acknowledged one policy, and who is still pending."""
+        env = request.env
+        denied = self._company_admin_error(env)
+        if denied:
+            return {'rows': [], 'error': denied['error']}
+        policy = env['kredily.company.policy'].sudo().browse(int(policy_id)).exists()
+        if not policy:
+            return {'rows': [], 'error': 'Policy not found.'}
+        company = env.company
+        employees = env['hr.employee'].sudo().search([
+            ('company_id', '=', company.id), ('active', '=', True)], order='name asc')
+        acceptances = {a.employee_id.id: a for a in env['kredily.policy.acceptance'].sudo().search([
+            ('policy_id', '=', policy.id), ('employee_id', 'in', employees.ids)])}
+        rows = []
+        for emp in employees:
+            acc = acceptances.get(emp.id)
+            rows.append({
+                'employee_id': emp.id,
+                'name': emp.name or '',
+                'department': emp.department_id.name or '',
+                'status': 'accepted' if acc else 'pending',
+                'accepted_on': acc and fields.Datetime.context_timestamp(
+                    request.env.user, acc.accepted_on).strftime('%d %b %Y, %H:%M') or '',
+            })
+        return {'policy': policy.name or '', 'rows': rows}
 
     @http.route('/kredily/company/policy/list', type='json', auth='user')
     def kredily_company_policy_list(self):
