@@ -211,9 +211,6 @@ class SfFillupFormView extends Component {
                             <t t-if="showHighOdometerWarning">
                                 <div class="sf-required-msg sf-desktop-only">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
                             </t>
-                            <t t-if="odometerConflictMessage">
-                                <div class="sf-required-msg sf-desktop-only"><t t-esc="odometerConflictMessage"/></div>
-                            </t>
                             <div class="sf-odo-hint-below sf-mob-only">
                                 <div class="sf-task-recurring-hint" t-att-class="showHighOdometerWarning ? 'sf-hint-danger' : ''" style="margin-left:0;">
                                     <t t-if="state.form.previous_odometer">
@@ -236,7 +233,7 @@ class SfFillupFormView extends Component {
                                 <t t-else="">
                                     <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
                                 </t>
-                                <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/><svg class="sf-mob-only" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                                <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/></span>
                                 <t t-if="state.showQtyUnitDropdown">
                                     <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
                                         <t t-foreach="qtyUnitOptions" t-as="u" t-key="u">
@@ -253,7 +250,7 @@ class SfFillupFormView extends Component {
                         </div>
                         <div class="sf-form-field sf-form-field-span2 sf-mob-only">
                             <t t-if="state.mobInfoTooltip === 'partial'">
-                                <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as 'n/a' until a full tank fill-up is performed.</div>
+                                <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. For Petrol the efficiency is calculated from the previous Petrol fill-up; for other fuels it is shown as 'n/a' until a full tank fill-up is performed.</div>
                             </t>
                             <div class="sf-mf-checkbox-row2 sf-mob-checkbox-row">
                                 <label>
@@ -323,12 +320,12 @@ class SfFillupFormView extends Component {
                         <div class="sf-mob-section-card">
                         <div class="sf-mob-section-title sf-mob-only">Cost Information</div>
                         <div class="sf-form-field">
-                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/Ltr' : 'Cost/unit Ltr'"/></label>
+                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/' + qtyUnitShort : 'Cost/unit ' + qtyUnitShort"/></label>
                             <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="priceField" placeholder="Cost/unit Ltr" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"><t t-esc="state.form.price_per_liter"/></textarea>
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="priceField" t-att-placeholder="'Cost/unit ' + qtyUnitShort" t-att-class="state.attemptedSave and costUnitRequired and !state.form.price_per_liter ? 'sf-input-invalid' : ''" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"><t t-esc="state.form.price_per_liter"/></textarea>
                             </t>
                             <t t-else="">
-                                <input class="sf-form-input" type="number" placeholder="Cost/unit Ltr" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
+                                <input class="sf-form-input" type="number" t-att-placeholder="'Cost/unit ' + qtyUnitShort" t-att-class="state.attemptedSave and costUnitRequired and !state.form.price_per_liter ? 'sf-input-invalid' : ''" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
                             </t>
                             <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
@@ -467,6 +464,20 @@ class SfFillupFormView extends Component {
                             </select>
                         </div>
 
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Driver
+                                <span class="sf-info-icon-wrap" data-sf-tooltip="The employee who was driving the vehicle">
+                                    <i class="fa fa-info-circle sf-info-icon"/>
+                                </span>
+                            </label>
+                            <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.vehicle_driver_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('vehicle_driver_id', ev.target.value)">
+                                <option value="">Select driver</option>
+                                <t t-foreach="state.drivers" t-as="d" t-key="d.id">
+                                    <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.vehicle_driver_id)"><t t-esc="d.name"/></option>
+                                </t>
+                            </select>
+                        </div>
+
                         </div>
                         <div class="sf-mob-section-card">
                         <div class="sf-mob-section-title sf-mob-only">Comments &amp; Attachments</div>
@@ -525,7 +536,7 @@ class SfFillupFormView extends Component {
                                 <input type="checkbox" t-att-checked="state.form.fill_type === 'partial'" t-on-change="onTogglePartialTank"/>
                                 Partial Tank
                             </label>
-                            <div class="sf-task-recurring-hint">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as - until a full tank fill-up is performed.</div>
+                            <div class="sf-task-recurring-hint">A partial tank fill-up is when the tank is not filled to the brim. For Petrol the efficiency is calculated from the previous Petrol fill-up; for other fuels it is shown as - until a full tank fill-up is performed.</div>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-mf-checkbox-row2">
@@ -812,6 +823,7 @@ class SfFillupFormView extends Component {
                 liters: "",
                 price_per_liter: "",
                 driver_id: "",
+                vehicle_driver_id: "",
                 odometer: "",
                 previous_odometer: 0,
                 previous_odometer_date: "",
@@ -840,7 +852,7 @@ class SfFillupFormView extends Component {
             this.orm.searchRead(
                 "simply.fleet.vehicle",
                 [],
-                ["id", "name", "vehicle_type_id", "state", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def"],
+                ["id", "name", "vehicle_type_id", "state", "active", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "driver_id"],
                 { limit: 0, context: { active_test: false } }
             ),
             this.orm.searchRead("hr.employee", [], ["id", "name", "work_email", "user_id"], { limit: 0 }),
@@ -859,7 +871,16 @@ class SfFillupFormView extends Component {
         /* New fill-ups default "Filled By" to the signed-in user, like the reference. */
         if (!this.state.resId && !this.state.form.driver_id) {
             const me = drivers.find((d) => Array.isArray(d.user_id) && d.user_id[0] === session.uid);
-            if (me) this.state.form.driver_id = me.id;
+            if (me) {
+                this.state.form.driver_id = me.id;
+            } else {
+                // No employee record yet for this user: create it, so "Filled By" is always them.
+                try {
+                    const emp = await this.orm.call("simply.fleet.fuel.log", "sf_current_employee", []);
+                    this.state.drivers.push(emp);
+                    this.state.form.driver_id = emp.id;
+                } catch (e) { /* the server fills it in on save */ }
+            }
         }
         this.state.tankers = tankers;
 
@@ -867,10 +888,17 @@ class SfFillupFormView extends Component {
             const [rec] = await this.orm.read("simply.fleet.fuel.log", [this.state.resId], [
                 "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
                 "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
-                "liters", "price_per_liter", "driver_id", "odometer", "previous_odometer",
+                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
                 "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
                 "notes", "attachment_ids",
             ]);
+            /* Editing is not allowed for inactive vehicles (same rule as the
+               list screen): silently go back instead of opening the form. */
+            const recVeh = this.state.vehicles.find(v => Array.isArray(rec.vehicle_id) && v.id === rec.vehicle_id[0]);
+            if (recVeh && (recVeh.active === false || recVeh.state === "inactive")) {
+                await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
+                return;
+            }
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
@@ -887,6 +915,7 @@ class SfFillupFormView extends Component {
                 liters: rec.liters || "",
                 price_per_liter: rec.price_per_liter || "",
                 driver_id: Array.isArray(rec.driver_id) ? rec.driver_id[0] : "",
+                vehicle_driver_id: Array.isArray(rec.vehicle_driver_id) ? rec.vehicle_driver_id[0] : "",
                 odometer: rec.odometer || "",
                 previous_odometer: rec.previous_odometer || 0,
                 is_odometer_replaced: rec.is_odometer_replaced || false,
@@ -1036,6 +1065,11 @@ class SfFillupFormView extends Component {
        record. Both conflicts point at "the odometer must not go below the
        highest existing reading" — showing them separately when both apply
        is redundant, so only the more restrictive (higher) one is surfaced. */
+    /* Cost/unit is mandatory for every fill-up, whatever the fuel. */
+    get costUnitRequired() {
+        return true;
+    }
+
     get odometerConflictMessage() {
         if (this.state.form.is_odometer_replaced) return "";
         const odo = parseFloat(this.state.form.odometer) || 0;
@@ -1092,11 +1126,12 @@ class SfFillupFormView extends Component {
     /* Suffix badge stays compact regardless of which unit is picked —
        the dropdown list itself still shows the full names. */
     get qtyUnitShort() {
-        return { "Liters": "Ltr", "Kilograms": "Kg" }[this.state.qtyUnit] || "Ltr";
+        // CNG is bought by weight (Kg); every other fuel by volume (Ltr).
+        return this.state.form.fuel_type === "cng" ? "Kg" : "Ltr";
     }
     onToggleQtyUnitDropdown(ev) {
+        // The unit follows the fuel type, so there is nothing to pick.
         if (ev) ev.stopPropagation();
-        this.state.showQtyUnitDropdown = !this.state.showQtyUnitDropdown;
     }
     onSelectQtyUnit(u) {
         this.state.qtyUnit = u;
@@ -1140,6 +1175,10 @@ class SfFillupFormView extends Component {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;
         const v = this.state.vehicles.find(x => x.id === id);
+        // A new fill-up starts with the vehicle's assigned driver (still changeable).
+        if (v && !this.state.resId && !this.state.form.vehicle_driver_id && Array.isArray(v.driver_id)) {
+            this.state.form.vehicle_driver_id = v.driver_id[0];
+        }
         if (v && v.fuel_type) {
             // Dual-fuel or DEF: leave blank so user must pick which they filled
             this.state.form.fuel_type = (v.dual_fuel || v.has_def) ? "" : v.fuel_type;
@@ -1608,11 +1647,16 @@ class SfFillupFormView extends Component {
             this._closeValidationNotif = this.notification.add("Please select a Diesel Tanker", { type: "danger" });
             return;
         }
-        if (f.station_type === 'petrol_pump' && !parseFloat(f.price_per_liter)) {
-            this._closeValidationNotif = this.notification.add("Please enter Cost/unit for Petrol Pump fill-up", { type: "danger" });
+        if (this.costUnitRequired && !parseFloat(f.price_per_liter)) {
+            this._closeValidationNotif = this.notification.add("Please enter the Cost/unit", { type: "danger" });
             return;
         }
         if (!f.driver_id) {
+            this._closeValidationNotif = this.notification.add("Please select who filled (Filled By)", { type: "danger" });
+            return;
+        }
+        if (!f.vehicle_driver_id) {
+            this._closeValidationNotif = this.notification.add("Please select the Driver", { type: "danger" });
             return;
         }
         this.state.saving = true;
@@ -1637,6 +1681,7 @@ class SfFillupFormView extends Component {
             liters: parseFloat(f.liters) || 0,
             price_per_liter: parseFloat(f.price_per_liter) || 0,
             driver_id: f.driver_id ? parseInt(f.driver_id) : false,
+            vehicle_driver_id: f.vehicle_driver_id ? parseInt(f.vehicle_driver_id) : false,
             odometer: parseFloat(f.odometer) || 0,
             is_odometer_replaced: f.is_odometer_replaced,
             odometer_replacement_reason: f.odometer_replacement_reason || false,

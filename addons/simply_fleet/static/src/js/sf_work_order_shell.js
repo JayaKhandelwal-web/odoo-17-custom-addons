@@ -26,8 +26,19 @@ const STATUS_FILTER_OPTIONS = [
     { value: "paused", label: "Paused" },
     { value: "closed", label: "Closed" },
 ];
+/* First-visit onboarding carousel — exact slide copy captured live from
+   the reference Android app (Simply Fleet, 2026-11-14). Shown once per
+   browser via localStorage, matching the app's one-time walkthrough. */
+const WO_ONBOARDING_SEEN_KEY = "sf_wo_onboarding_seen";
+const WO_ONBOARDING_SLIDES = [
+    { title: "Create Work Orders\nfor open Issues", icon: "issue" },
+    { title: "Assign Technicians\nand set Due Dates\nfor the Work Order", icon: "technician" },
+    { title: "Technician accepts\nthe Work Order to\nstart working on it", icon: "accept" },
+    { title: "Technician adds the\nservices performed\nin the Work Order", icon: "tasks" },
+    { title: "Closing a Work\nOrder automatically\ncreates a Service record", icon: "close" },
+];
 const PRIORITY_LABELS = { not_set: "Not Set", low: "Low", medium: "Medium", high: "High" };
-const REPAIR_CLASS_LABELS = { preventive: "Preventive", corrective: "Corrective", emergency: "Emergency" };
+const REPAIR_CLASS_LABELS = { non_scheduled: "Non-Scheduled", scheduled: "Scheduled", emergency: "Emergency" };
 const PRIORITY_FILTER_OPTIONS = [
     { value: "not_set", label: "Not Set" },
     { value: "low", label: "Low" },
@@ -69,6 +80,7 @@ const COLUMN_DEFS = [
     { key: "comments", label: "Comments" },
     { key: "assistant_technicians", label: "Assistant Technicians" },
 ];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfWorkOrderShellView extends Component {
     static components = {};
@@ -76,17 +88,182 @@ class SfWorkOrderShellView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_work_order_shell_root">
 
+    <t t-if="state.showOnboarding">
+        <div class="sf-wo-onboarding-overlay">
+            <div class="sf-wo-onboarding-title"><t t-esc="currentOnboardingSlide.title"/></div>
+            <div class="sf-wo-onboarding-art">
+                <t t-if="currentOnboardingSlide.icon === 'issue'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'technician'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'accept'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'tasks'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </t>
+                <t t-if="currentOnboardingSlide.icon === 'close'">
+                    <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                </t>
+            </div>
+            <div class="sf-wo-onboarding-footer">
+                <div class="sf-wo-onboarding-dots">
+                    <t t-foreach="onboardingSlides" t-as="s" t-key="s_index">
+                        <span t-attf-class="sf-wo-onboarding-dot {{s_index === state.onboardingSlide ? 'sf-wo-onboarding-dot-active' : ''}}"></span>
+                    </t>
+                </div>
+                <span class="sf-wo-onboarding-skip" t-on-click="onOnboardingDismiss">SKIP</span>
+                <button type="button" class="sf-wo-onboarding-next" t-on-click="onOnboardingNext">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+        </div>
+    </t>
+
     <div class="sf-hdr">
         <div class="sf-title-wrap">
             <span class="sf-title">Work Orders</span>
             <a class="sf-explore-link">Explore</a>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddWorkOrder">Add Work Order</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddWorkOrder">Add Work Order</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE FILTER BAR (All assets / All groups) ═══════════════ -->
+    <div class="sf-mob-only sf-mr-mob-filterbar">
+        <div class="sf-mr-mob-filterbar-icon">
+            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/>
+        </div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleVehicleDropdown">
+            <span><t t-esc="selectedVehicleLabelMobile"/></span>
+            <t t-if="state.filterVehicle">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectVehicle('')" aria-label="Clear asset filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showVehicleDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showVehicleDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All assets</div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All Assets</div>
+                        <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
+                                <div class="sf-dd-veh-info">
+                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                    <div class="sf-dd-veh-type"><t t-esc="v.type_name"/></div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+        <div class="sf-mr-mob-filterbar-divider"></div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleGroupDropdown">
+            <span><t t-esc="selectedGroupLabel"/></span>
+            <t t-if="state.filterGroup">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectGroup('')" aria-label="Clear group filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showGroupDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showGroupDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All groups</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.groupSearchText" t-on-input="onGroupSearchInput" placeholder="Search group" autofocus="autofocus"/>
+                        <label class="sf-dd-search-label">Search group</label>
+                        <t t-if="state.groupSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearGroupSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterGroup ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup('')">All Groups</div>
+                        <t t-foreach="filteredGroupOptions" t-as="g" t-key="g.id">
+                            <div class="sf-dd-item" t-att-class="this.isGroupSelected(g.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </div>
+    <t t-if="state.showVehicleDropdown or state.showGroupDropdown">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAllMobileDropdowns"/>
+    </t>
+
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search work orders" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search work orders</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE STATUS CHIP ROW ═══════════════ -->
+    <div class="sf-mob-only sf-trip-chip-row">
+        <t t-foreach="statusFilterOptions" t-as="s" t-key="s.value">
+            <button type="button" t-attf-class="sf-mvc-chip {{state.mobileStatusFilters.includes(s.value) ? 'sf-mvc-chip-active' : ''}}" t-on-click="() => this.onToggleMobileStatusFilter(s.value)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <t t-esc="s.label"/>
+            </button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE WORK ORDER CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileWorkOrderList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Work Orders</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onEditWorkOrder(r.id)">
+                <span class="sf-is-mob-avatar">
+                    <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;"/>
+                </span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.name || '-'"/></span>
+                        <span t-attf-class="sf-badge {{statusMeta(r.state).cls}}"><t t-esc="statusMeta(r.state).label"/></span>
+                    </div>
+                    <div class="sf-is-mob-title"><t t-esc="r.vehicle_name"/></div>
+                    <div class="sf-is-mob-line">Assigned To: <t t-esc="r.technician_name || '-'"/></div>
+                    <t t-if="(r.state === 'in_progress' or r.state === 'paused') and r.time_since_acceptance">
+                        <div class="sf-is-mob-line">Time Since Acceptance: <t t-esc="r.time_since_acceptance"/></div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-is-mob-line">Created On: <t t-esc="r.date_display"/></div>
+                    </t>
+                    <div class="sf-wo-chip-row">
+                        <t t-foreach="r.issue_chips" t-as="chip" t-key="chip">
+                            <span class="sf-note-issue-chip sf-note-issue-chip-static"><t t-esc="chip"/></span>
+                        </t>
+                        <t t-if="r.issue_overflow">
+                            <span class="sf-note-issue-chip sf-note-issue-chip-static">+<t t-esc="r.issue_overflow"/></span>
+                        </t>
+                        <t t-if="!r.issue_chips.length and !r.issue_overflow">No issues attached</t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddWorkOrder" aria-label="Add Work Order">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <t t-if="state.selectedIds.length">
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
@@ -620,7 +797,38 @@ class SfWorkOrderShellView extends Component {
         this.notification = useService("notification");
         this.selectAllRef = useRef("selectAllChk");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileWorkOrderList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        /* Mobile bottom-sheet drag (asset/group picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showGroupDropdown = false;
+                this.state.showVehicleDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         this.state = useState({
             loading: true,
@@ -641,6 +849,10 @@ class SfWorkOrderShellView extends Component {
             detailSelectedId: false,
             showNotesModal: false,
             notesList: [],
+
+            dropdownExpanded: false,
+            mobileStatusFilters: ["open", "in_progress", "paused", "closed"],
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -670,9 +882,33 @@ class SfWorkOrderShellView extends Component {
                 assistantTechOp: "is", assistantTechValue: "",
             },
             technicians: [],
+            showOnboarding: false,
+            onboardingSlide: 0,
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+            if (!window.localStorage.getItem(WO_ONBOARDING_SEEN_KEY)) {
+                this.state.showOnboarding = true;
+            }
+        });
+    }
+
+    /* ── First-visit onboarding carousel ──────────────────────────── */
+    get onboardingSlides() { return WO_ONBOARDING_SLIDES; }
+    get currentOnboardingSlide() { return WO_ONBOARDING_SLIDES[this.state.onboardingSlide]; }
+    onOnboardingNext() {
+        if (this.state.onboardingSlide < WO_ONBOARDING_SLIDES.length - 1) {
+            this.state.onboardingSlide++;
+        } else {
+            this.onOnboardingDismiss();
+        }
+    }
+    onOnboardingDismiss() {
+        window.localStorage.setItem(WO_ONBOARDING_SEEN_KEY, "1");
+        this.state.showOnboarding = false;
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -683,7 +919,7 @@ class SfWorkOrderShellView extends Component {
                 this.orm.searchRead(
                     "simply.vehicle.work.order",
                     [],
-                    ["id", "name", "vehicle_id", "date", "technician_id", "state", "priority", "issue_ids", "repair_reason", "completion_date", "purchase_order_number", "invoice_number", "notes", "due_on", "odometer", "grand_total", "create_uid"],
+                    ["id", "name", "vehicle_id", "date", "technician_id", "state", "priority", "issue_ids", "repair_reason", "repair_class", "completion_date", "purchase_order_number", "invoice_number", "notes", "due_on", "odometer", "grand_total", "create_uid", "started_on", "assistant_technician_ids"],
                     { order: "date desc, id desc", limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
@@ -702,6 +938,7 @@ class SfWorkOrderShellView extends Component {
                 type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
             }));
             this.state.technicians = technicians;
+            const technicianNameById = Object.fromEntries(technicians.map(t => [t.id, t.name]));
 
             const allIssueIds = [...new Set(records.flatMap(r => r.issue_ids))];
             const issueRecs = allIssueIds.length ? await this.orm.read("simply.fleet.issue", allIssueIds, ["id", "name"]) : [];
@@ -718,12 +955,14 @@ class SfWorkOrderShellView extends Component {
                     date_display: this._formatDate(r.date),
                     due_on_display: this._formatDate(r.due_on),
                     created_by_name: Array.isArray(r.create_uid) ? r.create_uid[1] : "-",
-                    type_label: r.repair_reason === "scheduled_maintenance" ? "Scheduled" : "Unscheduled",
+                    type_label: r.repair_class === "scheduled" ? "Scheduled" : "Unscheduled",
                     issue_chips: issueNames.slice(0, 2),
                     issue_overflow: issueNames.length > 2 ? issueNames.length - 2 : 0,
                     duration_display: (r.state === "done" && r.completion_date && r.date)
                         ? this._durationDisplay(r.date, r.completion_date)
                         : "-",
+                    time_since_acceptance: r.started_on ? this._elapsedDisplay(r.started_on) : "",
+                    assistant_technician_names: (r.assistant_technician_ids || []).map(id => technicianNameById[id]).filter(Boolean).join(", ") || "-",
                 };
             });
         } catch (e) { console.error("[SF Work Orders]", e); }
@@ -741,6 +980,16 @@ class SfWorkOrderShellView extends Component {
         const to = new Date(toStr + "T00:00:00");
         const days = Math.max(0, Math.round((to - from) / 86400000));
         return days + "d";
+    }
+    /* "Xd:Yh:Zm" (or "Yh:Zm" under a day) — matches the reference app's
+       "Time Since Acceptance" card text for in-progress work orders. */
+    _elapsedDisplay(fromStr) {
+        if (!fromStr) return "-";
+        const from = new Date(fromStr.replace(" ", "T") + "Z");
+        let mins = Math.max(0, Math.round((new Date() - from) / 60000));
+        const days = Math.floor(mins / 1440); mins -= days * 1440;
+        const hours = Math.floor(mins / 60); mins -= hours * 60;
+        return (days > 0 ? days + "d:" : "") + hours + "h:" + mins + "m";
     }
 
     statusMeta(state) { return STATE_META[state] || STATE_META.draft; }
@@ -796,10 +1045,51 @@ class SfWorkOrderShellView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onSort()       { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — separate status chip row (mobileStatusFilters)
+       layered on top of the shared asset/group/keyword filters above, plus
+       its own infinite-scroll chunk instead of the desktop's numbered pages. */
+    get mobileFiltered() {
+        return this.filtered.filter(r => this.state.mobileStatusFilters.includes(STATE_BUCKET[r.state]));
+    }
+    get mobilePaged() {
+        return this.mobileFiltered.slice(0, this.state.mobileVisibleCount);
+    }
+    onToggleMobileStatusFilter(value) {
+        const ids = this.state.mobileStatusFilters;
+        const i = ids.indexOf(value);
+        if (i === -1) ids.push(value); else ids.splice(i, 1);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.mobileFiltered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.mobileFiltered.length
+            );
+        }
+    }
+    onCloseAllMobileDropdowns() {
+        this.state.showVehicleDropdown = false;
+        this.state.showGroupDropdown = false;
+    }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
 
     /* ── Group / Vehicle / Status / Priority dropdown filters ───── */
     get selectedGroupLabel() {
@@ -811,6 +1101,11 @@ class SfWorkOrderShellView extends Component {
         if (!this.state.filterVehicle) return "Search vehicles";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
         return v ? v.name : "Search vehicles";
+    }
+    get selectedVehicleLabelMobile() {
+        if (!this.state.filterVehicle) return "All assets";
+        const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
+        return v ? v.name : "All assets";
     }
     get statusFilterOptions() { return STATUS_FILTER_OPTIONS; }
     get selectedStatusLabel() {
@@ -936,7 +1231,7 @@ class SfWorkOrderShellView extends Component {
             case "invoice_no": return row.invoice_number || "-";
             case "total_cost": return row.grand_total ? row.grand_total.toFixed(2) : "-";
             case "comments": return row.notes || "-";
-            case "assistant_technicians": return row.technician_name;
+            case "assistant_technicians": return row.assistant_technician_names;
             default: return "-";
         }
     }
@@ -1119,13 +1414,13 @@ class SfWorkOrderShellView extends Component {
     }
     _applyMoreFilters(list) {
         const mf = this.state.mf;
-        if (mf.type.length) list = list.filter(r => mf.type.includes(r.repair_reason === "scheduled_maintenance" ? "scheduled" : "unscheduled"));
+        if (mf.type.length) list = list.filter(r => mf.type.includes(r.repair_class === "scheduled" ? "scheduled" : "unscheduled"));
         list = list.filter(r => this._matchText(r.technician_name, mf.assignedToOp, mf.assignedToValue));
         list = list.filter(r => this._matchText(r.name, mf.woNumberOp, mf.woNumberValue));
         list = list.filter(r => this._matchText(r.purchase_order_number, mf.poNumberOp, mf.poNumberValue));
         list = list.filter(r => this._matchText(r.invoice_number, mf.invoiceNoOp, mf.invoiceNoValue));
         list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
-        list = list.filter(r => this._matchText(r.technician_name, mf.assistantTechOp, mf.assistantTechValue));
+        list = list.filter(r => this._matchText(r.assistant_technician_names, mf.assistantTechOp, mf.assistantTechValue));
         if (mf.createdFrom) list = list.filter(r => r.date && r.date >= mf.createdFrom);
         if (mf.createdTo) list = list.filter(r => r.date && r.date <= mf.createdTo);
         if (mf.dueOnFrom) list = list.filter(r => r.due_on && r.due_on >= mf.dueOnFrom);

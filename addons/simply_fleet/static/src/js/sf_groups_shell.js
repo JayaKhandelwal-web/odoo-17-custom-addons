@@ -1,8 +1,10 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+
+const MOBILE_PAGE_CHUNK = 20;
 
 /* Setup > Groups (list). Backed by simply.fleet.vehicle.group — the same
    shared "fleet group" model already used to filter Vehicles/Equipment.
@@ -22,11 +24,43 @@ class SfGroupsShellView extends Component {
             <span class="sf-title">Groups</span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddGroup">Add Group</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddGroup">Add Group</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Filter by group name" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Filter by group name</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE GROUP CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileGroupList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Groups</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="g" t-key="g.id">
+            <div class="sf-is-mob-row sf-groups-mob-row" t-on-click="() => this.onEditGroup(g.id)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="g.name"/></span>
+                    </div>
+                    <t t-if="g.parent_name">
+                        <div class="sf-is-mob-line">Sub-group of: <t t-esc="g.parent_name"/></div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
                    placeholder="Filter by group name"
@@ -140,6 +174,7 @@ class SfGroupsShellView extends Component {
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
+        this.mobileListRef = useRef("mobileGroupList");
         useExternalListener(window, "click", () => {
             this.state.openRowMenuId = null;
             this.state.showParentDd = false;
@@ -149,6 +184,7 @@ class SfGroupsShellView extends Component {
             loading: true,
             entries: [],
             keyword: "",
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             openRowMenuId: null,
             rowMenuStyle: "",
             showDeleteConfirm: false,
@@ -161,15 +197,25 @@ class SfGroupsShellView extends Component {
             groupForm: { name: "", description: "", parent_id: "" },
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     async _load() {
         this.state.loading = true;
         try {
-            this.state.entries = await this.orm.searchRead(
-                "simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }
+            const records = await this.orm.searchRead(
+                "simply.fleet.vehicle.group", [], ["id", "name", "parent_id"], { limit: 0 }
             );
+            const nameById = Object.fromEntries(records.map(r => [r.id, r.name]));
+            this.state.entries = records.map(r => ({
+                ...r,
+                parent_id_val: Array.isArray(r.parent_id) ? r.parent_id[0] : false,
+                parent_name: Array.isArray(r.parent_id) ? (nameById[r.parent_id[0]] || r.parent_id[1]) : "",
+            }));
         } catch (e) { console.error("[SF Groups]", e); }
         this.state.loading = false;
     }
@@ -181,7 +227,24 @@ class SfGroupsShellView extends Component {
         return list.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     }
 
-    onFilter(ev) { this.state.keyword = ev.target.value; }
+    onFilter(ev) { this.state.keyword = ev.target.value; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword() { this.state.keyword = ""; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+
+    /* ── Mobile card list — infinite-scroll chunk over the same
+       filtered/sorted list the desktop table shows in full. */
+    get mobilePaged() {
+        return this.filtered.slice(0, this.state.mobileVisibleCount);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.filtered.length
+            );
+        }
+    }
 
     onToggleRowMenu(ev, id) {
         if (this.state.openRowMenuId === id) {

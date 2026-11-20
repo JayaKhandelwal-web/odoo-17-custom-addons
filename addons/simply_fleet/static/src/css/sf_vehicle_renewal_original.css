@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Vehicle Renewal Add/Edit form: desktop look matched to the reference
+   Simply Fleet web app (web.simplyfleet.app/reminders/renewals/addnew).
+
+   Scoped to #sf_vehicle_renewal_form_root and desktop widths only, so the
+   Maintenance Reminder form (which shares most classes) and the mobile form
+   are unaffected. Measured 2026-11-18 on the same 1710px viewport:
+     - Schedule Preview panel 457px wide
+     - labels 12px / weight 300; inputs 14px / 34px high
+     - Odometer and Duration boxes are 286px wide incl. their 37px (Km) and
+       66px (unit select) end caps; 45px between a box and "or"
+     - disabled fields use #f2f2f2
+   ========================================================================== */
+@media (min-width: 768px) {
+    #sf_vehicle_renewal_form_root .sf-mr-schedule-preview {
+        flex: 0 0 457px;
+    }
+    #sf_vehicle_renewal_form_root .sf-form-label {
+        font-size: 12px;
+        font-weight: 300;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-section-title {
+        margin-bottom: 8px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-schedule-hint {
+        font-size: 12px;
+        color: #787985;
+        border-bottom: none;
+        padding-bottom: 0;
+        margin-bottom: 14px;
+    }
+
+    /* Odometer / Duration boxes */
+    #sf_vehicle_renewal_form_root .sf-mr-interval-field {
+        width: 286px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-interval-field .sf-form-input,
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field .sf-form-input {
+        width: 286px;
+        height: 34px;
+        font-size: 14px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-interval-field .sf-form-input {
+        padding-right: 46px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-interval-suffix {
+        width: 37px;
+        justify-content: center;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 300;
+        color: #212529;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field {
+        width: 286px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field .sf-form-input {
+        padding-right: 74px;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field .sf-qty-unit-select {
+        width: 66px;
+        font-size: 14px;
+        font-weight: 300;
+        color: #212529;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-interval-or {
+        margin: 0 33px;
+        font-size: 14px;
+        font-weight: 300;
+        color: #212529;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-interval-whichever {
+        font-size: 14px;
+        font-weight: 300;
+        color: #212529;
+    }
+
+    /* Notify me stays greyed out until the interval / date is defined */
+    #sf_vehicle_renewal_form_root .sf-mr-interval-field .sf-form-input:disabled,
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field .sf-form-input:disabled,
+    #sf_vehicle_renewal_form_root .sf-mr-duration-field .sf-qty-unit-select:disabled {
+        background-color: #f2f2f2;
+        cursor: not-allowed;
+    }
+
+    /* Email preview box */
+    #sf_vehicle_renewal_form_root .sf-mr-email-preview {
+        height: 48px;
+        min-height: 48px;
+        font-size: 12px;
+        background: #ffffff;
+    }
+
+    /* Expense Task: type-to-search field */
+    #sf_vehicle_renewal_form_root .sf-tpl-search-input {
+        width: 100%;
+        text-align: left;
+        cursor: text;
+        font-size: 13px;
+    }
+
+    /* Send notification to: type-ahead multi-select with chips */
+    #sf_vehicle_renewal_form_root .sf-mr-recip-wrap {
+        position: relative;
+        width: 100%;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-height: 34px;
+        padding: 3px 30px 3px 8px;
+        background: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        cursor: text;
+        position: relative;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-box:focus-within {
+        border-color: #86b7fe;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        background: #e9eef5;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #112b3c;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-chip b {
+        font-weight: 400;
+        font-size: 10px;
+        color: #6c757d;
+        cursor: pointer;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-input {
+        flex: 1 1 120px;
+        min-width: 80px;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 12px;
+        padding: 3px 0;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-chevron {
+        position: absolute;
+        right: 10px;
+        top: 4px;
+        font-size: 16px;
+        color: #6c757d;
+        pointer-events: none;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 2px);
+        z-index: 30;
+        max-height: 220px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #dfe3e8;
+        border-radius: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-item {
+        padding: 8px 12px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    #sf_vehicle_renewal_form_root .sf-mr-recip-item:hover {
+        background: #e8f0fe;
+    }
+
+    /* Asset / Expense Task: two 442px columns, as in the reference */
+    #sf_vehicle_renewal_form_root .sf-form-grid {
+        grid-template-columns: 442px 442px;
+        gap: 0 24px;
+    }
+    #sf_vehicle_renewal_form_root .sf-form-field-vehicle {
+        width: 100%;
+    }
+    #sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-wrap,
+    #sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-toggle,
+    #sf_vehicle_renewal_form_root .sf-form-field-vehicle .sf-dd-panel {
+        width: 100%;
+    }
+
+    /* Rule above each section, as in the reference */
+    #sf_vehicle_renewal_form_root .sf-mr-section-title:not(.sf-mob-only):not(.sf-mr-section-title-with-badge) {
+        border-top: 1px solid #e1e4ea;
+        padding-top: 16px;
+        margin-top: 8px;
+    }
+    #sf_vehicle_renewal_form_root .sf-form-field.sf-desktop-only {
+        margin-bottom: 12px;
+    }
+}

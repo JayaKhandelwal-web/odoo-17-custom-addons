@@ -1,0 +1,857 @@
+/* ==========================================================================
+   Vehicle Add/Edit form: desktop look matched to the reference
+   Simply Fleet web app (web.simplyfleet.app/assets/vehicles/addnew).
+
+   Everything here is scoped to #sf_vehicle_form_root and to desktop widths,
+   so other Simply Fleet screens and the mobile vehicle form are unaffected.
+   Measurements were taken from the reference app at 1512px wide:
+     - photo circle 120px, field column 314px, 159px gap between columns
+     - 12px labels, 74px from one field row to the next
+   Re-audited 2026-11-17: reference inputs measured 368x34 (wider because the
+   viewport was wider; widths left as is), 14px, radius 5, padding 5px 10px 5px 8px.
+   ========================================================================== */
+
+/* Desktop shows .sf-vf-desktop; mobile keeps the original markup. */
+#sf_vehicle_form_root .sf-vf-desktop { display: none; }
+
+@media (min-width: 768px) {
+    #sf_vehicle_form_root .sf-vf-desktop { display: block; }
+    #sf_vehicle_form_root .sf-vf-legacy { display: none !important; }
+
+    /* The mobile "New Document" header must never show on desktop. */
+    #sf_vehicle_form_root .sf-hdr.sf-mob-only { display: none !important; }
+
+    /* ── Header: title + Save / Cancel ─────────────────────────── */
+    #sf_vehicle_form_root .sf-title {
+        font-size: 18px;
+        font-weight: 500;
+        color: #000000;
+    }
+    #sf_vehicle_form_root .sf-save-btn,
+    #sf_vehicle_form_root .sf-cancel-btn {
+        height: 32px;
+        min-width: 100px;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 5px;
+    }
+    #sf_vehicle_form_root .sf-save-btn {
+        background: #205375;
+        border: 1px solid #205375;
+        color: #ffffff;
+    }
+    #sf_vehicle_form_root .sf-cancel-btn {
+        background: #d8dfe9;
+        border: 1px solid #d8dfe9;
+        color: #000000;
+    }
+
+    /* ── Tabs ──────────────────────────────────────────────────── */
+    #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab {
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 300;
+        background: transparent;
+    }
+    #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active {
+        font-weight: 600;
+        background: #ffffff;
+        border: 1px solid #dee2e6;
+        border-bottom: none;
+        border-radius: 6px 6px 0 0;
+    }
+
+    /* ── Vehicle Details layout ────────────────────────────────── */
+    #sf_vehicle_form_root .sf-vf-desktop {
+        padding: 16px 0 24px;
+        color: #000000;
+    }
+    #sf_vehicle_form_root .sf-vf-top {
+        display: flex;
+        align-items: flex-start;
+    }
+    #sf_vehicle_form_root .sf-vf-photo {
+        flex: 0 0 215px;
+        display: flex;
+        justify-content: center;
+        padding-top: 0;
+    }
+    #sf_vehicle_form_root .sf-vf-photo .sf-photo-upload-circle {
+        width: 120px;
+        height: 120px;
+        background: #ffffff;
+        border: 1px solid #d9d9d9;
+        margin: 0;
+    }
+    #sf_vehicle_form_root .sf-vf-photo .sf-photo-upload-label {
+        font-size: 14px;
+        color: #000000;
+        margin-top: 6px;
+    }
+    #sf_vehicle_form_root .sf-vf-body {
+        margin-left: 215px;
+    }
+    #sf_vehicle_form_root .sf-vf-grid {
+        display: grid;
+        grid-template-columns: 314px 314px;
+        column-gap: 159px;
+        row-gap: 0;
+    }
+    #sf_vehicle_form_root .sf-vf-field {
+        position: relative;
+        min-height: 74px;
+        padding-bottom: 14px;
+    }
+    #sf_vehicle_form_root .sf-vf-field-check {
+        display: flex;
+        align-items: center;
+        padding-top: 4px;
+    }
+    #sf_vehicle_form_root .sf-vf-label {
+        display: block;
+        height: 18px;
+        margin-bottom: 4px;
+        font-size: 12px;
+        font-weight: 300;
+        color: #000000;
+    }
+
+    /* Inputs, selects and dropdown buttons share one look. */
+    #sf_vehicle_form_root .sf-vf-input {
+        display: block;
+        width: 100%;
+        height: 34px;
+        padding: 5px 10px 5px 8px;
+        border: 1px solid transparent; /* reference inputs have no visible border */
+        border-radius: 5px;
+        background: #f4f6fa;
+        font-size: 14px;
+        font-weight: 400;
+        color: #333333;
+        text-align: left;
+        box-shadow: none;
+        outline: none;
+    }
+    #sf_vehicle_form_root .sf-vf-input::placeholder {
+        color: #8a8a8a;
+        font-weight: 300;
+    }
+    #sf_vehicle_form_root .sf-vf-input:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 1px #86b7fe;
+    }
+    #sf_vehicle_form_root .sf-vf-input.sf-input-invalid {
+        border-color: #dc3545;
+    }
+    #sf_vehicle_form_root .sf-vf-select,
+    #sf_vehicle_form_root .sf-vf-native-select {
+        position: relative;
+        padding-right: 32px;
+        cursor: pointer;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 12px 12px;
+    }
+    #sf_vehicle_form_root .sf-vf-native-select {
+        font-size: 15px;
+        font-weight: 500;
+        color: #000000;
+    }
+    #sf_vehicle_form_root .sf-vf-select > span:not(.sf-vf-cond) {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    #sf_vehicle_form_root .sf-vf-placeholder {
+        color: #8a8a8a;
+        font-weight: 300;
+    }
+
+    /* Searchable dropdown panels open full width under their field. */
+    #sf_vehicle_form_root .sf-vf-dd {
+        position: relative;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-vf-dd .sf-dd-panel {
+        top: 38px;
+        width: 100%;
+        border-radius: 4px;
+    }
+    #sf_vehicle_form_root .sf-vf-dd .sf-dd-search input {
+        width: 100%;
+        height: 32px;
+        padding: 0 8px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+
+    /* Asset Condition: coloured dot + number + label. */
+    #sf_vehicle_form_root .sf-vf-cond {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        color: #333333;
+    }
+    #sf_vehicle_form_root .sf-vf-cond-panel .sf-dd-item {
+        padding: 10px 12px;
+    }
+    #sf_vehicle_form_root .sf-vf-cond-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: 0 0 8px;
+    }
+    #sf_vehicle_form_root .sf-vf-cond-num {
+        color: #9aa0a6;
+    }
+
+    /* Status toggle: green, 50x26, label on the right. */
+    #sf_vehicle_form_root .sf-vf-toggle-row {
+        display: flex;
+        align-items: center;
+        height: 36px;
+    }
+    #sf_vehicle_form_root .sf-vf-toggle.sf-toggle-switch {
+        width: 50px;
+        height: 26px;
+    }
+    #sf_vehicle_form_root .sf-vf-toggle .sf-toggle-slider:before {
+        width: 20px;
+        height: 20px;
+        left: 3px;
+        bottom: 3px;
+    }
+    #sf_vehicle_form_root .sf-vf-toggle input:checked + .sf-toggle-slider {
+        background: #198754;
+    }
+    #sf_vehicle_form_root .sf-vf-toggle input:checked + .sf-toggle-slider:before {
+        transform: translateX(24px);
+    }
+    #sf_vehicle_form_root .sf-vf-toggle-label {
+        margin-left: 8px;
+        font-size: 15px;
+        color: #000000;
+    }
+
+    /* Checkboxes ("Vehicle out of service", "Recommend ..."). */
+    #sf_vehicle_form_root .sf-vf-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 400;
+        color: #000000;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-vf-check input[type="checkbox"] {
+        width: 13px;
+        height: 13px;
+        margin: 0;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-vf-sep {
+        width: 787px;
+        border-top: 1px solid #dee2e6;
+        margin: 10px 0 20px;
+    }
+    #sf_vehicle_form_root .sf-vf-recommend {
+        margin-bottom: 0;
+    }
+    #sf_vehicle_form_root .sf-vf-recommend + .sf-vf-sep {
+        margin-top: 20px;
+        margin-bottom: 32px;
+    }
+
+    /* Purchase Price with the grey "INR" add-on. */
+    #sf_vehicle_form_root .sf-vf-suffix-wrap {
+        display: flex;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-vf-suffix-wrap .sf-vf-input {
+        border-radius: 4px 0 0 4px;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #sf_vehicle_form_root .sf-vf-suffix {
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+        border: 1px solid #ced4da;
+        border-left: none;
+        border-radius: 0 4px 4px 0;
+        background: #e9ecef;
+        font-size: 15px;
+        color: #333333;
+    }
+
+    /* ── Vehicle Specifications: light labels like the reference ── */
+    #sf_vehicle_form_root .sf-vehicle-specs-wrap .sf-form-label {
+        font-size: 12px;
+        font-weight: 400;
+    }
+    #sf_vehicle_form_root .sf-vehicle-specs-wrap .sf-form-input {
+        height: 36px;
+        border-color: #ced4da;
+        border-radius: 4px;
+    }
+    #sf_vehicle_form_root .sf-vehicle-specs-heading {
+        font-size: 15px;
+        font-weight: 500;
+        color: #000000;
+    }
+
+    /* ── Documents tab ─────────────────────────────────────────── */
+    #sf_vehicle_form_root .sf-doc-list-item {
+        font-size: 14px;
+        color: #555555;
+        text-align: center;
+    }
+    #sf_vehicle_form_root .sf-doc-list-item.sf-doc-list-add {
+        color: #000000;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-form-label {
+        font-size: 12px;
+        font-weight: 400;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-form-input {
+        height: 36px;
+        border-color: #ced4da;
+        border-radius: 4px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-attach-dropzone {
+        width: 424px;
+        height: 212px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed #c9c9c9;
+        border-radius: 4px;
+        background: #ffffff;
+    }
+    #sf_vehicle_form_root .sf-vf-upload-doc {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        color: #000000;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-add-outline-btn,
+    #sf_vehicle_form_root .sf-doc-detail button.sf-doc-remove-btn,
+    #sf_vehicle_form_root .sf-add-outline-btn {
+        width: auto;
+        align-self: flex-start;
+        height: 32px;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #000000;
+        background: #ffffff;
+        border: 1px solid #d8dfe9;
+        border-radius: 5px;
+    }
+    #sf_vehicle_form_root .sf-doc-list-item.sf-doc-list-item-active {
+        background: #eeeeee;
+        border-left: none;
+        font-weight: 400;
+        color: #555555;
+    }
+
+    /* ── Documents tab: spacing/size pass against the reference ──────────
+       Re-measured 2026-11-18 (CSS px, same viewport): Document Name box 591
+       wide x 34 high at 14px; Detail Title/Detail boxes 177 wide, 308 apart;
+       upload box 424x210 with a #d8dfe9 dashed border; "+Add New Document"
+       wraps onto two lines in a 160px list column. */
+    #sf_vehicle_form_root .sf-doc-list {
+        flex: 0 0 160px;
+        padding-right: 0;
+        gap: 0;
+    }
+    #sf_vehicle_form_root .sf-doc-list-item {
+        padding: 10px 8px;
+        border-radius: 0;
+        border-left: none;
+    }
+    #sf_vehicle_form_root .sf-doc-list-item.sf-doc-list-add {
+        margin-top: 0;
+        padding: 13px 22px;
+        white-space: normal;
+        line-height: 18px;
+    }
+    #sf_vehicle_form_root .sf-doc-list-item.sf-doc-list-add:only-child {
+        background: #eeeeee;
+    }
+    #sf_vehicle_form_root .sf-doc-detail {
+        width: 100%;
+        max-width: 619px;
+        box-sizing: border-box;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-form-input {
+        height: 34px;
+        font-size: 14px;
+        padding: 5px 10px 5px 8px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-mf-checkbox-row2 {
+        margin: 13px 0 16px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-attach-dropzone {
+        height: 210px;
+        border-color: #d8dfe9;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-custom-spec-row {
+        gap: 131px;
+        margin-top: 18px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-custom-spec-field {
+        flex: 0 0 177px;
+        width: 177px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-custom-spec-field .sf-form-label {
+        margin-bottom: 17px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-custom-spec-remove {
+        margin-left: 0;
+        align-self: flex-end;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-custom-spec-row + .sf-add-outline-btn,
+    #sf_vehicle_form_root .sf-doc-detail .sf-add-outline-btn:not(.sf-desktop-only) {
+        margin-top: 9px;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-doc-details-hr {
+        margin: 2px 0;
+    }
+
+    /* Document Name: selectable list (Admin creates new names) */
+    #sf_vehicle_form_root .sf-doc-detail .sf-vf-dd {
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-docname-toggle {
+        width: 100%;
+        height: 34px;
+        font-size: 14px;
+        text-align: left;
+        justify-content: space-between;
+    }
+    #sf_vehicle_form_root .sf-doc-detail .sf-docname-toggle .sf-vf-placeholder {
+        color: #9ca3af;
+    }
+
+    /* Document Name list: Admin-only delete (x) with inline confirmation */
+    #sf_vehicle_form_root .sf-docname-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #sf_vehicle_form_root .sf-docname-del {
+        font-weight: 400;
+        font-size: 11px;
+        color: #9ca3af;
+        padding: 2px 6px;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-docname-del:hover {
+        color: #d92d20;
+        background: #fdecea;
+    }
+    #sf_vehicle_form_root .sf-docname-ask {
+        font-size: 13px;
+        color: #112b3c;
+    }
+    #sf_vehicle_form_root .sf-docname-actions {
+        display: inline-flex;
+        gap: 10px;
+        font-size: 12px;
+    }
+    #sf_vehicle_form_root .sf-docname-yes {
+        color: #d92d20;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-docname-no {
+        color: #475467;
+        font-weight: 400;
+        cursor: pointer;
+    }
+
+    /* Uploaded PDF: file card instead of an image preview */
+    #sf_vehicle_form_root .sf-doc-pdf-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 16px;
+        text-align: left;
+    }
+    #sf_vehicle_form_root .sf-doc-pdf-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        color: #112b3c;
+    }
+    #sf_vehicle_form_root .sf-doc-pdf-view {
+        font-size: 13px;
+        color: #2b7fff;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    /* Document expiry reminder (stored as a Vehicle Renewal) */
+    #sf_vehicle_form_root .sf-doc-reminder {
+        margin-top: 4px;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-hint {
+        margin: 2px 0 10px 26px;
+        font-size: 12px;
+        color: #787985;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 24px;
+        padding: 14px 16px 16px;
+        background: #fafbfc;
+        border: 1px solid #e6e9ee;
+        border-radius: 6px;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-wide {
+        grid-column: 1 / -1;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-opt {
+        font-size: 11px;
+        color: #98a2b3;
+        font-weight: 300;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-field .sf-form-input {
+        height: 34px;
+        font-size: 14px;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-field textarea.sf-form-input {
+        height: 56px;
+        font-size: 12px;
+        background: #ffffff;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-duration {
+        position: relative;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-duration .sf-form-input {
+        padding-right: 84px;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-duration .sf-qty-unit-select {
+        width: 72px;
+        font-size: 13px;
+        color: #212529;
+    }
+    #sf_vehicle_form_root .sf-doc-recip-wrap {
+        position: relative;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-height: 34px;
+        padding: 3px 30px 3px 8px;
+        background: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        cursor: text;
+        position: relative;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        background: #e9eef5;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #112b3c;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-chip b {
+        font-weight: 400;
+        font-size: 10px;
+        color: #6c757d;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-input {
+        flex: 1 1 120px;
+        min-width: 80px;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 12px;
+        padding: 3px 0;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-chevron {
+        position: absolute;
+        right: 10px;
+        top: 4px;
+        font-size: 16px;
+        color: #6c757d;
+        pointer-events: none;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 2px);
+        z-index: 30;
+        max-height: 200px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #dfe3e8;
+        border-radius: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    #sf_vehicle_form_root .sf-mr-recip-item {
+        padding: 8px 12px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-item:hover {
+        background: #e8f0fe;
+    }
+
+    /* Previous versions of a replaced document file */
+    #sf_vehicle_form_root .sf-doc-versions {
+        margin: 6px 0 4px;
+        padding: 10px 14px;
+        background: #fafbfc;
+        border: 1px solid #e6e9ee;
+        border-radius: 6px;
+    }
+    #sf_vehicle_form_root .sf-doc-versions-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: #112b3c;
+    }
+    #sf_vehicle_form_root .sf-doc-versions-hint {
+        font-size: 12px;
+        color: #787985;
+        margin-bottom: 6px;
+    }
+    #sf_vehicle_form_root .sf-doc-version-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0;
+        border-top: 1px solid #eef0f3;
+        font-size: 13px;
+    }
+    #sf_vehicle_form_root .sf-doc-version-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #112b3c;
+    }
+    #sf_vehicle_form_root .sf-doc-version-date {
+        color: #787985;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    #sf_vehicle_form_root .sf-doc-pdf-name-link {
+        color: #2b7fff;
+        cursor: pointer;
+    }
+    #sf_vehicle_form_root .sf-doc-pdf-name-link:hover {
+        text-decoration: underline;
+    }
+    #sf_vehicle_form_root .sf-doc-pdf-card {
+        flex-wrap: wrap;
+    }
+    #sf_vehicle_form_root .sf-doc-pdf-missing {
+        flex: 1 1 100%;
+        font-size: 12px;
+        color: #b54708;
+        padding-left: 46px;
+        margin-top: -6px;
+    }
+}
+
+/* "N Documents Added" viewer on the Vehicles page: PDF card */
+.sf-doc-gallery-pdf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    color: #ffffff;
+}
+.sf-doc-gallery-pdf-name {
+    font-size: 15px;
+    max-width: 420px;
+    text-align: center;
+    word-break: break-word;
+}
+.sf-doc-gallery-pdf-actions {
+    display: flex;
+    gap: 12px;
+}
+.sf-doc-gallery-pdf-btn {
+    padding: 8px 18px;
+    background: #ffffff;
+    color: #14325c;
+    border: none;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.sf-doc-gallery-pdf-btn:hover {
+    background: #e8f0fe;
+}
+
+#sf_vehicle_form_root .sf-doc-rem-req {
+    color: #d92d20;
+    font-weight: 500;
+}
+/* Reminder fields on the mobile document screen: one column */
+@media (max-width: 767px) {
+    #sf_vehicle_form_root .sf-doc-reminder {
+        margin-top: 12px;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-hint {
+        margin-left: 0;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-body {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 12px;
+        background: #fafbfc;
+        border: 1px solid #e6e9ee;
+        border-radius: 6px;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-duration {
+        position: relative;
+        width: 100%;
+    }
+    #sf_vehicle_form_root .sf-doc-rem-duration .sf-form-input {
+        padding-right: 84px;
+    }
+    #sf_vehicle_form_root .sf-doc-recip-wrap {
+        position: relative;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-height: 40px;
+        padding: 4px 28px 4px 8px;
+        background: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        position: relative;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-chip {
+        padding: 2px 8px;
+        background: #e9eef5;
+        border-radius: 4px;
+        font-size: 12px;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-input {
+        flex: 1 1 100px;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 13px;
+    }
+    #sf_vehicle_form_root .sf-mr-recip-panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        z-index: 30;
+        max-height: 180px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #dfe3e8;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    #sf_vehicle_form_root .sf-mr-recip-item {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+}
+
+#sf_vehicle_form_root .sf-doc-agent-field {
+    margin-top: 12px;
+}
+#sf_vehicle_form_root .sf-doc-agent-hint {
+    margin: 2px 0 0 0;
+}
+
+#sf_vehicle_form_root .sf-doc-agent-wrap {
+    margin-top: 12px;
+}
+#sf_vehicle_form_root .sf-doc-agent-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+}
+#sf_vehicle_form_root .sf-doc-agent-row .sf-doc-agent-field {
+    margin-top: 0;
+}
+@media (max-width: 767px) {
+    #sf_vehicle_form_root .sf-doc-agent-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+#sf_vehicle_form_root .sf-agent-phone {
+    font-size: 12px;
+    color: #787985;
+    margin-left: 12px;
+}
+
+#sf_vehicle_form_root .sf-agent-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+}
+#sf_vehicle_form_root .sf-agent-form-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #112b3c;
+    margin-bottom: 2px;
+}
+#sf_vehicle_form_root .sf-agent-form .sf-form-input {
+    height: 34px;
+    font-size: 14px;
+    width: 100%;
+}
+#sf_vehicle_form_root .sf-agent-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+}
+#sf_vehicle_form_root .sf-agent-form-save {
+    background: #1d4f73;
+    color: #ffffff;
+    border-color: #1d4f73;
+}
+
+#sf_vehicle_form_root .sf-mr-recip-box.sf-input-invalid {
+    border-color: #d92d20;
+}

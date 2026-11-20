@@ -165,16 +165,21 @@ class SfVehicleRenewalFormView extends Component {
                     <div class="sf-form-field sf-mr-mob-task-field">
                         <label class="sf-form-label">Expense Task</label>
                         <div class="sf-tpl-select-wrap">
-                            <button type="button" class="sf-form-select sf-tpl-select-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onToggleTaskDropdown">
-                                <span><t t-esc="selectedTask ? selectedTask.name : 'Select or Create an Expense Task'"/></span>
-                            </button>
+                            <t t-if="state.showTaskDropdown">
+                                <input type="text" class="sf-form-select sf-tpl-select-btn sf-tpl-search-input" placeholder="Select or Create an Expense Task" autofocus="autofocus" t-att-value="state.taskPickerSearchText" t-on-input="onTaskPickerSearchInput" t-on-click.stop="() => {}"/>
+                            </t>
+                            <t t-else="">
+                                <button type="button" class="sf-form-select sf-tpl-select-btn" t-att-disabled="!state.form.vehicle_id" t-on-click="onToggleTaskDropdown">
+                                    <span><t t-esc="selectedTask ? selectedTask.name : 'Select or Create an Expense Task'"/></span>
+                                </button>
+                            </t>
                             <t t-if="state.showTaskDropdown">
                                 <div class="sf-tpl-dropdown sf-desktop-only">
                                     <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenCreateTask">Create a new Expense Task</div>
-                                    <t t-if="state.tasks.length === 0">
+                                    <t t-if="filteredTaskPickerTasks.length === 0">
                                         <div class="sf-tpl-dropdown-empty">No options</div>
                                     </t>
-                                    <t t-foreach="state.tasks" t-as="tk" t-key="tk.id">
+                                    <t t-foreach="filteredTaskPickerTasks" t-as="tk" t-key="tk.id">
                                         <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectTask(tk)">
                                             <span><t t-esc="tk.name"/></span>
                                         </div>
@@ -238,20 +243,19 @@ class SfVehicleRenewalFormView extends Component {
 
                     <div class="sf-mr-section-title sf-mr-section-title-with-badge sf-desktop-only">
                         Notification Settings
-                        <span class="sf-mr-info-badge">i</span>
                     </div>
-                    <div class="sf-mr-schedule-hint sf-desktop-only">Notifications will be sent on the mobile app and via email (this is a paid feature)</div>
+                    <div class="sf-mr-schedule-hint sf-desktop-only">Notifications will be sent on the mobile app and via email</div>
 
                     <div class="sf-form-label sf-desktop-only">Notify me</div>
                     <div class="sf-mr-interval-row sf-desktop-only">
                         <div class="sf-mr-interval-field">
-                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.notify_before_odometer" t-on-input="(ev) => state.form.notify_before_odometer = ev.target.value"/>
+                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-disabled="!notifyEnabled" t-att-value="state.form.notify_before_odometer" t-on-input="(ev) => state.form.notify_before_odometer = ev.target.value"/>
                             <span class="sf-mr-interval-suffix">Km</span>
                         </div>
                         <span class="sf-mr-interval-or">or</span>
                         <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
-                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
-                            <select class="sf-qty-unit-select sf-mr-duration-select" t-on-change="(ev) => state.form.notify_before_unit = ev.target.value">
+                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-disabled="!notifyEnabled" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
+                            <select class="sf-qty-unit-select sf-mr-duration-select" t-att-disabled="!notifyEnabled" t-on-change="(ev) => state.form.notify_before_unit = ev.target.value">
                                 <option value="days" t-att-selected="state.form.notify_before_unit === 'days'">Days</option>
                                 <option value="weeks" t-att-selected="state.form.notify_before_unit === 'weeks'">Weeks</option>
                                 <option value="months" t-att-selected="state.form.notify_before_unit === 'months'">Months</option>
@@ -263,14 +267,30 @@ class SfVehicleRenewalFormView extends Component {
 
                     <div class="sf-form-field sf-desktop-only">
                         <label class="sf-form-label">Send notification to</label>
-                        <button type="button" class="sf-form-select sf-tpl-select-btn" disabled="disabled">
-                            <span>Notification Recipients</span>
-                        </button>
+                        <div class="sf-dd-wrap sf-mr-recip-wrap">
+                            <div class="sf-mr-recip-box" t-on-click="onOpenRecipients">
+                                <t t-foreach="selectedRecipients" t-as="ru" t-key="ru.id">
+                                    <span class="sf-mr-recip-chip"><t t-esc="ru.name"/><b t-on-click.stop="() => this.onRemoveRecipient(ru.id)">&#10005;</b></span>
+                                </t>
+                                <input type="text" class="sf-mr-recip-input" placeholder="Notification Recipients" t-att-value="state.recipientSearch" t-on-input="onRecipientSearchInput" t-on-focus="onOpenRecipients"/>
+                                <span class="sf-mr-recip-chevron">&#8964;</span>
+                            </div>
+                            <t t-if="state.showRecipientDropdown">
+                                <div class="sf-mr-recip-panel">
+                                    <t t-if="filteredRecipients.length === 0">
+                                        <div class="sf-tpl-dropdown-empty">No options</div>
+                                    </t>
+                                    <t t-foreach="filteredRecipients" t-as="ru" t-key="ru.id">
+                                        <div class="sf-mr-recip-item" t-on-click="() => this.onAddRecipient(ru.id)"><t t-esc="ru.name"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
                     </div>
 
                     <div class="sf-form-field sf-desktop-only">
                         <label class="sf-form-label">Notification Email Preview</label>
-                        <textarea class="sf-form-input sf-mr-email-preview" placeholder="Any instructions to be added in the notification email (optional)"></textarea>
+                        <textarea class="sf-form-input sf-mr-email-preview" placeholder="Any instructions to be added in the notification email (optional)" t-att-value="state.form.notify_email_note" t-on-input="(ev) => state.form.notify_email_note = ev.target.value"></textarea>
                     </div>
 
                     <!-- Mobile-only — a condensed single-column version:
@@ -457,20 +477,19 @@ class SfVehicleRenewalFormView extends Component {
 
                     <div class="sf-mr-section-title sf-mr-section-title-with-badge">
                         Notification Settings
-                        <span class="sf-mr-info-badge">i</span>
                     </div>
-                    <div class="sf-mr-schedule-hint">Notifications will be sent on the mobile app and via email (this is a paid feature)</div>
+                    <div class="sf-mr-schedule-hint">Notifications will be sent on the mobile app and via email</div>
 
                     <div class="sf-form-label">Notify me</div>
                     <div class="sf-mr-interval-row">
                         <div class="sf-mr-interval-field">
-                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-value="state.form.notify_before_odometer" t-on-input="(ev) => state.form.notify_before_odometer = ev.target.value"/>
+                            <input class="sf-form-input" type="number" placeholder="Odometer" t-att-disabled="!notifyEnabled" t-att-value="state.form.notify_before_odometer" t-on-input="(ev) => state.form.notify_before_odometer = ev.target.value"/>
                             <span class="sf-mr-interval-suffix">Km</span>
                         </div>
                         <span class="sf-mr-interval-or">or</span>
                         <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-mr-duration-field">
-                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
-                            <select class="sf-qty-unit-select sf-mr-duration-select" t-on-change="(ev) => state.form.notify_before_unit = ev.target.value">
+                            <input class="sf-form-input" type="number" placeholder="Duration" t-att-disabled="!notifyEnabled" t-att-value="state.form.notify_before_days" t-on-input="(ev) => state.form.notify_before_days = ev.target.value"/>
+                            <select class="sf-qty-unit-select sf-mr-duration-select" t-att-disabled="!notifyEnabled" t-on-change="(ev) => state.form.notify_before_unit = ev.target.value">
                                 <option value="days" t-att-selected="state.form.notify_before_unit === 'days'">Days</option>
                                 <option value="weeks" t-att-selected="state.form.notify_before_unit === 'weeks'">Weeks</option>
                                 <option value="months" t-att-selected="state.form.notify_before_unit === 'months'">Months</option>
@@ -482,14 +501,30 @@ class SfVehicleRenewalFormView extends Component {
 
                     <div class="sf-form-field">
                         <label class="sf-form-label">Send notification to</label>
-                        <button type="button" class="sf-form-select sf-tpl-select-btn" disabled="disabled">
-                            <span>Notification Recipients</span>
-                        </button>
+                        <div class="sf-dd-wrap sf-mr-recip-wrap">
+                            <div class="sf-mr-recip-box" t-on-click="onOpenRecipients">
+                                <t t-foreach="selectedRecipients" t-as="ru" t-key="ru.id">
+                                    <span class="sf-mr-recip-chip"><t t-esc="ru.name"/><b t-on-click.stop="() => this.onRemoveRecipient(ru.id)">&#10005;</b></span>
+                                </t>
+                                <input type="text" class="sf-mr-recip-input" placeholder="Notification Recipients" t-att-value="state.recipientSearch" t-on-input="onRecipientSearchInput" t-on-focus="onOpenRecipients"/>
+                                <span class="sf-mr-recip-chevron">&#8964;</span>
+                            </div>
+                            <t t-if="state.showRecipientDropdown">
+                                <div class="sf-mr-recip-panel">
+                                    <t t-if="filteredRecipients.length === 0">
+                                        <div class="sf-tpl-dropdown-empty">No options</div>
+                                    </t>
+                                    <t t-foreach="filteredRecipients" t-as="ru" t-key="ru.id">
+                                        <div class="sf-mr-recip-item" t-on-click="() => this.onAddRecipient(ru.id)"><t t-esc="ru.name"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
                     </div>
 
                     <div class="sf-form-field">
                         <label class="sf-form-label">Notification Email Preview</label>
-                        <textarea class="sf-form-input sf-mr-email-preview" placeholder="Any instructions to be added in the notification email (optional)"></textarea>
+                        <textarea class="sf-form-input sf-mr-email-preview" placeholder="Any instructions to be added in the notification email (optional)" t-att-value="state.form.notify_email_note" t-on-input="(ev) => state.form.notify_email_note = ev.target.value"></textarea>
                     </div>
                 </t>
 
@@ -680,6 +715,7 @@ class SfVehicleRenewalFormView extends Component {
         this.notification = useService("notification");
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) this.state.showVehicleDropdown = false;
+            if (!ev.target.closest(".sf-mr-recip-wrap")) this.state.showRecipientDropdown = false;
             if (!ev.target.closest(".sf-tpl-select-wrap") && !ev.target.closest(".sf-mr-mob-task-sheet")) {
                 this.state.showTaskDropdown = false;
             }
@@ -737,6 +773,9 @@ class SfVehicleRenewalFormView extends Component {
             vehicleSearchText: "",
             showTaskDropdown: false,
             taskPickerSearchText: "",
+            users: [],
+            recipientSearch: "",
+            showRecipientDropdown: false,
             showDurationDropdown: false,
             showNotifyDurationDropdown: false,
             durationUnitChosen: false,
@@ -761,6 +800,7 @@ class SfVehicleRenewalFormView extends Component {
                 due_date: "", due_odometer: "",
                 last_expense_date: "", last_expense_odometer: "",
                 notify_before_days: "", notify_before_odometer: "", notify_before_unit: "days",
+                notify_user_ids: [], notify_email_note: "",
                 auto_create_expense: false,
                 expense_vendor: "", expense_cost: "", expense_transaction_type_id: "",
                 expense_card_number: "", expense_comments: "",
@@ -779,6 +819,9 @@ class SfVehicleRenewalFormView extends Component {
             this.orm.searchRead("simply.fleet.expense.task", [], ["id", "name"], { order: "name", limit: 0 }),
             this.orm.searchRead("simply.fleet.transaction.type", [["name", "in", ["Cash", "Check", "Credit card"]]], ["id", "name"], { limit: 0 }),
         ]);
+        try {
+            this.state.users = await this.orm.searchRead("res.users", [["share", "=", false]], ["id", "name"], { order: "name", limit: 0 });
+        } catch (e) { this.state.users = []; }
         this.state.vehicles = vehicles.map(v => ({
             ...v,
             type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
@@ -790,7 +833,7 @@ class SfVehicleRenewalFormView extends Component {
             const [rec] = await this.orm.read("simply.fleet.vehicle.renewal", [this.state.resId], [
                 "vehicle_id", "task_id", "is_recurring", "recurring_interval_days", "recurring_interval_odometer",
                 "due_date", "due_odometer", "last_expense_date", "last_expense_odometer",
-                "notify_before_days", "notify_before_odometer",
+                "notify_before_days", "notify_before_odometer", "notify_user_ids", "notify_email_note",
                 "auto_create_expense", "expense_vendor", "expense_cost", "expense_transaction_type_id",
                 "expense_card_number", "expense_comments",
             ]);
@@ -807,6 +850,8 @@ class SfVehicleRenewalFormView extends Component {
                 last_expense_odometer: rec.last_expense_odometer || "",
                 notify_before_days: rec.notify_before_days || "",
                 notify_before_odometer: rec.notify_before_odometer || "",
+                notify_user_ids: rec.notify_user_ids || [],
+                notify_email_note: rec.notify_email_note || "",
                 notify_before_unit: "days",
                 auto_create_expense: rec.auto_create_expense || false,
                 expense_vendor: rec.expense_vendor || "",
@@ -917,6 +962,33 @@ class SfVehicleRenewalFormView extends Component {
         this._refreshScheduleContext();
     }
 
+    /* Notify me stays disabled until the renewal interval / date is defined. */
+    get notifyEnabled() {
+        const f = this.state.form;
+        if (f.is_recurring) return !!(String(f.recurring_interval_odometer || "").trim() || String(f.recurring_interval_days || "").trim());
+        return !!(String(f.due_odometer || "").trim() || f.due_date);
+    }
+    get selectedRecipients() {
+        const ids = this.state.form.notify_user_ids || [];
+        return this.state.users.filter(u => ids.includes(u.id));
+    }
+    get filteredRecipients() {
+        const ids = this.state.form.notify_user_ids || [];
+        const kw = (this.state.recipientSearch || "").toLowerCase().trim();
+        return this.state.users.filter(u => !ids.includes(u.id) && (!kw || (u.name || "").toLowerCase().includes(kw)));
+    }
+    onOpenRecipients() { this.state.showRecipientDropdown = true; }
+    onRecipientSearchInput(ev) {
+        this.state.recipientSearch = ev.target.value;
+        this.state.showRecipientDropdown = true;
+    }
+    onAddRecipient(id) {
+        if (!this.state.form.notify_user_ids.includes(id)) this.state.form.notify_user_ids.push(id);
+        this.state.recipientSearch = "";
+    }
+    onRemoveRecipient(id) {
+        this.state.form.notify_user_ids = this.state.form.notify_user_ids.filter(x => x !== id);
+    }
     get selectedTask() {
         return this.state.tasks.find(t => this.isSel(t.id, this.state.form.task_id));
     }
@@ -937,6 +1009,13 @@ class SfVehicleRenewalFormView extends Component {
         this.state.showTaskDropdown = !this.state.showTaskDropdown;
         this.state.taskPickerSearchText = "";
         this.state.dropdownExpanded = false;
+        if (this.state.showTaskDropdown) {
+            // The desktop field turns into a search box; focus it once rendered.
+            setTimeout(() => {
+                const el = document.querySelector("#sf_vehicle_renewal_form_root .sf-tpl-search-input");
+                if (el) el.focus();
+            }, 0);
+        }
     }
     onSelectTask(tk) {
         this.state.form.task_id = tk.id;
@@ -1312,6 +1391,8 @@ class SfVehicleRenewalFormView extends Component {
             last_expense_odometer: parseFloat(f.last_expense_odometer) || 0,
             notify_before_days: notifyDays,
             notify_before_odometer: parseFloat(f.notify_before_odometer) || 0,
+            notify_user_ids: [[6, 0, f.notify_user_ids || []]],
+            notify_email_note: f.notify_email_note || false,
             auto_create_expense: f.is_recurring && f.auto_create_expense,
             expense_vendor: f.is_recurring && f.auto_create_expense ? (f.expense_vendor || false) : false,
             expense_cost: f.is_recurring && f.auto_create_expense ? (parseFloat(f.expense_cost) || 0) : 0,

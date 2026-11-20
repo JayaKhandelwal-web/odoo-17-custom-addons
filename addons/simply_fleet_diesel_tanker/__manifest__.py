@@ -29,6 +29,7 @@
         'web.assets_backend': [
             'simply_fleet_diesel_tanker/static/src/css/diesel_tanker.css',
             'simply_fleet_diesel_tanker/static/src/js/sf_tanker_form.js',
+            'simply_fleet_diesel_tanker/static/src/js/sf_logs_form.js',
             'simply_fleet_diesel_tanker/static/src/js/diesel_tanker_button.js',
             'simply_fleet_diesel_tanker/static/src/js/fuel_log_kanban.js',
         ],

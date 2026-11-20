@@ -47,6 +47,12 @@ const TEXT_OPS = [
     { value: "isnot", label: "Is Not" },
     { value: "contains", label: "Contains" },
 ];
+const MOBILE_STATUS_CHIPS = [
+    { value: "active_yes", label: "Active" },
+    { value: "active_no", label: "Inactive" },
+    { value: "out_of_service", label: "Out of service" },
+];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfEquipmentShellView extends Component {
     static components = {};
@@ -57,13 +63,68 @@ class SfEquipmentShellView extends Component {
     <div class="sf-hdr">
         <div class="sf-title-wrap">
             <span class="sf-title">Small Equipment</span>
+            <a class="sf-explore-link">Explore</a>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddEquipment">Add Equipment</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddEquipment">Add Equipment</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="name, make, model or lic" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">name, make, model or lic</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE STATUS CHIP ROW ═══════════════ -->
+    <div class="sf-mob-only sf-trip-chip-row">
+        <t t-foreach="mobileStatusChips" t-as="s" t-key="s.value">
+            <button type="button" t-attf-class="sf-mvc-chip {{state.mobileStatusFilters.includes(s.value) ? 'sf-mvc-chip-active' : ''}}" t-on-click="() => this.onToggleMobileStatusFilter(s.value)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <t t-esc="s.label"/>
+            </button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE EQUIPMENT CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileEquipmentList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Equipment</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onEditEquipment(r.id)">
+                <span class="sf-is-mob-avatar">
+                    <t t-if="r.image_1920">
+                        <img t-attf-src="data:image/png;base64,{{r.image_1920}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;"/>
+                    </t>
+                    <t t-else="">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="3" x2="8" y2="11"/><rect x="4" y="11" width="14" height="6" rx="2"/><line x1="7" y1="17" x2="7" y2="18"/><line x1="17" y1="17" x2="17" y2="18"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="20" r="2"/></svg>
+                    </t>
+                </span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.name"/></span>
+                        <span t-attf-class="sf-badge {{statusMeta(r.state).cls}}"><t t-esc="statusMeta(r.state).label"/></span>
+                    </div>
+                    <div class="sf-is-mob-line"><t t-esc="((r.brand || '') + ' ' + (r.model || '')).trim() || '-'"/></div>
+                    <div class="sf-is-mob-line">License: <t t-esc="r.license_number || '-'"/></div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddEquipment" aria-label="Add Equipment">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
                    placeholder="Filter By Keyword"
@@ -209,7 +270,7 @@ class SfEquipmentShellView extends Component {
                 </table>
             </div>
 
-            <div class="sf-pgbar">
+            <div class="sf-pgbar" t-if="total">
                 <ul class="pagination sf-pagination">
                     <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
                         <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
@@ -549,6 +610,7 @@ class SfEquipmentShellView extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileEquipmentList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         this.state = useState({
@@ -559,6 +621,8 @@ class SfEquipmentShellView extends Component {
             keyword: "",
             filterGroup: "",
             filterStatuses: [],
+            mobileStatusFilters: ["active_yes", "active_no", "out_of_service"],
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             page: 1,
             pageSize: 10,
             sortAsc: true,
@@ -594,7 +658,11 @@ class SfEquipmentShellView extends Component {
             },
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -722,10 +790,43 @@ class SfEquipmentShellView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onSort()       { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — separate status chip row (mobileStatusFilters,
+       Active/Inactive/Out of service — matches the reference app's 3
+       chips) layered on top of the shared keyword filter, plus its own
+       infinite-scroll chunk instead of the desktop's numbered pages. */
+    get mobileStatusChips() { return MOBILE_STATUS_CHIPS; }
+    get mobileFiltered() {
+        return this.filtered.filter(r => this.state.mobileStatusFilters.some(v => {
+            if (v === "active_yes") return r.active !== false;
+            if (v === "active_no") return r.active === false;
+            if (v === "out_of_service") return r.state !== "active";
+            return false;
+        }));
+    }
+    get mobilePaged() {
+        return this.mobileFiltered.slice(0, this.state.mobileVisibleCount);
+    }
+    onToggleMobileStatusFilter(value) {
+        const ids = this.state.mobileStatusFilters;
+        const i = ids.indexOf(value);
+        if (i === -1) ids.push(value); else ids.splice(i, 1);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.mobileFiltered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.mobileFiltered.length
+            );
+        }
+    }
 
     /* ── Group / Status filter dropdowns ─────────────────────────── */
     get selectedGroupLabel() {

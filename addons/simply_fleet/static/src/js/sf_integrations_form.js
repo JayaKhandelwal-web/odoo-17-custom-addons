@@ -9,6 +9,7 @@ const IMG_BASE = "/simply_fleet/static/src/img/integrations/";
 const TELEMATICS_PROVIDERS = [
     { id: "samsara", name: "Samsara", logo: IMG_BASE + "samsara.jpg" },
     { id: "geotab", name: "Geotab", logo: IMG_BASE + "geotab.svg" },
+    { id: "navistream", name: "Navistream", logo: IMG_BASE + "streamline.png" },
     { id: "streamline", name: "Streamline", logo: IMG_BASE + "streamline.png" },
     { id: "safety_track", name: "Safety Track", logo: IMG_BASE + "safety_track.png" },
     { id: "verizon_connect", name: "Verizon Connect", logo: IMG_BASE + "verizon_connect.png" },
@@ -23,8 +24,8 @@ const TELEMATICS_PROVIDERS = [
 ];
 
 const FUEL_CARD_PROVIDERS = [
+    { id: "arco", name: "ARCO", logo: IMG_BASE + "arco.png", enabled: true },
     { id: "wex", name: "WEX", logo: IMG_BASE + "wex.png", enabled: true },
-    { id: "arco", name: "ARCO", logo: IMG_BASE + "arco.png", enabled: false },
 ];
 
 class SfIntegrationsFormView extends Component {
@@ -38,7 +39,48 @@ class SfIntegrationsFormView extends Component {
         </div>
     </div>
 
-    <div class="sf-card sf-form-card" style="padding:24px;">
+    <!-- ═══════════════ MOBILE: matches the reference app's Integrations
+         screen exactly — no search bar/tabs, just a Telematics card
+         (horizontally-scrolling provider row) and a Fuel Cards card,
+         both always visible. ═══════════════ -->
+    <div class="sf-mob-only sf-int-mob-scroll">
+        <div class="sf-int-mob-card">
+            <div class="sf-int-mob-card-title">Telematics</div>
+            <div class="sf-int-section-desc">By integrating telematics, you will be able to pull in mileage and fault codes into Simply Fleet</div>
+            <div class="sf-int-mob-row">
+                <t t-foreach="telematicsList" t-as="p" t-key="p.id">
+                    <div class="sf-int-mob-item">
+                        <div class="sf-int-logo"><img t-att-src="p.logo" t-att-alt="p.name"/></div>
+                        <div class="sf-int-name" t-esc="p.name"/>
+                        <button type="button" class="sf-int-connect-btn" t-on-click="() => this.onConnect(p)">Connect</button>
+                    </div>
+                </t>
+            </div>
+        </div>
+        <div class="sf-int-mob-card">
+            <div class="sf-int-mob-card-title">Fuel Cards</div>
+            <div class="sf-int-mob-row">
+                <t t-foreach="fuelCardList" t-as="p" t-key="p.id">
+                    <div class="sf-int-mob-item">
+                        <div class="sf-int-logo"><img t-att-src="p.logo" t-att-alt="p.name"/></div>
+                        <div class="sf-int-name" t-esc="p.name"/>
+                        <t t-if="p.enabled">
+                            <button type="button" class="sf-int-connect-btn" t-on-click="() => this.onConnect(p)">Connect</button>
+                        </t>
+                        <t t-else="">
+                            <button type="button" class="sf-int-connect-btn sf-int-connect-btn-disabled" disabled="disabled">Coming Soon</button>
+                        </t>
+                    </div>
+                </t>
+            </div>
+        </div>
+        <div class="sf-int-footer">
+            Can't find the integration that you need? Let us know at
+            <a href="mailto:support@simply-fleet.com">support@simply-fleet.com</a>
+        </div>
+    </div>
+
+    <div class="sf-card sf-form-card sf-desktop-only" style="padding:24px;">
         <input class="sf-form-input sf-int-search" type="text" placeholder="Search integrations"
                t-att-value="state.search" t-on-input="onSearchInput"/>
 

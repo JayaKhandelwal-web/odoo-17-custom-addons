@@ -39,3 +39,8 @@ from . import notification_settings
 from . import organization_settings
 from . import work_order_settings
 from . import reporting
+from . import sf_vehicle_listing
+from . import sf_vehicle_import
+from . import sf_vehicle_delete
+from . import sf_vehicle_type_seed
+from . import sf_vehicle_model

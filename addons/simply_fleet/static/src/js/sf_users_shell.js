@@ -28,6 +28,7 @@ const COLUMN_DEFS = [
     { key: "status", label: "Status" },
 ];
 const DEFAULT_VISIBLE_COLUMNS = ["email", "phone", "role", "manager"];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfUsersShellView extends Component {
     static components = {};
@@ -40,14 +41,51 @@ class SfUsersShellView extends Component {
             <span class="sf-title">Users</span>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onAddUser">Add User</button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onAddUser">Add User</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search by name or email" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Search by name or email</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE USER CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobileUserList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Users</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onEditUser(r.id)">
+                <span class="sf-is-mob-avatar sf-is-mob-avatar-initial"><t t-esc="initials(r.name)"/></span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.name"/></span>
+                        <span class="sf-badge sf-badge-info"><t t-esc="roleLabel(r.role_key)"/></span>
+                    </div>
+                    <div class="sf-is-mob-line"><t t-esc="r.email || '-'"/></div>
+                    <div class="sf-is-mob-line"><t t-esc="r.phone || '-'"/></div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onAddUser" aria-label="Add User">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
-                   placeholder="Name"
+                   placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
@@ -81,10 +119,6 @@ class SfUsersShellView extends Component {
                     </div>
                 </t>
             </div>
-            <input class="sf-finput" type="text"
-                   placeholder="Manager Name"
-                   t-att-value="state.managerKeyword"
-                   t-on-input="onManagerFilter"/>
             <div class="sf-col-menu-wrap">
                 <button class="sf-fbar-icon-btn" title="Manage Columns" t-on-click="onToggleColumnsMenu">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
@@ -142,7 +176,7 @@ class SfUsersShellView extends Component {
                             <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
                                 <td style="font-weight:500;">
                                     <div style="display:flex;align-items:center;gap:10px;">
-                                        <span style="width:26px;height:26px;border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;"><t t-esc="(r.name || '?').charAt(0).toUpperCase()"/></span>
+                                        <span style="width:20px;height:20px;border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:400;flex-shrink:0;"><t t-esc="initials(r.name)"/></span>
                                         <span><t t-esc="r.name"/></span>
                                     </div>
                                 </td>
@@ -209,7 +243,7 @@ class SfUsersShellView extends Component {
                 </div>
             </div>
             <div class="sf-log-detail-veh">
-                <span class="sf-log-detail-avatar" style="border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;"><t t-esc="(state.detail.name || '?').charAt(0).toUpperCase()"/></span>
+                <span class="sf-log-detail-avatar" style="border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;"><t t-esc="initials(state.detail.name)"/></span>
                 <div style="flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;">
                     <div>
                         <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditUser(state.detail.id)"><t t-esc="state.detail.name"/></a>
@@ -268,6 +302,7 @@ class SfUsersShellView extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.colMenuListRef = useRef("colMenuList");
+        this.mobileListRef = useRef("mobileUserList");
 
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) {
@@ -286,6 +321,7 @@ class SfUsersShellView extends Component {
             managerKeyword: "",
             filterRoles: [],
             filterActive: "",
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             page: 1,
             pageSize: 10,
             sortAsc: true,
@@ -306,7 +342,11 @@ class SfUsersShellView extends Component {
             deleteTargetId: null,
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     get roleDefs() { return ROLE_DEFS; }
@@ -419,6 +459,13 @@ class SfUsersShellView extends Component {
         this._dragColKey = null;
     }
 
+    /* Avatar text: first letters of the first two words ("Anchal Gupta" -> "AG"). */
+    initials(name) {
+        const words = (name || "").trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return "?";
+        return words.slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("");
+    }
+
     /* ── Data loading ─────────────────────────────────────────── */
     async _load() {
         this.state.loading = true;
@@ -440,10 +487,16 @@ class SfUsersShellView extends Component {
                 else if (g.module === "simply_fleet" && g.name === "group_simply_fleet_user") groupIds.fleet_user = g.res_id;
             });
 
+            const sysRefs = await this.orm.searchRead(
+                "ir.model.data",
+                [["module", "=", "base"], ["name", "in", ["user_root", "default_user", "public_user"]], ["model", "=", "res.users"]],
+                ["res_id"], { limit: 0 }
+            );
+            const systemUserIds = sysRefs.map(x => x.res_id);
             const [users, employees] = await Promise.all([
                 this.orm.searchRead(
                     "res.users",
-                    [["share", "=", false]],
+                    [["share", "=", false], ["id", "not in", systemUserIds]],
                     ["id", "name", "email", "phone", "login", "active", "groups_id", "joining_date", "address"],
                     { context: { active_test: false }, limit: 0 }
                 ),
@@ -478,7 +531,7 @@ class SfUsersShellView extends Component {
         const kw = (this.state.keyword || "").toLowerCase().trim();
         const mkw = (this.state.managerKeyword || "").toLowerCase().trim();
         let list = this.state.entries;
-        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw));
+        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw) || (r.email || "").toLowerCase().includes(kw) || (r.phone || "").toLowerCase().includes(kw));
         if (mkw) list = list.filter(r => (r.manager_name || "").toLowerCase().includes(mkw));
         if (this.state.filterRoles.length) list = list.filter(r => this.state.filterRoles.includes(r.role_key));
         if (this.state.filterActive === "active") list = list.filter(r => r.active !== false);
@@ -506,11 +559,28 @@ class SfUsersShellView extends Component {
         return a;
     }
 
-    onFilter(ev)        { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)        { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword()    { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onManagerFilter(ev) { this.state.managerKeyword = ev.target.value; this.state.page = 1; }
     onSort()            { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)          { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev)       { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — infinite-scroll chunk over the same
+       filtered/sorted list the desktop table paginates numerically. */
+    get mobilePaged() {
+        return this.filtered.slice(0, this.state.mobileVisibleCount);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.filtered.length
+            );
+        }
+    }
 
     get selectedRoleLabel() {
         if (!this.state.filterRoles.length) return "All Roles";

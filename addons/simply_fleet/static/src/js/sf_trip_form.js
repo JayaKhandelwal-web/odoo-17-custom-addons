@@ -22,12 +22,13 @@ const VEHICLE_STATUS_META = {
     inactive: { label: "Inactive", cls: "sf-dd-status-inactive" },
 };
 
-/* Matches the reference app: only these two fuel types are offered here. */
+/* Fuel types offered here: Diesel, Petrol, CNG (the reference app only has Diesel and Gas/Petrol). */
 const FUEL_TYPES = [
-    { value: "petrol", label: "Gas/Petrol" },
     { value: "diesel", label: "Diesel" },
+    { value: "petrol", label: "Petrol" },
+    { value: "cng", label: "CNG" },
 ];
-const FUEL_TO_STATION = { diesel: "petrol_pump", petrol: "petrol_pump" };
+const FUEL_TO_STATION = { diesel: "petrol_pump", petrol: "petrol_pump", cng: "petrol_pump" };
 
 const SF_CAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function sfCalYearOptions(centerYear) {

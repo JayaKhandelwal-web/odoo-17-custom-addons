@@ -578,15 +578,25 @@ if records:
               action="action_sf_tanker_shell_client"
               sequence="10"/>
               
+    <record id="action_sf_refill_log_client" model="ir.actions.client">
+        <field name="name">Refill Logs</field>
+        <field name="tag">sf_refill_log_client</field>
+    </record>
+
+    <record id="action_sf_dispensing_log_client" model="ir.actions.client">
+        <field name="name">Dispensing Logs</field>
+        <field name="tag">sf_dispensing_log_client</field>
+    </record>
+
     <menuitem id="menu_simply_fleet_diesel_tanker_refills"
               name="Refill Logs"
               parent="menu_simply_fleet_diesel_tanker_root"
-              action="action_simply_fleet_tanker_refill"
+              action="action_sf_refill_log_client"
               sequence="20"/>
-              
+
     <menuitem id="menu_simply_fleet_diesel_tanker_dispensings"
               name="Dispensing Logs"
               parent="menu_simply_fleet_diesel_tanker_root"
-              action="action_simply_fleet_tanker_dispensing"
+              action="action_sf_dispensing_log_client"
               sequence="30"/>
 </odoo>

@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Vehicles list: desktop look matched to the reference Simply Fleet app.
+   Scoped to #sf_vehicles_shell_root and desktop widths; light theme only.
+   Loaded after sf_inspection_shared.css (which uses !important on .sf-tbl),
+   so table rules below repeat !important with id-level specificity.
+   The Import dialog (.sf-vimp-*) and details modal pill live at the end,
+   outside the media query, because they render in an overlay.
+   ========================================================================== */
+
+@media (min-width: 768px) {
+    /* ── Header ─────────────────────────────────────────────────── */
+    #sf_vehicles_shell_root .sf-title {
+        font-size: 18px;
+        font-weight: 500;
+        color: #000000;
+    }
+    #sf_vehicles_shell_root .sf-hdr .sf-add-btn {
+        width: 102px;
+        height: 32px;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 5px;
+        justify-content: center;
+    }
+
+    /* ── Filter bar ─────────────────────────────────────────────── */
+    #sf_vehicles_shell_root .sf-morefilter-btn {
+        width: 124px;
+        height: 32px;
+        padding: 0 8px;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 5px;
+        border: 1px solid #d8dfe9;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    #sf_vehicles_shell_root .sf-fbar .sf-finput {
+        font-weight: 300;
+        color: #000000;
+        padding: 0 8px;
+        width: 150px;
+        height: 32px;
+        font-size: 12px;
+        border-radius: 5px;
+        border: 1px solid #d8dfe9;
+    }
+
+    /* ── KPI strip ──────────────────────────────────────────────── */
+    #sf_vehicles_shell_root .sf-mileage-stat-label {
+        font-size: 12px;
+        font-weight: 300;
+        color: #000000;
+    }
+    #sf_vehicles_shell_root .sf-mileage-stat-value {
+        font-size: 16px;
+        font-weight: 500;
+        color: #000000;
+    }
+
+    /* ── Table ──────────────────────────────────────────────────── */
+    #sf_vehicles_shell_root .sf-tbl .sf-col-row th {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        height: 40px;
+        padding: 0 5px 0 32px !important;
+        border-bottom: 1px solid #eff1f5 !important;
+    }
+    #sf_vehicles_shell_root .sf-tbl tbody td {
+        padding: 10px 5px 10px 32px !important;
+        font-size: 14px !important;
+        font-weight: 400;
+        color: #000000;
+        vertical-align: middle;
+        border-bottom: 1px solid #eff1f5 !important;
+    }
+    #sf_vehicles_shell_root .sf-tbl tbody tr.sf-row {
+        height: 44.5px !important;
+    }
+    #sf_vehicles_shell_root .sf-veh-name-cell {
+        gap: 8px;
+        height: 21px;
+        line-height: 21px;
+        vertical-align: middle;
+    }
+    #sf_vehicles_shell_root .sf-veh-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+    }
+    #sf_vehicles_shell_root .sf-veh-row-inactive .sf-veh-icon {
+        filter: grayscale(1);
+        opacity: 0.5;
+    }
+    /* Inactive rows are greyed out. */
+    #sf_vehicles_shell_root .sf-tbl tbody tr.sf-veh-row-inactive td {
+        color: #adb5bd !important;
+    }
+
+    /* ── Status pills ───────────────────────────────────────────── */
+    #sf_vehicles_shell_root .sf-veh-pill-active,
+    #sf_vehicles_shell_root .sf-veh-pill-inactive {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #000000;
+        white-space: nowrap;
+    }
+    #sf_vehicles_shell_root .sf-veh-pill-active   { background: #b6d7a8; }
+    #sf_vehicles_shell_root .sf-veh-pill-inactive { background: #d3d3d3; }
+
+    /* ── Pager: left aligned, grey 12px/300 ─────────────────────── */
+    #sf_vehicles_shell_root .sf-veh-pgbar {
+        justify-content: flex-start !important;
+        gap: 16px !important;
+    }
+    #sf_vehicles_shell_root .sf-veh-pgbar .sf-pg-info {
+        flex-grow: 0 !important;
+        flex-shrink: 0 !important;
+        text-align: left !important;
+        color: #999999 !important;
+        font-weight: 300 !important;
+    }
+    #sf_vehicles_shell_root .sf-veh-pgbar .sf-pg-sel {
+        color: #999999 !important;
+        font-weight: 300 !important;
+    }
+    #sf_vehicles_shell_root .sf-veh-pgbar .sf-pg-info,
+    #sf_vehicles_shell_root .sf-veh-pgbar .sf-pg-sel,
+    #sf_vehicles_shell_root .sf-veh-pgbar .page-link {
+        font-size: 12px;
+        font-weight: 300;
+        color: #999999;
+    }
+    #sf_vehicles_shell_root .sf-veh-pgbar .page-item.active .page-link {
+        color: #ffffff;
+    }
+}
+
+/* ==========================================================================
+   Vehicles-only helpers (moved out of the shared stylesheet)
+   ========================================================================== */
+/* Mobile card list + FAB stay hidden on desktop; the shared mobile @media rules re-enable them with !important. */
+#sf_vehicles_shell_root .sf-mobile-vehicle-list,
+#sf_vehicles_shell_root .sf-mobile-fab {
+    display: none;
+}
+/* The shared sheet hides every .sf-explore-link; re-show the two that are real links. */
+#sf_vehicles_shell_root .sf-log-detail-field .sf-explore-link {
+    display: inline !important;
+    color: #0d6efd;
+    cursor: pointer;
+    font-size: 14px;
+}
+#sf_equipment_shell_root .sf-title-wrap .sf-explore-link {
+    display: inline !important;
+    color: #0d6efd;
+    cursor: pointer;
+    font-size: 14px;
+    margin-left: 12px;
+}
+
+/* ==========================================================================
+   Vehicle Details modal (SfVehicleDetailsModal), self-contained .sf-vdm-*
+   Sizes measured on the original (Bootstrap modal-md): 500x304, radius 8,
+   1px border rgba(0,0,0,.176), header 16/16/0 with a 17.6px/500 title,
+   40px avatar, 2-column grid (225px columns, 16px gap, row pitch 57px).
+   ========================================================================== */
+.sf-vdm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+}
+.sf-vdm-modal {
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.176);
+    border-radius: 8px;
+    width: 500px;
+    max-width: 95vw;
+    padding: 0;
+    box-shadow: none;
+    color: #212529;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 21px;
+}
+.sf-vdm-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 0;
+    margin: 0;
+}
+.sf-vdm-title { font-size: 17.6px; font-weight: 500; line-height: 26.4px; color: #212529; }
+.sf-vdm-x { cursor: pointer; color: #6c757d; font-size: 24px; line-height: 24px; padding: 0 2px; }
+.sf-vdm-veh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 16px 16px;
+    margin: 0;
+    border-bottom: 1px solid #e6e6e6;
+}
+.sf-vdm-avatar {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 50%;
+    background: #d4e5f6;
+    border: 1px solid #009bd9;
+    flex-shrink: 0;
+}
+.sf-vdm-avatar img { width: 26px; height: 26px; }
+.sf-vdm-name { font-weight: 500; font-size: 14px; line-height: 18px; color: #000000; flex: 1 1 auto; }
+.sf-vdm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+}
+.sf-vdm-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sf-vdm-label { font-size: 12px; font-weight: 300; line-height: 18px; color: #000000; margin-bottom: 2px; }
+.sf-vdm-value { font-size: 14px; font-weight: 400; line-height: 21px; color: #000000; word-break: break-word; }
+
+/* ==========================================================================
+   Import Vehicles dialog (SfVehicleImportDialog)
+   ========================================================================== */
+.sf-vimp-overlay { background: rgba(0, 0, 0, 0.5); z-index: 1100; }
+.sf-vimp-dialog {
+    background: #ffffff;
+    border-radius: 8px;
+    width: 640px;
+    max-width: 96vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 22px 18px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    color: #112b3c;
+}
+.sf-vimp-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sf-vimp-title { font-size: 16px; font-weight: 600; color: #000000; }
+.sf-vimp-x { cursor: pointer; color: #6c757d; font-size: 15px; }
+.sf-vimp-stepper { display: flex; align-items: center; margin-bottom: 16px; }
+.sf-vimp-step { display: flex; align-items: center; gap: 6px; color: #999999; font-size: 13px; }
+.sf-vimp-step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #d8dfe9; color: #ffffff; font-size: 12px; font-weight: 600;
+}
+.sf-vimp-step-active { color: #205375; font-weight: 600; }
+.sf-vimp-step-active .sf-vimp-step-num,
+.sf-vimp-step-done .sf-vimp-step-num { background: #205375; }
+.sf-vimp-step-done { color: #205375; }
+.sf-vimp-step-line { flex: 1 1 auto; height: 1px; background: #d8dfe9; margin: 0 10px; }
+.sf-vimp-body { flex: 1 1 auto; overflow-y: auto; min-height: 180px; }
+.sf-vimp-drop {
+    border: 2px dashed #b8c4d4; border-radius: 8px; padding: 32px 16px;
+    text-align: center; cursor: pointer; background: #f7f9fc;
+}
+.sf-vimp-drop-over { border-color: #205375; background: #eef6fd; }
+.sf-vimp-drop-icon { font-size: 30px; color: #205375; margin-bottom: 6px; }
+.sf-vimp-drop-text { font-size: 14px; color: #112b3c; }
+.sf-vimp-drop-hint { font-size: 12px; color: #999999; margin-top: 4px; }
+.sf-vimp-sample { margin-top: 12px; font-size: 13px; color: #6c757d; }
+.sf-vimp-sample a { color: #0d6efd; cursor: pointer; }
+.sf-vimp-hint { font-size: 13px; color: #6c757d; margin-bottom: 10px; }
+.sf-vimp-map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+.sf-vimp-map-row { display: flex; flex-direction: column; gap: 3px; }
+.sf-vimp-map-label { font-size: 12px; font-weight: 300; color: #000000; margin: 0; }
+.sf-vimp-req { color: #dc3545; }
+.sf-vimp-select {
+    height: 34px; border: 1px solid #d8dfe9; border-radius: 5px;
+    padding: 0 8px; font-size: 14px; background: #ffffff; color: #000000;
+}
+.sf-vimp-error {
+    background: #fdecea; color: #b02a37; border: 1px solid #f5c2c7;
+    border-radius: 5px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px;
+}
+.sf-vimp-inline { margin-top: 10px; margin-bottom: 0; }
+.sf-vimp-summary { border-radius: 5px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+.sf-vimp-summary-ok { background: #e8f5e2; color: #25611a; }
+.sf-vimp-summary-bad { background: #fdecea; color: #b02a37; }
+.sf-vimp-will { font-size: 13px; margin-bottom: 6px; }
+.sf-vimp-errors { max-height: 180px; overflow-y: auto; border: 1px solid #eff1f5; border-radius: 5px; margin-top: 8px; }
+.sf-vimp-err-row { padding: 6px 10px; font-size: 13px; border-bottom: 1px solid #eff1f5; }
+.sf-vimp-err-line { font-weight: 600; margin-right: 6px; }
+.sf-vimp-footer { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.sf-vimp-btn {
+    height: 32px; min-width: 90px; padding: 0 12px; font-size: 14px; font-weight: 500;
+    border-radius: 5px; border: 1px solid #d8dfe9; background: #ffffff; color: #000000; cursor: pointer;
+}
+.sf-vimp-btn-cancel { background: #d8dfe9; }
+.sf-vimp-btn-primary { background: #205375; border-color: #205375; color: #ffffff; }
+.sf-vimp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ==========================================================================
+   Vehicles details panel (right side): fields flow in a 2-column grid and the
+   Year cell is only rendered when a year is set (original behaviour).
+   Measured: columns 213px with 24px gap, row pitch 57px, labels 12px/300 black,
+   values 14px/400 #212529.
+   ========================================================================== */
+#sf_vehicles_shell_root .sf-veh-detail-flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+    margin-bottom: 16px;
+}
+#sf_vehicles_shell_root .sf-veh-detail-flow .sf-log-detail-label {
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 18px;
+    color: #000000;
+    margin-bottom: 2px;
+}
+#sf_vehicles_shell_root .sf-veh-detail-flow .sf-log-detail-value {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 21px;
+    color: #212529;
+}
