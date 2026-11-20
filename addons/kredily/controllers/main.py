@@ -7897,8 +7897,15 @@ class KredilyController(http.Controller):
         fleet = sorted([{'name': c.name, 'count': len(assets.filtered(lambda a: a.category_id == c))} for c in cats],
                        key=lambda r: -r['count'])
         history = env['kredily.asset.history'].search([], limit=8)
+        # Team dues: assets still assigned to employees who are no longer active (not yet recovered).
+        dues = assets.filtered(lambda a: a.status == 'assigned' and a.employee_id and not a.employee_id.active)
         return {
             'total': len(assets), 'book_value': round(sum(assets.mapped('book_value')), 2),
+            'team_dues': round(sum(dues.mapped('book_value')), 2), 'team_dues_count': len(dues),
+            'me': {
+                'name': env.user.name or '',
+                'role': (env.user.employee_id.job_title if env.user.employee_id else '') or 'Manager',
+            },
             'assigned': count('assigned'), 'available': count('available'),
             'in_repair': count('in_repair'), 'retired': count('retired'),
             'assigned_value': value('assigned'),

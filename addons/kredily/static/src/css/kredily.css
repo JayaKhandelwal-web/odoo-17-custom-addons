@@ -24760,3 +24760,6 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-amount-lbl { color: #5b5e6b; letter-spacing: 1.2px; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-amount { color: #5b5bf0; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-grid > div:last-child > div[style] { color: #4a4d5a !important; }
+
+.p2-payroll-tabs .p2-stab { font-size: 15px !important; }
+.p2-ppl-tabs .p2-stab { font-size: 16px !important; }
