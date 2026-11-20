@@ -22,7 +22,9 @@ export class KredilyAssetsHub extends Component {
             loading: true,
             error: "",
             data: null,
-            // register
+            // team assets (currently assigned, used by Hub)
+            teamRows: [],
+            // register (Team Assets tab)
             regRows: [], regTotal: 0, regStatus: "all", regSearch: "", regCategory: "",
             // requests
             reqRows: [], reqState: "pending",
@@ -39,8 +41,12 @@ export class KredilyAssetsHub extends Component {
             importRows: [], importMsg: "",
         });
         onWillStart(async () => {
-            await Promise.all([this.loadSummary(), this.loadCategoryOptions()]);
+            await Promise.all([this.loadSummary(), this.loadCategoryOptions(), this.loadTeam()]);
         });
+    }
+
+    get teamMembers() {
+        return new Set(this.state.teamRows.map((r) => r.employee).filter(Boolean)).size;
     }
 
     // ---------- loading ----------
@@ -60,6 +66,11 @@ export class KredilyAssetsHub extends Component {
     async loadCategoryOptions() {
         const res = await this.rpc("/kredily/assets/categories", {});
         this.state.categoryOptions = res.rows;
+    }
+
+    async loadTeam() {
+        const res = await this.rpc("/kredily/assets/list", { status: "assigned", limit: 200 });
+        this.state.teamRows = res.rows;
     }
 
     async loadRegister() {
@@ -85,7 +96,7 @@ export class KredilyAssetsHub extends Component {
     }
 
     async refreshAll() {
-        await Promise.all([this.loadSummary(), this.loadCategoryOptions()]);
+        await Promise.all([this.loadSummary(), this.loadCategoryOptions(), this.loadTeam()]);
         if (this.state.tab === "register") await this.loadRegister();
         if (this.state.tab === "requests") await this.loadRequests();
         if (this.state.tab === "categories") await this.loadCategories();
