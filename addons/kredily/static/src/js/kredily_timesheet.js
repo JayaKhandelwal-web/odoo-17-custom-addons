@@ -1,0 +1,205 @@
+/** @odoo-module **/
+import { Component, useState, onWillStart } from "@odoo/owl";
+import { useService } from "@web/core/utils/hooks";
+
+// Timesheet MVP, shown inside the Kredily dashboard shell.
+// Employee: Time Tracker + Approvals. Manager: Dashboard + Time Tracker + Team Approvals.
+
+function isoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+}
+
+function addDays(iso, n) {
+    const d = new Date(iso + "T00:00:00");
+    d.setDate(d.getDate() + n);
+    return isoDate(d);
+}
+
+function fmtHM(hours) {
+    const total = Math.round((hours || 0) * 60);
+    return `${Math.floor(total / 60)}h ${total % 60}m`;
+}
+
+function timeToHours(hm) {
+    const [h, m] = (hm || "").split(":").map(Number);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h + m / 60;
+}
+
+export class KredilyTimesheet extends Component {
+    static template = "kredily.Timesheet";
+    static props = { "*": true };
+
+    setup() {
+        this.rpc = useService("rpc");
+        this.notification = useService("notification");
+        this.state = useState({
+            role: "employee",          // 'employee' | 'manager'
+            tab: "tracker",            // 'hub' | 'tracker' | 'approvals'
+            anchor: isoDate(new Date()),
+            loading: true,
+            me: { name: "", is_member: true },
+            dayEntries: [],
+            weekEntries: [],
+            weekDays: [],
+            weekTotal: 0,
+            weekStatus: "draft",
+            manager: null,
+            form: { description: "", project: "Acme", task: "Development", tags: "", start: "", end: "" },
+            selected: {},
+            search: "",
+        });
+        onWillStart(async () => {
+            await this.loadData();
+            await this.loadManager();
+        });
+    }
+
+    get isManager() {
+        return this.state.role === "manager";
+    }
+
+    get weekLabel() {
+        const d0 = this.state.weekDays[0];
+        const d6 = this.state.weekDays[6];
+        if (!d0 || !d6) return "";
+        return `${d0.date} – ${d6.date}`;
+    }
+
+    get dayTitle() {
+        const d = new Date(this.state.anchor + "T00:00:00");
+        return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    get filteredWeekEntries() {
+        const q = (this.state.search || "").toLowerCase();
+        if (!q) return this.state.weekEntries;
+        return this.state.weekEntries.filter((r) =>
+            `${r.project} ${r.task} ${r.description}`.toLowerCase().includes(q));
+    }
+
+    get selectedIds() {
+        return Object.keys(this.state.selected).filter((k) => this.state.selected[k]).map(Number);
+    }
+
+    fmtHM(h) {
+        return fmtHM(h);
+    }
+
+    async loadData() {
+        this.state.loading = true;
+        try {
+            const res = await this.rpc("/kredily/timesheet/data", { anchor: this.state.anchor });
+            this.state.me = res.me;
+            this.state.dayEntries = res.day_entries;
+            this.state.weekEntries = res.week_entries;
+            this.state.weekDays = res.week_days;
+            this.state.weekTotal = res.week_total;
+            this.state.weekStatus = res.week_status;
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    async loadManager() {
+        this.state.manager = await this.rpc("/kredily/timesheet/manager", { anchor: this.state.anchor });
+    }
+
+    async refresh() {
+        await this.loadData();
+        await this.loadManager();
+    }
+
+    setRole(role) {
+        this.state.role = role;
+        this.state.tab = role === "manager" ? "hub" : "tracker";
+    }
+
+    setTab(tab) {
+        this.state.tab = tab;
+    }
+
+    async shiftDay(n) {
+        this.state.anchor = addDays(this.state.anchor, n);
+        await this.loadData();
+    }
+
+    async pickDay(iso) {
+        this.state.anchor = iso;
+        await this.loadData();
+    }
+
+    onFormInput(field, ev) {
+        this.state.form[field] = ev.target.value;
+    }
+
+    async addEntry() {
+        const f = this.state.form;
+        const start = timeToHours(f.start);
+        const end = timeToHours(f.end);
+        if (start === null || end === null) {
+            this.notification.add("Enter start and end time (HH:MM).", { type: "warning" });
+            return;
+        }
+        const res = await this.rpc("/kredily/timesheet/add", {
+            vals: { work_date: this.state.anchor, project: f.project, task: f.task,
+                    description: f.description, tags: f.tags, start_time: start, end_time: end },
+        });
+        if (res.error) {
+            this.notification.add(res.error, { type: "danger" });
+            return;
+        }
+        this.state.form = { ...this.state.form, description: "", tags: "", start: "", end: "" };
+        this.notification.add("Entry added.", { type: "success" });
+        await this.refresh();
+    }
+
+    async deleteEntry(row) {
+        const res = await this.rpc("/kredily/timesheet/delete", { entry_id: row.id });
+        if (res.error) {
+            this.notification.add(res.error, { type: "danger" });
+            return;
+        }
+        await this.refresh();
+    }
+
+    toggleSelect(row, ev) {
+        this.state.selected = { ...this.state.selected, [row.id]: ev.target.checked };
+    }
+
+    async submitWeek() {
+        const res = await this.rpc("/kredily/timesheet/submit", { anchor: this.state.anchor });
+        this.notification.add(res.error || `Submitted ${res.count} entr${res.count === 1 ? "y" : "ies"}.`,
+            { type: res.error ? "danger" : "success" });
+        await this.refresh();
+    }
+
+    async submitSelected() {
+        const ids = this.selectedIds;
+        if (!ids.length) {
+            this.notification.add("Select at least one log.", { type: "warning" });
+            return;
+        }
+        const res = await this.rpc("/kredily/timesheet/submit", { ids });
+        this.state.selected = {};
+        this.notification.add(res.error || `Submitted ${res.count} log(s).`,
+            { type: res.error ? "danger" : "success" });
+        await this.refresh();
+    }
+
+    async decide(row, decision) {
+        await this.rpc("/kredily/timesheet/approve", { ids: [row.id], decision });
+        this.notification.add(decision === "approve" ? "Approved." : "Rejected.", { type: "success" });
+        await this.refresh();
+    }
+
+    async decideAll(decision) {
+        const ids = (this.state.manager && this.state.manager.pending || []).map((r) => r.id);
+        if (!ids.length) return;
+        await this.rpc("/kredily/timesheet/approve", { ids, decision });
+        await this.refresh();
+    }
+}

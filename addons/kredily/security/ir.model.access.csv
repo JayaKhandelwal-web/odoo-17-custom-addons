@@ -94,3 +94,4 @@ access_kredily_asset_history_system,kredily.asset.history system,model_kredily_a
 access_kredily_asset_request_user,kredily.asset.request user,model_kredily_asset_request,base.group_user,1,1,1,1
 access_kredily_asset_request_system,kredily.asset.request system,model_kredily_asset_request,base.group_system,1,1,1,1
 access_kredily_asset_assign_wizard_user,kredily.asset.assign.wizard user,model_kredily_asset_assign_wizard,base.group_user,1,1,1,1
+access_kredily_timesheet_entry_user,kredily.timesheet.entry user,model_kredily_timesheet_entry,base.group_user,1,1,1,1

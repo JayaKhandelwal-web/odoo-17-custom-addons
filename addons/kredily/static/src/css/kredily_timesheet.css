@@ -1,0 +1,22 @@
+/* Timesheet MVP styles (match the live Kredily Timesheet layout) */
+.ts-wrap { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0e1116; padding: 4px 0 24px; }
+.ts-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.ts-banner { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; margin-bottom: 14px; border: 1.5px dashed rgba(91,91,255,.45); border-radius: 16px; background: rgba(91,91,255,.06); font-size: 13px; }
+.ts-banner b { font-size: 14px; }
+.ts-daybar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; }
+.ts-day { font-size: 14px; font-weight: 700; min-width: 170px; text-align: center; }
+.ts-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px; margin-bottom: 14px; border-radius: 18px; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.6)); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 10px 24px -8px rgba(15,18,30,.12); }
+.ts-entry.ts-disabled { opacity: .6; }
+.ts-input { height: 36px; padding: 0 12px; border: 1px solid #e3e6ee; border-radius: 10px; background: #fff; font-size: 13px; color: #0e1116; box-sizing: border-box; }
+.ts-desc { flex: 1 1 220px; min-width: 180px; }
+.ts-time { width: 110px; }
+.ts-dash { color: #6b7280; }
+.ts-weekbar { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; font-size: 12.5px; }
+.ts-muted { color: rgba(14,17,22,.6); font-size: 12.5px; }
+.ts-weekhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.ts-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ts-day-card { padding: 12px 10px; border-radius: 14px; text-align: center; cursor: pointer; background: linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.56)); border: 1px solid rgba(255,255,255,.92); box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 6px 14px -4px rgba(15,18,30,.1); }
+.ts-day-card.active { border-color: #5b5bff; box-shadow: 0 0 0 1px #5b5bff inset; }
+.ts-day-lbl { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: rgba(14,17,22,.52); }
+.ts-day-hrs { font-size: 18px; font-weight: 800; margin-top: 6px; }
+.ts-top .t-role-grp { margin-left: auto; }

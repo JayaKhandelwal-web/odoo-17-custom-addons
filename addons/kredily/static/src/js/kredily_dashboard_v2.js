@@ -6,6 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { KredilyExpenseAdmin } from "./kredily_expense_admin";
 import { KredilyAssetsHub } from "./kredily_assets_hub";
+import { KredilyTimesheet } from "./kredily_timesheet";
 
 // The Kredily wordmark uses Open Sans, which Odoo only bundles for its
 // print/report assets, not the backend UI this app runs in - load it
@@ -371,7 +372,7 @@ function generateTillMonths(fromYear, fromMonth) {
 
 export class KredilyDashboard extends Component {
     static template = "kredily.Dashboard";
-    static components = { KredilyExpenseAdmin, KredilyAssetsHub };
+    static components = { KredilyExpenseAdmin, KredilyAssetsHub, KredilyTimesheet };
 
     setup() {
         _ensureKredilyFont();
@@ -2051,7 +2052,7 @@ export class KredilyDashboard extends Component {
             clearInterval(this._attCCTickId);
         });
 
-        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'idstudio'];
+        const SWITCHABLE_APPS = ['attendance', 'attendance_v2', 'payroll', 'payroll_v2', 'launcher', 'leave', 'leave_v2', 'company', 'people_discover', 'company_v2', 'my_profile_v2', 'onboarding_v2', 'reports_v2', 'compliance_v2', 'letter_v2', 'holiday_v2', 'expense_v2', 'assets_v2', 'timesheet_v2', 'idstudio'];
         this._SWITCHABLE_APPS = SWITCHABLE_APPS;
         this._activateAppFromHash = (target) => {
             this._applyActiveApp(target);
@@ -10648,6 +10649,11 @@ export class KredilyDashboard extends Component {
     }
 
     openSidebarModule(module) {
+        if (module === 'timesheet') {
+            this._applyActiveApp('timesheet_v2');
+            this._syncAppHash('timesheet_v2');
+            return;
+        }
         if (module === 'assets') {
             // Assets renders inside the dashboard shell, so the sidebar and topbar stay the same.
             this._applyActiveApp('assets_v2');
