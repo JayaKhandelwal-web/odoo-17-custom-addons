@@ -50,6 +50,12 @@ export class KredilyTimesheet extends Component {
             manager: null,
             form: { description: "", project: "Acme", task: "Development", tags: "", start: "", end: "" },
             selected: {},
+            teamSelected: {},
+            teamSearch: "",
+            timerStart: null,          // hours (float) when the ▶ timer started
+            directory: [],
+            dirTerm: "",
+            showDirectory: false,
             search: "",
         });
         onWillStart(async () => {
@@ -146,13 +152,17 @@ export class KredilyTimesheet extends Component {
         }
         const res = await this.rpc("/kredily/timesheet/add", {
             vals: { work_date: this.state.anchor, project: f.project, task: f.task,
-                    description: f.description, tags: f.tags, start_time: start, end_time: end },
+                    description: f.description, tags: f.tags, billable: f.billable !== false,
+                    start_time: start, end_time: end },
         });
         if (res.error) {
             this.notification.add(res.error, { type: "danger" });
             return;
         }
         this.state.form = { ...this.state.form, description: "", tags: "", start: "", end: "" };
+        if (res.warning) {
+            this.notification.add(res.warning, { type: "warning" });
+        }
         this.notification.add("Entry added.", { type: "success" });
         await this.refresh();
     }
@@ -200,6 +210,109 @@ export class KredilyTimesheet extends Component {
         const ids = (this.state.manager && this.state.manager.pending || []).map((r) => r.id);
         if (!ids.length) return;
         await this.rpc("/kredily/timesheet/approve", { ids, decision });
+        this.state.teamSelected = {};
         await this.refresh();
+    }
+
+    get teamSelectedIds() {
+        return Object.keys(this.state.teamSelected).filter((k) => this.state.teamSelected[k]).map(Number);
+    }
+
+    toggleTeamSelect(row, ev) {
+        this.state.teamSelected = { ...this.state.teamSelected, [row.id]: ev.target.checked };
+    }
+
+    toggleSelectAll(ev) {
+        const sel = {};
+        for (const r of (this.state.manager ? this.state.manager.pending : [])) sel[r.id] = ev.target.checked;
+        this.state.teamSelected = sel;
+    }
+
+    async bulkDecide(decision) {
+        const ids = this.teamSelectedIds;
+        if (!ids.length) {
+            this.notification.add("Select at least one log.", { type: "warning" });
+            return;
+        }
+        await this.rpc("/kredily/timesheet/approve", { ids, decision });
+        this.state.teamSelected = {};
+        this.notification.add(decision === "approve" ? "Approved." : "Rejected.", { type: "success" });
+        await this.refresh();
+    }
+
+    async copyLastWeek() {
+        const res = await this.rpc("/kredily/timesheet/copy_last_week", { anchor: this.state.anchor });
+        if (res.error) {
+            this.notification.add(res.error, { type: "danger" });
+            return;
+        }
+        this.notification.add(res.count ? `Copied ${res.count} entr${res.count === 1 ? "y" : "ies"} from last week.`
+            : "Nothing to copy from last week.", { type: "success" });
+        await this.refresh();
+    }
+
+    onTeamSearch(ev) {
+        this.state.teamSearch = ev.target.value;
+    }
+
+    onDirTerm(ev) {
+        this.state.dirTerm = ev.target.value;
+        this.loadDirectory();
+    }
+
+    get teamVisible() {
+        const q = (this.state.teamSearch || "").toLowerCase();
+        const rows = this.state.manager ? this.state.manager.pending : [];
+        if (!q) return rows;
+        return rows.filter((r) => `${r.employee} ${r.project} ${r.task}`.toLowerCase().includes(q));
+    }
+
+    togglePlay() {
+        const now = new Date();
+        if (this.state.timerStart === null) {
+            this.state.timerStart = now.getHours() + now.getMinutes() / 60;
+            this.state.form = { ...this.state.form, start: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}` };
+            return;
+        }
+        const endStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        this.state.form = { ...this.state.form, end: endStr };
+        this.state.timerStart = null;
+        this.addEntry();
+    }
+
+    get timerLabel() {
+        if (this.state.timerStart === null) return "";
+        const h = Math.floor(this.state.timerStart);
+        const m = Math.round((this.state.timerStart - h) * 60);
+        return `Running since ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    toggleBillable(ev) {
+        this.state.form = { ...this.state.form, billable: ev.target.checked };
+    }
+
+    async openDirectory() {
+        this.state.showDirectory = true;
+        await this.loadDirectory();
+    }
+
+    async loadDirectory() {
+        const res = await this.rpc("/kredily/timesheet/directory", { term: this.state.dirTerm || false });
+        this.state.directory = res.rows;
+    }
+
+    async addMember(emp) {
+        const res = await this.rpc("/kredily/timesheet/member/add", { employee_id: emp.id });
+        if (res.error) {
+            this.notification.add(res.error, { type: "danger" });
+            return;
+        }
+        this.notification.add(`${emp.name} added to the workspace.`, { type: "success" });
+        await this.loadDirectory();
+        await this.refresh();
+    }
+
+    applyFavourite() {
+        this.state.form = { ...this.state.form, project: "Acme", task: "Development" };
     }
 }
