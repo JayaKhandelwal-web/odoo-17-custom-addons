@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, onMounted, onWillUnmount, useEffect, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -43,6 +43,7 @@ const QUANTITY_OPS = [
     { value: "eq", label: "Equal To" },
     { value: "between", label: "Between" },
 ];
+const MOBILE_PAGE_CHUNK = 20;
 
 class SfPartsShellView extends Component {
     static components = {};
@@ -56,11 +57,155 @@ class SfPartsShellView extends Component {
             <a class="sf-explore-link">Explore</a>
         </div>
         <div class="sf-hdr-right">
-            <button class="sf-add-btn" t-on-click="onOpenAddPartModal">Add Part</button>
+            <button type="button" class="sf-hdr-scan-btn sf-mob-only" aria-label="Scan Barcode" t-on-click="onClickScanBarcode">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7V4a1 1 0 0 1 1-1h3"/>
+                    <path d="M17 3h3a1 1 0 0 1 1 1v3"/>
+                    <path d="M21 17v3a1 1 0 0 1-1 1h-3"/>
+                    <path d="M7 21H4a1 1 0 0 1-1-1v-3"/>
+                    <line x1="8" y1="8" x2="8" y2="16"/>
+                    <line x1="11" y1="8" x2="11" y2="16"/>
+                    <line x1="14" y1="8" x2="14" y2="16"/>
+                    <line x1="17" y1="8" x2="17" y2="16"/>
+                </svg>
+            </button>
+            <button class="sf-add-btn sf-desktop-only" t-on-click="onOpenAddPartModal">Add Part</button>
         </div>
     </div>
 
-    <div class="sf-card sf-log-list-panel">
+    <!-- ═══════════════ MOBILE FILTER BAR (vehicle / category) ═══════════════ -->
+    <div class="sf-mob-only sf-mr-mob-filterbar">
+        <div class="sf-mr-mob-filterbar-icon">
+            <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/>
+        </div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleVehicleFilterDropdown">
+            <span><t t-esc="selectedVehicleFilterLabelMobile"/></span>
+            <t t-if="state.filterVehicle">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectVehicleFilter('')" aria-label="Clear vehicle filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showVehicleFilterDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showVehicleFilterDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All vehicles</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.vehicleFilterSearchText" t-on-input="onVehicleFilterSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
+                        <t t-if="state.vehicleFilterSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleFilterSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFilter('')">All Vehicles</div>
+                        <t t-foreach="filteredVehicleFilterOptions" t-as="v" t-key="v.id">
+                            <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleFilterSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleFilter(v.id)">
+                                <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
+                                <div class="sf-dd-veh-info">
+                                    <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-if="filteredVehicleFilterOptions.length === 0">
+                            <div class="sf-dd-empty">No matches</div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+        <div class="sf-mr-mob-filterbar-divider"></div>
+        <div class="sf-dd-wrap sf-mr-mob-filter-seg" t-on-click="onToggleCategoryFilterDropdown">
+            <span><t t-esc="selectedCategoryFilterLabel"/></span>
+            <t t-if="state.filterCategory">
+                <button type="button" class="sf-mr-mob-filter-clear" t-on-click.stop="() => this.onSelectCategoryFilter('')" aria-label="Clear category filter">&#10005;</button>
+            </t>
+            <t t-else="">
+                <svg t-att-class="state.showCategoryFilterDropdown ? 'sf-mr-chevron-open' : ''" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </t>
+            <t t-if="state.showCategoryFilterDropdown">
+                <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                    <div class="sf-dd-title">All Categories</div>
+                    <div class="sf-dd-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" t-att-value="state.categoryFilterSearchText" t-on-input="onCategoryFilterSearchInput" placeholder="Search Category" autofocus="autofocus"/>
+                        <t t-if="state.categoryFilterSearchText">
+                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearCategoryFilterSearch" aria-label="Clear search">&#10005;</button>
+                        </t>
+                    </div>
+                    <div class="sf-dd-list">
+                        <div class="sf-dd-item" t-att-class="!state.filterCategory ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectCategoryFilter('')">All Categories</div>
+                        <t t-foreach="filteredCategoryFilterOptions" t-as="c" t-key="c.id">
+                            <div class="sf-dd-item" t-att-class="this.isCategoryFilterSelected(c.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectCategoryFilter(c.id)"><t t-esc="c.name"/></div>
+                        </t>
+                        <t t-if="filteredCategoryFilterOptions.length === 0">
+                            <div class="sf-dd-empty">No matches</div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </div>
+    <t t-if="state.showVehicleFilterDropdown or state.showCategoryFilterDropdown">
+        <div class="sf-dd-backdrop sf-mob-only" t-on-click="onCloseAllMobileFilterDropdowns"/>
+    </t>
+
+    <!-- ═══════════════ MOBILE SEARCH BAR ═══════════════ -->
+    <div class="sf-mob-only sf-mvc-searchbar sf-mr-mob-searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Part name, number or WH" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <label class="sf-mvc-search-label">Part name, number or WH</label>
+        <t t-if="state.keyword">
+            <button type="button" class="sf-mr-mob-icon-btn" t-on-click="onClearKeyword" aria-label="Clear search">&#10005;</button>
+        </t>
+    </div>
+
+    <!-- ═══════════════ MOBILE PART CARD LIST ═══════════════ -->
+    <div class="sf-mob-only sf-is-mob-list" t-ref="mobilePartList">
+        <t t-if="!state.loading and mobilePaged.length === 0">
+            <div class="sf-mmc-empty">
+                <div class="sf-mmc-empty-title">No Parts</div>
+            </div>
+        </t>
+        <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
+            <div class="sf-is-mob-row" t-on-click="() => this.onSelectRow(r.id)">
+                <span class="sf-is-mob-avatar">
+                    <img src="/simply_fleet/static/src/img/part_placeholder.jpg" alt="part" style="width:28px;height:28px;object-fit:contain;"/>
+                </span>
+                <div class="sf-is-mob-main">
+                    <div class="sf-is-mob-top">
+                        <span class="sf-is-mob-vehicle"><t t-esc="r.name"/></span>
+                        <span class="sf-morebtn" t-on-click.stop="(ev) => this.onToggleRowMenu(r.id, ev)">&#8942;</span>
+                    </div>
+                    <div class="sf-is-mob-part-divider"></div>
+                    <div class="sf-is-mob-part-stats">
+                        <div class="sf-is-mob-part-stat">
+                            <span class="sf-is-mob-part-stat-label">Available Quantity</span>
+                            <span class="sf-is-mob-part-stat-value"><t t-esc="r.sf_quantity || 0"/></span>
+                        </div>
+                        <div class="sf-is-mob-part-stat">
+                            <span class="sf-is-mob-part-stat-label">Avg Cost/Unit</span>
+                            <span class="sf-is-mob-part-stat-value"><t t-esc="r.avg_cost_display"/></span>
+                        </div>
+                    </div>
+                    <div class="sf-is-mob-part-divider"></div>
+                    <div class="sf-is-mob-line sf-is-mob-part-assigned">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3.17L4 3a1 1 0 0 0-1 1l.17 5.59a2 2 0 0 0 .66 1.41l9.59 9.59a2 2 0 0 0 2.83 0l4.34-4.34a2 2 0 0 0 0-2.83Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                        <t t-if="r.assigned_vehicle_name"><t t-esc="r.assigned_vehicle_name"/></t>
+                        <t t-else="">Assigned to no specific vehicle</t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </div>
+
+    <button type="button" class="sf-mobile-fab sf-mob-only" t-on-click="onOpenAddPartModal" aria-label="Add Part">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add
+    </button>
+
+    <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <t t-if="state.selectedIds.length">
                 <button class="sf-morefilter-btn" t-on-click="onOpenDeleteSelectedConfirm">Delete Selected</button>
@@ -319,7 +464,321 @@ class SfPartsShellView extends Component {
 
     <!-- ═══════════════ ADD / EDIT PART MODAL ═══════════════ -->
     <t t-if="state.showPartModal">
-        <div class="sf-tpl-modal-overlay">
+        <!-- MOBILE: full-screen native-style Add/Edit Part page, matching
+             the reference app exactly (big Add Image box, "Select"/"Assign"
+             link rows instead of chevron dropdowns, sticky Cancel/Save
+             footer). Shares all state/handlers with the desktop modal
+             below — only the top identity section (photo through Assigned
+             Assets) is re-laid-out; the Add Batch toggle + batch body
+             underneath reuse the desktop fields as-is since they already
+             stack fine full-width and weren't part of the captured
+             reference screen. -->
+        <div class="sf-mob-only sf-add-part-mob-page">
+            <div class="sf-hdr">
+                <button type="button" class="sf-mob-back-btn" t-on-click="onClosePartModal" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <div class="sf-title-wrap">
+                    <span class="sf-title"><t t-esc="state.partModalBatchOnly ? (state.batchEditId ? 'Edit Batch' : 'Add Batch') : (state.newPart.id ? 'Edit Part' : 'Add Part')"/></span>
+                </div>
+            </div>
+            <div class="sf-add-part-mob-scroll">
+                <t t-if="!state.partModalBatchOnly">
+                <div class="sf-add-part-mob-image-box" t-on-click="onClickPartPhoto">
+                    <t t-if="state.newPart.photo">
+                        <img t-att-src="state.newPart.photo" class="sf-add-part-mob-image-preview"/>
+                    </t>
+                    <t t-else="">
+                        <span class="sf-add-part-mob-image-plus">+</span><span>Add Image</span>
+                    </t>
+                </div>
+
+                <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                    <button type="button" class="sf-add-part-mob-link-row" t-on-click="onTogglePartCategoryDropdown">
+                        <span><t t-esc="state.newPart.category_name || 'Part Category'"/></span>
+                        <span class="sf-explore-link">Select</span>
+                    </button>
+                    <t t-if="state.showPartCategoryDropdown">
+                        <div class="sf-tpl-dropdown">
+                            <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddCategoryModal">Create a new Part Category</div>
+                            <t t-if="state.categories.length === 0">
+                                <div class="sf-tpl-dropdown-empty">No options</div>
+                            </t>
+                            <t t-foreach="state.categories" t-as="cat" t-key="cat.id">
+                                <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectPartCategory(cat)">
+                                    <span><t t-esc="cat.name"/></span>
+                                    <svg class="sf-dd-item-edit-icon" t-on-click.stop="() => this.onOpenEditCategory(cat)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+
+                <div t-attf-class="sf-form-field{{ state.attemptedSavePart and !state.newPart.name ? ' sf-input-invalid' : '' }}">
+                    <label class="sf-form-label">Part Name</label>
+                    <input class="sf-form-input" type="text" placeholder="Part Name" t-att-value="state.newPart.name" t-on-input="(ev) => state.newPart.name = ev.target.value"/>
+                    <t t-if="state.attemptedSavePart and !state.newPart.name">
+                        <div class="sf-required-msg">This is required</div>
+                    </t>
+                </div>
+
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Part Number</label>
+                    <input class="sf-form-input" type="text" placeholder="Part Number" t-att-value="state.newPart.default_code" t-on-input="(ev) => state.newPart.default_code = ev.target.value"/>
+                </div>
+
+                <div class="sf-form-field">
+                    <label class="sf-form-label">UPC/Barcode</label>
+                    <div class="sf-input-suffix-wrap">
+                        <input class="sf-form-input" type="text" placeholder="UPC/Barcode" t-att-value="state.newPart.barcode" t-on-input="(ev) => state.newPart.barcode = ev.target.value"/>
+                        <button type="button" class="sf-input-suffix sf-add-part-mob-barcode-btn" t-on-click.stop="onClickScanBarcode" aria-label="Scan Barcode">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 7V4a1 1 0 0 1 1-1h3"/>
+                                <path d="M17 3h3a1 1 0 0 1 1 1v3"/>
+                                <path d="M21 17v3a1 1 0 0 1-1 1h-3"/>
+                                <path d="M7 21H4a1 1 0 0 1-1-1v-3"/>
+                                <line x1="8" y1="8" x2="8" y2="16"/>
+                                <line x1="11" y1="8" x2="11" y2="16"/>
+                                <line x1="14" y1="8" x2="14" y2="16"/>
+                                <line x1="17" y1="8" x2="17" y2="16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Notes</label>
+                    <input class="sf-form-input" type="text" placeholder="Notes" t-att-value="state.newPart.notes" t-on-input="(ev) => state.newPart.notes = ev.target.value"/>
+                </div>
+
+                <div class="sf-add-part-mob-assign-card">
+                    <span class="sf-add-part-mob-assign-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6"/><path d="M5 13h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>
+                    </span>
+                    <div class="sf-add-part-mob-assign-text">
+                        <div><t t-esc="assignedAssetName === 'Assigned to all assets' ? 'Assigned to no specific vehicle' : assignedAssetName"/></div>
+                        <div class="sf-add-part-mob-assign-sub">(Will be available for all vehicles)</div>
+                    </div>
+                    <span class="sf-explore-link" t-on-click="onToggleAssignedAssetsDropdown">Assign</span>
+                    <t t-if="state.showAssignedAssetsDropdown">
+                        <div class="sf-tpl-dropdown" style="position:absolute;top:100%;left:0;width:100%;z-index:1031;">
+                            <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectAssignedAsset(false)">
+                                <span>Assigned to all assets</span>
+                            </div>
+                            <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
+                                <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectAssignedAsset(v.id)">
+                                    <span><t t-esc="v.name"/></span>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="sf-add-part-batch-row">
+                    <a class="sf-tpl-new-task-link sf-add-part-batch-link" t-on-click="onToggleAddPartBatch">
+                        <svg t-att-class="state.showAddPartBatch ? 'sf-tpl-lib-group-arrow sf-tpl-lib-group-arrow-open' : 'sf-tpl-lib-group-arrow'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+                        <span class="sf-add-part-batch-title">Add Batch</span>
+                        <span class="sf-add-part-batch-sub">(I have this part in stock)</span>
+                    </a>
+                </div>
+                </t>
+                <t t-else="">
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Part Name</label>
+                        <div class="sf-log-detail-value"><t t-esc="state.newPart.name"/></div>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Part #</label>
+                        <div class="sf-log-detail-value"><t t-esc="state.newPart.default_code || '-'"/></div>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">UPC/Barcode</label>
+                        <div class="sf-log-detail-value"><t t-esc="state.newPart.barcode || '-'"/></div>
+                    </div>
+                    <div class="sf-form-field">
+                        <label class="sf-form-label">Notes</label>
+                        <div class="sf-log-detail-value"><t t-esc="state.newPart.notes || '-'"/></div>
+                    </div>
+                </t>
+
+                <t t-if="state.partModalBatchOnly or state.showAddPartBatch">
+                    <div class="sf-add-part-batch-body">
+                        <t t-if="!state.partModalBatchOnly">
+                        <div class="sf-add-part-batch-hint">Add batch details if you already have this part in stock. This will create an inventory entry with the purchase and location information below.</div>
+                        </t>
+
+                        <div class="sf-batch-row">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Purchase Date</label>
+                                <div class="sf-cal-wrap">
+                                    <button type="button" class="sf-form-input sf-cal-toggle" t-on-click="onTogglePurchaseDateCalendar">
+                                        <span t-att-class="state.newPart.batch.purchaseDate ? '' : 'sf-cal-placeholder'"><t t-esc="purchaseDateCalendarDisplay || 'Date'"/></span>
+                                        <svg class="sf-cal-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </button>
+                                    <t t-if="state.showPurchaseDateCalendar">
+                                        <div class="sf-cal-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-cal-header">
+                                                <span class="sf-cal-title"><t t-esc="purchaseDateCalendarLabel"/></span>
+                                                <button type="button" class="sf-cal-nav" t-on-click="onPurchaseDateCalendarNextMonth">&#8250;</button>
+                                            </div>
+                                            <div class="sf-cal-dropdown-row">
+                                                <select class="sf-cal-select" t-on-change="onPurchaseDateCalendarMonthSelect">
+                                                    <t t-foreach="purchaseDateCalendarMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="mo.value === state.purchaseDateCalendarMonth.getMonth()"><t t-esc="mo.label"/></option>
+                                                    </t>
+                                                </select>
+                                                <select class="sf-cal-select" t-on-change="onPurchaseDateCalendarYearSelect">
+                                                    <t t-foreach="purchaseDateCalendarYearOptions" t-as="yr" t-key="yr">
+                                                        <option t-att-value="yr" t-att-selected="yr === state.purchaseDateCalendarMonth.getFullYear()"><t t-esc="yr"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="sf-cal-weekdays">
+                                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                            </div>
+                                            <div class="sf-cal-grid">
+                                                <t t-foreach="purchaseDateCalendarDays" t-as="c" t-key="c_index">
+                                                    <button type="button"
+                                                            t-att-class="'sf-cal-day' + (c.muted ? ' sf-cal-day-muted' : '') + (!c.muted and c.iso === state.newPart.batch.purchaseDate ? ' sf-cal-day-selected' : '')"
+                                                            t-att-disabled="c.muted"
+                                                            t-on-click="() => this.onSelectPurchaseDate(c.iso)">
+                                                        <t t-esc="c.day"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Vendor</label>
+                                <input class="sf-form-input" type="text" placeholder="Vendor" t-att-value="state.newPart.batch.vendor" t-on-input="(ev) => state.newPart.batch.vendor = ev.target.value"/>
+                            </div>
+                        </div>
+
+                        <div class="sf-batch-row">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Warehouse Location</label>
+                                <div class="sf-tpl-select-wrap sf-part-category-wrap">
+                                    <button type="button" t-attf-class="sf-form-select sf-tpl-select-btn{{ state.attemptedSaveBatch and !state.newPart.batch.locationName ? ' sf-input-invalid' : '' }}" t-on-click="onToggleBatchLocationDropdown">
+                                        <span><t t-esc="state.newPart.batch.locationName || 'Select or Create a Location'"/></span>
+                                    </button>
+                                    <t t-if="state.showBatchLocationDropdown">
+                                        <div class="sf-tpl-dropdown">
+                                            <div class="sf-tpl-dropdown-item sf-tpl-create-item" t-on-click="onOpenAddBatchLocationModal">Create a new Location</div>
+                                            <t t-if="state.batchLocations.length === 0">
+                                                <div class="sf-tpl-dropdown-empty">No options</div>
+                                            </t>
+                                            <t t-foreach="state.batchLocations" t-as="loc" t-key="loc.id">
+                                                <div class="sf-tpl-dropdown-item" t-on-click="() => this.onSelectBatchLocation(loc)">
+                                                    <span><t t-esc="loc.name"/></span>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                </div>
+                                <t t-if="state.attemptedSaveBatch and !state.newPart.batch.locationName">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Store Room</label>
+                                <input class="sf-form-input" type="text" placeholder="Store Room" t-att-value="state.newPart.batch.storeRoom" t-on-input="(ev) => state.newPart.batch.storeRoom = ev.target.value"/>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Rack #</label>
+                                <input class="sf-form-input" type="text" placeholder="Rack #" t-att-value="state.newPart.batch.rackNo" t-on-input="(ev) => state.newPart.batch.rackNo = ev.target.value"/>
+                            </div>
+                        </div>
+
+                        <t t-if="state.newPart.batch.customFields.length">
+                            <div class="sf-form-label">Custom Fields</div>
+                            <t t-foreach="state.newPart.batch.customFields" t-as="cf" t-key="cf.key">
+                                <div class="sf-custom-field-row">
+                                    <div class="sf-form-field">
+                                        <label class="sf-form-label">Detail Title</label>
+                                        <input class="sf-form-input" type="text" t-att-value="cf.title" t-on-input="(ev) => cf.title = ev.target.value"/>
+                                    </div>
+                                    <div class="sf-form-field">
+                                        <label class="sf-form-label">Detail</label>
+                                        <input class="sf-form-input" type="text" t-att-value="cf.detail" t-on-input="(ev) => cf.detail = ev.target.value"/>
+                                    </div>
+                                    <span class="sf-custom-field-remove" t-on-click="() => this.onRemoveCustomField(cf.key)">&#10005;</span>
+                                </div>
+                            </t>
+                        </t>
+                        <button type="button" class="sf-cancel-btn sf-add-fields-btn" t-on-click="onAddCustomField">+ Add Fields</button>
+
+                        <div class="sf-batch-row">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Purchase Quantity</label>
+                                <input t-attf-class="sf-form-input{{ state.attemptedSaveBatch and !state.newPart.batch.quantity ? ' sf-input-invalid' : '' }}" type="number" placeholder="Purchase Quantity" t-att-value="state.newPart.batch.quantity" t-on-input="onBatchQuantityInput"/>
+                                <t t-if="state.attemptedSaveBatch and !state.newPart.batch.quantity">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Cost/unit</label>
+                                <input class="sf-form-input" type="number" placeholder="Cost/unit" t-att-value="state.newPart.batch.costPerUnit" t-on-input="onBatchCostPerUnitInput"/>
+                            </div>
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Purchase Cost</label>
+                                <input class="sf-form-input" type="number" placeholder="Purchase Cost" t-att-value="state.newPart.batch.purchaseCost" t-on-input="(ev) => state.newPart.batch.purchaseCost = ev.target.value"/>
+                            </div>
+                        </div>
+
+                        <div class="sf-batch-row sf-batch-row-stacked">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Discount</label>
+                                <input class="sf-form-input" type="number" placeholder="Discount" t-att-value="state.newPart.batch.discount" t-on-input="(ev) => state.newPart.batch.discount = ev.target.value"/>
+                            </div>
+                        </div>
+                        <div class="sf-batch-row sf-batch-row-stacked">
+                            <div class="sf-form-field">
+                                <label class="sf-form-label">Tax</label>
+                                <input class="sf-form-input" type="number" placeholder="Tax" t-att-value="state.newPart.batch.tax" t-on-input="(ev) => state.newPart.batch.tax = ev.target.value"/>
+                            </div>
+                        </div>
+
+                        <div class="sf-batch-grand-total">
+                            <span>Grand Total</span>
+                            <span><t t-esc="batchGrandTotalDisplay"/></span>
+                        </div>
+
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Comments</label>
+                            <input class="sf-form-input" type="text" placeholder="Comments" t-att-value="state.newPart.batch.comments" t-on-input="(ev) => state.newPart.batch.comments = ev.target.value"/>
+                        </div>
+
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Attachments</label>
+                            <div class="sf-attach-dropzone"
+                                 t-on-dragover.prevent="() => {}"
+                                 t-on-drop.prevent="onBatchAttachmentDrop"
+                                 t-on-click="onClickBatchAttachmentZone">
+                                <span>Drag &amp; drop your files here <a class="sf-attach-browse-link" t-on-click.stop="onClickBatchAttachmentZone">or click to select file</a></span>
+                            </div>
+                            <t t-if="state.newPart.batch.attachments.length">
+                                <div class="sf-attach-list">
+                                    <t t-foreach="state.newPart.batch.attachments" t-as="att" t-key="att.key">
+                                        <div class="sf-attach-item">
+                                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                            <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveBatchAttachment(att.key)">&#10005;</span>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <div class="sf-add-part-mob-footer">
+                <button type="button" class="sf-cancel-btn" style="flex:1;" t-on-click="onClosePartModal">Cancel</button>
+                <button type="button" class="sf-save-btn" style="flex:1;" t-att-disabled="!state.partModalBatchOnly and !state.newPart.name" t-on-click="onSavePart">Save</button>
+            </div>
+        </div>
+
+        <div class="sf-desktop-only sf-tpl-modal-overlay">
             <div class="sf-add-part-modal">
                 <div class="sf-task-modal-hdr">
                     <span><t t-esc="state.partModalBatchOnly ? (state.batchEditId ? 'Edit Batch' : 'Add Batch') : (state.newPart.id ? 'Edit Part' : 'Add Part')"/></span>
@@ -996,6 +1455,31 @@ class SfPartsShellView extends Component {
             </div>
         </div>
     </t>
+
+    <!-- ═══════════════ SCAN BARCODE (full-screen camera view, reuses the
+         same architecture as the Vehicle form's Scan VIN overlay — real
+         camera feed + flashlight toggle, no decoding library wired up) ═══ -->
+    <t t-if="state.showBarcodeScanner">
+        <div class="sf-vin-scan-overlay">
+            <div class="sf-vin-scan-header">
+                <button type="button" class="sf-vin-scan-back" t-on-click="onCloseBarcodeScanner" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <span class="sf-vin-scan-title">Scan Barcode</span>
+            </div>
+            <div class="sf-vin-scan-video-wrap">
+                <video t-ref="barcodeVideoEl" class="sf-vin-scan-video" autoplay="autoplay" playsinline="playsinline" muted="muted"></video>
+                <div class="sf-vin-scan-frame">
+                    <span class="sf-vin-scan-line"></span>
+                </div>
+            </div>
+            <div class="sf-vin-scan-footer">
+                <button type="button" class="sf-vin-scan-torch" t-att-class="state.barcodeTorchOn ? 'sf-vin-scan-torch-on' : ''" t-on-click="onToggleBarcodeTorch" aria-label="Toggle flashlight">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                </button>
+            </div>
+        </div>
+    </t>
 </div>`;
 
     setup() {
@@ -1003,7 +1487,54 @@ class SfPartsShellView extends Component {
         this.selectAllRef = useRef("selectAllChk");
         this.partPhotoInputRef = useRef("partPhotoInput");
         this.batchAttachmentInputRef = useRef("batchAttachmentInput");
+        this.mobileListRef = useRef("mobilePartList");
+        this.barcodeVideoRef = useRef("barcodeVideoEl");
+        this._barcodeStream = null;
+        useEffect(
+            () => {
+                if (this.barcodeVideoRef.el && this._barcodeStream) {
+                    this.barcodeVideoRef.el.srcObject = this._barcodeStream;
+                }
+            },
+            () => [this.state.showBarcodeScanner, this.barcodeVideoRef.el]
+        );
+        onWillUnmount(() => {
+            if (this._barcodeStream) {
+                this._barcodeStream.getTracks().forEach((t) => t.stop());
+                this._barcodeStream = null;
+            }
+        });
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+
+        /* Mobile bottom-sheet drag (vehicle/category picker) — imperative,
+           not state-driven, so dragging stays smooth (no re-render per
+           pointermove). Bound once here so add/removeEventListener see
+           the same function reference. */
+        this._ddDragMove = (ev) => {
+            if (!this._ddDragPanel) return;
+            const dy = ev.clientY - this._ddDragStartY;
+            const vh = window.innerHeight;
+            const newHeight = Math.max(vh * 0.3, Math.min(vh * 0.94, this._ddDragStartHeight - dy));
+            this._ddDragPanel.style.height = newHeight + "px";
+        };
+        this._ddDragUp = () => {
+            window.removeEventListener("pointermove", this._ddDragMove);
+            window.removeEventListener("pointerup", this._ddDragUp);
+            const panel = this._ddDragPanel;
+            this._ddDragPanel = null;
+            if (!panel) return;
+            panel.classList.remove("sf-dd-dragging");
+            const vh = window.innerHeight;
+            const h = panel.getBoundingClientRect().height;
+            panel.style.height = "";
+            if (h < vh * 0.32) {
+                this.state.showVehicleFilterDropdown = false;
+                this.state.showCategoryFilterDropdown = false;
+                this.state.dropdownExpanded = false;
+            } else {
+                this.state.dropdownExpanded = h > vh * 0.72;
+            }
+        };
 
         this.state = useState({
             loading: true,
@@ -1013,6 +1544,12 @@ class SfPartsShellView extends Component {
             keyword: "",
             filterCategory: "",
             filterVehicle: "",
+            vehicleFilterSearchText: "",
+            categoryFilterSearchText: "",
+            showBarcodeScanner: false,
+            barcodeTorchOn: false,
+            dropdownExpanded: false,
+            mobileVisibleCount: MOBILE_PAGE_CHUNK,
             page: 1,
             pageSize: 10,
             sortAsc: true,
@@ -1075,7 +1612,11 @@ class SfPartsShellView extends Component {
             },
         });
 
-        onMounted(async () => { await this._load(); });
+        onMounted(async () => {
+            await this._load();
+            const scrollEl = this.mobileListRef.el;
+            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
+        });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -1154,10 +1695,42 @@ class SfPartsShellView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
+    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
+    onClearKeyword() { this.state.keyword = ""; this.state.page = 1; this.state.mobileVisibleCount = MOBILE_PAGE_CHUNK; }
     onSort()       { this.state.sortAsc = !this.state.sortAsc; }
     gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
     onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+
+    /* ── Mobile card list — infinite-scroll chunk over the same
+       filtered/sorted list the desktop table paginates numerically. */
+    get mobilePaged() {
+        return this.filtered.slice(0, this.state.mobileVisibleCount);
+    }
+    _onMobileListScroll(el) {
+        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
+        if (nearBottom) {
+            this.state.mobileVisibleCount = Math.min(
+                this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
+                this.filtered.length
+            );
+        }
+    }
+    onCloseAllMobileFilterDropdowns() {
+        this.state.showVehicleFilterDropdown = false;
+        this.state.showCategoryFilterDropdown = false;
+    }
+    onDdHandlePointerDown(ev) {
+        const panel = ev.currentTarget.closest(".sf-dd-panel");
+        if (!panel) return;
+        ev.preventDefault();
+        this._ddDragPanel = panel;
+        this._ddDragStartY = ev.clientY;
+        this._ddDragStartHeight = panel.getBoundingClientRect().height;
+        panel.classList.add("sf-dd-dragging");
+        window.addEventListener("pointermove", this._ddDragMove);
+        window.addEventListener("pointerup", this._ddDragUp);
+    }
 
     /* ── Category / Vehicle filter dropdowns ─────────────────────── */
     get selectedCategoryFilterLabel() {
@@ -1170,10 +1743,16 @@ class SfPartsShellView extends Component {
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
         return v ? v.name : "Search vehicles";
     }
+    get selectedVehicleFilterLabelMobile() {
+        if (!this.state.filterVehicle) return "All vehicles";
+        const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
+        return v ? v.name : "All vehicles";
+    }
     async onToggleCategoryFilterDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleFilterDropdown = false;
         this.state.showCategoryFilterDropdown = !this.state.showCategoryFilterDropdown;
+        this.state.categoryFilterSearchText = "";
         if (this.state.showCategoryFilterDropdown) {
             this.state.categories = await this.orm.searchRead("product.category", [["name", "not in", ["All", "Expenses", "Saleable"]]], ["id", "name"], { limit: 200 });
         }
@@ -1182,8 +1761,65 @@ class SfPartsShellView extends Component {
         if (ev) ev.stopPropagation();
         this.state.showCategoryFilterDropdown = false;
         this.state.showVehicleFilterDropdown = !this.state.showVehicleFilterDropdown;
+        this.state.vehicleFilterSearchText = "";
+    }
+    onVehicleFilterSearchInput(ev) { this.state.vehicleFilterSearchText = ev.target.value; }
+    onClearVehicleFilterSearch() { this.state.vehicleFilterSearchText = ""; }
+    onCategoryFilterSearchInput(ev) { this.state.categoryFilterSearchText = ev.target.value; }
+    onClearCategoryFilterSearch() { this.state.categoryFilterSearchText = ""; }
+    get filteredVehicleFilterOptions() {
+        const kw = this.state.vehicleFilterSearchText.trim().toLowerCase();
+        if (!kw) return this.state.vehicles;
+        return this.state.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw));
+    }
+    get filteredCategoryFilterOptions() {
+        const kw = this.state.categoryFilterSearchText.trim().toLowerCase();
+        if (!kw) return this.state.categories;
+        return this.state.categories.filter(c => (c.name || "").toLowerCase().includes(kw));
     }
     vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    /* Scan Barcode — real camera feed + flashlight toggle, same
+       architecture as the Vehicle form's Scan VIN overlay. No
+       decoding library wired up yet, so this doesn't auto-fill a field. */
+    async onClickScanBarcode() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.notification.add("Camera not available on this device", { type: "danger" });
+            return;
+        }
+        try {
+            this._barcodeStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: "environment" } },
+                audio: false,
+            });
+        } catch (e) {
+            this.notification.add("Camera access denied or unavailable", { type: "danger" });
+            return;
+        }
+        this.state.barcodeTorchOn = false;
+        this.state.showBarcodeScanner = true;
+    }
+    onCloseBarcodeScanner() {
+        this.state.showBarcodeScanner = false;
+        if (this._barcodeStream) {
+            this._barcodeStream.getTracks().forEach((t) => t.stop());
+            this._barcodeStream = null;
+        }
+    }
+    async onToggleBarcodeTorch() {
+        if (!this._barcodeStream) return;
+        const track = this._barcodeStream.getVideoTracks()[0];
+        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+        if (!caps.torch) {
+            this.notification.add("Flashlight not supported on this device", { type: "info" });
+            return;
+        }
+        this.state.barcodeTorchOn = !this.state.barcodeTorchOn;
+        try {
+            await track.applyConstraints({ advanced: [{ torch: this.state.barcodeTorchOn }] });
+        } catch (e) {
+            this.state.barcodeTorchOn = !this.state.barcodeTorchOn;
+        }
+    }
     isCategoryFilterSelected(id) { return String(this.state.filterCategory) === String(id); }
     isVehicleFilterSelected(id)  { return String(this.state.filterVehicle) === String(id); }
     onSelectCategoryFilter(id) {

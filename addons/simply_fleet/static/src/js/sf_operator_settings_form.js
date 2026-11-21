@@ -15,6 +15,9 @@ class SfOperatorSettingsFormView extends Component {
     static template = xml`
 <div class="sf-inspection-page" id="sf_operator_settings_form_root">
     <div class="sf-hdr">
+        <button type="button" class="sf-mob-back-btn sf-mob-only" t-on-click="onBack" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
         <div class="sf-title-wrap">
             <span class="sf-title">Driver/Operator Settings</span>
         </div>
@@ -29,7 +32,33 @@ class SfOperatorSettingsFormView extends Component {
         </div>
     </t>
     <t t-else="">
-        <div class="sf-card sf-form-card" style="padding:20px;">
+        <!-- ═══════════════ MOBILE: matches the reference app's Operator
+             Settings screen exactly (toggle switch instead of a checkbox,
+             floating-label time fields with a clock icon). ═══════════════ -->
+        <div class="sf-mob-only sf-opset-mob-scroll">
+            <div class="sf-eq-mob-card-title">Daily Mileage Settings</div>
+            <div class="sf-opset-mob-toggle-row">
+                <span>Make it mandatory for operators to enter their daily mileage everyday?</span>
+                <label class="sf-toggle-switch">
+                    <input type="checkbox" t-att-checked="state.form.mileage_required" t-on-change="(ev) => this.onField('mileage_required', ev.target.checked)"/>
+                    <span class="sf-toggle-slider"></span>
+                </label>
+            </div>
+            <t t-if="state.form.mileage_required">
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Reminder time for Starting Mileage</label>
+                    <input class="sf-form-input" type="time" t-att-value="state.form.start_reminder_time" t-on-change="(ev) => this.onField('start_reminder_time', ev.target.value)"/>
+                    <svg class="sf-opset-mob-clock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="sf-form-field">
+                    <label class="sf-form-label">Reminder time for Ending Mileage</label>
+                    <input class="sf-form-input" type="time" t-att-value="state.form.end_reminder_time" t-on-change="(ev) => this.onField('end_reminder_time', ev.target.value)"/>
+                    <svg class="sf-opset-mob-clock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+            </t>
+        </div>
+
+        <div class="sf-card sf-form-card sf-desktop-only" style="padding:20px;">
             <div style="font-size:15px;font-weight:600;color:#112b3c;margin-bottom:16px;">Daily Mileage Settings</div>
 
             <label t-attf-style="display:flex;align-items:center;gap:8px;cursor:pointer;width:fit-content;color:{{ state.form.mileage_required ? '#0d6efd' : '#112b3c' }};">
@@ -123,6 +152,7 @@ class SfOperatorSettingsFormView extends Component {
         setTimeout(() => { this.state.showSavedModal = false; }, 2500);
     }
     onCloseSavedModal() { this.state.showSavedModal = false; }
+    onBack() { window.history.back(); }
 }
 
 registry.category("actions").add("sf_operator_settings_form", SfOperatorSettingsFormView);

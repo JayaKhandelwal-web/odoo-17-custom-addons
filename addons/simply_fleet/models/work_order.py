@@ -15,12 +15,16 @@ class VehicleWorkOrder(models.Model):
                       readonly=True, default='New', tracking=True)
     vehicle_id = fields.Many2one('simply.fleet.vehicle', string='Vehicle', 
                                 required=True, tracking=True)
-    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection', 
+    inspection_id = fields.Many2one('simply.fleet.vehicle.inspection',
                                    string='Related Inspection', tracking=True)
-    date = fields.Date(string='Creation Date', default=fields.Date.today, 
+    reminder_id = fields.Many2one('simply.fleet.maintenance.reminder',
+                                 string='Originating Reminder', readonly=True, copy=False)
+    date = fields.Date(string='Creation Date', default=fields.Date.today,
                       required=True, tracking=True)
     scheduled_date = fields.Date(string='Scheduled Date', tracking=True)
     completion_date = fields.Date(string='Completion Date', tracking=True)
+    started_on = fields.Datetime(string='Started On', tracking=True)
+    completed_on = fields.Datetime(string='Completed On', tracking=True)
     
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -54,6 +58,13 @@ class VehicleWorkOrder(models.Model):
     
     technician_id = fields.Many2one('simply.fleet.technician', string='Lead Technician',
                                    tracking=True)
+    assistant_technician_ids = fields.Many2many(
+        'simply.fleet.technician',
+        'simply_fleet_work_order_assistant_technician_rel',
+        'work_order_id',
+        'technician_id',
+        string='Assistant Technicians',
+    )
     
     labor_cost = fields.Float(string='Labor Cost', tracking=True)
     parts_cost = fields.Float(compute='_compute_parts_cost', store=True, 
@@ -91,27 +102,36 @@ class VehicleWorkOrder(models.Model):
     purchase_order_number = fields.Char(string='Purchase Order #')
     odometer = fields.Float(string='Odometer')
     repair_reason = fields.Selection([
-        ('breakdown', 'Breakdown'),
-        ('scheduled_maintenance', 'Scheduled Maintenance'),
         ('accident', 'Accident'),
-        ('inspection_failure', 'Inspection Failure'),
-        ('recall', 'Recall'),
+        ('breakdown', 'Breakdown'),
+        ('capital_improvement', 'Capital Improvement'),
+        ('drivers_report', "Driver's Report"),
+        ('no_start', 'No Start'),
         ('other', 'Other'),
+        ('pm_followup', 'PM Follow-up'),
     ], string='Repair Reason')
     repair_class = fields.Selection([
-        ('preventive', 'Preventive'),
-        ('corrective', 'Corrective'),
+        ('non_scheduled', 'Non-Scheduled'),
+        ('scheduled', 'Scheduled'),
         ('emergency', 'Emergency'),
     ], string='Repair Class')
     repair_site_id = fields.Many2one('simply.fleet.service.station', string='Repair Site')
+    asset_condition = fields.Selection([
+        ('good', '1 Good'),
+        ('fair', '2 Fair'),
+        ('poor', '3 Poor'),
+        ('unserviceable', '4 Unserviceable'),
+    ], string='Asset Condition')
     due_in = fields.Selection([
-        ('1', '1 Day'),
-        ('3', '3 Days'),
-        ('7', '1 Week'),
-        ('14', '2 Weeks'),
-        ('30', '1 Month'),
+        ('2h', '2 hrs'),
+        ('6h', '6 hours'),
+        ('10h', '10 hours'),
+        ('24h', '24 hours'),
+        ('2d', '2 days'),
+        ('nextweek', 'Next week'),
+        ('custom', 'Custom'),
     ], string='Due In')
-    due_on = fields.Date(string='Due On', compute='_compute_due_on', store=True)
+    due_on = fields.Date(string='Due On')
     issue_ids = fields.Many2many(
         'simply.fleet.issue',
         'simply_fleet_work_order_issue_rel',
@@ -163,13 +183,20 @@ class VehicleWorkOrder(models.Model):
         for order in self:
             order.total_cost = order.labor_cost + order.parts_cost
 
-    @api.depends('date', 'due_in')
-    def _compute_due_on(self):
-        for order in self:
-            if order.date and order.due_in:
-                order.due_on = order.date + timedelta(days=int(order.due_in))
-            else:
-                order.due_on = False
+    @api.onchange('due_in')
+    def _onchange_due_in(self):
+        """Desktop-form convenience: mirrors the mobile client's own
+        due_in -> due_on offset calculation. 'Custom' leaves due_on alone
+        so the user can pick a date by hand."""
+        if not self.due_in or self.due_in == 'custom':
+            return
+        offsets = {
+            '2h': timedelta(hours=2), '6h': timedelta(hours=6),
+            '10h': timedelta(hours=10), '24h': timedelta(hours=24),
+            '2d': timedelta(days=2), 'nextweek': timedelta(days=7),
+        }
+        base = self.date or fields.Date.today()
+        self.due_on = base + offsets[self.due_in]
 
     @api.depends(
         'work_order_line_ids.parts_cost',
@@ -444,27 +471,56 @@ class VehicleWorkOrder(models.Model):
             })
 
     def action_start(self):
-        """Start the work order"""
+        """Start the work order (mobile 'Accept Work Order')"""
         for order in self:
             vals = {
                 'state': 'in_progress'
             }
-            
+            if not order.started_on:
+                vals['started_on'] = fields.Datetime.now()
+
             if order.work_order_line_ids:
                 for line in order.work_order_line_ids:
                     if line.state == 'pending':
                         line.write({'state': 'in_progress'})
-            
+
             order.write(vals)
+
+    def action_pause(self):
+        """Pause an in-progress work order (mobile 'Pause WO'). Stops running task timers."""
+        for order in self:
+            if order.state != 'in_progress':
+                raise UserError(_('Only a work order that is In Progress can be paused.'))
+            order.write({'state': 'paused'})
+
+    def action_resume(self):
+        """Resume a paused work order (mobile 'Resume WO')."""
+        for order in self:
+            if order.state != 'paused':
+                raise UserError(_('Only a Paused work order can be resumed.'))
+            order.write({'state': 'in_progress'})
+
+    def action_close(self):
+        """Close a work order from mobile ('Close WO'). Blocks if any linked
+        issue is not yet closed, matching the reference app's validation,
+        then auto-completes all running tasks."""
+        for order in self:
+            unresolved = order.issue_ids.filtered(lambda i: i.status != 'closed')
+            if unresolved:
+                raise UserError(_(
+                    'Cannot close the work order. Please validate all associated issues before proceeding'
+                ))
+            order.action_complete()
 
     def action_complete(self):
         """Complete the work order and set completion date"""
         for order in self:
             vals = {
                 'state': 'done',
-                'completion_date': fields.Date.today()
+                'completion_date': fields.Date.today(),
+                'completed_on': fields.Datetime.now(),
             }
-            
+
             if order.work_order_line_ids:
                 for line in order.work_order_line_ids:
                     if line.state != 'cancelled':
@@ -472,7 +528,7 @@ class VehicleWorkOrder(models.Model):
                             'state': 'done',
                             'completion_date': fields.Date.today()
                         })
-            
+
             order.write(vals)
 
     def action_scan_barcode(self):
