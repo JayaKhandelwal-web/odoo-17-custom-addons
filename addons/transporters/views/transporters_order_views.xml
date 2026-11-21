@@ -8,10 +8,14 @@
                 <field name="name"/>
                 <field name="customer_id"/>
                 <field name="travel_date"/>
+                <field name="pickup_location"/>
+                <field name="drop_location"/>
                 <field name="vehicle_id"/>
                 <field name="driver_id"/>
+                <field name="cargo"/>
                 <field name="amount_total" sum="Total"/>
                 <field name="payment_state"/>
+                <field name="is_opened"/>
                 <field name="state" widget="badge"
                        decoration-info="state=='quote'"
                        decoration-warning="state=='unconfirmed'"
@@ -41,13 +45,20 @@
                     <group>
                         <group>
                             <field name="customer_id"/>
+                            <field name="company_name"/>
                             <field name="order_date"/>
-                            <field name="travel_date"/>
+                            <field name="travel_date" readonly="1"/>
+                            <field name="travel_time" readonly="1"/>
+                            <field name="pickup_location" readonly="1"/>
+                            <field name="drop_location" readonly="1"/>
                             <field name="user_id"/>
+                            <field name="stage"/>
+                            <field name="enquiry_source"/>
                         </group>
                         <group>
-                            <field name="vehicle_id"/>
-                            <field name="driver_id"/>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="driver_id" readonly="1"/>
+                            <field name="cargo"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="amount_total"/>
                             <field name="amount_paid"/>
@@ -55,6 +66,43 @@
                             <field name="payment_state" readonly="1"/>
                         </group>
                     </group>
+                    <group string="Lead Passenger">
+                        <group>
+                            <field name="passenger_name"/>
+                            <field name="passenger_position"/>
+                        </group>
+                        <group>
+                            <field name="passenger_email"/>
+                            <field name="passenger_phone"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Transport Legs">
+                            <field name="leg_ids">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="pickup_location"/>
+                                    <field name="drop_location"/>
+                                    <field name="travel_date"/>
+                                    <field name="travel_time"/>
+                                    <field name="vehicle_id"/>
+                                    <field name="driver_id"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Products">
+                            <field name="line_ids">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="quantity"/>
+                                    <field name="price_unit"/>
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids"/>
