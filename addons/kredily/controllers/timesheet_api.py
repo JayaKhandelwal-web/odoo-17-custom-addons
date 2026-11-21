@@ -184,7 +184,13 @@ class KredilyTimesheetApi(Controller):
             'utilization': round(100.0 * sum(week.filtered('billable').mapped('hours')) / sum(week.mapped('hours')), 0) if sum(week.mapped('hours')) else 0,
             'pending': [dict(r._to_dict(), employee=r.employee_id.name) for r in pending],
             'projects': [{'name': k, 'hours': round(v, 2)} for k, v in sorted(projects.items())],
-            'members': [{'name': m.name, 'role': m.job_title or 'Member'} for m in members],
+            'members': [{
+                'id': m.id,
+                'name': m.name,
+                'role': m.job_title or '',
+                'email': m.work_email or '',
+                'department': m.department_id.name or '',
+            } for m in members],
             'report_hours': [{'name': k, 'hours': round(v, 2)} for k, v in sorted(by_employee.items())],
         }
 

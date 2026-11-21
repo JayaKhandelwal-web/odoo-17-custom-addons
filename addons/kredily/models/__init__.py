@@ -57,3 +57,5 @@ from . import kredily_leave_encashment
 from . import kredily_tds_challan
 from . import kredily_claude
 from . import kredily_timesheet
+
+from . import kredily_peoplexp

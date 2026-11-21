@@ -245,11 +245,27 @@
 
             <!-- ============ MANAGER: WORKSPACE ============ -->
             <t t-if="isManager and state.tab === 'workspace'">
-                <div class="ts-muted ts-intro">Workspace members who can log time.</div>
-                <div class="p2-card">
+                <div class="p2-subtabs ts-ws-tabs">
+                    <button type="button" t-att-class="state.wsTab === 'members' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('members')">Members</button>
+                    <button type="button" t-att-class="state.wsTab === 'clients' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('clients')">Clients</button>
+                    <button type="button" t-att-class="state.wsTab === 'projects' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('projects')">Projects</button>
+                    <button type="button" t-att-class="state.wsTab === 'tasks' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('tasks')">Tasks</button>
+                </div>
+
+                <!-- Members -->
+                <div t-if="state.wsTab === 'members'" class="p2-card ts-ws-card">
                     <div class="p2-card-title">
-                        <span>Members</span>
+                        <span>Members · <t t-esc="memberCount"/> active seats</span>
                         <button type="button" class="kda-btn kda-btn-primary" t-on-click="openDirectory">+ Add from directory</button>
+                    </div>
+                    <div class="ts-seat">
+                        <div class="ts-seat-track"/>
+                        <span class="ts-muted"><t t-esc="memberCount"/> of ∞ paid seats · ₹30/user/mo add-on</span>
+                    </div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search name, email or dept..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
                     </div>
                     <div t-if="state.showDirectory" class="ts-directory">
                         <div class="uni-bar">
@@ -272,13 +288,102 @@
                     </div>
                     <div class="p2-tbl">
                         <table class="tbl-std">
-                            <thead><tr><th>Name</th><th>Role</th></tr></thead>
+                            <thead><tr>
+                                <th>Name <i class="ts-sort">⇅</i></th>
+                                <th>Designation <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Email <i class="ts-sort">⇅</i></th>
+                                <th>Department <i class="ts-sort">⇅</i></th>
+                                <th>Rate /h <i class="ts-sort">⇅</i></th>
+                                <th>Seat <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
                             <tbody>
-                                <tr t-if="!state.manager or !state.manager.members.length"><td colspan="2" class="p2-empty">No members yet</td></tr>
-                                <tr t-foreach="state.manager ? state.manager.members : []" t-as="m" t-key="m.name">
+                                <tr t-if="!memberRows.length"><td colspan="6" class="p2-empty">No members</td></tr>
+                                <tr t-foreach="memberRows" t-as="m" t-key="m.id">
                                     <td t-esc="m.name"/>
-                                    <td t-esc="m.role"/>
+                                    <td t-esc="m.role || '—'"/>
+                                    <td t-esc="m.email || '—'"/>
+                                    <td t-esc="m.department || '—'"/>
+                                    <td>—</td>
+                                    <td>Paid</td>
                                 </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Clients -->
+                <div t-if="state.wsTab === 'clients'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Clients</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search client or organisation..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Clients')">+ Add Client</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Client <i class="ts-sort">⇅</i></th>
+                                <th>Organisation <i class="ts-sort">⇅</i></th>
+                                <th>Email <i class="ts-sort">⇅</i></th>
+                                <th>Country <i class="ts-sort">⇅</i></th>
+                                <th>Currency</th>
+                                <th>GST <i class="ts-sort">⇅</i></th>
+                                <th>Finance POC <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="7" class="p2-empty">No clients</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Projects -->
+                <div t-if="state.wsTab === 'projects'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Projects</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search project or client..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Projects')">+ Create Project</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Project <i class="ts-sort">⇅</i></th>
+                                <th>Client <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Manager <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Type <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Budget <i class="ts-sort">⇅</i></th>
+                                <th>Burn</th>
+                                <th>Status <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="7" class="p2-empty">No projects</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tasks -->
+                <div t-if="state.wsTab === 'tasks'" class="p2-card ts-ws-card">
+                    <div class="p2-card-title"><span>Tasks by project</span></div>
+                    <div class="uni-bar ts-ws-search">
+                        <span class="uni-ic">✦</span>
+                        <input type="text" class="uni-search" placeholder="Search task or project..." t-att-value="state.wsSearch" t-on-input="(ev) => this.onWsSearch(ev)"/>
+                        <kbd class="ts-kbd">⌘K</kbd>
+                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.notYet('Tasks')">+ Add Task</button>
+                    </div>
+                    <div class="p2-tbl">
+                        <table class="tbl-std">
+                            <thead><tr>
+                                <th>Project <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Task <i class="ts-sort">⇅</i></th>
+                                <th>Billable <i class="ts-sort">⇅</i> <i class="ts-sort">▾</i></th>
+                                <th>Task rate /h <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td colspan="4" class="p2-empty">No tasks</td></tr>
                             </tbody>
                         </table>
                     </div>

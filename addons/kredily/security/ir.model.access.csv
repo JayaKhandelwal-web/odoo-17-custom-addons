@@ -95,3 +95,6 @@ access_kredily_asset_request_user,kredily.asset.request user,model_kredily_asset
 access_kredily_asset_request_system,kredily.asset.request system,model_kredily_asset_request,base.group_system,1,1,1,1
 access_kredily_asset_assign_wizard_user,kredily.asset.assign.wizard user,model_kredily_asset_assign_wizard,base.group_user,1,1,1,1
 access_kredily_timesheet_entry_user,kredily.timesheet.entry user,model_kredily_timesheet_entry,base.group_user,1,1,1,1
+access_kredily_peoplexp_post_user,kredily.peoplexp.post user,model_kredily_peoplexp_post,base.group_user,1,1,1,0
+access_kredily_peoplexp_pulse_user,kredily.peoplexp.pulse user,model_kredily_peoplexp_pulse,base.group_user,1,1,1,1
+access_kredily_peoplexp_recognition_user,kredily.peoplexp.recognition user,model_kredily_peoplexp_recognition,base.group_user,1,1,1,0

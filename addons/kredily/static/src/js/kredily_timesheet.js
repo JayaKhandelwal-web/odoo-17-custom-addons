@@ -57,6 +57,8 @@ export class KredilyTimesheet extends Component {
             dirTerm: "",
             showDirectory: false,
             search: "",
+            wsTab: "members",          // Workspace sub-tab: 'members' | 'clients' | 'projects' | 'tasks'
+            wsSearch: "",
         });
         onWillStart(async () => {
             await this.loadData();
@@ -314,5 +316,30 @@ export class KredilyTimesheet extends Component {
 
     applyFavourite() {
         this.state.form = { ...this.state.form, project: "Acme", task: "Development" };
+    }
+
+    setWsTab(tab) {
+        this.state.wsTab = tab;
+        this.state.wsSearch = "";
+    }
+
+    onWsSearch(ev) {
+        this.state.wsSearch = ev.target.value;
+    }
+
+    get memberCount() {
+        return this.state.manager ? this.state.manager.members.length : 0;
+    }
+
+    get memberRows() {
+        const members = this.state.manager ? this.state.manager.members : [];
+        const q = (this.state.wsSearch || "").toLowerCase();
+        if (!q) return members;
+        return members.filter((m) =>
+            `${m.name} ${m.email} ${m.department} ${m.role}`.toLowerCase().includes(q));
+    }
+
+    notYet(label) {
+        this.notification.add(`${label} can't be added in this workspace yet.`, { type: "info" });
     }
 }

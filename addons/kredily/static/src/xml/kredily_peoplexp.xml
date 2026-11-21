@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kredily.PeopleXP" owl="1">
+        <div class="pxp-wrap">
+            <div class="pxp-hdr">
+                <div class="pxp-title-row">
+                    <h1 class="pxp-title">People Experience</h1>
+                    <span class="pxp-badge">PEOPLEXP</span>
+                </div>
+                <div class="pxp-sub">· Culture · Recognition · Rewards · Feedback</div>
+                <div class="pxp-hdr-actions">
+                    <button type="button" class="pxp-icon-btn" title="Help" t-on-click="() => this.notYet('Help')">?</button>
+                    <button type="button" class="pxp-icon-btn" title="Notifications" t-on-click="() => this.notYet('Notifications')">🔔</button>
+                    <button type="button" class="pxp-recognize" t-on-click="openRecognize">＋ Recognize</button>
+                </div>
+            </div>
+
+            <div class="pxp-tabs">
+                <t t-foreach="tabs" t-as="t" t-key="t">
+                    <button type="button" t-att-class="state.tab === t ? 'pxp-tab active' : 'pxp-tab'" t-on-click="() => this.setTab(t)">
+                        <t t-if="t === 'Feed'">✦ </t><t t-esc="t"/>
+                    </button>
+                </t>
+            </div>
+
+            <!-- ============ FEED ============ -->
+            <div t-if="state.tab === 'Feed'" class="pxp-grid">
+                <div class="pxp-main">
+                    <div class="pxp-banner">
+                        <span class="pxp-banner-ic">✦</span>
+                        <span class="pxp-banner-text">Share a win — your team wants to celebrate with you!</span>
+                        <span class="pxp-banner-arrow">›</span>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-eyebrow">● PULSE</div>
+                        <div class="pxp-pulse-q">How's your vibe today?</div>
+                        <div class="pxp-moods">
+                            <t t-foreach="moods" t-as="m" t-key="m.label">
+                                <button type="button" t-att-class="state.mood === m.label ? 'pxp-mood active' : 'pxp-mood'" t-on-click="() => this.pickMood(m)">
+                                    <span class="pxp-mood-ic" t-esc="m.icon"/>
+                                    <span class="pxp-mood-lbl" t-esc="m.label"/>
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-composer-head">
+                            <span class="pxp-avatar" t-esc="initials"/>
+                            <input type="text" class="pxp-composer-input" t-att-placeholder="'Share something with your team, ' + userName + '…'" t-att-value="state.draft" t-on-input="(ev) => this.onDraft(ev)"/>
+                        </div>
+                        <div class="pxp-composer-row">
+                            <div class="pxp-cats">
+                                <button type="button" t-att-class="state.category === 'general' ? 'pxp-cat active' : 'pxp-cat'" t-on-click="() => this.setCategory('general')">💬 General</button>
+                                <button type="button" t-att-class="state.category === 'classifieds' ? 'pxp-cat active' : 'pxp-cat'" t-on-click="() => this.setCategory('classifieds')">🏷️ Classifieds</button>
+                            </div>
+                            <div class="pxp-postto">
+                                <span class="pxp-muted">POST TO</span>
+                                <select class="pxp-select" t-on-change="(ev) => this.onPostTo(ev)">
+                                    <t t-foreach="postTargets" t-as="p" t-key="p.name">
+                                        <option t-att-value="p.name" t-att-selected="state.postTo === p.name" t-esc="p.icon + ' ' + p.name"/>
+                                    </t>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pxp-composer-foot">
+                            <div class="pxp-tools">
+                                <button type="button" class="pxp-tool" t-on-click="() => this.notYet('Photo upload')">🖼 Photo</button>
+                                <button type="button" class="pxp-tool" t-on-click="openRecognize">🏅 Recognize</button>
+                            </div>
+                            <button type="button" class="pxp-post" t-att-disabled="!state.draft.trim()" t-on-click="publish">➤ Post</button>
+                        </div>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-filters">
+                            <t t-foreach="feedFilters" t-as="f" t-key="f.key">
+                                <button type="button" t-att-class="state.feedFilter === f.key ? 'pxp-filter active' : 'pxp-filter'" t-on-click="() => this.setFeedFilter(f.key)">
+                                    <t t-esc="f.label"/> <span class="pxp-filter-n" t-esc="filterCount(f.key)"/>
+                                </button>
+                            </t>
+                        </div>
+                        <div t-if="!visiblePosts.length" class="pxp-empty">No posts yet. Be the first to share something.</div>
+                        <div t-foreach="visiblePosts" t-as="p" t-key="p.id" class="pxp-post-item">
+                            <div class="pxp-post-head">
+                                <span class="pxp-avatar" t-esc="p.initials"/>
+                                <div>
+                                    <div class="pxp-post-name" t-esc="p.author"/>
+                                    <div class="pxp-muted" t-esc="'employee · ' + p.time + ' · ' + p.target"/>
+                                </div>
+                            </div>
+                            <div class="pxp-post-text" t-esc="p.text"/>
+                            <div class="pxp-post-foot">
+                                <button type="button" class="pxp-link" t-on-click="() => this.toggleLike(p)">
+                                    <t t-if="p.liked">♥</t><t t-else="">♡</t> <t t-esc="p.likes"/> likes
+                                </button>
+                                <span class="pxp-muted">💬 <t t-esc="p.comments"/> comments</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pxp-side">
+                    <div class="pxp-balance">
+                        <div class="pxp-eyebrow pxp-eyebrow-amber">★ MY BALANCE</div>
+                        <div class="pxp-balance-val"><t t-esc="walletBalance"/> <span>pts</span></div>
+                    </div>
+                    <div class="pxp-card pxp-action-card" t-on-click="openRecognize">
+                        <span class="pxp-action-ic">🏅</span>
+                        <div><div class="pxp-action-t">Recognize</div><div class="pxp-muted">Appreciate a colleague</div></div>
+                    </div>
+                    <div class="pxp-card pxp-action-card" t-on-click="openRecognize">
+                        <span class="pxp-action-ic pxp-action-ic-purple">✦</span>
+                        <div><div class="pxp-action-t">Nominate Peer</div><div class="pxp-muted">For a culture value</div></div>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">📈 Company Pulse</div>
+                        <div class="pxp-stats">
+                            <div><div class="pxp-stat-v" t-esc="state.posts.length"/><div class="pxp-muted">Total Posts</div></div>
+                            <div><div class="pxp-stat-v" t-esc="state.recog ? state.recog.totals.recognitions : 0"/><div class="pxp-muted">Recognitions</div></div>
+                            <div><div class="pxp-stat-v" t-esc="state.recog ? state.recog.totals.employees : 0"/><div class="pxp-muted">Team Size</div></div>
+                            <div><div class="pxp-stat-v" t-esc="state.recog ? state.recog.totals.points_given : 0"/><div class="pxp-muted">Points Given</div></div>
+                        </div>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🎂 Birthdays</div>
+                        <div t-if="!state.birthdays.length" class="pxp-muted">No birthdays this month.</div>
+                        <t t-foreach="state.birthdays" t-as="b" t-key="b.name + b.date">
+                            <div class="pxp-cele">
+                                <span class="pxp-avatar pxp-avatar-sm" t-esc="b.initials"/>
+                                <b t-esc="b.name"/>
+                                <span class="pxp-muted" t-esc="b.date"/>
+                                <span class="pxp-chip" t-esc="b.when"/>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🎊 Work Anniversaries</div>
+                        <div t-if="!state.anniversaries.length" class="pxp-muted">No upcoming work anniversaries.</div>
+                        <t t-foreach="state.anniversaries" t-as="a" t-key="a.name + a.date">
+                            <div class="pxp-cele">
+                                <span class="pxp-avatar pxp-avatar-sm" t-esc="a.initials"/>
+                                <b t-esc="a.name"/>
+                                <span class="pxp-muted" t-esc="a.years + (a.years === 1 ? ' year · ' : ' years · ') + a.date"/>
+                                <span class="pxp-chip" t-esc="a.when"/>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ RECOGNITION (manager + employee) ============ -->
+            <div t-if="state.tab === 'Recognition'" class="pxp-stack">
+                <div class="pxp-kpis">
+                    <t t-if="isManager">
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🏆 RECOGNITIONS</div><div class="pxp-kpi-v" t-esc="state.recog.totals.recognitions"/><div class="pxp-muted">this period</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🏅 BADGES</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">active</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">★ POINTS GIVEN</div><div class="pxp-kpi-v" t-esc="state.recog.totals.points_given"/><div class="pxp-muted">last 30d</div></div>
+                    </t>
+                    <t t-else="">
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🏅 MY BADGES</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">available</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">★ MY POINTS</div><div class="pxp-kpi-v" t-esc="walletBalance"/><div class="pxp-muted">wallet</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">📈 MY RANK</div><div class="pxp-kpi-v" t-esc="'#' + state.recog.me.rank"/><div class="pxp-muted" t-esc="'of ' + state.recog.totals.employees"/></div>
+                    </t>
+                </div>
+
+                <div class="pxp-two">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🏆 Most Recognized</div>
+                        <table class="pxp-table">
+                            <thead><tr><th>#</th><th>EMPLOYEE</th><th>POINTS</th></tr></thead>
+                            <tbody>
+                                <tr t-if="!state.recog.most_recognized.length"><td colspan="3" class="pxp-empty">No data yet.</td></tr>
+                                <t t-foreach="state.recog.most_recognized" t-as="r" t-key="r_index">
+                                    <tr><td t-esc="r_index + 1"/><td t-esc="r.name"/><td t-esc="r.points"/></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🎖️ Top Recognizers</div>
+                        <table class="pxp-table">
+                            <thead><tr><th>#</th><th>EMPLOYEE</th><th>GIVEN</th></tr></thead>
+                            <tbody>
+                                <tr t-if="!state.recog.top_recognizers.length"><td colspan="3" class="pxp-empty">No data yet.</td></tr>
+                                <t t-foreach="state.recog.top_recognizers" t-as="r" t-key="r_index">
+                                    <tr><td t-esc="r_index + 1"/><td t-esc="r.name"/><td t-esc="r.given"/></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pxp-two">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🏅 Badge Store</div>
+                        <div class="pxp-empty">No badges defined yet.</div>
+                    </div>
+                    <div t-if="isManager" class="pxp-card">
+                        <div class="pxp-side-title"><span>✅ Approvals</span><span class="pxp-muted">0 pending</span></div>
+                        <div class="pxp-empty">No approval requests right now.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ CULTURE OS (manager only) ============ -->
+            <div t-if="state.tab === 'Culture OS' and isManager" class="pxp-stack">
+                <div class="pxp-subtabs">
+                    <button type="button" t-att-class="state.cultureView === 'dashboard' ? 'pxp-subtab active' : 'pxp-subtab'" t-on-click="() => this.setCultureView('dashboard')">📊 Dashboard</button>
+                    <button type="button" t-att-class="state.cultureView === 'coaching' ? 'pxp-subtab active' : 'pxp-subtab'" t-on-click="() => this.setCultureView('coaching')">🧑‍🏫 Coaching</button>
+                </div>
+
+                <t t-if="state.cultureView === 'dashboard'">
+                    <div class="pxp-cultbar">
+                        <div class="pxp-muted">Culture analytics</div>
+                        <div class="pxp-seg">
+                            <t t-foreach="['7','30','90']" t-as="d" t-key="d">
+                                <button type="button" t-att-class="state.cultureRange === d ? 'pxp-seg-btn active' : 'pxp-seg-btn'" t-on-click="() => this.setCultureRange(d)" t-esc="d + ' Days'"/>
+                            </t>
+                        </div>
+                        <button type="button" class="pxp-tool" t-on-click="() => this.notYet('Export')">⬇ Export</button>
+                    </div>
+                    <div class="pxp-filterbar">
+                        <span class="pxp-muted">Filters</span>
+                        <select class="pxp-select" t-on-change="(ev) => this.setCultureFilter('cultureDept', ev)">
+                            <option value="">All departments</option>
+                            <t t-foreach="state.recog.options.departments" t-as="d" t-key="d">
+                                <option t-att-value="d" t-att-selected="state.cultureDept === d" t-esc="d"/>
+                            </t>
+                        </select>
+                        <select class="pxp-select" t-on-change="(ev) => this.setCultureFilter('cultureDesig', ev)">
+                            <option value="">All designations</option>
+                            <t t-foreach="state.recog.options.designations" t-as="g" t-key="g">
+                                <option t-att-value="g" t-att-selected="state.cultureDesig === g" t-esc="g"/>
+                            </t>
+                        </select>
+                        <select class="pxp-select" disabled="disabled"><option>All grades</option></select>
+                        <select class="pxp-select" disabled="disabled"><option>All locations</option></select>
+                        <select class="pxp-select" disabled="disabled"><option>Any status</option></select>
+                    </div>
+                    <div class="pxp-muted">● Whole organization · <t t-esc="state.recog.totals.employees"/> people</div>
+
+                    <div class="pxp-kpis">
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🏆 TOTAL RECOGNITIONS</div><div class="pxp-kpi-v" t-esc="totalDisplay"/></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🧭 CULTURE VALUES</div><div class="pxp-kpi-v" t-esc="valuesDisplay"/></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">❤️ CULTURE HEALTH</div><div class="pxp-kpi-v" t-esc="healthDisplay"/></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🎯 TOP VALUE</div><div class="pxp-kpi-v" t-esc="state.recog.totals.top_value || '—'"/></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">💎 NEEDS FOCUS</div><div class="pxp-kpi-v" t-esc="needsDisplay"/><div class="pxp-muted">values not used yet</div></div>
+                    </div>
+
+                    <div class="pxp-two">
+                        <div class="pxp-card">
+                            <div class="pxp-side-title">🎯 Recognition Coverage <span class="pxp-muted">last <t t-esc="state.recog.totals.period_days"/> days</span></div>
+                            <div class="pxp-kpi-v" t-esc="coveragePct + '%'"/>
+                            <div class="pxp-muted">Share of employees who gave a recognition</div>
+                            <div class="pxp-bar"><div class="pxp-bar-fill" t-att-style="'width:' + coveragePct + '%'"/></div>
+                            <div class="pxp-cov-row"><span>Peer vs manager</span><b t-esc="state.recog.totals.peer_pct + '% / ' + state.recog.totals.manager_pct + '%'"/></div>
+                            <div class="pxp-cov-row"><span>Concentration (top 3)</span><b t-esc="state.recog.totals.concentration + '%'"/></div>
+                            <div class="pxp-cov-row"><span>Reached</span><b t-esc="reachedText"/></div>
+                        </div>
+                        <div class="pxp-card">
+                            <div class="pxp-side-title">⚠️ Overlooked &amp; at-risk</div>
+                            <div t-if="!overlookedValues.length" class="pxp-empty">Every culture value has been recognised.</div>
+                            <t t-foreach="overlookedValues" t-as="v" t-key="v.value">
+                                <div class="pxp-rec-item"><span class="pxp-chip" t-esc="v.value"/> <span class="pxp-muted">not recognised yet</span></div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">Recognition Distribution by Culture Value</div>
+                        <div class="pxp-muted">All Culture Values</div>
+                        <table class="pxp-table">
+                            <thead><tr><th>VALUE</th><th>RECOGNITIONS</th><th>UNIQUE GIVERS</th><th>SHARE</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="cultureValues" t-as="v" t-key="v.value">
+                                    <tr><td t-esc="v.value"/><td t-esc="v.count"/><td t-esc="v.givers"/><td t-esc="v.share + '%'"/></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">📈 <t t-esc="state.recog.totals.period_days"/>-Day Recognition Trend</div>
+                        <div t-if="!trendHasData" class="pxp-empty">Not enough data for a trend yet.</div>
+                        <div t-else="" class="pxp-trend">
+                            <t t-foreach="state.recog.totals.buckets" t-as="b" t-key="b_index">
+                                <div class="pxp-trend-col">
+                                    <div class="pxp-trend-track"><div class="pxp-trend-bar" t-att-style="'height:' + barHeight(b.count) + '%'"/></div>
+                                    <div class="pxp-muted" t-esc="b.label"/>
+                                    <div class="pxp-muted" t-esc="b.count"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="pxp-card pxp-ai">
+                        <div class="pxp-eyebrow">✦ Kredily AI · Culture Summary</div>
+                        <div class="pxp-post-text" t-esc="summaryText"/>
+                    </div>
+                </t>
+
+                <t t-if="state.cultureView === 'coaching'">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🧑‍🏫 Coaching</div>
+                        <div class="pxp-empty">Coaching suggestions appear once there are recognitions to review.</div>
+                    </div>
+                </t>
+            </div>
+
+            <!-- ============ GIFT VOUCHERS (manager + employee) ============ -->
+            <div t-if="state.tab === 'Gift Vouchers'" class="pxp-stack">
+                <div class="pxp-kpis">
+                    <div class="pxp-kpi"><div class="pxp-kpi-l">★ CURRENT BALANCE</div><div class="pxp-kpi-v" t-esc="walletBalance"/><div class="pxp-muted">pts</div></div>
+                    <div class="pxp-kpi"><div class="pxp-kpi-l">📈 LIFETIME EARNED</div><div class="pxp-kpi-v" t-esc="walletBalance"/><div class="pxp-muted">pts</div></div>
+                    <div class="pxp-kpi"><div class="pxp-kpi-l">🎁 REDEEMED</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">pts</div></div>
+                    <div class="pxp-kpi"><div class="pxp-kpi-l">⏳ EXPIRED</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">pts</div></div>
+                </div>
+
+                <div class="pxp-card">
+                    <div class="pxp-side-title">🛒 Buy Points</div>
+                    <div class="pxp-muted">₹1 = 1 point · instant credit after payment</div>
+                    <div class="pxp-secure">
+                        <div class="pxp-eyebrow">⚡ SECURE PAYMENT VIA RAZORPAY</div>
+                        <div class="pxp-muted">Pay by UPI, card or netbanking. Points are credited to your wallet as soon as the payment settles.</div>
+                    </div>
+                    <div class="pxp-packs">
+                        <t t-foreach="packs" t-as="p" t-key="p.name">
+                            <div t-att-class="p.popular ? 'pxp-pack popular' : 'pxp-pack'">
+                                <div class="pxp-pack-n" t-esc="p.name"/>
+                                <div class="pxp-pack-v" t-esc="p.points.toLocaleString('en-IN')"/>
+                                <div class="pxp-muted">points</div>
+                                <div class="pxp-pack-p" t-esc="'₹' + p.price.toLocaleString('en-IN')"/>
+                                <button type="button" class="pxp-tool" disabled="disabled">Pay</button>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="pxp-custom">
+                        <input type="text" class="pxp-input" disabled="disabled" placeholder="Custom Amount (₹)"/>
+                        <button type="button" class="pxp-tool" disabled="disabled">💳 Pay Now</button>
+                    </div>
+                    <div class="pxp-muted">Payments aren't connected to this workspace yet, so points can't be bought here.</div>
+                </div>
+
+                <div class="pxp-card">
+                    <div class="pxp-side-title">🎁 Gift Vouchers</div>
+                    <div class="pxp-muted" t-esc="walletBalance + ' pts available'"/>
+                    <div class="pxp-muted">Redeem with points or pay directly, for yourself or as a gift to a colleague.</div>
+                    <div class="pxp-subtabs">
+                        <t t-foreach="walletTabs" t-as="w" t-key="w">
+                            <button type="button" t-att-class="state.walletView === w ? 'pxp-subtab active' : 'pxp-subtab'" t-on-click="() => this.setWalletView(w)" t-esc="w"/>
+                        </t>
+                    </div>
+                    <div class="pxp-chips">
+                        <t t-foreach="voucherCategories" t-as="c" t-key="c">
+                            <span class="pxp-chip" t-esc="c"/>
+                        </t>
+                    </div>
+                    <div class="pxp-empty">
+                        <t t-if="state.walletView === 'Browse Vouchers'">No vouchers available yet.</t>
+                        <t t-else="">Nothing here yet.</t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ MY INSIGHTS (manager + employee) ============ -->
+            <div t-if="state.tab === 'My Insights'" class="pxp-stack">
+                <div class="pxp-two">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">📊 My Culture Insights</div>
+                        <div class="pxp-kpi-v" t-esc="scoreText"/>
+                        <div class="pxp-muted" t-esc="scoreLabelText"/>
+                        <div class="pxp-muted pxp-score-note">Calculated from your recognitions: activity (up to 50), value variety (up to 25), giving (25).</div>
+                    </div>
+                    <div class="pxp-card">
+                        <div class="pxp-kpis pxp-kpis-2">
+                            <div class="pxp-kpi"><div class="pxp-kpi-l">Recognitions Sent</div><div class="pxp-kpi-v" t-esc="state.recog.me.sent"/></div>
+                            <div class="pxp-kpi"><div class="pxp-kpi-l">Received</div><div class="pxp-kpi-v" t-esc="state.recog.me.received"/></div>
+                        </div>
+                        <div class="pxp-kpis pxp-kpis-2">
+                            <div class="pxp-kpi"><div class="pxp-kpi-v" t-esc="'🎯 ' + (state.recog.me.top_value || '—')"/><div class="pxp-kpi-l">Most Recognized</div></div>
+                            <div class="pxp-kpi"><div class="pxp-kpi-v" t-esc="'💎 ' + state.recog.me.needs_value"/><div class="pxp-kpi-l">Needs Attention</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pxp-card pxp-ai">
+                    <div class="pxp-eyebrow">AI · Your culture impact</div>
+                    <div class="pxp-post-text" t-esc="impactText"/>
+                </div>
+
+                <div class="pxp-card">
+                    <div class="pxp-side-title">✦ AI Coaching Tips <span class="pxp-muted">this week</span></div>
+                    <div t-if="state.recog.me.sent === 0" class="pxp-rec-item">
+                        <div>Send your first recognition this week <span class="pxp-prio">HIGH</span></div>
+                        <div class="pxp-muted">Teams whose managers recognize weekly show measurably higher engagement.</div>
+                    </div>
+                    <div t-else="" class="pxp-rec-item">
+                        <div>Keep it up — you've recognised <t t-esc="state.recog.me.sent"/> colleague(s).</div>
+                    </div>
+                </div>
+
+                <div class="pxp-card">
+                    <div class="pxp-side-title">⚡ Action Suggestions <span class="pxp-count">1</span></div>
+                    <div class="pxp-rec-item">
+                        <div>Recognize someone <span class="pxp-prio">HIGH</span></div>
+                        <button type="button" class="pxp-tool" t-on-click="openRecognize">Open</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ ME (manager + employee) ============ -->
+            <div t-if="state.tab === 'Me'" class="pxp-stack">
+                <div class="pxp-subtabs">
+                    <t t-foreach="meViews" t-as="mv" t-key="mv.key">
+                        <button type="button" t-att-class="state.meView === mv.key ? 'pxp-subtab active' : 'pxp-subtab'" t-on-click="() => this.setMeView(mv.key)" t-esc="mv.label"/>
+                    </t>
+                </div>
+
+                <t t-if="state.meView === 'wallet'">
+                    <div class="pxp-kpis">
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">★ CURRENT BALANCE</div><div class="pxp-kpi-v" t-esc="walletBalance"/><div class="pxp-muted">pts</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">📈 LIFETIME EARNED</div><div class="pxp-kpi-v" t-esc="walletBalance"/><div class="pxp-muted">pts</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">🎁 REDEEMED</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">pts</div></div>
+                        <div class="pxp-kpi"><div class="pxp-kpi-l">⏳ EXPIRED</div><div class="pxp-kpi-v">0</div><div class="pxp-muted">pts</div></div>
+                    </div>
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🕐 Transaction History</div>
+                        <div t-if="!state.recog.me.history.length" class="pxp-empty">No wallet activity yet.</div>
+                        <t t-foreach="state.recog.me.history" t-as="h" t-key="h.id">
+                            <div class="pxp-rec-item"><div><b t-esc="'+' + h.points + ' pts'"/> from <t t-esc="h.giver"/> · <span class="pxp-chip" t-esc="h.value"/></div><div class="pxp-muted" t-esc="h.time"/></div>
+                        </t>
+                    </div>
+                    <div class="pxp-two">
+                        <div class="pxp-card">
+                            <div class="pxp-side-title">🧾 Purchase History</div>
+                            <div class="pxp-empty">No point purchases yet.</div>
+                        </div>
+                        <div class="pxp-card">
+                            <div class="pxp-side-title">🎁 Redemption History</div>
+                            <div class="pxp-empty">No redemptions yet.</div>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-if="state.meView === 'profile'">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🙋 My Profile</div>
+                        <div class="pxp-post-head"><span class="pxp-avatar" t-esc="initials"/><div><div class="pxp-post-name" t-esc="userName"/><div class="pxp-muted" t-esc="state.me.title || '—'"/></div></div>
+                        <div class="pxp-muted" t-esc="state.me.email || '—'"/>
+                    </div>
+                </t>
+
+                <t t-if="state.meView === 'badges'">
+                    <div class="pxp-card">
+                        <div class="pxp-side-title">🏅 My Badges</div>
+                        <div class="pxp-empty">No badges yet.</div>
+                    </div>
+                </t>
+            </div>
+
+            <!-- ============ DIRECTORY (manager only) ============ -->
+            <div t-if="state.tab === 'Directory' and isManager" class="pxp-stack">
+                <div class="pxp-card">
+                    <div class="pxp-side-title">👥 Team Directory <span class="pxp-muted" t-esc="state.dir.total + ' members'"/></div>
+                    <table class="pxp-table">
+                        <thead><tr><th>EMPLOYEE</th><th>EMAIL</th><th>ROLE</th></tr></thead>
+                        <tbody>
+                            <tr t-if="!state.dir.rows.length"><td colspan="3" class="pxp-empty">No employees found.</td></tr>
+                            <t t-foreach="state.dir.rows" t-as="e" t-key="e.id">
+                                <tr>
+                                    <td><span class="pxp-avatar pxp-avatar-sm" t-esc="e.initials"/> <span t-esc="e.name"/></td>
+                                    <td t-esc="e.email || '—'"/>
+                                    <td t-esc="e.role || '—'"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============ RECOGNIZE POP-UP (matches Kredily "Recognize a Colleague") ============ -->
+            <div t-if="state.showRecognize" class="pxp-modal-bg">
+                <div class="pxp-modal">
+                    <div class="pxp-modal-head">
+                        <div class="pxp-modal-title">
+                            <span class="pxp-modal-ic">🏅</span>
+                            <div>
+                                <div class="pxp-side-title">Recognize a Colleague</div>
+                                <div class="pxp-muted">Send a badge and appreciation to a team member.</div>
+                            </div>
+                        </div>
+                        <button type="button" class="pxp-icon-btn" title="Close" t-on-click="closeRecognize">×</button>
+                    </div>
+                    <label class="pxp-label">Who are you recognizing?</label>
+                    <select class="pxp-select pxp-select-full" t-on-change="(ev) => this.onRecForm('receiver_id', ev)">
+                        <option value="">Select team member…</option>
+                        <t t-foreach="state.dir.rows" t-as="e" t-key="e.id">
+                            <option t-att-value="e.id" t-att-selected="state.recForm.receiver_id == e.id" t-esc="e.name"/>
+                        </t>
+                    </select>
+                    <label class="pxp-label">Choose a badge</label>
+                    <div class="pxp-badge-grid">
+                        <t t-foreach="values" t-as="v" t-key="v">
+                            <button type="button" t-att-class="state.recForm.value === v ? 'pxp-badge-opt active' : 'pxp-badge-opt'" t-on-click="() => this.setRecValue(v)">
+                                <span class="pxp-badge-ic">🏅</span>
+                                <span t-esc="v"/>
+                            </button>
+                        </t>
+                    </div>
+                    <label class="pxp-label">Recognition message</label>
+                    <textarea class="pxp-input pxp-textarea" placeholder="What are you recognizing them for?" t-att-value="state.recForm.message" t-on-input="(ev) => this.onRecForm('message', ev)"/>
+                    <div class="pxp-row-end">
+                        <button type="button" class="pxp-tool" t-on-click="closeRecognize">Cancel</button>
+                        <button type="button" class="pxp-post" t-att-disabled="!canSendRecognition" t-on-click="sendRecognition">Give Recognition</button>
+                    </div>
+                </div>
+            </div>
+            <div class="pxp-footer">
+                <span>© PeopleProsper Technologies Pvt. Ltd. 2026</span>
+                <span>Terms &amp; Conditions</span>
+                <span>Privacy Policy</span>
+            </div>
+        </div>
+    </t>
+</templates>
