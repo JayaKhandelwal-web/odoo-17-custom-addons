@@ -9,6 +9,10 @@ class ResPartnerTransporters(models.Model):
     _inherit = 'res.partner'
 
     transporters_staff_id = fields.Many2one('res.users', string='Staff')
+    transporters_contact_name = fields.Char(string='Contact Name')
+    transporters_registered_name = fields.Char(string='Registered Company Name')
+    transporters_facebook = fields.Char(string='Facebook')
+    transporters_skype = fields.Char(string='Skype')
     transporters_credit_limit = fields.Float(string='Credit Limit')
     transporters_order_ids = fields.One2many('transporters.order', 'customer_id', string='Transport Orders')
     transporters_orders_count = fields.Integer(string='Orders Count', compute='_compute_transporters_order_stats')
