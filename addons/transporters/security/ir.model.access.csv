@@ -5,3 +5,4 @@ access_transporters_vehicle_internal,transporters.vehicle.internal,model_transpo
 access_transporters_dashboard_internal,transporters.dashboard.internal,model_transporters_dashboard,base.group_user,1,0,0,0
 access_transporters_order_leg_internal,transporters.order.leg.internal,model_transporters_order_leg,base.group_user,1,1,1,1
 access_transporters_order_line_internal,transporters.order.line.internal,model_transporters_order_line,base.group_user,1,1,1,1
+access_transporters_vehicle_type_internal,transporters.vehicle.type.internal,model_transporters_vehicle_type,base.group_user,1,1,1,1

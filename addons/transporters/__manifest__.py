@@ -18,6 +18,7 @@
         'security/ir.model.access.csv',
 
         'data/transporters_sequence.xml',
+        'data/transporters_vehicle_type_data.xml',
 
         'views/transporters_order_views.xml',
         'views/transporters_driver_views.xml',
