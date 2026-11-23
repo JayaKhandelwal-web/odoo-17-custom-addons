@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="vehicle_type_51_seater" model="transporters.vehicle.type">
+            <field name="name">51 Seater 2*2 2025 Model</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="vehicle_type_50_seater" model="transporters.vehicle.type">
+            <field name="name">50 Seater 2*2 Automatic Air Suspension Coach</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="vehicle_type_49_seater" model="transporters.vehicle.type">
+            <field name="name">49 Seater AC/NON AC Coach</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="vehicle_type_48_seater" model="transporters.vehicle.type">
+            <field name="name">48 Seater 2*2 Volvo pattern AC Coach</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="vehicle_type_45_seater" model="transporters.vehicle.type">
+            <field name="name">45 Seater 2*2 Leather Seats Coach</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="vehicle_type_33_seater" model="transporters.vehicle.type">
+            <field name="name">33 Seater Super Luxury Business Class Coach</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="vehicle_type_41_seater" model="transporters.vehicle.type">
+            <field name="name">41 Seater 2*2 Leather Seats Business Class Coach</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="vehicle_type_urbania_17" model="transporters.vehicle.type">
+            <field name="name">Force Urbania 17 Seater</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="vehicle_type_tempo_26" model="transporters.vehicle.type">
+            <field name="name">Force Tempo Traveller 26 Seater</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="vehicle_type_tempo_17" model="transporters.vehicle.type">
+            <field name="name">Force Tempo Traveller 17 Seater</field>
+            <field name="sequence">100</field>
+        </record>
+        <record id="vehicle_type_dzire" model="transporters.vehicle.type">
+            <field name="name">Swift Dzire TourS</field>
+            <field name="sequence">110</field>
+        </record>
+        <record id="vehicle_type_bolero_neo" model="transporters.vehicle.type">
+            <field name="name">Bolero Neo</field>
+            <field name="sequence">120</field>
+        </record>
+        <record id="vehicle_type_scorpio" model="transporters.vehicle.type">
+            <field name="name">Scorpio Classic</field>
+            <field name="sequence">130</field>
+        </record>
+        <record id="vehicle_type_innova" model="transporters.vehicle.type">
+            <field name="name">Innova Crysta</field>
+            <field name="sequence">140</field>
+        </record>
+        <record id="vehicle_type_tavera" model="transporters.vehicle.type">
+            <field name="name">Tavera 9 Seater</field>
+            <field name="sequence">150</field>
+        </record>
+        <record id="vehicle_type_audi_q3" model="transporters.vehicle.type">
+            <field name="name">Audi Q3</field>
+            <field name="sequence">160</field>
+        </record>
+        <record id="vehicle_type_fortuner" model="transporters.vehicle.type">
+            <field name="name">Fortuner</field>
+            <field name="sequence">170</field>
+        </record>
+    </data>
+</odoo>

@@ -51,7 +51,10 @@
             <!-- ═══════════ MAIN ═══════════ -->
             <div class="tp_main">
                 <div class="tp_topbar">
-                    <div class="tp_breadcrumb">Home <span class="tp_bc_sep">&gt;</span> <span class="tp_bc_active"><t t-esc="pageLabel"/></span></div>
+                    <div class="tp_breadcrumb">Home <span class="tp_bc_sep">&gt;</span>
+                        <t t-if="pageParentLabel"> <t t-esc="pageParentLabel"/> <span class="tp_bc_sep">&gt;</span></t>
+                        <span class="tp_bc_active"><t t-esc="pageLabel"/></span>
+                    </div>
                     <div class="tp_search_wrap">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input type="text" placeholder="Search orders, customers, invoices..."/>
@@ -253,104 +256,1475 @@
 
                     <!-- ═══════════ ORDERS ═══════════ -->
                     <t t-if="state.activePage === 'orders'">
-                        <div class="tp_list_header">
-                            <h2>Orders</h2>
-                            <button type="button" class="tp_primary_btn" t-on-click="onQuickAdd">+ New Order</button>
+                        <div class="tp_orders_header">
+                            <div>
+                                <h2>Orders</h2>
+                                <div class="tp_orders_subtitle">Quotes, confirmations and the full pipeline.</div>
+                            </div>
+                            <div class="tp_orders_header_right">
+                                <div class="tp_view_toggle">
+                                    <button type="button" t-attf-class="tp_view_toggle_btn {{ state.ordersViewMode === 'pipeline' ? 'tp_view_toggle_active' : '' }}" t-on-click="() => this.setOrdersViewMode('pipeline')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                        Pipeline
+                                    </button>
+                                    <button type="button" t-attf-class="tp_view_toggle_btn {{ state.ordersViewMode === 'list' ? 'tp_view_toggle_active' : '' }}" t-on-click="() => this.setOrdersViewMode('list')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                        List
+                                    </button>
+                                    <button type="button" t-attf-class="tp_view_toggle_btn {{ state.ordersViewMode === 'kanban' ? 'tp_view_toggle_active' : '' }}" t-on-click="() => this.setOrdersViewMode('kanban')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="10"/></svg>
+                                        Kanban
+                                    </button>
+                                </div>
+                                <button type="button" class="tp_primary_btn" t-on-click="onQuickAdd">+ Add order</button>
+                            </div>
                         </div>
-                        <div class="tp_tabs">
-                            <t t-foreach="orderStatusTabs" t-as="tab" t-key="tab.key">
-                                <div t-attf-class="tp_tab {{ state.ordersStatus === tab.key ? 'tp_tab_active' : '' }}"
-                                     t-on-click="() => this.setOrdersStatus(tab.key)"><t t-esc="tab.label"/></div>
-                            </t>
+
+                        <div class="tp_orders_toolbar">
+                            <button type="button" t-attf-class="tp_adv_search_btn {{ state.ordersAdvancedSearchOpen ? 'tp_adv_search_btn_active' : '' }}" t-on-click="toggleOrdersAdvancedSearch">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+                                Advanced Search
+                            </button>
+                            <span class="tp_date_types">Date types <strong>Travel</strong></span>
                         </div>
-                        <div class="tp_table_card">
-                            <div class="tp_table_controls">
-                                <label class="tp_search_label">Search:
-                                    <input type="text" t-att-value="state.ordersSearch" t-on-input="onOrdersSearchInput"/>
+
+                        <div t-if="state.ordersAdvancedSearchOpen" class="tp_orders_search_bar">
+                            <input type="text" placeholder="Search keyword..." t-att-value="state.ordersSearch" t-on-input="onOrdersSearchInput"/>
+                            <button type="button" class="tp_search_go_btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- ── Pipeline board (sales stages) ───────────────────── -->
+                        <div t-if="state.ordersViewMode === 'pipeline'" class="tp_kanban_scroll">
+                            <div class="tp_kanban_board">
+                                <t t-foreach="kanbanColumns" t-as="col" t-key="col.key">
+                                    <div t-attf-class="tp_kanban_col tp_kanban_col_{{ col.key }}">
+                                        <div class="tp_kanban_col_head">
+                                            <span class="tp_kanban_col_title"><t t-esc="col.label"/></span>
+                                            <span class="tp_kanban_col_count"><t t-esc="col.count"/> · <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.total)"/> INR</span>
+                                        </div>
+                                        <div class="tp_kanban_col_weighted">Weighted <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(col.weighted)"/> INR · <t t-esc="col.probability"/>%</div>
+                                        <div class="tp_kanban_cards">
+                                            <t t-if="!col.orders.length">
+                                                <div class="tp_kanban_empty">No deals.</div>
+                                            </t>
+                                            <t t-foreach="col.orders" t-as="row" t-key="row.id">
+                                                <div class="tp_kanban_card" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
+                                                    <div class="tp_kanban_card_top">
+                                                        <span class="tp_kanban_card_title"><t t-esc="row.name"/> · <t t-esc="m2oName(row.customer_id)"/></span>
+                                                        <span class="tp_kanban_card_amount"><t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(row.amount_total)"/> INR</span>
+                                                    </div>
+                                                    <div t-if="row.pickup_location" class="tp_kanban_card_line">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                                        <span><t t-esc="row.pickup_location"/></span>
+                                                    </div>
+                                                    <div t-if="vehicleLabel(row)" class="tp_kanban_card_chip">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                                                        <span><t t-esc="vehicleLabel(row)"/></span>
+                                                    </div>
+                                                    <div t-if="row.travel_date" class="tp_kanban_card_chip tp_kanban_card_chip_date">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                                        <span><t t-esc="formatTravelDate(row)"/></span>
+                                                    </div>
+                                                    <div class="tp_kanban_card_footer"><t t-esc="daysInStage(row)"/></div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- ── Flat kanban cards (no stage grouping) ───────────── -->
+                        <div t-if="state.ordersViewMode === 'kanban'" class="tp_kanban_scroll">
+                            <div class="tp_kanban_flat_grid">
+                                <t t-if="!filteredOrdersRows.length">
+                                    <div class="tp_kanban_empty">No orders yet.</div>
+                                </t>
+                                <t t-foreach="filteredOrdersRows" t-as="row" t-key="row.id">
+                                    <div class="tp_kanban_card" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
+                                        <div class="tp_kanban_card_top">
+                                            <span class="tp_kanban_card_title"><t t-esc="row.name"/> · <t t-esc="m2oName(row.customer_id)"/></span>
+                                            <span class="tp_kanban_card_amount"><t t-esc="valueLabel(row)"/></span>
+                                        </div>
+                                        <div t-if="row.pickup_location" class="tp_kanban_card_line">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                            <span><t t-esc="row.pickup_location"/></span>
+                                        </div>
+                                        <div t-if="vehicleLabel(row)" class="tp_kanban_card_chip">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                                            <span><t t-esc="vehicleLabel(row)"/></span>
+                                        </div>
+                                        <div t-if="row.travel_date" class="tp_kanban_card_chip tp_kanban_card_chip_date">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                            <span><t t-esc="formatTravelDate(row)"/></span>
+                                        </div>
+                                        <div class="tp_kanban_card_footer"><t t-esc="stateLabel(row.state)"/> · <t t-esc="openedLabel(row)"/></div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- ── List view (matches reference Orders table) ──────── -->
+                        <t t-if="state.ordersViewMode === 'list'">
+                            <div class="tp_tabs">
+                                <t t-foreach="orderStatusTabs" t-as="tab" t-key="tab.key">
+                                    <div t-attf-class="tp_tab {{ state.ordersStatus === tab.key ? 'tp_tab_active' : '' }}"
+                                         t-on-click="() => this.setOrdersStatus(tab.key)"><t t-esc="tab.label"/></div>
+                                </t>
+                            </div>
+                            <div class="tp_table_card">
+                                <div class="tp_table_scroll">
+                                    <div class="tp_table_inner">
+                                        <div class="tp_orders_table_controls">
+                                            <div class="tp_orders_table_controls_left">
+                                                <label>Show
+                                                    <select t-on-change="onOrdersPageSize">
+                                                        <option value="10">10</option>
+                                                        <option value="25">25</option>
+                                                        <option value="50">50</option>
+                                                    </select>
+                                                    entries
+                                                </label>
+                                                <span class="tp_select_links">
+                                                    <a href="#" t-on-click.prevent="selectAllOrdersOnPage">Select All</a> -
+                                                    <a href="#" t-on-click.prevent="selectNoneOrders">Select None</a>
+                                                </span>
+                                                <select class="tp_bulk_action_select" t-on-change="onOrdersBulkActionChange">
+                                                    <option value="">Select Action</option>
+                                                    <option value="delete">Delete</option>
+                                                </select>
+                                                <button type="button" class="tp_bulk_go_btn" t-on-click="onOrdersBulkGo">Go</button>
+                                            </div>
+                                            <label class="tp_orders_search_box">
+                                                <input type="text" placeholder="Search keyword..." t-att-value="state.ordersSearch" t-on-input="onOrdersSearchInput"/>
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                            </label>
+                                        </div>
+                                        <table class="tp_table tp_orders_table">
+                                            <thead>
+                                                <tr>
+                                                    <th class="tp_col_checkbox"/>
+                                                    <th t-on-click="() => this.onOrdersSortClick('id')">ID<span t-att-class="sortIconClass('id')"/></th>
+                                                    <th t-on-click="() => this.onOrdersSortClick('customer')">CUSTOMER<span t-att-class="sortIconClass('customer')"/></th>
+                                                    <th>SALES</th>
+                                                    <th>STATUS</th>
+                                                    <th>JOURNEY</th>
+                                                    <th t-on-click="() => this.onOrdersSortClick('travel_date')">TRAVEL DATE<span t-att-class="sortIconClass('travel_date')"/></th>
+                                                    <th>CARGO</th>
+                                                    <th t-on-click="() => this.onOrdersSortClick('amount_total')">VALUE<span t-att-class="sortIconClass('amount_total')"/></th>
+                                                    <th>STAFF</th>
+                                                    <th class="tp_col_star">
+                                                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+                                                    </th>
+                                                    <th class="tp_col_actions"/>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr t-if="!pagedOrdersRows.length"><td colspan="11" class="tp_empty">No orders yet</td></tr>
+                                                <t t-foreach="pagedOrdersRows" t-as="row" t-key="row.id">
+                                                    <tr class="tp_row_clickable" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
+                                                        <td class="tp_col_checkbox" t-on-click.stop="() => {}">
+                                                            <input type="checkbox" t-att-checked="isOrderSelected(row.id)" t-on-change="(ev) => this.toggleOrderSelected(row.id, ev)"/>
+                                                        </td>
+                                                        <td><span class="tp_link_text">#<t t-esc="row.id"/></span></td>
+                                                        <td><span class="tp_link_text"><t t-esc="m2oName(row.customer_id)"/></span></td>
+                                                        <td><t t-esc="m2oName(row.user_id)"/></td>
+                                                        <td>
+                                                            <div class="tp_status_stack">
+                                                                <span class="tp_status_pill"><t t-esc="(row.stage || 'enquiry').toUpperCase()"/></span>
+                                                                <span class="tp_status_warn">⚠ <t t-esc="daysInStage(row)"/></span>
+                                                                <span t-attf-class="tp_status_pill tp_status_pill_outline {{ row.is_opened ? 'tp_status_pill_opened' : '' }}"><t t-esc="openedLabel(row)"/></span>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div class="tp_journey_cell">
+                                                                <div class="tp_journey_line tp_journey_line_bold"><t t-esc="row.pickup_location || 'N/A'"/></div>
+                                                                <div class="tp_journey_line">To: <t t-esc="row.drop_location || 'N/A'"/></div>
+                                                                <div t-if="vehicleLabel(row)" class="tp_journey_line">Vehicle: <t t-esc="vehicleLabel(row)"/></div>
+                                                            </div>
+                                                        </td>
+                                                        <td><t t-esc="formatTravelDate(row) || row.travel_date"/></td>
+                                                        <td><t t-esc="cargoLabel(row)"/></td>
+                                                        <td><t t-esc="valueLabel(row)"/></td>
+                                                        <td><t t-esc="staffLabel(row)"/></td>
+                                                        <td class="tp_col_star">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg>
+                                                        </td>
+                                                        <td class="tp_col_actions">
+                                                            <button type="button" class="tp_row_action_btn tp_row_action_edit" title="Edit" t-on-click="(ev) => this.onEditOrderRow(row.id, ev)">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                                            </button>
+                                                            <button type="button" class="tp_row_action_btn tp_row_action_delete" title="Delete" t-on-click="(ev) => this.onDeleteOrderRow(row.id, ev)">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                        <div class="tp_table_pagination">
+                                            <span class="tp_pg_info">Showing <t t-esc="ordersFromRecord"/> to <t t-esc="ordersToRecord"/> of <t t-esc="ordersTotal"/> entries</span>
+                                            <div class="tp_pg_buttons">
+                                                <button type="button" class="tp_pg_btn" t-att-disabled="state.ordersPage &lt;= 1" t-on-click="onOrdersPrevPage">Previous</button>
+                                                <t t-foreach="ordersPageNumbers" t-as="num" t-key="num">
+                                                    <button type="button" t-attf-class="tp_pg_btn {{ state.ordersPage === num ? 'tp_pg_btn_active' : '' }}" t-on-click="() => this.goToOrdersPage(num)"><t t-esc="num"/></button>
+                                                </t>
+                                                <button type="button" class="tp_pg_btn" t-att-disabled="state.ordersPage &gt;= ordersTotalPages" t-on-click="onOrdersNextPage">Next</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+
+                    <!-- ═══════════ REPEATS ═══════════ -->
+                    <t t-if="state.activePage === 'repeats'">
+                        <div class="tp_orders_header">
+                            <div>
+                                <h2>Repeat jobs</h2>
+                                <div class="tp_orders_subtitle">Recurring orders generated on a schedule.</div>
+                            </div>
+                            <div class="tp_orders_header_right">
+                                <button type="button" class="tp_btn_amber">+ Add repeat</button>
+                            </div>
+                        </div>
+                        <div class="tp_table_outer">
+                            <div class="tp_table_card">
+                                <div class="tp_table_scroll">
+                                    <div class="tp_table_inner">
+                                        <div class="tp_table_controls tp_repeats_controls">
+                                            <label>Show
+                                                <select>
+                                                    <option value="10">10</option>
+                                                    <option value="25">25</option>
+                                                    <option value="50">50</option>
+                                                </select>
+                                                entries
+                                            </label>
+                                            <label class="tp_search_label">Search:
+                                                <input type="text"/>
+                                            </label>
+                                        </div>
+                                        <table class="tp_table">
+                                            <thead>
+                                                <tr>
+                                                    <th>REPEAT<span class="tp_sort_icon tp_sort_icon_active"/></th>
+                                                    <th>ORDER<span class="tp_sort_icon"/></th>
+                                                    <th>START<span class="tp_sort_icon"/></th>
+                                                    <th>END<span class="tp_sort_icon"/></th>
+                                                    <th>DAYS<span class="tp_sort_icon"/></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr><td colspan="5" class="tp_empty">No data available in table</td></tr>
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <th>REPEAT</th>
+                                                    <th>ORDER</th>
+                                                    <th>START</th>
+                                                    <th>END</th>
+                                                    <th>DAYS</th>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                        <div class="tp_table_pagination">
+                                            <span class="tp_pg_info">Showing 0 to 0 of 0 entries</span>
+                                            <div class="tp_pg_buttons">
+                                                <button type="button" class="tp_pg_btn" disabled="disabled">Previous</button>
+                                                <button type="button" class="tp_pg_btn" disabled="disabled">Next</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ NEW ORDER (full-page create) ═══════════ -->
+                    <t t-if="state.activePage === 'order_new'">
+                        <div class="tp_neworder_crumb">Orders <span class="tp_bc_sep">/</span> #New</div>
+                        <div class="tp_neworder_titlebar">
+                            <div class="tp_neworder_title_left">
+                                <button type="button" class="tp_icon_btn tp_neworder_back" title="Back" t-on-click="onCancelNewOrder">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                </button>
+                                <h2>New order</h2>
+                            </div>
+                            <div class="tp_neworder_title_actions">
+                                <button type="button" class="tp_btn_outline" t-on-click="onCancelNewOrder">Cancel</button>
+                                <button type="button" class="tp_primary_btn" t-att-disabled="state.orderNewSaving" t-on-click="onCreateOrder">Create order</button>
+                            </div>
+                        </div>
+
+                        <div class="tp_neworder_card">
+                            <div class="tp_neworder_card_title">Customer</div>
+                            <div class="tp_neworder_row">
+                                <label class="tp_neworder_field">
+                                    <span>Company Name</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.company_name" t-on-input="(ev) => this.onOrderNewFieldInput('company_name', ev)"/>
+                                </label>
+                                <label class="tp_neworder_field">
+                                    <span>Customer Name</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.customer_name" t-on-input="(ev) => this.onOrderNewFieldInput('customer_name', ev)"/>
                                 </label>
                             </div>
-                            <div class="tp_table_wrap">
-                                <table class="tp_table">
-                                    <thead>
-                                        <tr><th>ORDER</th><th>CUSTOMER</th><th>TRAVEL DATE</th><th>VEHICLE</th><th>DRIVER</th><th>AMOUNT</th><th>STATUS</th><th>PAYMENT</th></tr>
-                                    </thead>
+                            <div class="tp_neworder_row">
+                                <label class="tp_neworder_field">
+                                    <span>Email Address</span>
+                                    <input type="email" t-att-value="state.orderNewDraft.customer_email" t-on-input="(ev) => this.onOrderNewFieldInput('customer_email', ev)"/>
+                                </label>
+                                <label class="tp_neworder_field">
+                                    <span>Phone</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.customer_phone" t-on-input="(ev) => this.onOrderNewFieldInput('customer_phone', ev)"/>
+                                </label>
+                            </div>
+                            <div class="tp_neworder_row">
+                                <label class="tp_neworder_field">
+                                    <span>Enquiry Source</span>
+                                    <select t-att-value="state.orderNewDraft.enquiry_source" t-on-change="(ev) => this.onOrderNewFieldInput('enquiry_source', ev)">
+                                        <option value="">Select...</option>
+                                        <option value="website">Website</option>
+                                        <option value="phone">Phone</option>
+                                        <option value="email">Email</option>
+                                        <option value="referral">Referral</option>
+                                        <option value="repeat_customer">Repeat Customer</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="tp_neworder_card">
+                            <div class="tp_neworder_card_title">Lead passenger</div>
+                            <div class="tp_neworder_row">
+                                <label class="tp_neworder_field">
+                                    <span>Name</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.passenger_name" t-on-input="(ev) => this.onOrderNewFieldInput('passenger_name', ev)"/>
+                                </label>
+                                <label class="tp_neworder_field">
+                                    <span>Position</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.passenger_position" t-on-input="(ev) => this.onOrderNewFieldInput('passenger_position', ev)"/>
+                                </label>
+                            </div>
+                            <div class="tp_neworder_row">
+                                <label class="tp_neworder_field">
+                                    <span>Email</span>
+                                    <input type="email" t-att-value="state.orderNewDraft.passenger_email" t-on-input="(ev) => this.onOrderNewFieldInput('passenger_email', ev)"/>
+                                </label>
+                                <label class="tp_neworder_field">
+                                    <span>Phone</span>
+                                    <input type="text" t-att-value="state.orderNewDraft.passenger_phone" t-on-input="(ev) => this.onOrderNewFieldInput('passenger_phone', ev)"/>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="tp_neworder_card">
+                            <div class="tp_neworder_card_title_row">
+                                <div class="tp_neworder_card_title">Itinerary</div>
+                                <div class="tp_neworder_card_actions">
+                                    <button type="button" class="tp_btn_outline" t-on-click="openLineForm">Add product</button>
+                                    <button type="button" class="tp_btn_outline" t-on-click="openLegForm">+ Add transport leg</button>
+                                </div>
+                            </div>
+
+                            <div t-if="!orderNewHasItinerary and !state.orderNewLegFormOpen and !state.orderNewLineFormOpen" class="tp_neworder_empty">
+                                No transport legs or products yet — they'll be saved together with the order.
+                            </div>
+
+                            <t t-if="state.orderNewDraft.legs.length">
+                                <t t-foreach="state.orderNewDraft.legs" t-as="leg" t-key="leg_index">
+                                    <div class="tp_neworder_itin_row">
+                                        <div class="tp_neworder_itin_main">
+                                            <span class="tp_neworder_itin_badge">Leg <t t-esc="leg_index + 1"/></span>
+                                            <span class="tp_neworder_itin_text"><t t-esc="leg.pickup_location || 'N/A'"/> → <t t-esc="leg.drop_location || 'N/A'"/></span>
+                                            <span t-if="leg.travel_date" class="tp_neworder_itin_sub"><t t-esc="leg.travel_date"/><t t-if="leg.travel_time"> · <t t-esc="leg.travel_time"/></t></span>
+                                            <span t-if="legVehicleLabel(leg)" class="tp_neworder_itin_sub">Vehicle: <t t-esc="legVehicleLabel(leg)"/></span>
+                                            <span t-if="legDriverLabel(leg)" class="tp_neworder_itin_sub">Driver: <t t-esc="legDriverLabel(leg)"/></span>
+                                        </div>
+                                        <button type="button" class="tp_neworder_itin_remove" t-on-click="() => this.removeLeg(leg_index)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
+                                    </div>
+                                </t>
+                            </t>
+
+                            <t t-if="state.orderNewDraft.lines.length">
+                                <t t-foreach="state.orderNewDraft.lines" t-as="line" t-key="line_index">
+                                    <div class="tp_neworder_itin_row">
+                                        <div class="tp_neworder_itin_main">
+                                            <span class="tp_neworder_itin_badge">Product</span>
+                                            <span class="tp_neworder_itin_text"><t t-esc="line.name"/></span>
+                                            <span class="tp_neworder_itin_sub">Qty <t t-esc="line.quantity"/> × <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(line.price_unit)"/> = <t t-esc="currencySymbolDisplay"/><t t-esc="formatAmount(lineAmount(line))"/></span>
+                                        </div>
+                                        <button type="button" class="tp_neworder_itin_remove" t-on-click="() => this.removeLine(line_index)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
+                                    </div>
+                                </t>
+                            </t>
+
+                            <!-- ── Add transport leg mini-form ─────────────────── -->
+                            <div t-if="state.orderNewLegFormOpen" class="tp_neworder_miniform">
+                                <div class="tp_neworder_miniform_title">Add transport leg</div>
+                                <div class="tp_neworder_row">
+                                    <label class="tp_neworder_field">
+                                        <span>Pickup Location</span>
+                                        <input type="text" t-att-value="state.orderNewLegDraft.pickup_location" t-on-input="(ev) => this.onLegDraftFieldInput('pickup_location', ev)"/>
+                                    </label>
+                                    <label class="tp_neworder_field">
+                                        <span>Drop Location</span>
+                                        <input type="text" t-att-value="state.orderNewLegDraft.drop_location" t-on-input="(ev) => this.onLegDraftFieldInput('drop_location', ev)"/>
+                                    </label>
+                                </div>
+                                <div class="tp_neworder_row">
+                                    <label class="tp_neworder_field">
+                                        <span>Travel Date</span>
+                                        <input type="date" t-att-value="state.orderNewLegDraft.travel_date" t-on-input="(ev) => this.onLegDraftFieldInput('travel_date', ev)"/>
+                                    </label>
+                                    <label class="tp_neworder_field">
+                                        <span>Travel Time</span>
+                                        <input type="text" placeholder="e.g. 09:30 AM" t-att-value="state.orderNewLegDraft.travel_time" t-on-input="(ev) => this.onLegDraftFieldInput('travel_time', ev)"/>
+                                    </label>
+                                </div>
+                                <div class="tp_neworder_row">
+                                    <label class="tp_neworder_field">
+                                        <span>Vehicle</span>
+                                        <select t-att-value="state.orderNewLegDraft.vehicle_id" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_id', ev)">
+                                            <option value="">Select...</option>
+                                            <t t-foreach="vehicleOptions" t-as="v" t-key="v.id">
+                                                <option t-att-value="v.id"><t t-esc="v.name"/></option>
+                                            </t>
+                                        </select>
+                                    </label>
+                                    <label class="tp_neworder_field">
+                                        <span>Driver</span>
+                                        <select t-att-value="state.orderNewLegDraft.driver_id" t-on-change="(ev) => this.onLegDraftFieldInput('driver_id', ev)">
+                                            <option value="">Select...</option>
+                                            <t t-foreach="driverOptions" t-as="d" t-key="d.id">
+                                                <option t-att-value="d.id"><t t-esc="d.name"/></option>
+                                            </t>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="tp_neworder_miniform_actions">
+                                    <button type="button" class="tp_btn_outline" t-on-click="cancelLegForm">Cancel</button>
+                                    <button type="button" class="tp_primary_btn" t-on-click="saveLegForm">Save leg</button>
+                                </div>
+                            </div>
+
+                            <!-- ── Add product mini-form ───────────────────────── -->
+                            <div t-if="state.orderNewLineFormOpen" class="tp_neworder_miniform">
+                                <div class="tp_neworder_miniform_title">Add product</div>
+                                <div class="tp_neworder_row">
+                                    <label class="tp_neworder_field tp_neworder_field_wide">
+                                        <span>Description</span>
+                                        <input type="text" t-att-value="state.orderNewLineDraft.name" t-on-input="(ev) => this.onLineDraftFieldInput('name', ev)"/>
+                                    </label>
+                                </div>
+                                <div class="tp_neworder_row">
+                                    <label class="tp_neworder_field">
+                                        <span>Quantity</span>
+                                        <input type="number" step="0.01" t-att-value="state.orderNewLineDraft.quantity" t-on-input="(ev) => this.onLineDraftFieldInput('quantity', ev)"/>
+                                    </label>
+                                    <label class="tp_neworder_field">
+                                        <span>Unit Price</span>
+                                        <input type="number" step="0.01" t-att-value="state.orderNewLineDraft.price_unit" t-on-input="(ev) => this.onLineDraftFieldInput('price_unit', ev)"/>
+                                    </label>
+                                </div>
+                                <div class="tp_neworder_miniform_actions">
+                                    <button type="button" class="tp_btn_outline" t-on-click="cancelLineForm">Cancel</button>
+                                    <button type="button" class="tp_primary_btn" t-on-click="saveLineForm">Save product</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tp_neworder_bottombar">
+                            <button type="button" class="tp_btn_outline" t-on-click="onCancelNewOrder">Cancel</button>
+                            <button type="button" class="tp_primary_btn" t-att-disabled="state.orderNewSaving" t-on-click="onCreateOrder">Create order</button>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ CUSTOMER VIEW ═══════════ -->
+                    <t t-if="state.activePage === 'customer_view' and state.customerView">
+                        <div class="tp_cust_page tp_cv_page" t-on-click="closeViewMenuOutside">
+                            <div t-if="state.invoiceModal" class="tp_modal_backdrop" t-on-click.self="closeInvoiceModal">
+                                <div class="tp_modal tp_modal_wide" role="dialog">
+                                    <div class="tp_modal_head"><span>On account — invoice multiple bookings</span><button type="button" class="tp_modal_x" title="Close" t-on-click="closeInvoiceModal">×</button></div>
+                                    <div class="tp_modal_body">
+                                        <div><button type="button" class="tp_inv_create">Create Invoice</button></div>
+                                        <div class="tp_inv_card">
+                                            <div class="tp_inv_search"><span>Search:</span><input type="text" class="tp_modal_input" t-on-input="(ev) => { this.state.invoiceSearch = ev.target.value; }"/></div>
+                                            <table class="tp_inv_table">
+                                                <thead><tr><th class="tp_inv_chk"><input type="checkbox"/></th><th>#</th><th>PRICE / BALANCE</th><th>STATUS</th><th>ORDER DATE</th></tr></thead>
+                                                <tbody>
+                                                    <t t-if="!invoiceRows.length"><tr><td colspan="5" class="tp_inv_empty">No data available in table</td></tr></t>
+                                                    <t t-foreach="invoiceRows" t-as="o" t-key="o.id">
+                                                        <tr><td class="tp_inv_chk"><input type="checkbox"/></td><td><t t-esc="o.name"/></td><td>₹<t t-esc="(o.amount_total || 0).toFixed(2)"/> INR</td><td><t t-esc="(o.state || '').toUpperCase()"/></td><td><t t-esc="formatDayLabel(o.order_date)"/></td></tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                            <div class="tp_inv_foot">SHOWING <t t-esc="invoiceRows.length ? 1 : 0"/> TO <t t-esc="invoiceRows.length"/> OF <t t-esc="invoiceRows.length"/> ENTRIES</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div t-if="state.noteModal" class="tp_modal_backdrop" t-on-click.self="closeAddNote">
+                                <div class="tp_modal" role="dialog">
+                                    <div class="tp_modal_head"><span>Add note</span><button type="button" class="tp_modal_x" title="Close" t-on-click="closeAddNote">×</button></div>
+                                    <div class="tp_modal_body">
+                                        <label class="tp_modal_label">Subject</label>
+                                        <input type="text" class="tp_modal_input" t-on-input="(ev) => { this.state.noteDraft.subject = ev.target.value; }"/>
+                                        <label class="tp_modal_label">Message</label>
+                                        <textarea class="tp_modal_input tp_modal_area" t-on-input="(ev) => { this.state.noteDraft.message = ev.target.value; }"></textarea>
+                                        <label class="tp_modal_label">Date</label>
+                                        <input type="text" class="tp_modal_input" t-att-value="state.noteDraft.date" t-on-input="(ev) => { this.state.noteDraft.date = ev.target.value; }"/>
+                                        <label class="tp_modal_check"><input type="checkbox" t-on-change="(ev) => { this.state.noteDraft.starred = ev.target.checked; }"/> Starred</label>
+                                        <label class="tp_modal_check"><input type="checkbox" t-on-change="(ev) => { this.state.noteDraft.public = ev.target.checked; }"/> Public?</label>
+                                        <button type="button" class="tp_modal_submit" t-on-click="submitAddNote">Submit</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div t-if="state.customersFlash" class="tp_cust_flash">
+                                <span><t t-esc="state.customersFlash"/></span>
+                                <button type="button" class="tp_cust_flash_close" title="Close" t-on-click="() => { this.state.customersFlash = ''; }">×</button>
+                            </div>
+                            <div class="tp_cv_sticky">
+                            <div class="tp_cn_head tp_cv_head">
+                                <a href="#" class="tp_cn_back" title="Back to customers" t-on-click.prevent="() => this.setPage('customers')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                </a>
+                                <div class="tp_cn_title_wrap">
+                                    <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="() => this.setPage('customers')">Customers</a> / #<t t-esc="customerSeq(state.customerViewId)"/></div>
+                                    <div class="tp_cv_title_row">
+                                        <span class="tp_cn_avatar"><t t-esc="customerViewInitials"/></span>
+                                        <h1 class="tp_cn_title"><t t-esc="state.customerView.partner.transporters_registered_name || state.customerView.partner.name"/></h1>
+                                        <span class="tp_cv_seq">· #<t t-esc="customerSeq(state.customerViewId)"/></span>
+                                        <span class="tp_cv_badge"><span class="tp_cv_dot"></span>PROSPECT</span>
+                                        <span class="tp_cv_src">via Website</span>
+                                        <button type="button" class="tp_cv_addtag" t-on-click="() => this.toggleViewMenu('tag')">+ Tag</button>
+                                    </div>
+                                </div>
+                                <div class="tp_cv_actions">
+                                    <div class="tp_cv_dd">
+  <button type="button" class="tp_cust_btn tp_cust_btn_primary" t-on-click="() => this.toggleViewMenu('communicate')"><svg class="tp_cv_ico2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Communicate<svg class="tp_cv_chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+  <div t-if="state.customerViewMenu === 'communicate'" class="tp_cv_menu tp_cv_menu_comm">
+    <a t-attf-href="mailto:{{ state.customerView.partner.email }}" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg><span class="tp_cv_menu_text"><span>Email</span><span class="tp_cv_menu_sub"><t t-esc="state.customerView.partner.email || '—'"/></span></span></a>
+    <a t-attf-href="tel:{{ state.customerView.partner.phone }}" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span class="tp_cv_menu_text"><span>Call <t t-esc="state.customerView.partner.phone || '—'"/></span></span></a>
+    <span class="tp_cv_menu_sep"></span>
+    <span class="tp_cv_menu_item tp_cv_menu_disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="15" x2="13" y2="15"/></svg>Statement</span>
+    <span class="tp_cv_menu_item tp_cv_menu_disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>Email history</span>
+  </div>
+</div>
+                                    <div class="tp_cv_dd">
+                                        <button type="button" class="tp_cust_btn" t-on-click="() => this.toggleViewMenu('create')"><svg class="tp_cv_ico2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Create<svg class="tp_cv_chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                        <div t-if="state.customerViewMenu === 'create'" class="tp_cv_menu">
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="goNewOrderFromView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>New order</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="openAddNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>Add note</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="openInvoiceModal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><line x1="5" y1="10" x2="5" y2="20"/><line x1="9" y1="10" x2="9" y2="20"/><line x1="15" y1="10" x2="15" y2="20"/><line x1="19" y1="10" x2="19" y2="20"/><line x1="3" y1="20" x2="21" y2="20"/></svg>On-account invoice</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="openAddContact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>Add contact</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="openAddAddress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Add address</button>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cv_dd">
+                                        <button type="button" class="tp_cust_btn" t-on-click="() => this.toggleViewMenu('manage')"><svg class="tp_cv_ico2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Manage<svg class="tp_cv_chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                        <div t-if="state.customerViewMenu === 'manage'" class="tp_cv_menu">
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; this.onEditCustomerRow(state.customerViewId, { stopPropagation: () => {} }); }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit details</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; this.state.customerViewTab = 'settings'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings &amp; preferences</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; this.state.customerViewTab = 'contacts'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Contacts</button>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; this.state.customerViewTab = 'addresses'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Addresses</button>
+                                            <span class="tp_cv_menu_sep"></span>
+                                            <button type="button" class="tp_cv_menu_item" t-on-click="() => { this.state.customerViewMenu = ''; this.state.customerViewTab = 'audit'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>View audit log</button>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cv_dd">
+                                        <button type="button" class="tp_cust_btn" t-on-click="() => this.toggleViewMenu('more')"><svg class="tp_cv_ico2" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More<svg class="tp_cv_chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                        <div t-if="state.customerViewMenu === 'more'" class="tp_cv_menu tp_cv_menu_wide">
+                                            <span class="tp_cv_menu_item tp_cv_menu_disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Use legacy view</span>
+                                            <span class="tp_cv_menu_sep"></span>
+                                            <button type="button" class="tp_cv_menu_item tp_cv_menu_danger" t-on-click="() => { this.state.customerViewMenu = ''; this.deleteCustomerFromView(); }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete customer</button>
+                                            <span class="tp_cv_menu_sep"></span>
+                                            <span class="tp_cv_menu_item tp_cv_menu_disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export customer data (GDPR)</span>
+                                            <button type="button" class="tp_cv_menu_item tp_cv_menu_danger" t-on-click="() => { this.state.customerViewMenu = ''; this.gdprDeleteCustomer(); }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete customer record (GDPR)</button>
+                                            <button type="button" class="tp_cv_menu_item tp_cv_menu_danger" t-on-click="() => { this.state.customerViewMenu = ''; this.gdprDeleteCustomer(); }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete customer &amp; anonymise orders (GDPR)</button>
+                                        </div>
+                                    </div>
+                                    <span class="tp_cv_divider"></span>
+                                    <button type="button" class="tp_cust_btn tp_cv_bell" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+                                </div>
+                            </div>
+                            <div class="tp_cv_tabs_row">
+                                <button type="button" t-attf-class="tp_cv_refresh {{ state.tabLoading ? 'tp_cv_spin' : '' }}" title="Refresh" t-on-click="refreshCustomerView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+                                <div class="tp_cv_tabs">
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'overview' || !state.customerViewTab ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'overview'; }">Overview</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'orders' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'orders'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Orders <span class="tp_cv_count"><t t-esc="customerViewStats.count"/></span></span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'invoices' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'invoices'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Invoices</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'notes' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'notes'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>Notes</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'contacts' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'contacts'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Contacts</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'addresses' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'addresses'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Addresses</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'events' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'events'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg>Events</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'settings' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'settings'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</span>
+                                    <span t-attf-class="tp_cv_tab {{ state.customerViewTab === 'audit' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.customerViewTab = 'audit'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>Audit</span>
+                                </div>
+                            </div>
+                            <div t-if="state.customerViewMenu === 'tag'" class="tp_cv_tagbar">
+                                <input type="text" class="tp_cv_tag_input" placeholder="Type a tag name…" t-on-keydown="(ev) => { this.state.customerViewMenu = ev.key === 'Escape' ? '' : this.state.customerViewMenu; }"/>
+                                <button type="button" class="tp_cust_btn tp_cust_btn_primary tp_cv_tag_save" t-on-click="() => { this.state.customerViewMenu = ''; }">Save Tag</button>
+                            </div>
+                            </div>
+                            <div class="tp_st_body" t-if="state.customerViewTab === 'settings'">
+                                <div class="tp_st_grid">
+                                    <div class="tp_ct_card tp_st_card">
+                                        <div class="tp_st_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Credit limit</div>
+                                        <div class="tp_st_label">Credit limit</div>
+                                        <div class="tp_cn_credit"><span class="tp_cn_addon">₹</span><input type="text" class="tp_cust_input tp_cn_credit_input" t-att-value="state.customerView.partner.transporters_credit_limit || 0" t-on-input="(ev) => { this.state.creditDraft = ev.target.value; }"/><span class="tp_cn_addon tp_cn_addon_right">INR</span></div>
+                                        <div class="tp_st_label">Available balance</div>
+                                        <div class="tp_cn_credit"><span class="tp_cn_addon">₹</span><input type="text" class="tp_cust_input tp_cn_credit_input" value="0" disabled="disabled"/><span class="tp_cn_addon tp_cn_addon_right">INR</span></div>
+                                        <div class="tp_st_actions">
+                                            <button type="button" class="tp_st_btn" t-on-click="openInvoiceModal">🏛 On account</button>
+                                            <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="saveCreditLimit">✔ Save</button>
+                                        </div>
+                                    </div>
+                                    <div class="tp_ct_card tp_st_card">
+                                        <div class="tp_st_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>Email preferences</div>
+                                        <label class="tp_st_check"><input type="checkbox"/> Disable scheduled emails</label>
+                                        <label class="tp_st_check"><input type="checkbox"/> Disable triggered emails</label>
+                                        <label class="tp_st_check"><input type="checkbox"/> Disable marketing emails</label>
+                                        <label class="tp_st_check"><input type="checkbox"/> Disable ALL emails</label>
+                                        <label class="tp_st_check"><input type="checkbox"/> Prefer contact email if set</label>
+                                        <label class="tp_st_check"><input type="checkbox"/> Always use customer contact on invoices</label>
+                                        <div class="tp_st_actions"><button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="() => { this.state.customersFlash = 'Email preferences are not saved yet'; }">✔ Save preferences</button></div>
+                                    </div>
+                                    <div class="tp_ct_card tp_st_card">
+                                        <div class="tp_st_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>Auto-match account</div>
+                                        <p class="tp_st_text">Match incoming emails to this customer when the sender's address matches one of these patterns.</p>
+                                        <input type="text" class="tp_modal_input" placeholder="Add e-mail address or domain"/>
+                                        <label class="tp_st_check"><input type="checkbox"/> Merge existing orders matching the new patterns</label>
+                                        <div class="tp_st_actions"><button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="() => { this.state.customersFlash = 'Auto-match patterns are not saved yet'; }">✔ Save</button></div>
+                                    </div>
+                                    <div class="tp_ct_card tp_st_card tp_st_full">
+                                        <div class="tp_st_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Passes for scanning <span class="tp_ct_count">0</span></div>
+                                        <p class="tp_st_text">Drivers scan these with the driver app to check passengers onto a job. Import a CSV with a <strong>barcode</strong> column holding the code in the QR or barcode, plus any other columns you want the office to see next to each scan.</p>
+                                        <div class="tp_st_sample">barcode,name,seat
+QR-AAA-111,Alice Smith,12A
+QR-AAA-112,Bob Jones,3C</div>
+                                        <button type="button" class="tp_st_link" t-on-click="downloadPassSample">⬇ Download a sample CSV</button>
+                                        <div class="tp_st_file"><input type="file"/></div>
+                                        <div class="tp_st_actions"><button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="() => { this.state.customersFlash = 'Pass import is not set up yet'; }">⬆ Import CSV</button></div>
+                                        <div class="tp_st_empty">No passes imported for this customer yet.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'contacts'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Contacts <span class="tp_ct_count">(<t t-esc="state.customerContacts.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="openAddContact">+ Add contact</button>
+                                </div>
+                                <t t-if="!state.customerContacts.length"><div class="tp_cv_tab_empty">No contacts on file for this customer.</div></t>
+                                <t t-if="state.customerContacts.length">
+                                    <table class="tp_inv_table">
+                                        <thead><tr><th>NAME</th><th>POSITION</th><th>E-MAIL</th><th>PHONE</th></tr></thead>
+                                        <tbody><t t-foreach="state.customerContacts" t-as="c" t-key="c.id"><tr><td><t t-esc="c.name"/></td><td><t t-esc="c.function || '—'"/></td><td><t t-esc="c.email || '—'"/></td><td><t t-esc="c.phone || c.mobile || '—'"/></td></tr></t></tbody>
+                                    </table>
+                                </t>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'addresses'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Addresses <span class="tp_ct_count">(<t t-esc="state.customerAddresses.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="openAddAddress">+ Add address</button>
+                                </div>
+                                <t t-if="!state.customerAddresses.length"><div class="tp_cv_tab_empty">No addresses on file.</div></t>
+                                <t t-if="state.customerAddresses.length">
+                                    <table class="tp_inv_table">
+                                        <thead><tr><th>ADDRESS</th><th>CITY</th><th>POSTCODE</th><th>COUNTRY</th></tr></thead>
+                                        <tbody><t t-foreach="state.customerAddresses" t-as="a" t-key="a.id"><tr><td><t t-esc="[a.street, a.street2].filter(Boolean).join(', ') || '—'"/></td><td><t t-esc="a.city || '—'"/></td><td><t t-esc="a.zip || '—'"/></td><td><t t-esc="m2oName(a.country_id) || '—'"/></td></tr></t></tbody>
+                                    </table>
+                                </t>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'audit'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>Audit log <span class="tp_ct_count">(<t t-esc="state.customerAudit.length"/>)</span></span>
+                                </div>
+                                <t t-if="!state.customerAudit.length"><div class="tp_cv_tab_empty">No audit entries yet.</div></t>
+                                <t t-foreach="state.customerAudit" t-as="m" t-key="m.id">
+                                    <div class="tp_aud_row">
+                                        <span class="tp_aud_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg><t t-esc="m.subject || 'Customer updated'"/></span>
+                                        <span class="tp_aud_by">— <t t-esc="m.author_id ? m.author_id[1] : 'system'"/></span>
+                                        <span class="tp_aud_date"><t t-esc="formatAuditDate(m.date)"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'orders'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Orders <span class="tp_ct_count">(<t t-esc="state.customerView.orders.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="goNewOrderFromView">+ New order</button>
+                                </div>
+                                <div class="tp_ord_stats">
+                                    <div><div class="tp_ord_stat_label">Total</div><div class="tp_ord_stat_value"><t t-esc="state.customerView.orders.length"/></div></div>
+                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value"><t t-esc="customerOrdersValue().toFixed(0)"/> INR</div></div>
+                                </div>
+                                <table class="tp_inv_table tp_ord_table">
+                                    <thead><tr><th>STATUS</th><th>ORDER</th><th>JOURNEY &amp; VEHICLE</th><th>VALUE</th><th>CREATED</th></tr></thead>
                                     <tbody>
-                                        <tr t-if="!filteredOrdersRows.length"><td colspan="8" class="tp_empty">No orders yet</td></tr>
-                                        <t t-foreach="filteredOrdersRows" t-as="row" t-key="row.id">
-                                            <tr class="tp_row_clickable" t-on-click="() => this.openRecordDialog('transporters.order', row.id)">
-                                                <td><t t-esc="row.name"/></td>
-                                                <td><t t-esc="m2oName(row.customer_id)"/></td>
-                                                <td><t t-esc="row.travel_date"/></td>
-                                                <td><t t-esc="m2oName(row.vehicle_id)"/></td>
-                                                <td><t t-esc="m2oName(row.driver_id)"/></td>
-                                                <td><t t-esc="formatAmount(row.amount_total)"/></td>
-                                                <td><t t-esc="stateLabel(row.state)"/></td>
-                                                <td><t t-esc="paymentLabel(row.payment_state)"/></td>
+                                        <t t-if="!state.customerView.orders.length"><tr><td colspan="5" class="tp_inv_empty">No data available in table</td></tr></t>
+                                        <t t-foreach="state.customerView.orders" t-as="o" t-key="o.id">
+                                            <tr>
+                                                <td><span class="tp_ord_pill"><t t-esc="orderStateLabel(o.state)"/></span></td>
+                                                <td><a href="#" class="tp_cust_orange" t-on-click.prevent="() => this.setPage('orders')">#<t t-esc="o.name"/></a></td>
+                                                <td>
+                                                    <div class="tp_ord_jr"><span class="tp_ord_dot"></span><t t-esc="o.pickup_location || '—'"/></div>
+                                                    <div class="tp_ord_jr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><t t-esc="o.drop_location || '—'"/></div>
+                                                    <div class="tp_ro_meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19l-2 3"/><path d="M16 19l2 3"/></svg><t t-esc="m2oName(o.vehicle_id) || '—'"/></div>
+                                                </td>
+                                                <td><strong>₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</strong></td>
+                                                <td><t t-esc="formatDayLabel(o.create_date)"/></td>
                                             </tr>
                                         </t>
                                     </tbody>
                                 </table>
                             </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'invoices'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Invoices <span class="tp_ct_count">(0)</span></span>
+                                    <div class="tp_inv_head_btns">
+                                        <button type="button" class="tp_st_btn" t-on-click="() => { this.state.customersFlash = 'Statement is not set up yet'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Statement</button>
+                                        <button type="button" class="tp_st_btn" t-on-click="openInvoiceModal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><line x1="5" y1="10" x2="5" y2="20"/><line x1="9" y1="10" x2="9" y2="20"/><line x1="15" y1="10" x2="15" y2="20"/><line x1="19" y1="10" x2="19" y2="20"/><line x1="3" y1="20" x2="21" y2="20"/></svg>Raise on-account invoice</button>
+                                    </div>
+                                </div>
+                                <div class="tp_ord_stats">
+                                    <div><div class="tp_ord_stat_label">Paid</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Outstanding</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Outstanding total</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                </div>
+                                <div class="tp_cv_tab_empty">No invoices yet.</div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.customerViewTab === 'notes'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>Order notes <span class="tp_ct_count">(<t t-esc="state.customerNotes.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="openAddNote">+ Add note</button>
+                                </div>
+                                <t t-if="!state.customerNotes.length"><div class="tp_cv_tab_empty">No notes for this customer yet.</div></t>
+                                <t t-foreach="state.customerNotes" t-as="n" t-key="n.id">
+                                    <div class="tp_aud_row tp_note_row">
+                                        <span class="tp_aud_title"><t t-esc="n.subject || 'Note'"/></span>
+                                        <span class="tp_aud_by">— <t t-esc="n.author_id ? n.author_id[1] : 'system'"/></span>
+                                        <span class="tp_aud_date"><t t-esc="formatAuditDate(n.date)"/></span>
+                                        <div class="tp_note_body"><t t-out="n.body"/></div>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="tp_tab_loading" t-if="state.tabLoading">Loading...</div>
+                            <div class="tp_ev_wrap" t-if="state.customerViewTab === 'events' and !state.tabLoading">
+                                <div class="tp_ev_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg>Events</div>
+                                <div class="tp_ev_sub">Schedule and track events linked to this customer — calls, callbacks, follow-ups, reminders. Each type below has its own list and "+ New" button.</div>
+                                <button type="button" class="tp_ev_btn" t-on-click="() => { this.state.customersFlash = 'Calendar is not set up yet'; }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Open calendar</button>
+                                <div class="tp_ev_box">
+                                    <svg class="tp_ev_big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <div class="tp_ev_msg">No event types are set to show on customers. To add a type here, go to <strong>Settings</strong> → <strong>Event Types</strong>, edit the type, and tick <em>"On customer page"</em> under <em>Where it shows</em>.</div>
+                                    <button type="button" class="tp_ev_manage" t-on-click="openSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Manage event types</button>
+                                </div>
+                            </div>
+                            <div class="tp_cv_body" t-if="!['settings', 'contacts', 'addresses', 'audit', 'orders', 'invoices', 'notes', 'events'].includes(state.customerViewTab)">
+                                <div class="tp_cv_left">
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head">
+                                            <span class="tp_cn_card_head">Customer profile</span>
+                                            <a href="#" class="tp_cv_edit" t-on-click.prevent="() => this.onEditCustomerRow(state.customerViewId, { stopPropagation: () => {} })">✎ Edit</a>
+                                        </div>
+                                        <div class="tp_cv_profile">
+                                            <div class="tp_cv_profile_avatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg></div>
+                                            <div>
+                                                <div class="tp_cv_profile_name"><t t-esc="state.customerView.partner.name"/></div>
+                                                <div class="tp_cv_profile_sub">Registered: <t t-esc="state.customerView.partner.transporters_registered_name || '—'"/></div>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cv_line"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Phone</span><span><t t-esc="state.customerView.partner.phone || '—'"/></span></div>
+                                        <div class="tp_cv_line"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>Email</span><span><t t-esc="state.customerView.partner.email || '—'"/></span></div>
+                                    </div>
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head">
+                                            <span class="tp_cn_card_head tp_cv_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Recent orders</span>
+                                            <a href="#" class="tp_cv_all_link" t-on-click.prevent="() => this.setPage('orders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>All orders</a>
+                                        </div>
+                                        <t t-if="!state.customerView.orders.length"><div class="tp_cv_muted">No orders yet.</div></t>
+                                        <t t-foreach="state.customerView.orders.slice(0, 5)" t-as="o" t-key="o.id">
+                                            <div class="tp_cv_order">
+                                                <span t-attf-class="tp_cv_state tp_cv_state_{{ o.state }}"><t t-esc="(o.state || '').toUpperCase()"/></span>
+                                                <div class="tp_cv_order_body">
+                                                    <div class="tp_ro_route"><span class="tp_ro_no">#<t t-esc="o.name"/></span> — <t t-esc="o.pickup_location || '—'"/> → <t t-esc="o.drop_location || '—'"/></div>
+                                                    <div class="tp_ro_meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19l-2 3"/><path d="M16 19l2 3"/><circle cx="8.5" cy="15" r="1"/><circle cx="15.5" cy="15" r="1"/></svg><t t-esc="m2oName(o.vehicle_id) || ''"/> · ₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</div>
+                                                </div>
+                                                <span class="tp_cv_muted"><t t-esc="formatDayLabel(o.order_date)"/></span>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="tp_cv_right">
+                                    <div class="tp_cv_stats">
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Lifetime value</div><div class="tp_cv_stat_value">₹<t t-esc="customerViewStats.lifetime.toFixed(0)"/> INR</div><div class="tp_cv_muted">Confirmed orders</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Open pipeline</div><div class="tp_cv_stat_value">₹<t t-esc="customerViewStats.open.toFixed(0)"/> INR</div><div class="tp_cv_muted">currently in flight</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Repeat score</div><div class="tp_cv_stat_value"><t t-esc="customerViewStats.won"/></div><div class="tp_cv_muted">won deals total</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Last order</div><div class="tp_cv_stat_value tp_cv_stat_small"><t t-esc="customerViewStats.last"/></div></div>
+                                    </div>
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head"><span class="tp_cn_card_head tp_cv_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Orders (last 12 months)</span><a href="#" class="tp_cv_all_link" t-on-click.prevent="() => this.setPage('orders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>All orders</a></div>
+                                        <div class="tp_cv_chart">
+                                            <t t-foreach="customerViewMonths" t-as="m" t-key="m.key">
+                                                <div class="tp_cv_bar_col">
+                                                    <div class="tp_cv_bar" t-attf-style="height: {{ m.pct }}%"/>
+                                                    <div class="tp_cv_bar_label"><t t-esc="m.label"/></div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head"><span class="tp_cn_card_head tp_cv_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>Recent notes</span><a href="#" class="tp_cv_all_link" t-on-click.prevent="() => this.setPage('customers')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>All notes</a></div>
+                                        <div class="tp_cv_empty_notes">No notes yet.</div>
+                                    </div>
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head"><span class="tp_cn_card_head tp_cv_card_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activity</span></div>
+                                        <t t-if="!state.customerView.orders.length"><div class="tp_cv_muted">No activity yet.</div></t>
+                                        <t t-foreach="state.customerView.orders" t-as="o" t-key="o.id">
+                                            <div class="tp_cv_activity">
+                                                <div class="tp_cv_activity_title">Order <t t-esc="o.name"/> — <t t-esc="o.state"/></div>
+                                                <div class="tp_cv_muted"><t t-esc="formatDayLabel(o.create_date)"/> · ₹<t t-esc="(o.amount_total || 0).toFixed(0)"/> INR</div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ CUSTOMER NEW ═══════════ -->
+                    <t t-if="state.activePage === 'customer_address' and state.customerView">
+                        <div class="tp_cust_page tp_ct_page">
+                            <div class="tp_ct_head">
+                                <span class="tp_ct_head_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+                                <h1 class="tp_ct_title"><t t-esc="state.customerView.partner.name"/></h1>
+                                <span class="tp_ct_sub">Add Customer Address</span>
+                            </div>
+                            <form class="tp_ct_card tp_ca_card tp_ct_form" t-on-submit="submitAddAddress">
+                                <div class="tp_ct_fields">
+                                    <label class="tp_ct_field"><span>Address 1</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.addressDraft.street = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Address 2</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.addressDraft.street2 = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Address 3</span><input type="text" class="tp_ct_input"/></label>
+                                    <label class="tp_ct_field"><span>City</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.addressDraft.city = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>State</span><input type="text" class="tp_ct_input"/></label>
+                                    <label class="tp_ct_field"><span>Postcode</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.addressDraft.zip = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Country</span>
+                                        <select class="tp_ct_input" t-on-change="(ev) => { this.state.addressDraft.country_id = ev.target.value; }">
+                                            <t t-foreach="state.countryOptions" t-as="c" t-key="c.id">
+                                                <option t-att-value="c.id + ''" t-att-selected="state.addressDraft.country_id === (c.id + '')"><t t-esc="c.name"/></option>
+                                            </t>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="tp_ct_footer">
+                                    <button type="submit" class="tp_ct_submit">Submit</button>
+                                    <a href="#" class="tp_ct_cancel" t-on-click.prevent="closeAddAddress">Cancel</a>
+                                </div>
+                            </form>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'customer_contact' and state.customerView">
+                        <div class="tp_cust_page tp_ct_page">
+                            <div class="tp_ct_head">
+                                <span class="tp_ct_head_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+                                <h1 class="tp_ct_title"><t t-esc="state.customerView.partner.name"/></h1>
+                                <span class="tp_ct_sub">Add Customer Contact</span>
+                            </div>
+                            <div class="tp_ct_grid">
+                                <form class="tp_ct_card tp_ct_form" t-on-submit="submitAddContact">
+                                    <div class="tp_ct_fields">
+                                        <label class="tp_ct_field"><span>First name</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.first = ev.target.value; }"/></label>
+                                        <label class="tp_ct_field"><span>Surname</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.surname = ev.target.value; }"/></label>
+                                        <label class="tp_ct_field"><span>E-mail address</span><input type="email" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.email = ev.target.value; }"/></label>
+                                        <label class="tp_ct_field"><span>Phone</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.phone = ev.target.value; }"/></label>
+                                        <label class="tp_ct_field"><span>Mobile</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.mobile = ev.target.value; }"/></label>
+                                        <label class="tp_ct_field"><span>Position</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.contactDraft.position = ev.target.value; }"/></label>
+                                        <label class="tp_ct_check"><input type="checkbox" t-on-change="(ev) => { this.state.contactDraft.jobSheet = ev.target.checked; }"/> Show on Job Sheet</label>
+                                        <label class="tp_ct_check"><input type="checkbox" t-on-change="(ev) => { this.state.contactDraft.billing = ev.target.checked; }"/> Billing contact</label>
+                                    </div>
+                                    <div class="tp_ct_footer">
+                                        <button type="submit" class="tp_ct_submit">Submit</button>
+                                        <a href="#" class="tp_ct_cancel" t-on-click.prevent="closeAddContact">Cancel</a>
+                                    </div>
+                                </form>
+                                <div class="tp_ct_card tp_ct_help">
+                                    <div class="tp_ct_help_head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/></svg>Contact Help</div>
+                                    <p>Customer Contacts can exist in 2 different ways which operate slightly differently.</p>
+                                    <div class="tp_ct_help_sub"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>Order Level</div>
+                                    <p>If a contact is added on any order page this will apply to this order only.</p>
+                                    <p>This is useful for the lead passenger, emergency contact etc.</p>
+                                    <div class="tp_ct_help_sub"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.9 3.1-7 7-7s7 3.1 7 7z"/><path d="M15 20c0-2.6 1.3-4.6 3.5-5.6 1.4.9 2.5 3 2.5 5.6z"/></svg>Customer Level</div>
+                                    <p>If a contact is added on the Customer page, this will be a customer wide contact and apply to all orders for this customer, past and present.</p>
+                                    <p>This is useful for a company billing contact, secretary, assistant etc.</p>
+                                    <div class="tp_ct_info"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.9 3.1-7 7-7s7 3.1 7 7z"/></svg><span>This is a <strong>Customer Level</strong> Contact</span></div>
+                                    <p><strong>Show on Job Sheet</strong> - If selected this contact will be shown on the Drivers PDF job sheet</p>
+                                    <p><strong>Billing contact</strong> - If selected this contact will be the default recipient for invoice and receipt emails</p>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'customer_new'">
+                        <div class="tp_cust_page tp_cn_page">
+                            <div class="tp_cn_head">
+                                <a href="#" class="tp_cn_back" title="Back to customers" t-on-click.prevent="cancelNewCustomer">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                </a>
+                                <div class="tp_cn_title_wrap">
+                                    <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="cancelNewCustomer">Customers</a>
+                                        <t t-if="state.customerEditId"> / #<t t-esc="customerSeq(state.customerEditId)"/> / Edit</t>
+                                        <t t-else=""> / New</t>
+                                    </div>
+                                    <div class="tp_cn_title_row">
+                                        <span t-if="state.customerEditId" class="tp_cn_avatar"><t t-esc="customerInitials"/></span>
+                                        <h1 class="tp_cn_title">
+                                            <t t-if="state.customerEditId">Edit <t t-esc="state.customerDraft.company_name || state.customerDraft.customer_email"/></t>
+                                            <t t-else="">Add customer</t>
+                                        </h1>
+                                    </div>
+                                </div>
+                                <div class="tp_cn_head_actions">
+                                    <button type="button" class="tp_cust_btn" t-on-click="cancelNewCustomer">✕ Cancel</button>
+                                    <button type="submit" form="tp_cn_form" class="tp_cust_btn tp_cust_btn_primary"><t t-esc="state.customerEditId ? '✔ Save changes' : '✔ Create customer'"/></button>
+                                </div>
+                            </div>
+                            <form id="tp_cn_form" class="tp_cn_form" t-on-submit="submitNewCustomer">
+                                <div class="tp_cn_grid">
+                                    <div class="tp_cn_card tp_cn_identity">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">🪪</span> Identity</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field">
+                                                <label>Company Name</label>
+                                                <input type="text" t-attf-class="tp_cust_input {{ state.customerErrors and state.customerErrors.company ? 'tp_cn_invalid' : '' }}" t-att-value="state.customerDraft.company_name" t-on-input="(ev) => this.onCustomerDraftInput('company_name', ev)"/>
+                                                <div t-if="state.customerErrors and state.customerErrors.company" class="tp_cn_err"><t t-esc="state.customerErrors.company"/></div>
+                                            </div>
+                                            <div class="tp_cn_field">
+                                                <label>Contact Name</label>
+                                                <input type="text" t-attf-class="tp_cust_input {{ state.customerErrors and state.customerErrors.customer ? 'tp_cn_invalid' : '' }}" t-att-value="state.customerDraft.customer_name" t-on-input="(ev) => this.onCustomerDraftInput('customer_name', ev)"/>
+                                                <div t-if="state.customerErrors and state.customerErrors.customer" class="tp_cn_err"><t t-esc="state.customerErrors.customer"/></div>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_field">
+                                            <label>Registered Company Name</label>
+                                            <input type="text" class="tp_cust_input" t-att-value="state.customerDraft.registered_name" t-on-input="(ev) => this.onCustomerDraftInput('registered_name', ev)"/>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cn_card tp_cn_contact">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">📇</span> Contact</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field">
+                                                <label>Email Address</label>
+                                                <input type="email" required="required" class="tp_cust_input" t-att-value="state.customerDraft.customer_email" t-on-input="(ev) => this.onCustomerDraftInput('customer_email', ev)"/>
+                                            </div>
+                                            <div class="tp_cn_field">
+                                                <label>Phone</label>
+                                                <input type="text" class="tp_cust_input" t-att-value="state.customerDraft.customer_phone" t-on-input="(ev) => this.onCustomerDraftInput('customer_phone', ev)"/>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field">
+                                                <label>Website</label>
+                                                <input type="text" class="tp_cust_input" placeholder="https://" t-att-value="state.customerDraft.customer_website" t-on-input="(ev) => this.onCustomerDraftInput('customer_website', ev)"/>
+                                            </div>
+                                            <div class="tp_cn_field">
+                                                <label>Facebook</label>
+                                                <input type="text" class="tp_cust_input" t-att-value="state.customerDraft.customer_facebook" t-on-input="(ev) => this.onCustomerDraftInput('customer_facebook', ev)"/>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_field">
+                                            <label>Skype</label>
+                                            <input type="text" class="tp_cust_input" t-att-value="state.customerDraft.customer_skype" t-on-input="(ev) => this.onCustomerDraftInput('customer_skype', ev)"/>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cn_card tp_cn_classif">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">⚙</span> Classification &amp; account</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field">
+                                                <label>Category</label>
+                                                <select class="tp_cust_input" t-on-change="(ev) => this.onCustomerDraftInput('cat_id', ev)">
+                                                    <option value="" t-att-selected="!state.customerDraft.cat_id">No default</option>
+                                                    <t t-foreach="categoryOptions" t-as="entry" t-key="entry[0]">
+                                                        <option t-att-value="entry[0] + ''" t-att-selected="state.customerDraft.cat_id === (entry[0] + '')"><t t-esc="entry[1]"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="tp_cn_field">
+                                                <label>Assigned Staff</label>
+                                                <select class="tp_cust_input" t-on-change="(ev) => this.onCustomerDraftInput('staff_assigned', ev)">
+                                                    <option value="" t-att-selected="!state.customerDraft.staff_assigned">No default</option>
+                                                    <t t-foreach="state.staffOptionsRows" t-as="s" t-key="s.id">
+                                                        <option t-att-value="s.id + ''" t-att-selected="state.customerDraft.staff_assigned === (s.id + '')"><t t-esc="s.name"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_field">
+                                            <label>Credit Limit</label>
+                                            <div class="tp_cn_credit">
+                                                <span class="tp_cn_addon">₹</span>
+                                                <input type="text" class="tp_cust_input tp_cn_credit_input" placeholder="0.00" t-att-value="state.customerDraft.credit_limit" t-on-input="(ev) => this.onCustomerDraftInput('credit_limit', ev)"/>
+                                                <span class="tp_cn_addon tp_cn_addon_right">INR</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_cn_footer">
+                                    <div class="tp_cn_footer_left">
+                                        <button t-if="state.customerEditId" type="button" class="tp_cust_btn tp_cn_delete" t-on-click="deleteCustomerFromEdit">🗑 Delete customer</button>
+                                        <span t-else="" class="tp_cn_note">Addresses, contacts, and notes can be added after creation.</span>
+                                    </div>
+                                    <div class="tp_cn_footer_actions">
+                                        <button type="button" class="tp_cust_btn" t-on-click="cancelNewCustomer">Cancel</button>
+                                        <button type="submit" class="tp_cust_btn tp_cust_btn_primary"><t t-esc="state.customerEditId ? '✔ Save changes' : '✔ Create customer'"/></button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
                     </t>
 
                     <!-- ═══════════ CUSTOMERS ═══════════ -->
                     <t t-if="state.activePage === 'customers'">
-                        <div class="tp_list_header">
-                            <h2>Customers</h2>
-                            <button type="button" class="tp_primary_btn" t-on-click="onQuickAdd">+ New Customer</button>
-                        </div>
-                        <div class="tp_table_card">
-                            <div class="tp_table_controls">
-                                <label class="tp_search_label">Search:
-                                    <input type="text" t-att-value="state.customersSearch" t-on-input="onCustomersSearchInput"/>
-                                </label>
+                        <div class="tp_cust_page">
+                            <div t-if="state.customersFlash" class="tp_cust_flash">
+                                <span><t t-esc="state.customersFlash"/></span>
+                                <button type="button" class="tp_cust_flash_close" title="Close" t-on-click="() => { this.state.customersFlash = ''; }">×</button>
                             </div>
-                            <div class="tp_table_wrap">
-                                <table class="tp_table">
-                                    <thead><tr><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>CITY</th></tr></thead>
-                                    <tbody>
-                                        <tr t-if="!filteredCustomersRows.length"><td colspan="4" class="tp_empty">No customers yet</td></tr>
-                                        <t t-foreach="filteredCustomersRows" t-as="row" t-key="row.id">
-                                            <tr class="tp_row_clickable" t-on-click="() => this.openRecordDialog('res.partner', row.id)">
-                                                <td><t t-esc="row.name"/></td>
-                                                <td><t t-esc="row.email"/></td>
-                                                <td><t t-esc="row.phone"/></td>
-                                                <td><t t-esc="row.city"/></td>
-                                            </tr>
+                            <div t-if="state.emailModal" class="tp_modal_backdrop" t-on-click.self="closeSendEmail">
+                                <div class="tp_modal tp_mail_modal" role="dialog">
+                                    <div class="tp_modal_head"><span>Send Email</span><button type="button" class="tp_modal_x" title="Close" t-on-click="closeSendEmail">×</button></div>
+                                    <div class="tp_mail_body">
+                                        <label class="tp_mail_label">SUBJECT</label>
+                                        <input type="text" class="tp_modal_input"/>
+                                        <label class="tp_mail_label">MESSAGE</label>
+                                        <div class="tp_mail_editor">
+                                            <div class="tp_mail_toolbar">
+                                                <button type="button" class="tp_mail_tb tp_mail_tb_on">P</button>
+                                                <button type="button" class="tp_mail_tb">H1</button>
+                                                <button type="button" class="tp_mail_tb">H2</button>
+                                                <button type="button" class="tp_mail_tb">H3</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb"><b>B</b></button>
+                                                <button type="button" class="tp_mail_tb"><i>I</i></button>
+                                                <button type="button" class="tp_mail_tb"><u>U</u></button>
+                                                <button type="button" class="tp_mail_tb"><s>S</s></button>
+                                                <button type="button" class="tp_mail_tb">A</button>
+                                                <button type="button" class="tp_mail_tb">⌫</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">•</button>
+                                                <button type="button" class="tp_mail_tb">1.</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">❝</button>
+                                                <button type="button" class="tp_mail_tb">—</button>
+                                                <button type="button" class="tp_mail_tb">🔗</button>
+                                                <button type="button" class="tp_mail_tb">🖼</button>
+                                                <button type="button" class="tp_mail_tb">▦</button>
+                                                <button type="button" class="tp_mail_tb">🏷</button>
+                                                <button type="button" class="tp_mail_tb">&lt;/&gt;</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">↶</button>
+                                                <button type="button" class="tp_mail_tb">↷</button>
+                                            </div>
+                                            <div class="tp_mail_area" contenteditable="true" data-placeholder="Write your message..." t-on-input="countEmailWords"></div>
+                                            <div class="tp_mail_foot"><span><t t-esc="state.emailWords || 0"/> words</span><span>Type <kbd>/</kbd> for variables · <kbd>Ctrl+Enter</kbd> to send</span></div>
+                                        </div>
+                                        <div class="tp_mail_vars"><button type="button" class="tp_mail_vars_btn">✉ Show email variables</button></div>
+                                        <div class="tp_mail_actions">
+                                            <button type="button" class="tp_mail_review" t-on-click="sendEmailUnavailable">Review recipients</button>
+                                            <button type="button" class="tp_mail_secondary" t-on-click="sendEmailUnavailable">Send a test</button>
+                                            <button type="button" class="tp_mail_secondary" t-on-click="closeSendEmail">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_cust_header">
+                                <div>
+                                    <h1 class="tp_cust_title">Customers</h1>
+                                    <p class="tp_cust_sub">Companies and individuals who have booked or enquired with you.</p>
+                                </div>
+                                <div class="tp_cust_header_actions">
+                                    <button type="button" class="tp_cust_btn" t-on-click="openSendEmail">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+                                        Send email
+                                    </button>
+                                    <button type="button" class="tp_cust_btn" t-on-click="toggleExportPanel">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        Export
+                                    </button>
+                                    <button type="button" class="tp_cust_btn tp_cust_btn_primary" t-on-click="onQuickAdd">+ Add customer</button>
+                                </div>
+                            </div>
+                            <div t-if="state.customersExportOpen" class="tp_cust_actions_card">
+                                <div class="tp_cust_actions_head"><span class="tp_cust_act_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Actions</span><span class="tp_cust_head_icons"><button type="button" class="tp_cust_chev" title="Collapse" t-on-click="toggleExportPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button><svg class="tp_cust_expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span></div>
+                                <div class="tp_cust_actions_body">
+                                    <label class="tp_cust_check"><input type="checkbox" t-att-checked="state.customersSaveFav" t-on-change="(ev) => { this.state.customersSaveFav = ev.target.checked; }"/> Save Favourite</label>
+                                    <div t-if="state.customersSaveFav" class="tp_cust_fav_name"><span>Name</span><input type="text" class="tp_cust_input"/></div>
+                                    <button type="button" class="tp_cust_btn tp_cust_btn_primary" t-on-click="downloadCustomersCsv">Download</button>
+                                    <button type="button" class="tp_cust_btn tp_cust_btn_primary tp_cust_btn_xs" t-on-click="toggleExportCols">Select output columns</button>
+                                </div>
+                                <div t-if="state.customersColsOpen" class="tp_cust_cols">
+                                    <div class="tp_cust_cols_ctrl"><button type="button" class="tp_cust_btn_xs tp_cust_btn_primary" t-on-click="() => this.setAllExportCols(true)">Checked All</button> <button type="button" class="tp_cust_btn_xs tp_cust_btn_danger" t-on-click="() => this.setAllExportCols(false)">Uncheck All</button></div>
+                                    <div class="tp_cust_cols_grid">
+                                        <t t-foreach="exportColumns" t-as="c" t-key="c.key">
+                                            <label class="tp_cust_check"><input type="checkbox" t-att-checked="state.customersExportCols[c.key]" t-on-change="(ev) => this.toggleExportCol(c.key, ev)"/> <t t-esc="c.label"/></label>
                                         </t>
-                                    </tbody>
-                                </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_cust_outer">
+                                <button type="button" class="tp_cust_btn tp_cust_btn_primary tp_cust_adv_toggle" t-on-click="toggleCustomersAdvancedSearch">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+                                    Advanced Search
+                                </button>
+                                <div t-if="state.customersAdvancedSearchOpen" class="tp_cust_adv">
+                                    <div class="tp_cust_adv_grid">
+                                        <div class="tp_cust_field tp_cust_g_qd">
+                                            <label>Quick Dates</label>
+                                            <select class="tp_cust_input" t-on-change="onCustomersQuickDate">
+                                                <option value="">Quick Dates</option>
+                                                <option value="today">Today</option>
+                                                <option value="yesterday">Yesterday</option>
+                                                <option value="past7">Past 7 Days</option>
+                                                <option value="past14">Past 14 Days</option>
+                                                <option value="past30">Past 30 Days</option>
+                                                <option value="last_month">Last Month</option>
+                                                <option value="this_month">This Month</option>
+                                                <option value="this_year">This Year</option>
+                                                <option value="past3m">Past 3 Months</option>
+                                                <option value="past6m">Past 6 Months</option>
+                                                <option value="past1y">Past 1 Year</option>
+                                                <option value="custom">Custom range</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_sd">
+                                            <label>Start date</label>
+                                            <input type="date" class="tp_cust_input" t-att-value="state.customersDateStart" t-on-change="onCustomersDateStart"/>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_cat">
+                                            <label>Category</label>
+                                            <select multiple="multiple" size="4" class="tp_cust_input tp_cust_multi" t-on-change="onCustomersCategoryFilter">
+                                                <option value="">No default</option>
+                                                <option value="__none">Unassign</option>
+                                                <t t-foreach="categoryOptions" t-as="entry" t-key="entry[0]">
+                                                    <option t-att-value="entry[0] + ''" t-att-selected="state.customersCategoryFilter.includes(entry[0] + '')"><t t-esc="entry[1]"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_staff">
+                                            <label>Staff</label>
+                                            <select multiple="multiple" size="4" class="tp_cust_input tp_cust_multi" t-on-change="onCustomersStaffFilter">
+                                                <option value="">No default</option>
+                                                <option value="__none">Unassign</option>
+                                                <t t-foreach="state.staffOptionsRows" t-as="s" t-key="s.id">
+                                                    <option t-att-value="s.id + ''" t-att-selected="state.customersStaffFilter.includes(s.id + '')"><t t-esc="s.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_name">
+                                            <label>Company name or email</label>
+                                            <input type="text" class="tp_cust_input" placeholder="Search any..." t-att-value="state.customersNameEmail" t-on-input="onCustomersNameEmailInput"/>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_orders">
+                                            <label># of Orders</label>
+                                            <div class="tp_cust_radio_row">
+                                                <input type="number" min="0" class="tp_cust_input tp_cust_orders_input" t-att-value="state.customersOrdersMin" t-on-input="onCustomersOrdersValue"/>
+                                            </div>
+                                            <div class="tp_cust_radio_row">
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_bound" value="min" t-att-checked="state.customersOrdersBound === 'min'" t-on-change="onCustomersOrdersBound"/> Min</label>
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_bound" value="max" t-att-checked="state.customersOrdersBound === 'max'" t-on-change="onCustomersOrdersBound"/> Max</label>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_dt">
+                                            <label>Date Type</label>
+                                            <select class="tp_cust_input" t-on-change="onCustomersDateType">
+                                                <option value="created" t-att-selected="state.customersDateType === 'created'">Date Created</option>
+                                                <option value="last_order" t-att-selected="state.customersDateType === 'last_order'">Date Last Order</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_ed">
+                                            <label>End date</label>
+                                            <input type="date" class="tp_cust_input" t-att-value="state.customersDateEnd" t-on-change="onCustomersDateEnd"/>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_contacts">
+                                            <label>Contacts</label>
+                                            <input type="text" class="tp_cust_input" placeholder="Contacts..." t-att-value="state.customersContact" t-on-input="onCustomersContactInput"/>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_mode">
+                                            <div class="tp_cust_radio_row">
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_mode" value="all" t-att-checked="state.customersOrdersMode === 'all'" t-on-change="onCustomersOrdersMode"/> All</label>
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_mode" value="confirmed" t-att-checked="state.customersOrdersMode === 'confirmed'" t-on-change="onCustomersOrdersMode"/> Confirmed</label>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_tags">
+                                            <div class="tp_cust_radio_row">
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_tags" value="all" t-att-checked="state.customersTagMode === 'all'" t-on-change="onCustomersTagMode"/> All Tags</label>
+                                                <label class="tp_cust_radio"><input type="radio" name="tp_cust_tags" value="any" t-att-checked="state.customersTagMode === 'any'" t-on-change="onCustomersTagMode"/> Any Tags</label>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cust_field tp_cust_g_tagsearch">
+                                            <input type="text" class="tp_cust_input" placeholder="Search tags..." t-att-value="state.customersTagText" t-on-input="onCustomersTagInput"/>
+                                        </div>
+                                        <div class="tp_cust_field_clear">
+                                            <button type="button" class="tp_cust_btn" t-on-click="onCustomersClearAdvanced">Clear</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_cust_card">
+                                    <div class="tp_cust_controls">
+                                        <label class="tp_cust_show">Show
+                                            <select class="tp_cust_input tp_cust_select_sm" t-on-change="onCustomersPageSize">
+                                                <option value="10">10</option>
+                                                <option value="25">25</option>
+                                                <option value="50">50</option>
+                                                <option value="100">100</option>
+                                            </select>
+                                            entries
+                                        </label>
+                                        <label class="tp_cust_search">Search:
+                                            <input type="text" class="tp_cust_input" placeholder="Search" t-att-value="state.customersSearch" t-on-input="onCustomersSearchInput"/>
+                                        </label>
+                                    </div>
+                                    <div class="tp_cust_table_wrap">
+                                        <table class="tp_cust_table tp_cust_fixed"><colgroup><col style="width:70px"/><col style="width:200px"/><col style="width:130px"/><col style="width:120px"/><col style="width:220px"/><col style="width:120px"/><col style="width:120px"/><col style="width:130px"/><col style="width:130px"/><col style="width:150px"/><col style="width:90px"/></colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th t-on-click="() => this.onCustomersSortClick('id')">ID<span t-att-class="sortIconClassCustomers('id')"/></th>
+                                                    <th t-on-click="() => this.onCustomersSortClick('name')">Company Name<span t-att-class="sortIconClassCustomers('name')"/></th>
+                                                    <th>Category</th>
+                                                    <th>Phone</th>
+                                                    <th>Email</th>
+                                                    <th>Credit Limit</th>
+                                                    <th>Staff</th>
+                                                    <th t-on-click="() => this.onCustomersSortClick('created')">Created<span t-att-class="sortIconClassCustomers('created')"/></th>
+                                                    <th t-on-click="() => this.onCustomersSortClick('last_order')">Last Order<span t-att-class="sortIconClassCustomers('last_order')"/></th>
+                                                    <th>Orders / Confirmed</th>
+                                                    <th class="tp_cust_col_actions"><button type="button" class="tp_cust_star" title="Select output columns">★</button></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr t-if="!pagedCustomersRows.length"><td colspan="11" class="tp_cust_empty">No matching records found</td></tr>
+                                                <t t-foreach="pagedCustomersRows" t-as="row" t-key="row.id">
+                                                    <tr>
+                                                        <td><t t-esc="customerSeq(row.id)"/></td>
+                                                        <td><a href="#" class="tp_cust_link" t-on-click.prevent.stop="() => this.openCustomerView(row.id)"><t t-esc="row.name"/></a><div t-if="row.transporters_contact_name" class="tp_cust_subline">Customer: <t t-esc="row.transporters_contact_name"/></div></td>
+                                                        <td>
+                                                            <t t-if="categoryLabel(row)"><t t-esc="categoryLabel(row)"/></t>
+                                                            <a t-else="" href="#" class="tp_cust_orange" t-on-click.prevent.stop="(ev) => this.onEditCustomerRow(row.id, ev)">Set Category</a>
+                                                        </td>
+                                                        <td><a t-if="row.phone" t-attf-href="tel:{{row.phone}}" class="tp_cust_orange" t-on-click.stop="() => {}"><t t-esc="row.phone"/></a></td>
+                                                        <td><a t-if="row.email" t-attf-href="mailto:{{row.email}}" class="tp_cust_link" t-on-click.stop="() => {}"><t t-esc="row.email"/></a></td>
+                                                        <td><t t-esc="(row.transporters_credit_limit || 0).toFixed(2)"/></td>
+                                                        <td><t t-esc="m2oName(row.transporters_staff_id) || 'Unassigned'"/></td>
+                                                        <td><t t-esc="formatDayLabel(row.create_date)"/></td>
+                                                        <td><t t-esc="row.transporters_last_order_date ? formatDayLabel(row.transporters_last_order_date) : 'Never'"/></td>
+                                                        <td><t t-esc="row.transporters_orders_count"/> / <t t-esc="row.transporters_confirmed_orders_count"/></td>
+                                                        <td class="tp_cust_col_actions"><div class="tp_cust_act_wrap">
+                                                            <button type="button" class="tp_cust_act tp_cust_act_edit" title="Edit" t-on-click="(ev) => this.onEditCustomerRow(row.id, ev)">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                                            </button>
+                                                            <button type="button" class="tp_cust_act tp_cust_act_del" title="Delete" t-on-click="(ev) => this.onDeleteCustomerRow(row.id, ev)">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                                            </button>
+                                                        </div></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="tp_cust_table_foot_wrap">
+                                        <table class="tp_cust_table tp_cust_fixed"><colgroup><col style="width:70px"/><col style="width:200px"/><col style="width:130px"/><col style="width:120px"/><col style="width:220px"/><col style="width:120px"/><col style="width:120px"/><col style="width:130px"/><col style="width:130px"/><col style="width:150px"/><col style="width:90px"/></colgroup>
+                                            <tfoot>
+                                                    <th>ID</th><th>Company Name</th><th>Category</th><th>Phone</th><th>Email</th><th>Credit Limit</th><th>Staff</th><th>Created</th><th>Last Order</th><th>Orders / Confirmed</th><th/>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                    <div class="tp_cust_footer">
+                                        <div class="tp_cust_info">SHOWING <t t-esc="customersTotal ? (state.customersPage - 1) * state.customersPageSize + 1 : 0"/> TO <t t-esc="Math.min(state.customersPage * state.customersPageSize, customersTotal)"/> OF <t t-esc="customersTotal"/> ENTRIES</div>
+                                        <div class="tp_cust_pager">
+                                            <button type="button" class="tp_cust_pg" t-att-disabled="state.customersPage &lt;= 1" t-on-click="onCustomersPrevPage">Previous</button>
+                                            <t t-foreach="customersPageNumbers" t-as="num" t-key="num">
+                                                <button type="button" t-attf-class="tp_cust_pg {{ state.customersPage === num ? 'tp_cust_pg_active' : '' }}" t-on-click="() => this.goToCustomersPage(num)"><t t-esc="num"/></button>
+                                            </t>
+                                            <button type="button" class="tp_cust_pg" t-att-disabled="state.customersPage &gt;= customersTotalPages" t-on-click="onCustomersNextPage">Next</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </t>
 
                     <!-- ═══════════ DRIVERS ═══════════ -->
-                    <t t-if="state.activePage === 'drivers'">
-                        <div class="tp_list_header">
-                            <h2>Drivers</h2>
-                            <button type="button" class="tp_primary_btn" t-on-click="onQuickAdd">+ New Driver</button>
-                        </div>
-                        <div class="tp_table_card">
-                            <div class="tp_table_controls">
-                                <label class="tp_search_label">Search:
-                                    <input type="text" t-att-value="state.driversSearch" t-on-input="onDriversSearchInput"/>
-                                </label>
+                    <t t-if="state.activePage === 'driver_new' and state.driverDraft">
+                        <div class="tp_cust_page tp_cn_page">
+                            <div class="tp_cn_head">
+                                <a href="#" class="tp_cn_back" title="Back to drivers" t-on-click.prevent="closeAddDriver">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                </a>
+                                <div class="tp_cn_title_wrap">
+                                    <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="closeAddDriver">Suppliers</a> / New</div>
+                                    <h1 class="tp_cn_title">Add Driver</h1>
+                                </div>
+                                <div class="tp_cn_head_actions">
+                                    <button type="button" class="tp_cust_btn" t-on-click="closeAddDriver">✕ Cancel</button>
+                                    <button type="submit" form="tp_dn_form" class="tp_cust_btn tp_cust_btn_primary">✔ Create supplier</button>
+                                </div>
                             </div>
-                            <div class="tp_table_wrap">
-                                <table class="tp_table">
-                                    <thead><tr><th>NAME</th><th>PHONE</th><th>LICENSE NO.</th></tr></thead>
+                            <form id="tp_dn_form" class="tp_cn_form" t-on-submit="submitAddDriver">
+                                <div class="tp_cn_grid">
+                                    <div class="tp_cn_card tp_cn_identity">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">🪪</span> Identity</div>
+                                        <div class="tp_dn_identity">
+                                            <div>
+                                                <div class="tp_cn_field"><label>Drivers Name</label><input type="text" class="tp_cust_input" required="required" t-on-input="(ev) => this.onDriverDraftInput('name', ev)"/></div>
+                                                <div class="tp_cn_field"><label>Registered Name</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('registered', ev)"/></div>
+                                            </div>
+                                            <div class="tp_dn_photo">
+                                                <label>Photo</label>
+                                                <div class="tp_dn_photo_box"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg></div>
+                                                <input type="file" accept="image/*" t-on-change="onDriverPhoto"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cn_card tp_cn_contact">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">📇</span> Contact</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field"><label>Email Address</label><input type="email" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('email', ev)"/></div>
+                                            <div class="tp_cn_field"><label>Phone</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('phone', ev)"/></div>
+                                        </div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field"><label>Website</label><input type="text" class="tp_cust_input" placeholder="https://" t-on-input="(ev) => this.onDriverDraftInput('website', ev)"/></div>
+                                            <div class="tp_cn_field"><label>Facebook</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('facebook', ev)"/></div>
+                                        </div>
+                                        <div class="tp_cn_field"><label>Skype</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('skype', ev)"/></div>
+                                    </div>
+                                    <div class="tp_cn_card tp_cn_classif">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">⚙</span> Operations</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field"><label>Category</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('category', ev)"/></div>
+                                            <div class="tp_cn_field"><label>Assigned Staff Member</label>
+                                                <select class="tp_cust_input" t-on-change="(ev) => this.onDriverDraftInput('staff_id', ev)">
+                                                    <option value="">No default</option>
+                                                    <t t-foreach="state.staffOptionsRows" t-as="s" t-key="s.id"><option t-att-value="s.id + ''"><t t-esc="s.name"/></option></t>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_field">
+                                            <label>Vehicle types</label>
+                                            <div class="tp_dn_vehicles">
+                                                <div class="tp_dn_vehicles_head">ALL VEHICLE TYPES</div>
+                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                    <label class="tp_dn_vehicle"><input type="checkbox" t-on-change="(ev) => this.toggleDriverVehicle(v.id, ev)"/> <t t-esc="v.name"/></label>
+                                                </t>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cn_field"><label>Base location</label><input type="text" class="tp_cust_input" placeholder="Postcode, town or address" t-on-input="(ev) => this.onDriverDraftInput('base_location', ev)"/></div>
+                                    </div>
+                                    <div class="tp_cn_card tp_dn_notes">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">📝</span> Notes &amp; bank details</div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field"><label>Internal note</label><textarea class="tp_cust_input tp_dn_area" t-on-input="(ev) => this.onDriverDraftInput('internal_note', ev)"></textarea></div>
+                                            <div class="tp_cn_field"><label>Bank details</label><textarea class="tp_cust_input tp_dn_area" t-on-input="(ev) => this.onDriverDraftInput('bank_details', ev)"></textarea></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_cn_footer">
+                                    <span class="tp_cn_note">Working days, vehicle types &amp; portal password can be set after creation.</span>
+                                    <div class="tp_cn_footer_actions">
+                                        <button type="button" class="tp_cust_btn" t-on-click="closeAddDriver">Cancel</button>
+                                        <button type="submit" class="tp_cust_btn tp_cust_btn_primary">✔ Create supplier</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'drivers'">
+                        <div t-if="state.customersFlash" class="tp_cust_flash"><span><t t-esc="state.customersFlash"/></span><button type="button" class="tp_cust_flash_close" title="Close" t-on-click="() => { this.state.customersFlash = ''; }">×</button></div>
+                        <div class="tp_dv_head">
+                            <div>
+                                <h2 class="tp_dv_title">List of Driver</h2>
+                                <div class="tp_dv_sub">Drivers, vehicles and third-party operators you work with.</div>
+                            </div>
+                            <div class="tp_dv_head_btns">
+                                <button type="button" class="tp_dv_btn" t-on-click="sendEmailUnavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>Send email</button>
+                                <button type="button" class="tp_dv_btn" t-on-click="downloadDriversCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
+                                <button type="button" class="tp_dv_btn tp_dv_btn_primary" t-on-click="openAddDriver">+ Add Driver</button>
+                            </div>
+                        </div>
+                        <div class="tp_dv_card tp_dv_filter">
+                            <div class="tp_dv_filter_row">
+                                <div class="tp_dv_field tp_dv_f_vehicle">
+                                    <label class="tp_dv_label">SEARCH BY VEHICLE TYPE</label>
+                                    <select class="tp_dv_input">
+                                        <option value="">No default</option>
+                                        <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id"><option t-att-value="v.id + ''"><t t-esc="v.name"/></option></t>
+                                    </select>
+                                </div>
+                                <div class="tp_dv_field tp_dv_f_loc">
+                                    <label class="tp_dv_label">SEARCH BY LOCATION</label>
+                                    <input type="text" class="tp_dv_input" placeholder="Postcode, town or address"/>
+                                </div>
+                                <div class="tp_dv_field tp_dv_f_radius">
+                                    <label class="tp_dv_label">RADIUS</label>
+                                    <div class="tp_dv_radius"><input type="text" class="tp_dv_input" value="100"/><span>KM</span></div>
+                                </div>
+                                <button type="button" class="tp_dv_btn tp_dv_btn_primary tp_dv_apply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>Apply</button>
+                            </div>
+                            <div class="tp_dv_tags">
+                                <span class="tp_dv_label">TAGS</span>
+                                <label class="tp_dv_radio"><input type="radio" name="tp_dv_tags" checked="checked"/> Any</label>
+                                <label class="tp_dv_radio"><input type="radio" name="tp_dv_tags"/> All</label>
+                                <input type="text" class="tp_dv_input tp_dv_tag_search" placeholder="Search tags..."/>
+                            </div>
+                        </div>
+                        <div class="tp_dv_card tp_dv_table_card">
+                            <div class="tp_dv_controls">
+                                <label class="tp_dv_show">Show <select class="tp_dv_input tp_dv_sm"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> entries</label>
+                                <label class="tp_dv_search">Search: <input type="text" class="tp_dv_input" t-att-value="state.driversSearch" t-on-input="onDriversSearchInput"/></label>
+                            </div>
+                            <div class="tp_dv_tablewrap">
+                                <table class="tp_dv_table">
+                                    <thead>
+                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th></tr>
+                                    </thead>
                                     <tbody>
-                                        <tr t-if="!filteredDriversRows.length"><td colspan="3" class="tp_empty">No drivers yet</td></tr>
+                                        <tr class="tp_dv_filters">
+                                            <td><input type="text" class="tp_dv_input" placeholder="Search any..."/></td>
+                                            <td><select class="tp_dv_input"><option>No default</option><option>Unassign</option></select></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td><input type="text" class="tp_dv_input" placeholder="Contact..."/></td>
+                                            <td><select class="tp_dv_input"><option>No default</option><option>Unassign</option></select></td>
+                                        </tr>
+                                        <tr t-if="!filteredDriversRows.length"><td colspan="6" class="tp_dv_empty">No data available in table</td></tr>
                                         <t t-foreach="filteredDriversRows" t-as="row" t-key="row.id">
-                                            <tr class="tp_row_clickable" t-on-click="() => this.openRecordDialog('transporters.driver', row.id)">
-                                                <td><t t-esc="row.name"/></td>
-                                                <td><t t-esc="row.phone"/></td>
-                                                <td><t t-esc="row.license_number"/></td>
+                                            <tr class="tp_dv_row" t-on-click="() => this.openRecordDialog('transporters.driver', row.id)">
+                                                <td><span class="tp_dv_link"><t t-esc="row.name"/></span></td>
+                                                <td><t t-esc="row.category || '—'"/></td>
+                                                <td><t t-esc="row.phone || '—'"/></td>
+                                                <td><t t-esc="row.email || '—'"/></td>
+                                                <td>—</td>
+                                                <td><t t-esc="m2oName(row.staff_id) || 'Unassigned'"/></td>
                                             </tr>
                                         </t>
                                     </tbody>
+                                    <tfoot>
+                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th></tr>
+                                    </tfoot>
                                 </table>
+                            </div>
+                            <div class="tp_dv_footer">
+                                <span class="tp_dv_info">SHOWING <t t-esc="filteredDriversRows.length ? 1 : 0"/> TO <t t-esc="filteredDriversRows.length"/> OF <t t-esc="filteredDriversRows.length"/> ENTRIES</span>
+                                <div class="tp_dv_pager"><button type="button" class="tp_dv_pg" disabled="disabled">Previous</button><button type="button" class="tp_dv_pg" disabled="disabled">Next</button></div>
                             </div>
                         </div>
                     </t>

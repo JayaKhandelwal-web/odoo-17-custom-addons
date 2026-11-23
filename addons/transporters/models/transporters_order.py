@@ -12,9 +12,36 @@ class TransportersOrder(models.Model):
     customer_id = fields.Many2one('res.partner', string='Customer', required=True)
     driver_id = fields.Many2one('transporters.driver', string='Driver')
     vehicle_id = fields.Many2one('transporters.vehicle', string='Vehicle')
+    pickup_location = fields.Char(string='Pickup Location')
+    drop_location = fields.Char(string='Drop Location')
+    cargo = fields.Char(string='Cargo')
+
+    # Tracks whether anyone has opened this order yet — drives the
+    # "Unopened"/"Opened" chip on the Orders list, matching the reference
+    # app's lead-freshness indicator. Flipped on first dialog open.
+    is_opened = fields.Boolean(string='Opened', default=False, copy=False)
+
+    company_name = fields.Char(string='Company Name')
+    enquiry_source = fields.Selection([
+        ('website', 'Website'),
+        ('phone', 'Phone'),
+        ('email', 'Email'),
+        ('referral', 'Referral'),
+        ('repeat_customer', 'Repeat Customer'),
+        ('other', 'Other'),
+    ], string='Enquiry Source')
+
+    passenger_name = fields.Char(string='Lead Passenger Name')
+    passenger_position = fields.Char(string='Lead Passenger Position')
+    passenger_email = fields.Char(string='Lead Passenger Email')
+    passenger_phone = fields.Char(string='Lead Passenger Phone')
+
+    leg_ids = fields.One2many('transporters.order.leg', 'order_id', string='Transport Legs', copy=True)
+    line_ids = fields.One2many('transporters.order.line', 'order_id', string='Order Lines', copy=True)
 
     order_date = fields.Date(string='Order Date', default=fields.Date.context_today, required=True)
     travel_date = fields.Date(string='Travel Date')
+    travel_time = fields.Char(string='Travel Time')
 
     user_id = fields.Many2one('res.users', string='Salesperson', default=lambda self: self.env.user)
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)
@@ -31,6 +58,18 @@ class TransportersOrder(models.Model):
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),
     ], string='Status', default='quote', tracking=True)
+
+    # Sales-pipeline stage for the Orders Kanban board — deliberately separate
+    # from `state` above: `state` drives the dashboard's operational tiles
+    # (jobs today/unallocated/etc.), while `stage` tracks where a deal sits
+    # in the enquiry-to-won funnel shown on the Orders page.
+    stage = fields.Selection([
+        ('enquiry', 'Enquiry'),
+        ('quoted', 'Quoted'),
+        ('negotiating', 'Negotiating'),
+        ('won', 'Won'),
+        ('lost', 'Lost'),
+    ], string='Pipeline Stage', default='enquiry', tracking=True)
 
     payment_state = fields.Selection([
         ('not_paid', 'Unpaid'),
@@ -58,7 +97,34 @@ class TransportersOrder(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('transporters.order') or 'New'
-        return super().create(vals_list)
+        orders = super().create(vals_list)
+        orders._sync_first_leg_fields()
+        return orders
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'leg_ids' in vals:
+            self._sync_first_leg_fields()
+        return res
+
+    def _sync_first_leg_fields(self):
+        # Keeps the order's own pickup/drop/travel/vehicle/driver fields
+        # mirroring its first transport leg, so the Orders list and the
+        # native form keep showing a single "journey" per order without
+        # needing to know about `leg_ids` at all.
+        for order in self:
+            legs = order.leg_ids.sorted(lambda l: (l.sequence, l.id))
+            if not legs:
+                continue
+            first = legs[0]
+            super(TransportersOrder, order).write({
+                'pickup_location': first.pickup_location,
+                'drop_location': first.drop_location,
+                'travel_date': first.travel_date,
+                'travel_time': first.travel_time,
+                'vehicle_id': first.vehicle_id.id,
+                'driver_id': first.driver_id.id,
+            })
 
     def action_confirm(self):
         self.write({'state': 'confirmed'})
