@@ -1318,7 +1318,7 @@ export class KredilyDashboard extends Component {
                 esi: { enabled: true, effDate: '', inCtc: true, override: true, wageBased: false },
                 draftPf: {}, draftEsi: {},
             },
-            myPay: { loaded: false, loading: false, data: null, tab: 'hub', search: '', fy: '', taxTab: 'summary', tax: null, decl: null, declForm: {}, declMsg: '', structure: null, bank: null, declTab: 'overview', formTab: '12bb', declOpen: true, scheme: 'New Tax Scheme', idModal: { open: false, aadhaar: '', saving: false, error: '' }, bankModal: { open: false, holder: '', account: '', ifsc: '', date: '', saving: false, error: '', errors: {} } },
+            myPay: { loaded: false, loading: false, data: null, tab: 'hub', search: '', fy: '', taxTab: 'summary', tax: null, decl: null, declForm: {}, declMsg: '', structure: null, bank: null, declTab: 'overview', formTab: '12bb', declOpen: true, scheme: 'New Tax Scheme', idModal: { open: false, aadhaar: '', saving: false, error: '' }, addrModal: { open: false, line1: '', line2: '', city: '', state: '', pincode: '', saving: false, error: '' }, bankModal: { open: false, holder: '', account: '', ifsc: '', date: '', saving: false, error: '', errors: {} } },
             pplTab: 'structures',
             complianceTab: 'filings',
             complianceExportQueued: false,
@@ -12875,6 +12875,19 @@ export class KredilyDashboard extends Component {
         window.location.href = `/kredily/pay_register/payslip_pdf?record_id=${id}`;
     }
 
+    viewMyPayslip(ps) {
+        // Opens the PDF in the in-page viewer (same as Kredily's "View")
+        this.state.myPay.viewer = {
+            id: ps.id,
+            title: ps.title.replace(' · ', '-').replace(/ /g, '-') + (ps.status === 'completed' ? '' : ' (Preview)') + '.pdf',
+            url: `/kredily/pay_register/payslip_pdf?record_id=${ps.id}&inline=1`,
+        };
+    }
+
+    closeMyPayViewer() {
+        this.state.myPay.viewer = null;
+    }
+
     downloadAllMyPayslips() {
         const rows = this.myPayPayslips;
         if (!rows.length) return;
@@ -13002,6 +13015,45 @@ export class KredilyDashboard extends Component {
             }
         } catch (e) {
             console.error('Bank save error:', e);
+            m.error = 'Could not save. Please try again.';
+        }
+        m.saving = false;
+    }
+
+    openAddressModal() {
+        const a = (this.state.myPay.bank && this.state.myPay.bank.perm_address) || {};
+        this.state.myPay.addrModal = {
+            open: true, line1: a.line1 || '', line2: a.line2 || '', city: a.city || '',
+            state: a.state || '', pincode: a.pincode || '', saving: false, error: '',
+        };
+    }
+
+    closeAddressModal() {
+        this.state.myPay.addrModal.open = false;
+    }
+
+    onAddrInput(field, ev) {
+        const v = field === 'pincode' ? ev.target.value.replace(/\D/g, '').slice(0, 6) : ev.target.value;
+        this.state.myPay.addrModal[field] = v;
+        ev.target.value = v;
+    }
+
+    async saveAddress() {
+        const m = this.state.myPay.addrModal;
+        m.saving = true;
+        m.error = '';
+        try {
+            const res = await this.rpc('/kredily/my_pay/perm_address/save', {
+                line1: m.line1, line2: m.line2, city: m.city, state: m.state, pincode: m.pincode,
+            });
+            if (res && res.success) {
+                m.open = false;
+                await this.loadMyPayBank();
+            } else {
+                m.error = (res && res.error) || 'Could not save.';
+            }
+        } catch (e) {
+            console.error('Address save error:', e);
             m.error = 'Could not save. Please try again.';
         }
         m.saving = false;
@@ -18333,6 +18385,147 @@ export class KredilyDashboard extends Component {
 
     get stationeryTemplates() {
         return ID_STUDIO_TEMPLATES;
+    }
+
+    flipIdCard() {
+        this.state.myProfileV2.stnFlipId = !this.state.myProfileV2.stnFlipId;
+    }
+
+    async downloadCard(kind) {
+        const d = this.state.myProfileV2.data || {};
+        const empId = this.state.myProfileV2.empId;
+        const load = (src) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = src;
+        });
+        const logo = await load('/web/image/res.company/1/logo');
+        const photo = d.has_photo ? await load(`/web/image/hr.employee/${empId}/image_1920`) : null;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const font = 'Inter, -apple-system, "Segoe UI", sans-serif';
+        const rr = (x, y, w, h, r) => {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        };
+        const address = d.current_address || d.permanent_address || '';
+        const wrap = (text, max) => {
+            const words = (text || '').split(' ');
+            const lines = [];
+            let line = '';
+            words.forEach((w) => {
+                if ((line + ' ' + w).trim().length > max) { lines.push(line.trim()); line = w; } else { line += ' ' + w; }
+            });
+            if (line.trim()) lines.push(line.trim());
+            return lines;
+        };
+        const drawLogo = (x, y, s) => {
+            ctx.fillStyle = '#ffffff';
+            rr(x, y, s, s, s * 0.18);
+            ctx.fill();
+            if (logo) ctx.drawImage(logo, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
+        };
+        const name = (d.name || '').toUpperCase();
+        const role = d.designation || d.job_title || '';
+        if (kind === 'id') {
+            canvas.width = 584; canvas.height = 880;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 584, 880);
+            ctx.save();
+            rr(0, 0, 584, 880, 32);
+            ctx.clip();
+            ctx.fillStyle = '#5b5bff';
+            ctx.fillRect(0, 0, 584, 350);
+            ctx.fillStyle = '#f5f6fb';
+            ctx.fillRect(0, 350, 584, 530);
+            ctx.restore();
+            drawLogo(440, 28, 116);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(292, 350, 120, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(292, 350, 110, 0, Math.PI * 2);
+            ctx.clip();
+            if (photo) {
+                ctx.drawImage(photo, 182, 240, 220, 220);
+            } else {
+                ctx.fillStyle = '#3b4cc0';
+                ctx.fillRect(182, 240, 220, 220);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 96px ${font}`;
+                ctx.textAlign = 'center';
+                ctx.fillText((d.name || '?').charAt(0).toUpperCase(), 292, 390);
+            }
+            ctx.restore();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0e1116';
+            ctx.font = `800 40px ${font}`;
+            ctx.fillText(name, 292, 540);
+            ctx.fillStyle = '#5b5bff';
+            ctx.font = `700 26px ${font}`;
+            ctx.fillText(role, 292, 592);
+            ctx.fillStyle = '#ffffff';
+            ctx.save();
+            ctx.shadowColor = 'rgba(15,18,30,.12)';
+            ctx.shadowBlur = 12;
+            rr(32, 630, 520, 180, 24);
+            ctx.fill();
+            ctx.restore();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#6b7080';
+            ctx.font = `700 20px ${font}`;
+            ctx.fillText('EMP ID', 64, 684);
+            ctx.fillText('BLOOD GROUP', 64, 764);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0e1116';
+            ctx.font = `800 30px ${font}`;
+            ctx.fillText(String(d.employee_code || '-'), 520, 690);
+            ctx.fillText(d.blood_group || '-', 520, 770);
+            ctx.fillStyle = '#ececf3';
+            ctx.fillRect(64, 718, 456, 2);
+        } else {
+            canvas.width = 760; canvas.height = 446;
+            ctx.fillStyle = '#111329';
+            rr(0, 0, 760, 446, 32);
+            ctx.fill();
+            ctx.fillStyle = '#5b5bff';
+            ctx.fillRect(40, 0, 680, 8);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `800 46px ${font}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(name, 44, 110);
+            ctx.fillStyle = '#a5a8ff';
+            ctx.font = `700 26px ${font}`;
+            ctx.fillText(role, 44, 152);
+            drawLogo(602, 40, 110);
+            ctx.fillStyle = 'rgba(255,255,255,.15)';
+            ctx.fillRect(44, 290, 672, 2);
+            ctx.fillStyle = 'rgba(255,255,255,.9)';
+            ctx.font = `600 24px ${font}`;
+            let y = 340;
+            if (d.mobile_phone) { ctx.fillText('☎ ' + d.mobile_phone, 44, y); y += 38; }
+            wrap(address, 60).forEach((l) => { ctx.fillText(l, 44, y); y += 34; });
+        }
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${kind === 'id' ? 'ID-Card' : 'Visiting-Card'}-${(d.name || 'employee').replace(/\s+/g, '-')}.png`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }, 'image/png');
+    }
+
+    flipVisitingCard() {
+        this.state.myProfileV2.stnFlipVc = !this.state.myProfileV2.stnFlipVc;
     }
 
     get currentCardTemplateName() {

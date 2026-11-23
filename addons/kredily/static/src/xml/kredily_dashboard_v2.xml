@@ -4005,16 +4005,18 @@
           </t>
 
           <t t-if="state.myProfileV2.tab === 'education'">
-            <div class="knd2-cpv2-card">
+            <div class="knd2-cpv2-card kp-edu-list">
               <div class="knd2-cpv2-section-title">Educational Info</div>
               <div class="knd2-mp-list-row" t-foreach="state.myProfileV2.data.education" t-as="edu" t-key="edu.id">
                 <div>
                   <div class="knd2-ppl-mini-name" t-esc="edu.course_name || edu.qualification_type"/>
                   <div class="knd2-ppl-mini-role" t-esc="[edu.qualification_type, edu.course_type, edu.stream, edu.college_name || edu.university_name].filter((x) =&gt; x).join(' &#183; ')"/>
                   <div class="knd2-ppl-mini-role" t-if="edu.course_start_date || edu.course_end_date" t-esc="[edu.course_start_date, edu.course_end_date].filter((x) =&gt; x).join(' &#8211; ')"/>
+                  <div class="kp-ed-icons">
+                    <button type="button" class="kp-ed-ico" title="Edit" t-on-click="() => this.openEditEducationModal(edu)"><i class="fa fa-pencil"/></button>
+                    <button type="button" class="kp-ed-ico" title="Delete" t-on-click="() => this.deleteEducation(edu.id)"><i class="fa fa-trash-o"/></button>
+                  </div>
                 </div>
-                <button type="button" class="knd2-ppl-dir-action-btn knd2-cp-write" t-on-click="() => this.openEditEducationModal(edu)"><i class="fa fa-pencil"/></button>
-                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteEducation(edu.id)"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.education.length">
                 <div class="knd2-mp-empty-icon">&#127891;</div>
@@ -4031,9 +4033,11 @@
                 <div>
                   <div class="knd2-ppl-mini-name" t-esc="fam.name"/>
                   <div class="knd2-ppl-mini-role" t-esc="[fam.relationship, fam.date_of_birth].filter((x) =&gt; x).join(' &#183; ')"/>
+                  <div class="kp-ed-icons">
+                    <button type="button" class="kp-ed-ico" title="Edit" t-on-click="() => this.openEditFamilyModal(fam, 'member')"><i class="fa fa-pencil"/></button>
+                    <button type="button" class="kp-ed-ico" title="Delete" t-on-click="() => this.deleteFamilyMember(fam.id, 'member')"><i class="fa fa-trash-o"/></button>
+                  </div>
                 </div>
-                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.openEditFamilyModal(fam, 'member')"><i class="fa fa-pencil"/></button>
-                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteFamilyMember(fam.id, 'member')"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.family_members.length">
                 <div class="knd2-mp-empty-text">No family members</div>
@@ -4367,23 +4371,42 @@
                 </div>
               </div>
             </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.addrModal.open" t-on-click.self="closeAddressModal">
+              <div class="p2-idm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#9998;</div>
+                  <div class="p2-idm-title">Permanent Address</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeAddressModal">&#215;</button>
+                </div>
+                <label class="p2-idm-lbl">Address Line 1</label>
+                <input class="p2-idm-input" type="text" placeholder="House no., street" t-att-value="state.myPay.addrModal.line1" t-on-input="(ev) => this.onAddrInput('line1', ev)"/>
+                <label class="p2-idm-lbl">Address Line 2</label>
+                <input class="p2-idm-input" type="text" placeholder="Area, landmark (optional)" t-att-value="state.myPay.addrModal.line2" t-on-input="(ev) => this.onAddrInput('line2', ev)"/>
+                <label class="p2-idm-lbl">City</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.city" t-on-input="(ev) => this.onAddrInput('city', ev)"/>
+                <label class="p2-idm-lbl">State</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.state" t-on-input="(ev) => this.onAddrInput('state', ev)"/>
+                <label class="p2-idm-lbl">Pincode</label>
+                <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 digits" t-att-value="state.myPay.addrModal.pincode" t-on-input="(ev) => this.onAddrInput('pincode', ev)"/>
+                <div class="p2-idm-err" t-if="state.myPay.addrModal.error" t-esc="state.myPay.addrModal.error"/>
+                <div class="p2-idm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeAddressModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.addrModal.saving" t-on-click="saveAddress">Save</button>
+                </div>
+              </div>
+            </div>
             <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
               <div class="p2-idm">
                 <div class="p2-idm-head">
                   <div class="p2-idm-ico">&#9998;</div>
-                  <div class="p2-idm-title">Identity &amp; Statutory</div>
+                  <div class="p2-idm-title">Edit Aadhaar</div>
                   <button type="button" class="p2-idm-x" t-on-click="closeIdentityModal">&#215;</button>
                 </div>
                 <t t-set="bk2" t-value="state.myPay.bank or {}"/>
                 <label class="p2-idm-lbl">Aadhaar Number</label>
                 <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="12" placeholder="Enter 12-digit Aadhaar" t-att-value="state.myPay.idModal.aadhaar" t-on-input="onIdentityAadhaarInput" t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; this.saveIdentity()"/>
                 <div class="p2-idm-dim">
-                  <label class="p2-idm-lbl">PAN <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.pan || 'Not on file'"/>
-                  <label class="p2-idm-lbl">UAN (PF) <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.uan || 'Not enrolled'"/>
-                  <label class="p2-idm-lbl">ESI Number <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.esi || 'Not enrolled'"/>
+                  <div class="p2-idm-ro" t-esc="'Current: ' + (bk2.aadhaar || 'Not on file')"/>
                 </div>
                 <div class="p2-idm-err" t-if="state.myPay.idModal.error" t-esc="state.myPay.idModal.error"/>
                 <div class="p2-idm-foot">
@@ -4657,6 +4680,53 @@
           </t>
 
           <t t-if="state.myProfileV2.tab === 'stationery'">
+            <t t-set="stnD" t-value="state.myProfileV2.data || {}"/>
+            <div class="kp-stn">
+              <div class="kp-stn-title">STATIONERY</div>
+              <div class="kp-stn-grid">
+                <div class="kp-stn-panel">
+                  <div class="kp-stn-phead"><span>ID Card</span><button type="button" class="kp-stn-save" t-on-click="() => this.downloadCard('id')">&#8595; Share / Save</button></div>
+                  <div class="kp-stn-stage">
+                    <div t-if="!state.myProfileV2.stnFlipId" t-att-class="'kp-stn-id kp-tpl-' + (stnD.card_template || 'minimal_pro')">
+                      <div class="kp-stn-id-band"><img class="kp-stn-logo" src="/web/image/res.company/1/logo"/></div>
+                      <div class="kp-stn-id-photo">
+                        <img t-if="stnD.has_photo" t-attf-src="/web/image/hr.employee/#{state.myProfileV2.empId}/image_1920"/>
+                        <span t-else="" class="kp-stn-initial" t-esc="(stnD.name || '?').charAt(0).toUpperCase()"/>
+                      </div>
+                      <div class="kp-stn-id-name" t-esc="stnD.name"/>
+                      <div class="kp-stn-id-role" t-esc="stnD.designation || stnD.job_title || ''"/>
+                      <div class="kp-stn-id-info">
+                        <div class="kp-stn-id-row"><span>EMP ID</span><b t-esc="stnD.employee_code || '-'"/></div>
+                        <div class="kp-stn-id-row"><span>BLOOD GROUP</span><b t-esc="stnD.blood_group || '-'"/></div>
+                      </div>
+                    </div>
+                    <div t-else="" class="kp-stn-id kp-stn-back">
+                      <img class="kp-stn-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-back-text" t-esc="stnD.current_address || stnD.permanent_address || 'No address on file'"/>
+                    </div>
+                  </div>
+                  <button type="button" class="kp-stn-flip" t-on-click="flipIdCard">&#8599; Flip front / back</button>
+                </div>
+                <div class="kp-stn-panel">
+                  <div class="kp-stn-phead"><span>Visiting Card</span><button type="button" class="kp-stn-save" t-on-click="() => this.downloadCard('visiting')">&#8595; Share / Save</button></div>
+                  <div class="kp-stn-stage">
+                    <div t-if="!state.myProfileV2.stnFlipVc" class="kp-stn-vc">
+                      <img class="kp-stn-vc-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-vc-name" t-esc="stnD.name"/>
+                      <div class="kp-stn-vc-role" t-esc="stnD.designation || stnD.job_title || ''"/>
+                      <div class="kp-stn-vc-line"/>
+                      <div class="kp-stn-vc-info" t-if="stnD.mobile_phone">&#9742; <t t-esc="stnD.mobile_phone"/></div>
+                      <div class="kp-stn-vc-info" t-if="stnD.current_address || stnD.permanent_address">&#9737; <t t-esc="stnD.current_address || stnD.permanent_address"/></div>
+                    </div>
+                    <div t-else="" class="kp-stn-vc kp-stn-vc-back">
+                      <img class="kp-stn-vc-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-vc-name">Annapurna Travels</div>
+                    </div>
+                  </div>
+                  <button type="button" class="kp-stn-flip" t-on-click="flipVisitingCard">&#8599; Flip front / back</button>
+                </div>
+              </div>
+            </div>
             <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
               <div class="knd2-cpv2-section-title">My ID Card Template</div>
               <div class="knd2-mp-empty-text" style="margin-bottom: 10px;">Current: <b t-esc="currentCardTemplateName"/></div>
@@ -4668,18 +4738,6 @@
                   <div style="font-weight: 600;" t-esc="tpl.name"/>
                   <div style="font-size: 12px; opacity: 0.7;" t-esc="tpl.desc"/>
                 </div>
-              </div>
-            </div>
-            <div class="knd2-cpv2-card">
-              <div class="knd2-cpv2-section-title">Letterhead Templates</div>
-              <div class="knd2-mp-list-row" t-foreach="state.myProfileV2.letterheads" t-as="lh" t-key="lh.id">
-                <div>
-                  <div class="knd2-ppl-mini-name" t-esc="lh.name"/>
-                  <div class="knd2-ppl-mini-role" t-esc="lh.letter_type"/>
-                </div>
-              </div>
-              <div class="knd2-mp-empty" t-if="!state.myProfileV2.letterheads.length">
-                <div class="knd2-mp-empty-text">No letter templates yet. HR can add them under Letters.</div>
               </div>
             </div>
           </t>
@@ -10908,11 +10966,35 @@
                 </div>
               </div>
             </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.addrModal.open" t-on-click.self="closeAddressModal">
+              <div class="p2-idm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#9998;</div>
+                  <div class="p2-idm-title">Permanent Address</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeAddressModal">&#215;</button>
+                </div>
+                <label class="p2-idm-lbl">Address Line 1</label>
+                <input class="p2-idm-input" type="text" placeholder="House no., street" t-att-value="state.myPay.addrModal.line1" t-on-input="(ev) => this.onAddrInput('line1', ev)"/>
+                <label class="p2-idm-lbl">Address Line 2</label>
+                <input class="p2-idm-input" type="text" placeholder="Area, landmark (optional)" t-att-value="state.myPay.addrModal.line2" t-on-input="(ev) => this.onAddrInput('line2', ev)"/>
+                <label class="p2-idm-lbl">City</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.city" t-on-input="(ev) => this.onAddrInput('city', ev)"/>
+                <label class="p2-idm-lbl">State</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.state" t-on-input="(ev) => this.onAddrInput('state', ev)"/>
+                <label class="p2-idm-lbl">Pincode</label>
+                <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 digits" t-att-value="state.myPay.addrModal.pincode" t-on-input="(ev) => this.onAddrInput('pincode', ev)"/>
+                <div class="p2-idm-err" t-if="state.myPay.addrModal.error" t-esc="state.myPay.addrModal.error"/>
+                <div class="p2-idm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeAddressModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.addrModal.saving" t-on-click="saveAddress">Save</button>
+                </div>
+              </div>
+            </div>
             <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
             <div class="p2-idm">
               <div class="p2-idm-head">
                 <div class="p2-idm-ico">&#9998;</div>
-                <div class="p2-idm-title">Identity &amp; Statutory</div>
+                <div class="p2-idm-title">Edit Aadhaar</div>
                 <button type="button" class="p2-idm-x" t-on-click="closeIdentityModal">&#215;</button>
               </div>
               <t t-set="bk2" t-value="state.myPay.bank or {}"/>
@@ -10944,7 +11026,7 @@
                 <button type="button" class="btn bp bsm" style="display:flex;align-items:center;gap:6px;" t-on-click="() => this.downloadMyPayslip(mp.latest_record_id)">&#11015; Download Payslip</button>
               </div>
             </div>
-            <div class="p2-subtabs">
+            <div class="p2-subtabs knd2-mypay-tabs">
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'hub' ? ' active' : '')" t-on-click="() => this.setMyPayTab('hub')">&#10022; Hub</button>
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'payslips' ? ' active' : '')" t-on-click="() => this.setMyPayTab('payslips')">Payslips</button>
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'tax' ? ' active' : '')" t-on-click="() => this.setMyPayTab('tax')">Tax Center<span class="p2-stab-n p2-stab-amber">!</span></button>
@@ -20958,9 +21040,21 @@
                   </div>
                   <div class="p2-ps-net"><span>NET</span><b t-esc="fmtInr(ps.net)"/></div>
                   <button type="button" class="p2-ps-btn" t-on-click="() => this.downloadMyPayslip(ps.id)">&#11015; PDF</button>
-                  <button type="button" class="p2-ps-btn" t-on-click="() => this.downloadMyPayslip(ps.id)">View</button>
+                  <button type="button" class="p2-ps-btn" t-on-click="() => this.viewMyPayslip(ps)">View</button>
                 </div>
                 <div t-if="!myPayPayslips.length" style="text-align:center;padding:28px;color:var(--ink-subtle);font-size:13px;">No payslips found.</div>
+              </div>
+              <div t-if="state.myPay.viewer" class="kp-pdf-overlay" t-on-click="closeMyPayViewer">
+                <div class="kp-pdf-modal" t-on-click="(ev) => ev.stopPropagation()">
+                  <div class="kp-pdf-head">
+                    <span class="kp-pdf-title" t-esc="state.myPay.viewer.title"/>
+                    <div class="kp-pdf-actions">
+                      <button type="button" class="kp-pdf-btn" t-on-click="() => this.downloadMyPayslip(state.myPay.viewer.id)">&#11015; Download</button>
+                      <button type="button" class="kp-pdf-btn" t-on-click="closeMyPayViewer">&#10005; Close</button>
+                    </div>
+                  </div>
+                  <iframe class="kp-pdf-frame" t-att-src="state.myPay.viewer.url" t-att-title="state.myPay.viewer.title"></iframe>
+                </div>
               </div>
             </t>
             <t t-elif="state.myPay.tab === 'tax'">
@@ -21180,7 +21274,7 @@
                 </div>
               </div>
               <div class="p2-card p2-bk-card" style="margin-top:20px;">
-                <div class="p2-bk-head"><span>Tax Identity &amp; Address</span><span class="p2-link">Edit &#8594;</span></div>
+                <div class="p2-bk-head"><span>Tax Identity &amp; Address</span><span class="p2-link" t-on-click="openAddressModal">Edit &#8594;</span></div>
                 <div class="p2-bk-addr">
                   <div>
                     <div class="p2-bk-addr-lbl">Communication Address</div>

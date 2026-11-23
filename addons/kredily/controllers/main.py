@@ -2432,17 +2432,19 @@ class KredilyController(http.Controller):
     @http.route('/kredily/pay_register/payslip_pdf', type='http', auth='user', methods=['GET'], csrf=False)
     def pay_register_payslip_pdf(self, record_id, **kwargs):
         rec = request.env['kredily.pay.register'].browse(int(record_id))
-        if not rec.exists() or rec.payroll_status != 'completed':
+        if not rec.exists():
             return request.make_response('Payslip not available for this employee.', status=404)
         fmt = kwargs.get('format') if kwargs.get('format') in PAYSLIP_FORMATS else None
         pdf_bytes = rec._payslip_pdf(fmt)
         safe_name = re.sub(r'[^A-Za-z0-9_-]+', '_', rec.employee_name or 'employee')
         filename = f'Payslip_{safe_name}_{rec.entry_id or rec.id}.pdf'
+        # inline=1 lets the dashboard show the PDF in its viewer ("View"); default downloads it.
+        disposition = 'inline' if kwargs.get('inline') else 'attachment'
         return request.make_response(
             pdf_bytes,
             headers=[
                 ('Content-Type', 'application/pdf'),
-                ('Content-Disposition', f'attachment; filename="{filename}"'),
+                ('Content-Disposition', f'{disposition}; filename="{filename}"'),
             ]
         )
 
@@ -5729,6 +5731,7 @@ class KredilyController(http.Controller):
                 'gross': round(r.gross or 0),
                 'deductions': round((r.gross or 0) - (r.net_pay or 0)),
                 'net': round(r.net_pay or 0),
+                'status': r.payroll_status,
             } for r in regs if r.payroll_id.period_start],
         }
 
@@ -5810,6 +5813,13 @@ class KredilyController(http.Controller):
                                     emp.kredily_curr_city, emp.kredily_curr_state, emp.kredily_curr_pincode),
             'permanent_address': join(emp.kredily_perm_address_line1, emp.kredily_perm_address_line2,
                                       emp.kredily_perm_city, emp.kredily_perm_state, emp.kredily_perm_pincode),
+            'perm_address': {
+                'line1': emp.kredily_perm_address_line1 or '',
+                'line2': emp.kredily_perm_address_line2 or '',
+                'city': emp.kredily_perm_city or '',
+                'state': emp.kredily_perm_state or '',
+                'pincode': emp.kredily_perm_pincode or '',
+            },
         }
 
     @http.route('/kredily/my_profile/policies', type='json', auth='user')
@@ -5899,6 +5909,31 @@ class KredilyController(http.Controller):
         if digits and not re.fullmatch(r'\d{12}', digits):
             return {'success': False, 'error': 'Aadhaar must be exactly 12 digits.'}
         emp.sudo().write({'kredily_aadhaar_number': digits or False})
+        return {'success': True}
+
+    @http.route('/kredily/my_pay/perm_address/save', type='json', auth='user')
+    def my_pay_perm_address_save(self, line1='', line2='', city='', state='', pincode=''):
+        emp = request.env.user.employee_id
+        if not emp:
+            return {'success': False, 'error': 'No employee linked to your user.'}
+        vals = {
+            'line1': (line1 or '').strip(),
+            'line2': (line2 or '').strip(),
+            'city': (city or '').strip(),
+            'state': (state or '').strip(),
+            'pincode': (pincode or '').strip(),
+        }
+        if not vals['line1']:
+            return {'success': False, 'error': 'Address line 1 is required.'}
+        if vals['pincode'] and not re.fullmatch(r'\d{6}', vals['pincode']):
+            return {'success': False, 'error': 'Pincode must be 6 digits.'}
+        emp.sudo().write({
+            'kredily_perm_address_line1': vals['line1'],
+            'kredily_perm_address_line2': vals['line2'] or False,
+            'kredily_perm_city': vals['city'] or False,
+            'kredily_perm_state': vals['state'] or False,
+            'kredily_perm_pincode': vals['pincode'] or False,
+        })
         return {'success': True}
 
     @http.route('/kredily/my_pay/bank/save', type='json', auth='user')
