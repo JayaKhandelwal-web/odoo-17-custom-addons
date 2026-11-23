@@ -22,3 +22,15 @@ class AnnapurnaProfileController(http.Controller):
     @http.route('/annapurna/my-profile', type='http', auth='user', website=True)
     def my_profile(self, **kw):
         return self._render_embed('My Profile', 'action_annapurna_my_profile')
+
+    @http.route('/annapurna/dashboard', type='http', auth='user', website=True)
+    def dashboard(self, **kw):
+        """Opens the real Kredily dashboard, so logic and data match exactly.
+
+        Full-page redirect rather than an iframe: the browser refuses to frame
+        the Odoo backend here, so the embed would show a blank box.
+        """
+        action = request.env.ref('kredily.action_kredily_dashboard', raise_if_not_found=False)
+        if not action:
+            return request.redirect('/')
+        return request.redirect('/web#action=%d' % action.id)
