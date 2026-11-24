@@ -18462,7 +18462,7 @@ th.kd-cal-fixed-col {
     height: calc(58px + 0.3cm);
     min-height: calc(58px + 0.3cm);
     padding: 0 20px;
-    margin-left: calc(240px + 1.175cm);
+    margin-left: calc(240px + 2.3cm);
     background: linear-gradient(rgba(255,255,255,.74) 0%, rgba(255,255,255,.56) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid rgba(255,255,255,.55);
@@ -18732,8 +18732,8 @@ th.kd-cal-fixed-col {
     min-height: 0;
 }
 .knd2-nav {
-    width: calc(240px + 1.175cm);
-    min-width: calc(240px + 1.175cm);
+    width: calc(240px + 2.3cm);
+    min-width: calc(240px + 2.3cm);
     min-height: 0;
     background: linear-gradient(rgba(255,255,255,.78) 0%, rgba(255,255,255,.62) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -18745,7 +18745,7 @@ th.kd-cal-fixed-col {
 .knd2-brand {
     display: flex; align-items: center; gap: 10px;
     position: absolute; top: 0; left: 0;
-    width: calc(240px + 1.175cm); height: calc(58px + 0.3cm);
+    width: calc(240px + 2.3cm); height: calc(58px + 0.3cm);
     padding: 0 22px; box-sizing: border-box;
     background: linear-gradient(rgba(255,255,255,.78) 0%, rgba(255,255,255,.62) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
