@@ -9,7 +9,7 @@
    views, opened as dialogs on top of the shell, to avoid rebuilding full
    CRUD forms for every model. */
 
-import { Component, onWillStart, onMounted, onWillUnmount, useState, useExternalListener } from "@odoo/owl";
+import { Component, onWillStart, onMounted, onWillUnmount, useState, useExternalListener, markup } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -1313,10 +1313,269 @@ export class TransportersShell extends Component {
         this.state.emailModal = false;
         this.state.customersFlash = 'Email sending is not set up yet';
     }
+    openDriverSendEmail() {
+        const v = this.state.driverView;
+        this.state.customerViewMenu = '';
+        this.state.driverMail = { to: v.email && v.email !== '—' ? v.email : '', subject: '', words: 0, template: false };
+        this.state.driverMailOpen = true;
+    }
+    closeDriverMail() { this.state.driverMailOpen = false; }
+    openListSendEmail() {
+        this.state.listMail = { subject: '', words: 0, template: false };
+        this.state.listMailOpen = true;
+    }
+    closeListMail() { this.state.listMailOpen = false; }
+    countListMailWords(ev) {
+        const t = (ev.target.innerText || '').trim();
+        this.state.listMail.words = t ? t.split(/\s+/).length : 0;
+    }
+    sendListMail() {
+        this.state.listMailOpen = false;
+        this.state.customersFlash = 'Email sending is not set up yet';
+    }
+    async openDriverAddress() {
+        this.state.customerViewMenu = '';
+        const countries = await this.orm.searchRead('res.country', [], ['id', 'name'], { order: 'name asc' });
+        this.state.countryOptions = countries;
+        const india = countries.find((c) => c.name === 'India');
+        this.state.driverAddressDraft = { street: '', street2: '', street3: '', city: '', state_name: '', zip: '', country_id: india ? String(india.id) : '' };
+        this.state.activePage = 'driver_address';
+    }
+    closeDriverAddress() { this.state.activePage = 'driver_view'; }
+    async submitDriverAddress(ev) {
+        ev.preventDefault();
+        const d = this.state.driverAddressDraft;
+        const driverId = this.state.driverView.id;
+        await this.orm.create('transporters.driver.address', [{
+            driver_id: driverId,
+            street: d.street || false,
+            street2: d.street2 || false,
+            street3: d.street3 || false,
+            city: d.city || false,
+            state_name: d.state_name || false,
+            zip: d.zip || false,
+            country_id: d.country_id ? Number(d.country_id) : false,
+        }]);
+        await this.openDriverView(driverId);
+        this.state.driverTab = 'addresses';
+        this.state.customersFlash = 'Address Created!';
+    }
+    async saveDriverEmailPrefs() {
+        await this.orm.write('transporters.driver', [this.state.driverView.id], { disable_triggered_emails: !!this.state.driverDisableEmails });
+        this.state.customersFlash = 'Email preferences saved';
+    }
+    async openDriverLegacy() {
+        const v = this.state.driverView;
+        this.state.customerViewMenu = '';
+        await this.fetchVehicleTypes();
+        const [rec] = await this.orm.read('transporters.driver', [v.id], ['name', 'email', 'phone', 'vehicle_ids', 'disable_triggered_emails']);
+        this.state.driverLegacy = {
+            id: v.id, name: rec.name, email: rec.email || '', phone: rec.phone || '',
+            days: v.days, vehicleIds: rec.vehicle_ids || [], disableEmails: !!rec.disable_triggered_emails,
+            contacts: this.state.driverContacts || [],
+        };
+        this.state.activePage = 'driver_legacy';
+    }
+    openDriverSettingsPage() {
+        const v = this.state.driverView;
+        this.state.customerViewMenu = '';
+        this.state.driverSettings = { id: v.id, name: v.name, email: v.email, phone: v.phone, days: v.days, jobsTab: 'upcoming' };
+        this.state.activePage = 'driver_settings';
+    }
+    countDriverMailWords(ev) {
+        const t = (ev.target.innerText || '').trim();
+        this.state.driverMail.words = t ? t.split(/\s+/).length : 0;
+    }
+    sendDriverMail() {
+        this.state.driverMailOpen = false;
+        this.state.customersFlash = 'Email sending is not set up yet';
+    }
+    get dayOptions() {
+        return [
+            { key: 'mon', label: 'Mon' }, { key: 'tue', label: 'Tue' }, { key: 'wed', label: 'Wed' },
+            { key: 'thu', label: 'Thu' }, { key: 'fri', label: 'Fri' }, { key: 'sat', label: 'Sat' }, { key: 'sun', label: 'Sun' },
+        ];
+    }
+    toggleDriverDay(key) {
+        const days = new Set(this.state.driverDraft.working_days);
+        if (days.has(key)) days.delete(key); else days.add(key);
+        this.state.driverDraft.working_days = [...days];
+    }
+    toggleMapFullscreen(ev) {
+        const wrap = ev.target.closest('.tp_dn_map_wrap');
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else if (wrap && wrap.requestFullscreen) {
+            wrap.requestFullscreen();
+        }
+    }
+    changeDriverPassword() {
+        this.state.showDriverPassword = true;
+        this.state.driverDraft.pw1 = '';
+        this.state.driverDraft.pw2 = '';
+        setTimeout(() => {
+            const box = document.querySelector('.tp_dn_pw');
+            let el = box ? box.parentElement : null;
+            while (el && el !== document.body) {
+                const s = getComputedStyle(el);
+                if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) break;
+                el = el.parentElement;
+            }
+            const scroller = (el && el !== document.body) ? el : document.scrollingElement;
+            scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+        }, 80);
+    }
+    closeDriverPassword() {
+        this.state.showDriverPassword = false;
+        this.state.driverDraft.pw1 = '';
+        this.state.driverDraft.pw2 = '';
+    }
+    driverMenuItems(name) {
+        const svg = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+        const icons = {
+            'Send email': svg('<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>'),
+            'Email': svg('<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/>'),
+            'Call': svg('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+            'Open driver settings page': svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
+            'Copy driver link': svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+            'Edit details': svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+            'Manage contacts': svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+            'Manage addresses': svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+            'Daily job sheet': svg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+            'View audit log': svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/>'),
+            'Use legacy view': svg('<polyline points="15 18 9 12 15 6"/>'),
+            'Delete supplier': svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
+        };
+        return this.driverMenuItemsRaw(name).map((it) => {
+            let key = it.label;
+            if (key.startsWith('Email ')) key = 'Email';
+            if (key.startsWith('Call ')) key = 'Call';
+            return Object.assign({}, it, { icon: markup(icons[key] || ''), danger: key === 'Delete supplier' });
+        });
+    }
+    driverMenuItemsRaw(name) {
+        const v = this.state.driverView;
+        const notSet = (label) => ({ label: label, run: () => { this.state.customersFlash = `${label} is not set up yet`; } });
+        const tab = (t) => () => { this.state.driverTab = t; };
+        if (name === 'communicate') return [
+            { label: 'Send email', run: () => this.openDriverSendEmail() },
+            { label: `Email ${v.email}`, run: () => { window.location.href = `mailto:${v.email}`; } },
+            { label: `Call ${v.phone}`, run: () => { window.location.href = `tel:${v.phone}`; } },
+            { label: 'Open driver settings page', run: () => this.openDriverSettingsPage() },
+            { label: 'Copy driver link', run: () => {
+                if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
+                this.state.customersFlash = 'Driver link copied';
+            } },
+        ];
+        if (name === 'create') return [notSet('Add note'), { label: 'Add contact', run: () => this.openDriverContact() }, { label: 'Add address', run: () => this.openDriverAddress() }];
+        if (name === 'manage') return [
+            { label: 'Edit details', run: () => this.openEditDriver(v.id) },
+            { label: 'Manage contacts', run: tab('contacts') },
+            { label: 'Manage addresses', run: tab('addresses') },
+            { label: 'Daily job sheet', run: tab('daily') },
+        ];
+        if (name === 'more') return [
+            { label: 'View audit log', run: tab('audit') },
+            { label: 'Use legacy view', run: () => this.openDriverLegacy() },
+            { label: 'Delete supplier', run: () => this.deleteDriverRow(v.id, 'Delete this supplier permanently?').then(() => { this.state.activePage = 'drivers'; }) },
+        ];
+        return [];
+    }
+    runDriverMenuItem(item) {
+        this.state.customerViewMenu = '';
+        item.run();
+    }
+    openDriverContact() {
+        this.state.driverContactDraft = { first: '', surname: '', email: '', phone: '', mobile: '', position: '' };
+        this.state.activePage = 'driver_contact';
+    }
+    closeDriverContact() {
+        this.state.activePage = 'driver_view';
+    }
+    async submitDriverContact(ev) {
+        ev.preventDefault();
+        const d = this.state.driverContactDraft;
+        const name = (d.first || '').trim();
+        if (!name) return;
+        const driverId = this.state.driverView.id;
+        await this.orm.create('transporters.driver.contact', [{
+            driver_id: driverId,
+            name: name,
+            surname: d.surname || false,
+            email: d.email || false,
+            phone: d.phone || false,
+            mobile: d.mobile || false,
+            position: d.position || false,
+        }]);
+        await this.openDriverView(driverId);
+        this.state.driverTab = 'contacts';
+        this.state.customersFlash = `${name} - Contact Created!`;
+    }
+    backToDrivers() {
+        this.state.activePage = 'drivers';
+        this.fetchDrivers();
+    }
+    async openDriverView(id) {
+        const [r] = await this.orm.searchRead('transporters.driver', [['id', '=', id]],
+            ['name', 'email', 'phone', 'working_days', 'vehicle_ids', 'active', 'disable_triggered_emails']);
+        if (!r) return;
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        const vehicles = this.state.vehicleTypeRows
+            .filter((v) => (r.vehicle_ids || []).includes(v.id))
+            .map((v) => `1× ${v.name}`).join(' · ');
+        const days = (r.working_days || '').split(',').filter(Boolean)
+            .map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(', ');
+        const initials = (r.name || '').split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+        this.state.driverView = {
+            id: id, name: r.name, initials: initials || '?', email: r.email || '—', phone: r.phone || '—',
+            active: !!r.active, vehicles: vehicles || '—', days: days || '—',
+        };
+        this.state.driverContacts = await this.orm.searchRead('transporters.driver.contact', [['driver_id', '=', id]],
+            ['name', 'surname', 'email', 'phone', 'mobile', 'position'], { order: 'id desc' });
+        this.state.driverEditId = null;
+        this.state.driverDisableEmails = !!r.disable_triggered_emails;
+        this.state.driverAudit = await this.orm.searchRead('mail.message', [['model', '=', 'transporters.driver'], ['res_id', '=', id]],
+            ['subject', 'body', 'date', 'author_id'], { order: 'date desc', limit: 50 });
+        this.state.driverAddresses = await this.orm.searchRead('transporters.driver.address', [['driver_id', '=', id]],
+            ['street', 'street2', 'street3', 'city', 'state_name', 'zip', 'country_id'], { order: 'id desc' });
+        this.state.driverTab = 'overview';
+        this.state.activePage = 'driver_view';
+    }
+    async openEditDriver(id) {
+        const [r] = await this.orm.searchRead('transporters.driver', [['id', '=', id]],
+            ['name', 'email', 'phone', 'website', 'facebook', 'skype', 'category', 'staff_id', 'vehicle_ids', 'base_location',
+                'internal_note', 'bank_details', 'working_days', 'can_bid', 'gps_tracking', 'disable_triggered_emails']);
+        if (!r) return;
+        await this.openAddDriver();
+        this.state.driverEditId = id;
+        this.state.driverDraft = {
+            name: r.name || '', registered: '', email: r.email || '', phone: r.phone || '', website: r.website || '',
+            facebook: r.facebook || '', skype: r.skype || '', category: r.category || '',
+            staff_id: r.staff_id ? String(r.staff_id[0]) : '', vehicle_ids: r.vehicle_ids || [],
+            base_location: r.base_location || '', internal_note: r.internal_note || '', bank_details: r.bank_details || '',
+            working_days: r.working_days ? r.working_days.split(',') : ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], can_bid: !!r.can_bid,
+            gps_tracking: r.gps_tracking || 'default', disable_triggered_emails: !!r.disable_triggered_emails,
+            photo: null, photoPreview: null, pw1: '', pw2: '',
+        };
+        this.state.showDriverPassword = false;
+        this.state.mapQuery = r.base_location || '';
+    }
+    async deleteDriverFromEdit() {
+        const id = this.state.driverEditId;
+        if (!id) return;
+        if (!window.confirm('Delete this supplier permanently? This cannot be undone.')) return;
+        await this.orm.unlink('transporters.driver', [id]);
+        this.state.driverEditId = null;
+        this.state.activePage = 'drivers';
+        await this.fetchDrivers();
+        this.state.customersFlash = 'Driver Deleted!';
+    }
     async openAddDriver() {
+        this.state.driverEditId = null;
         this.state.driverDraft = {
             name: '', registered: '', email: '', phone: '', website: '', facebook: '', skype: '',
             category: '', staff_id: '', vehicle_ids: [], base_location: '', internal_note: '', bank_details: '', photo: null,
+            working_days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], can_bid: false, gps_tracking: 'default', disable_triggered_emails: false,
         };
         if (!this.state.staffOptionsRows.length) {
             this.state.staffOptionsRows = await this.orm.searchRead('res.users', [], ['id', 'name'], { limit: 200, order: 'name asc' });
@@ -1324,6 +1583,10 @@ export class TransportersShell extends Component {
         if (!this.state.vehicleTypeRows.length) {
             await this.fetchVehicleTypes();
         }
+        this.state.driverDraft.vehicle_ids = this.state.vehicleTypeRows.map((v) => v.id);
+        this.state.mapQuery = '';
+        this.state.mapSuggestions = [];
+        this.state.mapSrc = 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik';
         this.state.activePage = 'driver_new';
     }
     closeAddDriver() { this.state.activePage = 'drivers'; }
@@ -1333,11 +1596,59 @@ export class TransportersShell extends Component {
         if (ev.target.checked) set.add(id); else set.delete(id);
         this.state.driverDraft.vehicle_ids = [...set];
     }
+    onMapSearchInput(ev) {
+        const q = ev.target.value;
+        this.state.mapQuery = q;
+        this.state.driverDraft.base_location = q;
+        clearTimeout(this._mapTimer);
+        if (q.trim().length < 3) {
+            this.state.mapSuggestions = [];
+            return;
+        }
+        this._mapTimer = setTimeout(() => this.searchMapPlaces(q), 300);
+    }
+    async deleteDriverRow(id, message = 'Are you sure?') {
+        if (!window.confirm(message)) return;
+        await this.orm.unlink('transporters.driver', [id]);
+        await this.fetchDrivers();
+        this.state.customersFlash = 'Driver Deleted!';
+    }
+    onMapKeydown(ev) {
+        if (ev.key === 'Enter' && this.state.mapSuggestions.length) {
+            ev.preventDefault();
+            this.pickMapPlace(this.state.mapSuggestions[0]);
+        }
+    }
+    searchMapPlaces(q) {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`;
+        fetch(url).then((r) => r.json()).then((rows) => {
+            this.state.mapSuggestions = rows.map((r) => ({ name: r.display_name, lat: r.lat, lon: r.lon, bb: r.boundingbox }));
+        }).catch(() => {
+            this.state.mapSuggestions = [];
+        });
+    }
+    pickMapPlace(p) {
+        this.state.mapSuggestions = [];
+        this.state.mapQuery = p.name;
+        this.state.driverDraft.base_location = p.name;
+        const [s, n, w, e] = p.bb;
+        this.state.mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${w},${s},${e},${n}&layer=mapnik&marker=${p.lat},${p.lon}`;
+    }
+    setDriverVehicleQty(id, ev) {
+        const qty = Number(ev.target.value) || 0;
+        const set = new Set(this.state.driverDraft.vehicle_ids);
+        if (qty > 0) set.add(id); else set.delete(id);
+        this.state.driverDraft.vehicle_ids = [...set];
+    }
     onDriverPhoto(ev) {
         const file = ev.target.files && ev.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => { this.state.driverDraft.photo = String(reader.result).split(',')[1]; };
+        reader.onload = () => {
+            const dataUrl = String(reader.result);
+            this.state.driverDraft.photoPreview = dataUrl;
+            this.state.driverDraft.photo = dataUrl.split(',')[1];
+        };
         reader.readAsDataURL(file);
     }
     async submitAddDriver(ev) {
@@ -1359,16 +1670,65 @@ export class TransportersShell extends Component {
             internal_note: d.internal_note || false,
             bank_details: d.bank_details || false,
             photo: d.photo || false,
+            working_days: (d.working_days || []).join(',') || false,
+            can_bid: !!d.can_bid,
+            gps_tracking: d.gps_tracking || 'default',
+            disable_triggered_emails: !!d.disable_triggered_emails,
         };
-        await this.orm.create('transporters.driver', [vals]);
+        const editId = this.state.driverEditId;
+        this.state.driverPwError = '';
+        if (editId && this.state.showDriverPassword && d.pw1 !== d.pw2) {
+            this.state.driverPwError = 'The new password confirmation does not match.';
+            return;
+        }
+        if (editId) {
+            vals.vehicle_ids = [[6, 0, d.vehicle_ids]];
+            await this.orm.write('transporters.driver', [editId], vals);
+            if (this.state.showDriverPassword && d.pw1) {
+                await this.orm.call('transporters.driver', 'set_portal_password', [[editId], d.pw1]);
+            }
+            await this.orm.call('transporters.driver', 'message_post', [[editId]], { body: 'Supplier updated', message_type: 'comment', subtype_xmlid: 'mail.mt_note' });
+            await this.orm.call('transporters.driver', 'message_post', [[editId]], { body: 'Supplier Save', message_type: 'comment', subtype_xmlid: 'mail.mt_note' });
+        } else {
+            const newId = await this.orm.create('transporters.driver', [vals]);
+            await this.orm.call('transporters.driver', 'message_post', [[newId[0] || newId]], { body: 'Supplier created', message_type: 'comment', subtype_xmlid: 'mail.mt_note' });
+        }
+        this.state.driverEditId = null;
+        if (editId) {
+            await this.openDriverView(editId);
+            this.state.customersFlash = `${name} - Driver Updated!`;
+            return;
+        }
         this.state.activePage = 'drivers';
         await this.fetchDrivers();
         this.state.customersFlash = `${name} - Driver Created!`;
     }
+    driverExportColumns() {
+        return [
+            { key: 'id', label: 'Supplier ID', get: (r) => r.id },
+            { key: 'company', label: 'Company Name', get: (r) => r.name },
+            { key: 'registered', label: 'Registered Company Name', get: () => '' },
+            { key: 'email', label: 'E-Mail', get: (r) => r.email },
+            { key: 'phone', label: 'Phone', get: (r) => r.phone },
+            { key: 'website', label: 'Website', get: (r) => r.website },
+        ];
+    }
+    toggleDriverExport() {
+        if (!this.state.driverExport) {
+            const cols = {};
+            this.driverExportColumns().forEach((c) => { cols[c.key] = true; });
+            this.state.driverExport = { open: false, showCols: true, cols: cols };
+        }
+        this.state.driverExport.open = !this.state.driverExport.open;
+    }
+    setAllDriverExportCols(on) {
+        Object.keys(this.state.driverExport.cols).forEach((k) => { this.state.driverExport.cols[k] = on; });
+    }
     downloadDriversCsv() {
         const rows = this.state.driversRows || [];
         const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-        const lines = [['name', 'phone'].join(',')].concat(rows.map((r) => [esc(r.name), esc(r.phone)].join(',')));
+        const cols = this.driverExportColumns().filter((c) => !this.state.driverExport || this.state.driverExport.cols[c.key]);
+        const lines = [cols.map((c) => esc(c.label)).join(',')].concat(rows.map((r) => cols.map((c) => esc(c.get(r))).join(',')));
         const url = URL.createObjectURL(new Blob([lines.join(String.fromCharCode(10))], { type: 'text/csv' }));
         const a = document.createElement('a');
         a.href = url;
@@ -1547,7 +1907,7 @@ export class TransportersShell extends Component {
     async fetchDrivers() {
         this.fetchVehicleTypes();
         this.state.driversRows = await this.orm.searchRead(
-            'transporters.driver', [], ['name', 'phone', 'license_number', 'email', 'category', 'staff_id'],
+            'transporters.driver', [], ['name', 'phone', 'license_number', 'email', 'website', 'category', 'staff_id'],
             { order: 'id desc', limit: 200 }
         );
     }

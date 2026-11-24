@@ -6,3 +6,5 @@ access_transporters_dashboard_internal,transporters.dashboard.internal,model_tra
 access_transporters_order_leg_internal,transporters.order.leg.internal,model_transporters_order_leg,base.group_user,1,1,1,1
 access_transporters_order_line_internal,transporters.order.line.internal,model_transporters_order_line,base.group_user,1,1,1,1
 access_transporters_vehicle_type_internal,transporters.vehicle.type.internal,model_transporters_vehicle_type,base.group_user,1,1,1,1
+access_transporters_driver_contact_internal,transporters.driver.contact.internal,model_transporters_driver_contact,base.group_user,1,1,1,1
+access_transporters_driver_address_internal,transporters.driver.address.internal,model_transporters_driver_address,base.group_user,1,1,1,1

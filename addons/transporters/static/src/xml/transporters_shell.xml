@@ -1564,6 +1564,395 @@ QR-AAA-112,Bob Jones,3C</div>
                     </t>
 
                     <!-- ═══════════ DRIVERS ═══════════ -->
+                    <t t-if="state.activePage === 'driver_address' and state.driverAddressDraft">
+                        <div class="tp_cust_page tp_ct_page">
+                            <div class="tp_ct_head">
+                                <span class="tp_ct_head_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                                <h1 class="tp_ct_title"><t t-esc="state.driverView.name"/></h1>
+                                <span class="tp_ct_sub">Add Driver Address</span>
+                            </div>
+                            <form class="tp_ct_card tp_ca_card tp_ct_form" t-on-submit="submitDriverAddress">
+                                <div class="tp_ct_fields">
+                                    <label class="tp_ct_field"><span>Address 1</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.street = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Address 2</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.street2 = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Address 3</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.street3 = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>City</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.city = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>State</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.state_name = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Postcode</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverAddressDraft.zip = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Country</span>
+                                        <select class="tp_ct_input" t-on-change="(ev) => { this.state.driverAddressDraft.country_id = ev.target.value; }">
+                                            <t t-foreach="state.countryOptions" t-as="c" t-key="c.id">
+                                                <option t-att-value="c.id + ''" t-att-selected="state.driverAddressDraft.country_id === (c.id + '')"><t t-esc="c.name"/></option>
+                                            </t>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="tp_ct_footer">
+                                    <button type="submit" class="tp_ct_submit">Submit</button>
+                                    <a href="#" class="tp_ct_cancel" t-on-click.prevent="closeDriverAddress">Cancel</a>
+                                </div>
+                            </form>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'driver_contact' and state.driverContactDraft">
+                        <div class="tp_cust_page tp_ct_page">
+                            <div class="tp_ct_head">
+                                <span class="tp_ct_head_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+                                <h1 class="tp_ct_title">Add Driver Contact</h1>
+                            </div>
+                            <form class="tp_ct_card tp_ca_card tp_ct_form" t-on-submit="submitDriverContact">
+                                <div class="tp_ct_fields">
+                                    <label class="tp_ct_field"><span>First name</span><input type="text" class="tp_ct_input" required="required" t-on-input="(ev) => { this.state.driverContactDraft.first = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Surname</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverContactDraft.surname = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>E-mail address</span><input type="email" class="tp_ct_input" t-on-input="(ev) => { this.state.driverContactDraft.email = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Phone</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverContactDraft.phone = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Mobile</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverContactDraft.mobile = ev.target.value; }"/></label>
+                                    <label class="tp_ct_field"><span>Position</span><input type="text" class="tp_ct_input" t-on-input="(ev) => { this.state.driverContactDraft.position = ev.target.value; }"/></label>
+                                </div>
+                                <div class="tp_ct_footer">
+                                    <button type="submit" class="tp_ct_submit">Submit</button>
+                                    <a href="#" class="tp_ct_cancel" t-on-click.prevent="closeDriverContact">Cancel</a>
+                                </div>
+                            </form>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'driver_legacy' and state.driverLegacy">
+                        <div class="tp_lg_page">
+                            <div class="tp_lg_top">
+                                <div>
+                                    <div class="tp_lg_name"><t t-esc="state.driverLegacy.name"/></div>
+                                    <div class="tp_lg_sub"><t t-esc="state.driverLegacy.email"/> · <t t-esc="state.driverLegacy.phone"/></div>
+                                </div>
+                                <div class="tp_lg_top_r">
+                                    <button type="button" class="tp_lg_tag">+ Tag</button>
+                                    <button type="button" class="tp_lg_btn" t-on-click="() => this.openEditDriver(state.driverLegacy.id)">Edit</button>
+                                </div>
+                            </div>
+                            <div class="tp_lg_cols">
+                                <div class="tp_lg_main">
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Company Details</div>
+                                        <div class="tp_lg_row">
+                                            <span class="tp_lg_strong"><t t-esc="state.driverLegacy.name"/></span>
+                                            <span class="tp_lg_row_btns">
+                                                <button type="button" class="tp_lg_btn" t-on-click="() => this.openDriverSettingsPage()">Driver Settings Page</button>
+                                                <button type="button" class="tp_lg_btn" t-on-click="() => this.openEditDriver(state.driverLegacy.id)">Edit</button>
+                                            </span>
+                                        </div>
+                                        <div class="tp_lg_info">
+                                            <div>
+                                                <div><span class="tp_lg_link"><t t-esc="state.driverLegacy.phone"/></span></div>
+                                                <div><span class="tp_lg_link"><t t-esc="state.driverLegacy.email"/></span></div>
+                                            </div>
+                                            <div>
+                                                <div class="tp_lg_days_h">Working Days</div>
+                                                <div class="tp_lg_days"><t t-esc="state.driverLegacy.days"/></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Activity</div>
+                                        <div class="tp_lg_act">
+                                            <div class="tp_lg_act_h">ORDERS</div>
+                                            <div class="tp_lg_act_h">QUOTATION</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="tp_lg_side">
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Daily Job Sheet</div>
+                                        <div class="tp_lg_sheet">
+                                            <input type="text" class="tp_lg_input"/>
+                                            <button type="button" class="tp_lg_btn">⌕</button>
+                                            <button type="button" class="tp_lg_btn">⎙</button>
+                                            <button type="button" class="tp_lg_btn">⤓</button>
+                                        </div>
+                                    </div>
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Driver Invoices</div>
+                                        <div class="tp_lg_show">Show <select class="tp_lg_input"><option>10</option></select> entries</div>
+                                        <div class="tp_lg_empty">No data available</div>
+                                        <div class="tp_lg_foot_txt">SHOWING 0 TO 0 OF 0 ENTRIES</div>
+                                    </div>
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Email Preferences</div>
+                                        <label class="tp_lg_check"><input type="checkbox" t-att-checked="state.driverLegacy.disableEmails" disabled="disabled"/> Disable Marketing Emails</label>
+                                        <button type="button" class="tp_lg_save">✔ Save</button>
+                                    </div>
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Contacts <span class="tp_lg_link_sm" t-on-click="() => this.openDriverContact()">Add Contact</span></div>
+                                        <t t-foreach="state.driverLegacy.contacts" t-as="c" t-key="c.id">
+                                            <div class="tp_lg_contact"><t t-esc="c.name"/> <t t-esc="c.surname || ''"/> <span class="tp_lg_sub"><t t-esc="c.position || ''"/></span></div>
+                                        </t>
+                                    </div>
+                                    <div class="tp_lg_card">
+                                        <div class="tp_lg_head">Addresses <span class="tp_lg_link_sm" t-on-click="openDriverAddress">Add Address</span></div>
+                                    </div>
+                                    <div class="tp_lg_card tp_lg_vt">
+                                        <div class="tp_lg_head">Vehicle Type</div>
+                                        <table class="tp_dn_vtable">
+                                            <colgroup><col style="width:110px"/><col/></colgroup>
+                                            <thead><tr><th></th><th>ALL VEHICLE TYPES</th></tr></thead>
+                                            <tbody>
+                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                    <tr>
+                                                        <td><input type="number" min="0" class="tp_dn_qty" t-att-value="state.driverLegacy.vehicleIds.includes(v.id) ? 1 : 0" disabled="disabled"/></td>
+                                                        <td><t t-esc="v.name"/></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_lg_footer">
+                                <button type="button" class="tp_lg_cancel" t-on-click="() => this.openDriverView(state.driverLegacy.id)">Cancel</button>
+                                <button type="button" class="tp_lg_delete" t-on-click="() => this.deleteDriverRow(state.driverLegacy.id, 'Delete this supplier permanently?').then(() => { this.state.activePage = 'drivers'; })">Delete</button>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'driver_settings' and state.driverSettings">
+                        <div class="tp_ds_page">
+                            <a href="#" class="tp_ds_back" t-on-click.prevent="() => this.openDriverView(state.driverSettings.id)">← Back to driver</a>
+                            <div class="tp_ds_card">
+                                <div class="tp_ds_bar"><t t-esc="state.driverSettings.name"/></div>
+                                <div class="tp_ds_body">
+                                    <p class="tp_ds_intro">Please review the details below which we have on file for you.</p>
+                                    <p class="tp_ds_intro">If any details are incorrect please contact us so that we can update our records.</p>
+                                    <div class="tp_ds_grid">
+                                        <div>
+                                            <div><b>Name:</b> <t t-esc="state.driverSettings.name"/></div>
+                                            <div><b>Email:</b> <t t-esc="state.driverSettings.email"/></div>
+                                            <div><b>Phone:</b> <t t-esc="state.driverSettings.phone"/></div>
+                                        </div>
+                                        <div>
+                                            <div><b>Working Days</b></div>
+                                            <div><t t-esc="state.driverSettings.days"/></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="tp_ds_cal">View availability Calendar</button>
+                                    <hr class="tp_ds_hr"/>
+                                    <h2 class="tp_ds_h">Your Jobs</h2>
+                                    <div class="tp_ds_tabs">
+                                        <span t-attf-class="tp_ds_tab {{ state.driverSettings.jobsTab === 'upcoming' ? 'tp_ds_tab_on' : '' }}" t-on-click="() => { this.state.driverSettings.jobsTab = 'upcoming'; }">Upcoming</span>
+                                        <span t-attf-class="tp_ds_tab {{ state.driverSettings.jobsTab === 'past' ? 'tp_ds_tab_on' : '' }}" t-on-click="() => { this.state.driverSettings.jobsTab = 'past'; }">Past</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.activePage === 'driver_view' and state.driverView">
+                        <div class="tp_cust_page tp_cv_page tp_drv_page">
+                            <div t-if="state.driverMailOpen" class="tp_modal_backdrop" t-on-click.self="closeDriverMail">
+                                <div class="tp_modal tp_mail_modal tp_dm_modal" role="dialog">
+                                    <div class="tp_modal_head"><span>Send email</span><button type="button" class="tp_modal_x" title="Close" t-on-click="closeDriverMail">×</button></div>
+                                    <div class="tp_mail_body">
+                                        <label class="tp_dm_label">To</label>
+                                        <input type="text" class="tp_modal_input" t-att-value="state.driverMail.to" t-on-input="(ev) => { this.state.driverMail.to = ev.target.value; }"/>
+                                        <label class="tp_dm_label">Subject</label>
+                                        <input type="text" class="tp_modal_input" t-att-value="state.driverMail.subject" t-on-input="(ev) => { this.state.driverMail.subject = ev.target.value; }"/>
+                                        <label class="tp_dm_label">Message</label>
+                                        <div class="tp_mail_editor">
+                                            <div class="tp_mail_toolbar">
+                                                <button type="button" class="tp_mail_tb tp_mail_tb_on">P</button>
+                                                <button type="button" class="tp_mail_tb">H1</button>
+                                                <button type="button" class="tp_mail_tb">H2</button>
+                                                <button type="button" class="tp_mail_tb">H3</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb"><b>B</b></button>
+                                                <button type="button" class="tp_mail_tb"><i>I</i></button>
+                                                <button type="button" class="tp_mail_tb"><u>U</u></button>
+                                                <button type="button" class="tp_mail_tb"><s>S</s></button>
+                                                <button type="button" class="tp_mail_tb">A</button>
+                                                <button type="button" class="tp_mail_tb">⌫</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">•</button>
+                                                <button type="button" class="tp_mail_tb">1.</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">❝</button>
+                                                <button type="button" class="tp_mail_tb">—</button>
+                                                <button type="button" class="tp_mail_tb">🔗</button>
+                                                <button type="button" class="tp_mail_tb">🖼</button>
+                                                <button type="button" class="tp_mail_tb">▦</button>
+                                                <button type="button" class="tp_mail_tb">🏷</button>
+                                                <button type="button" class="tp_mail_tb">&lt;/&gt;</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">↶</button>
+                                                <button type="button" class="tp_mail_tb">↷</button>
+                                            </div>
+                                            <div class="tp_mail_area" contenteditable="true" data-placeholder="Write your message..." t-on-input="countDriverMailWords"></div>
+                                            <div class="tp_mail_foot"><span><t t-esc="state.driverMail.words"/> words</span><span>Type <kbd>/</kbd> for variables · <kbd>Ctrl+Enter</kbd> to send</span></div>
+                                        </div>
+                                        <label class="tp_dm_check"><input type="checkbox" t-att-checked="state.driverMail.template" t-on-change="(ev) => { this.state.driverMail.template = ev.target.checked; }"/> Use Template?</label>
+                                    </div>
+                                    <div class="tp_dm_foot"><button type="button" class="tp_dm_close" t-on-click="closeDriverMail">Close</button><button type="button" class="tp_dm_send" t-on-click="sendDriverMail">Send email</button></div>
+                                </div>
+                            </div>
+                            <div t-if="state.customersFlash" class="tp_cust_flash"><span><t t-esc="state.customersFlash"/></span><button type="button" class="tp_cust_flash_close" title="Close" t-on-click="() => { this.state.customersFlash = ''; }">×</button></div>
+                            <div class="tp_cv_sticky">
+                                <div class="tp_cn_head tp_cv_head">
+                                    <a href="#" class="tp_cn_back" title="Back to drivers" t-on-click.prevent="backToDrivers">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    </a>
+                                    <div class="tp_cn_title_wrap">
+                                        <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="() => this.setPage('drivers')">Suppliers</a> / #<t t-esc="state.driverView.id"/></div>
+                                        <div class="tp_cv_title_row">
+                                            <span class="tp_cn_avatar"><t t-esc="state.driverView.initials"/></span>
+                                            <h1 class="tp_cn_title"><t t-esc="state.driverView.name"/></h1>
+                                            <span class="tp_cv_seq">· #<t t-esc="state.driverView.id"/></span>
+                                            <span class="tp_drv_status"><t t-esc="state.driverView.active ? 'ACTIVE' : 'INACTIVE'"/></span>
+                                            <button type="button" class="tp_cv_addtag">+ Tag</button>
+                                        </div>
+                                    </div>
+                                    <div class="tp_cv_actions">
+                                        <div class="tp_cv_dd"><button type="button" class="tp_cust_btn tp_cust_btn_primary" t-on-click="() => this.toggleViewMenu('communicate')">Communicate ▾</button><div t-if="state.customerViewMenu === 'communicate'" class="tp_cv_menu"><t t-foreach="driverMenuItems('communicate')" t-as="it" t-key="it.label"><button type="button" class="tp_cv_menu_item" t-on-click="() => this.runDriverMenuItem(it)"><span class="tp_drv_mi_ico" t-out="it.icon"/><t t-esc="it.label"/></button></t></div></div>
+                                        <div class="tp_cv_dd"><button type="button" class="tp_cust_btn" t-on-click="() => this.toggleViewMenu('manage')">✎ Manage ▾</button><div t-if="state.customerViewMenu === 'manage'" class="tp_cv_menu"><t t-foreach="driverMenuItems('manage')" t-as="it" t-key="it.label"><button type="button" class="tp_cv_menu_item" t-on-click="() => this.runDriverMenuItem(it)"><span class="tp_drv_mi_ico" t-out="it.icon"/><t t-esc="it.label"/></button></t></div></div>
+                                        <div class="tp_cv_dd"><button type="button" class="tp_cust_btn" t-on-click="() => this.toggleViewMenu('more')">More ▾</button><div t-if="state.customerViewMenu === 'more'" class="tp_cv_menu tp_cv_menu_wide"><t t-foreach="driverMenuItems('more')" t-as="it" t-key="it.label"><button type="button" t-attf-class="tp_cv_menu_item {{ it.danger ? 'tp_mi_danger' : '' }}" t-on-click="() => this.runDriverMenuItem(it)"><span class="tp_drv_mi_ico" t-out="it.icon"/><t t-esc="it.label"/></button></t></div></div>
+                                        <button type="button" class="tp_cust_btn tp_cv_bell" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+                                    </div>
+                                </div>
+                                <div class="tp_cv_tabs_row">
+                                    <div class="tp_cv_tabs">
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'overview' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'overview'; }">Overview</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'jobs' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'jobs'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Jobs</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'quotes' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'quotes'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Quotes</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'contacts' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'contacts'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Contacts</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'addresses' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'addresses'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Addresses</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'driverapp' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'driverapp'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>Driver app</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'daily' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'daily'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Daily sheet</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'invoices' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'invoices'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Invoices</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'events' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'events'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg>Events</span>
+                                        <span t-attf-class="tp_cv_tab {{ state.driverTab === 'audit' ? 'tp_cv_tab_active' : '' }}" t-on-click="() => { this.state.driverTab = 'audit'; }"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>Audit</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'jobs'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title">Allocations <span class="tp_ct_count">(0)</span></span></div>
+                                <div class="tp_ord_stats">
+                                    <div><div class="tp_ord_stat_label">Confirmed</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Pending</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Total value</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                </div>
+                                <div class="tp_cv_tab_empty">No allocations assigned to this supplier yet.</div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'quotes'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title">Quotations <span class="tp_ct_count">(0)</span></span></div>
+                                <div class="tp_ord_stats">
+                                    <div><div class="tp_ord_stat_label">Replied</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Unreplied</div><div class="tp_ord_stat_value tp_inv_out">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Total quote value</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                </div>
+                                <div class="tp_cv_tab_empty">No quotations sent to this supplier yet.</div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'contacts'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title">Contacts <span class="tp_ct_count">(<t t-esc="state.driverContacts.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="openDriverContact">+ Add contact</button>
+                                </div>
+                                <t t-if="!state.driverContacts.length"><div class="tp_cv_tab_empty">No contacts yet — add one to keep dispatch info on hand.</div></t>
+                                <t t-if="state.driverContacts.length">
+                                    <table class="tp_inv_table">
+                                        <thead><tr><th>NAME</th><th>POSITION</th><th>E-MAIL</th><th>PHONE</th></tr></thead>
+                                        <tbody><t t-foreach="state.driverContacts" t-as="c" t-key="c.id"><tr><td><t t-esc="(c.name || '') + ' ' + (c.surname || '')"/></td><td><t t-esc="c.position || '—'"/></td><td><t t-esc="c.email || '—'"/></td><td><t t-esc="c.phone || c.mobile || '—'"/></td></tr></t></tbody>
+                                    </table>
+                                </t>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'addresses'">
+                                <div class="tp_cv_tab_card_head">
+                                    <span class="tp_cv_tab_card_title">Addresses <span class="tp_ct_count">(<t t-esc="state.driverAddresses.length"/>)</span></span>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="openDriverAddress">+ Add address</button>
+                                </div>
+                                <t t-if="state.driverAddresses.length === 0"><div class="tp_cv_tab_empty">No addresses on file.</div></t>
+                                <t t-foreach="state.driverAddresses" t-as="a" t-key="a.id">
+                                    <div class="tp_cv_tab_empty" style="text-align:left"><t t-esc="[a.street, a.street2, a.street3, a.city, a.state_name, a.zip].filter(Boolean).join(', ')"/><t t-if="a.country_id"> · <t t-esc="a.country_id[1]"/></t></div>
+                                </t>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'driverapp'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title">Jobs in the driver app <span class="tp_ct_count">(0)</span></span></div>
+                                <div class="tp_cv_tab_empty">No current jobs for this supplier.</div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'daily'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Daily job sheet</span></div>
+                                <p class="tp_st_text">Pick a date with allocated jobs to view, print, or download the supplier's daily run sheet.</p>
+                                <div class="tp_st_actions" style="justify-content:flex-start">
+                                    <input type="text" class="tp_modal_input" placeholder="Choose date"/>
+                                    <button type="button" class="tp_st_btn" t-on-click="() => { this.state.customersFlash = 'Daily job sheet is not set up yet'; }">View</button>
+                                    <button type="button" class="tp_st_btn" t-on-click="() => { this.state.customersFlash = 'Daily job sheet is not set up yet'; }">Print</button>
+                                    <button type="button" class="tp_st_btn" t-on-click="() => { this.state.customersFlash = 'Daily job sheet is not set up yet'; }">Download</button>
+                                </div>
+                                <p class="tp_st_text" style="margin-top:14px">Email preferences:</p>
+                                <div class="tp_st_actions" style="justify-content:flex-start">
+                                    <label class="tp_dm_check"><input type="checkbox" t-att-checked="state.driverDisableEmails" t-on-change="(ev) => { this.state.driverDisableEmails = ev.target.checked; }"/> <b>Disable marketing &amp; bulk emails to this supplier</b></label>
+                                    <button type="button" class="tp_st_btn tp_st_btn_primary" t-on-click="saveDriverEmailPrefs">✔ Save preferences</button>
+                                </div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'invoices'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title">Supplier invoices <span class="tp_ct_count">(0)</span></span></div>
+                                <div class="tp_ord_stats">
+                                    <div><div class="tp_ord_stat_label">Unpaid</div><div class="tp_ord_stat_value">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Paid</div><div class="tp_ord_stat_value tp_inv_paid">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Cancelled</div><div class="tp_ord_stat_value">0</div></div>
+                                    <div><div class="tp_ord_stat_label">Outstanding</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                    <div><div class="tp_ord_stat_label">Billed (excl. cancelled)</div><div class="tp_ord_stat_value">₹0 INR</div></div>
+                                </div>
+                                <div class="tp_cv_tab_empty">No invoices for this supplier yet.</div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'events'">
+                                <div class="tp_ev_title">Events</div>
+                                <div class="tp_ev_sub">Schedule and track events linked to this driver — calls, callbacks, follow-ups, reminders. Each type below has its own list and "+ New" button.</div>
+                                <div class="tp_ev_box">
+                                    <div class="tp_ev_msg">No event types are set to show on suppliers. To add a type here, go to <strong>Settings</strong> → <strong>Event Types</strong>, edit the type, and tick <em>"On supplier page"</em> under <em>Where it shows</em>.</div>
+                                </div>
+                            </div>
+                            <div class="tp_cv_tab_card" t-if="state.driverTab === 'audit'">
+                                <div class="tp_cv_tab_card_head"><span class="tp_cv_tab_card_title"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="#f0962d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg> Audit log <span class="tp_ct_count">(<t t-esc="state.driverAudit.length"/>)</span></span></div>
+                                <t t-if="state.driverAudit.length === 0"><div class="tp_cv_tab_empty">No audit entries yet.</div></t>
+                                <t t-foreach="state.driverAudit" t-as="m" t-key="m.id">
+                                    <div class="tp_aud_row_d">
+                                        <span class="tp_aud_row_d_l"><svg class="tp_cv_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg><b><t t-esc="m.subject || m.body || 'Supplier updated'"/></b> — <t t-esc="m.author_id ? m.author_id[1] : 'system'"/></span>
+                                        <span class="tp_aud_date"><t t-esc="formatAuditDate(m.date)"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="tp_cv_body" t-if="state.driverTab === 'overview'">
+                                <div class="tp_cv_left">
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head">
+                                            <span class="tp_cn_card_head">Supplier profile</span>
+                                            <a href="#" class="tp_cv_edit" t-on-click.prevent="() => this.openEditDriver(state.driverView.id)">✎ Edit</a>
+                                        </div>
+                                        <div class="tp_cv_profile">
+                                            <div class="tp_cv_profile_avatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg></div>
+                                            <div>
+                                                <div class="tp_cv_profile_name"><t t-esc="state.driverView.name"/></div>
+                                                <div class="tp_cv_profile_sub"><t t-esc="state.driverView.vehicles"/></div>
+                                            </div>
+                                        </div>
+                                        <div class="tp_cv_line"><span>Phone</span><span><t t-esc="state.driverView.phone"/></span></div>
+                                        <div class="tp_cv_line"><span>Email</span><span><t t-esc="state.driverView.email"/></span></div>
+                                        <div class="tp_cv_line"><span>Working days</span><span><t t-esc="state.driverView.days"/></span></div>
+                                    </div>
+                                </div>
+                                <div class="tp_cv_right">
+                                    <div class="tp_cv_stats">
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Allocations</div><div class="tp_cv_stat_value">0</div><div class="tp_cv_muted">0 in last 30 days</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Confirmed value</div><div class="tp_cv_stat_value">₹0 INR</div><div class="tp_cv_muted">0 jobs</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Win rate</div><div class="tp_cv_stat_value">—</div><div class="tp_cv_muted">0 quotes</div></div>
+                                        <div class="tp_cv_stat"><div class="tp_cv_stat_label">Last allocated</div><div class="tp_cv_stat_value">—</div></div>
+                                    </div>
+                                    <div class="tp_cn_card">
+                                        <div class="tp_cv_profile_head"><span class="tp_cn_card_head">Jobs assigned (last 12 months)</span><a href="#" class="tp_cv_all_link" t-on-click.prevent="() => this.setPage('orders')">All jobs</a></div>
+                                        <div class="tp_cv_muted">No jobs assigned yet.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
                     <t t-if="state.activePage === 'driver_new' and state.driverDraft">
                         <div class="tp_cust_page tp_cn_page">
                             <div class="tp_cn_head">
@@ -1571,12 +1960,13 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                                 </a>
                                 <div class="tp_cn_title_wrap">
-                                    <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="closeAddDriver">Suppliers</a> / New</div>
-                                    <h1 class="tp_cn_title">Add Driver</h1>
+                                    <div class="tp_cn_crumb"><a href="#" t-on-click.prevent="closeAddDriver">Suppliers</a> / <t t-esc="state.driverEditId ? '#' + state.driverEditId + ' / Edit' : 'New'"/></div>
+                                    <h1 class="tp_cn_title"><t t-esc="state.driverEditId ? 'Edit ' + state.driverDraft.name : 'Add Driver'"/></h1>
                                 </div>
                                 <div class="tp_cn_head_actions">
+                                    <button t-if="state.driverEditId and !state.showDriverPassword" type="button" class="tp_cust_btn" t-on-click="changeDriverPassword">🔑 Change password</button>
                                     <button type="button" class="tp_cust_btn" t-on-click="closeAddDriver">✕ Cancel</button>
-                                    <button type="submit" form="tp_dn_form" class="tp_cust_btn tp_cust_btn_primary">✔ Create supplier</button>
+                                    <button type="submit" form="tp_dn_form" class="tp_cust_btn tp_cust_btn_primary">✔ <t t-esc="state.driverEditId ? 'Save changes' : 'Create supplier'"/></button>
                                 </div>
                             </div>
                             <form id="tp_dn_form" class="tp_cn_form" t-on-submit="submitAddDriver">
@@ -1585,12 +1975,12 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <div class="tp_cn_card_head"><span class="tp_cn_icon">🪪</span> Identity</div>
                                         <div class="tp_dn_identity">
                                             <div>
-                                                <div class="tp_cn_field"><label>Drivers Name</label><input type="text" class="tp_cust_input" required="required" t-on-input="(ev) => this.onDriverDraftInput('name', ev)"/></div>
-                                                <div class="tp_cn_field"><label>Registered Name</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('registered', ev)"/></div>
+                                                <div class="tp_cn_field"><label>Drivers Name</label><input type="text" class="tp_cust_input" required="required" t-att-value="state.driverDraft.name" t-on-input="(ev) => this.onDriverDraftInput('name', ev)"/></div>
+                                                <div class="tp_cn_field"><label>Registered Name</label><input type="text" class="tp_cust_input" t-att-value="state.driverDraft.registered" t-on-input="(ev) => this.onDriverDraftInput('registered', ev)"/></div>
                                             </div>
                                             <div class="tp_dn_photo">
                                                 <label>Photo</label>
-                                                <div class="tp_dn_photo_box"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg></div>
+                                                <div class="tp_dn_photo_box"><img t-if="state.driverDraft.photoPreview" t-att-src="state.driverDraft.photoPreview" class="tp_dn_photo_img" alt="Driver photo"/><svg t-if="!state.driverDraft.photoPreview" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg></div>
                                                 <input type="file" accept="image/*" t-on-change="onDriverPhoto"/>
                                             </div>
                                         </div>
@@ -1598,50 +1988,108 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <div class="tp_cn_card tp_cn_contact">
                                         <div class="tp_cn_card_head"><span class="tp_cn_icon">📇</span> Contact</div>
                                         <div class="tp_cn_row2">
-                                            <div class="tp_cn_field"><label>Email Address</label><input type="email" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('email', ev)"/></div>
-                                            <div class="tp_cn_field"><label>Phone</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('phone', ev)"/></div>
-                                        </div>
-                                        <div class="tp_cn_row2">
-                                            <div class="tp_cn_field"><label>Website</label><input type="text" class="tp_cust_input" placeholder="https://" t-on-input="(ev) => this.onDriverDraftInput('website', ev)"/></div>
-                                            <div class="tp_cn_field"><label>Facebook</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('facebook', ev)"/></div>
-                                        </div>
-                                        <div class="tp_cn_field"><label>Skype</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('skype', ev)"/></div>
-                                    </div>
-                                    <div class="tp_cn_card tp_cn_classif">
-                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">⚙</span> Operations</div>
-                                        <div class="tp_cn_row2">
-                                            <div class="tp_cn_field"><label>Category</label><input type="text" class="tp_cust_input" t-on-input="(ev) => this.onDriverDraftInput('category', ev)"/></div>
-                                            <div class="tp_cn_field"><label>Assigned Staff Member</label>
-                                                <select class="tp_cust_input" t-on-change="(ev) => this.onDriverDraftInput('staff_id', ev)">
-                                                    <option value="">No default</option>
-                                                    <t t-foreach="state.staffOptionsRows" t-as="s" t-key="s.id"><option t-att-value="s.id + ''"><t t-esc="s.name"/></option></t>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="tp_cn_field">
-                                            <label>Vehicle types</label>
-                                            <div class="tp_dn_vehicles">
-                                                <div class="tp_dn_vehicles_head">ALL VEHICLE TYPES</div>
-                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
-                                                    <label class="tp_dn_vehicle"><input type="checkbox" t-on-change="(ev) => this.toggleDriverVehicle(v.id, ev)"/> <t t-esc="v.name"/></label>
+                                            <div class="tp_cn_field"><label>Email Address</label><input type="email" required="required" class="tp_cust_input" t-att-value="state.driverDraft.email" t-on-input="(ev) => this.onDriverDraftInput('email', ev)"/></div>
+                                            <div class="tp_cn_field"><label>Phone</label><input type="text" class="tp_cust_input" t-att-value="state.driverDraft.phone" t-on-input="(ev) => this.onDriverDraftInput('phone', ev)"/></div>
+                                            <div class="tp_dn_rules_cell">
+                                                <t t-if="state.driverEditId">
+                                                    <label class="tp_dn_check"><input type="checkbox" t-att-checked="state.driverDraft.disable_triggered_emails" t-on-change="(ev) => { this.state.driverDraft.disable_triggered_emails = ev.target.checked; }"/> DISABLE TRIGGERED EMAILS</label>
+                                                    <p class="tp_dn_help">Stops every automatic email and SMS to this supplier: triggered and scheduled emails, automatic job sheets and quote requests. Emails you send yourself still go, and the supplier can still request a login link.</p>
+                                                    <div t-attf-class="{{ state.driverDraft.disable_triggered_emails ? '' : 'tp_dn_frozen' }}">
+                                                        <div class="tp_dn_rules_head">TURN OFF SINGLE EMAILS</div>
+                                                        <p class="tp_dn_help">Tick a rule to stop just that email or SMS to this supplier. The rest still go.</p>
+                                                        <p class="tp_dn_help">No triggered or scheduled rules are addressed to suppliers.</p>
+                                                    </div>
                                                 </t>
                                             </div>
                                         </div>
-                                        <div class="tp_cn_field"><label>Base location</label><input type="text" class="tp_cust_input" placeholder="Postcode, town or address" t-on-input="(ev) => this.onDriverDraftInput('base_location', ev)"/></div>
+                                        <div class="tp_cn_row2">
+                                            <div class="tp_cn_field"><label>Website</label><input type="text" class="tp_cust_input" placeholder="https://" t-att-value="state.driverDraft.website" t-on-input="(ev) => this.onDriverDraftInput('website', ev)"/></div>
+                                            <div class="tp_cn_field"><label>Facebook</label><input type="text" class="tp_cust_input" t-att-value="state.driverDraft.facebook" t-on-input="(ev) => this.onDriverDraftInput('facebook', ev)"/></div>
+                                        </div>
+                                        <div class="tp_cn_field"><label>Skype</label><input type="text" class="tp_cust_input" t-att-value="state.driverDraft.skype" t-on-input="(ev) => this.onDriverDraftInput('skype', ev)"/></div>
+                                    </div>
+                                    <div class="tp_cn_card tp_dn_ops">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">⚙</span> Operations</div>
+                                        <div class="tp_cn_field">
+                                            <label>Category</label>
+                                            <select multiple="multiple" size="4" class="tp_cust_input tp_cust_multi" t-on-change="(ev) => this.onDriverDraftInput('category', ev)">
+                                                <option value="">No default</option>
+                                            </select>
+                                        </div>
+                                        <div class="tp_cn_field"><label>Assigned Staff Member</label>
+                                            <select class="tp_cust_input" t-on-change="(ev) => this.onDriverDraftInput('staff_id', ev)">
+                                                <option value="">No default</option>
+                                                <t t-foreach="state.staffOptionsRows" t-as="s" t-key="s.id"><option t-att-value="s.id + ''" t-att-selected="state.driverDraft.staff_id === (s.id + '')"><t t-esc="s.name"/></option></t>
+                                            </select>
+                                        </div>
+                                        <t t-if="state.driverEditId">
+                                            <div class="tp_cn_field"><label>Working days</label>
+                                                <div class="tp_dn_days">
+                                                    <t t-foreach="dayOptions" t-as="d" t-key="d.key"><button type="button" t-attf-class="tp_dn_day {{ state.driverDraft.working_days.includes(d.key) ? 'tp_dn_day_on' : '' }}" t-on-click="() => this.toggleDriverDay(d.key)"><t t-esc="d.label"/></button></t>
+                                                </div>
+                                            </div>
+                                            <label class="tp_dn_check"><input type="checkbox" t-att-checked="state.driverDraft.can_bid" t-on-change="(ev) => { this.state.driverDraft.can_bid = ev.target.checked; }"/> Can see and bid for available jobs</label>
+                                            <div class="tp_cn_field"><label>Driver app GPS tracking</label>
+                                                <select class="tp_cust_input" t-on-change="(ev) => { this.state.driverDraft.gps_tracking = ev.target.value; }">
+                                                    <option value="default" t-att-selected="state.driverDraft.gps_tracking === 'default'">Use the company setting (currently on)</option>
+                                                    <option value="on" t-att-selected="state.driverDraft.gps_tracking === 'on'">Always on for this driver</option>
+                                                    <option value="off" t-att-selected="state.driverDraft.gps_tracking === 'off'">Always off for this driver</option>
+                                                </select>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <div class="tp_cn_card tp_dn_vt">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">🚌</span> Vehicle types</div>
+                                        <div class="tp_dn_vt_label">Vehicle</div>
+                                        <div class="tp_dn_vt_label2">Type</div>
+                                        <table class="tp_dn_vtable">
+                                            <colgroup><col style="width:110px"/><col/></colgroup>
+                                            <thead><tr><th></th><th>ALL VEHICLE TYPES</th></tr></thead>
+                                            <tbody>
+                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                    <tr>
+                                                        <td><input type="number" min="0" class="tp_dn_qty" t-att-value="state.driverDraft.vehicle_ids.includes(v.id) ? 1 : 0" t-on-input="(ev) => this.setDriverVehicleQty(v.id, ev)"/></td>
+                                                        <td><t t-esc="v.name"/></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="tp_cn_card tp_dn_base">
+                                        <div class="tp_cn_card_head"><span class="tp_cn_icon">📍</span> Base location</div>
+                                        <div class="tp_dn_map_label">Map</div>
+                                        <div class="tp_dn_search">
+                                            <input type="text" class="tp_cust_input" placeholder="Enter a location" t-att-value="state.mapQuery" t-on-input="onMapSearchInput" t-on-keydown="onMapKeydown"/>
+                                            <div t-if="state.mapSuggestions.length" class="tp_dn_sugg">
+                                                <t t-foreach="state.mapSuggestions" t-as="p" t-key="p_index"><div class="tp_dn_sugg_item" t-on-click="() => this.pickMapPlace(p)"><t t-esc="p.name"/></div></t>
+                                            </div>
+                                            <button type="button" class="tp_dn_search_btn" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button>
+                                        </div>
+                                        <div class="tp_dn_map_wrap"><iframe class="tp_dn_map" title="Base location map" t-att-src="state.mapSrc"></iframe><button type="button" class="tp_dn_fs" title="Full screen" t-on-click="toggleMapFullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></div>
                                     </div>
                                     <div class="tp_cn_card tp_dn_notes">
                                         <div class="tp_cn_card_head"><span class="tp_cn_icon">📝</span> Notes &amp; bank details</div>
                                         <div class="tp_cn_row2">
-                                            <div class="tp_cn_field"><label>Internal note</label><textarea class="tp_cust_input tp_dn_area" t-on-input="(ev) => this.onDriverDraftInput('internal_note', ev)"></textarea></div>
-                                            <div class="tp_cn_field"><label>Bank details</label><textarea class="tp_cust_input tp_dn_area" t-on-input="(ev) => this.onDriverDraftInput('bank_details', ev)"></textarea></div>
+                                            <div class="tp_cn_field"><label>Internal note</label><textarea class="tp_cust_input tp_dn_area" placeholder="Anything the dispatch team should know about this supplier" t-on-input="(ev) => this.onDriverDraftInput('internal_note', ev)"><t t-esc="state.driverDraft.internal_note"/></textarea></div>
+                                            <div class="tp_cn_field"><label>Bank details</label><textarea class="tp_cust_input tp_dn_area" placeholder="Account name, sort code, IBAN..." t-on-input="(ev) => this.onDriverDraftInput('bank_details', ev)"><t t-esc="state.driverDraft.bank_details"/></textarea></div>
                                         </div>
                                     </div>
                                 </div>
+                                <div t-if="state.driverEditId and state.showDriverPassword" class="tp_cn_card tp_dn_pw">
+                                    <div class="tp_dn_pw_head"><span>🔑 Change driver-portal password</span><button type="button" class="tp_dn_pw_cancel" t-on-click="closeDriverPassword">Cancel</button></div>
+                                    <div class="tp_dn_pw_row">
+                                        <div class="tp_cn_field"><label>New password</label><input type="password" class="tp_cust_input" t-on-input="(ev) => { this.state.driverDraft.pw1 = ev.target.value; this.state.driverPwError = ''; }"/></div>
+                                        <div class="tp_cn_field"><label>Confirm new password</label><input type="password" class="tp_cust_input" t-on-input="(ev) => { this.state.driverDraft.pw2 = ev.target.value; this.state.driverPwError = ''; }"/></div>
+                                    </div>
+                                    <div t-if="state.driverPwError" class="tp_dn_pw_err"><t t-esc="state.driverPwError"/></div>
+                                    <div class="tp_dn_pw_note">Saved together with the rest of the form when you hit Save changes.</div>
+                                </div>
                                 <div class="tp_cn_footer">
-                                    <span class="tp_cn_note">Working days, vehicle types &amp; portal password can be set after creation.</span>
+                                    <span t-if="!state.driverEditId" class="tp_cn_note">Working days, vehicle types &amp; portal password can be set after creation.</span>
+                                    <button t-if="state.driverEditId" type="button" class="tp_cust_btn tp_cn_delete" t-on-click="deleteDriverFromEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete supplier</button>
                                     <div class="tp_cn_footer_actions">
                                         <button type="button" class="tp_cust_btn" t-on-click="closeAddDriver">Cancel</button>
-                                        <button type="submit" class="tp_cust_btn tp_cust_btn_primary">✔ Create supplier</button>
+                                        <button type="submit" class="tp_cust_btn tp_cust_btn_primary">✔ <t t-esc="state.driverEditId ? 'Save changes' : 'Create supplier'"/></button>
                                     </div>
                                 </div>
                             </form>
@@ -1654,10 +2102,80 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <h2 class="tp_dv_title">List of Driver</h2>
                                 <div class="tp_dv_sub">Drivers, vehicles and third-party operators you work with.</div>
                             </div>
+                            <div t-if="state.listMailOpen" class="tp_modal_backdrop" t-on-click.self="closeListMail">
+                                <div class="tp_modal tp_mail_modal tp_lm_modal" role="dialog">
+                                    <div class="tp_modal_head"><span>Send Email</span><button type="button" class="tp_modal_x" title="Close" t-on-click="closeListMail">×</button></div>
+                                    <div class="tp_mail_body">
+                                        <label class="tp_mail_label">SUBJECT</label>
+                                        <input type="text" class="tp_modal_input" t-on-input="(ev) => { this.state.listMail.subject = ev.target.value; }"/>
+                                        <label class="tp_mail_label">MESSAGE</label>
+                                        <div class="tp_mail_editor">
+                                            <div class="tp_mail_toolbar">
+                                                <button type="button" class="tp_mail_tb tp_mail_tb_on">P</button>
+                                                <button type="button" class="tp_mail_tb">H1</button>
+                                                <button type="button" class="tp_mail_tb">H2</button>
+                                                <button type="button" class="tp_mail_tb">H3</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb"><b>B</b></button>
+                                                <button type="button" class="tp_mail_tb"><i>I</i></button>
+                                                <button type="button" class="tp_mail_tb"><u>U</u></button>
+                                                <button type="button" class="tp_mail_tb"><s>S</s></button>
+                                                <button type="button" class="tp_mail_tb">A</button>
+                                                <button type="button" class="tp_mail_tb">⌫</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <button type="button" class="tp_mail_tb">≡</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">•</button>
+                                                <button type="button" class="tp_mail_tb">1.</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">❝</button>
+                                                <button type="button" class="tp_mail_tb">—</button>
+                                                <button type="button" class="tp_mail_tb">🔗</button>
+                                                <button type="button" class="tp_mail_tb">🖼</button>
+                                                <button type="button" class="tp_mail_tb">▦</button>
+                                                <button type="button" class="tp_mail_tb">🏷</button>
+                                                <button type="button" class="tp_mail_tb">&lt;/&gt;</button>
+                                                <span class="tp_mail_sep"></span>
+                                                <button type="button" class="tp_mail_tb">↶</button>
+                                                <button type="button" class="tp_mail_tb">↷</button>
+                                            </div>
+                                            <div class="tp_mail_area" contenteditable="true" data-placeholder="Write your message..." t-on-input="countListMailWords"></div>
+                                            <div class="tp_mail_foot"><span><t t-esc="state.listMail.words"/> words</span><span>Type <kbd>/</kbd> for variables · <kbd>Ctrl+Enter</kbd> to send</span></div>
+                                        </div>
+                                        <div class="tp_lm_vars"><button type="button">✉ Show email variables</button></div>
+                                        <label class="tp_dm_check"><input type="checkbox" t-att-checked="state.listMail.template" t-on-change="(ev) => { this.state.listMail.template = ev.target.checked; }"/> Use Template?</label>
+                                        <div class="tp_lm_actions">
+                                            <button type="button" class="tp_lm_send" t-on-click="sendListMail">Send</button>
+                                            <button type="button" class="tp_lm_close" t-on-click="closeListMail">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="tp_dv_head_btns">
-                                <button type="button" class="tp_dv_btn" t-on-click="sendEmailUnavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>Send email</button>
-                                <button type="button" class="tp_dv_btn" t-on-click="downloadDriversCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
+                                <button type="button" class="tp_dv_btn" t-on-click="openListSendEmail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>Send email</button>
+                                <button type="button" class="tp_dv_btn" t-on-click="toggleDriverExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
                                 <button type="button" class="tp_dv_btn tp_dv_btn_primary" t-on-click="openAddDriver">+ Add Driver</button>
+                            </div>
+                        </div>
+                        <div t-if="state.driverExport and state.driverExport.open" class="tp_dv_card tp_dx_card">
+                            <div class="tp_dx_head"><span class="tp_dx_title">⤓ Actions</span><span class="tp_dx_tools"><span>⌃</span><span>⤢</span></span></div>
+                            <div class="tp_dx_body">
+                                <button type="button" class="tp_dv_btn tp_dv_btn_primary" t-on-click="downloadDriversCsv">Download</button>
+                                <div class="tp_dx_row">
+                                    <button type="button" class="tp_dx_lbl" t-on-click="() => { this.state.driverExport.showCols = !this.state.driverExport.showCols; }">Select output columns</button>
+                                    <span class="tp_dx_bulk">
+                                        <button type="button" class="tp_dx_all" t-on-click="() => this.setAllDriverExportCols(true)">Checked All</button>
+                                        <button type="button" class="tp_dx_none" t-on-click="() => this.setAllDriverExportCols(false)">Uncheck All</button>
+                                    </span>
+                                </div>
+                                <div t-if="state.driverExport.showCols" class="tp_dx_cols">
+                                    <t t-foreach="driverExportColumns()" t-as="c" t-key="c.key">
+                                        <label class="tp_dx_col"><input type="checkbox" t-att-checked="state.driverExport.cols[c.key]" t-on-change="(ev) => { this.state.driverExport.cols[c.key] = ev.target.checked; }"/> <t t-esc="c.label"/></label>
+                                    </t>
+                                </div>
                             </div>
                         </div>
                         <div class="tp_dv_card tp_dv_filter">
@@ -1694,7 +2212,7 @@ QR-AAA-112,Bob Jones,3C</div>
                             <div class="tp_dv_tablewrap">
                                 <table class="tp_dv_table">
                                     <thead>
-                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th></tr>
+                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th><th class="tp_dv_act_head"></th></tr>
                                     </thead>
                                     <tbody>
                                         <tr class="tp_dv_filters">
@@ -1704,27 +2222,33 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <td></td>
                                             <td><input type="text" class="tp_dv_input" placeholder="Contact..."/></td>
                                             <td><select class="tp_dv_input"><option>No default</option><option>Unassign</option></select></td>
+                                            <td></td>
                                         </tr>
-                                        <tr t-if="!filteredDriversRows.length"><td colspan="6" class="tp_dv_empty">No data available in table</td></tr>
+                                        <tr t-if="!filteredDriversRows.length"><td colspan="7" class="tp_dv_empty">No data available in table</td></tr>
                                         <t t-foreach="filteredDriversRows" t-as="row" t-key="row.id">
-                                            <tr class="tp_dv_row" t-on-click="() => this.openRecordDialog('transporters.driver', row.id)">
+                                            <tr class="tp_dv_row" t-on-click="() => this.openDriverView(row.id)">
                                                 <td><span class="tp_dv_link"><t t-esc="row.name"/></span></td>
                                                 <td><t t-esc="row.category || '—'"/></td>
                                                 <td><t t-esc="row.phone || '—'"/></td>
                                                 <td><t t-esc="row.email || '—'"/></td>
                                                 <td>—</td>
                                                 <td><t t-esc="m2oName(row.staff_id) || 'Unassigned'"/></td>
+                                                <td class="tp_dv_actions"><button type="button" class="tp_dv_edit" title="Edit" t-on-click.stop="() => this.openEditDriver(row.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" class="tp_dv_del" title="Delete" t-on-click.stop="() => this.deleteDriverRow(row.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></td>
                                             </tr>
                                         </t>
                                     </tbody>
                                     <tfoot>
-                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th></tr>
+                                        <tr><th>DRIVERS NAME</th><th>CATEGORY</th><th>PHONE</th><th>EMAIL</th><th>LAST CONTACT</th><th>STAFF</th><th class="tp_dv_act_head"></th></tr>
                                     </tfoot>
                                 </table>
                             </div>
-                            <div class="tp_dv_footer">
-                                <span class="tp_dv_info">SHOWING <t t-esc="filteredDriversRows.length ? 1 : 0"/> TO <t t-esc="filteredDriversRows.length"/> OF <t t-esc="filteredDriversRows.length"/> ENTRIES</span>
-                                <div class="tp_dv_pager"><button type="button" class="tp_dv_pg" disabled="disabled">Previous</button><button type="button" class="tp_dv_pg" disabled="disabled">Next</button></div>
+                            <div class="tp_cust_footer">
+                                <div class="tp_cust_info">SHOWING <t t-esc="filteredDriversRows.length ? 1 : 0"/> TO <t t-esc="filteredDriversRows.length"/> OF <t t-esc="filteredDriversRows.length"/> ENTRIES</div>
+                                <div class="tp_cust_pager">
+                                    <button type="button" class="tp_cust_pg">Previous</button>
+                                    <button type="button" class="tp_cust_pg tp_cust_pg_active">1</button>
+                                    <button type="button" class="tp_cust_pg">Next</button>
+                                </div>
                             </div>
                         </div>
                     </t>
