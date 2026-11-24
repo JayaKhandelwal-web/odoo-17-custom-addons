@@ -6,3 +6,5 @@ from . import transporters_order
 from . import transporters_dashboard
 from . import transporters_customer
 from . import transporters_vehicle_type
+from . import transporters_driver_contact
+from . import transporters_driver_address
