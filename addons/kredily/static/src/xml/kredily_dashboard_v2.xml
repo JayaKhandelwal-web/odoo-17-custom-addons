@@ -11059,7 +11059,7 @@
 
       <!-- Timesheet (MVP, embedded in the dashboard shell) -->
       <t t-elif="state.activeApp === 'timesheet_v2'">
-        <div class="knd2-ppl-page"><KredilyTimesheet/></div>
+        <div class="knd2-ppl-page"><KredilyTimesheet role="state.dashRole === 'ceo' ? 'manager' : 'employee'"/></div>
       </t>
 
       <!-- Letters 2.0 -->
@@ -11067,25 +11067,24 @@
         <div class="knd2-ppl-page knd2-hol">
           <div class="knd2-hol-head">
             <span class="knd2-hol-title">Holiday Calendar</span>
-            <span class="knd2-hol-sub">Company holidays, multi-location calendars &amp; absence overlay</span>
+            <span class="knd2-hol-sub" t-esc="state.dashRole === 'employee' ? 'Your holidays, leave and long weekends' : 'Team calendar, coverage and company holidays'"/>
           </div>
           <div class="knd2-hol-tabs">
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'calendar' ? ' on' : '')" t-on-click="() => this.setHolTab('calendar')">Calendar</button>
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'list' ? ' on' : '')" t-on-click="() => this.setHolTab('list')">Holiday List <span class="knd2-hol-count" t-esc="holStats.total"/></button>
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'rules' ? ' on' : '')" t-on-click="() => this.setHolTab('rules')">Calendar Rules</button>
-          </div>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'calendar' ? ' on' : '')" t-on-click="() => this.setHolTab('calendar')"><t t-esc="state.dashRole === 'employee' ? 'My Calendar' : 'Team Calendar'"/></button>
+            <button t-if="state.dashRole !== 'employee'" type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'coverage' ? ' on' : '')" t-on-click="() => this.setHolTab('coverage')">Coverage <span class="knd2-hol-count knd2-hol-count-red" t-esc="holCoverage.bridge"/></button>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'list' ? ' on' : '')" t-on-click="() => this.setHolTab('list')"><t t-esc="state.dashRole === 'employee' ? 'My Holidays' : 'Holidays'"/><t t-if="state.dashRole === 'employee'"> <span class="knd2-hol-count knd2-hol-count-red" t-esc="holStats.total"/></t></button>          </div>
 
-          <div class="knd2-hol-stats" t-if="state.hol.tab !== 'rules' &amp;&amp; !(state.hol.tab === 'calendar' &amp;&amp; state.hol.view === 'year')">
+          <div class="knd2-hol-stats" t-if="state.hol.tab === 'calendar' &amp;&amp; state.hol.view !== 'year'">
             <t t-if="state.hol.tab === 'calendar'">
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">HOLIDAYS &#183; <t t-esc="state.hol.year"/></div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">across all locations</div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-red" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">THIS MONTH</div><div class="knd2-hol-stat-v" t-esc="holStats.thisMonth"/><div class="knd2-hol-stat-s" t-esc="holStats.monthName"/></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">WEEKEND CLASH</div><div class="knd2-hol-stat-v" t-esc="holStats.weekendClash"/><div class="knd2-hol-stat-s">holidays on Sat/Sun</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
             </t>
             <t t-else="">
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">TOTAL HOLIDAYS</div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">declared for <t t-esc="state.hol.year"/></div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-purple" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-red" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LOCATIONS COVERED</div><div class="knd2-hol-stat-v" t-esc="holStats.covered"/><div class="knd2-hol-stat-s"><t t-esc="holStats.allLocs"/> location(s) in use</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
@@ -11101,12 +11100,14 @@
                 <button type="button" t-on-click="() => this.holShift(1)">&#8250;</button>
               </div>
               <span class="knd2-hol-month" t-esc="holMonthLabel"/>
-              <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
             </div>
-            <select class="knd2-hol-loc" t-model="state.hol.location">
-              <option value="">All locations</option>
-              <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
-            </select>
+            <div class="knd2-hol-showing">
+              <span>Showing:</span>
+              <select class="knd2-hol-loc" t-model="state.hol.location">
+                <option value="">All locations</option>
+                <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
+              </select>
+            </div>
             <div class="knd2-hol-views">
               <div class="knd2-hol-seg">
                 <button type="button" t-att-class="state.hol.view === 'month' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'month'; }">Month</button>
@@ -11114,9 +11115,17 @@
                 <button type="button" t-att-class="state.hol.view === 'year' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'year'; }">Year</button>
               </div>
             </div>
-            <div class="knd2-hol-legend" t-if="state.hol.view !== 'year'">
-              <span class="knd2-hol-chip"><i class="d-mand"/> Mandatory Holiday</span>
-              <span class="knd2-hol-chip"><i class="d-opt"/> Optional Holiday</span>
+            <div class="knd2-hol-legend-row" t-if="state.hol.view !== 'year'">
+              <div class="knd2-hol-legend">
+                <span class="knd2-hol-chip"><i class="d-mand"/> Mandatory Holiday</span>
+                <span class="knd2-hol-chip"><i class="d-opt"/> Optional Holiday</span>
+                <span class="knd2-hol-chip"><i class="d-leave"/> Approved Leave</span>
+                <span class="knd2-hol-chip"><i class="d-pending"/> Pending Request</span>
+                <span class="knd2-hol-chip"><i class="d-wfh"/> Work From Home</span>
+                <span class="knd2-hol-chip"><i class="d-duty"/> On Duty</span>
+                <span class="knd2-hol-chip"><i class="d-event"/> Company Event</span>
+              </div>
+              <span class="knd2-hol-weekstart">Week starts Monday</span>
             </div>
 
             <div class="knd2-hol-body">
@@ -11166,12 +11175,12 @@
                   <div class="knd2-hol-details-n" t-esc="hh.name"/>
                   <span t-att-class="'knd2-hol-tag ' + hh.holiday_type" t-esc="hh.holiday_type === 'optional' ? 'Optional Holiday' : (hh.holiday_type === 'event' ? 'Company Event' : 'Mandatory Holiday')"/>
                   <div class="knd2-hol-details-loc" t-esc="hh.location || 'All locations'"/>
-                  <div class="knd2-hol-details-acts">
+                  <div class="knd2-hol-details-acts" t-if="state.dashRole !== 'employee'">
                     <button type="button" t-on-click="() => this.holOpenEdit(hh)">Edit</button>
                     <button type="button" class="del" t-on-click="() => this.holAskDelete(hh.id)">Delete</button>
                   </div>
                 </div>
-                <div class="hol-rail-btns">
+                <div class="hol-rail-btns" t-if="state.dashRole !== 'employee'">
                   <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'holiday')">&#65291; Holiday</button>
                   <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'event')">&#65291; Event</button>
                 </div>
@@ -11180,18 +11189,21 @@
           </t>
 
           <!-- LIST -->
+          <div class="knd2-hol-banner" t-if="state.hol.tab === 'list' and !state.hol.myLocation">
+            <span class="knd2-hol-banner-pin">&#128205;</span>
+            <span class="knd2-hol-banner-t">No work location is set on your profile, so we cannot tell which city&#8217;s holidays apply to you. Ask HR to set it.</span>
+            <span class="knd2-hol-banner-pill"><i></i> Assigned by HR</span>
+          </div>
           <div class="knd2-hol-card" t-if="state.hol.tab === 'list'">
             <div class="knd2-hol-card-head">
-              <div class="knd2-hol-card-t">Holiday list &#183; <t t-esc="state.hol.year"/></div>
+              <div class="knd2-hol-card-t">My holidays &#183; <t t-esc="state.hol.year"/></div>
               <div class="knd2-hol-card-acts">
-                <select class="knd2-hol-year" t-model.number="state.hol.year">
-                  <option t-foreach="holYears" t-as="yy" t-key="yy" t-att-value="yy" t-esc="yy"/>
-                </select>
-                <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
+                <button type="button" class="knd2-hol-btn" t-on-click="() => this.holAddToCalendar()">&#128197; Add to calendar</button>
+                <button type="button" class="knd2-hol-btn" t-on-click="() => this.holPrint()">&#128424; Print</button>
               </div>
             </div>
             <div class="knd2-hol-card-bar">
-              <input class="knd2-hol-search" type="text" placeholder="Search holiday, location..." t-model="state.hol.search"/>
+              <input class="knd2-hol-search" type="text" placeholder="Search holiday..." t-model="state.hol.search"/>
               <div class="knd2-hol-filter-wrap">
                 <button type="button" class="knd2-hol-btn" t-on-click="() => { this.state.hol.showFilter = !this.state.hol.showFilter; }">&#9881; Filter</button>
                 <div class="knd2-hol-filter-pop" t-if="state.hol.showFilter">
@@ -11208,47 +11220,62 @@
                   </select>
                 </div>
               </div>
+              <button type="button" class="knd2-hol-btn knd2-hol-export" t-att-disabled="!holListRows.length" t-on-click="() => this.holExportCsv()">&#8595; Export</button>
             </div>
             <table class="knd2-hol-table">
               <thead><tr>
-                <th class="sortable" t-on-click="() => this.holSort('name')">NAME <span t-esc="holSortIcon('name')"/></th>
+                <th class="sortable" t-on-click="() => this.holSort('name')">HOLIDAY <span t-esc="holSortIcon('name')"/></th>
                 <th class="sortable" t-on-click="() => this.holSort('date')">DATE <span t-esc="holSortIcon('date')"/></th>
                 <th>DAY</th>
                 <th class="sortable" t-on-click="() => this.holSort('type')">TYPE <span t-esc="holSortIcon('type')"/></th>
-                <th>LOCATION(S)</th>
-                <th>ACTION</th>
               </tr></thead>
               <tbody>
                 <tr t-foreach="holListRows" t-as="x" t-key="x.id">
-                  <td class="n" t-esc="x.name"/>
+                  <td class="n"><span t-esc="x.name"/></td>
                   <td t-esc="x.date"/>
                   <td t-esc="holWeekday(x.date_iso)"/>
                   <td><span t-att-class="'knd2-hol-tag ' + x.holiday_type" t-esc="x.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></td>
-                  <td t-esc="x.location || 'All locations'"/>
-                  <td class="acts">
-                    <button type="button" class="knd2-hol-ic" title="Edit" t-on-click="() => this.holOpenEdit(x)">&#9998;</button>
-                    <button type="button" class="knd2-hol-ic" title="Delete" t-on-click="() => this.holAskDelete(x.id)">&#128465;</button>
-                  </td>
                 </tr>
               </tbody>
             </table>
             <div class="knd2-hol-nodata" t-if="!holListRows.length">
-              <div class="knd2-hol-nodata-t">No holidays yet</div>
-              <div class="knd2-hol-nodata-s">Add one, or import a sheet for <t t-esc="state.hol.year"/>.</div>
+              <div class="knd2-hol-nodata-t">No holidays for <t t-esc="state.hol.year"/></div>
             </div>
           </div>
+          <!-- COVERAGE -->
+          <t t-if="state.hol.tab === 'coverage'">
+            <div class="knd2-hol-stats">
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">TEAM SIZE</div><div class="knd2-hol-stat-v" t-esc="holCoverage.teamSize"/><div class="knd2-hol-stat-s">direct reportees</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">NEXT HOLIDAY</div><div class="knd2-hol-stat-v" t-esc="holCoverage.nextLabel"/><div class="knd2-hol-stat-s" t-esc="holCoverage.next ? holCoverage.next.name : 'none left this year'"/></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">BRIDGE DAYS AHEAD</div><div class="knd2-hol-stat-v" t-esc="holCoverage.bridge"/><div class="knd2-hol-stat-s">expect leave requests</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">HOLIDAYS LEFT</div><div class="knd2-hol-stat-v" t-esc="holCoverage.left"/><div class="knd2-hol-stat-s">this year</div></div>
+            </div>
+            <div class="knd2-hol-card knd2-hol-cov-panel">
+              <div class="knd2-hol-nodata" t-if="!holCoverage.upcoming.length">
+                <div class="knd2-hol-nodata-t">No holidays left this year</div>
+                <div class="knd2-hol-nodata-s">Next year&#8217;s calendar appears here once HR publishes it.</div>
+              </div>
+              <table class="knd2-hol-table" t-if="holCoverage.upcoming.length">
+                <thead><tr><th>HOLIDAY</th><th>DATE</th><th>DAY</th><th>TYPE</th></tr></thead>
+                <tbody>
+                  <tr t-foreach="holCoverage.upcoming" t-as="x" t-key="x.id">
+                    <td class="n"><span t-esc="x.name"/></td>
+                    <td t-esc="x.date"/>
+                    <td t-esc="holWeekday(x.date_iso)"/>
+                    <td><span t-att-class="'knd2-hol-tag ' + x.holiday_type" t-esc="x.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="knd2-hol-note">Bridge days assume a Saturday-Sunday weekend. Weekly offs are configured per employee, so an individual roster may differ.</div>
+          </t>
 
-          <!-- RULES -->
-          <div class="knd2-hol-card" t-if="state.hol.tab === 'rules'">
-            <div class="knd2-hol-card-t" style="margin-bottom:12px;">Calendar Rules</div>
-            <ul class="knd2-hol-rules">
-              <li><b>Mandatory holiday</b> &#8212; company-wide off; marked as Holiday (H) in attendance and not counted as a working day.</li>
-              <li><b>Optional holiday</b> &#8212; employees may choose to avail it; shown on the calendar but attendance is unaffected unless availed.</li>
-              <li><b>Locations</b> &#8212; a holiday with no location applies to every office; otherwise only to that location.</li>
-              <li><b>Long weekend</b> &#8212; any holiday falling on a Monday or Friday.</li>
-              <li><b>Weeks start on Monday.</b></li>
-            </ul>
+          <div class="knd2-hol-footer" t-if="state.hol.tab === 'list' || state.hol.tab === 'coverage'">
+            <span>&#169; PeopleProsper Technologies Pvt. Ltd. 2026</span>
+            <span>Terms &amp; Conditions</span>
+            <span>Privacy Policy</span>
           </div>
+
         </div>
 
         <div class="knd2-hol-overlay" t-if="state.hol.modal" t-on-click="holCloseModal">

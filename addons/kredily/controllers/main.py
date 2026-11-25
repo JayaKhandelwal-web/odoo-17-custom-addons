@@ -1240,6 +1240,11 @@ class KredilyController(http.Controller):
     def holiday_list(self):
         return request.env['kredily.holiday'].get_holiday_list()
 
+    @http.route('/kredily/holiday/my_location', type='json', auth='user')
+    def holiday_my_location(self):
+        emp = request.env.user.employee_id
+        return emp.work_location_id.name if emp and emp.work_location_id else ''
+
     @http.route('/kredily/holiday/create', type='json', auth='user')
     def holiday_create(self, vals):
         result = request.env['kredily.holiday'].create_holiday(vals)

@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, useState, onWillStart } from "@odoo/owl";
+import { Component, useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
 // Timesheet MVP, shown inside the Kredily dashboard shell.
@@ -36,9 +36,17 @@ export class KredilyTimesheet extends Component {
     setup() {
         this.rpc = useService("rpc");
         this.notification = useService("notification");
+        onWillUpdateProps((next) => {
+            const r = next.role === "manager" ? "manager" : "employee";
+            if (r !== this.state.role) this.setRole(r);
+        });
+        // Role follows the header Manager/Employee switch passed in by the dashboard shell.
+        const startRole = this.props.role === "manager" ? "manager" : "employee";
         this.state = useState({
-            role: "employee",          // 'employee' | 'manager'
-            tab: "tracker",            // 'hub' | 'tracker' | 'approvals'
+            role: startRole,           // 'employee' | 'manager'
+            logSort: { key: "", dir: 1 },
+            weekSort: { key: "", dir: 1 },
+            tab: startRole === "manager" ? "hub" : "tracker",  // 'hub' | 'tracker' | 'approvals'
             anchor: isoDate(new Date()),
             loading: true,
             me: { name: "", is_member: true },
@@ -48,7 +56,7 @@ export class KredilyTimesheet extends Component {
             weekTotal: 0,
             weekStatus: "draft",
             manager: null,
-            form: { description: "", project: "Acme", task: "Development", tags: "", start: "", end: "" },
+            form: { description: "", project: "Acme", task: "Development", tags: "", start: (() => { const n = new Date(); return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`; })(), end: "" },
             selected: {},
             teamSelected: {},
             teamSearch: "",
@@ -74,7 +82,15 @@ export class KredilyTimesheet extends Component {
         const d0 = this.state.weekDays[0];
         const d6 = this.state.weekDays[6];
         if (!d0 || !d6) return "";
-        return `${d0.date} – ${d6.date}`;
+        const parts = (iso) => {
+            const d = new Date(`${iso}T00:00:00`);
+            return { day: d.getDate(), mon: d.toLocaleString("en-GB", { month: "short" }), year: d.getFullYear() };
+        };
+        const a = parts(d0.date);
+        const b = parts(d6.date);
+        // Matches Kredily: "23–29 Nov 2026" (same month) or "28 Nov – 4 Dec 2026".
+        if (a.mon === b.mon) return `${a.day}–${b.day} ${b.mon} ${b.year}`;
+        return `${a.day} ${a.mon} – ${b.day} ${b.mon} ${b.year}`;
     }
 
     get dayTitle() {
@@ -89,12 +105,46 @@ export class KredilyTimesheet extends Component {
             `${r.project} ${r.task} ${r.description}`.toLowerCase().includes(q));
     }
 
+    // Column sorting for the employee Approvals "My logs" table.
+    sortWeek(key) {
+        const s = this.state.weekSort;
+        if (s.key === key) s.dir = -s.dir;
+        else { s.key = key; s.dir = 1; }
+    }
+
+    get sortedWeekEntries() {
+        const { key, dir } = this.state.weekSort;
+        const rows = [...this.filteredWeekEntries];
+        if (!key) return rows;
+        const val = (r) => {
+            if (key === "project") return `${r.project || ""} ${r.task || ""}`.toLowerCase();
+            if (key === "description") return (r.description || "").toLowerCase();
+            if (key === "date") return r.date || "";
+            if (key === "time") {
+                const m = /(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(r.time || "");
+                if (!m) return 0;
+                let h = Number(m[1]) % 12;
+                if (m[3].toUpperCase() === "PM") h += 12;
+                return h * 60 + Number(m[2]);
+            }
+            if (key === "total") return Number(r.hours) || 0;
+            if (key === "status") return (r.status_label || "").toLowerCase();
+            return "";
+        };
+        return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
+    }
+
     get selectedIds() {
         return Object.keys(this.state.selected).filter((k) => this.state.selected[k]).map(Number);
     }
 
     fmtHM(h) {
         return fmtHM(h);
+    }
+
+    // Total of the selected day, shown in the red pill next to the entry fields.
+    get dayTotal() {
+        return (this.state.dayEntries || []).reduce((s, r) => s + (Number(r.hours) || 0), 0);
     }
 
     async loadData() {
@@ -128,6 +178,36 @@ export class KredilyTimesheet extends Component {
 
     setTab(tab) {
         this.state.tab = tab;
+    }
+
+    // Column sorting for "Today's logs" (click a header to sort, click again to reverse).
+    sortLogs(key) {
+        const s = this.state.logSort;
+        if (s.key === key) s.dir = -s.dir;
+        else { s.key = key; s.dir = 1; }
+    }
+
+    get sortedDayEntries() {
+        const { key, dir } = this.state.logSort;
+        const rows = [...this.state.dayEntries];
+        if (!key) return rows;
+        const val = (r) => {
+            if (key === "project") return `${r.project || ""} ${r.task || ""}`.toLowerCase();
+            if (key === "description") return (r.description || "").toLowerCase();
+            if (key === "time") {
+                // Sort by start clock time in minutes, not by the text (so 9:00 AM comes before 11:00 AM).
+                const m = /(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(r.time || "");
+                if (!m) return 0;
+                let h = Number(m[1]) % 12;
+                if (m[3].toUpperCase() === "PM") h += 12;
+                return h * 60 + Number(m[2]);
+            }
+            if (key === "hours") return Number(r.hours) || 0;
+            if (key === "billable") return r.billable ? 1 : 0;
+            if (key === "status") return (r.status_label || "").toLowerCase();
+            return "";
+        };
+        return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
     }
 
     async shiftDay(n) {

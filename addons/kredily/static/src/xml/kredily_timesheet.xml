@@ -5,11 +5,7 @@
             <div class="p2-hdr">
                 <div class="ts-top">
                     <div class="p2-title">
-                        <h2>Timesheet</h2>
-                    </div>
-                    <div class="t-role-grp">
-                        <button type="button" t-att-class="isManager ? 't-role-btn active' : 't-role-btn'" t-on-click="() => this.setRole('manager')">Manager</button>
-                        <button type="button" t-att-class="!isManager ? 't-role-btn active' : 't-role-btn'" t-on-click="() => this.setRole('employee')">Employee</button>
+                        <h2 t-esc="isManager ? 'Timesheet' : 'My Timesheet'"/>
                     </div>
                 </div>
                 <div class="p2-subtabs ts-tabs">
@@ -38,10 +34,8 @@
                     <span class="ts-day" t-esc="dayTitle"/>
                     <button type="button" class="kda-btn" t-on-click="() => this.shiftDay(1)">›</button>
                 </div>
+                <div class="ts-hint">Start–End is the default; use ▶ to time entries live.</div>
                 <div t-att-class="!state.me.is_member ? 'ts-entry ts-disabled' : 'ts-entry'">
-                    <button type="button" class="ts-play" t-att-disabled="!state.me.is_member" t-on-click="togglePlay" t-att-title="timerLabel || 'Start timer'">
-                        <t t-esc="state.timerStart === null ? '▶' : '■'"/>
-                    </button>
                     <span t-if="timerLabel" class="ts-muted" t-esc="timerLabel"/>
                     <input class="ts-input ts-desc" type="text" placeholder="What are you working on?" t-att-value="state.form.description" t-on-input="(ev) => this.onFormInput('description', ev)"/>
                     <select class="ts-input" t-on-change="(ev) => this.onFormInput('project', ev)">
@@ -56,8 +50,11 @@
                     <input class="ts-input ts-time" type="time" t-att-value="state.form.start" t-on-input="(ev) => this.onFormInput('start', ev)"/>
                     <span class="ts-dash">–</span>
                     <input class="ts-input ts-time" type="time" t-att-value="state.form.end" t-on-input="(ev) => this.onFormInput('end', ev)"/>
-                    <label class="ts-selectall"><input type="checkbox" t-att-checked="state.form.billable !== false" t-on-change="toggleBillable"/> Billable</label>
+                    <span class="ts-total-pill" t-esc="fmtHM(dayTotal)"/>
                     <button type="button" class="kda-btn kda-btn-primary" t-on-click="addEntry" t-att-disabled="!state.me.is_member">Add entry</button>
+                    <button type="button" class="ts-play" t-att-disabled="!state.me.is_member" t-on-click="togglePlay" t-att-title="timerLabel || 'Start timer'">
+                        <t t-esc="state.timerStart === null ? '▶' : '■'"/>
+                    </button>
                 </div>
 
                 <div class="ts-actions">
@@ -66,6 +63,7 @@
                     <span class="ts-muted ts-right">Rounding: nearest 15 min · Overlap: warn</span>
                 </div>
 
+                <div class="p2-card ts-week-card">
                 <div class="ts-weekbar">
                     <span class="ts-muted">This week</span>
                     <span class="ts-muted">Total: <t t-esc="fmtHM(state.weekTotal)"/></span>
@@ -78,21 +76,29 @@
                         </div>
                     </t>
                 </div>
+                </div>
 
                 <div class="p2-card">
                     <div class="p2-card-title">Today's logs</div>
                     <div class="p2-tbl">
                         <table class="tbl-std">
-                            <thead><tr><th>Project / Task</th><th>Description</th><th>Time</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead>
+                            <thead><tr>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('project')">Project / Task <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('description')">Description <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('time')">Time <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('hours')">Duration <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('billable')">Billing <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortLogs('status')">Status <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
                             <tbody>
-                                <tr t-if="!state.dayEntries.length"><td colspan="6" class="p2-empty">No time logs yet for today. Add your first entry above.</td></tr>
-                                <tr t-foreach="state.dayEntries" t-as="r" t-key="r.id">
+                                <tr t-if="!sortedDayEntries.length"><td colspan="6" class="p2-empty">No time logs yet for today. Add your first entry above.</td></tr>
+                                <tr t-foreach="sortedDayEntries" t-as="r" t-key="r.id">
                                     <td><t t-esc="r.project"/> · <t t-esc="r.task"/></td>
                                     <td t-esc="r.description || '—'"/>
                                     <td t-esc="r.time"/>
                                     <td t-esc="fmtHM(r.hours)"/>
+                                    <td><span t-attf-class="kda-badge" t-esc="r.billable ? 'Billable' : 'Non-billable'"/></td>
                                     <td><span t-attf-class="kda-badge kda-badge-{{ r.status }}" t-esc="r.status_label"/></td>
-                                    <td><button t-if="r.status === 'draft' or r.status === 'rejected'" type="button" class="kda-mini kda-mini-danger" t-on-click="() => this.deleteEntry(r)">Delete</button></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -104,12 +110,12 @@
             <t t-if="!isManager and state.tab === 'approvals'">
                 <div class="ts-weekhead">
                     <span class="ts-muted">Submit the whole week, or pick individual logs. Rejected logs can be edited and re-submitted.</span>
-                    <button type="button" class="kda-btn kda-btn-primary" t-on-click="submitWeek">Submit this week</button>
+                    <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="submitWeek">Submit this week</button>
                 </div>
                 <div class="p2-card">
                     <div class="p2-card-title">
                         <span>Weekly period · <t t-esc="weekLabel"/></span>
-                        <span class="kda-badge" t-esc="state.weekStatus === 'draft' ? 'Draft' : state.weekStatus"/>
+                        <span class="kda-badge" t-esc="(state.weekStatus || 'draft').charAt(0).toUpperCase() + (state.weekStatus || 'draft').slice(1)"/>
                         <span class="p2-count">Total <t t-esc="fmtHM(state.weekTotal)"/></span>
                     </div>
                     <div class="ts-days">
@@ -126,18 +132,27 @@
                     <div class="uni-bar">
                         <span class="uni-ic">✦</span>
                         <input type="text" class="uni-search" placeholder="Search project or description…" t-model="state.search"/>
-                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="submitSelected">Submit selected</button>
+                        <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="submitSelected">Submit selected</button>
                     </div>
                     <div class="p2-tbl">
                         <table class="tbl-std">
-                            <thead><tr><th></th><th>Project / Task</th><th>Description</th><th>Date</th><th>Total</th><th>Status</th></tr></thead>
+                            <thead><tr>
+                                <th></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('project')">Project / Task <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('description')">Description <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('date')">Date <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('time')">Time <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('total')">Total <i class="ts-sort">⇅</i></th>
+                                <th class="ts-sortable" t-on-click="() => this.sortWeek('status')">Status <i class="ts-sort">⇅</i></th>
+                            </tr></thead>
                             <tbody>
-                                <tr t-if="!filteredWeekEntries.length"><td colspan="6" class="p2-empty">No logs</td></tr>
-                                <tr t-foreach="filteredWeekEntries" t-as="r" t-key="r.id">
+                                <tr t-if="!filteredWeekEntries.length"><td colspan="7" class="p2-empty">No logs</td></tr>
+                                <tr t-foreach="sortedWeekEntries" t-as="r" t-key="r.id">
                                     <td><input type="checkbox" t-att-checked="!!state.selected[r.id]" t-on-change="(ev) => this.toggleSelect(r, ev)"/></td>
                                     <td><t t-esc="r.project"/> · <t t-esc="r.task"/></td>
                                     <td t-esc="r.description || '—'"/>
                                     <td t-esc="r.date"/>
+                                    <td t-esc="r.time || '—'"/>
                                     <td t-esc="fmtHM(r.hours)"/>
                                     <td><span t-attf-class="kda-badge kda-badge-{{ r.status }}" t-esc="r.status_label"/></td>
                                 </tr>
@@ -167,38 +182,34 @@
                     </div>
                     <div class="p2-kpi-tile">
                         <div class="p2-kpi-lbl">Team members</div>
-                        <div class="ts-kpi-val v-brand" t-esc="state.manager.team_members"/>
+                        <div class="ts-kpi-val v-purple" t-esc="state.manager.team_members"/>
                         <div class="p2-kpi-sub">reporting to you</div>
                     </div>
                 </div>
                 <div class="ts-dash-grid">
                     <div class="p2-card">
                         <div class="p2-card-title">
-                            <span>Pending approvals</span>
+                            <span>⏳ Pending approvals</span>
                             <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.setTab('approvals')">Review all →</button>
                         </div>
                         <div class="p2-tbl">
                             <table class="tbl-std">
-                                <thead><tr><th>Employee</th><th>Project</th><th>Date</th><th>Hours</th><th>Status</th><th></th></tr></thead>
+                                <thead><tr><th>Employee</th><th>Project</th><th>Date</th><th>Hours</th><th>Status</th></tr></thead>
                                 <tbody>
-                                    <tr t-if="!state.manager or !state.manager.pending.length"><td colspan="6" class="p2-empty">All caught up 🎉</td></tr>
+                                    <tr t-if="!state.manager or !state.manager.pending.length"><td colspan="5" class="p2-empty">All caught up 🎉</td></tr>
                                     <tr t-foreach="state.manager ? state.manager.pending : []" t-as="p" t-key="p.id">
                                         <td t-esc="p.employee"/>
                                         <td><t t-esc="p.project"/> · <t t-esc="p.task"/></td>
                                         <td t-esc="p.date"/>
                                         <td t-esc="fmtHM(p.hours)"/>
                                         <td><span t-attf-class="kda-badge kda-badge-{{ p.status }}" t-esc="p.status_label"/></td>
-                                        <td class="kda-actions">
-                                            <button type="button" class="kda-mini" t-on-click="() => this.decide(p, 'approve')">Approve</button>
-                                            <button type="button" class="kda-mini kda-mini-danger" t-on-click="() => this.decide(p, 'reject')">Reject</button>
-                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
                     <div class="p2-card">
-                        <div class="p2-card-title"><span>Project burn</span></div>
+                        <div class="p2-card-title"><span>🔥 Project burn</span></div>
                         <div class="ts-muted">Hours logged this week, per project.</div>
                         <div class="ts-burn-row" t-foreach="state.manager ? state.manager.projects : []" t-as="pr" t-key="pr.name">
                             <span t-esc="pr.name"/><b t-esc="fmtHM(pr.hours)"/>
@@ -218,11 +229,11 @@
                         <input type="text" class="uni-search" placeholder="Search employee or project…" t-att-value="state.teamSearch" t-on-input="(ev) => this.onTeamSearch(ev)"/>
                         <label class="ts-selectall"><input type="checkbox" t-on-change="(ev) => this.toggleSelectAll(ev)"/> Select all</label>
                         <button type="button" class="kda-btn" t-on-click="() => this.bulkDecide('reject')">✕ Reject</button>
-                        <button type="button" class="kda-btn kda-btn-primary" t-on-click="() => this.bulkDecide('approve')">✓ Bulk Approve</button>
+                        <button type="button" class="kda-btn kda-btn-primary ts-coral-btn" t-on-click="() => this.bulkDecide('approve')">✓ Bulk Approve</button>
                     </div>
                     <div class="p2-tbl">
                         <table class="tbl-std">
-                            <thead><tr><th></th><th>Employee</th><th>Project / Task</th><th>Date</th><th>Hours</th><th>Status</th><th></th></tr></thead>
+                            <thead><tr><th></th><th>Employee</th><th>Project / Task</th><th>Date</th><th>Time</th><th>Duration</th><th>Status</th></tr></thead>
                             <tbody>
                                 <tr t-if="!teamVisible.length"><td colspan="7" class="p2-empty">No logs</td></tr>
                                 <tr t-foreach="teamVisible" t-as="p" t-key="p.id">
@@ -230,12 +241,9 @@
                                     <td t-esc="p.employee"/>
                                     <td><t t-esc="p.project"/> · <t t-esc="p.task"/></td>
                                     <td t-esc="p.date"/>
+                                    <td t-esc="p.time || '—'"/>
                                     <td t-esc="fmtHM(p.hours)"/>
                                     <td><span t-attf-class="kda-badge kda-badge-{{ p.status }}" t-esc="p.status_label"/></td>
-                                    <td class="kda-actions">
-                                        <button type="button" class="kda-mini" t-on-click="() => this.decide(p, 'approve')">Approve</button>
-                                        <button type="button" class="kda-mini kda-mini-danger" t-on-click="() => this.decide(p, 'reject')">Reject</button>
-                                    </td>
                                 </tr>
                             </tbody>
                         </table>
