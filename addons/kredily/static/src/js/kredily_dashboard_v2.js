@@ -16930,6 +16930,11 @@ export class KredilyDashboard extends Component {
         try {
             h.items = (await this.rpc('/kredily/holiday/list', {})) || [];
             try {
+                h.myLocation = (await this.rpc('/kredily/holiday/my_location', {})) || '';
+            } catch (e) {
+                h.myLocation = '';
+            }
+            try {
                 const res = await this.rpc('/kredily/company/address/list', {});
                 h.locs = [...new Set((res.rows || []).map((a) => (a.title || '').trim()).filter(Boolean))];
             } catch (e) {
@@ -16963,9 +16968,17 @@ export class KredilyDashboard extends Component {
     }
 
     // Holidays visible under the current location filter (blank location = all offices).
+    // Like Kredily: a holiday applies to the employee only if it is for all offices or for their work location.
+    // With no work location set on the profile, no holidays are shown.
     get holScopedAll() {
         const loc = this.state.hol.location;
-        return this.state.hol.items.filter((x) => !loc || !x.location || x.location === loc);
+        const mine = this.state.hol.myLocation || '';
+        const allOffices = (x) => !x.location || /^all\b/i.test(x.location.trim());
+        return this.state.hol.items.filter((x) => {
+            if (!mine) return false;
+            if (!allOffices(x) && x.location !== mine) return false;
+            return !loc || allOffices(x) || x.location === loc;
+        });
     }
 
     get holScoped() {
@@ -16991,6 +17004,10 @@ export class KredilyDashboard extends Component {
             mandatory: inYear.filter((x) => x.holiday_type === 'mandatory').length,
             optional: inYear.filter((x) => x.holiday_type === 'optional').length,
             thisMonth: inYear.filter((x) => (x.date_iso || '').startsWith(monthPrefix)).length,
+            weekendClash: inYear.filter((x) => {
+                const d = new Date(`${x.date_iso}T00:00:00`);
+                return !isNaN(d) && (d.getDay() === 0 || d.getDay() === 6);
+            }).length,
             monthName: this.holMonthNames[h.month - 1],
             longWeekends: inYear.filter((x) => this._holIsLongWeekend(x)).length,
             covered,
@@ -17000,6 +17017,31 @@ export class KredilyDashboard extends Component {
 
     setHolTab(tab) {
         this.state.hol.tab = tab;
+    }
+
+    // Coverage tab figures, computed from the holiday list for the selected year.
+    get holCoverage() {
+        const h = this.state.hol;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const upcoming = this.holScoped
+            .filter((x) => (x.date_iso || '').startsWith(String(h.year)) && x.date_iso >= todayIso)
+            .sort((a, b) => (a.date_iso < b.date_iso ? -1 : a.date_iso > b.date_iso ? 1 : 0));
+        // Bridge days: working days next to a weekday holiday that would have to be taken off to join it to a weekend.
+        const bridge = upcoming.reduce((s, x) => {
+            const wd = new Date(`${x.date_iso}T00:00:00`).getDay();
+            return wd >= 1 && wd <= 5 ? s + Math.min(wd - 1, 5 - wd) : s;
+        }, 0);
+        const next = upcoming[0] || null;
+        return {
+            teamSize: (this.state.myNetwork && this.state.myNetwork.directReports || []).length,
+            next,
+            nextLabel: next ? new Date(`${next.date_iso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—',
+            bridge,
+            left: upcoming.length,
+            upcoming,
+        };
     }
 
     holGoToday() {
@@ -17112,6 +17154,72 @@ export class KredilyDashboard extends Component {
         const key = h.sortBy;
         const val = (x) => (key === 'date' ? x.date_iso : key === 'type' ? x.holiday_type : (x.name || '').toLowerCase());
         return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * h.sortDir);
+    }
+
+    holPrint() {
+        window.print();
+    }
+
+    holExportCsv() {
+        const rows = this.holListRows;
+        if (!rows.length) return;
+        const cell = (s) => `"${String(s == null ? '' : s).replace(/"/g, '""')}"`;
+        const lines = [['Holiday', 'Date', 'Day', 'Type', 'Location'].map(cell).join(',')];
+        rows.forEach((x) => {
+            lines.push([x.name, x.date_iso, this.holWeekday(x.date_iso), x.holiday_type === 'optional' ? 'Optional' : 'Mandatory', x.location || 'All locations'].map(cell).join(','));
+        });
+        const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `holidays-${this.state.hol.year}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    holAddToCalendar() {
+        // Export the holidays currently shown in the list as an .ics file (opens in Google/Outlook/Apple Calendar).
+        const rows = this.holListRows;
+        if (!rows.length) {
+            window.alert('No holidays to add for this year.');
+            return;
+        }
+        const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+        const ymd = (iso) => (iso || '').replace(/-/g, '');
+        const nextDay = (iso) => {
+            const d = new Date(`${iso}T00:00:00`);
+            d.setDate(d.getDate() + 1);
+            return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        };
+        const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kredily//Holiday Calendar//EN', 'CALSCALE:GREGORIAN'];
+        rows.forEach((x) => {
+            if (!x.date_iso) return;
+            const label = x.holiday_type === 'optional' ? 'Optional holiday' : 'Holiday';
+            lines.push(
+                'BEGIN:VEVENT',
+                `UID:kredily-holiday-${x.id}@kredily`,
+                `DTSTAMP:${stamp}`,
+                `DTSTART;VALUE=DATE:${ymd(x.date_iso)}`,
+                `DTEND;VALUE=DATE:${nextDay(x.date_iso)}`,
+                `SUMMARY:${esc(x.name)}`,
+                `DESCRIPTION:${esc(label + ' · ' + (x.location || 'All locations'))}`,
+                'TRANSP:TRANSPARENT',
+                'END:VEVENT'
+            );
+        });
+        lines.push('END:VCALENDAR');
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `holidays-${this.state.hol.year}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     holSort(key) {
