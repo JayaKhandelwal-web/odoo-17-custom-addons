@@ -56,7 +56,7 @@ export class KredilyTimesheet extends Component {
             weekTotal: 0,
             weekStatus: "draft",
             manager: null,
-            form: { description: "", project: "Acme", task: "Development", tags: "", start: (() => { const n = new Date(); return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`; })(), end: "" },
+            form: { description: "", project: "", task: "", tags: "", start: (() => { const n = new Date(); return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`; })(), end: "" },
             selected: {},
             teamSelected: {},
             teamSearch: "",
@@ -233,7 +233,7 @@ export class KredilyTimesheet extends Component {
             return;
         }
         const res = await this.rpc("/kredily/timesheet/add", {
-            vals: { work_date: this.state.anchor, project: f.project, task: f.task,
+            vals: { work_date: this.state.anchor, project: f.project || "Acme", task: f.task || "Development",
                     description: f.description, tags: f.tags, billable: f.billable !== false,
                     start_time: start, end_time: end },
         });

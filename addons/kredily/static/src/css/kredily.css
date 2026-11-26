@@ -24803,13 +24803,21 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home[data-theme="dark"] .p2-card-title .kda-badge { background: rgba(148,163,184,.18); color: #cbd5e1; border: none; }
 .knd2-home[data-theme="dark"] .p2-count { color: #a3a6bd; }
 .knd2-home[data-theme="dark"] .ts-sort { color: #a3b0d6; }
-.ts-hint { font-size: 13px; color: #8c90a8; margin: 6px 0 8px; }
-.ts-total-pill { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: rgba(255,82,71,.14); color: #ff5247; font-weight: 800; font-size: 13px; white-space: nowrap; }
-.ts-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ts-entry .ts-input { width: auto; flex: 0 0 auto; }
-.ts-entry .ts-desc { flex: 1 1 180px; min-width: 160px; }
-.ts-entry .ts-time { width: 112px; }
+.ts-hint { font-size: 15px; color: rgba(14,17,22,.6); padding-top: 12px; margin: 0; }
+.ts-total-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 14px; background: rgba(91,91,255,.1); color: #4b4bd6; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.ts-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 10px; }
+.ts-entry .ts-input { width: auto; flex: 0 1 auto; min-width: 88px; }
+.ts-entry .ts-desc { flex: 0 1 310px; min-width: 140px; }
+.ts-entry .ts-time { width: 176px; }
 .ts-entry .ts-play { order: 99; }
+@media (max-width: 1400px) {
+  .ts-entry { gap: 14px 8px; }
+  .ts-entry .ts-desc { width: 165px; flex-basis: 165px; }
+  .ts-entry select.ts-input + select.ts-input { width: 112px; flex-basis: 112px; }
+  .ts-entry .ts-input:not(.ts-desc):not(.ts-time) { width: 86px; flex-basis: 86px; }
+  .ts-entry .ts-time { width: 110px; flex-basis: 110px; }
+  .ts-entry .ts-total-pill { min-width: 80px; }
+}
 .ts-entry input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
 .ts-sortable { cursor: pointer; user-select: none; }
 .knd2-home[data-theme="dark"] .ts-day-card { background: #14151f; border: 1px solid #2a2b3a; box-shadow: none; }

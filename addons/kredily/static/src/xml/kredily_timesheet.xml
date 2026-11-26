@@ -39,12 +39,12 @@
                     <span t-if="timerLabel" class="ts-muted" t-esc="timerLabel"/>
                     <input class="ts-input ts-desc" type="text" placeholder="What are you working on?" t-att-value="state.form.description" t-on-input="(ev) => this.onFormInput('description', ev)"/>
                     <select class="ts-input" t-on-change="(ev) => this.onFormInput('project', ev)">
-                        <option value="Acme" t-att-selected="state.form.project === 'Acme'">Project</option>
-                        <option value="Acme">Acme</option>
+                        <option value="" t-att-selected="!state.form.project">Project</option>
+                        <option value="Acme" t-att-selected="state.form.project === 'Acme'">Acme</option>
                     </select>
                     <select class="ts-input" t-on-change="(ev) => this.onFormInput('task', ev)">
-                        <option value="Development" t-att-selected="state.form.task === 'Development'">Task</option>
-                        <option value="Development">Development</option>
+                        <option value="" t-att-selected="!state.form.task">Task</option>
+                        <option value="Development" t-att-selected="state.form.task === 'Development'">Development</option>
                     </select>
                     <input class="ts-input" type="text" placeholder="#tags" t-att-value="state.form.tags" t-on-input="(ev) => this.onFormInput('tags', ev)"/>
                     <input class="ts-input ts-time" type="time" t-att-value="state.form.start" t-on-input="(ev) => this.onFormInput('start', ev)"/>
@@ -253,6 +253,7 @@
 
             <!-- ============ MANAGER: WORKSPACE ============ -->
             <t t-if="isManager and state.tab === 'workspace'">
+                <div class="ts-muted ts-ws-intro">Members, clients, projects and tasks — and the seats they consume.</div>
                 <div class="p2-subtabs ts-ws-tabs">
                     <button type="button" t-att-class="state.wsTab === 'members' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('members')">Members</button>
                     <button type="button" t-att-class="state.wsTab === 'clients' ? 'p2-stab active' : 'p2-stab'" t-on-click="() => this.setWsTab('clients')">Clients</button>
