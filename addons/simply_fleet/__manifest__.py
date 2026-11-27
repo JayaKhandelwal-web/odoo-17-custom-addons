@@ -136,6 +136,7 @@
             '/simply_fleet/static/src/js/sf_service_shell.js',
             '/simply_fleet/static/src/js/sf_service_form.js',
             '/simply_fleet/static/src/js/sf_fillup_shell.js',
+            '/simply_fleet/static/src/js/sf_upload_queue.js',
             '/simply_fleet/static/src/js/sf_fillup_form.js',
             '/simply_fleet/static/src/js/sf_mileage_shell.js',
             '/simply_fleet/static/src/js/sf_mileage_form.js',

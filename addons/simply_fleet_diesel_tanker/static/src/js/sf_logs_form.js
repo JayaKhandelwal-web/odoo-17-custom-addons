@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, useState, onWillStart, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onWillStart, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -23,7 +23,19 @@ function fromDatetimeLocal(s) {
     return s.replace("T", " ") + ":00";
 }
 
+let _attSeq = 1;
+
 /* ═════════════════════════════════════════════════════════════ REFILL LOG */
+/** The one tanker everything defaults to: the active tanker with the most fuel
+ *  (same rule the server uses when a fill-up names no tanker). */
+function pickDefaultTanker(tankers) {
+    let best = null;
+    for (const t of tankers || []) {
+        if (!best || (t.current_fuel_level || 0) > (best.current_fuel_level || 0)) best = t;
+    }
+    return best;
+}
+
 class SfRefillLogView extends Component {
     static components = {};
 
@@ -60,13 +72,23 @@ class SfRefillLogView extends Component {
             </div>
         </t>
         <t t-else="">
-            <div class="sf-log-grid">
+            <div class="sf-tk-panel">
+            <div class="sf-log-grid sf-tk-cards">
                 <t t-foreach="state.records" t-as="r" t-key="r.id">
                     <div class="sf-log-card" t-on-click="() => this.onEdit(r)">
                         <div class="sf-log-card-hdr">
                             <span class="sf-log-ref"><t t-esc="r.name"/></span>
                             <span class="sf-log-date"><t t-esc="this.fmtDate(r.date)"/></span>
                         </div>
+                        <t t-set="pendN" t-value="this.pendingCount(r.id)"/>
+                        <t t-set="savedN" t-value="r.attachment_ids ? r.attachment_ids.length : 0"/>
+                        <t t-if="savedN + pendN > 0">
+                            <div class="sf-tk-att-count" aria-label="Attachments">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                <span><t t-esc="savedN + pendN"/> attachment<t t-if="savedN + pendN > 1">s</t></span>
+                                <span class="sf-tk-att-uploading" t-if="pendN">&#183; <t t-esc="pendN"/> uploading&#8230;</span>
+                            </div>
+                        </t>
                         <div class="sf-log-tanker-lbl">
                             <svg width="13" height="13" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="20" width="40" height="28" rx="6" stroke="currentColor" stroke-width="2.5"/><rect x="48" y="28" width="8" height="12" rx="3" stroke="currentColor" stroke-width="2.5"/></svg>
                             <span><t t-esc="r.tanker_id ? r.tanker_id[1] : '—'"/></span>
@@ -85,6 +107,9 @@ class SfRefillLogView extends Component {
                                 <span class="sf-log-flow-lbl">After</span>
                             </div>
                         </div>
+                        <t t-if="r.gap_quantity > 0">
+                            <div class="sf-tk-gap-chip sf-tk-gap-chip-card">Gap noted: <strong><t t-esc="this.fmtL(r.gap_quantity)"/></strong></div>
+                        </t>
                         <div class="sf-log-meta-row">
                             <div class="sf-log-meta-item">
                                 <span class="sf-log-meta-lbl">Vendor</span>
@@ -98,6 +123,42 @@ class SfRefillLogView extends Component {
                         <div class="sf-tk-card-edit-hint">Tap to edit</div>
                     </div>
                 </t>
+            </div>
+            <div class="sf-tk-tablewrap">
+                <table class="sf-tk-table">
+                    <thead>
+                        <tr>
+                            <th>Ref</th><th>Date</th><th>Tanker</th>
+                            <th class="sf-tk-num">Before</th><th class="sf-tk-num">Refilled</th><th class="sf-tk-num">Gap</th><th class="sf-tk-num">After</th>
+                            <th>Vendor</th><th class="sf-tk-num">Cost</th><th>Files</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="state.records" t-as="r" t-key="r.id">
+                            <tr t-on-click="() => this.onEdit(r)">
+                                <td class="sf-tk-ref"><t t-esc="r.name"/></td>
+                                <td><t t-esc="this.fmtDate(r.date)"/></td>
+                                <td><t t-esc="r.tanker_id ? r.tanker_id[1] : '—'"/></td>
+                                <td class="sf-tk-num"><t t-esc="this.fmtL(r.quantity_before_refill)"/></td>
+                                <td class="sf-tk-num sf-tk-plus">+<t t-esc="this.fmtL(r.quantity)"/></td>
+                                <td class="sf-tk-num"><t t-if="r.gap_quantity > 0"><span class="sf-tk-gap-val"><t t-esc="this.fmtL(r.gap_quantity)"/></span></t><t t-else=""><span class="sf-tk-muted">—</span></t></td>
+                                <td class="sf-tk-num"><strong><t t-esc="this.fmtL(r.quantity_after_refill)"/></strong></td>
+                                <td><t t-esc="r.vendor || '—'"/></td>
+                                <td class="sf-tk-num"><t t-esc="r.cost ? this.fmtCost(r.cost) : '—'"/></td>
+                                <td>
+                                    <t t-set="pendT" t-value="this.pendingCount(r.id)"/>
+                                    <t t-set="savedT" t-value="r.attachment_ids ? r.attachment_ids.length : 0"/>
+                                    <t t-if="savedT + pendT > 0">
+                                        <span class="sf-tk-files"><t t-esc="savedT + pendT"/> file<t t-if="savedT + pendT > 1">s</t></span>
+                                        <span class="sf-tk-att-uploading" t-if="pendT"> · uploading…</span>
+                                    </t>
+                                    <t t-else=""><span class="sf-tk-muted">—</span></t>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
             </div>
         </t>
     </t>
@@ -135,6 +196,9 @@ class SfRefillLogView extends Component {
                         <span class="sf-log-flow-lbl">After</span>
                     </div>
                 </div>
+                <t t-if="this.previewGap > 0">
+                    <div class="sf-tk-gap-chip">Gap noted: <strong><t t-esc="this.fmtL(this.previewGap)"/></strong> (balance <t t-esc="this.fmtL(state.form.balance_quantity)"/> &#8722; refilled <t t-esc="this.fmtL(state.form.quantity)"/>)</div>
+                </t>
             </div>
             <div class="sf-form-section-divider"/>
 
@@ -153,11 +217,23 @@ class SfRefillLogView extends Component {
             </div>
             <div class="sf-form-field">
                 <label class="sf-form-label">Quantity Before <span class="sf-form-unit">(Liters)</span></label>
-                <input type="number" class="sf-form-input" min="0" step="0.01" t-att-value="state.form.quantity_before_refill" t-on-input="onBeforeInput"/>
+                <input type="number" class="sf-form-input sf-tk-readonly" readonly="readonly" t-att-value="state.form.quantity_before_refill"/>
+            </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Balance to Fill <span class="sf-form-unit">(Liters, capacity &#8722; level)</span></label>
+                <input type="number" class="sf-form-input sf-tk-readonly" readonly="readonly" t-att-value="state.form.balance_quantity"/>
             </div>
             <div class="sf-form-field">
                 <label class="sf-form-label">Refill Quantity <span class="sf-form-unit">(Liters)</span></label>
                 <input type="number" class="sf-form-input" min="0.01" step="0.01" t-att-value="state.form.quantity" t-on-input="onQtyInput"/>
+                <t t-if="this.overBalance"><span class="sf-tk-field-warn">Cannot be more than the balance (<t t-esc="this.fmtL(state.form.balance_quantity)"/>)</span></t>
+            </div>
+            <div class="sf-form-field sf-tk-full-field">
+                <label class="sf-tk-full-check">
+                    <input type="checkbox" t-att-checked="state.form.is_full_refill" t-on-change="onFullToggle"/>
+                    <span>Tank filled to full</span>
+                </label>
+                <span class="sf-tk-full-hint">Tick this when the tanker was filled right up. It will show as full, and any shortfall against the balance is noted as the gap.</span>
             </div>
             <div class="sf-form-field">
                 <label class="sf-form-label">Vendor <span class="sf-form-unit">(optional)</span></label>
@@ -171,7 +247,69 @@ class SfRefillLogView extends Component {
                 <label class="sf-form-label">Notes <span class="sf-form-unit">(optional)</span></label>
                 <textarea class="sf-form-input sf-form-textarea" t-on-input="onNotesInput"><t t-esc="state.form.notes"/></textarea>
             </div>
+            <div class="sf-form-field">
+                <label class="sf-form-label">Attachments <span class="sf-form-unit" t-if="state.resId">(optional)</span><span class="sf-tk-required" t-else="">*</span></label>
+                <div class="sf-tk-att-row">
+                    <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
+                        <t t-if="this.isImage(att)">
+                            <div class="sf-tk-att-thumb" t-att-class="att.pending ? 'sf-tk-att-pending' : ''" t-on-click="() => this.onViewAttachment(att)">
+                                <img t-att-src="this.attachmentSrc(att)" t-att-alt="att.name"/>
+                                <span class="sf-tk-att-tag" t-if="att.pending">Uploading&#8230;</span>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="sf-tk-att-file" t-att-class="att.pending ? 'sf-tk-att-pending' : ''" t-on-click="() => this.onViewAttachment(att)">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                <span t-esc="att.name"/>
+                                <span class="sf-tk-att-tag-inline" t-if="att.pending">Uploading&#8230;</span>
+                            </div>
+                        </t>
+                    </t>
+                    <button type="button" class="sf-tk-att-add" t-on-click="onClickAddAttachment" aria-label="Add attachment">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    </button>
+                </div>
+                <input type="file" multiple="multiple" accept="image/*,.doc,.docx,.pdf" style="display:none;" t-ref="attFile" t-on-change="onAttachmentFileChange"/>
+                <input type="file" accept="image/*" capture="environment" style="display:none;" t-ref="attCamera" t-on-change="onAttachmentFileChange"/>
+                <input type="file" accept="image/*" multiple="multiple" style="display:none;" t-ref="attGallery" t-on-change="onAttachmentFileChange"/>
+            </div>
         </div>
+
+        <t t-if="state.showAttachSheet">
+            <div class="sf-tk-sheet-backdrop" t-on-click="onCloseAttachSheet">
+                <div class="sf-tk-sheet" t-on-click.stop="() => {}">
+                    <div class="sf-tk-sheet-title">Add attachment</div>
+                    <button type="button" class="sf-tk-sheet-item" t-on-click="onTakePhoto">Take photo</button>
+                    <button type="button" class="sf-tk-sheet-item" t-on-click="onChooseGallery">Choose from gallery</button>
+                    <button type="button" class="sf-tk-sheet-item" t-on-click="onUploadFile">Upload file (PDF / Word / image)</button>
+                    <button type="button" class="sf-tk-sheet-cancel" t-on-click="onCloseAttachSheet">Cancel</button>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.viewingAttachment">
+            <div class="sf-tk-viewer" t-on-click="onCloseAttachmentViewer">
+                <div class="sf-tk-viewer-bar" t-on-click.stop="() => {}">
+                    <span class="sf-tk-viewer-name" t-esc="state.viewingAttachment.name"/>
+                    <button type="button" class="sf-tk-viewer-btn" t-on-click="onRemoveViewingAttachment">Remove</button>
+                    <button type="button" class="sf-tk-viewer-btn" t-on-click="onCloseAttachmentViewer">Close</button>
+                </div>
+                <div class="sf-tk-viewer-body" t-on-click.stop="() => {}">
+                    <t t-if="this.isImage(state.viewingAttachment)">
+                        <img t-att-src="this.attachmentSrc(state.viewingAttachment)" t-att-alt="state.viewingAttachment.name"/>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-tk-viewer-nofile">
+                            <span t-esc="state.viewingAttachment.name"/>
+                            <t t-if="!state.viewingAttachment.isNew">
+                                <a class="sf-tk-viewer-open" t-att-href="'/web/content/' + state.viewingAttachment.id + '?download=true'" target="_blank">Open / download</a>
+                            </t>
+                            <t t-else=""><span class="sf-tk-viewer-hint"><t t-if="state.viewingAttachment.pending">Still uploading. It will be attached automatically.</t><t t-else="">Preview is available after saving.</t></span></t>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
     </t>
 
 </div>`;
@@ -179,6 +317,19 @@ class SfRefillLogView extends Component {
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
+        this.uploadQueue = useService("sf_upload_queue");
+        /* Reload the list when a background upload finishes, so the new
+           attachment (paperclip, thumbnails) shows without a manual refresh. */
+        this.upState = useState(this.uploadQueue.state);
+        useEffect(
+            (tick) => {
+                if (this._lastUploadTick !== undefined && tick !== this._lastUploadTick && this.state.view === "list") {
+                    this._loadRecords();
+                }
+                this._lastUploadTick = tick;
+            },
+            () => [this.upState.doneTick]
+        );
         this.state = useState({
             view: "list",
             resId: null,
@@ -188,29 +339,45 @@ class SfRefillLogView extends Component {
             records: [],
             tankers: [],
             form: this._emptyForm(),
+            showAttachSheet: false,
+            viewingAttachment: null,
         });
+        this.attFileRef = useRef("attFile");
+        this.attCameraRef = useRef("attCamera");
+        this.attGalleryRef = useRef("attGallery");
         onWillStart(async () => {
             await Promise.all([this._loadRecords(), this._loadTankers()]);
         });
     }
 
     _emptyForm() {
-        return { tanker_id: null, date_local: toDatetimeLocal(null), quantity_before_refill: 0, quantity: 0, vendor: "", cost: 0, notes: "" };
+        return { tanker_id: null, date_local: toDatetimeLocal(null), quantity_before_refill: 0, quantity: 0, vendor: "", cost: 0, notes: "", attachments: [], is_full_refill: true, balance_quantity: 0 };
     }
 
     fmtL(n)    { return fmtL(n); }
     fmtCost(n) { return fmtCost(n); }
     fmtDate(dt){ return fmtDate(dt); }
 
-    get previewAfter() {
-        return (this.state.form.quantity_before_refill || 0) + (this.state.form.quantity || 0);
+    get previewGap() {
+        const f = this.state.form;
+        return f.is_full_refill ? Math.max((f.balance_quantity || 0) - (f.quantity || 0), 0) : 0;
     }
+    get previewAfter() {
+        const f = this.state.form;
+        if (f.is_full_refill) return (f.quantity_before_refill || 0) + (f.balance_quantity || 0);
+        return (f.quantity_before_refill || 0) + (f.quantity || 0);
+    }
+    get overBalance() {
+        const f = this.state.form;
+        return (f.balance_quantity || 0) > 0 && (f.quantity || 0) > (f.balance_quantity || 0) + 1e-6;
+    }
+    onFullToggle(e) { this.state.form.is_full_refill = e.target.checked; }
 
     async _loadRecords() {
         this.state.loading = true;
         this.state.records = await this.orm.searchRead(
             "simply.fleet.tanker.refill", [],
-            ["id","name","tanker_id","date","quantity_before_refill","quantity","quantity_after_refill","vendor","cost"],
+            ["id","name","tanker_id","date","quantity_before_refill","quantity","quantity_after_refill","vendor","cost","notes","attachment_ids","is_full_refill","balance_quantity","gap_quantity"],
             { order: "date desc", limit: 100 }
         );
         this.state.loading = false;
@@ -219,18 +386,37 @@ class SfRefillLogView extends Component {
     async _loadTankers() {
         this.state.tankers = await this.orm.searchRead(
             "simply.fleet.diesel.tanker", [["active","=",true]],
-            ["id","name","current_fuel_level"], {}
+            ["id","name","current_fuel_level","capacity"], {}
         );
     }
 
     onNew() {
         this.state.form = this._emptyForm();
+        const tk = pickDefaultTanker(this.state.tankers);
+        if (tk) {
+            this.state.form.tanker_id = tk.id;
+            this.state.form.quantity_before_refill = tk.current_fuel_level;
+            this.state.form.balance_quantity = Math.max((tk.capacity || 0) - (tk.current_fuel_level || 0), 0);
+        }
         this.state.resId = null;
         this.state.editRef = "";
         this.state.view = "form";
     }
 
-    onEdit(r) {
+    async onEdit(r) {
+        let attachments = [];
+        if (r.attachment_ids && r.attachment_ids.length) {
+            const recs = await this.orm.read("ir.attachment", r.attachment_ids, ["name", "mimetype"]);
+            attachments = recs.map(a => ({ key: "a" + (_attSeq++), id: a.id, name: a.name, mimetype: a.mimetype || "", isNew: false }));
+        }
+        this._origAttIds = attachments.map(x => x.id);
+        /* Files saved in this browser but still uploading show right away. */
+        try {
+            const pend = await this.uploadQueue.getPending("simply.fleet.tanker.refill", r.id);
+            for (const pf of pend) {
+                attachments.push({ key: "a" + (_attSeq++), id: false, name: pf.name, data: pf.data, mimetype: pf.mimetype, isNew: false, pending: true });
+            }
+        } catch (e) { /* queue unavailable */ }
         this.state.form = {
             tanker_id: r.tanker_id ? r.tanker_id[0] : null,
             date_local: toDatetimeLocal(r.date),
@@ -239,6 +425,9 @@ class SfRefillLogView extends Component {
             vendor: r.vendor || "",
             cost: r.cost || 0,
             notes: r.notes || "",
+            attachments,
+            is_full_refill: !!r.is_full_refill,
+            balance_quantity: r.balance_quantity || 0,
         };
         this.state.resId = r.id;
         this.state.editRef = r.name;
@@ -252,7 +441,10 @@ class SfRefillLogView extends Component {
         this.state.form.tanker_id = id;
         if (id && !this.state.resId) {
             const tk = this.state.tankers.find(t => t.id === id);
-            if (tk) this.state.form.quantity_before_refill = tk.current_fuel_level;
+            if (tk) {
+                this.state.form.quantity_before_refill = tk.current_fuel_level;
+                this.state.form.balance_quantity = Math.max((tk.capacity || 0) - (tk.current_fuel_level || 0), 0);
+            }
         }
     }
     onDateChange(e)   { this.state.form.date_local = e.target.value; }
@@ -262,10 +454,57 @@ class SfRefillLogView extends Component {
     onCostInput(e)    { this.state.form.cost = parseFloat(e.target.value) || 0; }
     onNotesInput(e)   { this.state.form.notes = e.target.value; }
 
+    pendingCount(id) { return (this.upState.pending || {})["simply.fleet.tanker.refill:" + id] || 0; }
+
+    /* ── attachments (photo / gallery / file) ── */
+    isImage(att)        { return (att.mimetype || "").startsWith("image/"); }
+    attachmentSrc(att)  { return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}`; }
+    onClickAddAttachment()  { this.state.showAttachSheet = true; }
+    onCloseAttachSheet()    { this.state.showAttachSheet = false; }
+    onTakePhoto()      { this.state.showAttachSheet = false; if (this.attCameraRef.el) this.attCameraRef.el.click(); }
+    onChooseGallery()  { this.state.showAttachSheet = false; if (this.attGalleryRef.el) this.attGalleryRef.el.click(); }
+    onUploadFile()     { this.state.showAttachSheet = false; if (this.attFileRef.el) this.attFileRef.el.click(); }
+    onAttachmentFileChange(ev) {
+        const files = ev.target.files;
+        if (files && files.length) {
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    this.state.form.attachments.push({
+                        key: "a" + (_attSeq++), id: false, name: file.name,
+                        mimetype: file.type || "", data: reader.result, isNew: true,
+                    });
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        ev.target.value = "";
+    }
+    onViewAttachment(att)        { this.state.viewingAttachment = att; }
+    onCloseAttachmentViewer()    { this.state.viewingAttachment = null; }
+    onRemoveViewingAttachment() {
+        const att = this.state.viewingAttachment;
+        if (att) {
+            const i = this.state.form.attachments.findIndex(a => a.key === att.key);
+            if (i !== -1) {
+                if (att.pending && this.state.resId) {
+                    this.uploadQueue.removePending("simply.fleet.tanker.refill", this.state.resId, att.name);
+                }
+                this.state.form.attachments.splice(i, 1);
+            }
+        }
+        this.state.viewingAttachment = null;
+    }
+
     async onSave() {
         const f = this.state.form;
         if (!f.tanker_id)          { this.notification.add("Please select a tanker.", { type: "warning" }); return; }
         if (!f.quantity || f.quantity <= 0) { this.notification.add("Please enter a valid refill quantity.", { type: "warning" }); return; }
+        if (this.overBalance) { this.notification.add("The refill quantity cannot be more than the balance left to fill (" + this.fmtL(f.balance_quantity) + ").", { type: "warning" }); return; }
+        if (!this.state.resId && !(f.attachments && f.attachments.length)) {
+            this.notification.add("Please add at least one attachment (bill / receipt) for the refill.", { type: "warning" });
+            return;
+        }
 
         this.state.saving = true;
         try {
@@ -274,17 +513,41 @@ class SfRefillLogView extends Component {
                 date: fromDatetimeLocal(f.date_local),
                 quantity_before_refill: f.quantity_before_refill,
                 quantity: f.quantity,
+                is_full_refill: !!f.is_full_refill,
                 vendor: f.vendor || false,
                 cost: f.cost || 0,
                 notes: f.notes || false,
             };
-            if (this.state.resId) {
-                await this.orm.write("simply.fleet.tanker.refill", [this.state.resId], payload);
-                this.notification.add("Refill log updated.", { type: "success" });
+            let resId = this.state.resId;
+            const isNew = !resId;
+            if (resId) {
+                await this.orm.write("simply.fleet.tanker.refill", [resId], payload);
             } else {
-                await this.orm.create("simply.fleet.tanker.refill", [payload]);
-                this.notification.add("Refill log created.", { type: "success" });
+                const created = await this.orm.create("simply.fleet.tanker.refill", [payload]);
+                resId = created[0];
             }
+            const atts = f.attachments || [];
+            const newFiles = atts.filter(x => x.isNew);
+            const keptIds = atts.filter(x => !x.isNew && !x.pending).map(x => x.id);
+            /* Attachments removed while editing: unlink them now (quick). */
+            const removedIds = (this._origAttIds || []).filter(id => !keptIds.includes(id));
+            if (removedIds.length && !isNew) {
+                await this.orm.write("simply.fleet.tanker.refill", [resId], {
+                    attachment_ids: removedIds.map(id => [3, id]),
+                });
+            }
+            /* New files are kept safely in the browser and uploaded in the
+               background, so the refill is saved now and a refresh or a slow
+               network can no longer lose the attachment. */
+            if (newFiles.length) {
+                await this.uploadQueue.enqueue({
+                    model: "simply.fleet.tanker.refill",
+                    resId,
+                    files: newFiles,
+                    label: "refill #" + resId,
+                });
+            }
+            this.notification.add((isNew ? "Refill log created." : "Refill log updated.") + (newFiles.length ? " Attachments are uploading in the background." : ""), { type: "success" });
             this.state.view = "list";
             await this._loadRecords();
         } catch(err) {
@@ -332,7 +595,8 @@ class SfDispensingLogView extends Component {
             </div>
         </t>
         <t t-else="">
-            <div class="sf-log-grid">
+            <div class="sf-tk-panel">
+            <div class="sf-log-grid sf-tk-cards">
                 <t t-foreach="state.records" t-as="r" t-key="r.id">
                     <div class="sf-log-card" t-on-click="() => this.onEdit(r)">
                         <div class="sf-log-card-hdr">
@@ -360,6 +624,29 @@ class SfDispensingLogView extends Component {
                         <div class="sf-tk-card-edit-hint">Tap to edit</div>
                     </div>
                 </t>
+            </div>
+            <div class="sf-tk-tablewrap">
+                <table class="sf-tk-table">
+                    <thead>
+                        <tr>
+                            <th>Ref</th><th>Date</th><th>Vehicle</th><th>Tanker</th>
+                            <th class="sf-tk-num">Dispensed</th><th class="sf-tk-num">Odometer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="state.records" t-as="r" t-key="r.id">
+                            <tr t-on-click="() => this.onEdit(r)">
+                                <td class="sf-tk-ref"><t t-esc="r.name"/></td>
+                                <td><t t-esc="this.fmtDate(r.date)"/></td>
+                                <td><strong><t t-esc="r.vehicle_id ? r.vehicle_id[1] : '—'"/></strong></td>
+                                <td><t t-esc="r.tanker_id ? r.tanker_id[1] : '—'"/></td>
+                                <td class="sf-tk-num sf-tk-minus"><t t-esc="this.fmtL(r.quantity)"/></td>
+                                <td class="sf-tk-num"><t t-esc="this.fmtKm(r.odometer)"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
             </div>
         </t>
     </t>
@@ -477,6 +764,8 @@ class SfDispensingLogView extends Component {
 
     onNew() {
         this.state.form = this._emptyForm();
+        const tk = pickDefaultTanker(this.state.tankers);
+        if (tk) this.state.form.tanker_id = tk.id;
         this.state.resId = null;
         this.state.editRef = "";
         this.state.view = "form";

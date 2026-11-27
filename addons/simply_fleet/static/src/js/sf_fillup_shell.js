@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -99,6 +99,20 @@ class SfFillupShellView extends Component {
             <span class="sf-title">Fill-ups</span>
             <a class="sf-explore-link">Explore</a>
         </div>
+        <t t-if="state.tanker">
+            <div class="sf-tk-widget" t-on-click="onOpenTanker" role="button" aria-label="Diesel Tanker">
+                <svg class="sf-tk-widget-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#e53935" d="M6 3h8a1 1 0 0 1 1 1v7h1.5a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-2-2 1-1 3 3v9a3 3 0 0 1-6 0v-4h-1.5V20H5V4a1 1 0 0 1 1-1zm1 2v5h6V5H7z"/>
+                </svg>
+                <div class="sf-tk-widget-body">
+                    <div class="sf-tk-widget-bar">
+                        <div class="sf-tk-widget-fill" t-att-class="'sf-tk-widget-' + tankerLevelClass" t-att-style="'width:' + tankerPercent + '%'"/>
+                        <span class="sf-tk-widget-pct"><t t-esc="tankerPercent"/>%</span>
+                    </div>
+                    <div class="sf-tk-widget-avl">AVL.Fuel: <t t-esc="tankerLitres"/> L</div>
+                </div>
+            </div>
+        </t>
         <div class="sf-hdr-right">
             <button class="sf-add-btn" t-on-click="onAddFillup">Add Fill-up</button>
         </div>
@@ -403,7 +417,10 @@ class SfFillupShellView extends Component {
                         <div class="sf-log-detail-label">Attachments</div>
                         <div class="sf-log-detail-thumb-grid">
                             <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
-                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
+                                <span class="sf-att-detail-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
+                                    <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
+                                    <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
+                                </span>
                             </t>
                         </div>
                     </div>
@@ -810,6 +827,21 @@ class SfFillupShellView extends Component {
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
+        this.uploadQueue = useService("sf_upload_queue");
+        /* When a background upload finishes, refresh the open detail panel so
+           the "uploading" file turns into the saved attachment. */
+        this.upState = useState(this.uploadQueue.state);
+        useEffect(
+            (tick) => {
+                if (this._lastUploadTick !== undefined && tick !== this._lastUploadTick && this.state && this.state.detailSelectedId) {
+                    const id = this.state.detailSelectedId;
+                    this.state.detailSelectedId = null;
+                    this.onSelectRow(id);
+                }
+                this._lastUploadTick = tick;
+            },
+            () => [this.upState.doneTick]
+        );
         this.colMenuListRef = useRef("colMenuList");
         this.selectAllRef = useRef("selectAllChk");
         this.logTableColRef = useRef("logTableCol");
@@ -848,6 +880,7 @@ class SfFillupShellView extends Component {
 
         this.state = useState({
             loading: true,
+            tanker: null,
             openCalendarField: null,
             filterCalendarMonth: new Date(),
             fillups: [],
@@ -913,6 +946,7 @@ class SfFillupShellView extends Component {
 
         onMounted(async () => {
             this._syncSelectAllIndeterminate();
+            this._loadTanker();
             await this._load();
             const scrollEl = this.logTableColRef.el;
             if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
@@ -926,6 +960,42 @@ class SfFillupShellView extends Component {
         const total = this.paged.length;
         const selectedCount = this.paged.filter(f => this.state.selectedIds.includes(f.id)).length;
         el.indeterminate = selectedCount > 0 && selectedCount < total;
+    }
+
+    /* ── Diesel tanker widget (next to the title) ─────────────── */
+    /** Same rule as the old fuel-log screen: the active tanker with the most
+     *  fuel. Silently absent when the Diesel Tanker module isn't installed. */
+    async _loadTanker() {
+        try {
+            const rows = await this.orm.searchRead(
+                "simply.fleet.diesel.tanker",
+                [["active", "=", true]],
+                ["name", "current_fuel_level", "capacity", "fuel_percentage", "state"],
+                { limit: 1, order: "current_fuel_level DESC" }
+            );
+            this.state.tanker = rows && rows.length ? rows[0] : null;
+        } catch (e) {
+            this.state.tanker = null;
+        }
+    }
+
+    get tankerPercent() {
+        const t = this.state.tanker;
+        return t ? Math.max(0, Math.min(100, Math.round(t.fuel_percentage || 0))) : 0;
+    }
+
+    get tankerLitres() {
+        const t = this.state.tanker;
+        return (t ? t.current_fuel_level || 0 : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    get tankerLevelClass() {
+        const st = this.state.tanker && this.state.tanker.state;
+        return st === "full" ? "ok" : st === "medium" ? "mid" : "low";
+    }
+
+    async onOpenTanker() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_tanker_shell_client", name: "Diesel Tankers", target: "main" });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
@@ -1648,6 +1718,12 @@ class SfFillupShellView extends Component {
                 thumbUrl: `/web/image/${a.id}`,
             }));
         }
+        try {
+            const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", id);
+            pend.forEach((pf, i) => attachments.push({
+                id: "pending-" + i, name: pf.name, url: pf.data, thumbUrl: pf.data, pending: true,
+            }));
+        } catch (e) { /* queue unavailable */ }
 
         this.state.detail = {
             id,

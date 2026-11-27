@@ -404,19 +404,6 @@ class SfFillupFormView extends Component {
                                     <option value="diesel_tanker" t-att-selected="state.form.station_type === 'diesel_tanker'">Diesel Tanker</option>
                                 </select>
                             </div>
-                            <t t-if="state.form.station_type === 'diesel_tanker'">
-                                <div class="sf-form-field">
-                                    <label class="sf-form-label">Select Tanker</label>
-                                    <select class="sf-form-select" t-on-change="(ev) => this.onField('diesel_tanker_id', ev.target.value)">
-                                        <option value="" t-att-selected="!state.form.diesel_tanker_id">Select Tanker</option>
-                                        <t t-foreach="state.tankers" t-as="tk" t-key="tk.id">
-                                            <option t-att-value="tk.id" t-att-selected="this.isSel(tk.id, state.form.diesel_tanker_id)">
-                                                <t t-esc="tk.name"/> — <t t-esc="tk.current_fuel_level.toFixed(0)"/>L available
-                                            </option>
-                                        </t>
-                                    </select>
-                                </div>
-                            </t>
                         </t>
 
                         <div class="sf-form-field sf-mob-fuelbrand-field">
@@ -488,7 +475,7 @@ class SfFillupFormView extends Component {
 
                         <div class="sf-form-field sf-form-field-span2">
                             <div class="sf-attach-label-row">
-                                <label class="sf-form-label">Attachments</label>
+                                <label class="sf-form-label">Attachments<t t-if="!state.resId"><span class="sf-fu-required"> *</span></t></label>
                                 <t t-if="state.form.attachments.length">
                                     <span class="sf-attach-count-badge sf-desktop-only"><t t-esc="state.form.attachments.length"/></span>
                                 </t>
@@ -501,7 +488,10 @@ class SfFillupFormView extends Component {
                             </div>
                             <div class="sf-mob-attach-row sf-mob-only">
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                                    <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                    <span class="sf-mob-attach-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
+                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                        <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
+                                    </span>
                                 </t>
                                 <button type="button" class="sf-mob-attach-btn" t-on-click="onClickMobAttachButton">
                                     <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
@@ -520,7 +510,7 @@ class SfFillupFormView extends Component {
                                 <div class="sf-attach-list sf-desktop-only">
                                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                         <div class="sf-attach-item">
-                                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                            <span class="sf-attach-item-name"><t t-esc="att.name"/><t t-if="att.pending"> (uploading&#8230;)</t></span>
                                             <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
                                         </div>
                                     </t>
@@ -642,6 +632,32 @@ class SfFillupFormView extends Component {
                 </div>
             </div>
         </t>
+        <t t-if="state.tankerAlert">
+            <div class="sf-tkalert-overlay">
+                <div class="sf-tkalert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sf_tkalert_title">
+                    <div class="sf-tkalert-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-tkalert-title" id="sf_tkalert_title">Remaining fuel in Diesel Tanker</div>
+                    <t t-if="state.tankerAlert.tankers.length">
+                        <div class="sf-tkalert-list">
+                            <t t-foreach="state.tankerAlert.tankers" t-as="tk" t-key="tk.id">
+                                <div class="sf-tkalert-row">
+                                    <span class="sf-tkalert-name" t-esc="tk.name"/>
+                                    <span class="sf-tkalert-lit"><t t-esc="this.fmtTankerLitres(tk.current_fuel_level)"/> L</span>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-tkalert-text">No active diesel tanker was found.</div>
+                    </t>
+                    <div class="sf-tkalert-actions">
+                        <button type="button" class="sf-tkalert-ok" t-on-click="onTankerAlertOk">OK</button>
+                    </div>
+                </div>
+            </div>
+        </t>
         <t t-if="state.saving">
             <div class="sf-saving-overlay sf-mob-only">
                 <div class="sf-saving-bar"/>
@@ -654,6 +670,7 @@ class SfFillupFormView extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.uploadQueue = useService("sf_upload_queue");
         this.attachmentInputRef = useRef("attachmentInput");
         this.attachmentInputCameraRef = useRef("attachmentInputCamera");
         this.attachmentInputGalleryRef = useRef("attachmentInputGallery");
@@ -802,6 +819,7 @@ class SfFillupFormView extends Component {
             showSettingsSheet: false,
             saving: false,
             showDeleteConfirm: false,
+            tankerAlert: null,
             showAddReceiptSheet: false,
             viewingAttachment: null,
             entryMode: "odometer",
@@ -925,6 +943,7 @@ class SfFillupFormView extends Component {
             });
             if (rec.attachment_ids && rec.attachment_ids.length) {
                 const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+                this._origAttIds = attRecs.map(a => a.id);
                 this.state.form.attachments = attRecs.map(a => ({
                     key: "a" + (_attachSeq++),
                     id: a.id,
@@ -932,6 +951,17 @@ class SfFillupFormView extends Component {
                     isNew: false,
                 }));
             }
+            /* Files saved in this browser but still uploading in the background
+               show on the entry straight away, marked "uploading". */
+            try {
+                const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", this.state.resId);
+                for (const pf of pend) {
+                    this.state.form.attachments.push({
+                        key: "a" + (_attachSeq++), id: false, name: pf.name, data: pf.data,
+                        mimetype: pf.mimetype, isNew: false, pending: true,
+                    });
+                }
+            } catch (e) { /* queue unavailable: nothing to show */ }
             await this._recomputePreviousOdometer();
         } else {
             /* The reference opens a new fill-up with "Credit card" preselected. */
@@ -1382,10 +1412,38 @@ class SfFillupFormView extends Component {
     }
 
     onStationTypeChange(ev) {
+        const previous = this.state.form.station_type;
         this.state.form.station_type = ev.target.value;
         if (ev.target.value !== 'diesel_tanker') {
             this.state.form.diesel_tanker_id = "";
+        } else if (previous !== 'diesel_tanker') {
+            this._showTankerAlert();
         }
+    }
+
+    /** Choosing "Diesel Tanker" shows how much fuel is left in each tanker.
+     *  The dialog blocks the form until the user presses OK. */
+    async _showTankerAlert() {
+        let tankers = this.state.tankers || [];
+        try {
+            tankers = await this.orm.searchRead(
+                "simply.fleet.diesel.tanker", [["active", "=", true]],
+                ["id", "name", "current_fuel_level", "capacity", "state"], { order: "name", limit: 0 }
+            );
+            this.state.tankers = tankers;
+        } catch (e) { /* fall back to the list loaded with the form */ }
+        let best = null;
+        for (const t of tankers) {
+            if (!best || (t.current_fuel_level || 0) > (best.current_fuel_level || 0)) best = t;
+        }
+        /* One default tanker (the one fuel is taken from): show just that one. */
+        this.state.tankerAlert = { tankers: best ? [best] : [] };
+    }
+    onTankerAlertOk() {
+        this.state.tankerAlert = null;
+    }
+    fmtTankerLitres(n) {
+        return (n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     onFuelTypeChange(ev) {
         this.state.form.fuel_type = ev.target.value;
@@ -1562,14 +1620,20 @@ class SfFillupFormView extends Component {
     }
     onRemoveAttachment(key) {
         const idx = this.state.form.attachments.findIndex(a => a.key === key);
-        if (idx !== -1) this.state.form.attachments.splice(idx, 1);
+        if (idx !== -1) {
+            const att = this.state.form.attachments[idx];
+            if (att.pending && this.state.resId) {
+                this.uploadQueue.removePending("simply.fleet.fuel.log", this.state.resId, att.name);
+            }
+            this.state.form.attachments.splice(idx, 1);
+        }
     }
 
     /* New (unsaved) attachments only carry the base64 data URL read at
        upload time; existing ones (loaded from the record) only carry an
        ir.attachment id, so the image is fetched from /web/image. */
     attachmentSrc(att) {
-        return att.isNew ? att.data : `/web/image/${att.id}`;
+        return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}`;
     }
     onViewAttachment(att) {
         this.state.viewingAttachment = att;
@@ -1643,10 +1707,6 @@ class SfFillupFormView extends Component {
             this._closeValidationNotif = this.notification.add("Please select a Fuel Station Type", { type: "danger" });
             return;
         }
-        if (f.station_type === 'diesel_tanker' && !f.diesel_tanker_id) {
-            this._closeValidationNotif = this.notification.add("Please select a Diesel Tanker", { type: "danger" });
-            return;
-        }
         if (this.costUnitRequired && !parseFloat(f.price_per_liter)) {
             this._closeValidationNotif = this.notification.add("Please enter the Cost/unit", { type: "danger" });
             return;
@@ -1657,6 +1717,10 @@ class SfFillupFormView extends Component {
         }
         if (!f.vehicle_driver_id) {
             this._closeValidationNotif = this.notification.add("Please select the Driver", { type: "danger" });
+            return;
+        }
+        if (!this.state.resId && !(this.state.form.attachments && this.state.form.attachments.length)) {
+            this._closeValidationNotif = this.notification.add("Please add at least one attachment (receipt / bill)", { type: "danger" });
             return;
         }
         this.state.saving = true;
@@ -1700,20 +1764,23 @@ class SfFillupFormView extends Component {
             }
 
             const newFiles = this.state.form.attachments.filter(a => a.isNew);
-            const existingIds = this.state.form.attachments.filter(a => !a.isNew).map(a => a.id);
-            if (newFiles.length || this.state.resId) {
-                const newIds = [];
-                for (const att of newFiles) {
-                    const created = await this.orm.create("ir.attachment", [{
-                        name: att.name,
-                        datas: att.data.split(",")[1],
-                        res_model: "simply.fleet.fuel.log",
-                        res_id: resId,
-                    }]);
-                    newIds.push(created[0]);
-                }
+            const keptIds = this.state.form.attachments.filter(a => !a.isNew && !a.pending).map(a => a.id);
+            /* Attachments removed while editing: unlink them now (quick). */
+            const removedIds = (this._origAttIds || []).filter(id => !keptIds.includes(id));
+            if (removedIds.length && !isNew) {
                 await this.orm.write("simply.fleet.fuel.log", [resId], {
-                    attachment_ids: [[6, 0, existingIds.concat(newIds)]],
+                    attachment_ids: removedIds.map(id => [3, id]),
+                });
+            }
+            /* New files: keep them safely in the browser and upload in the
+               background, so the entry is saved now and the user can carry on
+               (a refresh or a slow network can no longer lose the attachment). */
+            if (newFiles.length) {
+                await this.uploadQueue.enqueue({
+                    model: "simply.fleet.fuel.log",
+                    resId,
+                    files: newFiles,
+                    label: "fill-up #" + resId,
                 });
             }
         } finally {
@@ -1721,7 +1788,7 @@ class SfFillupFormView extends Component {
         }
 
         const closeNotif = this.notification.add(
-            isNew ? "FillUp Added" : "FillUp Updated",
+            (isNew ? "FillUp Added" : "FillUp Updated") + (this.state.form.attachments.some(a => a.isNew) ? " - attachments are uploading in the background" : ""),
             { type: "success" }
         );
         setTimeout(closeNotif, 3000);

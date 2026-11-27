@@ -35,9 +35,6 @@ class SfTankerView extends Component {
             <div class="sf-title-wrap">
                 <span class="sf-title">Diesel Tankers</span>
             </div>
-            <div class="sf-hdr-right">
-                <button class="sf-save-btn" t-on-click="onNewTanker">+ New Tanker</button>
-            </div>
         </div>
 
         <t t-if="state.loading">
@@ -56,11 +53,11 @@ class SfTankerView extends Component {
                     </svg>
                 </div>
                 <div class="sf-tk-empty-title">No Tankers Yet</div>
-                <div class="sf-tk-empty-sub">Add your first diesel tanker to start tracking fuel levels and dispensing logs.</div>
-                <button class="sf-save-btn sf-tk-empty-btn" t-on-click="onNewTanker">+ Add Tanker</button>
+                <div class="sf-tk-empty-sub">No diesel tanker is set up yet.</div>
             </div>
         </t>
         <t t-else="">
+            <div class="sf-tk-panel">
             <div class="sf-tk-grid">
                 <t t-foreach="state.tankers" t-as="tk" t-key="tk.id">
                     <div class="sf-tk-card" t-on-click="() => this.onEditTanker(tk)">
@@ -107,6 +104,7 @@ class SfTankerView extends Component {
                         <div class="sf-tk-card-edit-hint">Tap to edit</div>
                     </div>
                 </t>
+            </div>
             </div>
         </t>
     </t>

@@ -205,7 +205,10 @@
                         </group>
                         <group string="Fuel Quantities">
                             <field name="quantity_before_refill" readonly="1"/>
+                            <field name="balance_quantity" readonly="1"/>
                             <field name="quantity"/>
+                            <field name="is_full_refill"/>
+                            <field name="gap_quantity" readonly="1"/>
                             <field name="quantity_after_refill" readonly="1"/>
                         </group>
                     </group>
@@ -272,6 +275,7 @@
                 <field name="date"/>
                 <field name="quantity_before_refill" string="Before (L)"/>
                 <field name="quantity" string="Refill (L)"/>
+                <field name="gap_quantity" string="Gap (L)"/>
                 <field name="quantity_after_refill" string="After (L)"/>
                 <field name="vendor"/>
                 <field name="cost"/>
