@@ -2941,10 +2941,6 @@
 }
 
 
-
-
-
-
 .sf-form-field-span2 {
     grid-column: span 2;
 }
@@ -7566,7 +7562,7 @@
     }
     #sf_user_renewals_shell_root .sf-hdr {
         background: #14325c !important;
-        padding: 14px 16px !important;
+        padding: 14px 16px 14px 48px !important;
         margin: 0 !important;
     }
     #sf_user_renewals_shell_root .sf-title {
@@ -11740,8 +11736,9 @@
 
     /* The native Odoo top navbar is redundant once the drawer carries the
        company/profile/menu content — remove it so the custom dark header
-       is the only bar at the top of the screen. */
-    .o_main_navbar {
+       is the only bar at the top of the screen. Only on Simply Fleet
+       screens: other Odoo apps keep their navbar (apps menu = way back). */
+    body.sf-on-simply-fleet .o_main_navbar {
         display: none !important;
     }
 
@@ -11809,7 +11806,7 @@
     #sf-sb-hamburger {
         position: fixed !important;
         left: 16px !important;
-        top: 16px !important;
+        top: 18px !important;
         width: 20px !important;
         height: 16px !important;
         z-index: 1410 !important;
@@ -20080,154 +20077,11 @@
 
 
 
-/* ============================================================
-   Dark Mode overrides — must be in THIS file to win over the
-   !important rules above (sf_inspection_shared.css loads after
-   night_mode.scss, so only higher-specificity selectors here win)
-   ============================================================ */
-body.knk_night_mode .sf-card {
-    background: #1e2130 !important;
-    border-color: #2e3347 !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-stat-row {
-    background: #1a1d2b !important;
-    border-bottom-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-stat-label {
-    color: #94a2c7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-stat-value {
-    color: #e0e6f7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-fbar {
-    background: #1e2130 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-finput {
-    background: #2c3147 !important;
-    color: #c9d1e0 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-tbl {
-    background: #1e2130 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-tbl thead tr,
-body.knk_night_mode .sf-inspection-page .sf-col-row {
-    background: #242733 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-tbl th {
-    color: #94a2c7 !important;
-    border-color: #2e3347 !important;
-    background: #242733 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-tbl td,
-body.knk_night_mode .sf-inspection-page .sf-row td {
-    color: #c9d1e0 !important;
-    border-color: #2e3347 !important;
-    background: #1e2130 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-row:hover td {
-    background: #242733 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-table-wrapper,
-body.knk_night_mode .sf-inspection-page .sf-log-table-col,
-body.knk_night_mode .sf-inspection-page .sf-log-list-panel {
-    background: #1e2130 !important;
-}
-body.knk_night_mode .o_content:has(.sf-inspection-page),
-body.knk_night_mode .o_action_manager:has(.sf-inspection-page) {
-    background: #191c24 !important;
-}
-
-/* Pagination bar dark mode */
-body.knk_night_mode .sf-inspection-page .sf-pgbar {
-    background-color: #1e2130 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-link {
-    background-color: #242733 !important;
-    color: #c9d1e0 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-link:hover {
-    background-color: #2c3147 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.active .page-link {
-    background-color: #4e6ef2 !important;
-    border-color: #4e6ef2 !important;
-    color: #fff !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.disabled .page-link {
-    background-color: #1e2130 !important;
-    color: #5a6480 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pg-sel {
-    background-color: #2c3147 !important;
-    color: #c9d1e0 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-pg-info {
-    color: #94a2c7 !important;
-}
-
 /* Stat chips — make card transparent so it blends with stat-row, no visible box */
-body.knk_night_mode .sf-inspection-page .sf-stat-card {
-    background: transparent !important;
-    box-shadow: none !important;
-    border: none !important;
-}
 
-/* Hide Explore link & make Fill-ups title white in dark mode */
-body.knk_night_mode .sf-inspection-page .sf-explore-link {
-    display: none !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-title {
-    color: #ffffff !important;
-    margin-left: 10px !important;
-}
-
-/* Global: all text white in dark mode */
-body.knk_night_mode .sf-inspection-page,
-body.knk_night_mode .sf-inspection-page span,
-body.knk_night_mode .sf-inspection-page div,
-body.knk_night_mode .sf-inspection-page td,
-body.knk_night_mode .sf-inspection-page th,
-body.knk_night_mode .sf-inspection-page p,
-body.knk_night_mode .sf-inspection-page label,
-body.knk_night_mode .sf-inspection-page select,
-body.knk_night_mode .sf-inspection-page input,
-body.knk_night_mode .sf-inspection-page button {
-    color: #e0e6f0 !important;
-}
 
 /* Restore specific colours that must stay distinct */
-body.knk_night_mode .sf-inspection-page .sf-add-btn { color: #ffffff !important; }
-body.knk_night_mode .sf-inspection-page .sf-badge-success { color: #4caf7d !important; }
-body.knk_night_mode .sf-inspection-page .sf-badge-danger  { color: #f87171 !important; }
-body.knk_night_mode .sf-inspection-page .sf-badge-warning { color: #fcd34d !important; }
-body.knk_night_mode .sf-inspection-page .sf-badge-info    { color: #38bdf8 !important; }
-body.knk_night_mode .sf-inspection-page .sf-badge-secondary { color: #94a3b8 !important; }
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.active .page-link { color: #ffffff !important; }
-body.knk_night_mode .sf-inspection-page .sf-pagination .page-item.disabled .page-link { color: #5a6480 !important; }
 
-/* Mobile FAB button — dark in dark mode */
-body.knk_night_mode .sf-inspection-page .sf-mobile-fab {
-    background: #2c3147 !important;
-    color: #c9d1e0 !important;
-    border-color: #3d4466 !important;
-}
-
-/* Cancel button dark mode */
-body.knk_night_mode .sf-inspection-page .sf-cancel-btn {
-    background: #2c3147 !important;
-    color: #c9d1e0 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-cancel-btn:hover {
-    background: #3a4160 !important;
-}
 
 /* Desktop quantity unit dropdown */
 .sf-qty-unit-desktop-panel {
@@ -20254,18 +20108,7 @@ body.knk_night_mode .sf-inspection-page .sf-cancel-btn:hover {
     color: #4e6ef2;
     font-weight: 500;
 }
-body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-panel {
-    background: #2c3147 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item {
-    color: #c9d1e0 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item:hover,
-body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item-active {
-    background: #3a4160 !important;
-    color: #ffffff !important;
-}
+
 
 /* Custom time picker */
 .sf-time-picker-wrap { position: relative; }
@@ -20345,19 +20188,6 @@ body.knk_night_mode .sf-inspection-page .sf-qty-unit-desktop-item-active {
 .sf-time-picker-ampm-btn:hover { border-color: #4e6ef2; color: #4e6ef2; }
 .sf-time-picker-ampm-active { background: #4e6ef2 !important; color: #fff !important; border-color: #4e6ef2 !important; }
 
-/* Time picker dark mode */
-body.knk_night_mode .sf-inspection-page .sf-time-input-row {
-    background: #1e2130 !important; border-color: #2e3347 !important; color: #e0e6f0 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-time-clock-icon { color: #5a6480 !important; }
-body.knk_night_mode .sf-inspection-page .sf-time-picker-panel {
-    background: #242733 !important; border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-time-picker-val { background: #1e2130 !important; color: #e0e6f0 !important; }
-body.knk_night_mode .sf-inspection-page .sf-time-picker-sep { color: #e0e6f0 !important; }
-body.knk_night_mode .sf-inspection-page .sf-time-picker-arrow { color: #94a2c7 !important; }
-body.knk_night_mode .sf-inspection-page .sf-time-picker-arrow:hover { background: #2c3147 !important; color: #4e6ef2 !important; }
-body.knk_night_mode .sf-inspection-page .sf-time-picker-ampm-btn { border-color: #2e3347 !important; color: #94a2c7 !important; }
 
 /* Dual fuel toggle row */
 .sf-dual-fuel-toggle-row {
@@ -20400,9 +20230,6 @@ body.knk_night_mode .sf-inspection-page .sf-time-picker-ampm-btn { border-color:
 .sf-toggle-switch input:checked + .sf-toggle-slider { background: #4e6ef2; }
 .sf-toggle-switch input:checked + .sf-toggle-slider::before { transform: translateX(18px); }
 
-body.knk_night_mode .sf-inspection-page .sf-dual-fuel-toggle-label { color: #94a2c7 !important; }
-body.knk_night_mode .sf-inspection-page .sf-toggle-slider { background: #3d4466 !important; }
-body.knk_night_mode .sf-inspection-page .sf-toggle-switch input:checked + .sf-toggle-slider { background: #4e6ef2 !important; }
 
 /* Locked (read-only) fuel type display */
 .sf-fuel-type-locked {
@@ -20414,168 +20241,10 @@ body.knk_night_mode .sf-inspection-page .sf-toggle-switch input:checked + .sf-to
     user-select: none;
     width: 100%;
 }
-body.knk_night_mode .sf-inspection-page .sf-fuel-type-locked {
-    background: #1a1d2e !important;
-    color: #94a2c7 !important;
-    border-color: #2e3347 !important;
-}
 
-/* Add Fields / Add Details / Remove Document outline buttons dark mode */
-body.knk_night_mode .sf-inspection-page .sf-add-outline-btn {
-    background: #2c3147 !important;
-    color: #c9d1e0 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-add-outline-btn:hover {
-    background: #3a4160 !important;
-}
-
-/* Documents tab sidebar list dark mode */
-body.knk_night_mode .sf-inspection-page .sf-doc-list {
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-doc-list-item {
-    color: #94a2c7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-doc-list-item:hover {
-    background: #242733 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-doc-list-item-active {
-    background: #2c3147 !important;
-    color: #e0e6f0 !important;
-    border-left-color: #4e6ef2 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-doc-list-add {
-    color: #4e6ef2 !important;
-}
-
-/* User Assignment tab dark mode */
-body.knk_night_mode .sf-inspection-page .sf-userassign-box {
-    background: #1e2130 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-search-inner {
-    background: #1e2130 !important;
-    color: #e0e6f0 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-selectall-inner {
-    background: #1e2130 !important;
-    color: #e0e6f0 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-item {
-    color: #c9d1e0 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-item:hover {
-    background: #242733 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-empty {
-    color: #5a6480 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-userassign-heading {
-    color: #94a2c7 !important;
-}
-
-/* Vehicle form tabs dark mode */
-body.knk_night_mode #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab,
-body.knk_night_mode #sf_equipment_form_root .sf-vehicle-tabs .sf-tab,
-body.knk_night_mode #sf_user_form_root .sf-vehicle-tabs .sf-tab {
-    background: #1e2130 !important;
-    color: #94a2c7 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode #sf_vehicle_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active,
-body.knk_night_mode #sf_equipment_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active,
-body.knk_night_mode #sf_user_form_root .sf-vehicle-tabs .sf-tab.sf-tab-active {
-    background: #242733 !important;
-    color: #e0e6f0 !important;
-    border-color: #2e3347 !important;
-}
-
-/* Vehicle photo upload circle dark mode */
-body.knk_night_mode .sf-inspection-page .sf-photo-upload-circle {
-    background: #1e2130 !important;
-    border-color: #3d4466 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-photo-upload-circle svg {
-    color: #94a2c7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-photo-upload-label {
-    color: #94a2c7 !important;
-}
-
-/* Vehicles page stat row (Active Vehicles / Vehicle Downtime) dark mode */
-body.knk_night_mode .sf-inspection-page .sf-mileage-stat-row {
-    background: #1e2130 !important;
-    border-color: #2e3347 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-mileage-stat-label {
-    color: #94a2c7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-mileage-stat-value {
-    color: #e0e6f0 !important;
-}
-
-/* Km / Ltr suffix buttons dark mode */
-body.knk_night_mode .sf-inspection-page .sf-input-suffix {
-    background: #2c3147 !important;
-    border-color: #3d4466 !important;
-    color: #c9d1e0 !important;
-}
-
-/* Attachments drop zone dark mode */
-body.knk_night_mode .sf-inspection-page .sf-attach-dropzone {
-    background: #1e2130 !important;
-    border-color: #3d4466 !important;
-    color: #94a2c7 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-attach-browse-link {
-    color: #4e6ef2 !important;
-}
 
 /* Vehicle status badges in Add Fill-up dropdown */
-body.knk_night_mode .sf-inspection-page .sf-dd-status-active {
-    background: #1a4d2e !important;
-    color: #4ade80 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-status-inactive {
-    background: #2d3748 !important;
-    color: #94a3b8 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-status-maintenance {
-    background: #4d1a1a !important;
-    color: #f87171 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-status-progress {
-    background: #4d3a0a !important;
-    color: #fcd34d !important;
-}
 
-/* Dark mode: vehicle dropdown panel and items */
-body.knk_night_mode .sf-inspection-page .sf-dd-panel {
-    background: #1e2736 !important;
-    border-color: #2d3748 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-item {
-    color: #e2e8f0 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-item:hover {
-    background: #263446 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-veh-name {
-    color: #e2e8f0 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-veh-type {
-    color: #94a3b8 !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-item-active {
-    background: #2d4a7a !important;
-    color: #93c5fd !important;
-}
-body.knk_night_mode .sf-inspection-page .sf-dd-item-active .sf-dd-veh-name {
-    color: #93c5fd !important;
-}
 
 /* ── Fill-up form date picker — matches the reference calendar ─────────── */
 .sf-cal-panel.sf-cal-v2 {
@@ -24229,3 +23898,423 @@ body.knk_night_mode .sf-inspection-page .sf-dd-item-active .sf-dd-veh-name {
     }
 }
 
+
+/* ================================================================
+   Fill-ups fidelity pass (desktop only, light theme) — values measured
+   from the original Simply Fleet /fillups screen. Scoped to the Fill-ups
+   shell/form roots so other lists that share .sf-tbl are untouched.
+   ================================================================ */
+.sf-fu-no-records {
+    text-align: center;
+    padding: 10px 5px;
+    font-size: 14px;
+    color: #000000;
+}
+.sf-fu-chip {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: #eceef1;
+    color: #112b3c;
+    font-size: 12px;
+    font-weight: 500;
+}
+.sf-fu-veh-note {
+    padding: 8px 14px;
+    font-size: 11.5px;
+    color: #8a94a6;
+    border-top: 1px solid #edeff2;
+}
+/* Inactive vehicles: greyed name + icon */
+#sf_fillup_shell_root .sf-fu-veh-inactive,
+#sf_fillup_shell_root .sf-fu-veh-inactive .sf-dd-veh-name,
+#sf_fillup_shell_root .sf-fu-veh-inactive .sf-dd-veh-type {
+    color: #9ca3af !important;
+}
+#sf_fillup_shell_root .sf-fu-veh-inactive .sf-asset-avatar,
+#sf_fillup_shell_root .sf-fu-veh-inactive .sf-dd-veh-icon {
+    border-color: #c9ced6 !important;
+}
+#sf_fillup_shell_root .sf-fu-veh-inactive img {
+    filter: grayscale(1);
+    opacity: 0.5;
+}
+.sf-log-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 24px;
+}
+
+@media (min-width: 768px) {
+    #sf_fillup_shell_root .sf-title {
+        font-size: 18px;
+        font-weight: 500;
+        color: #000000;
+    }
+    #sf_fillup_shell_root .sf-hdr .sf-add-btn {
+        width: 100px;
+        height: 32px;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 5px;
+        justify-content: center;
+    }
+    #sf_fillup_shell_root .sf-finput {
+        height: 32px;
+        font-size: 12px;
+        border-radius: 5px;
+    }
+    #sf_fillup_shell_root .sf-fselect {
+        height: 32px;
+        border-radius: 5px;
+    }
+    #sf_fillup_shell_root .sf-morefilter-btn {
+        height: 32px;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 5px;
+    }
+    /* Summary cards */
+    #sf_fillup_shell_root .sf-stat-label {
+        font-size: 12px;
+        font-weight: 300;
+    }
+    #sf_fillup_shell_root .sf-stat-value {
+        font-size: 16px;
+        font-weight: 500;
+    }
+    /* Table header: 14px / 700 / #000 on white */
+    #sf_fillup_shell_root .sf-tbl thead th,
+    #sf_fillup_shell_root .sf-tbl .sf-col-row th {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        padding: 10px 5px !important;
+    }
+    #sf_fillup_shell_root .sf-tbl .sf-col-row th.sf-th-chk {
+        padding: 10px 0 !important;
+    }
+    /* Rows: 41.5px high, padding 10px 5px, no bottom border, 14px */
+    #sf_fillup_shell_root .sf-tbl {
+        font-size: 14px !important;
+    }
+    #sf_fillup_shell_root .sf-row td {
+        padding: 10px 5px !important;
+        border-bottom: none !important;
+        font-size: 14px;
+        height: 41.5px;
+        box-sizing: border-box;
+    }
+    #sf_fillup_shell_root .sf-row td.sf-td-chk {
+        padding: 10px 0 !important;
+    }
+    #sf_fillup_shell_root .sf-row .sf-asset-avatar {
+        width: 21px;
+        height: 21px;
+        border-width: 1.5px;
+    }
+    #sf_fillup_shell_root .sf-row .sf-asset-avatar img {
+        width: 14px !important;
+        height: 14px !important;
+    }
+    /* Add form inputs: 14px / radius 5 */
+    #sf_fillup_form_root .sf-form-input,
+    #sf_fillup_form_root .sf-form-select,
+    #sf_fillup_form_root .sf-form-textarea {
+        font-size: 14px;
+        border-radius: 5px;
+    }
+}
+
+/* Fill-ups: details-panel attachments, vehicle link and Vehicle Details modal */
+#sf_fillup_shell_root .sf-log-detail-veh-link {
+    color: #1a73e8;
+    font-weight: 500;
+}
+#sf_fillup_shell_root .sf-log-detail-thumb {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+}
+.sf-fu-vmodal-overlay {
+    background: rgba(0, 0, 0, 0.5);
+}
+.sf-fu-vmodal {
+    background: #ffffff;
+    border-radius: 8px;
+    width: 420px;
+    max-width: 95vw;
+    padding: 18px 22px 22px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.sf-fu-vmodal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+.sf-fu-vmodal-title { font-size: 16px; font-weight: 600; color: #000000; }
+.sf-fu-vmodal-x { cursor: pointer; color: #6c757d; font-size: 15px; }
+.sf-fu-vmodal-veh {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e6e6e6;
+}
+.sf-fu-vmodal-name { font-weight: 600; font-size: 14px; color: #112b3c; flex: 1 1 auto; }
+
+#sf_fillup_shell_root .sf-log-detail-veh-sub {
+    font-size: 12px;
+    color: #8a94a6;
+    margin-top: 1px;
+}
+
+/* Vehicles list: the mobile card list and floating "Add" button must stay hidden on desktop.
+   (The mobile rules inside the @media (max-width:767px) block above re-enable them with !important.) */
+#sf_vehicles_shell_root .sf-mobile-vehicle-list,
+#sf_vehicles_shell_root .sf-mobile-fab {
+    display: none;
+}
+
+
+/* ================================================================
+   Mobile: remaining list/settings screens whose header was still the
+   plain white desktop bar. The global menu (hamburger) button is white
+   and fixed at the top-left, so on a white bar it was invisible and the
+   title sat underneath it. Same navy bar + 48px left room as Fill-ups.
+   ================================================================ */
+@media (max-width: 767px) {
+    #sf_timesheet_shell_root.sf-inspection-page,
+    #sf_usage_shell_root.sf-inspection-page,
+    #sf_import_form_root.sf-inspection-page,
+    #sf_notification_settings_form_root.sf-inspection-page,
+    #sf_reporting_form_root.sf-inspection-page,
+    #sf_work_order_settings_form_root.sf-inspection-page,
+    #sf_billing_form_root.sf-inspection-page {
+        margin: 0 !important;
+    }
+    #sf_timesheet_shell_root .sf-hdr,
+    #sf_usage_shell_root .sf-hdr,
+    #sf_import_form_root .sf-hdr,
+    #sf_notification_settings_form_root .sf-hdr,
+    #sf_reporting_form_root .sf-hdr,
+    #sf_work_order_settings_form_root .sf-hdr,
+    #sf_billing_form_root .sf-hdr {
+        background: #14325c !important;
+        padding: 8px 16px 8px 48px !important;
+        margin: 0 !important;
+        min-height: 52px !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+    }
+    #sf_timesheet_shell_root .sf-hdr .sf-title,
+    #sf_usage_shell_root .sf-hdr .sf-title,
+    #sf_import_form_root .sf-hdr .sf-title,
+    #sf_notification_settings_form_root .sf-hdr .sf-title,
+    #sf_reporting_form_root .sf-hdr .sf-title,
+    #sf_work_order_settings_form_root .sf-hdr .sf-title,
+    #sf_billing_form_root .sf-hdr .sf-title {
+        color: #ffffff !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+}
+
+@media (max-width: 767px) {
+    /* Integrations: title was sitting under the menu button (no left room). */
+    #sf_integrations_form_root .sf-hdr {
+        padding-left: 48px !important;
+        min-height: 52px !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+    }
+}
+
+
+/* Diesel Tanker widget in the Fill-ups header (icon + level bar + litres),
+   same black badge as the old fuel-log screen. Tapping it opens Tankers. */
+#sf_fillup_shell_root .sf-tk-widget {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #000000;
+    border-radius: 4px;
+    padding: 4px 6px;
+    cursor: pointer;
+    flex: 0 0 auto;
+    /* pushed to the right edge of the header, just before the Add button */
+    margin-left: auto;
+    margin-right: 14px;
+    min-width: 0;
+}
+#sf_fillup_shell_root .sf-tk-widget-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+}
+#sf_fillup_shell_root .sf-tk-widget-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 104px;
+}
+#sf_fillup_shell_root .sf-tk-widget-bar {
+    position: relative;
+    height: 12px;
+    border: 1px solid #ffffff;
+    border-radius: 2px;
+    overflow: hidden;
+}
+#sf_fillup_shell_root .sf-tk-widget-fill {
+    height: 100%;
+}
+#sf_fillup_shell_root .sf-tk-widget-ok  { background: #28a745; }
+#sf_fillup_shell_root .sf-tk-widget-mid { background: #ffc107; }
+#sf_fillup_shell_root .sf-tk-widget-low { background: #dc3545; }
+#sf_fillup_shell_root .sf-tk-widget-pct {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+#sf_fillup_shell_root .sf-tk-widget-avl {
+    color: #cfcfcf;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+}
+@media (max-width: 767px) {
+    /* Phone: the title and widget share the bar; widget pushed to the right. */
+    #sf_fillup_shell_root .sf-hdr .sf-tk-widget {
+        margin-left: auto;
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 767px) {
+    /* Fill-ups header: keep the standard 52px bar even with the tanker badge
+       in it, so the menu icon, title and badge share one centre line. */
+    #sf_fillup_shell_root .sf-hdr {
+        padding: 7px 16px 7px 48px !important;
+        min-height: 52px !important;
+        box-sizing: border-box !important;
+        align-items: center !important;
+    }
+}
+
+
+/* Diesel Tanker fuel alert in the Fill-up form: blocks the form until OK. */
+.sf-tkalert-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3000;
+    padding: 16px;
+}
+.sf-tkalert-dialog {
+    background: #ffffff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 340px;
+    padding: 22px 20px 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    box-sizing: border-box;
+}
+.sf-tkalert-icon { display: flex; justify-content: center; margin-bottom: 8px; }
+.sf-tkalert-title { font-size: 17px; font-weight: 600; color: #1f2d3d; margin-bottom: 12px; }
+.sf-tkalert-text { font-size: 14px; color: #55606e; margin-bottom: 14px; }
+.sf-tkalert-list {
+    border: 1px solid #dfe3ee;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+.sf-tkalert-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #1f2d3d;
+}
+.sf-tkalert-row + .sf-tkalert-row { border-top: 1px solid #eef0f5; }
+.sf-tkalert-lit { font-weight: 700; white-space: nowrap; }
+.sf-tkalert-actions { display: flex; justify-content: center; }
+.sf-tkalert-ok {
+    background: #14325c;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    min-width: 120px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sf-fu-required { color: #d32f2f; font-weight: 700; }
+
+
+/* Background attachment upload badge (sf_upload_queue.js) */
+.sf-upq-pill {
+    position: fixed;
+    left: 12px;
+    bottom: 14px;
+    z-index: 2900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    background: #14325c;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 9px 14px;
+    font-size: 13px;
+    line-height: 1.25;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.sf-upq-pill.sf-upq-offline { background: #b26a00; }
+.sf-upq-spinner {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: sf-upq-spin 0.8s linear infinite;
+}
+@keyframes sf-upq-spin { to { transform: rotate(360deg); } }
+
+/* Attachment that is saved in the browser and still uploading (Fill-ups) */
+.sf-att-pending { position: relative; display: inline-block; }
+.sf-att-pending img { opacity: 0.55; }
+.sf-att-pending-tag {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(20, 50, 92, 0.85);
+    color: #ffffff;
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+    padding: 2px 0;
+    border-radius: 0 0 8px 8px;
+}
+.sf-mob-attach-wrap, .sf-att-detail-wrap { display: inline-block; }

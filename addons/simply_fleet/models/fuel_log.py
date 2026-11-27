@@ -176,6 +176,12 @@ class SimplyFleetFuelLog(models.Model):
         tracking=True
     )
 
+    fuel_distance_travelled = fields.Float(
+        string='Distance (same fuel)', copy=False,
+        help='Distance used for this fill-up\'s efficiency. For a dual-fuel vehicle (e.g. Petrol + CNG) '
+             'it is measured from the previous fill-up of the SAME fuel, not from the last odometer '
+             'reading. For every other vehicle it equals the distance since the previous fill-up.')
+
     show_mileage = fields.Boolean(
         compute='_compute_show_mileage',
         store=True
@@ -278,6 +284,14 @@ class SimplyFleetFuelLog(models.Model):
         tracking=True,
         domain=[('job_title', 'ilike', 'driver')],
         help='Assigned driver for this vehicle'
+    )
+    vehicle_driver_id = fields.Many2one(
+        'hr.employee',
+        string='Driver',
+        tracking=True,
+        help='The employee who was driving the vehicle at this fill-up (the person who '
+             'performed the fill-up is "Filled By"). Chosen from the list of employees; '
+             'new fill-ups start with the vehicle\'s assigned driver.'
     )
 
     # ===== NEW FIELDS FOR ODOMETER REPLACEMENT/REVERSAL =====
@@ -394,6 +408,97 @@ class SimplyFleetFuelLog(models.Model):
                 record.show_odometer_replacement_warning = False
     # ===== END NEW METHOD =====
 
+    # NEW METHOD: per-fuel efficiency for dual-fuel vehicles
+    @api.model
+    def _is_per_fuel_vehicle(self, vehicle):
+        """Efficiency is tracked per fuel only for dual-fuel vehicles with a second fuel."""
+        return bool(vehicle and vehicle.dual_fuel and vehicle.fuel_type_secondary)
+
+    @api.model
+    def _dual_fuel_mileage_map(self, vehicle, logs):
+        """Return {log_id: mileage} for a dual-fuel vehicle.
+
+        `logs` must be the vehicle's logs (odometer > 0) ordered by datetime, id.
+        Single source of truth used by both _compute_mileage and
+        _update_chronological_chain so the two paths cannot disagree.
+
+        A full fill-up of fuel X = (odometer - odometer of the previous full fill-up
+        of X) / (its litres + litres of the partial fill-ups of X in between).
+        Fill-ups of the other fuel are ignored; no previous full fill-up of X => 0.
+        A replaced odometer or a 'missed previous fill-up' gives 0 and resets the
+        reference (the odometer scale / history is unknown).  Fuels other than the
+        vehicle's own two (e.g. DEF) are not fuel for efficiency and get 0.
+        """
+        fuels = {vehicle.fuel_type, vehicle.fuel_type_secondary}
+        ref_odo = {}      # fuel -> odometer of its previous full fill-up
+        pending = {}      # fuel -> litres of partial fill-ups since that reference
+        last_any = {}     # fuel -> odometer of its previous fill-up (any type)
+        result = {}
+        for log in logs:
+            result[log.id] = 0.0
+            fuel = log.fuel_type
+            if fuel not in fuels:
+                continue
+            if log.is_odometer_replaced:
+                # New odometer baseline for every fuel
+                ref_odo.clear()
+                pending.clear()
+                last_any.clear()
+                last_any[fuel] = log.odometer
+                if log.fill_type == 'full':
+                    ref_odo[fuel] = log.odometer
+                continue
+            if log.fill_type != 'full':
+                # Petrol only: a partial fill-up still gets an average, measured from
+                # the previous petrol fill-up (partial or full).
+                if (fuel == 'petrol' and not log.missed_previous_fillup
+                        and fuel in last_any and (log.liters or 0.0) > 0):
+                    distance = log.odometer - last_any[fuel]
+                    if distance > 0:
+                        result[log.id] = distance / log.liters
+                last_any[fuel] = log.odometer
+                pending[fuel] = pending.get(fuel, 0.0) + (log.liters or 0.0)
+                continue
+            last_any[fuel] = log.odometer
+            if not log.missed_previous_fillup and fuel in ref_odo:
+                litres = (log.liters or 0.0) + pending.get(fuel, 0.0)
+                distance = log.odometer - ref_odo[fuel]
+                if litres > 0 and distance > 0:
+                    result[log.id] = distance / litres
+            ref_odo[fuel] = log.odometer
+            pending[fuel] = 0.0
+        return result
+
+    @api.model
+    def _dual_fuel_distance_map(self, vehicle, logs):
+        """Return {log_id: distance} for a dual-fuel vehicle: the distance each fill-up
+        is measured over, in step with _dual_fuel_mileage_map.
+
+        A full fill-up of fuel X is measured from the previous full fill-up of X (that is
+        the numerator of its efficiency); a partial fill-up from the previous fill-up of X.
+        No earlier fill-up of X, a replaced odometer or a missed fill-up => 0."""
+        fuels = {vehicle.fuel_type, vehicle.fuel_type_secondary}
+        ref_full = {}   # fuel -> odometer of its previous full fill-up
+        last_any = {}   # fuel -> odometer of its previous fill-up (any type)
+        result = {}
+        for log in logs:
+            result[log.id] = 0.0
+            fuel = log.fuel_type
+            if fuel not in fuels:
+                continue
+            if log.is_odometer_replaced:
+                ref_full.clear()
+                last_any.clear()
+            elif not log.missed_previous_fillup:
+                if log.fill_type == 'full' and fuel in ref_full:
+                    result[log.id] = max(0.0, log.odometer - ref_full[fuel])
+                elif log.fill_type != 'full' and fuel in last_any:
+                    result[log.id] = max(0.0, log.odometer - last_any[fuel])
+            last_any[fuel] = log.odometer
+            if log.fill_type == 'full':
+                ref_full[fuel] = log.odometer
+        return result
+
     # NEW METHOD: Update chronological chain of fuel logs
     def _update_chronological_chain(self, vehicle_id):
         """Update previous_odometer for all fuel logs of a vehicle in chronological order"""
@@ -426,6 +531,11 @@ class SimplyFleetFuelLog(models.Model):
 
             previous_reading = initial_odometer
 
+            # Dual-fuel vehicles: efficiency is per fuel (shared helper with the ORM compute)
+            per_fuel = self._is_per_fuel_vehicle(vehicle)
+            fuel_mileage = self._dual_fuel_mileage_map(vehicle, fuel_logs) if per_fuel else {}
+            fuel_distance_map = self._dual_fuel_distance_map(vehicle, fuel_logs) if per_fuel else {}
+
             # Update each log in chronological order using direct SQL to avoid recursion
             for log in fuel_logs:
                 # ===== MODIFIED: Handle odometer replacement/reversal =====
@@ -440,36 +550,43 @@ class SimplyFleetFuelLog(models.Model):
                         UPDATE simply_fleet_fuel_log 
                         SET previous_odometer = %s,
                             distance_travelled = %s,
+                            fuel_distance_travelled = %s,
                             mileage = %s
                         WHERE id = %s
-                    """, (0.0, distance_travelled, mileage, log.id))
+                    """, (0.0, distance_travelled, 0.0, mileage, log.id))
 
                     # Set current odometer as the new baseline for next entries
                     previous_reading = log.odometer
                 else:
                     # Normal processing - calculate distance travelled
-                    distance_travelled = max(0, log.odometer - previous_reading) if log.odometer > 0 else 0.0
+                    # No baseline (first fill-up, no initial odometer) => no distance
+                    distance_travelled = max(0, log.odometer - previous_reading) if (log.odometer > 0 and previous_reading) else 0.0
 
                     # Calculate mileage if this is a full tank fill
                     mileage = 0.0
-                    if log.fill_type == 'full' and log.liters and log.liters > 0 and distance_travelled > 0:
+                    if per_fuel:
+                        mileage = fuel_mileage.get(log.id, 0.0)
+                    elif (log.fill_type == 'full' or log.fuel_type == 'petrol') and log.liters and log.liters > 0 and distance_travelled > 0 \
+                            and not log.missed_previous_fillup:
                         mileage = distance_travelled / log.liters
 
                     # Update all fields at once with direct SQL
+                    fuel_distance = fuel_distance_map.get(log.id, 0.0) if per_fuel else distance_travelled
                     self.env.cr.execute("""
                         UPDATE simply_fleet_fuel_log 
                         SET previous_odometer = %s,
                             distance_travelled = %s,
+                            fuel_distance_travelled = %s,
                             mileage = %s
                         WHERE id = %s
-                    """, (previous_reading, distance_travelled, mileage, log.id))
+                    """, (previous_reading, distance_travelled, fuel_distance, mileage, log.id))
 
                     # Set the previous reading for the next log
                     previous_reading = log.odometer
                 # ===== END MODIFICATION =====
 
             # Invalidate cache for the updated fields
-            fuel_logs.invalidate_recordset(['previous_odometer', 'distance_travelled', 'mileage'])
+            fuel_logs.invalidate_recordset(['previous_odometer', 'distance_travelled', 'fuel_distance_travelled', 'mileage'])
 
             # Force recomputation of display fields only (these don't trigger writes)
             for log in fuel_logs:
@@ -498,20 +615,22 @@ class SimplyFleetFuelLog(models.Model):
                 record.time_display = False  # Fixed spelling of False
 
     # Compute method for display fields with units
-    @api.depends('liters', 'odometer', 'previous_odometer', 'distance_travelled', 'mileage')
+    @api.depends('liters', 'odometer', 'previous_odometer', 'distance_travelled', 'mileage', 'fuel_type')
     def _compute_display_fields(self):
         for record in self:
+            # CNG is measured by weight (kg); every other fuel by volume (L)
+            qty_unit = 'kg' if record.fuel_type == 'cng' else 'L'
             # Format with units (handle zero and None values)
-            record.liters_display = f"{record.liters} L" if record.liters else "0 L"
+            record.liters_display = f"{record.liters} {qty_unit}" if record.liters else f"0 {qty_unit}"
             record.odometer_display = f"{int(record.odometer)} km" if record.odometer else "0 km"
             record.previous_odometer_display = f"{int(record.previous_odometer)} km" if record.previous_odometer else "0 km"
             record.distance_travelled_display = f"{int(record.distance_travelled)} km" if record.distance_travelled else "0 km"
 
             # Only show mileage for full tank fills
-            if record.fill_type == 'full' and record.mileage:
-                record.mileage_display = f"{round(record.mileage, 2)} km/L"
+            if record.mileage and (record.fill_type == 'full' or record.fuel_type == 'petrol'):
+                record.mileage_display = f"{round(record.mileage, 2)} km/{qty_unit}"
             else:
-                record.mileage_display = "0 km/L"
+                record.mileage_display = f"0 km/{qty_unit}"
 
     @api.depends('vehicle_id', 'vehicle_id.fuel_type_secondary')
     def _compute_is_dual_fuel_vehicle(self):
@@ -551,15 +670,15 @@ class SimplyFleetFuelLog(models.Model):
                 record.display_date = False
                 record.datetime_display = False
 
-    @api.depends('fill_type')
+    @api.depends('fill_type', 'fuel_type')
     def _compute_show_mileage(self):
         for record in self:
-            record.show_mileage = bool(record.fill_type == 'full')
+            record.show_mileage = bool(record.fill_type == 'full' or record.fuel_type == 'petrol')
 
     @api.onchange('fill_type')
     def _onchange_fill_type(self):
         for record in self:
-            if record.fill_type == 'partial':
+            if record.fill_type == 'partial' and record.fuel_type != 'petrol':
                 record.mileage = False
 
     @api.depends('station_type')
@@ -584,13 +703,29 @@ class SimplyFleetFuelLog(models.Model):
             self.fuel_type = station_to_fuel[self.station_type]
 
     # ===== MODIFIED: Updated mileage computation to include partial fills =====
-    @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime', 'missed_previous_fillup')
+    @api.depends('distance_travelled', 'liters', 'fill_type', 'vehicle_id', 'datetime', 'missed_previous_fillup',
+                 'fuel_type', 'odometer', 'is_odometer_replaced',
+                 'vehicle_id.dual_fuel', 'vehicle_id.fuel_type', 'vehicle_id.fuel_type_secondary')
     def _compute_mileage(self):
+        dual_maps = {}  # vehicle id -> {log id: mileage}, one search per vehicle
         for record in self:
+            if record.id and self._is_per_fuel_vehicle(record.vehicle_id):
+                vid = record.vehicle_id.id
+                if vid not in dual_maps:
+                    vlogs = self.env['simply.fleet.fuel.log'].search([
+                        ('vehicle_id', '=', vid), ('odometer', '>', 0),
+                    ], order='datetime asc, id asc')
+                    dual_maps[vid] = self._dual_fuel_mileage_map(record.vehicle_id, vlogs)
+                record.mileage = dual_maps[vid].get(record.id, 0.0)
+                continue
             # A fill-up flagged "Missed previous fill-up" has an unknown distance/fuel
             # history, so no efficiency is reported for it.
             if record.missed_previous_fillup:
                 record.mileage = 0.0
+            elif record.fill_type != 'full' and record.fuel_type == 'petrol':
+                # Petrol partial fill-up: distance since the previous fill-up / litres
+                record.mileage = (record.distance_travelled / record.liters
+                                  if record.liters and record.liters > 0 and record.distance_travelled else 0.0)
             elif record.fill_type == 'full' and record.liters and record.liters > 0:
                 # For full tank, accumulate fuel and distance from previous partial fills
                 total_fuel = record.liters
@@ -684,7 +819,9 @@ class SimplyFleetFuelLog(models.Model):
             if record.is_odometer_replaced:
                 # If odometer is replaced, distance is 0
                 record.distance_travelled = 0.0
-            elif record.odometer and record.odometer > 0 and record.previous_odometer is not False:
+            elif record.odometer and record.odometer > 0 and record.previous_odometer:
+                # previous_odometer is 0 only for a vehicle's first fill-up (no earlier
+                # log, no initial odometer): no distance is reported, like the original app.
                 # Calculate the distance traveled (always non-negative)
                 distance = record.odometer - record.previous_odometer
                 record.distance_travelled = max(0, distance)  # Ensure non-negative
@@ -819,16 +956,36 @@ class SimplyFleetFuelLog(models.Model):
             # Ensure liters is provided in creation
             if 'liters' not in vals or not vals.get('liters'):
                 raise UserError(_('Quantity (liters) is a required field.'))
+            # "Filled By" is always the user creating the fill-up.
+            if not vals.get('driver_id'):
+                vals['driver_id'] = self.sf_current_employee()['id']
+            # Every new fill-up records who was driving (system scripts/tests are exempt).
+            if not self.env.su and not vals.get('vehicle_driver_id'):
+                raise UserError(_('Please select the Driver for this fill-up.'))
 
             # Auto-assign fuel type from vehicle first (takes priority)
             if vals.get('vehicle_id'):
                 vehicle = self.env['simply.fleet.vehicle'].browse(vals['vehicle_id'])
                 if vehicle.fuel_type:
-                    vals['fuel_type'] = vehicle.fuel_type
+                    # Dual-fuel vehicles (e.g. Petrol + CNG) and DEF-enabled diesel
+                    # vehicles choose the fuel per fill-up: keep the user's choice when
+                    # it is one of the vehicle's own fuels, otherwise use the primary fuel.
+                    per_fill_fuels = set()
+                    if vehicle.dual_fuel and vehicle.fuel_type_secondary:
+                        per_fill_fuels = {vehicle.fuel_type, vehicle.fuel_type_secondary}
+                    elif vehicle.has_def and vehicle.fuel_type == 'diesel':
+                        per_fill_fuels = {'diesel', 'def'}
+                    if vals.get('fuel_type') not in per_fill_fuels:
+                        vals['fuel_type'] = vehicle.fuel_type
 
             # Fall back to station type inference only if vehicle has no fuel type set
             if not vals.get('fuel_type') and vals.get('station_type'):
                 vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
+
+            # Cost/unit is mandatory for every fill-up, whatever the fuel (system
+            # scripts/tests are exempt).
+            if not self.env.su and not vals.get('price_per_liter'):
+                raise UserError(_('Please enter the Cost/unit for this fill-up.'))
 
             if not vals.get('name'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.fuel.log')
@@ -848,6 +1005,18 @@ class SimplyFleetFuelLog(models.Model):
 
         return records
 
+    @api.model
+    def sf_current_employee(self):
+        """The signed-in user's employee record (created on first use), used
+        as "Filled By" for the fill-ups they create."""
+        user = self.env.user
+        Employee = self.env['hr.employee'].sudo()
+        emp = Employee.search([('user_id', '=', user.id)], limit=1)
+        if not emp:
+            emp = Employee.create({'name': user.name, 'user_id': user.id})
+        return {'id': emp.id, 'name': emp.name, 'work_email': emp.work_email or False,
+                'user_id': [user.id, user.name]}
+
     def write(self, vals):
         # Block non-managers from editing existing fuel log records
         # Allow: superuser, system cron jobs, and internal writes during record creation
@@ -855,6 +1024,8 @@ class SimplyFleetFuelLog(models.Model):
                 and not self._context.get('fuel_log_creating')
                 and not self.env.user.has_group('simply_fleet.group_simply_fleet_manager')):
             raise AccessError(_("You are not allowed to edit fuel log entries. Only Fleet Managers can modify saved records."))
+        if not self.env.su and 'vehicle_driver_id' in vals and not vals['vehicle_driver_id']:
+            raise UserError(_('The Driver of a fill-up cannot be left empty.'))
 
         # Prevent recursion during chain updates
         if hasattr(self.env, '_chain_update_in_progress'):
@@ -905,3 +1076,19 @@ class SimplyFleetFuelLog(models.Model):
             self._update_chronological_chain(vehicle_id)
 
         return result
+
+    @api.model
+    def _sf_backfill_fuel_distance(self):
+        """One-off: fill the same-fuel distance of fill-ups saved before it existed.
+        Re-runs the chain of every vehicle that has fill-ups; guarded so it runs once."""
+        param = self.env['ir.config_parameter'].sudo()
+        if param.get_param('simply_fleet.fuel_distance_backfilled'):
+            return True
+        groups = self.env['simply.fleet.fuel.log'].sudo()._read_group(
+            [('odometer', '>', 0)], ['vehicle_id'], ['__count'])
+        vehicle_ids = [vehicle.id for vehicle, _count in groups if vehicle]
+        for vid in vehicle_ids:
+            self.env['simply.fleet.fuel.log'].sudo()._update_chronological_chain(vid)
+        param.set_param('simply_fleet.fuel_distance_backfilled', '1')
+        return True
+

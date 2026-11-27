@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onMounted, onPatched, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -36,10 +36,11 @@ const FUEL_TYPES = [
     { value: "other", label: "Other" },
 ];
 
-/* More Filters only offers these two, matching the reference app */
+/* More Filters fuel types: Diesel, Petrol, CNG */
 const FUEL_TYPE_FILTER_OPTIONS = [
-    { value: "petrol", label: "Gas/Petrol" },
     { value: "diesel", label: "Diesel" },
+    { value: "petrol", label: "Petrol" },
+    { value: "cng", label: "CNG" },
 ];
 
 const DATE_PRESETS = [
@@ -76,6 +77,7 @@ const COLUMN_DEFS = [
     { key: "cost", label: "Total Cost", width: 120, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "efficiency", label: "Efficiency", width: 110, thClass: "sf-th-cost", tdClass: "sf-td-cost" },
     { key: "driver", label: "Filled By", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
+    { key: "vehicleDriver", label: "Driver", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "fillingStation", label: "Filling Station", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "transactionType", label: "Transaction Type", width: 150, thClass: "sf-th-station", tdClass: "sf-td-station" },
     { key: "cardNumber", label: "Card Number", width: 120, thClass: "sf-th-odo", tdClass: "sf-td-odo" },
@@ -97,6 +99,20 @@ class SfFillupShellView extends Component {
             <span class="sf-title">Fill-ups</span>
             <a class="sf-explore-link">Explore</a>
         </div>
+        <t t-if="state.tanker">
+            <div class="sf-tk-widget" t-on-click="onOpenTanker" role="button" aria-label="Diesel Tanker">
+                <svg class="sf-tk-widget-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#e53935" d="M6 3h8a1 1 0 0 1 1 1v7h1.5a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-2-2 1-1 3 3v9a3 3 0 0 1-6 0v-4h-1.5V20H5V4a1 1 0 0 1 1-1zm1 2v5h6V5H7z"/>
+                </svg>
+                <div class="sf-tk-widget-body">
+                    <div class="sf-tk-widget-bar">
+                        <div class="sf-tk-widget-fill" t-att-class="'sf-tk-widget-' + tankerLevelClass" t-att-style="'width:' + tankerPercent + '%'"/>
+                        <span class="sf-tk-widget-pct"><t t-esc="tankerPercent"/>%</span>
+                    </div>
+                    <div class="sf-tk-widget-avl">AVL.Fuel: <t t-esc="tankerLitres"/> L</div>
+                </div>
+            </div>
+        </t>
         <div class="sf-hdr-right">
             <button class="sf-add-btn" t-on-click="onAddFillup">Add Fill-up</button>
         </div>
@@ -156,11 +172,11 @@ class SfFillupShellView extends Component {
                 <t t-if="state.showVehicleDropdown">
                     <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
                         <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
-                        <div class="sf-dd-title">All vehicles</div>
+                        <div class="sf-dd-title"><span class="sf-fu-chip">Vehicles</span></div>
                         <div class="sf-dd-search">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                            <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="name, make, model or lic" autofocus="autofocus"/>
-                            <label class="sf-dd-search-label">name, make, model or lic</label>
+                            <input type="text" t-att-value="state.vehicleSearchText" t-on-input="onVehicleSearchInput" placeholder="Search vehicles" autofocus="autofocus"/>
+                            <label class="sf-dd-search-label">Search vehicles</label>
                             <t t-if="state.vehicleSearchText">
                                 <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleSearch" aria-label="Clear search">&#10005;</button>
                             </t>
@@ -168,7 +184,7 @@ class SfFillupShellView extends Component {
                         <div class="sf-dd-list">
                             <div class="sf-dd-item" t-att-class="!state.filterVehicle ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle('')">All Vehicles</div>
                             <t t-foreach="filteredVehicleOptions" t-as="v" t-key="v.id">
-                                <div class="sf-dd-item sf-dd-veh-item" t-att-class="this.isVehicleSelected(v.id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicle(v.id)">
+                                <div class="sf-dd-item sf-dd-veh-item" t-att-class="(this.isVehicleSelected(v.id) ? 'sf-dd-item-active ' : '') + (this.isVehicleInactive(v) ? 'sf-fu-veh-inactive' : '')" t-on-click="() => this.onSelectVehicle(v.id)">
                                     <span class="sf-dd-veh-icon"><img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:20px;height:20px;"/></span>
                                     <div class="sf-dd-veh-info">
                                         <div class="sf-dd-veh-name"><t t-esc="v.name"/></div>
@@ -181,6 +197,7 @@ class SfFillupShellView extends Component {
                                 <div class="sf-dd-empty">No matches</div>
                             </t>
                         </div>
+                        <div class="sf-fu-veh-note">Small Equipment isn't supported on this screen</div>
                     </div>
                 </t>
             </div>
@@ -268,20 +285,7 @@ class SfFillupShellView extends Component {
                         <t t-if="paged.length === 0">
                             <tr>
                                 <td t-att-colspan="visibleColumnCount">
-                                    <div class="sf-empty-state">
-                                        <svg class="sf-empty-svg" viewBox="0 0 64 64" fill="none">
-                                            <rect x="8" y="6" width="48" height="56" rx="4" stroke="#dee2e6" stroke-width="2"/>
-                                            <line x1="18" y1="22" x2="46" y2="22" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="18" y1="31" x2="46" y2="31" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="18" y1="40" x2="36" y2="40" stroke="#dee2e6" stroke-width="2" stroke-linecap="round"/>
-                                            <circle cx="48" cy="50" r="10" fill="#1a3a6c"/>
-                                            <line x1="44" y1="50" x2="52" y2="50" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                                            <line x1="48" y1="46" x2="48" y2="54" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                                        </svg>
-                                        <div class="sf-empty-title">No Fill-ups Yet</div>
-                                        <div class="sf-empty-desc">Vehicle fuel fill-up records will appear here once logged.</div>
-                                        <button class="sf-add-btn" t-on-click="onAddFillup">Add Fill-up</button>
-                                    </div>
+                                    <div class="sf-fu-no-records">No Records</div>
                                 </td>
                             </tr>
                         </t>
@@ -291,7 +295,7 @@ class SfFillupShellView extends Component {
                                     <input type="checkbox" t-att-checked="isRowSelected(f.id)" t-on-click.stop="() => {}" t-on-change="(ev) => this.onToggleRowSelect(f.id, ev)"/>
                                 </td>
                                 <td class="sf-td-veh">
-                                    <div class="sf-asset-cell">
+                                    <div class="sf-asset-cell" t-att-class="isVehicleIdInactive(f.vehicle_id_val) ? 'sf-fu-veh-inactive' : ''">
                                         <span class="sf-asset-avatar">
                                             <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:26px;height:26px;object-fit:contain;"/>
                                         </span>
@@ -326,8 +330,8 @@ class SfFillupShellView extends Component {
                                 <span class="sf-mfc-cost"><t t-esc="f.cost_display"/></span>
                             </div>
                             <div class="sf-mfc-line">
-                                <span class="sf-mfc-qty"><t t-esc="f.quantity_display"/><t t-if="f.fill_type === 'partial'"> (P)</t></span>
-                                <t t-if="f.fill_type === 'full' and f.efficiency_display !== '-'">
+                                <span class="sf-mfc-qty"><t t-esc="f.quantity_display_mobile"/></span>
+                                <t t-if="f.efficiency_display !== '-'">
                                     <span class="sf-mfc-eff"><t t-esc="f.efficiency_display"/></span>
                                 </t>
                             </div>
@@ -377,9 +381,11 @@ class SfFillupShellView extends Component {
             <div class="sf-log-detail-hdr">
                 <span class="sf-log-detail-title">Fill-up Details</span>
                 <div class="sf-log-detail-actions">
-                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditFillup(state.detail.id)">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </span>
+                    <t t-if="canEditDetail">
+                        <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditFillup(state.detail.id)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        </span>
+                    </t>
                     <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="onOpenDeleteConfirm">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
@@ -390,99 +396,66 @@ class SfFillupShellView extends Component {
                 <span class="sf-asset-avatar sf-log-detail-avatar">
                     <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:16px;height:16px;"/>
                 </span>
-                <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditFillup(state.detail.id)"><t t-esc="state.detail.vehicle_name"/></a>
+                <div class="sf-log-detail-veh-text">
+                    <a class="sf-log-detail-veh-link" t-on-click="onOpenVehicleModal"><t t-esc="state.detail.vehicle_name"/></a>
+                    <t t-if="state.detail.vehicle_type_name">
+                        <div class="sf-log-detail-veh-sub"><t t-esc="state.detail.vehicle_type_name"/></div>
+                    </t>
+                </div>
             </div>
             <div class="sf-log-detail-body">
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Date</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.date_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Time</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.time_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Odometer</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.odo_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Quantity</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.quantity_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Cost/unit Ltr</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.price_display"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Total Cost</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.total_display"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Fuel Type</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.fuel_type_label"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Octane</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.octane || '-'"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Fuel Brand</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.fuel_brand || '-'"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Filling Station</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.filling_station || '-'"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Transaction Type</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.transaction_type_label"/></div>
-                    </div>
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Card Number</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.card_number || '-'"/></div>
-                    </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
-                        <div class="sf-log-detail-label">Filled By</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.driver_name"/></div>
-                    </div>
-                </div>
-
-                <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Comments</div>
-                    <div class="sf-log-detail-value"><t t-esc="state.detail.notes || '-'"/></div>
-                </div>
-
-                <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Attachments</div>
-                    <t t-if="state.detail.attachments.length">
-                        <div class="sf-log-detail-thumb-grid">
-                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
-                                <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
-                            </t>
+                <div class="sf-log-detail-grid">
+                    <t t-foreach="detailCells" t-as="c" t-key="c.label">
+                        <div class="sf-log-detail-cell" t-att-style="c.full ? 'grid-column: 1 / -1;' : ''">
+                            <div class="sf-log-detail-label"><t t-esc="c.label"/></div>
+                            <div class="sf-log-detail-value"><t t-esc="c.value"/></div>
                         </div>
                     </t>
-                    <t t-else="">
-                        <div class="sf-log-detail-value">-</div>
-                    </t>
                 </div>
+                <t t-if="state.detail.attachments.length">
+                    <div class="sf-log-detail-field">
+                        <div class="sf-log-detail-label">Attachments</div>
+                        <div class="sf-log-detail-thumb-grid">
+                            <t t-foreach="state.detail.attachments" t-as="att" t-key="att.id">
+                                <span class="sf-att-detail-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
+                                    <img class="sf-log-detail-thumb" t-att-src="att.thumbUrl" t-att-alt="att.name" t-on-click="() => this.onOpenAttachment(att)"/>
+                                    <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
+                                </span>
+                            </t>
+                        </div>
+                    </div>
+                </t>
             </div>
         </div>
         </t>
         </div>
     </div>
+
+    <t t-if="state.vehicleModal">
+        <div class="sf-confirm-overlay sf-fu-vmodal-overlay" t-on-click="onCloseVehicleModal">
+            <div class="sf-fu-vmodal" t-on-click.stop="() => {}">
+                <div class="sf-fu-vmodal-hdr">
+                    <span class="sf-fu-vmodal-title">Vehicle Details</span>
+                    <span class="sf-fu-vmodal-x" t-on-click="onCloseVehicleModal">&#10005;</span>
+                </div>
+                <div class="sf-fu-vmodal-veh">
+                    <span class="sf-asset-avatar sf-log-detail-avatar">
+                        <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="vehicle" style="width:16px;height:16px;"/>
+                    </span>
+                    <span class="sf-fu-vmodal-name"><t t-esc="state.vehicleModal.name"/></span>
+                    <span t-att-class="'sf-dd-status ' + state.vehicleModal.status.cls"><t t-esc="state.vehicleModal.status.label"/></span>
+                </div>
+                <div class="sf-log-detail-grid">
+                    <t t-foreach="state.vehicleModal.cells" t-as="c" t-key="c.label">
+                        <div class="sf-log-detail-cell">
+                            <div class="sf-log-detail-label"><t t-esc="c.label"/></div>
+                            <div class="sf-log-detail-value"><t t-esc="c.value || '-'"/></div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
 
     <button type="button" class="sf-mobile-fab" t-on-click="onAddFillup" aria-label="Add Fill-up">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -854,9 +827,25 @@ class SfFillupShellView extends Component {
     setup() {
         this.orm    = useService("orm");
         this.action = useService("action");
+        this.uploadQueue = useService("sf_upload_queue");
+        /* When a background upload finishes, refresh the open detail panel so
+           the "uploading" file turns into the saved attachment. */
+        this.upState = useState(this.uploadQueue.state);
+        useEffect(
+            (tick) => {
+                if (this._lastUploadTick !== undefined && tick !== this._lastUploadTick && this.state && this.state.detailSelectedId) {
+                    const id = this.state.detailSelectedId;
+                    this.state.detailSelectedId = null;
+                    this.onSelectRow(id);
+                }
+                this._lastUploadTick = tick;
+            },
+            () => [this.upState.doneTick]
+        );
         this.colMenuListRef = useRef("colMenuList");
         this.selectAllRef = useRef("selectAllChk");
         this.logTableColRef = useRef("logTableCol");
+        useExternalListener(window, "keydown", (ev) => { if (ev.key === "Escape" && this.state.vehicleModal) this.onCloseVehicleModal(); });
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
@@ -891,6 +880,7 @@ class SfFillupShellView extends Component {
 
         this.state = useState({
             loading: true,
+            tanker: null,
             openCalendarField: null,
             filterCalendarMonth: new Date(),
             fillups: [],
@@ -910,6 +900,7 @@ class SfFillupShellView extends Component {
             detail: null,
             showDeleteConfirm: false,
             imageViewer: null,
+            vehicleModal: null,
 
             showGroupDropdown: false,
             showVehicleDropdown: false,
@@ -923,7 +914,7 @@ class SfFillupShellView extends Component {
             showColumnsMenu: false,
             columns: {
                 date: true, odo: true, distance: true, quantity: true, cost: true, efficiency: true,
-                driver: false, fillingStation: false, transactionType: false, cardNumber: false,
+                driver: false, vehicleDriver: false, fillingStation: false, transactionType: false, cardNumber: false,
                 fuelBrand: false, fuelType: false, comments: false,
             },
             columnOrder: DEFAULT_COLUMN_ORDER.slice(),
@@ -955,6 +946,7 @@ class SfFillupShellView extends Component {
 
         onMounted(async () => {
             this._syncSelectAllIndeterminate();
+            this._loadTanker();
             await this._load();
             const scrollEl = this.logTableColRef.el;
             if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
@@ -970,6 +962,42 @@ class SfFillupShellView extends Component {
         el.indeterminate = selectedCount > 0 && selectedCount < total;
     }
 
+    /* ── Diesel tanker widget (next to the title) ─────────────── */
+    /** Same rule as the old fuel-log screen: the active tanker with the most
+     *  fuel. Silently absent when the Diesel Tanker module isn't installed. */
+    async _loadTanker() {
+        try {
+            const rows = await this.orm.searchRead(
+                "simply.fleet.diesel.tanker",
+                [["active", "=", true]],
+                ["name", "current_fuel_level", "capacity", "fuel_percentage", "state"],
+                { limit: 1, order: "current_fuel_level DESC" }
+            );
+            this.state.tanker = rows && rows.length ? rows[0] : null;
+        } catch (e) {
+            this.state.tanker = null;
+        }
+    }
+
+    get tankerPercent() {
+        const t = this.state.tanker;
+        return t ? Math.max(0, Math.min(100, Math.round(t.fuel_percentage || 0))) : 0;
+    }
+
+    get tankerLitres() {
+        const t = this.state.tanker;
+        return (t ? t.current_fuel_level || 0 : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    get tankerLevelClass() {
+        const st = this.state.tanker && this.state.tanker.state;
+        return st === "full" ? "ok" : st === "medium" ? "mid" : "low";
+    }
+
+    async onOpenTanker() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_tanker_shell_client", name: "Diesel Tankers", target: "main" });
+    }
+
     /* ── Data loading ─────────────────────────────────────────── */
     async _load() {
         this.state.loading = true;
@@ -978,9 +1006,9 @@ class SfFillupShellView extends Component {
                 this.orm.searchRead(
                     "simply.fleet.fuel.log",
                     [],
-                    ["id", "vehicle_id", "datetime", "odometer", "distance_travelled",
+                    ["id", "vehicle_id", "datetime", "odometer", "distance_travelled", "fuel_distance_travelled",
                      "liters", "total_amount", "mileage", "fill_type", "missed_previous_fillup",
-                     "fuel_type", "driver_id", "currency_id",
+                     "fuel_type", "driver_id", "vehicle_driver_id", "currency_id",
                      "transaction_type_id", "card_number", "fuel_brand", "filling_station", "notes"],
                     { order: "datetime desc", limit: 0 }
                 ),
@@ -988,7 +1016,7 @@ class SfFillupShellView extends Component {
                 this.orm.searchRead(
                     "simply.fleet.vehicle",
                     [],
-                    ["id", "name", "group_id", "vehicle_type_id", "state"],
+                    ["id", "name", "group_id", "vehicle_type_id", "state", "active", "license_number", "brand", "model", "year", "chassis_number"],
                     { limit: 0, context: { active_test: false } }
                 ),
                 this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
@@ -1008,15 +1036,17 @@ class SfFillupShellView extends Component {
                     vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : (r.vehicle_id || "-"),
                     vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
                     driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
+                    vehicle_driver_name: Array.isArray(r.vehicle_driver_id) ? r.vehicle_driver_id[1] : "-",
                     transaction_type_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
                     transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
                     date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
                     date_display: this._formatDate(r.datetime),
                     odo_display: r.odometer ? (this._fmtNum(r.odometer) + " Km") : "-",
-                    distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.distance_travelled ? (this._fmtNum(r.distance_travelled) + " Km") : "-"),
-                    quantity_display: r.liters ? (this._fmtNum(r.liters) + " Ltr") : "-",
+                    distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.fuel_distance_travelled ? (this._fmtNum(r.fuel_distance_travelled) + " Km") : "-"),
+                    quantity_display: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? " (P)" : "")) : "-",
+                    quantity_display_mobile: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? "(P)" : "")) : "-",
                     cost_display: r.total_amount ? this._formatMoney(r.total_amount, currencyName) : "-",
-                    efficiency_display: (r.fill_type === "full" && r.mileage) ? (this._fmtEff(r.mileage) + " km/L") : "-",
+                    efficiency_display: ((r.fill_type === "full" || r.fuel_type === "petrol") && r.mileage) ? (this._fmtEff(r.mileage) + " " + this._effUnit(r.fuel_type)) : "-",
                     fuel_type_label: (FUEL_TYPES.find(t => t.value === r.fuel_type) || {}).label || "-",
                 };
             });
@@ -1098,7 +1128,7 @@ class SfFillupShellView extends Component {
         if (mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= mf.dateTo);
 
         list = list.filter(r => this._matchNumeric(r.odometer, mf.odoOp, mf.odoValue, mf.odoValue2));
-        list = list.filter(r => this._matchNumeric(r.distance_travelled, mf.distanceOp, mf.distanceValue, mf.distanceValue2));
+        list = list.filter(r => this._matchNumeric(r.fuel_distance_travelled, mf.distanceOp, mf.distanceValue, mf.distanceValue2));
         list = list.filter(r => this._matchNumeric(r.liters, mf.quantityOp, mf.quantityValue, mf.quantityValue2));
         list = list.filter(r => this._matchNumeric(r.total_amount, mf.costOp, mf.costValue, mf.costValue2));
         list = list.filter(r => this._matchNumeric(r.mileage, mf.efficiencyOp, mf.efficiencyValue, mf.efficiencyValue2));
@@ -1113,20 +1143,35 @@ class SfFillupShellView extends Component {
         return list;
     }
 
+    /* CNG is measured in Kg, every other fuel in Ltr. */
+    _qtyUnit(fuelType) { return fuelType === "cng" ? "Kg" : "Ltr"; }
+    _effUnit(fuelType) { return fuelType === "cng" ? "km/kg" : "km/L"; }
+
     get stats() {
         const list = this.filtered;
         const cost = list.reduce((s, r) => s + (r.total_amount || 0), 0);
-        const quantity = list.reduce((s, r) => s + (r.liters || 0), 0);
+        const fmt = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         /* Avg Efficiency = total distance / total quantity over only the
-           rows that show an efficiency (verified against the reference). */
-        const effRows = list.filter(r => r.fill_type === "full" && r.mileage);
-        const totalDistanceFull = effRows.reduce((s, r) => s + (r.distance_travelled || 0), 0);
-        const totalLitersFull = effRows.reduce((s, r) => s + (r.liters || 0), 0);
+           rows that show an efficiency (verified against the reference).
+           Litres and kilograms are never added together: each unit gets its own total. */
+        const quantityParts = [];
+        const efficiencyParts = [];
+        for (const isCng of [false, true]) {
+            const rows = list.filter(r => (r.fuel_type === "cng") === isCng);
+            const qty = rows.reduce((s, r) => s + (r.liters || 0), 0);
+            if (qty) quantityParts.push(fmt(qty) + " " + this._qtyUnit(isCng ? "cng" : ""));
+            const effRows = rows.filter(r => (r.fill_type === "full" || r.fuel_type === "petrol") && r.mileage);
+            // Distance is the one each entry's efficiency was worked out from (same fuel);
+            // the quantity behind it is distance / efficiency, so partial fill-ups count too.
+            const dist = effRows.reduce((s, r) => s + (r.fuel_distance_travelled || 0), 0);
+            const fullQty = effRows.reduce((s, r) => s + ((r.fuel_distance_travelled || 0) / r.mileage), 0);
+            if (fullQty) efficiencyParts.push(fmt(dist / fullQty) + " " + this._effUnit(isCng ? "cng" : ""));
+        }
         const currency = list.length && Array.isArray(list[0].currency_id) ? list[0].currency_id[1] : "INR";
         return {
             cost: cost ? this._formatMoney(cost, currency) : "-",
-            quantity: quantity ? (quantity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr") : "-",
-            efficiency: totalLitersFull ? ((totalDistanceFull / totalLitersFull).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km/L") : "-",
+            quantity: quantityParts.length ? quantityParts.join(" + ") : "-",
+            efficiency: efficiencyParts.length ? efficiencyParts.join(" | ") : "-",
         };
     }
 
@@ -1212,7 +1257,7 @@ class SfFillupShellView extends Component {
         return g ? g.name : "All Groups";
     }
     get selectedVehicleLabel() {
-        if (!this.state.filterVehicle) return "All Vehicles";
+        if (!this.state.filterVehicle) return "Search vehicles";
         const v = this.state.vehicles.find(v => String(v.id) === String(this.state.filterVehicle));
         return v ? v.name : "All Vehicles";
     }
@@ -1221,6 +1266,31 @@ class SfFillupShellView extends Component {
         let list = this.state.groups;
         if (kw) list = list.filter(g => (g.name || "").toLowerCase().includes(kw));
         return list;
+    }
+    /* Details panel: original shows only non-empty fields (date, time,
+       odometer, quantity, cost/unit, total, fuel type, transaction type). */
+    get detailCells() {
+        const d = this.state.detail;
+        if (!d) return [];
+        const cells = [
+            ["Date", d.date_display],
+            ["Time", d.time_display],
+            ["Odometer", d.odo_display],
+            ["Quantity", d.quantity_display],
+            ["Cost/unit", d.price_display],
+            ["Total Cost", d.total_display],
+            ["Fuel Type", d.fuel_type_label],
+            ["Octane", d.octane],
+            ["Fuel Brand", d.fuel_brand],
+            ["Filling Station", d.filling_station],
+            ["Transaction Type", d.transaction_type_label],
+            ["Card Number", d.card_number],
+            ["Driver", d.vehicle_driver_name],
+            ["Filled By", d.driver_name, true],
+        ];
+        return cells
+            .filter(([, v]) => v !== undefined && v !== null && v !== false && String(v).trim() !== "" && v !== "-")
+            .map(([label, value, full]) => ({ label, value, full: !!full }));
     }
     get filteredVehicleOptions() {
         const kw = (this.state.vehicleSearchText || "").toLowerCase().trim();
@@ -1259,7 +1329,35 @@ class SfFillupShellView extends Component {
     }
     isGroupSelected(id)   { return String(this.state.filterGroup) === String(id); }
     isVehicleSelected(id) { return String(this.state.filterVehicle) === String(id); }
-    vehicleStatusMeta(v) { return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active; }
+    onOpenVehicleModal() {
+        const d = this.state.detail;
+        if (!d) return;
+        const v = this.state.vehicles.find(x => x.id === d.vehicle_id_val);
+        if (!v) return;
+        const mm = [v.brand, v.model].filter(Boolean).join(" ");
+        this.state.vehicleModal = {
+            name: v.name,
+            status: this.vehicleStatusMeta(v),
+            cells: [
+                { label: "Type", value: v.type_name !== "-" ? v.type_name : "" },
+                { label: "License", value: v.license_number },
+                { label: "Make & Model", value: mm },
+                { label: "Year", value: v.year ? String(v.year) : "" },
+                { label: "VIN", value: v.chassis_number },
+                { label: "Serial #", value: "" },
+            ],
+        };
+    }
+    onCloseVehicleModal() { this.state.vehicleModal = null; }
+    isVehicleInactive(v) { return !!v && (v.active === false || v.state === "inactive"); }
+    isVehicleIdInactive(id) {
+        const v = this.state.vehicles.find(x => x.id === id);
+        return this.isVehicleInactive(v);
+    }
+    vehicleStatusMeta(v) {
+        if (this.isVehicleInactive(v)) return VEHICLE_STATUS_META.inactive;
+        return VEHICLE_STATUS_META[v.state] || VEHICLE_STATUS_META.active;
+    }
     onSelectGroup(id) {
         this.state.filterGroup = id;
         this.state.filterVehicle = "";
@@ -1306,6 +1404,7 @@ class SfFillupShellView extends Component {
             case "cost": return row.cost_display;
             case "efficiency": return row.efficiency_display;
             case "driver": return row.driver_name;
+            case "vehicleDriver": return row.vehicle_driver_name;
             case "fillingStation": return row.filling_station || "-";
             case "transactionType": return row.transaction_type_name;
             case "cardNumber": return row.card_number || "-";
@@ -1584,8 +1683,15 @@ class SfFillupShellView extends Component {
     async onAddFillup() {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_form", params: {} });
     }
+    get canEditDetail() {
+        const d = this.state.detail;
+        return !!d && !this.isVehicleIdInactive(d.vehicle_id_val);
+    }
     async onEditFillup(id, ev) {
         if (ev) ev.stopPropagation();
+        /* Inactive vehicle: editing is not allowed, ignore silently. */
+        const f = this.state.fillups.find(x => x.id === id);
+        if (f && this.isVehicleIdInactive(f.vehicle_id_val)) return;
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_form", params: { resId: id } });
     }
 
@@ -1597,8 +1703,8 @@ class SfFillupShellView extends Component {
         this.state.detailSelectedId = id;
         const [rec] = await this.orm.read("simply.fleet.fuel.log", [id], [
             "vehicle_id", "datetime", "odometer", "liters", "price_per_liter", "total_amount",
-            "fuel_type", "octane", "fuel_brand", "filling_station",
-            "transaction_type_id", "card_number", "driver_id", "notes", "attachment_ids", "currency_id",
+            "fuel_type", "fill_type", "octane", "fuel_brand", "filling_station",
+            "transaction_type_id", "card_number", "driver_id", "vehicle_driver_id", "notes", "attachment_ids", "currency_id",
         ]);
         const currencyName = Array.isArray(rec.currency_id) ? rec.currency_id[1] : "INR";
 
@@ -1612,14 +1718,26 @@ class SfFillupShellView extends Component {
                 thumbUrl: `/web/image/${a.id}`,
             }));
         }
+        try {
+            const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", id);
+            pend.forEach((pf, i) => attachments.push({
+                id: "pending-" + i, name: pf.name, url: pf.data, thumbUrl: pf.data, pending: true,
+            }));
+        } catch (e) { /* queue unavailable */ }
 
         this.state.detail = {
             id,
+            vehicle_id_val: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
+            vehicle_type_name: (() => {
+                const vid = Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id;
+                const v = this.state.vehicles.find(x => x.id === vid);
+                return v && v.type_name && v.type_name !== "-" ? v.type_name : "";
+            })(),
             date_display: this._formatDate(rec.datetime),
             time_display: this._formatTime(rec.datetime),
             odo_display: rec.odometer ? (this._fmtNum(rec.odometer) + " Km") : "-",
-            quantity_display: rec.liters ? (this._fmtNum(rec.liters) + " Ltr") : "-",
+            quantity_display: rec.liters ? (this._fmtNum(rec.liters) + " " + this._qtyUnit(rec.fuel_type) + (rec.fill_type === "partial" ? " (P)" : "")) : "-",
             price_display: rec.price_per_liter ? this._formatMoney(rec.price_per_liter, currencyName) : "-",
             total_display: rec.total_amount ? this._formatMoney(rec.total_amount, currencyName) : "-",
             fuel_type_label: (FUEL_TYPES.find(t => t.value === rec.fuel_type) || {}).label || "-",
@@ -1629,6 +1747,7 @@ class SfFillupShellView extends Component {
             transaction_type_label: Array.isArray(rec.transaction_type_id) ? rec.transaction_type_id[1] : "-",
             card_number: rec.card_number,
             driver_name: Array.isArray(rec.driver_id) ? rec.driver_id[1] : "-",
+            vehicle_driver_name: Array.isArray(rec.vehicle_driver_id) ? rec.vehicle_driver_id[1] : "-",
             notes: rec.notes || "",
             attachments,
         };

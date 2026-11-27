@@ -8,7 +8,7 @@ import io
 from PyPDF2 import PdfFileMerger, PdfFileReader
 from PIL import Image
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import Markup
 
 _logger = logging.getLogger(__name__)
@@ -804,13 +804,39 @@ class CustomNewExpenseLine(models.Model):
     name = fields.Char(string='Description', required=True)
     subtotal = fields.Monetary(string='Subtotal', required=True)
     currency_id = fields.Many2one('res.currency', string='Currency', related='expense_id.currency_id')
-    receipt = fields.Binary(string='Attach Receipt', required=True, attachment=True)
+    receipt = fields.Binary(string='Attach Receipt', attachment=True)
     receipt_name = fields.Char(string='Receipt Name')
+    receipt_ids = fields.Many2many(
+        'ir.attachment', 'custom_expense_line_receipt_rel', 'line_id', 'attachment_id',
+        string='Attach Receipts')
+    receipt_count = fields.Integer(string='Receipts', compute='_compute_receipt_count')
     approval_status = fields.Selection([
         ('approve', 'Approve'),
         ('reject', 'Reject')
     ], string='Approve/Reject', default='approve', required=True)
     rejection_reason = fields.Char(string='Reason')
+
+    @api.depends('receipt', 'receipt_ids')
+    def _compute_receipt_count(self):
+        for line in self:
+            line.receipt_count = len(line.receipt_ids) + (1 if line.receipt else 0)
+
+    @api.constrains('receipt', 'receipt_ids')
+    def _check_receipt_attached(self):
+        for line in self:
+            if not line.receipt and not line.receipt_ids:
+                raise ValidationError(_("Please attach at least one receipt for line: %s") % line.name)
+
+    def _link_receipts(self):
+        """Attach uploaded receipts to the expense so everyone who can open it can read them."""
+        for line in self:
+            new = line.receipt_ids.filtered(lambda a: not a.res_id or a.res_model != 'custom.new.expense')
+            if new:
+                new.sudo().write({'res_model': 'custom.new.expense', 'res_id': line.expense_id.id})
+                line.expense_id.message_post(
+                    body=_("%s receipt(s) attached for line: %s") % (len(new), line.name),
+                    attachment_ids=new.ids,
+                )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -833,6 +859,8 @@ class CustomNewExpenseLine(models.Model):
                     body=_("Receipt attached for line: %s") % line.name,
                     attachment_ids=[attachment.id]
                 )
+        lines._check_receipt_attached()
+        lines._link_receipts()
         return lines
 
     def write(self, vals):
@@ -854,6 +882,8 @@ class CustomNewExpenseLine(models.Model):
                         body=_("Receipt updated for line: %s") % line.name,
                         attachment_ids=[attachment.id]
                     )
+        if 'receipt_ids' in vals:
+            self._link_receipts()
         return res
 
     def unlink(self):
@@ -915,36 +945,40 @@ class IrActionsReport(models.Model):
                 
                 for expense in expenses:
                     for line in expense.expense_line_ids.filtered(lambda l: l.approval_status != 'reject'):
-                        if not line.receipt:
-                            continue
-                        
-                        receipt_bytes = safe_decode_binary(line.receipt)
-                        if not receipt_bytes:
-                            continue
+                        receipts = []
+                        if line.receipt:
+                            receipts.append((line.receipt, line.receipt_name))
+                        for att in line.receipt_ids.sudo():
+                            if att.datas:
+                                receipts.append((att.datas, att.name))
+                        for receipt_data, receipt_name in receipts:
+                            receipt_bytes = safe_decode_binary(receipt_data)
+                            if not receipt_bytes:
+                                continue
                             
-                        # If it is a PDF:
-                        if receipt_bytes.startswith(b'%PDF'):
-                            try:
-                                reader = PdfFileReader(io.BytesIO(receipt_bytes))
-                                merger.append(reader, import_bookmarks=False)
-                                has_attachments = True
-                            except Exception as e:
-                                _logger.error("Failed to append PDF attachment in report: %s", e)
+                            # If it is a PDF:
+                            if receipt_bytes.startswith(b'%PDF'):
+                                try:
+                                    reader = PdfFileReader(io.BytesIO(receipt_bytes))
+                                    merger.append(reader, import_bookmarks=False)
+                                    has_attachments = True
+                                except Exception as e:
+                                    _logger.error("Failed to append PDF attachment in report: %s", e)
                         
-                        # If it is an image:
-                        elif receipt_bytes.startswith(b'\xff\xd8') or receipt_bytes.startswith(b'\x89PNG') or receipt_bytes.startswith(b'RIFF') or (line.receipt_name and any(line.receipt_name.lower().endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.gif', '.webp'])):
-                            try:
-                                image = Image.open(io.BytesIO(receipt_bytes))
-                                if image.mode != 'RGB':
-                                    image = image.convert('RGB')
-                                img_pdf_stream = io.BytesIO()
-                                image.save(img_pdf_stream, format='PDF')
-                                img_pdf_stream.seek(0)
-                                reader = PdfFileReader(img_pdf_stream)
-                                merger.append(reader, import_bookmarks=False)
-                                has_attachments = True
-                            except Exception as e:
-                                _logger.error("Failed to append image attachment in report: %s", e)
+                            # If it is an image:
+                            elif receipt_bytes.startswith(b'\xff\xd8') or receipt_bytes.startswith(b'\x89PNG') or receipt_bytes.startswith(b'RIFF') or (receipt_name and any(receipt_name.lower().endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.gif', '.webp'])):
+                                try:
+                                    image = Image.open(io.BytesIO(receipt_bytes))
+                                    if image.mode != 'RGB':
+                                        image = image.convert('RGB')
+                                    img_pdf_stream = io.BytesIO()
+                                    image.save(img_pdf_stream, format='PDF')
+                                    img_pdf_stream.seek(0)
+                                    reader = PdfFileReader(img_pdf_stream)
+                                    merger.append(reader, import_bookmarks=False)
+                                    has_attachments = True
+                                except Exception as e:
+                                    _logger.error("Failed to append image attachment in report: %s", e)
                                 
                 if has_attachments:
                     merged_pdf_stream = io.BytesIO()

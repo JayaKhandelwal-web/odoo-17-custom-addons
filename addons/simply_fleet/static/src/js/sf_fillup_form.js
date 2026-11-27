@@ -211,9 +211,6 @@ class SfFillupFormView extends Component {
                             <t t-if="showHighOdometerWarning">
                                 <div class="sf-required-msg sf-desktop-only">Unusually high odometer reading detected. Kindly validate for accuracy.</div>
                             </t>
-                            <t t-if="odometerConflictMessage">
-                                <div class="sf-required-msg sf-desktop-only"><t t-esc="odometerConflictMessage"/></div>
-                            </t>
                             <div class="sf-odo-hint-below sf-mob-only">
                                 <div class="sf-task-recurring-hint" t-att-class="showHighOdometerWarning ? 'sf-hint-danger' : ''" style="margin-left:0;">
                                     <t t-if="state.form.previous_odometer">
@@ -236,7 +233,7 @@ class SfFillupFormView extends Component {
                                 <t t-else="">
                                     <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.liters ? 'sf-input-invalid' : ''" t-att-disabled="state.saving" type="number" placeholder="Quantity" t-att-value="state.form.liters" t-on-input="(ev) => this.onField('liters', ev.target.value)"/>
                                 </t>
-                                <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/><svg class="sf-mob-only" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                                <span class="sf-input-suffix sf-mob-qty-suffix" t-on-click.stop="onToggleQtyUnitDropdown"><t t-esc="qtyUnitShort"/></span>
                                 <t t-if="state.showQtyUnitDropdown">
                                     <div class="sf-mob-qty-unit-panel sf-mob-only" t-on-click.stop="() => {}">
                                         <t t-foreach="qtyUnitOptions" t-as="u" t-key="u">
@@ -253,7 +250,7 @@ class SfFillupFormView extends Component {
                         </div>
                         <div class="sf-form-field sf-form-field-span2 sf-mob-only">
                             <t t-if="state.mobInfoTooltip === 'partial'">
-                                <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as 'n/a' until a full tank fill-up is performed.</div>
+                                <div class="sf-mob-info-banner">A partial tank fill-up is when the tank is not filled to the brim. For Petrol the efficiency is calculated from the previous Petrol fill-up; for other fuels it is shown as 'n/a' until a full tank fill-up is performed.</div>
                             </t>
                             <div class="sf-mf-checkbox-row2 sf-mob-checkbox-row">
                                 <label>
@@ -323,12 +320,12 @@ class SfFillupFormView extends Component {
                         <div class="sf-mob-section-card">
                         <div class="sf-mob-section-title sf-mob-only">Cost Information</div>
                         <div class="sf-form-field">
-                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/Ltr' : 'Cost/unit Ltr'"/></label>
+                            <label class="sf-form-label"><t t-esc="isMobileView ? 'Price/' + qtyUnitShort : 'Cost/unit ' + qtyUnitShort"/></label>
                             <t t-if="isMobileView">
-                                <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="priceField" placeholder="Cost/unit Ltr" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"><t t-esc="state.form.price_per_liter"/></textarea>
+                                <textarea class="sf-form-input sf-autogrow-input" rows="1" inputmode="decimal" t-ref="priceField" t-att-placeholder="'Cost/unit ' + qtyUnitShort" t-att-class="state.attemptedSave and costUnitRequired and !state.form.price_per_liter ? 'sf-input-invalid' : ''" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"><t t-esc="state.form.price_per_liter"/></textarea>
                             </t>
                             <t t-else="">
-                                <input class="sf-form-input" type="number" placeholder="Cost/unit Ltr" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
+                                <input class="sf-form-input" type="number" t-att-placeholder="'Cost/unit ' + qtyUnitShort" t-att-class="state.attemptedSave and costUnitRequired and !state.form.price_per_liter ? 'sf-input-invalid' : ''" t-att-value="state.form.price_per_liter" t-on-input="(ev) => this.onField('price_per_liter', ev.target.value)"/>
                             </t>
                             <span class="sf-mob-currency-suffix sf-mob-only">INR</span>
                         </div>
@@ -407,19 +404,6 @@ class SfFillupFormView extends Component {
                                     <option value="diesel_tanker" t-att-selected="state.form.station_type === 'diesel_tanker'">Diesel Tanker</option>
                                 </select>
                             </div>
-                            <t t-if="state.form.station_type === 'diesel_tanker'">
-                                <div class="sf-form-field">
-                                    <label class="sf-form-label">Select Tanker</label>
-                                    <select class="sf-form-select" t-on-change="(ev) => this.onField('diesel_tanker_id', ev.target.value)">
-                                        <option value="" t-att-selected="!state.form.diesel_tanker_id">Select Tanker</option>
-                                        <t t-foreach="state.tankers" t-as="tk" t-key="tk.id">
-                                            <option t-att-value="tk.id" t-att-selected="this.isSel(tk.id, state.form.diesel_tanker_id)">
-                                                <t t-esc="tk.name"/> — <t t-esc="tk.current_fuel_level.toFixed(0)"/>L available
-                                            </option>
-                                        </t>
-                                    </select>
-                                </div>
-                            </t>
                         </t>
 
                         <div class="sf-form-field sf-mob-fuelbrand-field">
@@ -467,6 +451,20 @@ class SfFillupFormView extends Component {
                             </select>
                         </div>
 
+                        <div class="sf-form-field">
+                            <label class="sf-form-label">Driver
+                                <span class="sf-info-icon-wrap" data-sf-tooltip="The employee who was driving the vehicle">
+                                    <i class="fa fa-info-circle sf-info-icon"/>
+                                </span>
+                            </label>
+                            <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.vehicle_driver_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('vehicle_driver_id', ev.target.value)">
+                                <option value="">Select driver</option>
+                                <t t-foreach="state.drivers" t-as="d" t-key="d.id">
+                                    <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.vehicle_driver_id)"><t t-esc="d.name"/></option>
+                                </t>
+                            </select>
+                        </div>
+
                         </div>
                         <div class="sf-mob-section-card">
                         <div class="sf-mob-section-title sf-mob-only">Comments &amp; Attachments</div>
@@ -477,7 +475,7 @@ class SfFillupFormView extends Component {
 
                         <div class="sf-form-field sf-form-field-span2">
                             <div class="sf-attach-label-row">
-                                <label class="sf-form-label">Attachments</label>
+                                <label class="sf-form-label">Attachments<t t-if="!state.resId"><span class="sf-fu-required"> *</span></t></label>
                                 <t t-if="state.form.attachments.length">
                                     <span class="sf-attach-count-badge sf-desktop-only"><t t-esc="state.form.attachments.length"/></span>
                                 </t>
@@ -490,7 +488,10 @@ class SfFillupFormView extends Component {
                             </div>
                             <div class="sf-mob-attach-row sf-mob-only">
                                 <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
-                                    <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                    <span class="sf-mob-attach-wrap" t-att-class="att.pending ? 'sf-att-pending' : ''">
+                                        <img class="sf-mob-attach-thumb" t-att-src="this.attachmentSrc(att)" t-att-alt="att.name" t-on-click="() => this.onViewAttachment(att)"/>
+                                        <span class="sf-att-pending-tag" t-if="att.pending">Uploading&#8230;</span>
+                                    </span>
                                 </t>
                                 <button type="button" class="sf-mob-attach-btn" t-on-click="onClickMobAttachButton">
                                     <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
@@ -509,7 +510,7 @@ class SfFillupFormView extends Component {
                                 <div class="sf-attach-list sf-desktop-only">
                                     <t t-foreach="state.form.attachments" t-as="att" t-key="att.key">
                                         <div class="sf-attach-item">
-                                            <span class="sf-attach-item-name"><t t-esc="att.name"/></span>
+                                            <span class="sf-attach-item-name"><t t-esc="att.name"/><t t-if="att.pending"> (uploading&#8230;)</t></span>
                                             <span class="sf-attach-item-remove" t-on-click="() => this.onRemoveAttachment(att.key)">&#10005;</span>
                                         </div>
                                     </t>
@@ -525,7 +526,7 @@ class SfFillupFormView extends Component {
                                 <input type="checkbox" t-att-checked="state.form.fill_type === 'partial'" t-on-change="onTogglePartialTank"/>
                                 Partial Tank
                             </label>
-                            <div class="sf-task-recurring-hint">A partial tank fill-up is when the tank is not filled to the brim. The efficiency against this record will be shown as - until a full tank fill-up is performed.</div>
+                            <div class="sf-task-recurring-hint">A partial tank fill-up is when the tank is not filled to the brim. For Petrol the efficiency is calculated from the previous Petrol fill-up; for other fuels it is shown as - until a full tank fill-up is performed.</div>
                         </div>
                         <div class="sf-form-field">
                             <label class="sf-mf-checkbox-row2">
@@ -631,6 +632,32 @@ class SfFillupFormView extends Component {
                 </div>
             </div>
         </t>
+        <t t-if="state.tankerAlert">
+            <div class="sf-tkalert-overlay">
+                <div class="sf-tkalert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sf_tkalert_title">
+                    <div class="sf-tkalert-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="sf-tkalert-title" id="sf_tkalert_title">Remaining fuel in Diesel Tanker</div>
+                    <t t-if="state.tankerAlert.tankers.length">
+                        <div class="sf-tkalert-list">
+                            <t t-foreach="state.tankerAlert.tankers" t-as="tk" t-key="tk.id">
+                                <div class="sf-tkalert-row">
+                                    <span class="sf-tkalert-name" t-esc="tk.name"/>
+                                    <span class="sf-tkalert-lit"><t t-esc="this.fmtTankerLitres(tk.current_fuel_level)"/> L</span>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="sf-tkalert-text">No active diesel tanker was found.</div>
+                    </t>
+                    <div class="sf-tkalert-actions">
+                        <button type="button" class="sf-tkalert-ok" t-on-click="onTankerAlertOk">OK</button>
+                    </div>
+                </div>
+            </div>
+        </t>
         <t t-if="state.saving">
             <div class="sf-saving-overlay sf-mob-only">
                 <div class="sf-saving-bar"/>
@@ -643,6 +670,7 @@ class SfFillupFormView extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.uploadQueue = useService("sf_upload_queue");
         this.attachmentInputRef = useRef("attachmentInput");
         this.attachmentInputCameraRef = useRef("attachmentInputCamera");
         this.attachmentInputGalleryRef = useRef("attachmentInputGallery");
@@ -791,6 +819,7 @@ class SfFillupFormView extends Component {
             showSettingsSheet: false,
             saving: false,
             showDeleteConfirm: false,
+            tankerAlert: null,
             showAddReceiptSheet: false,
             viewingAttachment: null,
             entryMode: "odometer",
@@ -812,6 +841,7 @@ class SfFillupFormView extends Component {
                 liters: "",
                 price_per_liter: "",
                 driver_id: "",
+                vehicle_driver_id: "",
                 odometer: "",
                 previous_odometer: 0,
                 previous_odometer_date: "",
@@ -840,7 +870,7 @@ class SfFillupFormView extends Component {
             this.orm.searchRead(
                 "simply.fleet.vehicle",
                 [],
-                ["id", "name", "vehicle_type_id", "state", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def"],
+                ["id", "name", "vehicle_type_id", "state", "active", "initial_odometer", "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "driver_id"],
                 { limit: 0, context: { active_test: false } }
             ),
             this.orm.searchRead("hr.employee", [], ["id", "name", "work_email", "user_id"], { limit: 0 }),
@@ -859,7 +889,16 @@ class SfFillupFormView extends Component {
         /* New fill-ups default "Filled By" to the signed-in user, like the reference. */
         if (!this.state.resId && !this.state.form.driver_id) {
             const me = drivers.find((d) => Array.isArray(d.user_id) && d.user_id[0] === session.uid);
-            if (me) this.state.form.driver_id = me.id;
+            if (me) {
+                this.state.form.driver_id = me.id;
+            } else {
+                // No employee record yet for this user: create it, so "Filled By" is always them.
+                try {
+                    const emp = await this.orm.call("simply.fleet.fuel.log", "sf_current_employee", []);
+                    this.state.drivers.push(emp);
+                    this.state.form.driver_id = emp.id;
+                } catch (e) { /* the server fills it in on save */ }
+            }
         }
         this.state.tankers = tankers;
 
@@ -867,10 +906,17 @@ class SfFillupFormView extends Component {
             const [rec] = await this.orm.read("simply.fleet.fuel.log", [this.state.resId], [
                 "vehicle_id", "datetime", "station_type", "diesel_tanker_id", "filling_station", "transaction_type_id",
                 "card_number", "fuel_brand", "octane", "fuel_type", "fill_type", "missed_previous_fillup",
-                "liters", "price_per_liter", "driver_id", "odometer", "previous_odometer",
+                "liters", "price_per_liter", "driver_id", "vehicle_driver_id", "odometer", "previous_odometer",
                 "is_odometer_replaced", "odometer_replacement_reason", "odometer_replacement_notes",
                 "notes", "attachment_ids",
             ]);
+            /* Editing is not allowed for inactive vehicles (same rule as the
+               list screen): silently go back instead of opening the form. */
+            const recVeh = this.state.vehicles.find(v => Array.isArray(rec.vehicle_id) && v.id === rec.vehicle_id[0]);
+            if (recVeh && (recVeh.active === false || recVeh.state === "inactive")) {
+                await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
+                return;
+            }
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
@@ -887,6 +933,7 @@ class SfFillupFormView extends Component {
                 liters: rec.liters || "",
                 price_per_liter: rec.price_per_liter || "",
                 driver_id: Array.isArray(rec.driver_id) ? rec.driver_id[0] : "",
+                vehicle_driver_id: Array.isArray(rec.vehicle_driver_id) ? rec.vehicle_driver_id[0] : "",
                 odometer: rec.odometer || "",
                 previous_odometer: rec.previous_odometer || 0,
                 is_odometer_replaced: rec.is_odometer_replaced || false,
@@ -896,6 +943,7 @@ class SfFillupFormView extends Component {
             });
             if (rec.attachment_ids && rec.attachment_ids.length) {
                 const attRecs = await this.orm.read("ir.attachment", rec.attachment_ids, ["name"]);
+                this._origAttIds = attRecs.map(a => a.id);
                 this.state.form.attachments = attRecs.map(a => ({
                     key: "a" + (_attachSeq++),
                     id: a.id,
@@ -903,6 +951,17 @@ class SfFillupFormView extends Component {
                     isNew: false,
                 }));
             }
+            /* Files saved in this browser but still uploading in the background
+               show on the entry straight away, marked "uploading". */
+            try {
+                const pend = await this.uploadQueue.getPending("simply.fleet.fuel.log", this.state.resId);
+                for (const pf of pend) {
+                    this.state.form.attachments.push({
+                        key: "a" + (_attachSeq++), id: false, name: pf.name, data: pf.data,
+                        mimetype: pf.mimetype, isNew: false, pending: true,
+                    });
+                }
+            } catch (e) { /* queue unavailable: nothing to show */ }
             await this._recomputePreviousOdometer();
         } else {
             /* The reference opens a new fill-up with "Credit card" preselected. */
@@ -1036,6 +1095,11 @@ class SfFillupFormView extends Component {
        record. Both conflicts point at "the odometer must not go below the
        highest existing reading" — showing them separately when both apply
        is redundant, so only the more restrictive (higher) one is surfaced. */
+    /* Cost/unit is mandatory for every fill-up, whatever the fuel. */
+    get costUnitRequired() {
+        return true;
+    }
+
     get odometerConflictMessage() {
         if (this.state.form.is_odometer_replaced) return "";
         const odo = parseFloat(this.state.form.odometer) || 0;
@@ -1092,11 +1156,12 @@ class SfFillupFormView extends Component {
     /* Suffix badge stays compact regardless of which unit is picked —
        the dropdown list itself still shows the full names. */
     get qtyUnitShort() {
-        return { "Liters": "Ltr", "Kilograms": "Kg" }[this.state.qtyUnit] || "Ltr";
+        // CNG is bought by weight (Kg); every other fuel by volume (Ltr).
+        return this.state.form.fuel_type === "cng" ? "Kg" : "Ltr";
     }
     onToggleQtyUnitDropdown(ev) {
+        // The unit follows the fuel type, so there is nothing to pick.
         if (ev) ev.stopPropagation();
-        this.state.showQtyUnitDropdown = !this.state.showQtyUnitDropdown;
     }
     onSelectQtyUnit(u) {
         this.state.qtyUnit = u;
@@ -1140,6 +1205,10 @@ class SfFillupFormView extends Component {
         this.state.form.vehicle_id = id;
         this.state.showVehicleDropdown = false;
         const v = this.state.vehicles.find(x => x.id === id);
+        // A new fill-up starts with the vehicle's assigned driver (still changeable).
+        if (v && !this.state.resId && !this.state.form.vehicle_driver_id && Array.isArray(v.driver_id)) {
+            this.state.form.vehicle_driver_id = v.driver_id[0];
+        }
         if (v && v.fuel_type) {
             // Dual-fuel or DEF: leave blank so user must pick which they filled
             this.state.form.fuel_type = (v.dual_fuel || v.has_def) ? "" : v.fuel_type;
@@ -1343,10 +1412,38 @@ class SfFillupFormView extends Component {
     }
 
     onStationTypeChange(ev) {
+        const previous = this.state.form.station_type;
         this.state.form.station_type = ev.target.value;
         if (ev.target.value !== 'diesel_tanker') {
             this.state.form.diesel_tanker_id = "";
+        } else if (previous !== 'diesel_tanker') {
+            this._showTankerAlert();
         }
+    }
+
+    /** Choosing "Diesel Tanker" shows how much fuel is left in each tanker.
+     *  The dialog blocks the form until the user presses OK. */
+    async _showTankerAlert() {
+        let tankers = this.state.tankers || [];
+        try {
+            tankers = await this.orm.searchRead(
+                "simply.fleet.diesel.tanker", [["active", "=", true]],
+                ["id", "name", "current_fuel_level", "capacity", "state"], { order: "name", limit: 0 }
+            );
+            this.state.tankers = tankers;
+        } catch (e) { /* fall back to the list loaded with the form */ }
+        let best = null;
+        for (const t of tankers) {
+            if (!best || (t.current_fuel_level || 0) > (best.current_fuel_level || 0)) best = t;
+        }
+        /* One default tanker (the one fuel is taken from): show just that one. */
+        this.state.tankerAlert = { tankers: best ? [best] : [] };
+    }
+    onTankerAlertOk() {
+        this.state.tankerAlert = null;
+    }
+    fmtTankerLitres(n) {
+        return (n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     onFuelTypeChange(ev) {
         this.state.form.fuel_type = ev.target.value;
@@ -1523,14 +1620,20 @@ class SfFillupFormView extends Component {
     }
     onRemoveAttachment(key) {
         const idx = this.state.form.attachments.findIndex(a => a.key === key);
-        if (idx !== -1) this.state.form.attachments.splice(idx, 1);
+        if (idx !== -1) {
+            const att = this.state.form.attachments[idx];
+            if (att.pending && this.state.resId) {
+                this.uploadQueue.removePending("simply.fleet.fuel.log", this.state.resId, att.name);
+            }
+            this.state.form.attachments.splice(idx, 1);
+        }
     }
 
     /* New (unsaved) attachments only carry the base64 data URL read at
        upload time; existing ones (loaded from the record) only carry an
        ir.attachment id, so the image is fetched from /web/image. */
     attachmentSrc(att) {
-        return att.isNew ? att.data : `/web/image/${att.id}`;
+        return (att.isNew || att.pending) ? att.data : `/web/image/${att.id}`;
     }
     onViewAttachment(att) {
         this.state.viewingAttachment = att;
@@ -1604,15 +1707,20 @@ class SfFillupFormView extends Component {
             this._closeValidationNotif = this.notification.add("Please select a Fuel Station Type", { type: "danger" });
             return;
         }
-        if (f.station_type === 'diesel_tanker' && !f.diesel_tanker_id) {
-            this._closeValidationNotif = this.notification.add("Please select a Diesel Tanker", { type: "danger" });
-            return;
-        }
-        if (f.station_type === 'petrol_pump' && !parseFloat(f.price_per_liter)) {
-            this._closeValidationNotif = this.notification.add("Please enter Cost/unit for Petrol Pump fill-up", { type: "danger" });
+        if (this.costUnitRequired && !parseFloat(f.price_per_liter)) {
+            this._closeValidationNotif = this.notification.add("Please enter the Cost/unit", { type: "danger" });
             return;
         }
         if (!f.driver_id) {
+            this._closeValidationNotif = this.notification.add("Please select who filled (Filled By)", { type: "danger" });
+            return;
+        }
+        if (!f.vehicle_driver_id) {
+            this._closeValidationNotif = this.notification.add("Please select the Driver", { type: "danger" });
+            return;
+        }
+        if (!this.state.resId && !(this.state.form.attachments && this.state.form.attachments.length)) {
+            this._closeValidationNotif = this.notification.add("Please add at least one attachment (receipt / bill)", { type: "danger" });
             return;
         }
         this.state.saving = true;
@@ -1637,6 +1745,7 @@ class SfFillupFormView extends Component {
             liters: parseFloat(f.liters) || 0,
             price_per_liter: parseFloat(f.price_per_liter) || 0,
             driver_id: f.driver_id ? parseInt(f.driver_id) : false,
+            vehicle_driver_id: f.vehicle_driver_id ? parseInt(f.vehicle_driver_id) : false,
             odometer: parseFloat(f.odometer) || 0,
             is_odometer_replaced: f.is_odometer_replaced,
             odometer_replacement_reason: f.odometer_replacement_reason || false,
@@ -1655,20 +1764,23 @@ class SfFillupFormView extends Component {
             }
 
             const newFiles = this.state.form.attachments.filter(a => a.isNew);
-            const existingIds = this.state.form.attachments.filter(a => !a.isNew).map(a => a.id);
-            if (newFiles.length || this.state.resId) {
-                const newIds = [];
-                for (const att of newFiles) {
-                    const created = await this.orm.create("ir.attachment", [{
-                        name: att.name,
-                        datas: att.data.split(",")[1],
-                        res_model: "simply.fleet.fuel.log",
-                        res_id: resId,
-                    }]);
-                    newIds.push(created[0]);
-                }
+            const keptIds = this.state.form.attachments.filter(a => !a.isNew && !a.pending).map(a => a.id);
+            /* Attachments removed while editing: unlink them now (quick). */
+            const removedIds = (this._origAttIds || []).filter(id => !keptIds.includes(id));
+            if (removedIds.length && !isNew) {
                 await this.orm.write("simply.fleet.fuel.log", [resId], {
-                    attachment_ids: [[6, 0, existingIds.concat(newIds)]],
+                    attachment_ids: removedIds.map(id => [3, id]),
+                });
+            }
+            /* New files: keep them safely in the browser and upload in the
+               background, so the entry is saved now and the user can carry on
+               (a refresh or a slow network can no longer lose the attachment). */
+            if (newFiles.length) {
+                await this.uploadQueue.enqueue({
+                    model: "simply.fleet.fuel.log",
+                    resId,
+                    files: newFiles,
+                    label: "fill-up #" + resId,
                 });
             }
         } finally {
@@ -1676,7 +1788,7 @@ class SfFillupFormView extends Component {
         }
 
         const closeNotif = this.notification.add(
-            isNew ? "FillUp Added" : "FillUp Updated",
+            (isNew ? "FillUp Added" : "FillUp Updated") + (this.state.form.attachments.some(a => a.isNew) ? " - attachments are uploading in the background" : ""),
             { type: "success" }
         );
         setTimeout(closeNotif, 3000);

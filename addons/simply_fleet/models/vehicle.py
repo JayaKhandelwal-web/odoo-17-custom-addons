@@ -1,5 +1,7 @@
-from odoo import models, fields, api
-from datetime import date
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+import json
+from datetime import date, datetime, time
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -61,7 +63,11 @@ class VehicleGroup(models.Model):
     notes = fields.Text(string='Notes')
     vehicle_count = fields.Integer(string='Vehicle Count', compute='_compute_vehicle_count')
     vehicle_ids = fields.One2many('simply.fleet.vehicle', 'group_id', string='Vehicles')
-    
+    assigned_user_ids = fields.Many2many(
+        'res.users', 'simply_fleet_group_assigned_user_rel', 'group_id', 'user_id',
+        string='Assigned Users',
+        help='Users assigned to this whole group: they also get every asset added to the group later.')
+
     fleet_manager_ids = fields.Many2many(
         'hr.employee',
         'fleet_manager_group_rel',
@@ -129,6 +135,17 @@ class Vehicle(models.Model):
     color = fields.Char(string='Color')
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Notes')
+    asset_condition = fields.Selection([
+        ('good', 'Good'),
+        ('fair', 'Fair'),
+        ('poor', 'Poor'),
+        ('unserviceable', 'Unserviceable'),
+    ], string='Asset Condition', tracking=True)
+    recommend_maintenance_schedule = fields.Boolean(
+        string='Recommend Maintenance Schedule',
+        help='Recommend a maintenance schedule for this vehicle based on its '
+             'make, model, vehicle type and year.',
+    )
     
     # Group and Management
     group_id = fields.Many2one(
@@ -240,6 +257,32 @@ class Vehicle(models.Model):
         tracking=True,
         help='Initial odometer reading when the vehicle was added to the fleet'
     )
+    odometer_manual = fields.Float(
+        string='Manual Odometer',
+        help='Odometer reading entered by hand on the vehicle form. Competes with '
+             'fuel-log and mileage readings by date.'
+    )
+    odometer_manual_date = fields.Datetime(
+        string='Manual Odometer Date',
+        help='When the manual odometer reading was entered.'
+    )
+    fuel_log_ids = fields.One2many('simply.fleet.fuel.log', 'vehicle_id', string='Fuel Logs')
+    mileage_ids = fields.One2many('simply.fleet.mileage', 'vehicle_id', string='Mileage Records')
+    document_ids = fields.One2many('simply.fleet.document', 'vehicle_id', string='Documents')
+    current_odometer = fields.Float(
+        string='Current Odometer',
+        compute='_compute_current_odometer',
+        store=True,
+        group_operator=None,
+        help='Latest-dated reading among fuel logs, mileage records and the manual '
+             'override (ties: higher value). Falls back to the initial odometer.'
+    )
+    sf_status_rank = fields.Integer(
+        string='Status Rank', compute='_compute_sf_status_rank', store=True,
+        help='Sort key for the Status column: Active in service 0, Active out of service 1, Inactive 2.')
+    sf_operational_rank = fields.Integer(
+        string='Operational Status Rank', compute='_compute_sf_status_rank', store=True,
+        help='Sort key for the Operational Status column: In Service 0, Out of Service 1, Inactive 2.')
     fuel_type = fields.Selection([
         ('petrol', 'Petrol'),
         ('diesel', 'Diesel'),
@@ -290,6 +333,11 @@ class Vehicle(models.Model):
         tracking=True,
         help='Total fuel tank capacity'
     )
+    fuel_tank_capacity_secondary = fields.Char(
+        string='Secondary Fuel Tank Capacity',
+        tracking=True,
+        help='Tank capacity of the secondary fuel of a dual-fuel vehicle (e.g. the CNG tank of a Petrol + CNG vehicle)'
+    )
 
     # Vehicle Specifications tab (dimensions / tires / fluids / custom specs)
     spec_width = fields.Char(string='Width')
@@ -306,6 +354,15 @@ class Vehicle(models.Model):
     oil = fields.Char(string='Oil')
     oil_capacity = fields.Char(string='Oil Capacity')
     custom_specs = fields.Text(string='Custom Specifications', help='JSON-encoded list of {name, value} pairs')
+
+    custom_specs_display = fields.Char(
+        string='Custom Specifications (text)',
+        compute='_compute_custom_specs_display',
+        store=True,
+    )
+    vehicle_type_name = fields.Char(
+        related='vehicle_type_id.name', string='Vehicle Type Name', store=True, readonly=True,
+    )
 
     average_efficiency = fields.Float(
         string='Average Fuel Efficiency (km/l)',
@@ -421,6 +478,67 @@ class Vehicle(models.Model):
             ], limit=1, order='next_execution_date asc')
             record.next_inspection_date = next_schedule.next_execution_date if next_schedule else False
 
+    @api.depends(
+        'initial_odometer', 'odometer_manual', 'odometer_manual_date',
+        'fuel_log_ids.odometer', 'fuel_log_ids.datetime',
+        'mileage_ids.end_km', 'mileage_ids.date',
+    )
+    def _compute_current_odometer(self):
+        for rec in self:
+            # (when, value) candidates; mileage records only carry a date, which counts as
+            # 23:59:59 UTC of that day (a same-day mileage reading is later than a same-day fuel log)
+            readings = [(l.datetime, l.odometer) for l in rec.fuel_log_ids
+                        if l.odometer and l.odometer > 0 and l.datetime]
+            readings += [(datetime.combine(m.date, time(23, 59, 59)), m.end_km) for m in rec.mileage_ids
+                         if m.end_km and m.end_km > 0 and m.date]
+            if rec.odometer_manual and rec.odometer_manual_date:
+                readings.append((rec.odometer_manual_date, rec.odometer_manual))
+            rec.current_odometer = max(readings)[1] if readings else (rec.initial_odometer or 0.0)
+
+    @api.depends('active', 'state')
+    def _compute_sf_status_rank(self):
+        for rec in self:
+            if not rec.active or rec.state == 'inactive':
+                rank = 2
+            else:
+                rank = 1 if rec.state == 'maintenance' else 0
+            rec.sf_status_rank = rank
+            rec.sf_operational_rank = rank
+
+    @api.depends('custom_specs')
+    def _compute_custom_specs_display(self):
+        for rec in self:
+            parts = []
+            try:
+                data = json.loads(rec.custom_specs) if rec.custom_specs else []
+            except (ValueError, TypeError):
+                data = []
+            if isinstance(data, list):
+                for item in data:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get('name') or '').strip()
+                    value = str(item.get('value') if item.get('value') is not None else '').strip()
+                    if name or value:
+                        parts.append('%s: %s' % (name, value))
+            rec.custom_specs_display = '; '.join(parts)
+
+    def _sf_status(self):
+        """Status label shown in the listing: Inactive when archived or state=inactive."""
+        self.ensure_one()
+        return 'Inactive' if (not self.active or self.state == 'inactive') else 'Active'
+
+    def _sf_operational_status(self):
+        """Operational status label: '-' when Inactive, else In Service / Out of Service."""
+        self.ensure_one()
+        if self._sf_status() == 'Inactive':
+            return '-'
+        return 'Out of Service' if self.state == 'maintenance' else 'In Service'
+
+    def _sf_odometer_unit(self):
+        self.ensure_one()
+        return {'km': 'Km', 'miles': 'Miles', 'hours': 'Hours'}.get(self.primary_meter or 'km', 'Km')
+
     def _compute_document_count(self):
         for record in self:
             record.document_count = self.env['simply.fleet.document'].search_count([
@@ -493,12 +611,50 @@ class Vehicle(models.Model):
                 vals['name'] = vals['name'].upper()
             if not vals.get('ref'):
                 vals['ref'] = self.env['ir.sequence'].next_by_code('simply.fleet.vehicle')
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records.filtered('group_id')._sf_sync_group_users()
+        return records
+
+    def _sf_sync_group_users(self):
+        """Users assigned to a whole group also get every asset that is (or
+        later becomes) part of that group."""
+        for rec in self:
+            users = rec.group_id.assigned_user_ids
+            missing = users - rec.assigned_user_ids
+            if missing:
+                rec.sudo().write({'assigned_user_ids': [(4, u.id) for u in missing]})
+
+    @api.constrains('dual_fuel', 'fuel_tank_capacity_secondary')
+    def _check_dual_fuel_tank_capacities(self):
+        """A dual-fuel vehicle has two tanks: both capacities must be entered."""
+        for vehicle in self:
+            if vehicle.dual_fuel and not (vehicle.fuel_tank_capacity_secondary or '').strip():
+                raise ValidationError(_(
+                    'Enter the fuel tank capacity of the secondary fuel as well: '
+                    'a dual-fuel vehicle needs a capacity for each of its two fuels.'))
+
+    @api.constrains('dual_fuel', 'fuel_type', 'fuel_type_secondary')
+    def _check_dual_fuel_combination(self):
+        """Dual fuel exists only for Petrol + CNG vehicles (Diesel can never be combined)."""
+        for vehicle in self:
+            if vehicle.dual_fuel or vehicle.fuel_type_secondary:
+                if {vehicle.fuel_type, vehicle.fuel_type_secondary} != {'petrol', 'cng'}:
+                    raise ValidationError(_(
+                        'Dual fuel is only available for Petrol + CNG vehicles. '
+                        'Set the primary fuel to Petrol and the secondary fuel to CNG (or the reverse); '
+                        'a Diesel vehicle cannot be dual fuel.'))
 
     def write(self, vals):
         if vals.get('name'):
             vals['name'] = vals['name'].upper()
         result = super().write(vals)
+        if 'group_id' in vals:
+            self.filtered('group_id')._sf_sync_group_users()
+        if {'dual_fuel', 'fuel_type', 'fuel_type_secondary'} & set(vals):
+            # Efficiency is per fuel for dual-fuel vehicles: rewrite the stored chain
+            for vehicle in self:
+                self.env['simply.fleet.fuel.log'].with_context(
+                    fuel_log_creating=True)._update_chronological_chain(vehicle.id)
         if 'fuel_type' in vals:
             for vehicle in self:
                 # Only mass-update existing logs for single-fuel vehicles.
@@ -614,7 +770,7 @@ class Vehicle(models.Model):
             'res_model': 'simply.fleet.vehicle.inspection',
             'context': {
                 'default_vehicle_id': self.id,
-                'default_odometer': self.odometer,
+                'default_odometer': self.current_odometer,
             },
             'target': 'new',
         }
@@ -629,7 +785,7 @@ class Vehicle(models.Model):
                     self._create_inspection_activity(schedule)
             
             if schedule.schedule_type in ['mileage', 'both']:
-                if schedule.mileage_interval and (self.odometer - (self.last_inspection_odometer or 0)) >= schedule.mileage_interval:
+                if schedule.mileage_interval and (self.current_odometer - (self.last_inspection_odometer or 0)) >= schedule.mileage_interval:
                     self._create_inspection_activity(schedule)
 
     def _create_inspection_activity(self, schedule):

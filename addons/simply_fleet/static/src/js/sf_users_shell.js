@@ -64,7 +64,7 @@ class SfUsersShellView extends Component {
         </t>
         <t t-foreach="mobilePaged" t-as="r" t-key="r.id">
             <div class="sf-is-mob-row" t-on-click="() => this.onEditUser(r.id)">
-                <span class="sf-is-mob-avatar sf-is-mob-avatar-initial"><t t-esc="(r.name || '?').charAt(0).toUpperCase()"/></span>
+                <span class="sf-is-mob-avatar sf-is-mob-avatar-initial"><t t-esc="initials(r.name)"/></span>
                 <div class="sf-is-mob-main">
                     <div class="sf-is-mob-top">
                         <span class="sf-is-mob-vehicle"><t t-esc="r.name"/></span>
@@ -85,7 +85,7 @@ class SfUsersShellView extends Component {
     <div class="sf-card sf-log-list-panel sf-desktop-only">
         <div class="sf-fbar">
             <input class="sf-finput" type="text"
-                   placeholder="Name"
+                   placeholder="Filter By Keyword"
                    t-att-value="state.keyword"
                    t-on-input="onFilter"/>
             <div class="sf-dd-wrap">
@@ -119,10 +119,6 @@ class SfUsersShellView extends Component {
                     </div>
                 </t>
             </div>
-            <input class="sf-finput" type="text"
-                   placeholder="Manager Name"
-                   t-att-value="state.managerKeyword"
-                   t-on-input="onManagerFilter"/>
             <div class="sf-col-menu-wrap">
                 <button class="sf-fbar-icon-btn" title="Manage Columns" t-on-click="onToggleColumnsMenu">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
@@ -180,7 +176,7 @@ class SfUsersShellView extends Component {
                             <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
                                 <td style="font-weight:500;">
                                     <div style="display:flex;align-items:center;gap:10px;">
-                                        <span style="width:26px;height:26px;border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;"><t t-esc="(r.name || '?').charAt(0).toUpperCase()"/></span>
+                                        <span style="width:20px;height:20px;border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:400;flex-shrink:0;"><t t-esc="initials(r.name)"/></span>
                                         <span><t t-esc="r.name"/></span>
                                     </div>
                                 </td>
@@ -247,7 +243,7 @@ class SfUsersShellView extends Component {
                 </div>
             </div>
             <div class="sf-log-detail-veh">
-                <span class="sf-log-detail-avatar" style="border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;"><t t-esc="(state.detail.name || '?').charAt(0).toUpperCase()"/></span>
+                <span class="sf-log-detail-avatar" style="border-radius:50%;background:#8a94a6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;"><t t-esc="initials(state.detail.name)"/></span>
                 <div style="flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;">
                     <div>
                         <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditUser(state.detail.id)"><t t-esc="state.detail.name"/></a>
@@ -463,6 +459,13 @@ class SfUsersShellView extends Component {
         this._dragColKey = null;
     }
 
+    /* Avatar text: first letters of the first two words ("Anchal Gupta" -> "AG"). */
+    initials(name) {
+        const words = (name || "").trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return "?";
+        return words.slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("");
+    }
+
     /* ── Data loading ─────────────────────────────────────────── */
     async _load() {
         this.state.loading = true;
@@ -484,10 +487,16 @@ class SfUsersShellView extends Component {
                 else if (g.module === "simply_fleet" && g.name === "group_simply_fleet_user") groupIds.fleet_user = g.res_id;
             });
 
+            const sysRefs = await this.orm.searchRead(
+                "ir.model.data",
+                [["module", "=", "base"], ["name", "in", ["user_root", "default_user", "public_user"]], ["model", "=", "res.users"]],
+                ["res_id"], { limit: 0 }
+            );
+            const systemUserIds = sysRefs.map(x => x.res_id);
             const [users, employees] = await Promise.all([
                 this.orm.searchRead(
                     "res.users",
-                    [["share", "=", false]],
+                    [["share", "=", false], ["id", "not in", systemUserIds]],
                     ["id", "name", "email", "phone", "login", "active", "groups_id", "joining_date", "address"],
                     { context: { active_test: false }, limit: 0 }
                 ),
@@ -522,7 +531,7 @@ class SfUsersShellView extends Component {
         const kw = (this.state.keyword || "").toLowerCase().trim();
         const mkw = (this.state.managerKeyword || "").toLowerCase().trim();
         let list = this.state.entries;
-        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw) || (r.email || "").toLowerCase().includes(kw));
+        if (kw) list = list.filter(r => (r.name || "").toLowerCase().includes(kw) || (r.email || "").toLowerCase().includes(kw) || (r.phone || "").toLowerCase().includes(kw));
         if (mkw) list = list.filter(r => (r.manager_name || "").toLowerCase().includes(mkw));
         if (this.state.filterRoles.length) list = list.filter(r => this.state.filterRoles.includes(r.role_key));
         if (this.state.filterActive === "active") list = list.filter(r => r.active !== false);

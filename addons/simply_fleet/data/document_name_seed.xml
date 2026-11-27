@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Seeds the standard document names on a database that has almost none (idempotent). -->
+    <function model="simply.fleet.document.name" name="_sf_ensure_standard_names"/>
+</odoo>

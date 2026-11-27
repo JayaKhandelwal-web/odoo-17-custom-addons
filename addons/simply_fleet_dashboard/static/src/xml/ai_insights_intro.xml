@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="simply_fleet_dashboard.AiIntroModal" owl="1">
+        <div class="sf_ai_backdrop sf_ai_intro_backdrop" t-on-click="() => this.props.onGotIt()">
+            <div class="sf_ai_intro" role="dialog" aria-modal="true" aria-labelledby="sf_ai_intro_title" tabindex="-1" t-ref="aiModal" t-on-click.stop="() => {}">
+                <div class="sf_ai_intro_tile">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/><path d="M18 3v3M16.5 4.5h3"/></svg>
+                </div>
+                <h2 id="sf_ai_intro_title" class="sf_ai_intro_title">Introducing AI Insights</h2>
+                <p class="sf_ai_intro_body">AI Insights regularly scans your fleet for things that need attention, from overdue maintenance and lapsed renewals to stalled work orders, and lists them on your dashboard.</p>
+                <div class="sf_ai_intro_hint">Insights run automatically <t t-esc="frequencyText"/>. You can change how often they run, or pause them, from Settings.</div>
+                <div class="sf_ai_intro_foot">
+                    <button t-if="props.canManage" type="button" class="sf_ai_btn sf_ai_btn_outline" t-on-click="() => this.props.onAdjust()">Adjust settings</button>
+                    <button type="button" class="sf_ai_btn sf_ai_btn_dark sf_ai_btn_gotit" data-ai-autofocus="1" t-on-click="() => this.props.onGotIt()">Got it</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

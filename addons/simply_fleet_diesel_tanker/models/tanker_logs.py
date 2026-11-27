@@ -14,7 +14,17 @@ class SimplyFleetTankerRefill(models.Model):
     quantity_before_refill = fields.Float(string='Quantity Before Refill (Liters)', 
                                          readonly=True,
                                          help="Fuel level in the tanker before this refill")
-    quantity = fields.Float(string='Refill Quantity (Liters)', required=True, help="Amount of fuel added in this refill")
+    quantity = fields.Float(string='Refill Quantity (Liters)', required=True, help="Amount of fuel actually delivered by the pump in this refill")
+    is_full_refill = fields.Boolean(
+        string='Tank Filled to Full', default=False,
+        help="Tick when the tanker was filled right up to its capacity. The tanker then shows as full "
+             "and the difference between the balance space and the quantity delivered is noted as the gap.")
+    balance_quantity = fields.Float(
+        string='Balance to Fill (Liters)', readonly=True, copy=False,
+        help="Free space in the tanker at the time of this refill (capacity minus the level before it)")
+    gap_quantity = fields.Float(
+        string='Gap (Liters)', compute='_compute_gap_quantity', store=True,
+        help="Balance space that the delivered quantity did not cover. Only noted for a full-tank refill.")
     quantity_after_refill = fields.Float(string='Quantity After Refill (Liters)', compute='_compute_quantity_after_refill', store=True, help="Total fuel level after refill")
     vendor = fields.Char(string='Vendor')
     cost = fields.Float(string='Cost')
@@ -30,88 +40,88 @@ class SimplyFleetTankerRefill(models.Model):
         else:
             self.quantity_before_refill = 0.0
 
-    @api.depends('quantity_before_refill', 'quantity')
+    @api.depends('is_full_refill', 'balance_quantity', 'quantity')
+    def _compute_gap_quantity(self):
+        for record in self:
+            if record.is_full_refill:
+                record.gap_quantity = max(record.balance_quantity - record.quantity, 0.0)
+            else:
+                record.gap_quantity = 0.0
+
+    @api.depends('quantity_before_refill', 'quantity', 'is_full_refill', 'balance_quantity')
     def _compute_quantity_after_refill(self):
         for record in self:
-            record.quantity_after_refill = record.quantity_before_refill + record.quantity
+            if record.is_full_refill:
+                # filled right up to the top: before + the whole balance space
+                record.quantity_after_refill = record.quantity_before_refill + record.balance_quantity
+            else:
+                record.quantity_after_refill = record.quantity_before_refill + record.quantity
+
+    @staticmethod
+    def _fmt_l(value):
+        return ('%.2f' % value).rstrip('0').rstrip('.')
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('simply.fleet.tanker.refill') or 'New'
-                
-            # Get the tanker and validate
+
             tanker = self.env['simply.fleet.diesel.tanker'].browse(vals.get('tanker_id'))
             if tanker:
-                # Store the CURRENT fuel level as "before refill" (this is the key fix)
                 current_level = tanker.current_fuel_level
-                vals['quantity_before_refill'] = current_level
-                
+                balance = max(tanker.capacity - current_level, 0.0)
                 quantity = vals.get('quantity', 0)
-                
-                # Check if adding this refill would exceed capacity
-                new_level = current_level + quantity
-                if new_level > tanker.capacity:
-                    raise UserError(f"Cannot refill. The tanker capacity ({tanker.capacity} L) would be exceeded. Current level: {current_level} L, Trying to add: {quantity} L")
-                
-                # Update tanker's current fuel level to the NEW level
-                tanker.write({
-                    'current_fuel_level': new_level
-                })
-                
+                # The pump can never deliver more than the free space left in the tanker.
+                if quantity > balance + 1e-6:
+                    raise UserError(
+                        "The refill quantity (%s L) cannot be more than the balance left to fill (%s L)."
+                        % (self._fmt_l(quantity), self._fmt_l(balance)))
+                vals['quantity_before_refill'] = current_level
+                vals['balance_quantity'] = balance
+                added = balance if vals.get('is_full_refill') else quantity
+                tanker.write({'current_fuel_level': current_level + added})
+
         return super().create(vals_list)
-        
+
     def write(self, vals):
-        """Handle updates to refill records"""
+        """Keep the tanker level in step when a refill is edited."""
+        watched = {'quantity', 'is_full_refill', 'tanker_id'}
+        if not (watched & set(vals)):
+            return super().write(vals)
+        before_state = {r.id: (r.tanker_id, r.quantity_after_refill - r.quantity_before_refill) for r in self}
+        tanker_changed = 'tanker_id' in vals
         for record in self:
-            # If quantity is being changed after creation
-            if 'quantity' in vals:
-                old_quantity = record.quantity
-                new_quantity = vals.get('quantity')
-                quantity_difference = new_quantity - old_quantity
-                
-                if quantity_difference != 0:
-                    tanker = record.tanker_id
-                    new_total_level = record.quantity_before_refill + new_quantity
-                    
-                    # Check capacity
-                    if new_total_level > tanker.capacity:
-                        raise UserError(f"Cannot update refill. The tanker capacity ({tanker.capacity} L) would be exceeded.")
-                    
-                    # Update tanker fuel level by the difference
-                    tanker.current_fuel_level += quantity_difference
-                    
-            # If tanker is being changed (should be rare but handle it)
-            if 'tanker_id' in vals:
-                old_tanker = record.tanker_id
-                new_tanker = self.env['simply.fleet.diesel.tanker'].browse(vals.get('tanker_id'))
-                
-                if old_tanker and old_tanker != new_tanker:
-                    # Return fuel to old tanker
-                    old_tanker.current_fuel_level -= record.quantity
-                    
-                    # Store new "before refill" quantity
-                    vals['quantity_before_refill'] = new_tanker.current_fuel_level
-                    
-                    # Check if new tanker can accommodate
-                    new_total_level = new_tanker.current_fuel_level + record.quantity
-                    if new_total_level > new_tanker.capacity:
-                        raise UserError(f"Cannot change tanker. The new tanker capacity would be exceeded.")
-                    
-                    # Add fuel to new tanker
-                    new_tanker.current_fuel_level += record.quantity
-                    
-        return super().write(vals)
-        
+            if tanker_changed and vals['tanker_id'] != record.tanker_id.id:
+                # fuel goes back to the old tanker; the refill is re-based on the new one
+                new_tanker = self.env['simply.fleet.diesel.tanker'].browse(vals['tanker_id'])
+                record.tanker_id.current_fuel_level -= before_state[record.id][1]
+                vals = dict(vals,
+                            quantity_before_refill=new_tanker.current_fuel_level,
+                            balance_quantity=max(new_tanker.capacity - new_tanker.current_fuel_level, 0.0))
+                before_state[record.id] = (new_tanker, 0.0)
+        res = super().write(vals)
+        for record in self:
+            tanker, old_added = before_state[record.id]
+            new_added = record.quantity_after_refill - record.quantity_before_refill
+            if record.is_full_refill:
+                space = record.balance_quantity
+            else:
+                space = max(record.balance_quantity, record.quantity)
+            if record.quantity > space + 1e-6 and record.balance_quantity:
+                raise UserError(
+                    "The refill quantity (%s L) cannot be more than the balance left to fill (%s L)."
+                    % (self._fmt_l(record.quantity), self._fmt_l(record.balance_quantity)))
+            tanker.current_fuel_level += new_added - old_added
+        return res
+
     def unlink(self):
-        """Handle deletion of refill records"""
+        """Handle deletion of refill records: take the refilled fuel back out."""
         for record in self:
             if record.tanker_id:
-                # Return the fuel back to tanker
-                record.tanker_id.current_fuel_level -= record.quantity
+                record.tanker_id.current_fuel_level -= (record.quantity_after_refill - record.quantity_before_refill)
         return super().unlink()
-        
+
     def action_view_related_dispensing(self):
         """Show dispensing logs that occurred after this refill"""
         self.ensure_one()

@@ -205,7 +205,10 @@
                         </group>
                         <group string="Fuel Quantities">
                             <field name="quantity_before_refill" readonly="1"/>
+                            <field name="balance_quantity" readonly="1"/>
                             <field name="quantity"/>
+                            <field name="is_full_refill"/>
+                            <field name="gap_quantity" readonly="1"/>
                             <field name="quantity_after_refill" readonly="1"/>
                         </group>
                     </group>
@@ -272,6 +275,7 @@
                 <field name="date"/>
                 <field name="quantity_before_refill" string="Before (L)"/>
                 <field name="quantity" string="Refill (L)"/>
+                <field name="gap_quantity" string="Gap (L)"/>
                 <field name="quantity_after_refill" string="After (L)"/>
                 <field name="vendor"/>
                 <field name="cost"/>
@@ -578,15 +582,25 @@ if records:
               action="action_sf_tanker_shell_client"
               sequence="10"/>
               
+    <record id="action_sf_refill_log_client" model="ir.actions.client">
+        <field name="name">Refill Logs</field>
+        <field name="tag">sf_refill_log_client</field>
+    </record>
+
+    <record id="action_sf_dispensing_log_client" model="ir.actions.client">
+        <field name="name">Dispensing Logs</field>
+        <field name="tag">sf_dispensing_log_client</field>
+    </record>
+
     <menuitem id="menu_simply_fleet_diesel_tanker_refills"
               name="Refill Logs"
               parent="menu_simply_fleet_diesel_tanker_root"
-              action="action_simply_fleet_tanker_refill"
+              action="action_sf_refill_log_client"
               sequence="20"/>
-              
+
     <menuitem id="menu_simply_fleet_diesel_tanker_dispensings"
               name="Dispensing Logs"
               parent="menu_simply_fleet_diesel_tanker_root"
-              action="action_simply_fleet_tanker_dispensing"
+              action="action_sf_dispensing_log_client"
               sequence="30"/>
 </odoo>

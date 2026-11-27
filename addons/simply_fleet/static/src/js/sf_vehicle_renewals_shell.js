@@ -355,6 +355,7 @@ class SfVehicleRenewalsShellView extends Component {
 
             <t t-if="state.kebabOpenId">
                 <div class="sf-task-kebab-menu sf-desktop-only" t-att-style="'top:' + state.kebabPos.top + 'px; left:' + state.kebabPos.left + 'px;'" t-on-click.stop="() => {}">
+                    <div class="sf-task-kebab-item" t-on-click="() => this.onCreateExpenseFromKebab(state.kebabOpenId)">Create Expense</div>
                     <div class="sf-task-kebab-item" t-on-click="(ev) => this.onEditFromKebab(state.kebabOpenId, ev)">Edit</div>
                     <div class="sf-task-kebab-item sf-task-kebab-item-danger" t-on-click="() => this.onOpenDeleteConfirm(state.kebabOpenId)">Delete</div>
                 </div>

@@ -17,21 +17,43 @@ import { useService } from "@web/core/utils/hooks";
    after the vehicle itself is saved — mirrors the attachment-staging
    pattern used elsewhere in this module. */
 
+/* Make options. MAKES_BY_VEHICLE_TYPE is keyed by the lower-cased,
+   space-less vehicle type name; a type with no entry (e.g. a custom type)
+   or no type selected falls back to MAKE_OPTIONS (every brand). */
+const MAKE_OPTIONS = ["Ajax Fiori", "Ashok Leyland", "Ather", "Atlas Copco", "Atul Auto", "Audi", "Bajaj", "Bentley", "BharatBenz", "BMW", "Bobcat", "BYD", "Case", "Caterpillar", "Chevrolet", "Citroën", "Cummins", "Datsun", "Doosan", "Ducati", "Eicher", "EKA Mobility", "Escorts Kubota", "Force Motors", "Ford", "Greaves", "Harley-Davidson", "Hero", "Honda", "Husqvarna", "Hyundai", "Isuzu", "Jackson", "Jaguar", "Jawa", "JBM", "JCB", "Jeep", "Kawasaki", "Kia", "Kirloskar", "Kohler", "Komatsu", "KTM", "L&T", "Land Rover", "Lexus", "Liugong", "Mahindra", "Mahindra Powerol", "MAN", "Maruti Suzuki", "Maserati", "Mercedes-Benz", "MG", "Mini", "Nissan", "Ola Electric", "Olectra", "Perkins", "Piaggio", "PMI Electro", "Porsche", "Putzmeister", "Renault", "Royal Enfield", "SANY", "Scania", "Schmitz Cargobull", "Schwing Stetter", "Skoda", "SML Isuzu", "Sudhir", "Suzuki", "Switch Mobility", "Tata Hitachi", "Tata Motors", "Tesla", "Toyota", "Triumph", "TVS", "Vespa", "Volkswagen", "Volvo", "Volvo Penta", "XCMG", "Yamaha"];
+const MAKES_BY_VEHICLE_TYPE = {"car": ["Audi", "Bentley", "BMW", "BYD", "Chevrolet", "Citroën", "Datsun", "Ford", "Honda", "Hyundai", "Jaguar", "Jeep", "Kia", "Land Rover", "Lexus", "Mahindra", "Maruti Suzuki", "Maserati", "Mercedes-Benz", "MG", "Mini", "Nissan", "Porsche", "Renault", "Skoda", "Tata Motors", "Tesla", "Toyota", "Volkswagen", "Volvo"], "bus": ["Ashok Leyland", "BharatBenz", "Eicher", "EKA Mobility", "Force Motors", "Isuzu", "JBM", "Mahindra", "Mercedes-Benz", "Olectra", "PMI Electro", "Scania", "SML Isuzu", "Switch Mobility", "Tata Motors", "Volvo"], "truck": ["Ashok Leyland", "Atul Auto", "BharatBenz", "Eicher", "Isuzu", "Mahindra", "MAN", "Maruti Suzuki", "Mercedes-Benz", "Piaggio", "Scania", "SML Isuzu", "Tata Motors", "Volvo"], "pickuptruck": ["Ashok Leyland", "Force Motors", "Ford", "Isuzu", "Mahindra", "Maruti Suzuki", "Piaggio", "Tata Motors", "Toyota"], "van": ["Force Motors", "Isuzu", "Kia", "Mahindra", "Maruti Suzuki", "Mercedes-Benz", "Piaggio", "Renault", "Tata Motors", "Toyota"], "tow": ["Ashok Leyland", "BharatBenz", "Eicher", "Isuzu", "Mahindra", "MAN", "Scania", "Tata Motors", "Volvo"], "trailer": ["Ashok Leyland", "BharatBenz", "Eicher", "MAN", "Scania", "Schmitz Cargobull", "Tata Motors", "Volvo"], "motorcycle": ["Ather", "Bajaj", "BMW", "Ducati", "Harley-Davidson", "Hero", "Honda", "Husqvarna", "Jawa", "Kawasaki", "KTM", "Ola Electric", "Piaggio", "Royal Enfield", "Suzuki", "Triumph", "TVS", "Vespa", "Yamaha"], "generator": ["Ashok Leyland", "Atlas Copco", "Caterpillar", "Cummins", "Eicher", "Escorts Kubota", "Greaves", "Honda", "Jackson", "Kirloskar", "Kohler", "Mahindra Powerol", "Perkins", "Sudhir", "Volvo Penta", "Yamaha"], "mover": ["Ashok Leyland", "Bobcat", "Case", "Caterpillar", "Doosan", "Escorts Kubota", "Hyundai", "JCB", "Komatsu", "L&T", "Liugong", "Mahindra", "SANY", "Tata Hitachi", "Tata Motors", "Volvo", "XCMG"], "loader": ["Ashok Leyland", "Bobcat", "Case", "Caterpillar", "Doosan", "Escorts Kubota", "Hyundai", "JCB", "Komatsu", "L&T", "Liugong", "Mahindra", "SANY", "Tata Hitachi", "Tata Motors", "Volvo", "XCMG"], "mixer": ["Ajax Fiori", "Ashok Leyland", "BharatBenz", "Eicher", "Mahindra", "MAN", "Putzmeister", "Scania", "Schwing Stetter", "Tata Motors", "Volvo"]};
 const FUEL_TYPE_OPTIONS = [
     { value: "petrol", label: "Petrol" },
     { value: "diesel", label: "Diesel" },
     { value: "cng", label: "CNG" },
 ];
 const PRIMARY_METER_OPTIONS = [
+    { value: "hours", label: "Hours" },
     { value: "km", label: "Kilometers" },
     { value: "miles", label: "Miles" },
-    { value: "hours", label: "Hours" },
+];
+/* Desktop Fuel Type list: Diesel, Petrol, CNG (a fleet choice; the reference
+   app only offers Diesel and Gas/Petrol). A dual-fuel vehicle (e.g. CNG +
+   Petrol) picks its primary fuel here and enables the Dual Fuel toggle for
+   the secondary one. Any other value already stored on a vehicle is
+   appended by desktopFuelTypeOptions so editing never silently drops it. */
+const DESKTOP_FUEL_TYPE_OPTIONS = [
+    { value: "diesel", label: "Diesel" },
+    { value: "petrol", label: "Petrol" },
+    { value: "cng", label: "CNG" },
+];
+const ASSET_CONDITION_OPTIONS = [
+    { value: "good", label: "Good", num: 1, color: "#28a745" },
+    { value: "fair", label: "Fair", num: 2, color: "#f0b400" },
+    { value: "poor", label: "Poor", num: 3, color: "#fd7e14" },
+    { value: "unserviceable", label: "Unserviceable", num: 4, color: "#dc3545" },
 ];
 /* Mobile Fuel Type picker only offers these two — the full 7-option list
    (CNG/Electric/Hybrid/LPG/Other) stays available on desktop's <select>. */
 const MOBILE_FUEL_TYPE_OPTIONS = [
     { value: "diesel", label: "Diesel" },
-    { value: "petrol", label: "Gas/Petrol" },
+    { value: "petrol", label: "Petrol" },
+    { value: "cng", label: "CNG" },
 ];
 
 let _docSeq = 1;
@@ -53,7 +75,7 @@ class SfVehicleFormView extends Component {
         </div>
         <div class="sf-hdr-right">
             <button class="sf-save-btn" t-on-click="onSave">Save</button>
-            <t t-if="state.resId">
+            <t t-if="state.resId and state.canManage">
                 <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onOpenDeleteConfirm">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 </span>
@@ -73,7 +95,7 @@ class SfVehicleFormView extends Component {
             <t t-if="selectedDocument and selectedDocument.document_name_label and selectedDocument.file_name">
                 <button class="sf-save-btn" t-on-click="onSaveDocumentMobile">Save</button>
             </t>
-            <t t-if="selectedDocument and selectedDocument.id">
+            <t t-if="selectedDocument and selectedDocument.id and state.isAdmin">
                 <span class="sf-mob-delete-btn sf-mob-only" aria-label="Delete" t-on-click="onConfirmDeleteDoc">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 </span>
@@ -89,7 +111,7 @@ class SfVehicleFormView extends Component {
                 </div>
                 <div class="sf-confirm-title">Are you sure?</div>
                 <div class="sf-confirm-text sf-confirm-text-center">
-                    Deleting this vehicle will delete all fill-ups, services, expenses, inspections and reminders associated with it. You can change the status to Inactive instead.
+                    Are you sure you want to delete this vehicle? This will delete all fill-ups, services, expenses and reminders associated with this vehicle. You can change the status to Inactive instead.
                 </div>
                 <div class="sf-confirm-actions sf-confirm-actions-center">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
@@ -140,7 +162,7 @@ class SfVehicleFormView extends Component {
                     </t>
                 </button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')">
-                    <span class="sf-desktop-only"><t t-esc="state.documents.length"/> Documents Added</span>
+                    <span class="sf-desktop-only"><t t-esc="documentsTabLabel"/></span>
                     <span class="sf-mob-only">DOCS</span>
                     <t t-if="hasDocumentsError">
                         <i class="fa fa-exclamation-triangle sf-tab-error-icon" title="This tab has required or invalid fields"/>
@@ -153,6 +175,312 @@ class SfVehicleFormView extends Component {
 
             <!-- ═══════════════ VEHICLE DETAILS TAB ═══════════════ -->
             <t t-if="state.activeTab === 'details'">
+                <!-- Desktop layout: mirrors the reference app's Add Vehicle
+                     form field-for-field. The mobile layout below
+                     (.sf-vf-legacy) is untouched and hidden on desktop. -->
+                <div class="sf-vf-desktop">
+                    <div class="sf-vf-top">
+                        <div class="sf-vf-photo">
+                            <div class="sf-photo-upload-circle" t-on-click="onClickPhotoZone">
+                                <t t-if="state.form.photoPreview">
+                                    <img t-att-src="state.form.photoPreview"/>
+                                </t>
+                                <t t-else="">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span class="sf-photo-upload-label">Upload Photo</span>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="sf-vf-grid">
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Vehicle Name</label>
+                                <input class="sf-vf-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Vehicle Name" t-att-value="state.form.name" t-on-input="(ev) => { ev.target.value = ev.target.value.toUpperCase(); this.onField('name', ev.target.value); }"/>
+                                <t t-if="state.attemptedSave and !state.form.name">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">License #</label>
+                                <input class="sf-vf-input" type="text" placeholder="License #" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Vehicle Type</label>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="(state.attemptedSave and !state.form.vehicle_type_id ? 'sf-input-invalid ' : '') + (state.form.vehicle_type_id ? '' : 'sf-vf-placeholder')" t-on-click="() => this.onToggleDd('vtype')">
+                                        <span><t t-esc="state.form.vehicle_type_id ? selectedVehicleTypeLabel : 'Select or Create a Vehicle Type'"/></span>
+                                    </button>
+                                    <t t-if="state.dd.open === 'vtype'">
+                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-search">
+                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Vehicle Type" autofocus="autofocus"/>
+                                            </div>
+                                            <div class="sf-dd-list">
+                                                <t t-if="canCreateDdOption">
+                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('vtype')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                </t>
+                                                <t t-foreach="filteredDdOptions" t-as="vt" t-key="vt.id">
+                                                    <div class="sf-dd-item" t-att-class="this.isSel(vt.id, state.form.vehicle_type_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleTypeDd(vt.id)"><t t-esc="vt.name"/></div>
+                                                </t>
+                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                    <div class="sf-dd-empty">No matches</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <t t-if="state.attemptedSave and !state.form.vehicle_type_id">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">VIN / Serial #</label>
+                                <input class="sf-vf-input" type="text" placeholder="VIN / Serial #" t-att-value="state.form.chassis_number" t-on-input="(ev) => this.onField('chassis_number', ev.target.value)"/>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Make</label>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="(state.attemptedSave and !state.form.brand ? 'sf-input-invalid ' : '') + (state.form.brand ? '' : 'sf-vf-placeholder')" t-on-click="() => this.onToggleDd('make')">
+                                        <span><t t-esc="state.form.brand or 'Select or Create a Make'"/></span>
+                                    </button>
+                                    <t t-if="state.dd.open === 'make'">
+                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-search">
+                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Make" autofocus="autofocus"/>
+                                            </div>
+                                            <div class="sf-dd-list">
+                                                <t t-if="canCreateDdOption">
+                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('make')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                </t>
+                                                <t t-foreach="filteredDdOptions" t-as="mk" t-key="mk.id">
+                                                    <div class="sf-dd-item" t-att-class="state.form.brand === mk.name ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectMake(mk.name)"><t t-esc="mk.name"/></div>
+                                                </t>
+                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                    <div class="sf-dd-empty">No matches</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <t t-if="state.attemptedSave and !state.form.brand">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Group</label>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="state.form.group_id ? '' : 'sf-vf-placeholder'" t-on-click="() => this.onToggleDd('group')">
+                                        <span><t t-esc="state.form.group_id ? selectedGroupLabel : 'Select or Create a Group'"/></span>
+                                    </button>
+                                    <t t-if="state.dd.open === 'group'">
+                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-search">
+                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Group" autofocus="autofocus"/>
+                                            </div>
+                                            <div class="sf-dd-list">
+                                                <t t-if="canCreateDdOption">
+                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('group')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                </t>
+                                                <t t-foreach="filteredDdOptions" t-as="g" t-key="g.id">
+                                                    <div class="sf-dd-item" t-att-class="this.isSel(g.id, state.form.group_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
+                                                </t>
+                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                    <div class="sf-dd-empty">No matches</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Model</label>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="(state.attemptedSave and !state.form.model ? 'sf-input-invalid ' : '') + (state.form.model ? '' : 'sf-vf-placeholder')" t-on-click="() => this.onToggleDd('model')">
+                                        <span><t t-esc="state.form.model or (state.isAdmin ? 'Select or Create a Model' : 'Select a Model')"/></span>
+                                    </button>
+                                    <t t-if="state.dd.open === 'model'">
+                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-search">
+                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Model" autofocus="autofocus"/>
+                                            </div>
+                                            <div class="sf-dd-list">
+                                                <t t-if="canCreateDdOption">
+                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('model')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                </t>
+                                                <t t-foreach="filteredDdOptions" t-as="md" t-key="md.id">
+                                                    <div class="sf-dd-item" t-att-class="state.form.model === md.name ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectModel(md.name)"><t t-esc="md.name"/></div>
+                                                </t>
+                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                    <div class="sf-dd-empty">No matches</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                <t t-if="state.attemptedSave and !state.form.model">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Status</label>
+                                <div class="sf-vf-toggle-row">
+                                    <label class="sf-toggle-switch sf-vf-toggle">
+                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
+                                        <span class="sf-toggle-slider"></span>
+                                    </label>
+                                    <span class="sf-vf-toggle-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
+                                </div>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Year</label>
+                                <input class="sf-vf-input" t-att-class="state.attemptedSave and !state.form.year ? 'sf-input-invalid' : ''" type="number" placeholder="Year" t-att-value="state.form.year" t-on-input="(ev) => this.onField('year', ev.target.value)"/>
+                                <t t-if="state.attemptedSave and !state.form.year">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field sf-vf-field-check">
+                                <label class="sf-vf-check">
+                                    <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
+                                    Vehicle out of service
+                                </label>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Asset Condition</label>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="state.form.asset_condition ? '' : 'sf-vf-placeholder'" t-on-click="() => this.onToggleDd('cond')">
+                                        <t t-if="selectedAssetCondition">
+                                            <span class="sf-vf-cond"><span class="sf-vf-cond-dot" t-attf-style="background:{{selectedAssetCondition.color}};"/><span class="sf-vf-cond-num"><t t-esc="selectedAssetCondition.num"/></span><t t-esc="selectedAssetCondition.label"/></span>
+                                        </t>
+                                        <t t-else=""><span>Select condition</span></t>
+                                    </button>
+                                    <t t-if="state.dd.open === 'cond'">
+                                        <div class="sf-dd-panel sf-vf-cond-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-list">
+                                                <t t-foreach="assetConditionOptions" t-as="c" t-key="c.value">
+                                                    <div class="sf-dd-item sf-vf-cond" t-att-class="state.form.asset_condition === c.value ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectAssetCondition(c.value)">
+                                                        <span class="sf-vf-cond-dot" t-attf-style="background:{{c.color}};"/><span class="sf-vf-cond-num"><t t-esc="c.num"/></span><t t-esc="c.label"/>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="sf-vf-field">
+                                <t t-if="state.resId">
+                                    <label class="sf-vf-label">Current Odometer</label>
+                                    <t t-if="!state.showOdoEdit">
+                                        <div class="sf-odo-display-row">
+                                            <span class="sf-odo-value-blue"><t t-esc="currentOdometerDisplay"/></span>
+                                            <button type="button" class="sf-odo-edit-btn" title="Edit" t-on-click="onToggleOdoEdit">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                            </button>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <input class="sf-vf-input" type="number" t-att-value="state.form.current_odometer" t-on-input="(ev) => this.onField('current_odometer', ev.target.value)" t-on-blur="onOdoEditBlur" autofocus="autofocus"/>
+                                        <div class="sf-task-recurring-hint" style="margin-left:0;">*Overriding the odometer might lead to a change in fuel efficiency values and triggering of reminders.</div>
+                                    </t>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sf-vf-body">
+                        <div class="sf-vf-sep"/>
+                        <t t-if="!state.resId">
+                        <label class="sf-vf-check sf-vf-recommend">
+                            <input type="checkbox" t-att-checked="state.form.recommend_maintenance_schedule" t-on-change="(ev) => this.onField('recommend_maintenance_schedule', ev.target.checked)"/>
+                            Recommend a maintenance schedule for this vehicle based on its make, model, vehicle type and year.
+                        </label>
+                        <div class="sf-vf-sep"/>
+                        </t>
+
+                        <div class="sf-vf-grid">
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Fuel Type</label>
+                                <select class="sf-vf-input sf-vf-native-select" t-att-class="state.attemptedSave and !state.form.fuel_type ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('fuel_type', ev.target.value)">
+                                    <t t-if="!state.form.fuel_type">
+                                        <option value="" selected="selected">Select Fuel Type</option>
+                                    </t>
+                                    <t t-foreach="desktopFuelTypeOptions" t-as="ft" t-key="ft.value">
+                                        <option t-att-value="ft.value" t-att-selected="state.form.fuel_type === ft.value"><t t-esc="ft.label"/></option>
+                                    </t>
+                                </select>
+                                <t t-if="state.attemptedSave and !state.form.fuel_type">
+                                    <div class="sf-required-msg">This is required</div>
+                                </t>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Primary Meter</label>
+                                <select class="sf-vf-input sf-vf-native-select" t-on-change="(ev) => this.onField('primary_meter', ev.target.value)">
+                                    <t t-foreach="primaryMeterOptions" t-as="pm" t-key="pm.value">
+                                        <option t-att-value="pm.value" t-att-selected="state.form.primary_meter === pm.value"><t t-esc="pm.label"/></option>
+                                    </t>
+                                </select>
+                            </div>
+
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Purchase Price</label>
+                                <div class="sf-vf-suffix-wrap">
+                                    <input class="sf-vf-input" type="number" placeholder="Purchase Price" t-att-value="state.form.purchase_price" t-on-input="(ev) => this.onField('purchase_price', ev.target.value)"/>
+                                    <span class="sf-vf-suffix">INR</span>
+                                </div>
+                            </div>
+                            <div class="sf-vf-field">
+                                <label class="sf-vf-label">Starting Odo</label>
+                                <input class="sf-vf-input" type="number" placeholder="Starting Odo" t-att-value="state.form.initial_odometer" t-on-input="(ev) => this.onField('initial_odometer', ev.target.value)"/>
+                            </div>
+
+                            <!-- Fuel extras (fleet requirement, not in the reference app): the Dual Fuel toggle
+                                 is available on Add and Edit for every primary fuel so a vehicle that runs on two
+                                 fuels (e.g. Petrol + CNG) can be set up; DEF/AdBlue only for diesel. -->
+                            <t t-if="true">
+                                <t t-if="state.form.fuel_type === 'diesel'">
+                                    <div class="sf-vf-field">
+                                        <label class="sf-vf-label">Uses DEF/AdBlue</label>
+                                        <div class="sf-vf-toggle-row">
+                                            <label class="sf-toggle-switch sf-vf-toggle">
+                                                <input type="checkbox" t-att-checked="state.form.has_def" t-on-change="(ev) => this.onField('has_def', ev.target.checked)"/>
+                                                <span class="sf-toggle-slider"/>
+                                            </label>
+                                            <span class="sf-vf-toggle-label"><t t-esc="state.form.has_def ? 'Enabled' : 'Disabled'"/></span>
+                                        </div>
+                                    </div>
+                                </t>
+                                <t t-if="dualFuelEligible">
+                                    <div class="sf-vf-field">
+                                        <label class="sf-vf-label">Dual Fuel</label>
+                                        <div class="sf-vf-toggle-row">
+                                            <label class="sf-toggle-switch sf-vf-toggle">
+                                                <input type="checkbox" t-att-checked="state.form.dual_fuel" t-on-change="(ev) => this.onField('dual_fuel', ev.target.checked)"/>
+                                                <span class="sf-toggle-slider"/>
+                                            </label>
+                                            <span class="sf-vf-toggle-label"><t t-esc="state.form.dual_fuel ? 'Enabled' : 'Disabled'"/></span>
+                                        </div>
+                                    </div>
+                                    <t t-if="state.form.dual_fuel">
+                                        <div class="sf-vf-field">
+                                            <label class="sf-vf-label">Secondary Fuel Type</label>
+                                            <select class="sf-vf-input sf-vf-native-select" t-on-change="(ev) => this.onField('fuel_type_secondary', ev.target.value)">
+                                                <option value="" t-att-selected="state.form.fuel_type_secondary === ''">Select Fuel Type</option>
+                                                <t t-foreach="secondaryFuelTypeOptions" t-as="ft" t-key="ft.value">
+                                                    <option t-att-value="ft.value" t-att-selected="state.form.fuel_type_secondary === ft.value"><t t-esc="ft.label"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </t>
+                                </t>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sf-vf-legacy">
                 <div class="sf-mob-only sf-mob-image-box" t-on-click="onClickPhotoZone">
                     <t t-if="state.form.photoPreview">
                         <img t-att-src="state.form.photoPreview"/>
@@ -228,19 +556,46 @@ class SfVehicleFormView extends Component {
                             </t>
                         </div>
 
-                        <div class="sf-form-field" style="order:2;">
+                        <div class="sf-form-field" style="order:2;position:relative;">
                             <label class="sf-form-label">Make</label>
-                            <input class="sf-form-input" type="text" placeholder="Make" t-att-value="state.form.brand" t-on-input="(ev) => this.onField('brand', ev.target.value)"/>
+                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-att-class="state.attemptedSave and !state.form.brand ? 'sf-input-invalid' : ''" t-on-click.stop="onToggleMakeDropdown">
+                                <t t-esc="state.form.brand or 'Select Make'"/>
+                            </button>
+                            <t t-if="state.showMakeDropdown">
+                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                    <t t-foreach="makeOptions" t-as="mk" t-key="mk">
+                                        <div class="sf-mob-inline-panel-item" t-att-class="state.form.brand === mk ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectMakeMobile(mk)"><t t-esc="mk"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-if="state.attemptedSave and !state.form.brand">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
                         </div>
 
-                        <div class="sf-form-field" style="order:3;">
+                        <div class="sf-form-field" style="order:3;position:relative;">
                             <label class="sf-form-label">Model</label>
-                            <input class="sf-form-input" type="text" placeholder="Model" t-att-value="state.form.model" t-on-input="(ev) => this.onField('model', ev.target.value)"/>
+                            <button type="button" class="sf-form-select sf-mob-txn-toggle" t-att-class="state.attemptedSave and !state.form.model ? 'sf-input-invalid' : ''" t-on-click.stop="onToggleModelDropdown">
+                                <t t-esc="state.form.model or 'Select Model'"/>
+                            </button>
+                            <t t-if="state.showModelDropdown">
+                                <div class="sf-mob-inline-panel" t-on-click.stop="() => {}">
+                                    <t t-foreach="modelOptionList" t-as="md" t-key="md.id">
+                                        <div class="sf-mob-inline-panel-item" t-att-class="state.form.model === md.name ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectModelMobile(md.name)"><t t-esc="md.name"/></div>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-if="state.attemptedSave and !state.form.model">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
                         </div>
 
                         <div class="sf-form-field" style="order:4;">
                             <label class="sf-form-label">Year</label>
-                            <input class="sf-form-input" type="number" placeholder="Year" t-att-value="state.form.year" t-on-input="(ev) => this.onField('year', ev.target.value)"/>
+                            <input class="sf-form-input" t-att-class="state.attemptedSave and !state.form.year ? 'sf-input-invalid' : ''" type="number" placeholder="Year" t-att-value="state.form.year" t-on-input="(ev) => this.onField('year', ev.target.value)"/>
+                            <t t-if="state.attemptedSave and !state.form.year">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
                         </div>
 
                         </div>
@@ -257,8 +612,8 @@ class SfVehicleFormView extends Component {
                             </t>
                             <t t-else="">
                                 <div class="sf-input-suffix-wrap">
-                                    <input class="sf-form-input" type="number" t-att-value="state.form.initial_odometer" t-on-input="(ev) => this.onField('initial_odometer', ev.target.value)" t-on-blur="onOdoEditBlur" autofocus="autofocus"/>
-                                    <span class="sf-input-suffix">Km</span>
+                                    <input class="sf-form-input" type="number" t-att-value="state.form.current_odometer" t-on-input="(ev) => this.onField('current_odometer', ev.target.value)" t-on-blur="onOdoEditBlur" autofocus="autofocus"/>
+                                    <span class="sf-input-suffix"><t t-esc="odometerUnit"/></span>
                                 </div>
                                 <div class="sf-task-recurring-hint" style="margin-left:0;">*Overriding the odometer might lead to a change in fuel efficiency values and triggering of reminders.</div>
                             </t>
@@ -403,7 +758,7 @@ class SfVehicleFormView extends Component {
                     <div class="sf-mob-section-title sf-mob-section-title-first">Vehicle Configuration</div>
                     <div class="sf-form-field" style="position:relative;">
                         <label class="sf-form-label">Fuel Type</label>
-                        <button type="button" class="sf-form-select sf-mob-txn-toggle" t-on-click.stop="onToggleFuelTypeDropdown">
+                        <button type="button" class="sf-form-select sf-mob-txn-toggle" t-att-class="state.attemptedSave and !state.form.fuel_type ? 'sf-input-invalid' : ''" t-on-click.stop="onToggleFuelTypeDropdown">
                             <t t-esc="selectedFuelTypeLabel"/>
                         </button>
                         <t t-if="state.showFuelTypeDropdown">
@@ -412,6 +767,9 @@ class SfVehicleFormView extends Component {
                                     <div class="sf-mob-inline-panel-item" t-att-class="state.form.fuel_type === ft.value ? 'sf-mob-inline-panel-item-active' : ''" t-on-click="() => this.onSelectFuelType(ft.value)"><t t-esc="ft.label"/></div>
                                 </t>
                             </div>
+                        </t>
+                        <t t-if="state.attemptedSave and !state.form.fuel_type">
+                            <div class="sf-required-msg">This is required</div>
                         </t>
                     </div>
                     <div class="sf-form-field" style="position:relative;">
@@ -475,15 +833,18 @@ class SfVehicleFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Fuel Type</label>
-                            <select class="sf-form-select" t-on-change="(ev) => this.onField('fuel_type', ev.target.value)">
+                            <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.fuel_type ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('fuel_type', ev.target.value)">
                                 <option value="" t-att-selected="state.form.fuel_type === ''">Select Fuel Type</option>
                                 <t t-foreach="fuelTypeOptions" t-as="ft" t-key="ft.value">
                                     <option t-att-value="ft.value" t-att-selected="state.form.fuel_type === ft.value"><t t-esc="ft.label"/></option>
                                 </t>
                             </select>
+                            <t t-if="state.attemptedSave and !state.form.fuel_type">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
                         </div>
 
-                        <t t-if="state.form.fuel_type !== 'diesel'">
+                        <t t-if="dualFuelEligible">
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Dual Fuel</label>
                                 <div class="sf-dual-fuel-toggle-row">
@@ -514,7 +875,7 @@ class SfVehicleFormView extends Component {
                                 <label class="sf-form-label">Secondary Fuel Type</label>
                                 <select class="sf-form-select" t-on-change="(ev) => this.onField('fuel_type_secondary', ev.target.value)">
                                     <option value="" t-att-selected="state.form.fuel_type_secondary === ''">Select Fuel Type</option>
-                                    <t t-foreach="fuelTypeOptions" t-as="ft" t-key="ft.value">
+                                    <t t-foreach="secondaryFuelTypeOptions" t-as="ft" t-key="ft.value">
                                         <option t-att-value="ft.value" t-att-selected="state.form.fuel_type_secondary === ft.value"><t t-esc="ft.label"/></option>
                                     </t>
                                 </select>
@@ -550,6 +911,7 @@ class SfVehicleFormView extends Component {
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
             </t>
 
@@ -632,40 +994,28 @@ class SfVehicleFormView extends Component {
                             <input class="sf-form-input" type="text" placeholder="Oil Capacity" t-att-value="state.form.oil_capacity" t-on-input="(ev) => this.onField('oil_capacity', ev.target.value)"/>
                         </div>
                         <div class="sf-form-field sf-form-field-vehicle sf-spec-fuel-tank">
-                            <label class="sf-form-label">Fuel Tank Capacity</label>
-                            <input class="sf-form-input" t-att-class="state.attemptedSave and state.form.fuel_tank_capacity === '' ? 'sf-input-invalid' : ''" type="text" placeholder="Fuel Tank Capacity" t-att-value="state.form.fuel_tank_capacity" t-on-input="(ev) => this.onField('fuel_tank_capacity', ev.target.value)"/>
+                            <label class="sf-form-label">Fuel Tank Capacity<t t-if="state.form.dual_fuel"> (<t t-esc="fuelLabel(state.form.fuel_type)"/>)</t></label>
+                            <div class="sf-input-suffix-wrap">
+                                <input class="sf-form-input" t-att-class="state.attemptedSave and state.form.fuel_tank_capacity === '' ? 'sf-input-invalid' : ''" type="text" placeholder="Fuel Tank Capacity" t-att-value="state.form.fuel_tank_capacity" t-on-input="(ev) => this.onField('fuel_tank_capacity', ev.target.value)"/>
+                                <span class="sf-input-suffix"><t t-esc="tankUnit(state.form.fuel_type)"/></span>
+                            </div>
                             <t t-if="state.attemptedSave and state.form.fuel_tank_capacity === ''">
+                                <div class="sf-required-msg">This is required</div>
+                            </t>
+                        </div>
+                        <div class="sf-form-field sf-form-field-vehicle sf-spec-fuel-tank-secondary" t-if="state.form.dual_fuel">
+                            <label class="sf-form-label">Fuel Tank Capacity (<t t-esc="fuelLabel(state.form.fuel_type_secondary) || 'Secondary fuel'"/>)</label>
+                            <div class="sf-input-suffix-wrap">
+                                <input class="sf-form-input" t-att-class="state.attemptedSave and !(state.form.fuel_tank_capacity_secondary || '').trim() ? 'sf-input-invalid' : ''" type="text" placeholder="Fuel Tank Capacity" t-att-value="state.form.fuel_tank_capacity_secondary" t-on-input="(ev) => this.onField('fuel_tank_capacity_secondary', ev.target.value)"/>
+                                <span class="sf-input-suffix"><t t-esc="tankUnit(state.form.fuel_type_secondary)"/></span>
+                            </div>
+                            <t t-if="state.attemptedSave and !(state.form.fuel_tank_capacity_secondary || '').trim()">
                                 <div class="sf-required-msg">This is required</div>
                             </t>
                         </div>
                     </div>
                     </div>
 
-                    <div class="sf-mob-section-card sf-mob-specs-card">
-                    <div class="sf-vehicle-specs-heading sf-desktop-only">Custom Specifications</div>
-                    <div class="sf-vehicle-divider-full sf-vehicle-specs-hr sf-desktop-only"></div>
-                    <div class="sf-mob-section-title sf-mob-only">Custom Specifications</div>
-                    <t t-foreach="state.form.customSpecs" t-as="cs" t-key="cs.key">
-                        <div class="sf-mileage-top-row sf-custom-spec-row sf-desktop-only">
-                            <div class="sf-form-field sf-custom-spec-field">
-                                <label class="sf-form-label">Detail Title</label>
-                                <input class="sf-form-input" type="text" placeholder="Detail Title" t-att-value="cs.name" t-on-input="(ev) => this.onCustomSpecField(cs, 'name', ev.target.value)"/>
-                            </div>
-                            <div class="sf-form-field sf-custom-spec-field">
-                                <label class="sf-form-label">Detail</label>
-                                <input class="sf-form-input" type="text" placeholder="Detail" t-att-value="cs.value" t-on-input="(ev) => this.onCustomSpecField(cs, 'value', ev.target.value)"/>
-                            </div>
-                            <button type="button" class="sf-task-remove-btn sf-custom-spec-remove" t-on-click="() => this.onRemoveCustomSpec(cs)">&#10005;</button>
-                        </div>
-                    </t>
-                    <t t-if="state.form.customSpecs.length">
-                        <div class="sf-mob-only sf-mob-specs-summary" t-on-click="onOpenAddSpecSheet">
-                            <t t-esc="state.form.customSpecs.length"/> specification<t t-if="state.form.customSpecs.length !== 1">s</t> added
-                        </div>
-                    </t>
-                    <button type="button" class="sf-add-outline-btn sf-desktop-only" t-on-click="onAddCustomSpec">+ Add Fields</button>
-                    <button type="button" class="sf-mob-add-specs-btn sf-mob-only" t-on-click="onOpenAddSpecSheet">Add Specifications</button>
-                    </div>
                 </div>
             </t>
 
@@ -675,10 +1025,10 @@ class SfVehicleFormView extends Component {
                     <div class="sf-doc-list sf-desktop-only">
                         <t t-foreach="state.documents" t-as="doc" t-key="doc.key">
                             <div class="sf-doc-list-item" t-att-class="doc.key === state.selectedDocKey ? 'sf-doc-list-item-active' : ''" t-on-click="() => this.onSelectDocument(doc.key)">
-                                <t t-esc="doc.document_name_label || 'Untitled Document'"/>
+                                <t t-esc="doc.document_name_label || 'Unnamed document'"/>
                             </div>
                         </t>
-                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+ Add New Document</div>
+                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+Add New Document</div>
                     </div>
 
                     <t t-if="!state.mobDocDetailOpen">
@@ -715,10 +1065,106 @@ class SfVehicleFormView extends Component {
                         <div class="sf-doc-detail" t-att-class="!state.mobDocDetailOpen ? 'sf-mob-doc-detail-hidden' : ''">
                             <div class="sf-form-field sf-mob-doc-name-field">
                                 <label class="sf-form-label">Document Name</label>
-                                <input class="sf-form-input" t-att-class="state.attemptedSave and !selectedDocument.document_name_label ? 'sf-input-invalid' : ''" type="text" placeholder="Document Name" t-att-value="selectedDocument.document_name_label" t-on-input="(ev) => this.onDocInlineField(selectedDocument, 'document_name_label', ev.target.value)"/>
+                                <div class="sf-dd-wrap sf-vf-dd">
+                                    <button type="button" class="sf-form-select sf-dd-toggle sf-docname-toggle" t-att-class="state.attemptedSave and !selectedDocument.document_name_label ? 'sf-input-invalid' : ''" t-on-click="() => this.onToggleDd('docname')">
+                                        <span t-att-class="selectedDocument.document_name_label ? '' : 'sf-vf-placeholder'"><t t-esc="selectedDocument.document_name_label or (state.isAdmin ? 'Select or Create a Document Name' : 'Select a Document Name')"/></span>
+                                    </button>
+                                    <t t-if="state.dd.open === 'docname'">
+                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                            <div class="sf-dd-search">
+                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Document Name" autofocus="autofocus"/>
+                                            </div>
+                                            <div class="sf-dd-list">
+                                                <t t-if="canCreateDdOption">
+                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('docname')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                </t>
+                                                <t t-foreach="filteredDdOptions" t-as="dn" t-key="dn.id">
+                                                    <div class="sf-dd-item sf-docname-item" t-att-class="selectedDocument.document_name_label === dn.name ? 'sf-dd-item-active' : ''" t-on-click="() => state.docNameDeleteId === dn.id ? null : this.onSelectDocName(dn.name)">
+                                                        <t t-if="state.docNameDeleteId === dn.id">
+                                                            <span class="sf-docname-ask">Delete "<t t-esc="dn.name"/>"?</span>
+                                                            <span class="sf-docname-actions">
+                                                                <b class="sf-docname-yes" t-on-click.stop="() => this.onConfirmDeleteDocName(dn)">Yes</b>
+                                                                <b class="sf-docname-no" t-on-click.stop="onCancelDeleteDocName">No</b>
+                                                            </span>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <span><t t-esc="dn.name"/></span>
+                                                            <t t-if="state.isAdmin">
+                                                                <b class="sf-docname-del" title="Delete this name" t-on-click.stop="() => this.onAskDeleteDocName(dn.id)">&#10005;</b>
+                                                            </t>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                    <div class="sf-dd-empty">No matches</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
                                 <t t-if="state.attemptedSave and !selectedDocument.document_name_label">
                                     <div class="sf-required-msg">This is required</div>
                                 </t>
+                            </div>
+
+                            <div class="sf-doc-agent-wrap">
+                                <div class="sf-doc-agent-row">
+                                    <div class="sf-form-field sf-doc-agent-field">
+                                        <label class="sf-form-label">Agent Name</label>
+                                        <div class="sf-dd-wrap sf-vf-dd">
+                                            <button type="button" class="sf-form-select sf-dd-toggle sf-docname-toggle" t-on-click="() => this.onToggleDd('agent')">
+                                                <span t-att-class="selectedDocument.agent_label ? '' : 'sf-vf-placeholder'"><t t-esc="selectedDocument.agent_label or 'Select or Create an Agent'"/></span>
+                                            </button>
+                                            <t t-if="state.dd.open === 'agent'">
+                                                <div class="sf-dd-panel" t-on-click.stop="() => {}">
+                                                    <t t-if="state.agentForm.open">
+                                                        <div class="sf-agent-form">
+                                                            <div class="sf-agent-form-title">New Agent</div>
+                                                            <label class="sf-form-label">Agent Name <b class="sf-doc-rem-req">*</b></label>
+                                                            <input class="sf-form-input" type="text" placeholder="Agent Name" t-att-class="state.agentForm.attempted and !state.agentForm.name.trim() ? 'sf-input-invalid' : ''" t-att-value="state.agentForm.name" t-on-input="(ev) => state.agentForm.name = ev.target.value"/>
+                                                            <label class="sf-form-label">Mobile Number <b class="sf-doc-rem-req">*</b></label>
+                                                            <input class="sf-form-input" type="tel" inputmode="tel" placeholder="Mobile Number" t-att-class="state.agentForm.attempted and !agentFormPhoneOk ? 'sf-input-invalid' : ''" t-att-value="state.agentForm.phone" t-on-input="onAgentFormPhone"/>
+                                                            <t t-if="state.agentForm.attempted and !agentFormPhoneOk">
+                                                                <div class="sf-required-msg">Enter a mobile number with at least 10 digits</div>
+                                                            </t>
+                                                            <div class="sf-agent-form-actions">
+                                                                <button type="button" class="sf-add-outline-btn" t-on-click="onCancelAgentForm">Cancel</button>
+                                                                <button type="button" class="sf-add-outline-btn sf-agent-form-save" t-on-click="onSaveAgentForm">Add Agent</button>
+                                                            </div>
+                                                        </div>
+                                                    </t>
+                                                    <t t-else="">
+                                                    <div class="sf-dd-search">
+                                                        <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create an Agent" autofocus="autofocus"/>
+                                                    </div>
+                                                    <div class="sf-dd-list">
+                                                        <t t-if="canCreateDdOption">
+                                                            <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('agent')">+ Create "<t t-esc="state.dd.search"/>"</div>
+                                                        </t>
+                                                        <t t-foreach="filteredDdOptions" t-as="ag" t-key="ag.id">
+                                                            <div class="sf-dd-item sf-docname-item" t-att-class="selectedDocument.agent_id === ag.id ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectAgent(ag)">
+                                                                <span><t t-esc="ag.name"/></span>
+                                                                <t t-if="ag.phone"><span class="sf-agent-phone"><t t-esc="ag.phone"/></span></t>
+                                                            </div>
+                                                        </t>
+                                                        <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
+                                                            <div class="sf-dd-empty">No matches</div>
+                                                        </t>
+                                                    </div>
+                                                    </t>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div class="sf-form-field sf-doc-agent-field">
+                                        <label class="sf-form-label">Agent Mobile Number</label>
+                                        <input class="sf-form-input" type="tel" inputmode="tel" placeholder="Mobile Number" t-att-class="state.attemptedSave and selectedDocument.agent_id and !isPhoneOk(selectedDocument.agent_phone) ? 'sf-input-invalid' : ''" t-att-disabled="!selectedDocument.agent_id" t-att-value="selectedDocument.agent_phone" t-on-input="onDocAgentPhone"/>
+                                        <t t-if="state.attemptedSave and selectedDocument.agent_id and !isPhoneOk(selectedDocument.agent_phone)">
+                                            <div class="sf-required-msg">Enter a mobile number with at least 10 digits</div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="sf-doc-rem-hint sf-doc-agent-hint">Who this document was made through &#8211; pick an agent you added before, or create a new one. Contact them for renewal or any issue.</div>
                             </div>
 
                             <label class="sf-mf-checkbox-row2 sf-desktop-only">
@@ -729,7 +1175,7 @@ class SfVehicleFormView extends Component {
                             <t t-if="selectedDocument.file_name">
                                 <div class="sf-doc-preview-row sf-desktop-only">
                                     <div class="sf-doc-preview-box">
-                                        <t t-if="selectedDocument.file_data">
+                                        <t t-if="selectedDocument.file_data and !isPdfDoc(selectedDocument)">
                                             <div class="sf-doc-preview-imgwrap">
                                                 <img t-att-src="'data:image/*;base64,' + selectedDocument.file_data"/>
                                                 <div class="sf-doc-preview-overlay">
@@ -743,22 +1189,30 @@ class SfVehicleFormView extends Component {
                                             </div>
                                         </t>
                                         <t t-else="">
-                                            <div class="sf-doc-preview-filename"><t t-esc="selectedDocument.file_name"/></div>
+                                            <div class="sf-doc-preview-filename sf-doc-pdf-card">
+                                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 4v13h13" stroke="#14325c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="2" width="12" height="12" rx="2.5" fill="#14325c"/><text x="15" y="10.3" font-size="4.6" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
+                                                <t t-if="selectedDocument.file_data">
+                                                    <a class="sf-doc-pdf-name sf-doc-pdf-name-link" title="Open this document" t-on-click="onViewDocPdf"><t t-esc="selectedDocument.file_name"/></a>
+                                                    <a class="sf-doc-pdf-view" t-on-click="onViewDocPdf">View PDF</a>
+                                                    <a class="sf-doc-pdf-view" t-on-click="onDownloadDocPdf">Download</a>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                </t>
+                                            </div>
                                         </t>
                                     </div>
                                     <button type="button" class="sf-add-outline-btn" t-on-click="onClickDocChangeZone">Change</button>
                                 </div>
 
                                 <div class="sf-mob-only sf-mob-doc-preview-wrap">
-                                    <t t-if="currentDocPhoto">
+                                    <t t-if="currentDocPhoto and !isPdfDoc(selectedDocument)">
                                         <div class="sf-mob-doc-preview-imgwrap">
                                             <img t-att-src="'data:image/*;base64,' + currentDocPhoto.file_data" t-attf-style="transform: rotate({{currentDocPhoto.rotation}}deg);"/>
                                             <span class="sf-mob-doc-preview-badge"><t t-esc="state.docPreviewIndex + 1"/> of <t t-esc="currentDocPhotoCount"/></span>
                                             <div class="sf-mob-doc-preview-actions">
-                                                <button type="button" class="sf-mob-doc-preview-action-btn" t-on-click="onClickDocAddPhoto" aria-label="Add photo">
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                                </button>
-                                                <button type="button" class="sf-mob-doc-preview-action-btn" t-on-click="onShareDocFile" aria-label="Share">
+                                                                                                <button type="button" class="sf-mob-doc-preview-action-btn" t-on-click="onShareDocFile" aria-label="Share">
                                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                                                 </button>
                                             </div>
@@ -787,7 +1241,18 @@ class SfVehicleFormView extends Component {
                                         </div>
                                     </t>
                                     <t t-else="">
-                                        <div class="sf-doc-preview-filename"><t t-esc="selectedDocument.file_name"/></div>
+                                        <div class="sf-doc-preview-filename sf-doc-pdf-card">
+                                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 4v13h13" stroke="#14325c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="2" width="12" height="12" rx="2.5" fill="#14325c"/><text x="15" y="10.3" font-size="4.6" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
+                                                <t t-if="selectedDocument.file_data">
+                                                    <a class="sf-doc-pdf-name sf-doc-pdf-name-link" title="Open this document" t-on-click="onViewDocPdf"><t t-esc="selectedDocument.file_name"/></a>
+                                                    <a class="sf-doc-pdf-view" t-on-click="onViewDocPdf">View PDF</a>
+                                                    <a class="sf-doc-pdf-view" t-on-click="onDownloadDocPdf">Download</a>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="sf-doc-pdf-name"><t t-esc="selectedDocument.file_name"/></span>
+                                                    <span class="sf-doc-pdf-missing">No file stored &#8211; use Change to upload it again</span>
+                                                </t>
+                                            </div>
                                     </t>
                                     <div class="sf-mob-specs-summary sf-mob-doc-fields-summary" t-on-click="onOpenDocDetailSheet">
                                         <t t-esc="selectedDocument.customDetails.length"/> field<t t-if="selectedDocument.customDetails.length !== 1">s</t> added
@@ -813,7 +1278,10 @@ class SfVehicleFormView extends Component {
                                             </svg>
                                         </span>
                                     </t>
-                                    <span class="sf-desktop-only">Drag &amp; drop your file here <a class="sf-attach-browse-link" t-on-click.stop="onClickDocChangeZone">or click to select file</a></span>
+                                    <span class="sf-desktop-only sf-vf-upload-doc">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Upload Document</span>
+                                    </span>
                                 </div>
                                 <t t-if="state.attemptedSave and !selectedDocument.file_name">
                                     <div class="sf-required-msg">This is required</div>
@@ -875,14 +1343,16 @@ class SfVehicleFormView extends Component {
                                     </div>
                                 </div>
                             </t>
-                            <input type="file" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
+                            <input type="file" accept=".pdf,application/pdf" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="docFileInputCamera" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="docFileInputGallery" t-on-change="onDocFileChange" style="display:none;"/>
 
-                            <div class="sf-doc-updated-row sf-desktop-only">
-                                <span class="sf-form-label">Updated Date</span>
-                                <span><t t-esc="docUpdatedDateDisplay(selectedDocument)"/></span>
-                            </div>
+                            <t t-if="selectedDocument.id">
+                                <div class="sf-doc-updated-row sf-desktop-only">
+                                    <span class="sf-form-label">Updated Date</span>
+                                    <span><t t-esc="docUpdatedDateDisplay(selectedDocument)"/></span>
+                                </div>
+                            </t>
 
                             <t t-foreach="selectedDocument.customDetails" t-as="cd" t-key="cd.key">
                                 <div class="sf-mileage-top-row sf-custom-spec-row sf-desktop-only">
@@ -901,8 +1371,100 @@ class SfVehicleFormView extends Component {
                                 <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onAddDocDetail(selectedDocument)">+ Add Details</button>
                             </div>
 
+                            <t t-if="selectedDocument.versions.length">
+                                <div class="sf-doc-versions sf-desktop-only">
+                                    <div class="sf-doc-versions-title">Previous versions (<t t-esc="selectedDocument.versions.length"/>)</div>
+                                    <div class="sf-doc-versions-hint">Replaced files are always kept.</div>
+                                    <t t-foreach="selectedDocument.versions" t-as="pv" t-key="pv.id">
+                                        <div class="sf-doc-version-row">
+                                            <span class="sf-doc-version-name"><t t-esc="pv.file_name"/></span>
+                                            <span class="sf-doc-version-date">replaced <t t-esc="pv.replaced_on"/><t t-if="pv.replaced_by"> by <t t-esc="pv.replaced_by"/></t></span>
+                                            <a class="sf-doc-pdf-view" t-on-click="() => this.onViewDocVersion(pv)">View PDF</a>
+                                            <a class="sf-doc-pdf-view" t-on-click="() => this.onDownloadDocVersion(pv)">Download</a>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+
+                            <div class="sf-doc-reminder">
+                                <label class="sf-mf-checkbox-row2">
+                                    <input type="checkbox" t-att-checked="selectedDocument.reminder.enabled" t-att-disabled="isReminderLocked(selectedDocument)" t-on-change="(ev) => selectedDocument.reminder.enabled = ev.target.checked"/>
+                                    <t t-if="isReminderLocked(selectedDocument)">Expiry reminder <b class="sf-doc-rem-req">(required)</b></t>
+                                    <t t-else="">Set an expiry reminder for this document</t>
+                                </label>
+                                <t t-if="selectedDocument.reminder.enabled">
+                                    <div class="sf-doc-rem-hint">Shows up under Reminders &#8250; Vehicle Renewals.
+                                        <t t-if="selectedDocument.id and selectedDocument.fileChanged"> You changed the file, so set its expiry date again<t t-if="selectedDocument.reminder.prevDue"> (previous expiry: <t t-esc="selectedDocument.reminder.prevDue"/>)</t>.</t>
+                                    </div>
+                                    <div class="sf-doc-rem-body">
+                                        <div class="sf-form-field sf-doc-rem-field">
+                                            <label class="sf-form-label">Expiry Date</label>
+                                            <input class="sf-form-input" type="date" t-att-class="state.attemptedSave and !selectedDocument.reminder.due_date ? 'sf-input-invalid' : ''" t-att-value="selectedDocument.reminder.due_date" t-on-input="(ev) => selectedDocument.reminder.due_date = ev.target.value"/>
+                                            <t t-if="state.attemptedSave and !selectedDocument.reminder.due_date">
+                                                <div class="sf-required-msg">This is required</div>
+                                            </t>
+                                        </div>
+                                        <div class="sf-form-field sf-doc-rem-field">
+                                            <label class="sf-form-label">Renew every <span class="sf-doc-rem-opt">(optional, if it renews regularly)</span></label>
+                                            <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-doc-rem-duration">
+                                                <input class="sf-form-input" type="number" min="0" placeholder="Duration" t-att-value="selectedDocument.reminder.renew_value" t-on-input="(ev) => selectedDocument.reminder.renew_value = ev.target.value"/>
+                                                <select class="sf-qty-unit-select" t-on-change="(ev) => selectedDocument.reminder.renew_unit = ev.target.value">
+                                                    <option value="days" t-att-selected="selectedDocument.reminder.renew_unit === 'days'">Days</option>
+                                                    <option value="weeks" t-att-selected="selectedDocument.reminder.renew_unit === 'weeks'">Weeks</option>
+                                                    <option value="months" t-att-selected="selectedDocument.reminder.renew_unit === 'months'">Months</option>
+                                                    <option value="years" t-att-selected="selectedDocument.reminder.renew_unit === 'years'">Years</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="sf-form-field sf-doc-rem-field">
+                                            <label class="sf-form-label">Notify me <span class="sf-doc-rem-opt">before it expires</span></label>
+                                            <div class="sf-input-suffix-wrap sf-input-suffix-wrap-select sf-doc-rem-duration">
+                                                <input class="sf-form-input" type="number" min="0" placeholder="Duration" t-att-value="selectedDocument.reminder.notify_value" t-on-input="(ev) => selectedDocument.reminder.notify_value = ev.target.value"/>
+                                                <select class="sf-qty-unit-select" t-on-change="(ev) => selectedDocument.reminder.notify_unit = ev.target.value">
+                                                    <option value="days" t-att-selected="selectedDocument.reminder.notify_unit === 'days'">Days</option>
+                                                    <option value="weeks" t-att-selected="selectedDocument.reminder.notify_unit === 'weeks'">Weeks</option>
+                                                    <option value="months" t-att-selected="selectedDocument.reminder.notify_unit === 'months'">Months</option>
+                                                    <option value="years" t-att-selected="selectedDocument.reminder.notify_unit === 'years'">Years</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="sf-form-field sf-doc-rem-field sf-doc-rem-wide">
+                                            <label class="sf-form-label">Send notification to <b class="sf-doc-rem-req">*</b></label>
+                                            <div class="sf-doc-recip-wrap">
+                                                <div class="sf-mr-recip-box" t-att-class="state.attemptedSave and !selectedDocument.reminder.user_ids.length ? 'sf-input-invalid' : ''" t-on-click="onOpenDocRecipients">
+                                                    <t t-foreach="docReminderRecipients" t-as="ru" t-key="ru.id">
+                                                        <span class="sf-mr-recip-chip"><t t-esc="ru.name"/><b t-on-click.stop="() => this.onRemoveDocRecipient(ru.id)">&#10005;</b></span>
+                                                    </t>
+                                                    <input type="text" class="sf-mr-recip-input" placeholder="Notification Recipients" t-att-value="selectedDocument.reminder.recipSearch" t-on-input="onDocRecipientSearch" t-on-focus="onOpenDocRecipients"/>
+                                                    <span class="sf-mr-recip-chevron">&#8964;</span>
+                                                </div>
+                                                <t t-if="state.attemptedSave and !selectedDocument.reminder.user_ids.length">
+                                                    <div class="sf-required-msg">Choose at least one user to notify</div>
+                                                </t>
+                                                <t t-if="selectedDocument.reminder.showRecip">
+                                                    <div class="sf-mr-recip-panel">
+                                                        <t t-if="docReminderFilteredUsers.length === 0">
+                                                            <div class="sf-tpl-dropdown-empty">No options</div>
+                                                        </t>
+                                                        <t t-foreach="docReminderFilteredUsers" t-as="ru" t-key="ru.id">
+                                                            <div class="sf-mr-recip-item" t-on-click="() => this.onAddDocRecipient(ru.id)"><t t-esc="ru.name"/></div>
+                                                        </t>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                        <div class="sf-form-field sf-doc-rem-field sf-doc-rem-wide">
+                                            <label class="sf-form-label">Notification Email Preview</label>
+                                            <textarea class="sf-form-input sf-mr-email-preview" placeholder="Any instructions to be added in the notification email (optional)" t-att-value="selectedDocument.reminder.note" t-on-input="(ev) => selectedDocument.reminder.note = ev.target.value"></textarea>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+
                             <div class="sf-vehicle-divider-full sf-doc-details-hr sf-desktop-only"></div>
-                            <button type="button" class="sf-add-outline-btn sf-desktop-only" t-on-click="() => this.onRemoveDocumentInline(selectedDocument)">Remove Document</button>
+                            <t t-if="!selectedDocument.id or state.isAdmin">
+                                <button type="button" class="sf-add-outline-btn sf-desktop-only" t-on-click="() => this.onRemoveDocumentInline(selectedDocument)">Remove Document</button>
+                            </t>
                         </div>
                     </t>
                 </div>
@@ -1100,6 +1662,27 @@ class SfVehicleFormView extends Component {
     </t>
 </div>`;
 
+    /* Models offered for the chosen Make (all models when no Make is set). */
+    get modelOptionList() {
+        const brand = (this.state.form.brand || "").trim().toLowerCase();
+        const seen = new Set();
+        const out = [];
+        for (const m of this.state.vehicleModels) {
+            if (brand && (m.brand || "").toLowerCase() !== brand) continue;
+            const key = (m.name || "").toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ id: m.id, name: m.name });
+        }
+        return out.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    get makeOptions() {
+        const vt = this.state.vehicleTypes.find(t => this.isSel(t.id, this.state.form.vehicle_type_id));
+        const key = vt ? (vt.name || "").replace(/\s+/g, "").toLowerCase() : "";
+        return MAKES_BY_VEHICLE_TYPE[key] || MAKE_OPTIONS;
+    }
+
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
@@ -1128,8 +1711,12 @@ class SfVehicleFormView extends Component {
             if (!ev.target.closest(".sf-dd-wrap")) {
                 this.state.dd.open = null;
             }
+            const _sd = this.selectedDocument;
+            if (_sd && _sd.reminder && !ev.target.closest(".sf-doc-recip-wrap")) _sd.reminder.showRecip = false;
             if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
                 this.state.showVehicleTypeDropdown = false;
+                this.state.showMakeDropdown = false;
+                this.state.showModelDropdown = false;
                 this.state.showFuelTypeDropdown = false;
                 this.state.showPrimaryMeterDropdown = false;
             }
@@ -1146,11 +1733,17 @@ class SfVehicleFormView extends Component {
             attemptedSave: false,
             showOdoEdit: false,
             showVehicleTypeDropdown: false,
+            showMakeDropdown: false,
+            docNameDeleteId: null,
+            showModelDropdown: false,
+            vehicleModels: [],
             showFuelTypeDropdown: false,
             showPrimaryMeterDropdown: false,
             showAssignedUsersSheet: false,
             originalOdometer: 0,
             showOdoOverrideConfirm: false,
+            canManage: false,
+            isAdmin: false,
             showDeleteConfirm: false,
             showInactivateConfirm: false,
             showVinScanner: false,
@@ -1160,6 +1753,8 @@ class SfVehicleFormView extends Component {
             groups: [],
             users: [],
             documentNames: [],
+            agents: [],
+            agentForm: { open: false, name: "", phone: "", attempted: false },
             userSearchText: "",
 
             dd: { open: null, search: "" },
@@ -1194,15 +1789,19 @@ class SfVehicleFormView extends Component {
                 group_id: "",
                 assigned_user_ids: [],
                 initial_odometer: "",
+                current_odometer: 0,
                 fuel_type: "diesel",
                 dual_fuel: false,
                 fuel_type_secondary: "",
                 has_def: false,
                 fuel_tank_capacity: "",
+                fuel_tank_capacity_secondary: "",
                 purchase_price: "",
                 primary_meter: "km",
                 active: true,
                 out_of_service: false,
+                asset_condition: "",
+                recommend_maintenance_schedule: false,
                 image_1920: "",
                 photoPreview: "",
                 spec_width: "",
@@ -1261,7 +1860,10 @@ class SfVehicleFormView extends Component {
             id: false,
             document_name_id: "",
             document_name_label: "",
-            available_to_driver: false,
+            agent_id: "",
+            agent_label: "",
+            agent_phone: "",
+            available_to_driver: true,
             file_name: "",
             file_data: "",
             fileChanged: false,
@@ -1269,7 +1871,89 @@ class SfVehicleFormView extends Component {
             updated_date: this._todayLocal(),
             customDetails: [],
             extraImages: [],
+            reminder: { ...this._emptyReminder(), enabled: true },
+            versions: [],
         };
+    }
+    /* The expiry reminder is mandatory for a new document, for any document that
+       already has one, and for a document whose file was just changed. */
+    isReminderLocked(doc) {
+        return !!doc && (!doc.id || doc.reminder.loaded || doc.fileChanged);
+    }
+    _emptyReminder() {
+        return {
+            enabled: false, loaded: false, due_date: "", prevDue: "",
+            renew_value: "", renew_unit: "days",
+            notify_value: "", notify_unit: "days",
+            user_ids: [], note: "", recipSearch: "", showRecip: false,
+        };
+    }
+    _toDays(value, unit) {
+        const n = parseInt(value) || 0;
+        return n * ({ days: 1, weeks: 7, months: 30, years: 365 }[unit] || 1);
+    }
+    _fromDays(days) {
+        const n = parseInt(days) || 0;
+        if (!n) return { value: "", unit: "days" };
+        if (n % 365 === 0) return { value: n / 365, unit: "years" };
+        if (n % 30 === 0) return { value: n / 30, unit: "months" };
+        if (n % 7 === 0) return { value: n / 7, unit: "weeks" };
+        return { value: n, unit: "days" };
+    }
+    /* Earlier files of a document (kept whenever a file is replaced). */
+    async _loadDocVersions(docIds) {
+        if (!docIds.length) return;
+        try {
+            const vers = await this.orm.searchRead(
+                "simply.fleet.document.version",
+                [["document_id", "in", docIds]],
+                ["document_id", "file_name", "replaced_on", "replaced_by_id"],
+                { limit: 0, order: "id desc" }
+            );
+            for (const doc of this.state.documents) {
+                if (!docIds.includes(doc.id)) continue;
+                doc.versions = vers
+                    .filter(v => v.document_id[0] === doc.id)
+                    .map(v => ({
+                        id: v.id,
+                        file_name: v.file_name || "Earlier file",
+                        replaced_on: (v.replaced_on || "").slice(0, 10),
+                        replaced_by: Array.isArray(v.replaced_by_id) ? v.replaced_by_id[1] : "",
+                    }));
+            }
+        } catch (e) { /* versions are optional */ }
+    }
+    async onViewDocVersion(v) {
+        const [rec] = await this.orm.read("simply.fleet.document.version", [v.id], ["document_file"]);
+        if (rec && rec.document_file) window.open(this._pdfBlobUrl(rec.document_file), "_blank");
+    }
+    async onDownloadDocVersion(v) {
+        const [rec] = await this.orm.read("simply.fleet.document.version", [v.id], ["document_file"]);
+        if (rec && rec.document_file) this._downloadPdf(rec.document_file, v.file_name);
+    }
+    async _loadDocReminders(docIds) {
+        if (!docIds.length) return;
+        try {
+            const rems = await this.orm.searchRead(
+                "simply.fleet.vehicle.renewal",
+                [["document_id", "in", docIds]],
+                ["document_id", "due_date", "recurring_interval_days", "notify_before_days", "notify_user_ids", "notify_email_note"],
+                { limit: 0, context: { active_test: false } }
+            );
+            for (const r of rems) {
+                const doc = this.state.documents.find(d => d.id === r.document_id[0]);
+                if (!doc) continue;
+                const renew = this._fromDays(r.recurring_interval_days);
+                const notify = this._fromDays(r.notify_before_days);
+                doc.reminder = {
+                    ...this._emptyReminder(),
+                    enabled: true, loaded: true, due_date: r.due_date || "",
+                    renew_value: renew.value, renew_unit: renew.unit,
+                    notify_value: notify.value, notify_unit: notify.unit,
+                    user_ids: r.notify_user_ids || [], note: r.notify_email_note || "",
+                };
+            }
+        } catch (e) { /* no access to renewals: documents still load */ }
     }
     _parseDocDetails(raw) {
         if (!raw) return [];
@@ -1288,6 +1972,13 @@ class SfVehicleFormView extends Component {
     }
 
     async _load() {
+        try {
+            this.state.canManage = !!(await this.orm.call("res.users", "has_group", ["simply_fleet.group_simply_fleet_manager"]));
+        } catch (e) { this.state.canManage = false; }
+        /* Only the system Admin may create new Vehicle Types and Makes. */
+        try {
+            this.state.isAdmin = !!(await this.orm.call("res.users", "has_group", ["base.group_system"]));
+        } catch (e) { this.state.isAdmin = false; }
         const [vehicleTypes, groups, users, documentNames] = await Promise.all([
             this.orm.searchRead("simply.fleet.vehicle.type", [], ["id", "name", "code"], { limit: 0 }),
             this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name", "fleet_manager_ids"], { limit: 0 }),
@@ -1295,16 +1986,22 @@ class SfVehicleFormView extends Component {
             this.orm.searchRead("simply.fleet.document.name", [], ["id", "name"], { limit: 0 }),
         ]);
         this.state.vehicleTypes = vehicleTypes;
+        try {
+            this.state.vehicleModels = await this.orm.searchRead("simply.fleet.vehicle.model", [], ["id", "name", "brand"], { limit: 0 });
+        } catch (e) { this.state.vehicleModels = []; }
         this.state.groups = groups;
         this.state.users = users;
         this.state.documentNames = documentNames;
+        try {
+            this.state.agents = await this.orm.searchRead("simply.fleet.document.agent", [], ["id", "name", "phone"], { order: "name", limit: 0 });
+        } catch (e) { this.state.agents = []; }
 
         if (this.state.resId) {
             const [rec] = await this.orm.read("simply.fleet.vehicle", [this.state.resId], [
                 "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
-                "group_id", "assigned_user_ids", "initial_odometer",
-                "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "purchase_price", "primary_meter", "active",
-                "state", "image_1920",
+                "group_id", "assigned_user_ids", "initial_odometer", "current_odometer",
+                "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "fuel_tank_capacity_secondary", "purchase_price", "primary_meter", "active",
+                "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
                 "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
                 "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
                 "fuel_quality", "oil", "oil_capacity", "custom_specs",
@@ -1320,15 +2017,19 @@ class SfVehicleFormView extends Component {
                 group_id: Array.isArray(rec.group_id) ? rec.group_id[0] : "",
                 assigned_user_ids: rec.assigned_user_ids || [],
                 initial_odometer: rec.initial_odometer || "",
+                current_odometer: rec.current_odometer || 0,
                 fuel_type: rec.fuel_type || "",
                 dual_fuel: rec.dual_fuel || false,
                 fuel_type_secondary: rec.fuel_type_secondary || "",
                 has_def: rec.has_def || false,
                 fuel_tank_capacity: rec.fuel_tank_capacity || "",
+                fuel_tank_capacity_secondary: rec.fuel_tank_capacity_secondary || "",
                 purchase_price: rec.purchase_price || "",
                 primary_meter: rec.primary_meter || "km",
                 active: rec.active !== false,
                 out_of_service: rec.state === "maintenance",
+                asset_condition: rec.asset_condition || "",
+                recommend_maintenance_schedule: !!rec.recommend_maintenance_schedule,
                 spec_width: rec.spec_width || "",
                 spec_height: rec.spec_height || "",
                 spec_length: rec.spec_length || "",
@@ -1346,12 +2047,12 @@ class SfVehicleFormView extends Component {
                 image_1920: rec.image_1920 || "",
                 photoPreview: rec.image_1920 ? ("data:image/png;base64," + rec.image_1920) : "",
             });
-            this.state.originalOdometer = rec.initial_odometer || 0;
+            this.state.originalOdometer = rec.current_odometer || 0;
 
             const docs = await this.orm.searchRead(
                 "simply.fleet.document",
                 [["vehicle_id", "=", this.state.resId]],
-                ["id", "document_name_id", "file_name", "document_file", "available_to_driver", "custom_details", "write_date"],
+                ["id", "document_name_id", "agent_id", "file_name", "document_file", "available_to_driver", "custom_details", "write_date"],
                 { limit: 0 }
             );
             const docIds = docs.map(d => d.id);
@@ -1367,12 +2068,17 @@ class SfVehicleFormView extends Component {
                 document_name_id: Array.isArray(d.document_name_id) ? d.document_name_id[0] : "",
                 document_name_label: Array.isArray(d.document_name_id) ? d.document_name_id[1] : "",
                 available_to_driver: !!d.available_to_driver,
+                agent_id: Array.isArray(d.agent_id) ? d.agent_id[0] : "",
+                agent_label: Array.isArray(d.agent_id) ? d.agent_id[1] : "",
+                agent_phone: (this.state.agents.find(a => Array.isArray(d.agent_id) && a.id === d.agent_id[0]) || {}).phone || "",
                 file_name: d.file_name || "",
                 file_data: d.document_file || "",
                 fileChanged: false,
                 previewRotation: 0,
                 updated_date: d.write_date ? d.write_date.slice(0, 10) : "",
                 customDetails: this._parseDocDetails(d.custom_details),
+                reminder: this._emptyReminder(),
+                versions: [],
                 extraImages: extraImageRecs
                     .filter(img => Array.isArray(img.document_id) && img.document_id[0] === d.id)
                     .map(img => ({
@@ -1385,6 +2091,8 @@ class SfVehicleFormView extends Component {
                     })),
             }));
             if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
+            await this._loadDocReminders(docIds);
+            await this._loadDocVersions(docIds);
 
             this.state.linkedEquipment = await this.orm.searchRead(
                 "simply.fleet.equipment",
@@ -1398,7 +2106,32 @@ class SfVehicleFormView extends Component {
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
-    onField(key, value) { this.state.form[key] = value; }
+    onField(key, value) {
+        this.state.form[key] = value;
+        if (key === "active" && !value) this.state.form.out_of_service = false;
+        // Dual fuel exists only for Petrol + CNG: Diesel can never be dual, and the second
+        // fuel is always the counterpart of the primary one.
+        const f = this.state.form;
+        if (key === "fuel_type") {
+            if (value !== "petrol" && value !== "cng") {
+                f.dual_fuel = false;
+                f.fuel_type_secondary = "";
+                f.fuel_tank_capacity_secondary = "";
+            } else if (f.dual_fuel) {
+                f.fuel_type_secondary = value === "petrol" ? "cng" : "petrol";
+            } else if (f.fuel_type_secondary === value) {
+                f.fuel_type_secondary = "";
+            }
+        }
+        if (key === "dual_fuel") {
+            if (value && (f.fuel_type === "petrol" || f.fuel_type === "cng")) {
+                f.fuel_type_secondary = f.fuel_type === "petrol" ? "cng" : "petrol";
+            } else if (!value) {
+                f.fuel_type_secondary = "";
+                f.fuel_tank_capacity_secondary = "";
+            }
+        }
+    }
     /* Scan VIN — opens a live camera view for the user to line up the
        VIN/barcode. No OCR/barcode-decoding library is wired up yet, so
        this doesn't auto-fill the field — it's a real camera feed (with
@@ -1458,11 +2191,56 @@ class SfVehicleFormView extends Component {
 
     /* ── Vehicle Details ─────────────────────────────────────── */
     get fuelTypeOptions() { return FUEL_TYPE_OPTIONS; }
+    /* Secondary fuel of a dual-fuel vehicle: any fuel except the primary one. */
+    /* Tank capacity unit: CNG is measured in kilograms, every other fuel in litres. */
+    tankUnit(fuel) {
+        return fuel === "cng" ? "kg" : "L";
+    }
+    fuelLabel(v) {
+        const o = FUEL_TYPE_OPTIONS.find(x => x.value === v);
+        return o ? o.label : "";
+    }
+    get dualFuelEligible() {
+        return this.state.form.fuel_type === "petrol" || this.state.form.fuel_type === "cng";
+    }
+    get secondaryFuelTypeOptions() {
+        // Only Petrol + CNG can be combined.
+        const pair = { petrol: "cng", cng: "petrol" }[this.state.form.fuel_type];
+        return FUEL_TYPE_OPTIONS.filter(o => o.value === pair);
+    }
     get primaryMeterOptions() { return PRIMARY_METER_OPTIONS; }
+    get desktopFuelTypeOptions() {
+        const cur = this.state.form.fuel_type;
+        if (!cur || DESKTOP_FUEL_TYPE_OPTIONS.some(o => o.value === cur)) {
+            return DESKTOP_FUEL_TYPE_OPTIONS;
+        }
+        const extra = FUEL_TYPE_OPTIONS.find(o => o.value === cur) || { value: cur, label: cur };
+        return [...DESKTOP_FUEL_TYPE_OPTIONS, extra];
+    }
+    get assetConditionOptions() { return ASSET_CONDITION_OPTIONS; }
+    get selectedAssetCondition() {
+        return ASSET_CONDITION_OPTIONS.find(o => o.value === this.state.form.asset_condition) || null;
+    }
+    onSelectAssetCondition(value) {
+        this.state.form.asset_condition = value;
+        this.state.dd.open = null;
+    }
+    onSelectVehicleTypeDd(id) {
+        this.state.form.vehicle_type_id = id;
+        this.state.dd.open = null;
+    }
+    get documentsTabLabel() {
+        const n = this.state.documents.length;
+        if (!n) return "Documents";
+        return `${n} Document${n === 1 ? "" : "s"} Added`;
+    }
 
     get currentOdometerDisplay() {
-        const v = parseFloat(this.state.form.initial_odometer) || 0;
-        return v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Km";
+        const v = parseFloat(this.state.form.current_odometer) || 0;
+        return v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + this.odometerUnit;
+    }
+    get odometerUnit() {
+        return { km: "Km", miles: "Miles", hours: "Hours" }[this.state.form.primary_meter || "km"] || "Km";
     }
     onToggleOdoEdit() { this.state.showOdoEdit = !this.state.showOdoEdit; }
     onOdoEditBlur() { this.state.showOdoEdit = false; }
@@ -1550,20 +2328,134 @@ class SfVehicleFormView extends Component {
 
     /* ── Generic creatable-dropdown helper (Group) ────────────────── */
     get ddListFor() {
-        return this.state.dd.open === "group" ? this.state.groups : [];
+        if (this.state.dd.open === "group") return this.state.groups;
+        if (this.state.dd.open === "vtype") return this.state.vehicleTypes;
+        if (this.state.dd.open === "make") return this.makeOptions.map(n => ({ id: n, name: n }));
+        if (this.state.dd.open === "model") return this.modelOptionList;
+        if (this.state.dd.open === "docname") return this.state.documentNames;
+        if (this.state.dd.open === "agent") return this.state.agents;
+        return [];
     }
     get filteredDdOptions() {
         const kw = (this.state.dd.search || "").toLowerCase().trim();
         let list = this.ddListFor;
-        if (kw) list = list.filter(o => (o.name || "").toLowerCase().includes(kw));
+        if (kw) list = list.filter(o => (o.name || "").toLowerCase().includes(kw) || (o.phone || "").toLowerCase().includes(kw));
         return list;
     }
     get canCreateDdOption() {
         const kw = (this.state.dd.search || "").trim();
         if (!kw) return false;
+        const open = this.state.dd.open;
+        if (open !== "agent" && ((open === "vtype" || open === "make" || open === "model" || open === "docname") ? !this.state.isAdmin : !this.state.canManage)) return false;
         return !this.ddListFor.some(o => (o.name || "").toLowerCase() === kw.toLowerCase());
     }
+    isPhoneOk(phone) {
+        return (phone || "").replace(/\D/g, "").length >= 10;
+    }
+    get agentFormPhoneOk() {
+        return this.isPhoneOk(this.state.agentForm.phone);
+    }
+    onAgentFormPhone(ev) {
+        const clean = ev.target.value.replace(/[^0-9+\-\s()]/g, "");
+        if (clean !== ev.target.value) ev.target.value = clean;
+        this.state.agentForm.phone = clean;
+    }
+    onCancelAgentForm() {
+        this.state.agentForm = { open: false, name: "", phone: "", attempted: false };
+    }
+    async onSaveAgentForm() {
+        const f = this.state.agentForm;
+        f.attempted = true;
+        const name = (f.name || "").trim();
+        if (!name || !this.isPhoneOk(f.phone)) return;
+        try {
+            const phone = f.phone.trim();
+            const [id] = await this.orm.create("simply.fleet.document.agent", [{ name, phone }]);
+            const agent = { id, name, phone };
+            this.state.agents.push(agent);
+            this.onSelectAgent(agent);
+            this.onCancelAgentForm();
+        } catch (e) {
+            this.notification.add((e && e.data && e.data.message) || "Could not create the agent.", { type: "danger" });
+        }
+    }
+    onSelectAgent(agent) {
+        const doc = this.selectedDocument;
+        if (doc) {
+            doc.agent_id = agent.id;
+            doc.agent_label = agent.name;
+            doc.agent_phone = agent.phone || "";
+        }
+        this.state.dd.open = null;
+    }
+    onDocAgentPhone(ev) {
+        const doc = this.selectedDocument;
+        if (!doc) return;
+        const clean = ev.target.value.replace(/[^0-9+\-\s()]/g, "");
+        if (clean !== ev.target.value) ev.target.value = clean;
+        doc.agent_phone = clean;
+    }
+    onSelectDocName(name) {
+        if (this.selectedDocument) this.selectedDocument.document_name_label = name;
+        this.state.dd.open = null;
+    }
+    onSelectModel(name) {
+        this.onField("model", name);
+        this.state.dd.open = null;
+    }
+    onToggleModelDropdown() {
+        this.state.showVehicleTypeDropdown = false;
+        this.state.showMakeDropdown = false;
+        this.state.showFuelTypeDropdown = false;
+        this.state.showPrimaryMeterDropdown = false;
+        this.state.showModelDropdown = !this.state.showModelDropdown;
+    }
+    onSelectModelMobile(name) {
+        this.onField("model", name);
+        this.state.showModelDropdown = false;
+    }
+    onSelectMake(name) {
+        this.onField("brand", name);
+        this.state.dd.open = null;
+    }
+    onToggleMakeDropdown() {
+        this.state.showVehicleTypeDropdown = false;
+        this.state.showModelDropdown = false;
+        this.state.showFuelTypeDropdown = false;
+        this.state.showPrimaryMeterDropdown = false;
+        this.state.showMakeDropdown = !this.state.showMakeDropdown;
+    }
+    onSelectMakeMobile(name) {
+        this.onField("brand", name);
+        this.state.showMakeDropdown = false;
+    }
+    onAskDeleteDocName(id) { this.state.docNameDeleteId = id; }
+    onCancelDeleteDocName() { this.state.docNameDeleteId = null; }
+    async onConfirmDeleteDocName(dn) {
+        this.state.docNameDeleteId = null;
+        // A name that documents still use can't be deleted; say how many.
+        const used = await this.orm.searchCount(
+            "simply.fleet.document", [["document_name_id", "=", dn.id]],
+            { context: { active_test: false } }
+        );
+        const inForm = this.state.documents.filter(d => d.document_name_label === dn.name).length;
+        if (used || inForm) {
+            const n = Math.max(used, inForm);
+            this.notification.add(`"${dn.name}" is used by ${n} document${n === 1 ? "" : "s"} and can't be deleted.`, { type: "warning" });
+            return;
+        }
+        try {
+            await this.orm.unlink("simply.fleet.document.name", [dn.id]);
+        } catch (e) {
+            this.notification.add((e && e.data && e.data.message) || "You are not allowed to delete a document name.", { type: "danger" });
+            return;
+        }
+        this.state.documentNames = this.state.documentNames.filter(o => o.id !== dn.id);
+        this.notification.add(`Deleted "${dn.name}".`, { type: "success" });
+    }
     onToggleDd(kind) {
+        this.state.docNameDeleteId = null;
+        this.state.agentForm = { open: false, name: "", phone: "", attempted: false };
         this.state.dd.open = this.state.dd.open === kind ? null : kind;
         this.state.dd.search = "";
     }
@@ -1573,8 +2465,64 @@ class SfVehicleFormView extends Component {
     onDdSearchInput(ev) { this.state.dd.search = ev.target.value; }
     async onCreateDdOption(kind) {
         const name = (this.state.dd.search || "").trim();
-        if (!name || kind !== "group") return;
-        const [newId] = await this.orm.create("simply.fleet.vehicle.group", [{ name }]);
+        if (!name) return;
+        if (kind === "agent") {
+            // An agent needs a mobile number too: ask for both before creating.
+            this.state.agentForm = { open: true, name, phone: "", attempted: false };
+            return;
+        }
+        if (kind === "docname") {
+            try {
+                await this._resolveNamedRecord("simply.fleet.document.name", "documentNames", name);
+            } catch (e) {
+                this.notification.add((e && e.data && e.data.message) || "You are not allowed to create a document name.", { type: "danger" });
+                return;
+            }
+            this.onSelectDocName(name);
+            return;
+        }
+        if (kind === "make") {
+            this.onSelectMake(name);
+            return;
+        }
+        if (kind === "model") {
+            try {
+                const brand = (this.state.form.brand || "").trim();
+                const [mId] = await this.orm.create("simply.fleet.vehicle.model", [{ name, brand: brand || false }]);
+                this.state.vehicleModels.push({ id: mId, name, brand });
+            } catch (e) {
+                this.notification.add((e && e.data && e.data.message) || "You are not allowed to create a model.", { type: "danger" });
+                return;
+            }
+            this.onSelectModel(name);
+            return;
+        }
+        if (kind === "vtype") {
+            /* Vehicle Type needs a unique code; derive one from the name
+               and add a suffix only if it collides with an existing type. */
+            const base = name.replace(/\s+/g, "_");
+            const taken = new Set(this.state.vehicleTypes.map(t => (t.code || "").toLowerCase()));
+            let code = base;
+            for (let i = 2; taken.has(code.toLowerCase()); i++) code = `${base}_${i}`;
+            let vtId;
+            try {
+                [vtId] = await this.orm.create("simply.fleet.vehicle.type", [{ name, code }]);
+            } catch (e) {
+                this.notification.add((e && e.data && e.data.message) || "You are not allowed to create a vehicle type.", { type: "danger" });
+                return;
+            }
+            this.state.vehicleTypes.push({ id: vtId, name, code });
+            this.onSelectVehicleTypeDd(vtId);
+            return;
+        }
+        if (kind !== "group") return;
+        let newId;
+        try {
+            [newId] = await this.orm.create("simply.fleet.vehicle.group", [{ name }]);
+        } catch (e) {
+            this.notification.add((e && e.data && e.data.message) || "You are not allowed to create a group.", { type: "danger" });
+            return;
+        }
         this.state.groups.push({ id: newId, name });
         this.onSelectGroup(newId);
     }
@@ -1669,10 +2617,7 @@ class SfVehicleFormView extends Component {
        click-to-browse behavior. */
     onClickDocChangeZone() {
         this.state.docUploadMode = "replace";
-        if (this.isMobileView) {
-            this.state.showDocUploadSheet = true;
-            return;
-        }
+        // PDF only: the camera / gallery options are gone, so go straight to the file picker.
         if (this.docFileInputRef.el) this.docFileInputRef.el.click();
     }
     /* Mobile preview's "+" icon — adds another photo alongside the
@@ -1704,9 +2649,40 @@ class SfVehicleFormView extends Component {
         if (file) this._setDocFile(file);
         ev.target.value = "";
     }
+    isPdfDoc(doc) {
+        return !!doc && /\.pdf$/i.test(doc.file_name || "");
+    }
+    _pdfBlobUrl(b64) {
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+    _downloadPdf(b64, fileName) {
+        const a = document.createElement("a");
+        a.href = this._pdfBlobUrl(b64);
+        a.download = /\.pdf$/i.test(fileName || "") ? fileName : ((fileName || "document") + ".pdf");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+    onViewDocPdf(ev) {
+        if (ev) ev.stopPropagation();
+        const doc = this.selectedDocument;
+        if (!doc || !doc.file_data) return;
+        window.open(this._pdfBlobUrl(doc.file_data), "_blank");
+    }
+    onDownloadDocPdf(ev) {
+        if (ev) ev.stopPropagation();
+        const doc = this.selectedDocument;
+        if (doc && doc.file_data) this._downloadPdf(doc.file_data, doc.file_name);
+    }
     _setDocFile(file) {
         const doc = this.selectedDocument;
         if (!doc) return;
+        // Documents are PDF only.
+        if (!/\.pdf$/i.test(file.name || "") || (file.type && file.type !== "application/pdf")) {
+            this.notification.add("Only PDF files can be uploaded as documents.", { type: "warning" });
+            return;
+        }
         this.state.docImporting = true;
         const reader = new FileReader();
         reader.onload = () => {
@@ -1715,6 +2691,12 @@ class SfVehicleFormView extends Component {
                 doc.extraImages.push({ key: "di" + (_docImageSeq++), id: false, file_data: base64, file_name: file.name, rotation: 0, removed: false });
                 this.state.docPreviewIndex = doc.extraImages.filter(i => !i.removed).length;
             } else {
+                if (doc.id && !doc.fileChanged) {
+                    // A replaced file needs its own expiry date: ask for it again.
+                    doc.reminder.prevDue = doc.reminder.due_date || "";
+                    doc.reminder.enabled = true;
+                    doc.reminder.due_date = "";
+                }
                 doc.file_name = file.name;
                 doc.file_data = base64;
                 doc.fileChanged = true;
@@ -1865,18 +2847,23 @@ class SfVehicleFormView extends Component {
         }
     }
     async _saveOneDocument(d, vehicleId) {
+        await this._saveAgentPhone(d);
         const documentNameId = await this._resolveNamedRecord("simply.fleet.document.name", "documentNames", d.document_name_label);
         const vals = {
             document_name_id: documentNameId,
             available_to_driver: !!d.available_to_driver,
+            agent_id: d.agent_id || false,
             custom_details: JSON.stringify(d.customDetails.filter(cd => cd.title || cd.value).map(cd => ({ title: cd.title, value: cd.value }))),
         };
         if (d.fileChanged) {
             vals.document_file = d.file_data;
             vals.file_name = d.file_name;
         }
+        if (d.reminder && d.reminder.enabled && d.reminder.due_date) vals.expiry_date = d.reminder.due_date;
         if (d.id) {
+            const replacing = !!d.fileChanged;
             await this.orm.write("simply.fleet.document", [d.id], vals);
+            if (replacing) await this._loadDocVersions([d.id]);
         } else {
             vals.vehicle_id = vehicleId;
             const [newId] = await this.orm.create("simply.fleet.document", [vals]);
@@ -1884,6 +2871,60 @@ class SfVehicleFormView extends Component {
         }
         d.fileChanged = false;
         await this._saveDocExtraImages(d);
+        await this._saveDocReminder(d);
+    }
+    /* The phone number belongs to the agent, so changing it here updates the
+       agent for every document that uses them. */
+    async _saveAgentPhone(d) {
+        if (!d.agent_id) return;
+        const agent = this.state.agents.find(a => a.id === d.agent_id);
+        if (!agent) return;
+        const phone = (d.agent_phone || "").trim();
+        if ((agent.phone || "") === phone) return;
+        await this.orm.write("simply.fleet.document.agent", [agent.id], { phone: phone || false });
+        agent.phone = phone || false;
+    }
+    /* The document's expiry reminder is stored as a Vehicle Renewal (linked to
+       the document) so it also appears under Reminders > Vehicle Renewals. */
+    async _saveDocReminder(d) {
+        const r = d.reminder;
+        if (!r || (!r.enabled && !r.loaded)) return;
+        await this.orm.call("simply.fleet.document", "sf_save_reminder", [[d.id], {
+            enabled: r.enabled,
+            due_date: r.due_date || false,
+            renew_days: this._toDays(r.renew_value, r.renew_unit),
+            notify_days: this._toDays(r.notify_value, r.notify_unit),
+            user_ids: r.user_ids,
+            note: r.note || false,
+        }]);
+        r.loaded = r.enabled;
+    }
+    get docReminderRecipients() {
+        const doc = this.selectedDocument;
+        const ids = (doc && doc.reminder.user_ids) || [];
+        return this.state.users.filter(u => ids.includes(u.id));
+    }
+    get docReminderFilteredUsers() {
+        const doc = this.selectedDocument;
+        if (!doc) return [];
+        const kw = (doc.reminder.recipSearch || "").toLowerCase().trim();
+        return this.state.users.filter(u => !doc.reminder.user_ids.includes(u.id) && (!kw || (u.name || "").toLowerCase().includes(kw)));
+    }
+    onOpenDocRecipients() { if (this.selectedDocument) this.selectedDocument.reminder.showRecip = true; }
+    onDocRecipientSearch(ev) {
+        const doc = this.selectedDocument;
+        if (!doc) return;
+        doc.reminder.recipSearch = ev.target.value;
+        doc.reminder.showRecip = true;
+    }
+    onAddDocRecipient(id) {
+        const doc = this.selectedDocument;
+        if (doc && !doc.reminder.user_ids.includes(id)) doc.reminder.user_ids.push(id);
+        if (doc) doc.reminder.recipSearch = "";
+    }
+    onRemoveDocRecipient(id) {
+        const doc = this.selectedDocument;
+        if (doc) doc.reminder.user_ids = doc.reminder.user_ids.filter(x => x !== id);
     }
     /* Mobile "New Document" header Save — persists just this one document
        immediately (rather than waiting for the whole vehicle Save), then
@@ -1895,6 +2936,21 @@ class SfVehicleFormView extends Component {
     async onSaveDocumentMobile() {
         const doc = this.selectedDocument;
         if (!doc || !doc.document_name_label || !doc.file_name) return;
+        if (doc.agent_id && !this.isPhoneOk(doc.agent_phone)) {
+            this.state.attemptedSave = true;
+            this.notification.add("The agent needs a mobile number with at least 10 digits.", { type: "warning" });
+            return;
+        }
+        if (doc.reminder.enabled && !doc.reminder.due_date) {
+            this.state.attemptedSave = true;
+            this.notification.add("Set the expiry date for this document's reminder.", { type: "warning" });
+            return;
+        }
+        if (doc.reminder.enabled && !doc.reminder.user_ids.length) {
+            this.state.attemptedSave = true;
+            this.notification.add("Choose at least one user to send the reminder notification to.", { type: "warning" });
+            return;
+        }
         if (this.state.resId) {
             try {
                 await this._saveOneDocument(doc, this.state.resId);
@@ -1929,7 +2985,7 @@ class SfVehicleFormView extends Component {
     async _saveDocExtraImages(d) {
         for (const img of d.extraImages) {
             if (img.removed) {
-                if (img.id) await this.orm.unlink("simply.fleet.document.image", [img.id]);
+                if (img.id && this.state.isAdmin) await this.orm.unlink("simply.fleet.document.image", [img.id]);
                 continue;
             }
             if (!img.id) {
@@ -1945,17 +3001,19 @@ class SfVehicleFormView extends Component {
     }
     get hasDocumentsError() {
         if (!this.state.attemptedSave) return false;
-        return this.state.documents.some(d => !d.document_name_label || !d.file_name);
+        return this.state.documents.some(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
     }
 
     /* ── Tab error indicators ─────────────────────────────────── */
     get hasDetailsError() {
         if (!this.state.attemptedSave) return false;
-        return !this.state.form.name || !this.state.form.vehicle_type_id;
+        return !this.state.form.name || !this.state.form.vehicle_type_id || !this.state.form.brand ||
+            !this.state.form.model || !this.state.form.year || !this.state.form.fuel_type;
     }
     get hasSpecsError() {
         if (!this.state.attemptedSave) return false;
-        return this.state.form.fuel_tank_capacity === "";
+        return this.state.form.fuel_tank_capacity === "" ||
+            (this.state.form.dual_fuel && !(this.state.form.fuel_tank_capacity_secondary || "").trim());
     }
 
     /* ── Save / Cancel ────────────────────────────────────────── */
@@ -1967,14 +3025,22 @@ class SfVehicleFormView extends Component {
     onCloseDeleteConfirm() { this.state.showDeleteConfirm = false; }
     async onConfirmDeleteVehicle() {
         if (!this.state.resId) return;
-        await this.orm.unlink("simply.fleet.vehicle", [this.state.resId]);
+        try {
+            await this.orm.call("simply.fleet.vehicle", "sf_delete_vehicle", [[this.state.resId]]);
+        } catch (e) {
+            this.state.showDeleteConfirm = false;
+            const msg = (e && e.data && e.data.message) || (e && e.message) || "The vehicle could not be deleted.";
+            this.notification.add(msg, { type: "danger", sticky: true });
+            return;
+        }
         this.state.showDeleteConfirm = false;
         await this.onCancel();
     }
 
     async onSave() {
         this.state.attemptedSave = true;
-        if (!this.state.form.name || !this.state.form.vehicle_type_id) {
+        if (!this.state.form.name || !this.state.form.vehicle_type_id || !this.state.form.brand ||
+            !this.state.form.model || !this.state.form.year || !this.state.form.fuel_type) {
             this.state.activeTab = "details";
             return;
         }
@@ -1982,7 +3048,18 @@ class SfVehicleFormView extends Component {
             this.state.activeTab = "specs";
             return;
         }
-        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name);
+        if (this.state.form.dual_fuel && !(this.state.form.fuel_tank_capacity_secondary || "").trim()) {
+            this.state.activeTab = "specs";
+            return;
+        }
+        // A dual-fuel vehicle needs its second fuel, otherwise the Fill-up form cannot offer a choice.
+        const _pair = { petrol: "cng", cng: "petrol" }[this.state.form.fuel_type];
+        if (this.state.form.dual_fuel && this.state.form.fuel_type_secondary !== _pair) {
+            this.state.activeTab = "details";
+            this.notification.add("Dual fuel is only available for Petrol + CNG. Select the Secondary Fuel Type.", { type: "danger" });
+            return;
+        }
+        const invalidDoc = this.state.documents.find(d => !d.document_name_label || !d.file_name || (d.reminder.enabled && !d.reminder.due_date) || (d.reminder.enabled && !d.reminder.user_ids.length) || (d.agent_id && !this.isPhoneOk(d.agent_phone)));
         if (invalidDoc) {
             this.state.selectedDocKey = invalidDoc.key;
             this.state.activeTab = "documents";
@@ -1990,7 +3067,7 @@ class SfVehicleFormView extends Component {
         }
 
         const odoChanged = this.state.resId &&
-            parseFloat(this.state.form.initial_odometer || 0) !== this.state.originalOdometer;
+            parseFloat(this.state.form.current_odometer || 0) !== this.state.originalOdometer;
         if (odoChanged) {
             this.state.showOdoOverrideConfirm = true;
             return;
@@ -2026,10 +3103,13 @@ class SfVehicleFormView extends Component {
             fuel_type_secondary: f.fuel_type_secondary || false,
             has_def: f.has_def || false,
             fuel_tank_capacity: parseFloat(f.fuel_tank_capacity),
+            fuel_tank_capacity_secondary: f.dual_fuel ? String(parseFloat(f.fuel_tank_capacity_secondary)) : false,
             purchase_price: f.purchase_price !== "" ? parseFloat(f.purchase_price) : 0,
             primary_meter: f.primary_meter || "km",
             active: f.active,
-            state: f.out_of_service ? "maintenance" : "active",
+            state: !f.active ? "inactive" : (f.out_of_service ? "maintenance" : "active"),
+            asset_condition: f.asset_condition || false,
+            recommend_maintenance_schedule: !!f.recommend_maintenance_schedule,
             image_1920: f.image_1920 || false,
             spec_width: f.spec_width || false,
             spec_height: f.spec_height || false,
@@ -2049,6 +3129,11 @@ class SfVehicleFormView extends Component {
 
         let resId = this.state.resId;
         const isNew = !resId;
+        if (resId && parseFloat(f.current_odometer || 0) !== this.state.originalOdometer) {
+            // Manual override competes with fuel-log/mileage readings by date; Starting Odo is untouched.
+            vals.odometer_manual = parseFloat(f.current_odometer) || 0;
+            vals.odometer_manual_date = new Date().toISOString().slice(0, 19).replace("T", " ");
+        }
         if (resId) {
             await this.orm.write("simply.fleet.vehicle", [resId], vals);
         } else {

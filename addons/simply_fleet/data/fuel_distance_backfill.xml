@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One-off: same-fuel distance for fill-ups saved before the field existed (guarded, runs once). -->
+    <function model="simply.fleet.fuel.log" name="_sf_backfill_fuel_distance"/>
+</odoo>

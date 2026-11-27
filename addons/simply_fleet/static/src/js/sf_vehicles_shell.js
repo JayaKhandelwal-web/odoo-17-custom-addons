@@ -1,8 +1,10 @@
 /** @odoo-module **/
 
-import { Component, useState, useRef, onMounted, useExternalListener, xml } from "@odoo/owl";
+import { Component, useState, useRef, onMounted, onWillUnmount, useExternalListener, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { SfVehicleDetailsModal } from "@simply_fleet/js/sf_vehicle_details_modal";
+import { SfVehicleImportDialog } from "@simply_fleet/js/sf_vehicle_import_dialog";
 
 /* Content-only page for Assets > Vehicles (list). Backed by the existing
    simply.fleet.vehicle model — Add/Edit reuse the model's native form view
@@ -42,11 +44,21 @@ const COLUMN_DEFS = [
     { key: "custom_specs", label: "Custom Specs" },
 ];
 const DEFAULT_VISIBLE_COLUMNS = ["year", "type", "status", "operational_status", "make", "model"];
-const MORE_FILTER_CATEGORIES = ["Make", "Model", "Vehicle Type", "Fuel Type", "Primary Meter", "Custom Specs", "Doc Name/Details", "Current Odometer"];
-const FUEL_TYPE_LABELS = { petrol: "Gas/Petrol", diesel: "Diesel", cng: "CNG", electric: "Electric", hybrid: "Hybrid" };
+const MORE_FILTER_CATEGORIES = ["Make", "Model", "Vehicle Type", "Fuel Type", "Primary Meter", "Custom Specs", "Doc Name/Details", "Current Odometer", "Asset Condition"];
+const ASSET_CONDITION_OPTIONS = [
+    { value: "good", label: "Good" },
+    { value: "fair", label: "Fair" },
+    { value: "poor", label: "Poor" },
+    { value: "unserviceable", label: "Unserviceable" },
+];
+/* Desktop status dropdown values -> server `statuses` contract values. */
+const STATUS_TO_SERVER = { active_yes: "active", active_no: "inactive", in_service: "in_service", out_of_service: "out_of_service" };
+const KEYWORD_DEBOUNCE_MS = 300;
+const FUEL_TYPE_LABELS = { petrol: "Petrol", diesel: "Diesel", cng: "CNG", electric: "Electric", hybrid: "Hybrid" };
 const FUEL_TYPE_OPTIONS = [
-    { value: "petrol", label: "Gas/Petrol" },
     { value: "diesel", label: "Diesel" },
+    { value: "petrol", label: "Petrol" },
+    { value: "cng", label: "CNG" },
 ];
 const PRIMARY_METER_OPTIONS = [
     { value: "miles", label: "Miles" },
@@ -66,7 +78,7 @@ const QUANTITY_OPS = [
 ];
 
 class SfVehiclesShellView extends Component {
-    static components = {};
+    static components = { SfVehicleDetailsModal, SfVehicleImportDialog };
 
     static template = xml`
 <div class="sf-inspection-page" id="sf_vehicles_shell_root">
@@ -82,7 +94,7 @@ class SfVehiclesShellView extends Component {
 
     <div class="sf-mob-only sf-mvc-searchbar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" placeholder="name, make, model or lic" t-att-value="state.keyword" t-on-input="onFilter"/>
+        <input type="text" placeholder="name, make, model or lic" t-att-value="state.keyword" t-on-input="onMobileFilter"/>
         <label class="sf-mvc-search-label">name, make, model or lic</label>
     </div>
     <div class="sf-mob-only sf-mvc-divider"></div>
@@ -176,14 +188,25 @@ class SfVehiclesShellView extends Component {
                     </div>
                 </t>
             </div>
-            <button class="sf-morebtn">&#8942;</button>
+            <div class="sf-veh-kebab-wrap" style="position:relative;display:inline-block;">
+                <button type="button" class="sf-morebtn" title="More" t-on-click="onToggleKebab">&#8942;</button>
+                <t t-if="state.showKebab">
+                    <div class="sf-veh-kebab-menu" t-on-click.stop="() => {}" style="position:absolute;top:36px;right:0;min-width:140px;background:#fff;border:1px solid #e1e4ea;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.15);padding:4px 0;z-index:1040;">
+                        <div class="sf-dd-item" t-on-click="onExportPdf">Export PDF</div>
+                        <div class="sf-dd-item" t-on-click="onExportCsv">Export CSV</div>
+                        <t t-if="state.canManage">
+                            <div class="sf-dd-item" t-on-click="onOpenImport">Import</div>
+                        </t>
+                    </div>
+                </t>
+            </div>
         </div>
 
         <t t-if="!state.loading">
             <div class="sf-mileage-stat-row" style="display:flex;gap:40px;">
                 <div>
                     <div class="sf-mileage-stat-label">Active Vehicles</div>
-                    <div class="sf-mileage-stat-value"><t t-esc="activeCount"/></div>
+                    <div class="sf-mileage-stat-value"><t t-esc="activeCountDisplay"/></div>
                 </div>
                 <div>
                     <div class="sf-mileage-stat-label">Vehicle Downtime</div>
@@ -202,26 +225,35 @@ class SfVehiclesShellView extends Component {
                 <table class="sf-tbl">
                     <thead>
                         <tr class="sf-col-row">
-                            <th style="cursor:pointer;" t-on-click="onSort">Vehicle<t t-if="state.sortAsc"> &#8743;</t><t t-if="!state.sortAsc"> &#8744;</t></th>
+                            <th style="cursor:pointer;" t-on-click="() => this.onSort('name')">Vehicle<t t-esc="sortArrow('name')"/></th>
                             <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
-                                <th><t t-esc="col.label"/></th>
+                                <th style="cursor:pointer;" t-on-click="() => this.onSort(col.key)"><t t-esc="col.label"/><t t-esc="sortArrow(col.key)"/></th>
                             </t>
                         </tr>
                     </thead>
                     <tbody>
-                        <t t-if="paged.length === 0">
+                        <t t-if="rows.length === 0">
                             <tr>
                                 <td t-att-colspan="visibleColumnCount">
-                                    <div style="text-align:center;padding:48px 0;font-weight:600;color:#333;">No Vehicles</div>
+                                    <div class="sf-veh-no-records" style="text-align:center;padding:48px 0;font-weight:600;color:#333;">No Records</div>
                                 </td>
                             </tr>
                         </t>
-                        <t t-foreach="paged" t-as="r" t-key="r.id">
-                            <tr class="sf-row" t-att-class="r.id === state.detailSelectedId ? 'sf-row-selected' : ''" t-on-click="() => this.onSelectRow(r.id)">
-                                <td t-attf-style="font-weight:500;{{ r.state !== 'active' ? 'color:#adb5bd;' : '' }}"><t t-esc="r.name"/></td>
+                        <t t-foreach="rows" t-as="r" t-key="r.id">
+                            <tr t-attf-class="sf-row {{ r.id === state.detailSelectedId ? 'sf-row-selected' : '' }} {{ isRowInactive(r) ? 'sf-veh-row-inactive' : '' }}" t-att-style="isRowInactive(r) ? 'color:#adb5bd;' : ''" t-on-click="() => this.onSelectRow(r.id)">
+                                <td style="font-weight:500;">
+                                    <span class="sf-veh-name-cell" style="display:inline-flex;align-items:center;gap:8px;height:21px;line-height:21px;">
+                                        <img class="sf-veh-icon" src="/simply_fleet/static/src/img/vehicle_icon.png" alt=""
+                                             t-att-style="'width:20px;height:20px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:block;' + (isRowInactive(r) ? 'filter:grayscale(1);opacity:.5;' : '')"/>
+                                        <span class="sf-veh-name"><t t-esc="r.name"/></span>
+                                    </span>
+                                </td>
                                 <t t-foreach="visibleOrderedColumns" t-as="col" t-key="col.key">
                                     <t t-if="col.key === 'status'">
-                                        <td><span t-attf-class="sf-badge {{statusMeta(r.state).cls}}"><t t-esc="statusMeta(r.state).label"/></span></td>
+                                        <td><span t-attf-class="{{ isRowInactive(r) ? 'sf-veh-pill-inactive' : 'sf-veh-pill-active' }}"><t t-esc="isRowInactive(r) ? 'Inactive' : 'Active'"/></span></td>
+                                    </t>
+                                    <t t-elif="col.key === 'operational_status'">
+                                        <td><span t-att-style="operationalStatus(r) === 'In Service' and !isRowInactive(r) ? 'color:#28a745;' : ''"><t t-esc="operationalStatus(r)"/></span></td>
                                     </t>
                                     <t t-else="">
                                         <td><t t-esc="this.rowCellValue(r, col.key)"/></td>
@@ -256,7 +288,8 @@ class SfVehiclesShellView extends Component {
                 </t>
             </div>
 
-            <div class="sf-pgbar">
+            <t t-if="state.total > 0">
+            <div class="sf-pgbar sf-veh-pgbar">
                 <ul class="pagination sf-pagination">
                     <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
                         <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>
@@ -277,7 +310,7 @@ class SfVehiclesShellView extends Component {
                     </li>
                 </ul>
                 <div class="sf-pg-info">
-                    Showing <t t-esc="fromRecord"/> to <t t-esc="toRecord"/> of <t t-esc="total"/>
+                    Showing <t t-esc="fromRecord"/> to <t t-esc="toRecord"/> of <t t-esc="state.total"/>
                 </div>
                 <div class="sf-pg-sel-wrap">
                     <select class="sf-pg-sel" t-on-change="onPageSize">
@@ -287,6 +320,7 @@ class SfVehiclesShellView extends Component {
                     </select>
                 </div>
             </div>
+            </t>
         </t>
         </div>
 
@@ -298,7 +332,7 @@ class SfVehiclesShellView extends Component {
                     <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditVehicle(state.detail.id)">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                     </span>
-                    <span class="sf-log-detail-icon-btn" title="Delete" t-on-click="() => this.onOpenDeleteConfirm(state.detail.id)">
+                    <span t-if="state.canManage" class="sf-log-detail-icon-btn" title="Delete" t-on-click="() => this.onOpenDeleteConfirm(state.detail.id)">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
                     <span class="sf-log-detail-icon-btn" title="Close" t-on-click="onCloseDetail">&#10005;</span>
@@ -310,52 +344,42 @@ class SfVehiclesShellView extends Component {
                 </span>
                 <div style="flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;">
                     <div>
-                        <a class="sf-log-detail-veh-link" t-on-click="() => this.onEditVehicle(state.detail.id)"><t t-esc="state.detail.name"/></a>
-                        <t t-if="state.detail.group_name and state.detail.group_name !== '-'">
-                            <div class="sf-log-detail-oos" style="color:#6c757d;"><t t-esc="state.detail.group_name"/></div>
-                        </t>
+                        <a class="sf-log-detail-veh-link" t-on-click="onOpenDetailsModal"><t t-esc="state.detail.name"/></a>
+                        <div class="sf-log-detail-oos" style="color:#6c757d;"><t t-esc="state.detail.group_name || 'N/A'"/></div>
                     </div>
-                    <span t-attf-class="sf-badge {{statusMeta(state.detail.state).cls}}"><t t-esc="statusMeta(state.detail.state).label"/></span>
+                    <span t-attf-class="{{ isRowInactive(state.detail) ? 'sf-veh-pill-inactive' : 'sf-veh-pill-active' }}"><t t-esc="isRowInactive(state.detail) ? 'Inactive' : 'Active'"/></span>
                 </div>
             </div>
             <div class="sf-log-detail-body">
-                <div class="sf-log-detail-row">
+                <div class="sf-veh-detail-flow">
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Type</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.type_name"/></div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.type_name || '-'"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Make &amp; Model</div>
-                        <div class="sf-log-detail-value"><t t-esc="(state.detail.brand || '') + ' ' + (state.detail.model || '')"/></div>
+                        <div class="sf-log-detail-value"><t t-esc="((state.detail.brand || '') + ' ' + (state.detail.model || '')).trim() || '-'"/></div>
                     </div>
-                </div>
-                <div class="sf-log-detail-row">
-                    <div class="sf-log-detail-cell">
+                    <div class="sf-log-detail-cell" t-if="state.detail.year">
                         <div class="sf-log-detail-label">Year</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.year || '-'"/></div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.year"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Fuel Type</div>
                         <div class="sf-log-detail-value"><t t-esc="this.rowCellValue(state.detail, 'fuel_type')"/></div>
                     </div>
-                </div>
-                <div class="sf-log-detail-row">
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Primary Meter</div>
-                        <div class="sf-log-detail-value">Kilometers</div>
+                        <div class="sf-log-detail-value"><t t-esc="state.detail.primary_meter_label || '-'"/></div>
                     </div>
                     <div class="sf-log-detail-cell">
                         <div class="sf-log-detail-label">Current Odometer</div>
-                        <div class="sf-log-detail-value"><t t-esc="state.detail.current_odometer ? state.detail.current_odometer.toLocaleString('en-IN') + ' Km' : '-'"/></div>
+                        <div class="sf-log-detail-value"><t t-esc="odometerWithUnit(state.detail)"/></div>
                     </div>
                 </div>
                 <div class="sf-log-detail-field">
                     <div class="sf-log-detail-label">Vehicle Documents</div>
                     <a class="sf-explore-link" t-on-click="() => this.onOpenDocumentsGallery(state.detail.id)"><t t-esc="state.detail.document_count"/> Documents Added</a>
-                </div>
-                <div class="sf-log-detail-field">
-                    <div class="sf-log-detail-label">Assigned Users</div>
-                    <a class="sf-explore-link"><t t-esc="state.detail.assigned_user_count"/> User<t t-if="state.detail.assigned_user_count !== 1">s</t> Assigned</a>
                 </div>
             </div>
         </div>
@@ -377,7 +401,7 @@ class SfVehiclesShellView extends Component {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div class="sf-confirm-text">
-                    Are you sure you want to delete this vehicle?
+                    Are you sure you want to delete this vehicle? This will delete all fill-ups, services, expenses and reminders associated with this vehicle. You can change the status to Inactive instead.
                 </div>
                 <div class="sf-confirm-actions">
                     <button class="sf-confirm-btn-no" t-on-click="onCloseDeleteConfirm">No</button>
@@ -385,6 +409,13 @@ class SfVehiclesShellView extends Component {
                 </div>
             </div>
         </div>
+    </t>
+
+    <t t-if="state.showDetailsModal and state.detail">
+        <SfVehicleDetailsModal vehicle="state.detail" onClose="() => this.onCloseDetailsModal()"/>
+    </t>
+    <t t-if="state.showImport">
+        <SfVehicleImportDialog onClose="() => this.onCloseImport()" onImported="() => this.onImported()"/>
     </t>
 
     <!-- ═══════════════ DOCUMENTS GALLERY VIEWER ═══════════════ -->
@@ -417,9 +448,25 @@ class SfVehiclesShellView extends Component {
                     </t>
                     <t t-else="">
                         <button type="button" class="sf-doc-gallery-nav sf-doc-gallery-nav-prev" t-on-click="onDocGalleryPrev">&#8249;</button>
-                        <t t-if="currentGalleryDoc and currentGalleryDoc.file_data">
+                        <t t-if="currentGalleryDoc and currentGalleryDoc.file_data and isGalleryPdf">
+                            <div class="sf-doc-gallery-pdf">
+                                <svg width="64" height="64" viewBox="0 0 24 24" fill="none"><path d="M5 4v13h13" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="2" width="12" height="12" rx="2.5" fill="#ffffff"/><text x="15" y="10.3" font-size="4.6" font-weight="700" fill="#14325c" text-anchor="middle" font-family="Arial, sans-serif">PDF</text></svg>
+                                <div class="sf-doc-gallery-pdf-name"><t t-esc="currentGalleryDoc.file_name"/></div>
+                                <div class="sf-doc-gallery-pdf-actions">
+                                    <button type="button" class="sf-doc-gallery-pdf-btn" t-on-click="onDocGalleryViewPdf">View PDF</button>
+                                    <button type="button" class="sf-doc-gallery-pdf-btn" t-on-click="onDocGalleryDownload">Download</button>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-elif="currentGalleryDoc and currentGalleryDoc.file_data">
                             <img t-att-src="'data:image/*;base64,' + currentGalleryDoc.file_data"
                                  t-attf-style="transform: scale({{state.docGalleryZoom / 100}}) rotate({{state.docGalleryRotation}}deg);"/>
+                        </t>
+                        <t t-elif="currentGalleryDoc">
+                            <div class="sf-doc-gallery-pdf">
+                                <div class="sf-doc-gallery-pdf-name"><t t-esc="currentGalleryDoc.file_name"/></div>
+                                <div class="sf-userassign-empty" style="color:#dfe3e8;">No file is stored for this document.</div>
+                            </div>
                         </t>
                         <button type="button" class="sf-doc-gallery-nav sf-doc-gallery-nav-next" t-on-click="onDocGalleryNext">&#8250;</button>
                     </t>
@@ -513,7 +560,7 @@ class SfVehiclesShellView extends Component {
                             <div class="sf-mf-checkbox-group">
                                 <t t-foreach="primaryMeterOptions" t-as="opt" t-key="opt.value">
                                     <label class="sf-mf-checkbox-row2">
-                                        <input type="checkbox"/>
+                                        <input type="checkbox" t-att-checked="state.mf.primaryMeters.includes(opt.value)" t-on-change="() => this.onToggleMfList('primaryMeters', opt.value)"/>
                                         <t t-esc="opt.label"/>
                                     </label>
                                 </t>
@@ -527,7 +574,7 @@ class SfVehiclesShellView extends Component {
                                     Contains
                                 </label>
                             </div>
-                            <input class="sf-mf-input" type="text" placeholder="Contains"/>
+                            <input class="sf-mf-input" type="text" placeholder="Contains" t-att-value="state.mf.customSpecs" t-on-input="(ev) => this.onMfField('customSpecs', ev.target.value)"/>
                         </t>
 
                         <t t-if="state.moreFilterCategory === 'Doc Name/Details'">
@@ -537,7 +584,18 @@ class SfVehiclesShellView extends Component {
                                     Contains
                                 </label>
                             </div>
-                            <input class="sf-mf-input" type="text" placeholder="Contains"/>
+                            <input class="sf-mf-input" type="text" placeholder="Contains" t-att-value="state.mf.docDetails" t-on-input="(ev) => this.onMfField('docDetails', ev.target.value)"/>
+                        </t>
+
+                        <t t-if="state.moreFilterCategory === 'Asset Condition'">
+                            <div class="sf-mf-checkbox-group">
+                                <t t-foreach="assetConditionOptions" t-as="opt" t-key="opt.value">
+                                    <label class="sf-mf-checkbox-row2">
+                                        <input type="checkbox" t-att-checked="state.mf.assetConditions.includes(opt.value)" t-on-change="() => this.onToggleMfList('assetConditions', opt.value)"/>
+                                        <t t-esc="opt.label"/>
+                                    </label>
+                                </t>
+                            </div>
                         </t>
 
                         <t t-if="state.moreFilterCategory === 'Current Odometer'">
@@ -572,12 +630,19 @@ class SfVehiclesShellView extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.ui = useService("ui");
+        this.notification = useService("notification");
+        useExternalListener(window, "keydown", (ev) => { if (ev.key === "Escape" && this.state.showKebab) this.state.showKebab = false; });
         this.colMenuListRef = useRef("colMenuList");
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
 
         this.state = useState({
             loading: true,
-            entries: [],
+            entries: [],   // mobile card list only (client-side searchRead)
+            rows: [],      // desktop table rows (server listing)
+            total: 0,
+            kpi: { active_count: 0, downtime_seconds: 0 },
+            canManage: false,
             groups: [],
             keyword: "",
             filterGroup: "",
@@ -585,10 +650,14 @@ class SfVehiclesShellView extends Component {
             mobileStatusFilters: ["active", "inactive", "maintenance"],
             page: 1,
             pageSize: 10,
-            sortAsc: true,
+            sortKey: "name",
+            sortDir: "asc",
 
             detail: null,
             detailSelectedId: null,
+            showKebab: false,
+            showImport: false,
+            showDetailsModal: false,
             showDeleteConfirm: false,
             deleteTargetId: null,
 
@@ -617,18 +686,54 @@ class SfVehiclesShellView extends Component {
                 modelOp: "is", modelValue: "",
                 vtypeOp: "is", vtypeValue: "",
                 fuelTypes: [],
+                primaryMeters: [],
+                customSpecs: "", docDetails: "",
+                assetConditions: [],
                 odoOp: "gt", odoValue: "", odoFrom: "", odoTo: "",
             },
         });
 
-        onMounted(async () => { await this._load(); });
+        this._mq = window.matchMedia("(max-width: 767.98px)");
+        this._mqHandler = () => this._onViewportChange();
+        onMounted(async () => {
+            this._mq.addEventListener("change", this._mqHandler);
+            await this._load();
+        });
+        onWillUnmount(() => { clearTimeout(this._kwTimer); this._mq.removeEventListener("change", this._mqHandler); });
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
     async _load() {
+        if (this._isSmall()) {
+            await this._loadMobile();
+        } else {
+            await this._loadGroups();
+            await this._reload();
+        }
+    }
+
+    _isSmall() { return window.matchMedia("(max-width: 767.98px)").matches; }
+
+    /* Crossing 768px: load the dataset the new layout needs but does not have yet. */
+    _onViewportChange() {
+        if (this._isSmall()) {
+            if (!this._mobileLoaded) this._loadMobile();
+        } else if (!this._desktopLoaded) {
+            this._loadGroups().then(() => this._reload());
+        }
+    }
+
+    async _loadGroups() {
+        try {
+            this.state.groups = await this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 });
+        } catch (e) { console.error("[SF Vehicles] groups", e); }
+    }
+
+    /* Mobile keeps the original client-side loader so the card list is unchanged. */
+    async _loadMobile() {
         this.state.loading = true;
         try {
-            const [records, groups, fuelLogs] = await Promise.all([
+            const [records, groups] = await Promise.all([
                 this.orm.searchRead(
                     "simply.fleet.vehicle",
                     [],
@@ -636,44 +741,117 @@ class SfVehiclesShellView extends Component {
                     { context: { active_test: false }, limit: 0 }
                 ),
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
-                this.orm.searchRead("simply.fleet.fuel.log", [], ["vehicle_id", "odometer"], { limit: 0 }),
             ]);
-
-            const maxOdoByVehicle = {};
-            fuelLogs.forEach(l => {
-                const vid = Array.isArray(l.vehicle_id) ? l.vehicle_id[0] : l.vehicle_id;
-                if (!vid) return;
-                if (!maxOdoByVehicle[vid] || l.odometer > maxOdoByVehicle[vid]) maxOdoByVehicle[vid] = l.odometer;
-            });
-
             this.state.groups = groups;
+            this._mobileLoaded = true;
             this.state.entries = records.map(r => ({
                 ...r,
                 type_name: Array.isArray(r.vehicle_type_id) ? r.vehicle_type_id[1] : "-",
                 group_id_val: Array.isArray(r.group_id) ? r.group_id[0] : false,
                 group_name: Array.isArray(r.group_id) ? r.group_id[1] : "-",
-                driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
-                current_odometer: maxOdoByVehicle[r.id] || 0,
-                assigned_user_count: (r.assigned_user_ids || []).length,
             }));
         } catch (e) { console.error("[SF Vehicles]", e); }
         this.state.loading = false;
     }
 
+    /* Build the sf_vehicle_listing params from the current UI state. */
+    _listingParams(withPaging = true) {
+        const st = this.state, mf = st.mf;
+        const filters = {};
+        if (mf.makeValue.trim()) filters.make = { op: mf.makeOp, value: mf.makeValue.trim() };
+        if (mf.modelValue.trim()) filters.model = { op: mf.modelOp, value: mf.modelValue.trim() };
+        if (mf.vtypeValue.trim()) filters.vehicle_type = { op: mf.vtypeOp, value: mf.vtypeValue.trim() };
+        if (mf.fuelTypes.length) filters.fuel_types = mf.fuelTypes.slice();
+        if (mf.primaryMeters.length) filters.primary_meters = mf.primaryMeters.slice();
+        if (mf.customSpecs.trim()) filters.custom_specs = mf.customSpecs.trim();
+        if (mf.docDetails.trim()) filters.doc_details = mf.docDetails.trim();
+        if (mf.assetConditions.length) filters.asset_conditions = mf.assetConditions.slice();
+        const num = (v) => (v === "" || v === null || isNaN(parseFloat(v)) ? null : parseFloat(v));
+        if (mf.odoOp === "between") {
+            if (num(mf.odoFrom) !== null || num(mf.odoTo) !== null) {
+                filters.odometer = { op: "between", from: num(mf.odoFrom), to: num(mf.odoTo) };
+            }
+        } else if (num(mf.odoValue) !== null) {
+            filters.odometer = { op: mf.odoOp, value: num(mf.odoValue) };
+        }
+        const params = {
+            keyword: (st.keyword || "").trim(),
+            group_id: st.filterGroup ? parseInt(st.filterGroup) : false,
+            statuses: st.filterStatuses.map(v => STATUS_TO_SERVER[v]).filter(Boolean),
+            filters,
+            order: { key: st.sortKey, dir: st.sortDir },
+        };
+        if (withPaging) {
+            params.offset = (st.page - 1) * st.pageSize;
+            params.limit = st.pageSize;
+        }
+        return params;
+    }
+
+    /* Server listing (desktop). Latest request wins; stale responses are dropped. */
+    async _reload() {
+        if (this._isSmall()) return;
+        const token = (this._reqToken = (this._reqToken || 0) + 1);
+        try {
+            const res = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_listing", [this._listingParams()]);
+            if (token !== this._reqToken) return;
+            const total = (res && res.total) || 0;
+            const lastPage = Math.max(1, Math.ceil(total / this.state.pageSize));
+            if (this.state.page > lastPage) {
+                // e.g. last row of the last page was deleted: step back and refetch
+                this.state.page = lastPage;
+                return this._reload();
+            }
+            this._desktopLoaded = true;
+            this.state.rows = (res && res.rows) || [];
+            this.state.total = total;
+            this.state.kpi = (res && res.kpi) || { active_count: 0, downtime_seconds: 0 };
+            this.state.canManage = !!(res && res.can_manage);
+            if (this.state.detailSelectedId) {
+                const d = this.state.rows.find(r => r.id === this.state.detailSelectedId);
+                if (d) this.state.detail = d;
+            }
+        } catch (e) {
+            if (token !== this._reqToken) return;
+            console.error("[SF Vehicles] listing", e);
+            this.state.rows = [];
+            this.state.total = 0;
+            this.state.kpi = { active_count: 0, downtime_seconds: 0 };
+        }
+        this.state.loading = false;
+    }
+
+    /* Reset to page 1 and refetch (every filter / sort / page-size change). */
+    _refilter() {
+        this.state.page = 1;
+        return this._reload();
+    }
+
     statusMeta(state) { return STATE_META[state] || STATE_META.active; }
 
-    get activeCount() { return this.state.entries.filter(r => r.state === "active").length; }
+    isRowInactive(r) { return !!r && (r.status === "inactive" || r.status === "Inactive" || r.active === false || r.state === "inactive"); }
+
+    operationalStatus(r) {
+        if (this.isRowInactive(r)) return "-";
+        const v = String(r.operational_status || "").toLowerCase().replace(/[\s-]+/g, "_");
+        if (v === "in_service") return "In Service";
+        if (v === "out_of_service") return "Out of Service";
+        return "-";
+    }
+
+    odometerWithUnit(r) {
+        const n = r && r.current_odometer;
+        if (!n) return "-";
+        return Number(n).toLocaleString("en-IN") + (r.odometer_unit ? " " + r.odometer_unit : "");
+    }
+
+    sortArrow(key) { return this.state.sortKey === key ? (this.state.sortDir === "asc" ? " \u2227" : " \u2228") : ""; }
+
+    get rows() { return this.state.rows; }
+    get activeCountDisplay() { return this.state.kpi.active_count > 0 ? this.state.kpi.active_count : "-"; }
     get downtimeDisplay() {
-        const now = new Date();
-        let totalMs = 0;
-        this.state.entries.forEach(r => {
-            if (r.state !== "active" && r.write_date) {
-                const d = new Date(r.write_date.replace(" ", "T") + "Z");
-                if (!isNaN(d)) totalMs += Math.max(0, now - d);
-            }
-        });
-        if (!totalMs) return "-";
-        const totalMinutes = Math.floor(totalMs / 60000);
+        const totalMinutes = Math.floor((this.state.kpi.downtime_seconds || 0) / 60);
+        if (!totalMinutes) return "-";
         const days = Math.floor(totalMinutes / (24 * 60));
         const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
         const minutes = totalMinutes % 60;
@@ -683,50 +861,27 @@ class SfVehiclesShellView extends Component {
     rowCellValue(row, key) {
         switch (key) {
             case "year": return row.year || "-";
-            case "type": return row.type_name;
-            case "operational_status": return "-";
+            case "type": return row.type_name || "-";
+            case "operational_status": return this.operationalStatus(row);
             case "make": return row.brand || "-";
             case "model": return row.model || "-";
-            case "license": return row.name || "-";
+            case "license": return row.license_number || "-";
             case "vin_serial": return row.chassis_number || "-";
-            case "primary_meter": return "-";
-            case "fuel_type": return FUEL_TYPE_LABELS[row.fuel_type] || "-";
-            case "current_odometer": return row.current_odometer || "-";
-            case "group": return row.group_name;
-            case "custom_specs": return "-";
+            case "primary_meter": return row.primary_meter_label || "-";
+            case "fuel_type": return row.fuel_type_label || FUEL_TYPE_LABELS[row.fuel_type] || "-";
+            case "current_odometer": return this.odometerWithUnit(row);
+            case "group": return row.group_name || "-";
+            case "custom_specs": return row.custom_specs_display || "-";
             default: return "-";
         }
     }
 
-    /* ── Filtering / sorting / pagination ────────────────────────── */
-    get filtered() {
-        const kw = (this.state.keyword || "").toLowerCase().trim();
-        let list = this.state.entries;
-        if (this.state.filterGroup) list = list.filter(r => String(r.group_id_val) === String(this.state.filterGroup));
-        if (this.state.filterStatuses.length) list = list.filter(r => this._matchesStatusFilter(r));
-        if (kw) {
-            list = list.filter(r =>
-                (r.name || "").toLowerCase().includes(kw) ||
-                (r.brand || "").toLowerCase().includes(kw) ||
-                (r.model || "").toLowerCase().includes(kw) ||
-                (r.chassis_number || "").toLowerCase().includes(kw)
-            );
-        }
-        list = this._applyMoreFilters(list);
-        list = list.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-        return this.state.sortAsc ? list : list.reverse();
-    }
-
-    get total()      { return this.filtered.length; }
-    get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
+    /* ── Pagination / sort / keyword ─────────────────────────────── */
+    get totalPages() { return Math.max(1, Math.ceil(this.state.total / this.state.pageSize)); }
     get isFirstPage(){ return this.state.page <= 1; }
     get isLastPage() { return this.state.page >= this.totalPages; }
-    get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
-    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
-    get paged() {
-        const s = (this.state.page - 1) * this.state.pageSize;
-        return this.filtered.slice(s, s + this.state.pageSize);
-    }
+    get fromRecord() { return this.state.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
+    get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.state.total); }
     get pageNums() {
         const t = this.totalPages, p = this.state.page;
         const s = Math.max(1, Math.min(p - 2, t - 4));
@@ -736,10 +891,31 @@ class SfVehiclesShellView extends Component {
         return a;
     }
 
-    onFilter(ev)   { this.state.keyword = ev.target.value; this.state.page = 1; }
-    onSort()       { this.state.sortAsc = !this.state.sortAsc; }
-    gotoPage(p)    { this.state.page = Math.max(1, Math.min(p, this.totalPages)); }
-    onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; this.state.page = 1; }
+    /* Desktop keyword box: debounced server reload. */
+    onFilter(ev) {
+        this.state.keyword = ev.target.value;
+        if (this._isSmall()) return;
+        clearTimeout(this._kwTimer);
+        this._kwTimer = setTimeout(() => this._refilter(), KEYWORD_DEBOUNCE_MS);
+    }
+    /* Mobile keyword box: client-side filtering of state.entries only. */
+    onMobileFilter(ev) { this.state.keyword = ev.target.value; }
+    onSort(key) {
+        if (this.state.sortKey === key) {
+            this.state.sortDir = this.state.sortDir === "asc" ? "desc" : "asc";
+        } else {
+            this.state.sortKey = key;
+            this.state.sortDir = "asc";
+        }
+        return this._refilter();
+    }
+    gotoPage(p) {
+        const np = Math.max(1, Math.min(p, this.totalPages));
+        if (np === this.state.page) return;
+        this.state.page = np;
+        return this._reload();
+    }
+    onPageSize(ev) { this.state.pageSize = parseInt(ev.target.value) || 10; return this._refilter(); }
 
     /* ── Group / Status filter dropdowns ─────────────────────────── */
     get selectedGroupLabel() {
@@ -815,30 +991,24 @@ class SfVehiclesShellView extends Component {
     isGroupSelected(id) { return String(this.state.filterGroup) === String(id); }
     onSelectGroup(id) {
         this.state.filterGroup = id;
-        this.state.page = 1;
         this.state.showGroupDropdown = false;
+        return this._refilter();
     }
     onToggleStatusFilter(value) {
         const ids = this.state.filterStatuses;
         const idx = ids.indexOf(value);
         if (idx === -1) ids.push(value);
         else ids.splice(idx, 1);
-        this.state.page = 1;
-    }
-    _matchesStatusFilter(r) {
-        return this.state.filterStatuses.some(v => {
-            if (v === "active_yes") return r.active !== false;
-            if (v === "active_no") return r.active === false;
-            if (v === "in_service") return r.state === "active";
-            if (v === "out_of_service") return r.state !== "active";
-            return false;
-        });
+        return this._refilter();
     }
 
     onGlobalDropdownClick(ev) {
         if (!ev.target.closest(".sf-dd-wrap")) {
             this.state.showGroupDropdown = false;
             this.state.showStatusDropdown = false;
+        }
+        if (!ev.target.closest(".sf-veh-kebab-wrap")) {
+            this.state.showKebab = false;
         }
         if (!ev.target.closest(".sf-col-menu-wrap")) {
             this.state.showColumnsMenu = false;
@@ -949,23 +1119,40 @@ class SfVehiclesShellView extends Component {
     onOpenMoreFilters()  { this.state.showMoreFilters = true; }
     onCloseMoreFilters() { this.state.showMoreFilters = false; }
     onSelectMoreFilterCategory(cat) { this.state.moreFilterCategory = cat; }
-    onMfField(key, value) { this.state.mf[key] = value; this.state.page = 1; }
-    onToggleMfFuelType(value) {
-        const ids = this.state.mf.fuelTypes;
+    get assetConditionOptions() { return ASSET_CONDITION_OPTIONS; }
+    onMfField(key, value) {
+        this.state.mf[key] = value;
+        // typed values are debounced; radio (operator) changes reload at once
+        if (/(Value|From|To|customSpecs|docDetails)$/.test(key)) {
+            clearTimeout(this._kwTimer);
+            this._kwTimer = setTimeout(() => this._refilter(), KEYWORD_DEBOUNCE_MS);
+            return;
+        }
+        return this._refilter();
+    }
+    onToggleMfFuelType(value) { return this.onToggleMfList("fuelTypes", value); }
+    onToggleMfList(listKey, value) {
+        const ids = this.state.mf[listKey];
         const idx = ids.indexOf(value);
         if (idx === -1) ids.push(value);
         else ids.splice(idx, 1);
-        this.state.page = 1;
+        return this._refilter();
     }
-    onClearMoreFilterCategory() {
+    _resetMf(cat) {
         const mf = this.state.mf;
-        const cat = this.state.moreFilterCategory;
         if (cat === "Make") { mf.makeOp = "is"; mf.makeValue = ""; }
         else if (cat === "Model") { mf.modelOp = "is"; mf.modelValue = ""; }
         else if (cat === "Vehicle Type") { mf.vtypeOp = "is"; mf.vtypeValue = ""; }
         else if (cat === "Fuel Type") { mf.fuelTypes = []; }
+        else if (cat === "Primary Meter") { mf.primaryMeters = []; }
+        else if (cat === "Custom Specs") { mf.customSpecs = ""; }
+        else if (cat === "Doc Name/Details") { mf.docDetails = ""; }
+        else if (cat === "Asset Condition") { mf.assetConditions = []; }
         else if (cat === "Current Odometer") { mf.odoOp = "gt"; mf.odoValue = ""; mf.odoFrom = ""; mf.odoTo = ""; }
-        this.state.page = 1;
+    }
+    onClearMoreFilterCategory() {
+        this._resetMf(this.state.moreFilterCategory);
+        return this._refilter();
     }
     isMfCategoryActive(cat) {
         const mf = this.state.mf;
@@ -973,39 +1160,12 @@ class SfVehiclesShellView extends Component {
         if (cat === "Model") return mf.modelValue !== "";
         if (cat === "Vehicle Type") return mf.vtypeValue !== "";
         if (cat === "Fuel Type") return mf.fuelTypes.length > 0;
+        if (cat === "Primary Meter") return mf.primaryMeters.length > 0;
+        if (cat === "Custom Specs") return mf.customSpecs !== "";
+        if (cat === "Doc Name/Details") return mf.docDetails !== "";
+        if (cat === "Asset Condition") return mf.assetConditions.length > 0;
         if (cat === "Current Odometer") return mf.odoOp === "between" ? !!(mf.odoFrom || mf.odoTo) : mf.odoValue !== "";
         return false;
-    }
-    _matchText(fieldVal, op, val) {
-        if (!val) return true;
-        const f = (fieldVal || "").toLowerCase();
-        const v = val.toLowerCase();
-        if (op === "is") return f === v;
-        if (op === "isnot") return f !== v;
-        if (op === "contains") return f.includes(v);
-        return true;
-    }
-    _matchNumber(val, op, value, from, to) {
-        if (op === "between") {
-            if (from !== "" && val < parseFloat(from)) return false;
-            if (to !== "" && val > parseFloat(to)) return false;
-            return true;
-        }
-        if (value === "") return true;
-        const v = parseFloat(value);
-        if (op === "gt") return val > v;
-        if (op === "lt") return val < v;
-        if (op === "eq") return val === v;
-        return true;
-    }
-    _applyMoreFilters(list) {
-        const mf = this.state.mf;
-        list = list.filter(r => this._matchText(r.brand, mf.makeOp, mf.makeValue));
-        list = list.filter(r => this._matchText(r.model, mf.modelOp, mf.modelValue));
-        list = list.filter(r => this._matchText(r.type_name, mf.vtypeOp, mf.vtypeValue));
-        if (mf.fuelTypes.length) list = list.filter(r => mf.fuelTypes.includes(r.fuel_type));
-        list = list.filter(r => this._matchNumber(r.current_odometer || 0, mf.odoOp, mf.odoValue, mf.odoFrom, mf.odoTo));
-        return list;
     }
 
     /* ── Row detail panel ─────────────────────────────────────── */
@@ -1014,13 +1174,56 @@ class SfVehiclesShellView extends Component {
             this.onCloseDetail();
             return;
         }
-        this.state.detail = this.state.entries.find(r => r.id === id) || null;
+        this.state.detail = this.state.rows.find(r => r.id === id) || null;
         this.state.detailSelectedId = this.state.detail ? id : null;
     }
     onCloseDetail() {
         this.state.detail = null;
         this.state.detailSelectedId = null;
     }
+
+    /* ── Kebab menu: export / import ─────────────────────────────── */
+    onToggleKebab(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showKebab = !this.state.showKebab;
+    }
+    async onExportCsv() {
+        this.state.showKebab = false;
+        try {
+            const res = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_export_csv", [this._listingParams(false)]);
+            if (!res || !res.content_b64) return;
+            const bin = atob(res.content_b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const url = URL.createObjectURL(new Blob([bytes], { type: "text/csv;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = res.filename || "vehicles.csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+            console.error("[SF Vehicles] export csv", e);
+            this.notification.add((e && e.data && e.data.message) || "Export failed.", { type: "danger" });
+        }
+    }
+    async onExportPdf() {
+        this.state.showKebab = false;
+        try {
+            const keys = this.visibleOrderedColumns.map(c => c.key);
+            const act = await this.orm.call("simply.fleet.vehicle", "sf_vehicle_export_pdf", [this._listingParams(false), keys]);
+            if (act) await this.action.doAction(act);
+        } catch (e) {
+            console.error("[SF Vehicles] export pdf", e);
+            this.notification.add((e && e.data && e.data.message) || "Export failed.", { type: "danger" });
+        }
+    }
+    onOpenImport() { this.state.showKebab = false; this.state.showImport = true; }
+    onCloseImport() { this.state.showImport = false; }
+    async onImported() { this.state.showImport = false; await this._refilter(); }
+    onOpenDetailsModal() { if (this.state.detail) this.state.showDetailsModal = true; }
+    onCloseDetailsModal() { this.state.showDetailsModal = false; }
 
     /* ── Delete confirmation ──────────────────────────────────── */
     onOpenDeleteConfirm(id) {
@@ -1034,12 +1237,21 @@ class SfVehiclesShellView extends Component {
     async onConfirmDelete() {
         const id = this.state.deleteTargetId;
         if (!id) return;
-        await this.orm.unlink("simply.fleet.vehicle", [id]);
-        const idx = this.state.entries.findIndex(r => r.id === id);
-        if (idx !== -1) this.state.entries.splice(idx, 1);
+        try {
+            await this.orm.call("simply.fleet.vehicle", "sf_delete_vehicle", [[id]]);
+        } catch (e) {
+            const msg = (e && e.data && e.data.message) || (e && e.message) || "The vehicle could not be deleted.";
+            this.notification.add(msg, { type: "danger", sticky: true });
+            this.state.showDeleteConfirm = false;
+            this.state.deleteTargetId = null;
+            return;
+        }
         if (this.state.detailSelectedId === id) this.onCloseDetail();
         this.state.showDeleteConfirm = false;
         this.state.deleteTargetId = null;
+        const eidx = this.state.entries.findIndex(r => r.id === id);
+        if (eidx !== -1) this.state.entries.splice(eidx, 1);
+        await this._reload();
     }
 
     /* ── Documents gallery viewer ─────────────────────────────── */
@@ -1085,13 +1297,27 @@ class SfVehiclesShellView extends Component {
     onDocGalleryRotateLeft() { this.state.docGalleryRotation = (this.state.docGalleryRotation - 90 + 360) % 360; }
     onDocGalleryRotateRight() { this.state.docGalleryRotation = (this.state.docGalleryRotation + 90) % 360; }
     onDocGalleryReset() { this._resetDocGalleryView(); }
+    get isGalleryPdf() {
+        const doc = this.currentGalleryDoc;
+        return !!doc && /\.pdf$/i.test(doc.file_name || "");
+    }
+    _galleryPdfUrl(doc) {
+        const bytes = Uint8Array.from(atob(doc.file_data), c => c.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+    onDocGalleryViewPdf() {
+        const doc = this.currentGalleryDoc;
+        if (doc && doc.file_data) window.open(this._galleryPdfUrl(doc), "_blank");
+    }
     onDocGalleryDownload() {
         const doc = this.currentGalleryDoc;
         if (!doc || !doc.file_data) return;
         const a = document.createElement("a");
-        a.href = "data:image/*;base64," + doc.file_data;
+        a.href = this.isGalleryPdf ? this._galleryPdfUrl(doc) : "data:image/*;base64," + doc.file_data;
         a.download = doc.file_name || "document";
+        document.body.appendChild(a);
         a.click();
+        a.remove();
     }
 
     /* ── CRUD nav (custom Add/Edit page, matches reference look) ──── */
