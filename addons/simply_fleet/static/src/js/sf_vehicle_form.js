@@ -23,22 +23,9 @@ const FUEL_TYPE_OPTIONS = [
     { value: "cng", label: "CNG" },
 ];
 const PRIMARY_METER_OPTIONS = [
-    { value: "hours", label: "Hours" },
     { value: "km", label: "Kilometers" },
     { value: "miles", label: "Miles" },
-];
-/* Desktop Fuel Type list, same two options and order as the reference
-   app. Any other value already stored on a vehicle is appended by
-   desktopFuelTypeOptions so editing never silently drops it. */
-const DESKTOP_FUEL_TYPE_OPTIONS = [
-    { value: "petrol", label: "Gas/Petrol" },
-    { value: "diesel", label: "Diesel" },
-];
-const ASSET_CONDITION_OPTIONS = [
-    { value: "good", label: "Good", num: 1, color: "#28a745" },
-    { value: "fair", label: "Fair", num: 2, color: "#f0b400" },
-    { value: "poor", label: "Poor", num: 3, color: "#fd7e14" },
-    { value: "unserviceable", label: "Unserviceable", num: 4, color: "#dc3545" },
+    { value: "hours", label: "Hours" },
 ];
 /* Mobile Fuel Type picker only offers these two — the full 7-option list
    (CNG/Electric/Hybrid/LPG/Other) stays available on desktop's <select>. */
@@ -153,7 +140,7 @@ class SfVehicleFormView extends Component {
                     </t>
                 </button>
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')">
-                    <span class="sf-desktop-only"><t t-esc="documentsTabLabel"/></span>
+                    <span class="sf-desktop-only"><t t-esc="state.documents.length"/> Documents Added</span>
                     <span class="sf-mob-only">DOCS</span>
                     <t t-if="hasDocumentsError">
                         <i class="fa fa-exclamation-triangle sf-tab-error-icon" title="This tab has required or invalid fields"/>
@@ -166,253 +153,6 @@ class SfVehicleFormView extends Component {
 
             <!-- ═══════════════ VEHICLE DETAILS TAB ═══════════════ -->
             <t t-if="state.activeTab === 'details'">
-                <!-- Desktop layout: mirrors the reference app's Add Vehicle
-                     form field-for-field. The mobile layout below
-                     (.sf-vf-legacy) is untouched and hidden on desktop. -->
-                <div class="sf-vf-desktop">
-                    <div class="sf-vf-top">
-                        <div class="sf-vf-photo">
-                            <div class="sf-photo-upload-circle" t-on-click="onClickPhotoZone">
-                                <t t-if="state.form.photoPreview">
-                                    <img t-att-src="state.form.photoPreview"/>
-                                </t>
-                                <t t-else="">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                    <span class="sf-photo-upload-label">Upload Photo</span>
-                                </t>
-                            </div>
-                        </div>
-                        <div class="sf-vf-grid">
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Vehicle Name</label>
-                                <input class="sf-vf-input" t-att-class="state.attemptedSave and !state.form.name ? 'sf-input-invalid' : ''" type="text" placeholder="Vehicle Name" t-att-value="state.form.name" t-on-input="(ev) => { ev.target.value = ev.target.value.toUpperCase(); this.onField('name', ev.target.value); }"/>
-                                <t t-if="state.attemptedSave and !state.form.name">
-                                    <div class="sf-required-msg">This is required</div>
-                                </t>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">License #</label>
-                                <input class="sf-vf-input" type="text" placeholder="License #" t-att-value="state.form.license_number" t-on-input="(ev) => this.onField('license_number', ev.target.value)"/>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Vehicle Type</label>
-                                <div class="sf-dd-wrap sf-vf-dd">
-                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="(state.attemptedSave and !state.form.vehicle_type_id ? 'sf-input-invalid ' : '') + (state.form.vehicle_type_id ? '' : 'sf-vf-placeholder')" t-on-click="() => this.onToggleDd('vtype')">
-                                        <span><t t-esc="state.form.vehicle_type_id ? selectedVehicleTypeLabel : 'Select or Create a Vehicle Type'"/></span>
-                                    </button>
-                                    <t t-if="state.dd.open === 'vtype'">
-                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                                            <div class="sf-dd-search">
-                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Vehicle Type" autofocus="autofocus"/>
-                                            </div>
-                                            <div class="sf-dd-list">
-                                                <t t-if="canCreateDdOption">
-                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('vtype')">+ Create "<t t-esc="state.dd.search"/>"</div>
-                                                </t>
-                                                <t t-foreach="filteredDdOptions" t-as="vt" t-key="vt.id">
-                                                    <div class="sf-dd-item" t-att-class="this.isSel(vt.id, state.form.vehicle_type_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleTypeDd(vt.id)"><t t-esc="vt.name"/></div>
-                                                </t>
-                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
-                                                    <div class="sf-dd-empty">No matches</div>
-                                                </t>
-                                            </div>
-                                        </div>
-                                    </t>
-                                </div>
-                                <t t-if="state.attemptedSave and !state.form.vehicle_type_id">
-                                    <div class="sf-required-msg">This is required</div>
-                                </t>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">VIN / Serial #</label>
-                                <input class="sf-vf-input" type="text" placeholder="VIN / Serial #" t-att-value="state.form.chassis_number" t-on-input="(ev) => this.onField('chassis_number', ev.target.value)"/>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Make</label>
-                                <input class="sf-vf-input" type="text" placeholder="Make" t-att-value="state.form.brand" t-on-input="(ev) => this.onField('brand', ev.target.value)"/>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Group</label>
-                                <div class="sf-dd-wrap sf-vf-dd">
-                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="state.form.group_id ? '' : 'sf-vf-placeholder'" t-on-click="() => this.onToggleDd('group')">
-                                        <span><t t-esc="state.form.group_id ? selectedGroupLabel : 'Select or Create a Group'"/></span>
-                                    </button>
-                                    <t t-if="state.dd.open === 'group'">
-                                        <div class="sf-dd-panel" t-on-click.stop="() => {}">
-                                            <div class="sf-dd-search">
-                                                <input type="text" t-att-value="state.dd.search" t-on-input="onDdSearchInput" placeholder="Search or Create a Group" autofocus="autofocus"/>
-                                            </div>
-                                            <div class="sf-dd-list">
-                                                <t t-if="canCreateDdOption">
-                                                    <div class="sf-dd-item sf-tpl-create-item" t-on-click="() => this.onCreateDdOption('group')">+ Create "<t t-esc="state.dd.search"/>"</div>
-                                                </t>
-                                                <t t-foreach="filteredDdOptions" t-as="g" t-key="g.id">
-                                                    <div class="sf-dd-item" t-att-class="this.isSel(g.id, state.form.group_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectGroup(g.id)"><t t-esc="g.name"/></div>
-                                                </t>
-                                                <t t-if="filteredDdOptions.length === 0 and !canCreateDdOption">
-                                                    <div class="sf-dd-empty">No matches</div>
-                                                </t>
-                                            </div>
-                                        </div>
-                                    </t>
-                                </div>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Model</label>
-                                <input class="sf-vf-input" type="text" placeholder="Model" t-att-value="state.form.model" t-on-input="(ev) => this.onField('model', ev.target.value)"/>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Status</label>
-                                <div class="sf-vf-toggle-row">
-                                    <label class="sf-toggle-switch sf-vf-toggle">
-                                        <input type="checkbox" t-att-checked="state.form.active" t-on-change="(ev) => this.onField('active', ev.target.checked)"/>
-                                        <span class="sf-toggle-slider"></span>
-                                    </label>
-                                    <span class="sf-vf-toggle-label"><t t-esc="state.form.active ? 'Active' : 'Inactive'"/></span>
-                                </div>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Year</label>
-                                <input class="sf-vf-input" type="number" placeholder="Year" t-att-value="state.form.year" t-on-input="(ev) => this.onField('year', ev.target.value)"/>
-                            </div>
-                            <div class="sf-vf-field sf-vf-field-check">
-                                <label class="sf-vf-check">
-                                    <input type="checkbox" t-att-checked="state.form.out_of_service" t-on-change="(ev) => this.onField('out_of_service', ev.target.checked)"/>
-                                    Vehicle out of service
-                                </label>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Asset Condition</label>
-                                <div class="sf-dd-wrap sf-vf-dd">
-                                    <button type="button" class="sf-vf-input sf-vf-select" t-att-class="state.form.asset_condition ? '' : 'sf-vf-placeholder'" t-on-click="() => this.onToggleDd('cond')">
-                                        <t t-if="selectedAssetCondition">
-                                            <span class="sf-vf-cond"><span class="sf-vf-cond-dot" t-attf-style="background:{{selectedAssetCondition.color}};"/><span class="sf-vf-cond-num"><t t-esc="selectedAssetCondition.num"/></span><t t-esc="selectedAssetCondition.label"/></span>
-                                        </t>
-                                        <t t-else=""><span>Select condition</span></t>
-                                    </button>
-                                    <t t-if="state.dd.open === 'cond'">
-                                        <div class="sf-dd-panel sf-vf-cond-panel" t-on-click.stop="() => {}">
-                                            <div class="sf-dd-list">
-                                                <t t-foreach="assetConditionOptions" t-as="c" t-key="c.value">
-                                                    <div class="sf-dd-item sf-vf-cond" t-att-class="state.form.asset_condition === c.value ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectAssetCondition(c.value)">
-                                                        <span class="sf-vf-cond-dot" t-attf-style="background:{{c.color}};"/><span class="sf-vf-cond-num"><t t-esc="c.num"/></span><t t-esc="c.label"/>
-                                                    </div>
-                                                </t>
-                                            </div>
-                                        </div>
-                                    </t>
-                                </div>
-                            </div>
-                            <div class="sf-vf-field">
-                                <t t-if="state.resId">
-                                    <label class="sf-vf-label">Current Odometer</label>
-                                    <t t-if="!state.showOdoEdit">
-                                        <div class="sf-odo-display-row">
-                                            <span class="sf-odo-value-blue"><t t-esc="currentOdometerDisplay"/></span>
-                                            <button type="button" class="sf-odo-edit-btn" title="Edit" t-on-click="onToggleOdoEdit">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                                            </button>
-                                        </div>
-                                    </t>
-                                    <t t-else="">
-                                        <input class="sf-vf-input" type="number" t-att-value="state.form.initial_odometer" t-on-input="(ev) => this.onField('initial_odometer', ev.target.value)" t-on-blur="onOdoEditBlur" autofocus="autofocus"/>
-                                        <div class="sf-task-recurring-hint" style="margin-left:0;">*Overriding the odometer might lead to a change in fuel efficiency values and triggering of reminders.</div>
-                                    </t>
-                                </t>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="sf-vf-body">
-                        <div class="sf-vf-sep"/>
-                        <label class="sf-vf-check sf-vf-recommend">
-                            <input type="checkbox" t-att-checked="state.form.recommend_maintenance_schedule" t-on-change="(ev) => this.onField('recommend_maintenance_schedule', ev.target.checked)"/>
-                            Recommend a maintenance schedule for this vehicle based on its make, model, vehicle type and year.
-                        </label>
-                        <div class="sf-vf-sep"/>
-
-                        <div class="sf-vf-grid">
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Fuel Type</label>
-                                <select class="sf-vf-input sf-vf-native-select" t-on-change="(ev) => this.onField('fuel_type', ev.target.value)">
-                                    <t t-if="!state.form.fuel_type">
-                                        <option value="" selected="selected">Select Fuel Type</option>
-                                    </t>
-                                    <t t-foreach="desktopFuelTypeOptions" t-as="ft" t-key="ft.value">
-                                        <option t-att-value="ft.value" t-att-selected="state.form.fuel_type === ft.value"><t t-esc="ft.label"/></option>
-                                    </t>
-                                </select>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Primary Meter</label>
-                                <select class="sf-vf-input sf-vf-native-select" t-on-change="(ev) => this.onField('primary_meter', ev.target.value)">
-                                    <t t-foreach="primaryMeterOptions" t-as="pm" t-key="pm.value">
-                                        <option t-att-value="pm.value" t-att-selected="state.form.primary_meter === pm.value"><t t-esc="pm.label"/></option>
-                                    </t>
-                                </select>
-                            </div>
-
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Purchase Price</label>
-                                <div class="sf-vf-suffix-wrap">
-                                    <input class="sf-vf-input" type="number" placeholder="Purchase Price" t-att-value="state.form.purchase_price" t-on-input="(ev) => this.onField('purchase_price', ev.target.value)"/>
-                                    <span class="sf-vf-suffix">INR</span>
-                                </div>
-                            </div>
-                            <div class="sf-vf-field">
-                                <label class="sf-vf-label">Starting Odo</label>
-                                <input class="sf-vf-input" type="number" placeholder="Starting Odo" t-att-value="state.form.initial_odometer" t-on-input="(ev) => this.onField('initial_odometer', ev.target.value)"/>
-                            </div>
-
-                            <!-- Edit-only extras the reference Add form does not have.
-                                 Kept so existing DEF / dual-fuel vehicles stay editable. -->
-                            <t t-if="state.resId">
-                                <t t-if="state.form.fuel_type === 'diesel'">
-                                    <div class="sf-vf-field">
-                                        <label class="sf-vf-label">Uses DEF/AdBlue</label>
-                                        <div class="sf-vf-toggle-row">
-                                            <label class="sf-toggle-switch sf-vf-toggle">
-                                                <input type="checkbox" t-att-checked="state.form.has_def" t-on-change="(ev) => this.onField('has_def', ev.target.checked)"/>
-                                                <span class="sf-toggle-slider"/>
-                                            </label>
-                                            <span class="sf-vf-toggle-label"><t t-esc="state.form.has_def ? 'Enabled' : 'Disabled'"/></span>
-                                        </div>
-                                    </div>
-                                </t>
-                                <t t-else="">
-                                    <div class="sf-vf-field">
-                                        <label class="sf-vf-label">Dual Fuel</label>
-                                        <div class="sf-vf-toggle-row">
-                                            <label class="sf-toggle-switch sf-vf-toggle">
-                                                <input type="checkbox" t-att-checked="state.form.dual_fuel" t-on-change="(ev) => this.onField('dual_fuel', ev.target.checked)"/>
-                                                <span class="sf-toggle-slider"/>
-                                            </label>
-                                            <span class="sf-vf-toggle-label"><t t-esc="state.form.dual_fuel ? 'Enabled' : 'Disabled'"/></span>
-                                        </div>
-                                    </div>
-                                    <t t-if="state.form.dual_fuel">
-                                        <div class="sf-vf-field">
-                                            <label class="sf-vf-label">Secondary Fuel Type</label>
-                                            <select class="sf-vf-input sf-vf-native-select" t-on-change="(ev) => this.onField('fuel_type_secondary', ev.target.value)">
-                                                <option value="" t-att-selected="state.form.fuel_type_secondary === ''">Select Fuel Type</option>
-                                                <t t-foreach="fuelTypeOptions" t-as="ft" t-key="ft.value">
-                                                    <option t-att-value="ft.value" t-att-selected="state.form.fuel_type_secondary === ft.value"><t t-esc="ft.label"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </t>
-                                </t>
-                            </t>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="sf-vf-legacy">
                 <div class="sf-mob-only sf-mob-image-box" t-on-click="onClickPhotoZone">
                     <t t-if="state.form.photoPreview">
                         <img t-att-src="state.form.photoPreview"/>
@@ -811,7 +551,6 @@ class SfVehicleFormView extends Component {
                         </div>
                     </div>
                 </div>
-                </div>
             </t>
 
             <!-- ═══════════════ VEHICLE SPECIFICATIONS TAB ═══════════════ -->
@@ -936,10 +675,10 @@ class SfVehicleFormView extends Component {
                     <div class="sf-doc-list sf-desktop-only">
                         <t t-foreach="state.documents" t-as="doc" t-key="doc.key">
                             <div class="sf-doc-list-item" t-att-class="doc.key === state.selectedDocKey ? 'sf-doc-list-item-active' : ''" t-on-click="() => this.onSelectDocument(doc.key)">
-                                <t t-esc="doc.document_name_label || 'Unnamed document'"/>
+                                <t t-esc="doc.document_name_label || 'Untitled Document'"/>
                             </div>
                         </t>
-                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+Add New Document</div>
+                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+ Add New Document</div>
                     </div>
 
                     <t t-if="!state.mobDocDetailOpen">
@@ -1074,10 +813,7 @@ class SfVehicleFormView extends Component {
                                             </svg>
                                         </span>
                                     </t>
-                                    <span class="sf-desktop-only sf-vf-upload-doc">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                        <span>Upload Document</span>
-                                    </span>
+                                    <span class="sf-desktop-only">Drag &amp; drop your file here <a class="sf-attach-browse-link" t-on-click.stop="onClickDocChangeZone">or click to select file</a></span>
                                 </div>
                                 <t t-if="state.attemptedSave and !selectedDocument.file_name">
                                     <div class="sf-required-msg">This is required</div>
@@ -1143,12 +879,10 @@ class SfVehicleFormView extends Component {
                             <input type="file" accept="image/*" capture="environment" class="sf-attach-file-input" t-ref="docFileInputCamera" t-on-change="onDocFileChange" style="display:none;"/>
                             <input type="file" accept="image/*" class="sf-attach-file-input" t-ref="docFileInputGallery" t-on-change="onDocFileChange" style="display:none;"/>
 
-                            <t t-if="selectedDocument.id">
-                                <div class="sf-doc-updated-row sf-desktop-only">
-                                    <span class="sf-form-label">Updated Date</span>
-                                    <span><t t-esc="docUpdatedDateDisplay(selectedDocument)"/></span>
-                                </div>
-                            </t>
+                            <div class="sf-doc-updated-row sf-desktop-only">
+                                <span class="sf-form-label">Updated Date</span>
+                                <span><t t-esc="docUpdatedDateDisplay(selectedDocument)"/></span>
+                            </div>
 
                             <t t-foreach="selectedDocument.customDetails" t-as="cd" t-key="cd.key">
                                 <div class="sf-mileage-top-row sf-custom-spec-row sf-desktop-only">
@@ -1469,8 +1203,6 @@ class SfVehicleFormView extends Component {
                 primary_meter: "km",
                 active: true,
                 out_of_service: false,
-                asset_condition: "",
-                recommend_maintenance_schedule: false,
                 image_1920: "",
                 photoPreview: "",
                 spec_width: "",
@@ -1529,7 +1261,7 @@ class SfVehicleFormView extends Component {
             id: false,
             document_name_id: "",
             document_name_label: "",
-            available_to_driver: true,
+            available_to_driver: false,
             file_name: "",
             file_data: "",
             fileChanged: false,
@@ -1572,7 +1304,7 @@ class SfVehicleFormView extends Component {
                 "name", "license_number", "vehicle_type_id", "brand", "model", "year", "chassis_number",
                 "group_id", "assigned_user_ids", "initial_odometer",
                 "fuel_type", "dual_fuel", "fuel_type_secondary", "has_def", "fuel_tank_capacity", "purchase_price", "primary_meter", "active",
-                "state", "image_1920", "asset_condition", "recommend_maintenance_schedule",
+                "state", "image_1920",
                 "spec_width", "spec_height", "spec_length", "spec_weight", "spec_cargo_volume", "spec_max_payload",
                 "front_tire_info", "front_tire_psi", "rear_tire_info", "rear_tire_psi",
                 "fuel_quality", "oil", "oil_capacity", "custom_specs",
@@ -1597,8 +1329,6 @@ class SfVehicleFormView extends Component {
                 primary_meter: rec.primary_meter || "km",
                 active: rec.active !== false,
                 out_of_service: rec.state === "maintenance",
-                asset_condition: rec.asset_condition || "",
-                recommend_maintenance_schedule: !!rec.recommend_maintenance_schedule,
                 spec_width: rec.spec_width || "",
                 spec_height: rec.spec_height || "",
                 spec_length: rec.spec_length || "",
@@ -1729,31 +1459,6 @@ class SfVehicleFormView extends Component {
     /* ── Vehicle Details ─────────────────────────────────────── */
     get fuelTypeOptions() { return FUEL_TYPE_OPTIONS; }
     get primaryMeterOptions() { return PRIMARY_METER_OPTIONS; }
-    get desktopFuelTypeOptions() {
-        const cur = this.state.form.fuel_type;
-        if (!cur || DESKTOP_FUEL_TYPE_OPTIONS.some(o => o.value === cur)) {
-            return DESKTOP_FUEL_TYPE_OPTIONS;
-        }
-        const extra = FUEL_TYPE_OPTIONS.find(o => o.value === cur) || { value: cur, label: cur };
-        return [...DESKTOP_FUEL_TYPE_OPTIONS, extra];
-    }
-    get assetConditionOptions() { return ASSET_CONDITION_OPTIONS; }
-    get selectedAssetCondition() {
-        return ASSET_CONDITION_OPTIONS.find(o => o.value === this.state.form.asset_condition) || null;
-    }
-    onSelectAssetCondition(value) {
-        this.state.form.asset_condition = value;
-        this.state.dd.open = null;
-    }
-    onSelectVehicleTypeDd(id) {
-        this.state.form.vehicle_type_id = id;
-        this.state.dd.open = null;
-    }
-    get documentsTabLabel() {
-        const n = this.state.documents.length;
-        if (!n) return "Documents";
-        return `${n} Document${n === 1 ? "" : "s"} Added`;
-    }
 
     get currentOdometerDisplay() {
         const v = parseFloat(this.state.form.initial_odometer) || 0;
@@ -1845,9 +1550,7 @@ class SfVehicleFormView extends Component {
 
     /* ── Generic creatable-dropdown helper (Group) ────────────────── */
     get ddListFor() {
-        if (this.state.dd.open === "group") return this.state.groups;
-        if (this.state.dd.open === "vtype") return this.state.vehicleTypes;
-        return [];
+        return this.state.dd.open === "group" ? this.state.groups : [];
     }
     get filteredDdOptions() {
         const kw = (this.state.dd.search || "").toLowerCase().trim();
@@ -1870,20 +1573,7 @@ class SfVehicleFormView extends Component {
     onDdSearchInput(ev) { this.state.dd.search = ev.target.value; }
     async onCreateDdOption(kind) {
         const name = (this.state.dd.search || "").trim();
-        if (!name) return;
-        if (kind === "vtype") {
-            /* Vehicle Type needs a unique code; derive one from the name
-               and add a suffix only if it collides with an existing type. */
-            const base = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "TYPE";
-            const taken = new Set(this.state.vehicleTypes.map(t => (t.code || "").toUpperCase()));
-            let code = base;
-            for (let i = 2; taken.has(code); i++) code = `${base}_${i}`;
-            const [vtId] = await this.orm.create("simply.fleet.vehicle.type", [{ name, code }]);
-            this.state.vehicleTypes.push({ id: vtId, name, code });
-            this.onSelectVehicleTypeDd(vtId);
-            return;
-        }
-        if (kind !== "group") return;
+        if (!name || kind !== "group") return;
         const [newId] = await this.orm.create("simply.fleet.vehicle.group", [{ name }]);
         this.state.groups.push({ id: newId, name });
         this.onSelectGroup(newId);
@@ -2340,8 +2030,6 @@ class SfVehicleFormView extends Component {
             primary_meter: f.primary_meter || "km",
             active: f.active,
             state: f.out_of_service ? "maintenance" : "active",
-            asset_condition: f.asset_condition || false,
-            recommend_maintenance_schedule: !!f.recommend_maintenance_schedule,
             image_1920: f.image_1920 || false,
             spec_width: f.spec_width || false,
             spec_height: f.spec_height || false,
