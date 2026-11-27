@@ -29,4 +29,20 @@ class TransportersVehicleCheckQuestion(models.Model):
         'transporters.vehicle.check.form', required=True, ondelete='cascade')
     sequence = fields.Integer(default=10)
     text = fields.Char(string='Question', required=True)
+    mode = fields.Selection([
+        ('boolean', 'Yes / No'),
+        ('number', 'Number'),
+        ('text', 'Text'),
+    ], string='Answer type', default='boolean', required=True)
+    critical_when = fields.Selection([
+        ('never', 'Never'),
+        ('no', 'The answer is No'),
+        ('yes', 'The answer is Yes'),
+        ('written', 'Anything is written'),
+        ('empty', 'It is left empty'),
+        ('range', 'The number is outside the range'),
+    ], string='Critical when', default='never', required=True)
+    under = fields.Float(string='Critical below')
+    over = fields.Float(string='Critical above')
+    # Legacy flag, kept so existing questions are not lost.
     critical = fields.Boolean(string='Critical', default=False)

@@ -53,11 +53,12 @@ const SIDEBAR_ITEMS = [
             { label: 'Vehicles', target: 'transport' },
             { label: 'Daily Job Sheet', target: 'daily_jobsheet' },
             { label: 'Vehicle Check Forms', target: 'vehicle_checks' },
+            { label: 'Vehicle Checks', target: 'vehicle_checks_review' },
         ],
     },
     {
         key: 'finance', label: 'Finance', icon: 'doc', children: [
-            { label: 'Aged Debtors' },
+            { label: 'Aged Debtors', target: 'aged_debtors' },
             { label: 'Outstanding Payments', target: 'finance' },
             { label: 'Non-Invoiced' },
             { label: 'Invoices' },
@@ -301,7 +302,7 @@ export class TransportersShell extends Component {
         if (this.state.activePage === 'placeholder') return this.state.placeholderLabel;
         if (this.state.activePage === 'vehicle_new' && this.state.vehicleEditId) return 'Edit Vehicle';
         const labels = {
-            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle',
+            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors',
             customers: 'Customers', drivers: 'Drivers', transport: 'Vehicles', finance: 'Finance',
             settings: 'Settings',
         };
@@ -375,6 +376,8 @@ export class TransportersShell extends Component {
         }
         if (key === 'daily_jobsheet') return this.fetchJobSheetDrivers();
         if (key === 'vehicle_checks') return this.fetchVehicleChecks();
+        if (key === 'vehicle_checks_review') return;
+        if (key === 'aged_debtors') return this.fetchAgedDebtors();
         if (key === 'finance') return this.fetchFinance();
         if (key === 'dashboard') {
             await this.fetchDashboard();
@@ -2335,7 +2338,7 @@ export class TransportersShell extends Component {
     // ── Vehicle Check Forms page (Drivers > Vehicle Check Forms) ──
     async fetchVehicleChecks() {
         this.state.vehicleChecksRows = await this.orm.searchRead(
-            'transporters.vehicle.check.form', [],
+            'transporters.vehicle.check.form', [['active', 'in', [true, false]]],
             ['name', 'audience', 'categories', 'active', 'question_ids'],
             { order: 'id desc', limit: 200 }
         );
@@ -2354,6 +2357,7 @@ export class TransportersShell extends Component {
     }
 
     async openNewVehicleCheck() {
+        this.state.vehicleCheckErrors = { name: '', questions: {} };
         this.state.vehicleCheckEditId = null;
         this.state.vehicleCheckDraft = {
             name: '', audience: 'all', categories: [], active: true, intro: '', closing: '', questions: [],
@@ -2363,10 +2367,11 @@ export class TransportersShell extends Component {
     }
 
     async openEditVehicleCheck(id) {
+        this.state.vehicleCheckErrors = { name: '', questions: {} };
         const [r] = await this.orm.read('transporters.vehicle.check.form', [id],
             ['name', 'audience', 'categories', 'active', 'intro', 'closing', 'question_ids']);
         const questions = r.question_ids && r.question_ids.length
-            ? await this.orm.read('transporters.vehicle.check.question', r.question_ids, ['text', 'critical', 'sequence'])
+            ? await this.orm.read('transporters.vehicle.check.question', r.question_ids, ['text', 'critical', 'sequence', 'mode', 'critical_when', 'under', 'over'])
             : [];
         if (!this.state.driversRows.length) await this.fetchDrivers();
         this.state.vehicleCheckEditId = id;
@@ -2374,7 +2379,10 @@ export class TransportersShell extends Component {
             name: r.name || '', audience: r.audience || 'all',
             categories: (r.categories || '').split(',').map((c) => c.trim()).filter(Boolean),
             active: !!r.active, intro: r.intro || '', closing: r.closing || '',
-            questions: questions.sort((a, b) => a.sequence - b.sequence).map((q) => ({ text: q.text || '', critical: !!q.critical })),
+            questions: questions.sort((a, b) => a.sequence - b.sequence).map((q) => ({
+                text: q.text || '', mode: q.mode || 'boolean', critical_when: q.critical_when || 'never',
+                under: q.under || '', over: q.over || '',
+            })),
         };
         this.state.activePage = 'vehicle_check_new';
     }
@@ -2384,7 +2392,10 @@ export class TransportersShell extends Component {
         this.state.activePage = 'vehicle_checks';
     }
 
-    setVehicleCheckDraft(field, ev) { this.state.vehicleCheckDraft[field] = ev.target.value; }
+    setVehicleCheckDraft(field, ev) {
+        this.state.vehicleCheckDraft[field] = ev.target.value;
+        if (field === 'name') this.state.vehicleCheckErrors = { ...this.state.vehicleCheckErrors, name: '' };
+    }
 
     setVehicleCheckAudience(value) { this.state.vehicleCheckDraft.audience = value; }
 
@@ -2397,7 +2408,22 @@ export class TransportersShell extends Component {
     }
 
     addVehicleCheckQuestion() {
-        this.state.vehicleCheckDraft.questions.push({ text: '', critical: false });
+        this.state.vehicleCheckDraft.questions.push({ text: '', mode: 'boolean', critical_when: 'never', under: '', over: '' });
+    }
+
+    setVehicleCheckQuestionMode(i, ev) {
+        const q = this.state.vehicleCheckDraft.questions[i];
+        q.mode = ev.target.value;
+        q.critical_when = 'never';
+    }
+
+    openVehiclePreview() { this.state.vcPreviewOpen = true; }
+
+    closeVehiclePreview() { this.state.vcPreviewOpen = false; }
+
+    get vehiclePreviewQuestions() {
+        return (this.state.vehicleCheckDraft ? this.state.vehicleCheckDraft.questions : [])
+            .filter((q) => (q.text || '').trim());
     }
 
     removeVehicleCheckQuestion(i) {
@@ -2407,16 +2433,34 @@ export class TransportersShell extends Component {
     setVehicleCheckQuestion(i, field, ev) {
         const q = this.state.vehicleCheckDraft.questions[i];
         q[field] = field === 'critical' ? ev.target.checked : ev.target.value;
+        if (field === 'text' && this.state.vehicleCheckErrors.questions) {
+            const next = { ...this.state.vehicleCheckErrors.questions };
+            delete next[i];
+            this.state.vehicleCheckErrors = { ...this.state.vehicleCheckErrors, questions: next };
+        }
     }
 
     async submitVehicleCheck(ev) {
         ev.preventDefault();
         const d = this.state.vehicleCheckDraft;
+        const errors = { name: '', questions: {} };
+        if (!(d.name || '').trim()) errors.name = 'Give the form a name.';
+        d.questions.forEach((q, i) => {
+            if (!(q.text || '').trim()) errors.questions[i] = `Question ${i + 1} needs some text.`;
+        });
+        this.state.vehicleCheckErrors = errors;
+        if (errors.name || Object.keys(errors.questions).length) return;
         const name = (d.name || '').trim();
-        if (!name) return;
         const questions = d.questions
             .filter((q) => (q.text || '').trim())
-            .map((q, i) => [0, 0, { sequence: (i + 1) * 10, text: q.text.trim(), critical: !!q.critical }]);
+            .map((q, i) => {
+                const rule = q.mode === 'number' ? 'range' : (q.critical_when || 'never');
+                return [0, 0, {
+                    sequence: (i + 1) * 10, text: q.text.trim(), mode: q.mode || 'boolean',
+                    critical_when: rule, critical: rule !== 'never',
+                    under: parseFloat(q.under) || 0, over: parseFloat(q.over) || 0,
+                }];
+            });
         const vals = {
             name: name,
             audience: d.audience,
@@ -2431,17 +2475,147 @@ export class TransportersShell extends Component {
         } else {
             await this.orm.create('transporters.vehicle.check.form', [vals]);
         }
+        const wasEdit = !!this.state.vehicleCheckEditId;
         this.state.vehicleCheckEditId = null;
         this.state.activePage = 'vehicle_checks';
         await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = wasEdit ? `${name} was updated.` : `${name} was created.`;
+    }
+
+    closeVehicleCheckFlash() { this.state.vehicleCheckFlash = ''; }
+
+    openReviewChecks() {
+        this.state.reviewMode = 'all';
+        this.state.reviewStart = '';
+        this.state.reviewEnd = '';
+        this.state.reviewShow = '10';
+        this.state.reviewSearch = '';
+        this.state.activePage = 'vehicle_checks_review';
+    }
+
+    setReviewField(field, ev) { this.state[field] = ev.target.value; }
+
+    // Submitted checks are not recorded yet, so the review table has no rows.
+    get reviewRows() { return []; }
+
+    async onDeleteVehicleCheck(row) {
+        if (!window.confirm(`Delete "${row.name}"? Checks already submitted stay in the review.`)) return;
+        await this.orm.unlink('transporters.vehicle.check.form', [row.id]);
+        await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = `${row.name} was deleted. Checks already submitted stay in the review.`;
     }
 
     async toggleVehicleCheckPause(row) {
         await this.orm.write('transporters.vehicle.check.form', [row.id], { active: !row.active });
         await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = row.active
+            ? `${row.name} is paused: drivers will not be asked to complete it.`
+            : `${row.name} is active: drivers will be asked to complete it.`;
     }
 
     // ── Finance page ─────────────────────────────────────────────
+    // ── Aged Debtors (Finance > Aged Debtors) ───────────────────
+    // Balances come from transporters.order.amount_due, aged from the travel date
+    // (falling back to the order date). There are no invoices or credit limits yet.
+    async fetchAgedDebtors() {
+        const orders = await this.orm.searchRead('transporters.order', [['amount_due', '>', 0]],
+            ['customer_id', 'amount_due', 'travel_date', 'order_date', 'name'], { order: 'id desc', limit: 2000 });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const byCust = {};
+        for (const o of orders) {
+            if (!o.customer_id) continue;
+            const cid = o.customer_id[0];
+            const due = o.travel_date || o.order_date;
+            const dueDate = due ? new Date(`${due}T00:00:00`) : today;
+            const days = Math.floor((today - dueDate) / 86400000);
+            const bucket = days < 0 ? 'notYetDue' : days <= 30 ? 'b0_30' : days <= 60 ? 'b31_60'
+                : days <= 90 ? 'b61_90' : days <= 120 ? 'b91_120' : 'b120';
+            const c = byCust[cid] || (byCust[cid] = {
+                id: cid, name: o.customer_id[1], items: 0, oldest: 0, credit: 0, uninvoiced: 0, total: 0,
+                notYetDue: 0, b0_30: 0, b31_60: 0, b61_90: 0, b91_120: 0, b120: 0, lines: [],
+            });
+            const amt = o.amount_due || 0;
+            c[bucket] += amt;
+            c.total += amt;
+            c.items += 1;
+            c.oldest = Math.max(c.oldest, Math.max(days, 0));
+            c.lines.push({ id: o.id, name: o.name, due: due || '', days: Math.max(days, 0), amount: amt, bucket });
+        }
+        this.state.agedRows = Object.values(byCust).sort((a, b) => b.total - a.total);
+        this.state.agedLoaded = true;
+    }
+
+    get agedFiltered() {
+        const kw = (this.state.agedCustomer || '').toLowerCase().trim();
+        const min = parseFloat(this.state.agedMin);
+        const max = parseFloat(this.state.agedMax);
+        return (this.state.agedRows || []).filter((r) => {
+            if (kw && !r.name.toLowerCase().includes(kw)) return false;
+            if (!isNaN(min) && r.total < min) return false;
+            if (!isNaN(max) && r.total > max) return false;
+            return true;
+        });
+    }
+
+    get agedTotals() {
+        const t = { total: 0, notYetDue: 0, b0_30: 0, b31_60: 0, b61_90: 0, b91_120: 0, b120: 0, items: 0, oldest: 0, overdueCustomers: 0 };
+        for (const r of this.agedFiltered) {
+            ['total', 'notYetDue', 'b0_30', 'b31_60', 'b61_90', 'b91_120', 'b120', 'items'].forEach((k) => { t[k] += r[k]; });
+            t.oldest = Math.max(t.oldest, r.oldest);
+            if (r.total - r.notYetDue > 0) t.overdueCustomers += 1;
+        }
+        t.overdue91 = t.b91_120 + t.b120;
+        return t;
+    }
+
+    get agedTopRows() { return this.agedFiltered.slice(0, 8); }
+
+    get agedPageSize() { return Number(this.state.agedShow) || 10; }
+
+    get agedShownRows() {
+        const start = (this.state.agedPage || 0) * this.agedPageSize;
+        return this.agedFiltered.slice(start, start + this.agedPageSize);
+    }
+
+    fix2(value) { return Number(value || 0).toFixed(2); }
+
+    agedPageMove(delta) {
+        const pages = Math.max(1, Math.ceil(this.agedFiltered.length / this.agedPageSize));
+        const next = (this.state.agedPage || 0) + delta;
+        this.state.agedPage = Math.min(Math.max(next, 0), pages - 1);
+    }
+
+    toggleAgedRow(id) { this.state.agedOpen = this.state.agedOpen === id ? null : id; }
+
+    setAgedField(field, ev) {
+        this.state[field] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    }
+
+    agedBarWidth(r, key) {
+        const max = Math.max(1, ...this.agedTopRows.map((x) => x.total));
+        return Math.round((r[key] / max) * 100);
+    }
+
+    agedShare(key) {
+        const t = this.agedTotals.total || 0;
+        return t ? Math.round((this.agedTotals[key] / t) * 100) : 0;
+    }
+
+    exportAgedCsv() {
+        const head = ['Customer', 'Items', 'Oldest (days)', 'Not yet due', '0-30', '31-60', '61-90', '91-120', '120+', 'Total'];
+        const rows = this.agedFiltered.map((r) => [r.name, r.items, r.oldest, r.notYetDue, r.b0_30, r.b31_60, r.b61_90, r.b91_120, r.b120, r.total]);
+        const csv = [head, ...rows].map((line) => line.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ar-aging.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    notAgedYet(what) { this.state.customersFlash = `${what} is not set up yet`; }
+
     async fetchFinance() {
         const domain = [['payment_state', '=', this.state.financeTab], ['state', 'in', ['confirmed', 'unconfirmed', 'completed']]];
         this.state.financeRows = await this.orm.searchRead(
