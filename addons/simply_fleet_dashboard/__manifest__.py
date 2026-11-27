@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet - Dashboard',
-    'version': '17.0.2.1.0',
+    'version': '17.0.2.1.1',
     'category': 'Fleet',
     'summary': 'SimplyFleet-style analytics Dashboard for Simply Fleet',
     'depends': ['base', 'web', 'simply_fleet'],

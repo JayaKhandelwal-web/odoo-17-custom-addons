@@ -178,6 +178,27 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def get_dashboard_bundle(self, date_filter='last_90_days', group_id=0, vehicle_id=0,
+                             custom_from=False, custom_to=False, kpi_ids=None, grid_ids=None):
+        """Everything the desktop dashboard needs, in ONE round trip.
+
+        The dashboard used to ask for its data, then its layout and catalog, then
+        its metrics - three requests one after another. Each costs a full network
+        round trip, so they are answered together here. The layout and catalog are
+        only included when the caller does not already hold a layout (kpi_ids /
+        grid_ids not given), i.e. on the first load.
+        """
+        result = {'dashboard': self.get_dashboard_data(date_filter, group_id, vehicle_id, custom_from, custom_to)}
+        if kpi_ids is None or grid_ids is None:
+            layout = self.get_layout()
+            result['layout'] = layout
+            result['catalog'] = self.get_catalog()
+            kpi_ids, grid_ids = layout['kpi'], layout['grid']
+        result['metrics'] = self.get_metrics(kpi_ids, grid_ids, date_filter, group_id, vehicle_id,
+                                             custom_from, custom_to)
+        return result
+
+    @api.model
     def get_metrics(self, kpi_ids, grid_ids, date_filter='last_90_days', group_id=0, vehicle_id=0,
                     custom_from=False, custom_to=False):
         start, end = self._get_date_range(date_filter, custom_from, custom_to)
@@ -264,13 +285,15 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
         def current_odo():
             def calc():
                 out = {v.id: v.initial_odometer or 0.0 for v in vehicles}
-                for r in Fuel.search_read([('vehicle_id', 'in', vids)], ['vehicle_id', 'odometer']):
-                    vid = r['vehicle_id'][0]
-                    out[vid] = max(out.get(vid, 0.0), r['odometer'] or 0.0)
+                # The highest reading per vehicle, worked out by the database
+                # (loading every fill-up just to take a maximum was the slow part).
+                for vehicle, odo in Fuel._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['odometer:max']):
+                    if vehicle:
+                        out[vehicle.id] = max(out.get(vehicle.id, 0.0), odo or 0.0)
                 if Mileage is not None:
-                    for r in Mileage.search_read([('vehicle_id', 'in', vids)], ['vehicle_id', 'end_km']):
-                        vid = r['vehicle_id'][0]
-                        out[vid] = max(out.get(vid, 0.0), r['end_km'] or 0.0)
+                    for vehicle, end_km in Mileage._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['end_km:max']):
+                        if vehicle:
+                            out[vehicle.id] = max(out.get(vehicle.id, 0.0), end_km or 0.0)
                 return out
             return once('odo', calc)
 
@@ -296,14 +319,17 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
         def lifetime_by_vehicle():
             def calc():
                 out = {v.id: v.purchase_price or 0.0 for v in vehicles}
-                for r in Fuel.search([('vehicle_id', 'in', vids)]):
-                    out[r.vehicle_id.id] += r.total_amount or 0.0
+                # Fuel and renewal costs are plain sums per vehicle - let the database add them up.
+                for vehicle, amount in Fuel._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['total_amount:sum']):
+                    if vehicle:
+                        out[vehicle.id] += amount or 0.0
                 for r in Service.search([('vehicle_id', 'in', vids), ('state', '!=', 'cancelled')]):
                     out[r.vehicle_id.id] += r.grand_total or 0.0
                 for r in wos_all():
                     out[r.vehicle_id.id] += wo_cost(r)
-                for r in Doc.search([('vehicle_id', 'in', vids)]):
-                    out[r.vehicle_id.id] += r.renewal_cost or 0.0
+                for vehicle, cost in Doc._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['renewal_cost:sum']):
+                    if vehicle:
+                        out[vehicle.id] += cost or 0.0
                 return out
             return once('life', calc)
 

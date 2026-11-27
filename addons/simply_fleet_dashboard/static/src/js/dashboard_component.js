@@ -186,8 +186,8 @@ export class FleetDashboard extends Component {
         };
 
         onWillStart(async () => {
-            await loadJS("/web/static/lib/Chart/Chart.js");
-            await this.fetchData();
+            /* the chart library and the data are independent - fetch them together */
+            await Promise.all([loadJS("/web/static/lib/Chart/Chart.js"), this.fetchData()]);
             this.state.isLoading = false;
         });
 
@@ -227,29 +227,47 @@ export class FleetDashboard extends Component {
 
     async _refreshDashboard() {
         if (this.state.isLoading) return;
+        /* A tab nobody is looking at does not need refreshing (it refreshes the
+           moment it regains focus) - polling hidden tabs only loads the server. */
+        if (document.hidden) return;
         await this.fetchData();
         this.renderChart();
     }
 
     async fetchData() {
-        const result = await this.orm.call(
+        /* One request returns the dashboard data, the KPI/grid metrics and (first
+           load only) the saved layout + catalog, instead of three requests one
+           after another. */
+        const v2 = this.state.v2;
+        const firstLoad = !v2.catalog.kpi.length;
+        const custom = this.state.dateFilter === 'custom';
+        const res = await this.orm.call(
             "simply.fleet.dashboard",
-            "get_dashboard_data",
+            "get_dashboard_bundle",
             [
                 this.state.dateFilter,
                 parseInt(this.state.groupFilter) || 0,
                 parseInt(this.state.vehicleFilter) || 0,
-                this.state.dateFilter === 'custom' ? this.state.rangeFrom : false,
-                this.state.dateFilter === 'custom' ? this.state.rangeTo : false,
+                custom ? this.state.rangeFrom : false,
+                custom ? this.state.rangeTo : false,
+                firstLoad ? null : v2.kpi,
+                firstLoad ? null : v2.grid,
             ]
         );
+        const result = res.dashboard;
         this.state.kpis = result.kpis;
         this.state.filters = result.filters;
         this.state.statsTabs = result.stats_tabs;
         this.state.maintenanceReminders = result.maintenance_reminders;
         this.state.vehicleRenewals = result.vehicle_renewals;
         this.state.missedInspections = result.missed_inspections;
-        await this.loadV2();
+        if (res.layout) {
+            v2.kpi = res.layout.kpi;
+            v2.grid = res.layout.grid;
+            v2.catalog = res.catalog;
+        }
+        v2.kpiData = res.metrics.kpi;
+        v2.gridData = res.metrics.grid;
     }
 
     /* ── Desktop dashboard: KPI bar + metrics grid ───────────────────

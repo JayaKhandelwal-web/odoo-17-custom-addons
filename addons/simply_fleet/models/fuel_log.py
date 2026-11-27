@@ -1092,3 +1092,87 @@ class SimplyFleetFuelLog(models.Model):
         param.set_param('simply_fleet.fuel_distance_backfilled', '1')
         return True
 
+
+    # ── Fill-ups screen: one page at a time ──────────────────────────────
+    # The Fill-ups screen used to download every fill-up (4+ MB on production)
+    # and filter/page them in the browser. It now asks for one page plus the
+    # record count and the summary totals for the current filters, in a
+    # single round trip.
+    _SF_FILLUP_FIELDS = [
+        'id', 'vehicle_id', 'datetime', 'odometer', 'distance_travelled', 'fuel_distance_travelled',
+        'liters', 'total_amount', 'mileage', 'fill_type', 'missed_previous_fillup',
+        'fuel_type', 'driver_id', 'vehicle_driver_id', 'currency_id',
+        'transaction_type_id', 'card_number', 'fuel_brand', 'filling_station', 'notes',
+    ]
+    _SF_FILLUP_ORDERS = ('datetime desc, id desc', 'datetime asc, id asc')
+
+    @api.model
+    def sf_fillup_page(self, domain=None, limit=10, offset=0, order=None):
+        """Return {'records', 'total', 'stats'} for the Fill-ups screen.
+
+        records: one page of fill-ups matching ``domain`` (fields as listed in
+                 _SF_FILLUP_FIELDS), newest first unless ``order`` asks for oldest.
+        total:   how many fill-ups match ``domain`` (for the pager).
+        stats:   cost / quantity / efficiency inputs over ALL matching fill-ups.
+        Record rules and access rights apply exactly as for a normal search.
+        """
+        domain = domain or []
+        limit = max(1, min(int(limit or 10), 500))
+        offset = max(0, int(offset or 0))
+        if order not in self._SF_FILLUP_ORDERS:
+            order = self._SF_FILLUP_ORDERS[0]
+        total = self.search_count(domain)
+        records = self.search_read(domain, self._SF_FILLUP_FIELDS, limit=limit, offset=offset, order=order)
+        return {
+            'records': records,
+            'total': total,
+            'stats': self._sf_fillup_stats(domain, order),
+        }
+
+    @api.model
+    def _sf_fillup_stats(self, domain, order):
+        """Totals the screen's summary bar shows, computed in SQL.
+
+        cost:  sum of the amounts of every matching fill-up.
+        units: per unit (CNG in Kg, everything else in Ltr) -
+               qty     = total quantity,
+               dist    = distance of the rows that show an efficiency,
+               eff_qty = the quantity behind that efficiency (distance / mileage);
+               average efficiency = dist / eff_qty.
+        A row shows an efficiency when it is a full fill-up or petrol, and has a mileage.
+        """
+        self.check_access_rights('read')
+        query = self._where_calc(domain)
+        self._apply_ir_rules(query, 'read')
+        from_clause, where_clause, where_params = query.get_sql()
+        t = '"%s"' % self._table
+        shows_eff = (
+            "(COALESCE({t}.fill_type, '') = 'full' OR COALESCE({t}.fuel_type, '') = 'petrol')"
+            " AND COALESCE({t}.mileage, 0) <> 0"
+        ).format(t=t)
+        self.env.cr.execute("""
+            SELECT COALESCE({t}.fuel_type, '') = 'cng' AS is_cng,
+                   COALESCE(SUM({t}.total_amount), 0),
+                   COALESCE(SUM({t}.liters), 0),
+                   COALESCE(SUM({t}.fuel_distance_travelled) FILTER (WHERE {eff}), 0),
+                   COALESCE(SUM({t}.fuel_distance_travelled / NULLIF({t}.mileage, 0)) FILTER (WHERE {eff}), 0)
+              FROM {from_clause}
+             WHERE {where}
+          GROUP BY 1
+        """.format(t=t, eff=shows_eff, from_clause=from_clause, where=where_clause or 'TRUE'), where_params)
+        cost = 0.0
+        units = []
+        for is_cng, amount, qty, dist, eff_qty in self.env.cr.fetchall():
+            cost += float(amount or 0)
+            units.append({
+                'cng': bool(is_cng),
+                'qty': float(qty or 0),
+                'dist': float(dist or 0),
+                'eff_qty': float(eff_qty or 0),
+            })
+        first = self.search(domain, order=order, limit=1)
+        return {
+            'cost': cost,
+            'currency': first.currency_id.name if first and first.currency_id else 'INR',
+            'units': units,
+        }

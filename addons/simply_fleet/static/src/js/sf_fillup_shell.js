@@ -884,6 +884,8 @@ class SfFillupShellView extends Component {
             openCalendarField: null,
             filterCalendarMonth: new Date(),
             fillups: [],
+            total: 0,
+            statsRaw: null,
             groups: [],
             vehicles: [],
             transactionTypes: [],
@@ -952,6 +954,19 @@ class SfFillupShellView extends Component {
             if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
         });
         onPatched(() => this._syncSelectAllIndeterminate());
+        /* Any change to a filter, the sort, the page or the page size is a new server
+           request. Typing in the keyword box waits a moment so each keystroke is not a request. */
+        useEffect(
+            () => {
+                if (this._lastSig === undefined) return;     // first load is started by onMounted
+                const kw = this.state.keyword;
+                const delay = kw !== this._lastKw ? 300 : 0;
+                this._lastKw = kw;
+                clearTimeout(this._refreshTimer);
+                this._refreshTimer = setTimeout(() => this._refresh(), delay);
+            },
+            () => [this._querySig()]
+        );
     }
 
     _syncSelectAllIndeterminate() {
@@ -999,19 +1014,15 @@ class SfFillupShellView extends Component {
     }
 
     /* ── Data loading ─────────────────────────────────────────── */
+    /* The list is no longer downloaded in full (that was 4+ MB on production).
+       The server returns ONE page of fill-ups, the matching record count and
+       the summary totals for the current filters in a single call
+       (simply.fleet.fuel.log.sf_fillup_page). Filtering, sorting and paging are
+       therefore just a new request - see _querySig() / _refresh(). */
     async _load() {
         this.state.loading = true;
         try {
-            const [records, groups, vehicles, transactionTypes] = await Promise.all([
-                this.orm.searchRead(
-                    "simply.fleet.fuel.log",
-                    [],
-                    ["id", "vehicle_id", "datetime", "odometer", "distance_travelled", "fuel_distance_travelled",
-                     "liters", "total_amount", "mileage", "fill_type", "missed_previous_fillup",
-                     "fuel_type", "driver_id", "vehicle_driver_id", "currency_id",
-                     "transaction_type_id", "card_number", "fuel_brand", "filling_station", "notes"],
-                    { order: "datetime desc", limit: 0 }
-                ),
+            const [groups, vehicles, transactionTypes] = await Promise.all([
                 this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name"], { limit: 0 }),
                 this.orm.searchRead(
                     "simply.fleet.vehicle",
@@ -1020,38 +1031,139 @@ class SfFillupShellView extends Component {
                     { limit: 0, context: { active_test: false } }
                 ),
                 this.orm.searchRead("simply.fleet.transaction.type", [], ["id", "name"], { limit: 0 }),
+                this._refresh(true),
             ]);
-
             this.state.groups = groups;
             this.state.transactionTypes = transactionTypes;
             this.state.vehicles = vehicles.map(v => ({
                 ...v,
                 type_name: Array.isArray(v.vehicle_type_id) ? v.vehicle_type_id[1] : "-",
             }));
-
-            this.state.fillups = records.map(r => {
-                const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
-                return {
-                    ...r,
-                    vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : (r.vehicle_id || "-"),
-                    vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
-                    driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
-                    vehicle_driver_name: Array.isArray(r.vehicle_driver_id) ? r.vehicle_driver_id[1] : "-",
-                    transaction_type_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
-                    transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
-                    date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
-                    date_display: this._formatDate(r.datetime),
-                    odo_display: r.odometer ? (this._fmtNum(r.odometer) + " Km") : "-",
-                    distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.fuel_distance_travelled ? (this._fmtNum(r.fuel_distance_travelled) + " Km") : "-"),
-                    quantity_display: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? " (P)" : "")) : "-",
-                    quantity_display_mobile: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? "(P)" : "")) : "-",
-                    cost_display: r.total_amount ? this._formatMoney(r.total_amount, currencyName) : "-",
-                    efficiency_display: ((r.fill_type === "full" || r.fuel_type === "petrol") && r.mileage) ? (this._fmtEff(r.mileage) + " " + this._effUnit(r.fuel_type)) : "-",
-                    fuel_type_label: (FUEL_TYPES.find(t => t.value === r.fuel_type) || {}).label || "-",
-                };
-            });
         } catch (e) { console.error("[SF Fill-ups]", e); }
         this.state.loading = false;
+    }
+
+    /** Everything that decides which rows the server must return. */
+    _querySig() {
+        const s = this.state;
+        return JSON.stringify([s.keyword, s.filterGroup, s.filterVehicle, s.page, s.pageSize, s.sortAsc, s.mobileVisibleCount, s.mf]);
+    }
+
+    /** Fetch the current page. Skips when nothing changed unless `force`. */
+    async _refresh(force = false) {
+        const sig = this._querySig();
+        if (!force && sig === this._lastSig) return;
+        this._lastSig = sig;
+        const seq = (this._reqSeq = (this._reqSeq || 0) + 1);
+        const s = this.state;
+        try {
+            const res = await this.orm.call("simply.fleet.fuel.log", "sf_fillup_page", [this._buildDomain()], {
+                /* the desktop table shows pageSize rows; the mobile list shows the first
+                   mobileVisibleCount rows (infinite scroll) - one request serves both. */
+                limit: Math.max(s.pageSize, s.mobileVisibleCount),
+                offset: (s.page - 1) * s.pageSize,
+                order: s.sortAsc ? "datetime asc, id asc" : "datetime desc, id desc",
+            });
+            if (seq !== this._reqSeq) return;          // a newer request is already on its way
+            this.state.fillups = res.records.map(r => this._decorate(r));
+            this.state.total = res.total;
+            this.state.statsRaw = res.stats;
+            /* e.g. the last row of the last page was just deleted */
+            const lastPage = Math.max(1, Math.ceil(res.total / s.pageSize));
+            if (s.page > lastPage) s.page = lastPage;
+        } catch (e) { console.error("[SF Fill-ups]", e); }
+        if (seq === this._reqSeq) this.state.loading = false;
+    }
+
+    /** Turn the screen's filters into an Odoo domain (same rules the old in-browser filters used). */
+    _buildDomain() {
+        const s = this.state;
+        const mf = s.mf;
+        const d = [];
+        if (s.filterVehicle) {
+            d.push(["vehicle_id", "=", Number(s.filterVehicle)]);
+        } else if (s.filterGroup) {
+            const ids = s.vehicles
+                .filter(v => Array.isArray(v.group_id) && String(v.group_id[0]) === String(s.filterGroup))
+                .map(v => v.id);
+            d.push(["vehicle_id", "in", ids]);
+        }
+        const kw = (s.keyword || "").toLowerCase().trim();
+        if (kw) {
+            d.push(["vehicle_id", "in", s.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw)).map(v => v.id)]);
+        }
+        /* dates are compared as UTC date strings, like the stored datetime */
+        if (mf.dateFrom) d.push(["datetime", ">=", mf.dateFrom + " 00:00:00"]);
+        if (mf.dateTo) d.push(["datetime", "<=", mf.dateTo + " 23:59:59"]);
+        d.push(...this._numDomain("odometer", mf.odoOp, mf.odoValue, mf.odoValue2));
+        d.push(...this._numDomain("fuel_distance_travelled", mf.distanceOp, mf.distanceValue, mf.distanceValue2));
+        d.push(...this._numDomain("liters", mf.quantityOp, mf.quantityValue, mf.quantityValue2));
+        d.push(...this._numDomain("total_amount", mf.costOp, mf.costValue, mf.costValue2));
+        d.push(...this._numDomain("mileage", mf.efficiencyOp, mf.efficiencyValue, mf.efficiencyValue2));
+        d.push(...this._textDomain("filling_station", mf.fillingStationOp, mf.fillingStationValue));
+        if (mf.transactionTypeValues.length) d.push(["transaction_type_id", "in", mf.transactionTypeValues.slice()]);
+        if (mf.fuelTypeValues.length) d.push(["fuel_type", "in", mf.fuelTypeValues.slice()]);
+        d.push(...this._textDomain("card_number", mf.cardNumberOp, mf.cardNumberValue));
+        d.push(...this._textDomain("fuel_brand", mf.fuelBrandOp, mf.fuelBrandValue));
+        d.push(...this._textDomain("notes", mf.commentsOp, mf.commentsValue));
+        return d;
+    }
+
+    /** Numeric filter. An empty value counts as 0, as it did in the browser. */
+    _numDomain(field, op, v1, v2) {
+        const has = (x) => x !== "" && x !== null && x !== undefined;
+        const conds = [];
+        let zeroMatches;
+        if (op === "between") {
+            if (!has(v1) && !has(v2)) return [];
+            const lo = has(v1) ? parseFloat(v1) : null;
+            const hi = has(v2) ? parseFloat(v2) : null;
+            if (lo !== null) conds.push([field, ">=", lo]);
+            if (hi !== null) conds.push([field, "<=", hi]);
+            zeroMatches = (lo === null || 0 >= lo) && (hi === null || 0 <= hi);
+        } else {
+            if (!has(v1)) return [];
+            const n = parseFloat(v1);
+            const sym = { gt: ">", lt: "<", eq: "=" }[op];
+            if (!sym) return [];
+            conds.push([field, sym, n]);
+            zeroMatches = op === "gt" ? 0 > n : op === "lt" ? 0 < n : n === 0;
+        }
+        const anded = conds.length === 2 ? ["&", conds[0], conds[1]] : conds;
+        return zeroMatches ? ["|", [field, "=", false], ...anded] : conds;
+    }
+
+    /** Text filter (case-insensitive, exact / not exact / contains). */
+    _textDomain(field, op, val) {
+        if (!val) return [];
+        const esc = val.replace(/[\\%_]/g, (c) => "\\" + c);
+        if (op === "is") return [[field, "=ilike", esc]];
+        if (op === "isnot") return ["|", [field, "=", false], "!", [field, "=ilike", esc]];
+        if (op === "contains") return [[field, "ilike", val]];
+        return [];
+    }
+
+    /** One server row -> the row shape the screen renders. */
+    _decorate(r) {
+        const currencyName = Array.isArray(r.currency_id) ? r.currency_id[1] : "INR";
+        return {
+            ...r,
+            vehicle_name: Array.isArray(r.vehicle_id) ? r.vehicle_id[1] : (r.vehicle_id || "-"),
+            vehicle_id_val: Array.isArray(r.vehicle_id) ? r.vehicle_id[0] : r.vehicle_id,
+            driver_name: Array.isArray(r.driver_id) ? r.driver_id[1] : "-",
+            vehicle_driver_name: Array.isArray(r.vehicle_driver_id) ? r.vehicle_driver_id[1] : "-",
+            transaction_type_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
+            transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
+            date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
+            date_display: this._formatDate(r.datetime),
+            odo_display: r.odometer ? (this._fmtNum(r.odometer) + " Km") : "-",
+            distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.fuel_distance_travelled ? (this._fmtNum(r.fuel_distance_travelled) + " Km") : "-"),
+            quantity_display: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? " (P)" : "")) : "-",
+            quantity_display_mobile: r.liters ? (this._fmtNum(r.liters) + " " + this._qtyUnit(r.fuel_type) + (r.fill_type === "partial" ? "(P)" : "")) : "-",
+            cost_display: r.total_amount ? this._formatMoney(r.total_amount, currencyName) : "-",
+            efficiency_display: ((r.fill_type === "full" || r.fuel_type === "petrol") && r.mileage) ? (this._fmtEff(r.mileage) + " " + this._effUnit(r.fuel_type)) : "-",
+            fuel_type_label: (FUEL_TYPES.find(t => t.value === r.fuel_type) || {}).label || "-",
+        };
     }
 
     _formatDate(dtStr) {
@@ -1076,80 +1188,14 @@ class SfFillupShellView extends Component {
         return String(Number(Number(val).toFixed(3)));
     }
 
-    /* ── Filtering / stats ────────────────────────────────────── */
-    get filtered() {
-        const kw = (this.state.keyword || "").toLowerCase().trim();
-        let list = this.state.fillups;
-        if (this.state.filterVehicle) {
-            list = list.filter(r => String(r.vehicle_id_val) === String(this.state.filterVehicle));
-        } else if (this.state.filterGroup) {
-            const vehIdsInGroup = new Set(
-                this.state.vehicles
-                    .filter(v => Array.isArray(v.group_id) && String(v.group_id[0]) === String(this.state.filterGroup))
-                    .map(v => v.id)
-            );
-            list = list.filter(r => vehIdsInGroup.has(r.vehicle_id_val));
-        }
-        if (kw) list = list.filter(r => (r.vehicle_name || "").toLowerCase().includes(kw));
-        list = this._applyMoreFilters(list);
-        return this.state.sortAsc ? list.slice().reverse() : list;
-    }
-
-    _matchNumeric(fieldVal, op, val1, val2) {
-        if (op === "between") {
-            if (val1 === "" && val2 === "") return true;
-            const v = fieldVal || 0;
-            const lo = val1 !== "" ? parseFloat(val1) : -Infinity;
-            const hi = val2 !== "" ? parseFloat(val2) : Infinity;
-            return v >= lo && v <= hi;
-        }
-        if (val1 === "") return true;
-        const v = fieldVal || 0;
-        const n = parseFloat(val1);
-        if (op === "gt") return v > n;
-        if (op === "lt") return v < n;
-        if (op === "eq") return v === n;
-        return true;
-    }
-
-    _matchText(fieldVal, op, val) {
-        if (!val) return true;
-        const f = (fieldVal || "").toLowerCase();
-        const v = val.toLowerCase();
-        if (op === "is") return f === v;
-        if (op === "isnot") return f !== v;
-        if (op === "contains") return f.includes(v);
-        return true;
-    }
-
-    _applyMoreFilters(list) {
-        const mf = this.state.mf;
-        if (mf.dateFrom) list = list.filter(r => r.date_iso && r.date_iso >= mf.dateFrom);
-        if (mf.dateTo) list = list.filter(r => r.date_iso && r.date_iso <= mf.dateTo);
-
-        list = list.filter(r => this._matchNumeric(r.odometer, mf.odoOp, mf.odoValue, mf.odoValue2));
-        list = list.filter(r => this._matchNumeric(r.fuel_distance_travelled, mf.distanceOp, mf.distanceValue, mf.distanceValue2));
-        list = list.filter(r => this._matchNumeric(r.liters, mf.quantityOp, mf.quantityValue, mf.quantityValue2));
-        list = list.filter(r => this._matchNumeric(r.total_amount, mf.costOp, mf.costValue, mf.costValue2));
-        list = list.filter(r => this._matchNumeric(r.mileage, mf.efficiencyOp, mf.efficiencyValue, mf.efficiencyValue2));
-
-        list = list.filter(r => this._matchText(r.filling_station, mf.fillingStationOp, mf.fillingStationValue));
-        if (mf.transactionTypeValues.length) list = list.filter(r => mf.transactionTypeValues.includes(r.transaction_type_val));
-        if (mf.fuelTypeValues.length) list = list.filter(r => mf.fuelTypeValues.includes(r.fuel_type));
-
-        list = list.filter(r => this._matchText(r.card_number, mf.cardNumberOp, mf.cardNumberValue));
-        list = list.filter(r => this._matchText(r.fuel_brand, mf.fuelBrandOp, mf.fuelBrandValue));
-        list = list.filter(r => this._matchText(r.notes, mf.commentsOp, mf.commentsValue));
-        return list;
-    }
-
+    /* ── Stats (the filtering itself now happens on the server) ──────── */
     /* CNG is measured in Kg, every other fuel in Ltr. */
     _qtyUnit(fuelType) { return fuelType === "cng" ? "Kg" : "Ltr"; }
     _effUnit(fuelType) { return fuelType === "cng" ? "km/kg" : "km/L"; }
 
     get stats() {
-        const list = this.filtered;
-        const cost = list.reduce((s, r) => s + (r.total_amount || 0), 0);
+        const raw = this.state.statsRaw;
+        if (!raw) return { cost: "-", quantity: "-", efficiency: "-" };
         const fmt = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         /* Avg Efficiency = total distance / total quantity over only the
            rows that show an efficiency (verified against the reference).
@@ -1157,46 +1203,44 @@ class SfFillupShellView extends Component {
         const quantityParts = [];
         const efficiencyParts = [];
         for (const isCng of [false, true]) {
-            const rows = list.filter(r => (r.fuel_type === "cng") === isCng);
-            const qty = rows.reduce((s, r) => s + (r.liters || 0), 0);
-            if (qty) quantityParts.push(fmt(qty) + " " + this._qtyUnit(isCng ? "cng" : ""));
-            const effRows = rows.filter(r => (r.fill_type === "full" || r.fuel_type === "petrol") && r.mileage);
-            // Distance is the one each entry's efficiency was worked out from (same fuel);
-            // the quantity behind it is distance / efficiency, so partial fill-ups count too.
-            const dist = effRows.reduce((s, r) => s + (r.fuel_distance_travelled || 0), 0);
-            const fullQty = effRows.reduce((s, r) => s + ((r.fuel_distance_travelled || 0) / r.mileage), 0);
-            if (fullQty) efficiencyParts.push(fmt(dist / fullQty) + " " + this._effUnit(isCng ? "cng" : ""));
+            const u = (raw.units || []).find(x => !!x.cng === isCng);
+            if (!u) continue;
+            if (u.qty) quantityParts.push(fmt(u.qty) + " " + this._qtyUnit(isCng ? "cng" : ""));
+            if (u.eff_qty) efficiencyParts.push(fmt(u.dist / u.eff_qty) + " " + this._effUnit(isCng ? "cng" : ""));
         }
-        const currency = list.length && Array.isArray(list[0].currency_id) ? list[0].currency_id[1] : "INR";
         return {
-            cost: cost ? this._formatMoney(cost, currency) : "-",
+            cost: raw.cost ? this._formatMoney(raw.cost, raw.currency || "INR") : "-",
             quantity: quantityParts.length ? quantityParts.join(" + ") : "-",
             efficiency: efficiencyParts.length ? efficiencyParts.join(" | ") : "-",
         };
     }
 
     /* ── Pagination ───────────────────────────────────────────── */
-    get total()      { return this.filtered.length; }
+    get total()      { return this.state.total; }
     get totalPages() { return Math.max(1, Math.ceil(this.total / this.state.pageSize)); }
     get isFirstPage(){ return this.state.page <= 1; }
     get isLastPage() { return this.state.page >= this.totalPages; }
     get fromRecord() { return this.total ? (this.state.page - 1) * this.state.pageSize + 1 : 0; }
     get toRecord()   { return Math.min(this.state.page * this.state.pageSize, this.total); }
     get paged() {
-        const s = (this.state.page - 1) * this.state.pageSize;
-        return this.filtered.slice(s, s + this.state.pageSize);
+        /* Reading every filter here makes this component re-render (and so re-run the
+           refresh effect) whenever ANY of them changes - including ones the template
+           does not otherwise display, such as the sort order. */
+        this._querySig();
+        /* the server already returned the right page (see _refresh) */
+        return this.state.fillups.slice(0, this.state.pageSize);
     }
     /* Mobile card list — infinite scroll instead of numbered pages. */
     get mobilePaged() {
-        return this.filtered.slice(0, this.state.mobileVisibleCount);
+        return this.state.fillups.slice(0, this.state.mobileVisibleCount);
     }
     _onMobileListScroll(el) {
-        if (this.state.mobileVisibleCount >= this.filtered.length) return;
+        if (this.state.mobileVisibleCount >= this.state.total) return;
         const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
         if (nearBottom) {
             this.state.mobileVisibleCount = Math.min(
                 this.state.mobileVisibleCount + MOBILE_PAGE_CHUNK,
-                this.filtered.length
+                this.state.total
             );
         }
     }
@@ -1247,7 +1291,7 @@ class SfFillupShellView extends Component {
         await this.orm.unlink("simply.fleet.fuel.log", this.state.selectedIds);
         this.state.selectedIds = [];
         this.state.showDeleteSelectedConfirm = false;
-        await this._load();
+        await this._refresh(true);
     }
 
     /* ── Group / vehicle searchable dropdowns ────────────────────── */
@@ -1795,7 +1839,7 @@ class SfFillupShellView extends Component {
         this.state.showDeleteConfirm = false;
         this.state.detail = null;
         this.state.detailSelectedId = false;
-        await this._load();
+        await this._refresh(true);
     }
 
     _formatTime(dtStr) {
