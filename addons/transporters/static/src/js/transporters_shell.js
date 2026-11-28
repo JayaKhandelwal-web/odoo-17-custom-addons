@@ -51,20 +51,21 @@ const SIDEBAR_ITEMS = [
             { label: 'View Drivers', target: 'drivers' },
             { label: 'Add Driver', action: 'new_driver' },
             { label: 'Vehicles', target: 'transport' },
-            { label: 'Daily Job Sheet' },
-            { label: 'Vehicle Check Forms' },
+            { label: 'Daily Job Sheet', target: 'daily_jobsheet' },
+            { label: 'Vehicle Check Forms', target: 'vehicle_checks' },
+            { label: 'Vehicle Checks', target: 'vehicle_checks_review' },
         ],
     },
     {
         key: 'finance', label: 'Finance', icon: 'doc', children: [
-            { label: 'Aged Debtors' },
-            { label: 'Outstanding Payments', target: 'finance' },
-            { label: 'Non-Invoiced' },
-            { label: 'Invoices' },
-            { label: 'Payments' },
-            { label: 'Drivers Invoices' },
-            { label: 'Affiliate Referrals' },
-            { label: 'Accounting Exports' },
+            { label: 'Aged Debtors', target: 'aged_debtors' },
+            { label: 'Outstanding Payments', target: 'outstanding_payments' },
+            { label: 'Non-Invoiced', target: 'non_invoiced' },
+            { label: 'Invoices', target: 'invoices' },
+            { label: 'Payments', target: 'payments' },
+            { label: 'Drivers Invoices', target: 'driver_invoices' },
+            { label: 'Affiliate Referrals', target: 'affiliates' },
+            { label: 'Accounting Exports', target: 'accounting_exports' },
         ],
     },
     {
@@ -209,6 +210,26 @@ export class TransportersShell extends Component {
             vehiclesRows: [],
             vehicleTypeRows: [],
             vehiclesSearch: '',
+            vehiclesStatus: 'all',
+            vehicleDraft: null,
+            vehicleEditId: null,
+            vehicleErrors: {},
+
+            // daily job sheet (drivers)
+            jobSheetRows: [],
+            jobSheetFrom: '',
+            jobSheetTo: '',
+            jobSheetShow: '10',
+            jobSheetSearch: '',
+            jobSheetSchedule: false,
+            jobSheetSelected: [],
+            jobSheetSubject: '',
+            jobSheetMessage: '',
+
+            // vehicle check forms (drivers settings)
+            vehicleChecksRows: [],
+            vehicleCheckDraft: null,
+            vehicleCheckEditId: null,
 
             // finance
             financeTab: 'unpaid',
@@ -279,16 +300,17 @@ export class TransportersShell extends Component {
 
     get pageLabel() {
         if (this.state.activePage === 'placeholder') return this.state.placeholderLabel;
+        if (this.state.activePage === 'vehicle_new' && this.state.vehicleEditId) return 'Edit Vehicle';
         const labels = {
-            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats',
-            customers: 'Customers', drivers: 'Drivers', transport: 'Transport', finance: 'Finance',
+            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors', outstanding_payments: 'Outstanding Payments', non_invoiced: 'Non-Invoiced', invoices: 'Invoices', payments: 'Payments', driver_invoices: 'Drivers Invoices', affiliates: 'Affiliate Referrals', accounting_exports: 'Accounting Exports',
+            customers: 'Customers', drivers: 'Drivers', transport: 'Vehicles', finance: 'Finance',
             settings: 'Settings',
         };
         return labels[this.state.activePage] || 'Dashboard';
     }
 
     get pageParentLabel() {
-        const parents = { repeats: 'Orders' };
+        const parents = { repeats: 'Orders', vehicle_new: 'Vehicles' };
         return parents[this.state.activePage] || null;
     }
 
@@ -348,7 +370,20 @@ export class TransportersShell extends Component {
         }
         if (key === 'customers') return this.fetchCustomers();
         if (key === 'drivers') return this.fetchDrivers();
-        if (key === 'transport') return this.fetchVehicles();
+        if (key === 'transport') {
+            await this.fetchVehicleTypes();
+            return this.fetchVehicles();
+        }
+        if (key === 'daily_jobsheet') return this.fetchJobSheetDrivers();
+        if (key === 'vehicle_checks') return this.fetchVehicleChecks();
+        if (key === 'vehicle_checks_review') return;
+        if (key === 'aged_debtors') return this.fetchAgedDebtors();
+        if (key === 'outstanding_payments') return this.fetchOutstandingPayments();
+        if (key === 'non_invoiced') return this.fetchNonInvoiced();
+        if (key === 'invoices') return this.fetchInvoices();
+        if (key === 'payments') return this.fetchPayments();
+        if (key === 'driver_invoices') return this.fetchDriverInvoices();
+        if (key === 'accounting_exports') return this.fetchAccountingExports();
         if (key === 'finance') return this.fetchFinance();
         if (key === 'dashboard') {
             await this.fetchDashboard();
@@ -390,6 +425,10 @@ export class TransportersShell extends Component {
     }
 
     onQuickAdd() {
+        if (this.state.activePage === 'transport') {
+            this.openAddVehicle();
+            return;
+        }
         const map = {
             orders: 'transporters.order',
             order_new: 'transporters.order',
@@ -1541,13 +1580,22 @@ export class TransportersShell extends Component {
         this.state.driverTab = 'overview';
         this.state.activePage = 'driver_view';
     }
+    photoDataUrl(b64) {
+        // Guess the image type from the base64 header so the preview renders for JPEG/PNG/GIF/WEBP.
+        const mime = b64.startsWith('/9j/') ? 'image/jpeg'
+            : b64.startsWith('R0lGOD') ? 'image/gif'
+            : b64.startsWith('UklGR') ? 'image/webp'
+            : 'image/png';
+        return `data:${mime};base64,${b64}`;
+    }
     async openEditDriver(id) {
         const [r] = await this.orm.searchRead('transporters.driver', [['id', '=', id]],
             ['name', 'email', 'phone', 'website', 'facebook', 'skype', 'category', 'staff_id', 'vehicle_ids', 'base_location',
-                'internal_note', 'bank_details', 'working_days', 'can_bid', 'gps_tracking', 'disable_triggered_emails']);
+                'internal_note', 'bank_details', 'working_days', 'can_bid', 'gps_tracking', 'disable_triggered_emails', 'photo']);
         if (!r) return;
         await this.openAddDriver();
         this.state.driverEditId = id;
+        const savedPhoto = r.photo ? this.photoDataUrl(r.photo) : null;
         this.state.driverDraft = {
             name: r.name || '', registered: '', email: r.email || '', phone: r.phone || '', website: r.website || '',
             facebook: r.facebook || '', skype: r.skype || '', category: r.category || '',
@@ -1555,7 +1603,7 @@ export class TransportersShell extends Component {
             base_location: r.base_location || '', internal_note: r.internal_note || '', bank_details: r.bank_details || '',
             working_days: r.working_days ? r.working_days.split(',') : ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], can_bid: !!r.can_bid,
             gps_tracking: r.gps_tracking || 'default', disable_triggered_emails: !!r.disable_triggered_emails,
-            photo: null, photoPreview: null, pw1: '', pw2: '',
+            photo: null, photoPreview: savedPhoto, pw1: '', pw2: '',
         };
         this.state.showDriverPassword = false;
         this.state.mapQuery = r.base_location || '';
@@ -1683,6 +1731,7 @@ export class TransportersShell extends Component {
         }
         if (editId) {
             vals.vehicle_ids = [[6, 0, d.vehicle_ids]];
+            if (!d.photo) delete vals.photo;
             await this.orm.write('transporters.driver', [editId], vals);
             if (this.state.showDriverPassword && d.pw1) {
                 await this.orm.call('transporters.driver', 'set_portal_password', [[editId], d.pw1]);
@@ -1916,29 +1965,928 @@ export class TransportersShell extends Component {
 
     get filteredDriversRows() {
         const kw = (this.state.driversSearch || '').toLowerCase().trim();
+        const f = this.state.driverColFilter || {};
         let rows = this.state.driversRows;
         if (kw) rows = rows.filter((r) => (r.name || '').toLowerCase().includes(kw));
+        const nameKw = (f.name || '').toLowerCase().trim();
+        if (nameKw) rows = rows.filter((r) => [r.name, r.email, r.phone].some((v) => String(v || '').toLowerCase().includes(nameKw)));
+        if (f.category) rows = rows.filter((r) => (r.category || '') === f.category);
+        if (f.staff === 'unassigned') rows = rows.filter((r) => !r.staff_id);
         return rows;
+    }
+    get driverCategoryOptions() {
+        return [...new Set((this.state.driversRows || []).map((r) => r.category).filter(Boolean))];
+    }
+    onDriverFilterChange(key, value) {
+        this.state.driverColFilter = Object.assign({ name: '', category: '', staff: '' }, this.state.driverColFilter, { [key]: value });
+        this.state.driversBusy = true;
+        clearTimeout(this._driversBusyTimer);
+        this._driversBusyTimer = setTimeout(() => { this.state.driversBusy = false; }, 500);
     }
 
     // ── Transport (vehicles) page ────────────────────────────────
     async fetchVehicles() {
+        // Include archived (inactive) vehicles so the Inactive tab can list them.
         this.state.vehiclesRows = await this.orm.searchRead(
-            'transporters.vehicle', [], ['name', 'vehicle_type', 'capacity'],
+            'transporters.vehicle', [['active', 'in', [true, false]]],
+            ['reference', 'name', 'make', 'model_name', 'colour', 'vehicle_type_ids', 'base_location', 'active'],
             { order: 'id desc', limit: 200 }
         );
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
     }
 
     onVehiclesSearchInput(ev) { this.state.vehiclesSearch = ev.target.value; }
 
+    setVehiclesStatus(key) { this.state.vehiclesStatus = key; }
+
+    vehicleStatusCount(key) {
+        const rows = this.state.vehiclesRows;
+        if (key === 'active') return rows.filter((r) => r.active).length;
+        if (key === 'inactive') return rows.filter((r) => !r.active).length;
+        return rows.length;
+    }
+
+    // No allocation model exists yet, so the fleet has no allocations.
+    get vehicleAllocationTotal() { return 0; }
+
+    async onDeleteVehicle(id) {
+        if (!window.confirm('Delete this vehicle?')) return;
+        await this.orm.unlink('transporters.vehicle', [id]);
+        await this.fetchVehicles();
+    }
+
     get filteredVehiclesRows() {
         const kw = (this.state.vehiclesSearch || '').toLowerCase().trim();
+        const status = this.state.vehiclesStatus;
         let rows = this.state.vehiclesRows;
-        if (kw) rows = rows.filter((r) => (r.name || '').toLowerCase().includes(kw));
+        if (status === 'active') rows = rows.filter((r) => r.active);
+        if (status === 'inactive') rows = rows.filter((r) => !r.active);
+        if (kw) {
+            rows = rows.filter((r) => [r.reference, r.name, r.make, r.model_name]
+                .some((f) => (f || '').toLowerCase().includes(kw)));
+        }
         return rows;
     }
 
+    vehicleMakeModel(row) {
+        return [row.make, row.model_name].filter(Boolean).join(' ');
+    }
+
+    vehicleTypeNames(row) {
+        return (row.vehicle_type_ids || [])
+            .map((id) => (this.state.vehicleTypeRows.find((v) => v.id === id) || {}).name)
+            .filter(Boolean)
+            .join(', ');
+    }
+
+    async openAddVehicle() {
+        this.state.vehicleEditId = null;
+        this.state.vehicleErrors = {};
+        this.state.vehicleDraft = {
+            reference: '', name: '', make: '', model_name: '', colour: '', chassis_number: '',
+            photo: null, photoPreview: null, vehicle_type_ids: [], base_location: '',
+        };
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        this.state.activePage = 'vehicle_new';
+    }
+
+    async openEditVehicle(id, tab = 'overview') {
+        const [r] = await this.orm.read('transporters.vehicle', [id],
+            ['reference', 'name', 'make', 'model_name', 'colour', 'chassis_number', 'photo', 'vehicle_type_ids', 'base_location', 'active']);
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        this.state.vehicleEditId = id;
+        this.state.vehicleErrors = {};
+        this.state.vehicleDraft = {
+            reference: r.reference || '', name: r.name || '', make: r.make || '', model_name: r.model_name || '',
+            colour: r.colour || '', chassis_number: r.chassis_number || '',
+            photo: null, photoPreview: r.photo ? this.photoDataUrl(r.photo) : null,
+            vehicle_type_ids: r.vehicle_type_ids || [], base_location: r.base_location || '',
+            active: !!r.active,
+        };
+        this.state.vehicleDetailTab = tab;
+        this.state.activePage = 'vehicle_new';
+    }
+
+    setVehicleDetailTab(key) {
+        this.state.vehicleDetailTab = key;
+    }
+
+    focusVehicleReference() {
+        this.state.vehicleDetailTab = 'edit';
+        setTimeout(() => {
+            const el = document.querySelector('#tp_vn_form input');
+            if (el) el.focus();
+        }, 0);
+    }
+
+    get vehicleMakeModel() {
+        const d = this.state.vehicleDraft || {};
+        return [d.make, d.model_name].filter(Boolean).join(' ') || '—';
+    }
+
+    async onDeleteVehicleFromEdit() {
+        const id = this.state.vehicleEditId;
+        if (!id || !window.confirm('Delete this vehicle?')) return;
+        await this.orm.unlink('transporters.vehicle', [id]);
+        this.state.vehicleEditId = null;
+        this.state.activePage = 'transport';
+        await this.fetchVehicles();
+    }
+
+    closeAddVehicle() {
+        this.state.vehicleEditId = null;
+        this.state.activePage = 'transport';
+    }
+
+    onVehicleDraftInput(field, ev) {
+        this.state.vehicleDraft[field] = ev.target.value;
+        if (field === 'reference') this.state.vehicleErrors = {};
+    }
+
+    onVehicleTypesChange(ev) {
+        this.state.vehicleDraft.vehicle_type_ids = [...ev.target.selectedOptions].map((o) => parseInt(o.value, 10));
+    }
+
+    onVehiclePhoto(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = String(reader.result);
+            this.state.vehicleDraft.photoPreview = dataUrl;
+            this.state.vehicleDraft.photo = dataUrl.split(',')[1];
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async submitAddVehicle(ev) {
+        ev.preventDefault();
+        const d = this.state.vehicleDraft;
+        const registration = (d.name || '').trim();
+        const reference = (d.reference || '').trim();
+        this.state.vehicleErrors = reference ? {} : { reference: 'The vehicle ref field is required.' };
+        if (!reference) return;
+        if (!registration) return;
+        const vals = {
+            reference: d.reference || false,
+            name: registration,
+            make: d.make || false,
+            model_name: d.model_name || false,
+            colour: d.colour || false,
+            chassis_number: d.chassis_number || false,
+            vehicle_type_ids: [[6, 0, d.vehicle_type_ids]],
+            base_location: d.base_location || false,
+        };
+        const editId = this.state.vehicleEditId;
+        if (d.photo) vals.photo = d.photo;
+        if (editId) {
+            await this.orm.write('transporters.vehicle', [editId], vals);
+        } else {
+            await this.orm.create('transporters.vehicle', [vals]);
+        }
+        this.state.vehicleEditId = null;
+        this.state.activePage = 'transport';
+        await this.fetchVehicles();
+    }
+
+    // ── Daily Job Sheet page (Drivers > Daily Job Sheet) ─────────
+    todayDisplay() {
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    async fetchJobSheetDrivers() {
+        if (!this.state.jobSheetFrom) this.state.jobSheetFrom = this.todayDisplay();
+        this.state.jobSheetRows = await this.orm.searchRead(
+            'transporters.driver', [], ['name', 'email', 'phone'],
+            { order: 'name asc', limit: 500 }
+        );
+    }
+
+    get filteredJobSheetRows() {
+        const kw = (this.state.jobSheetSearch || '').toLowerCase().trim();
+        let rows = this.state.jobSheetRows;
+        if (kw) rows = rows.filter((r) => (r.name || '').toLowerCase().includes(kw));
+        return rows.slice(0, Number(this.state.jobSheetShow) || 10);
+    }
+
+    get jobSheetFooter() {
+        const total = this.filteredJobSheetRows.length;
+        return total ? `SHOWING 1 TO ${total} OF ${this.state.jobSheetRows.length} ENTRIES` : 'SHOWING 0 TO 0 OF 0 ENTRIES';
+    }
+
+    get jobSheetWordCount() {
+        const div = document.createElement('div');
+        div.innerHTML = this.state.jobSheetMessage || '';
+        const text = (div.textContent || '').trim();
+        return text ? text.split(/\s+/).length : 0;
+    }
+
+    setRichEditor(ev) { this.richEl = ev.currentTarget; }
+
+    jsEditor() {
+        if (this.richEl && this.richEl.isConnected) return this.richEl;
+        return document.querySelector('.tp_jsx_richarea');
+    }
+
+    jsExec(cmd, arg) {
+        const el = this.jsEditor();
+        if (!el) return;
+        el.focus();
+        document.execCommand(cmd, false, arg === undefined ? null : arg);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        this.updateJobSheetFmt();
+    }
+
+    toggleRichVars() { this.state.richVarsOpen = !this.state.richVarsOpen; }
+
+    insertRichVar(key) { this.jsExec('insertText', `{{${key}}}`); }
+
+    jsBlock(tag) { this.jsExec('formatBlock', tag); }
+
+    jsLink() {
+        const url = window.prompt('Link URL (e.g. https://example.com)');
+        if (url) this.jsExec('createLink', url);
+    }
+
+    jsImage() {
+        const url = window.prompt('Image URL');
+        if (url) this.jsExec('insertImage', url);
+    }
+
+    setJobSheetColor(ev) { this.state.jobSheetColor = ev.target.value; }
+
+    toggleJobSheetVars() { this.state.jobSheetVarsOpen = !this.state.jobSheetVarsOpen; }
+
+    insertJobSheetVar(key) { this.jsExec('insertText', `{{${key}}}`); }
+
+    syncJobSheetMessage(ev) { this.state.jobSheetMessage = ev.target.innerHTML; }
+
+    updateJobSheetFmt() {
+        const q = (c) => { try { return document.queryCommandState(c); } catch (e) { return false; } };
+        let block = '';
+        try { block = String(document.queryCommandValue('formatBlock') || '').toLowerCase(); } catch (e) { block = ''; }
+        this.state.jobSheetFmt = {
+            bold: q('bold'), italic: q('italic'), underline: q('underline'), strikeThrough: q('strikeThrough'),
+            insertUnorderedList: q('insertUnorderedList'), insertOrderedList: q('insertOrderedList'),
+            justifyLeft: q('justifyLeft'), justifyCenter: q('justifyCenter'),
+            justifyRight: q('justifyRight'), justifyFull: q('justifyFull'),
+            h1: block === 'h1', h2: block === 'h2', h3: block === 'h3',
+            p: block === 'p' || block === 'div',
+        };
+    }
+
+    fmtOn(key) { return (this.state.jobSheetFmt || {})[key] ? 'tp_jsx_on' : ''; }
+
+    openJobSheetSchedule() {
+        this.state.jobSheetScheduleDraft = { enabled: !!this.state.jobSheetSchedule, time: this.state.jobSheetTime || '' };
+        this.state.jobSheetScheduleOpen = true;
+    }
+
+    closeJobSheetSchedule() { this.state.jobSheetScheduleOpen = false; }
+
+    setJobSheetScheduleDraft(field, ev) {
+        this.state.jobSheetScheduleDraft[field] = field === 'enabled' ? ev.target.checked : ev.target.value;
+    }
+
+    saveJobSheetSchedule() {
+        this.state.jobSheetSchedule = this.state.jobSheetScheduleDraft.enabled;
+        this.state.jobSheetTime = this.state.jobSheetScheduleDraft.time;
+        this.state.jobSheetScheduleOpen = false;
+    }
+
+    parseJobSheetDate(s) {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((s || '').trim());
+        return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+    }
+
+    fmtJobSheetDate(d) {
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    openJobSheetCal(field) {
+        const d = this.parseJobSheetDate(this.state[field]) || new Date();
+        this.state.jobSheetCalField = field;
+        this.state.jobSheetCalYear = d.getFullYear();
+        this.state.jobSheetCalMonth = d.getMonth();
+    }
+
+    closeJobSheetCal() { this.state.jobSheetCalField = null; }
+
+    shiftJobSheetCal(delta) {
+        const d = new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth + delta, 1);
+        this.state.jobSheetCalYear = d.getFullYear();
+        this.state.jobSheetCalMonth = d.getMonth();
+    }
+
+    pickJobSheetDate(iso) {
+        this.state[this.state.jobSheetCalField] = iso;
+        this.state.jobSheetCalField = null;
+    }
+
+    get jobSheetCalTitle() {
+        return new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth, 1)
+            .toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+    }
+
+    get jobSheetCalWeeks() {
+        const y = this.state.jobSheetCalYear;
+        const m = this.state.jobSheetCalMonth;
+        const sel = this.state.jobSheetCalField ? this.state[this.state.jobSheetCalField] : '';
+        const todayIso = this.fmtJobSheetDate(new Date());
+        let cur = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+        const weeks = [];
+        for (let w = 0; w < 6; w++) {
+            const cells = [];
+            for (let i = 0; i < 7; i++) {
+                const iso = this.fmtJobSheetDate(cur);
+                cells.push({
+                    key: `${w}-${i}`, day: cur.getDate(), iso,
+                    other: cur.getMonth() !== m, selected: iso === sel, today: iso === todayIso,
+                });
+                cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+            }
+            weeks.push({ key: `w${w}`, cells });
+        }
+        return weeks;
+    }
+
+    get scheduleLabel() {
+        if (!this.state.jobSheetSchedule) return 'Schedule Disabled';
+        return this.state.jobSheetTime ? `Send on Schedule at ${this.state.jobSheetTime}` : 'Send on Schedule';
+    }
+
+    get appTimezone() {
+        try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
+    }
+
+    onJobSheetInput(field, ev) { this.state[field] = ev.target.value; }
+
+    isJobSheetSelected(id) { return this.state.jobSheetSelected.includes(id); }
+
+    toggleJobSheetDriver(id, ev) {
+        const set = new Set(this.state.jobSheetSelected);
+        if (ev.target.checked) set.add(id); else set.delete(id);
+        this.state.jobSheetSelected = [...set];
+    }
+
+    toggleJobSheetAll(ev) {
+        this.state.jobSheetSelected = ev.target.checked ? this.filteredJobSheetRows.map((r) => r.id) : [];
+    }
+
+    sendJobSheetEmail(ev) {
+        ev.preventDefault();
+        this.state.customersFlash = 'Sending job sheet emails is not set up yet';
+    }
+
+    // ── Vehicle Check Forms page (Drivers > Vehicle Check Forms) ──
+    async fetchVehicleChecks() {
+        this.state.vehicleChecksRows = await this.orm.searchRead(
+            'transporters.vehicle.check.form', [['active', 'in', [true, false]]],
+            ['name', 'audience', 'categories', 'active', 'question_ids'],
+            { order: 'id desc', limit: 200 }
+        );
+    }
+
+    vehicleCheckAudience(row) {
+        return row.audience === 'categories' ? `Drivers in: ${row.categories || '—'}` : 'All drivers';
+    }
+
+    get driverCategoryOptions() {
+        const set = new Set();
+        this.state.driversRows.forEach((r) => {
+            (r.category || '').split(',').map((c) => c.trim()).filter(Boolean).forEach((c) => set.add(c));
+        });
+        return [...set].sort();
+    }
+
+    async openNewVehicleCheck() {
+        this.state.vehicleCheckErrors = { name: '', questions: {} };
+        this.state.vehicleCheckEditId = null;
+        this.state.vehicleCheckDraft = {
+            name: '', audience: 'all', categories: [], active: true, intro: '', closing: '', questions: [],
+        };
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        this.state.activePage = 'vehicle_check_new';
+    }
+
+    async openEditVehicleCheck(id) {
+        this.state.vehicleCheckErrors = { name: '', questions: {} };
+        const [r] = await this.orm.read('transporters.vehicle.check.form', [id],
+            ['name', 'audience', 'categories', 'active', 'intro', 'closing', 'question_ids']);
+        const questions = r.question_ids && r.question_ids.length
+            ? await this.orm.read('transporters.vehicle.check.question', r.question_ids, ['text', 'critical', 'sequence', 'mode', 'critical_when', 'under', 'over'])
+            : [];
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        this.state.vehicleCheckEditId = id;
+        this.state.vehicleCheckDraft = {
+            name: r.name || '', audience: r.audience || 'all',
+            categories: (r.categories || '').split(',').map((c) => c.trim()).filter(Boolean),
+            active: !!r.active, intro: r.intro || '', closing: r.closing || '',
+            questions: questions.sort((a, b) => a.sequence - b.sequence).map((q) => ({
+                text: q.text || '', mode: q.mode || 'boolean', critical_when: q.critical_when || 'never',
+                under: q.under || '', over: q.over || '',
+            })),
+        };
+        this.state.activePage = 'vehicle_check_new';
+    }
+
+    closeVehicleCheck() {
+        this.state.vehicleCheckEditId = null;
+        this.state.activePage = 'vehicle_checks';
+    }
+
+    setVehicleCheckDraft(field, ev) {
+        this.state.vehicleCheckDraft[field] = ev.target.value;
+        if (field === 'name') this.state.vehicleCheckErrors = { ...this.state.vehicleCheckErrors, name: '' };
+    }
+
+    setVehicleCheckAudience(value) { this.state.vehicleCheckDraft.audience = value; }
+
+    toggleVehicleCheckActive(ev) { this.state.vehicleCheckDraft.active = ev.target.checked; }
+
+    toggleVehicleCheckCategory(name, ev) {
+        const set = new Set(this.state.vehicleCheckDraft.categories);
+        if (ev.target.checked) set.add(name); else set.delete(name);
+        this.state.vehicleCheckDraft.categories = [...set];
+    }
+
+    addVehicleCheckQuestion() {
+        this.state.vehicleCheckDraft.questions.push({ text: '', mode: 'boolean', critical_when: 'never', under: '', over: '' });
+    }
+
+    setVehicleCheckQuestionMode(i, ev) {
+        const q = this.state.vehicleCheckDraft.questions[i];
+        q.mode = ev.target.value;
+        q.critical_when = 'never';
+    }
+
+    openVehiclePreview() { this.state.vcPreviewOpen = true; }
+
+    closeVehiclePreview() { this.state.vcPreviewOpen = false; }
+
+    get vehiclePreviewQuestions() {
+        return (this.state.vehicleCheckDraft ? this.state.vehicleCheckDraft.questions : [])
+            .filter((q) => (q.text || '').trim());
+    }
+
+    removeVehicleCheckQuestion(i) {
+        this.state.vehicleCheckDraft.questions.splice(i, 1);
+    }
+
+    setVehicleCheckQuestion(i, field, ev) {
+        const q = this.state.vehicleCheckDraft.questions[i];
+        q[field] = field === 'critical' ? ev.target.checked : ev.target.value;
+        if (field === 'text' && this.state.vehicleCheckErrors.questions) {
+            const next = { ...this.state.vehicleCheckErrors.questions };
+            delete next[i];
+            this.state.vehicleCheckErrors = { ...this.state.vehicleCheckErrors, questions: next };
+        }
+    }
+
+    async submitVehicleCheck(ev) {
+        ev.preventDefault();
+        const d = this.state.vehicleCheckDraft;
+        const errors = { name: '', questions: {} };
+        if (!(d.name || '').trim()) errors.name = 'Give the form a name.';
+        d.questions.forEach((q, i) => {
+            if (!(q.text || '').trim()) errors.questions[i] = `Question ${i + 1} needs some text.`;
+        });
+        this.state.vehicleCheckErrors = errors;
+        if (errors.name || Object.keys(errors.questions).length) return;
+        const name = (d.name || '').trim();
+        const questions = d.questions
+            .filter((q) => (q.text || '').trim())
+            .map((q, i) => {
+                const rule = q.mode === 'number' ? 'range' : (q.critical_when || 'never');
+                return [0, 0, {
+                    sequence: (i + 1) * 10, text: q.text.trim(), mode: q.mode || 'boolean',
+                    critical_when: rule, critical: rule !== 'never',
+                    under: parseFloat(q.under) || 0, over: parseFloat(q.over) || 0,
+                }];
+            });
+        const vals = {
+            name: name,
+            audience: d.audience,
+            categories: d.audience === 'categories' ? d.categories.join(', ') : false,
+            active: !!d.active,
+            intro: d.intro || false,
+            closing: d.closing || false,
+            question_ids: this.state.vehicleCheckEditId ? [[5, 0, 0], ...questions] : questions,
+        };
+        if (this.state.vehicleCheckEditId) {
+            await this.orm.write('transporters.vehicle.check.form', [this.state.vehicleCheckEditId], vals);
+        } else {
+            await this.orm.create('transporters.vehicle.check.form', [vals]);
+        }
+        const wasEdit = !!this.state.vehicleCheckEditId;
+        this.state.vehicleCheckEditId = null;
+        this.state.activePage = 'vehicle_checks';
+        await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = wasEdit ? `${name} was updated.` : `${name} was created.`;
+    }
+
+    closeVehicleCheckFlash() { this.state.vehicleCheckFlash = ''; }
+
+    openReviewChecks() {
+        this.state.reviewMode = 'all';
+        this.state.reviewStart = '';
+        this.state.reviewEnd = '';
+        this.state.reviewShow = '10';
+        this.state.reviewSearch = '';
+        this.state.activePage = 'vehicle_checks_review';
+    }
+
+    setReviewField(field, ev) { this.state[field] = ev.target.value; }
+
+    // Submitted checks are not recorded yet, so the review table has no rows.
+    get reviewRows() { return []; }
+
+    async onDeleteVehicleCheck(row) {
+        if (!window.confirm(`Delete "${row.name}"? Checks already submitted stay in the review.`)) return;
+        await this.orm.unlink('transporters.vehicle.check.form', [row.id]);
+        await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = `${row.name} was deleted. Checks already submitted stay in the review.`;
+    }
+
+    async toggleVehicleCheckPause(row) {
+        await this.orm.write('transporters.vehicle.check.form', [row.id], { active: !row.active });
+        await this.fetchVehicleChecks();
+        this.state.vehicleCheckFlash = row.active
+            ? `${row.name} is paused: drivers will not be asked to complete it.`
+            : `${row.name} is active: drivers will be asked to complete it.`;
+    }
+
     // ── Finance page ─────────────────────────────────────────────
+    // ── Aged Debtors (Finance > Aged Debtors) ───────────────────
+    // Balances come from transporters.order.amount_due, aged from the travel date
+    // (falling back to the order date). There are no invoices or credit limits yet.
+    async fetchAgedDebtors() {
+        const orders = await this.orm.searchRead('transporters.order', [['amount_due', '>', 0]],
+            ['customer_id', 'amount_due', 'travel_date', 'order_date', 'name'], { order: 'id desc', limit: 2000 });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const byCust = {};
+        for (const o of orders) {
+            if (!o.customer_id) continue;
+            const cid = o.customer_id[0];
+            const due = o.travel_date || o.order_date;
+            const dueDate = due ? new Date(`${due}T00:00:00`) : today;
+            const days = Math.floor((today - dueDate) / 86400000);
+            const bucket = days < 0 ? 'notYetDue' : days <= 30 ? 'b0_30' : days <= 60 ? 'b31_60'
+                : days <= 90 ? 'b61_90' : days <= 120 ? 'b91_120' : 'b120';
+            const c = byCust[cid] || (byCust[cid] = {
+                id: cid, name: o.customer_id[1], items: 0, oldest: 0, credit: 0, uninvoiced: 0, total: 0,
+                notYetDue: 0, b0_30: 0, b31_60: 0, b61_90: 0, b91_120: 0, b120: 0, lines: [],
+            });
+            const amt = o.amount_due || 0;
+            c[bucket] += amt;
+            c.total += amt;
+            c.items += 1;
+            c.oldest = Math.max(c.oldest, Math.max(days, 0));
+            c.lines.push({ id: o.id, name: o.name, due: due || '', days: Math.max(days, 0), amount: amt, bucket });
+        }
+        this.state.agedRows = Object.values(byCust).sort((a, b) => b.total - a.total);
+        this.state.agedLoaded = true;
+    }
+
+    get agedFiltered() {
+        const kw = (this.state.agedCustomer || '').toLowerCase().trim();
+        const min = parseFloat(this.state.agedMin);
+        const max = parseFloat(this.state.agedMax);
+        return (this.state.agedRows || []).filter((r) => {
+            if (kw && !r.name.toLowerCase().includes(kw)) return false;
+            if (!isNaN(min) && r.total < min) return false;
+            if (!isNaN(max) && r.total > max) return false;
+            return true;
+        });
+    }
+
+    get agedTotals() {
+        const t = { total: 0, notYetDue: 0, b0_30: 0, b31_60: 0, b61_90: 0, b91_120: 0, b120: 0, items: 0, oldest: 0, overdueCustomers: 0 };
+        for (const r of this.agedFiltered) {
+            ['total', 'notYetDue', 'b0_30', 'b31_60', 'b61_90', 'b91_120', 'b120', 'items'].forEach((k) => { t[k] += r[k]; });
+            t.oldest = Math.max(t.oldest, r.oldest);
+            if (r.total - r.notYetDue > 0) t.overdueCustomers += 1;
+        }
+        t.overdue91 = t.b91_120 + t.b120;
+        return t;
+    }
+
+    get agedTopRows() { return this.agedFiltered.slice(0, 8); }
+
+    get agedPageSize() { return Number(this.state.agedShow) || 10; }
+
+    get agedShownRows() {
+        const start = (this.state.agedPage || 0) * this.agedPageSize;
+        return this.agedFiltered.slice(start, start + this.agedPageSize);
+    }
+
+    fix2(value) { return Number(value || 0).toFixed(2); }
+
+    // ── Outstanding Payments (Finance > Outstanding Payments) ──
+    // Unpaid orders from transporters.order.amount_due. There are no invoices yet.
+    async fetchOutstandingPayments() {
+        const orders = await this.orm.searchRead('transporters.order', [['amount_due', '>', 0]],
+            ['name', 'customer_id', 'amount_due', 'travel_date', 'order_date'], { order: 'id desc', limit: 500 });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        this.state.opOrders = orders.map((o) => {
+            const due = o.travel_date || o.order_date;
+            const dueDate = due ? new Date(`${due}T00:00:00`) : today;
+            const days = Math.max(0, Math.floor((today - dueDate) / 86400000));
+            return { id: o.id, name: o.name, customer: o.customer_id ? o.customer_id[1] : '', due: due || '', days, amount: o.amount_due || 0 };
+        }).sort((a, b) => b.days - a.days);
+        this.state.opLoaded = true;
+    }
+
+    get opTotal() { return (this.state.opOrders || []).reduce((s, o) => s + o.amount, 0); }
+
+    get opOverdueCount() { return (this.state.opOrders || []).filter((o) => o.days > 0).length; }
+
+    get opOldestDays() { return (this.state.opOrders || []).reduce((m, o) => Math.max(m, o.days), 0); }
+
+    // ── Non-Invoiced Jobs (Finance > Non-Invoiced) ──
+    // There are no invoices yet, so every confirmed or completed order is treated as non-invoiced.
+    async fetchNonInvoiced() {
+        if (this.state.nvReserved === undefined) {
+            this.state.nvReserved = false;
+            this.state.nvConfirmed = true;
+            this.state.nvCompleted = true;
+            this.state.nvShow = '10';
+            this.state.nvSearch = '';
+            this.state.nvSelected = [];
+        }
+        this.state.nvRows = await this.orm.searchRead('transporters.order',
+            [['state', 'in', ['unconfirmed', 'confirmed', 'completed']]],
+            ['name', 'state', 'customer_id', 'order_date', 'travel_date', 'amount_total'],
+            { order: 'id desc', limit: 500 });
+    }
+
+    // ── Invoices (Finance > Invoices) ──
+    // There is no invoice model in this module yet, so the list is always empty.
+    async fetchInvoices() {
+        if (this.state.invAdvOpen === undefined) {
+            this.state.invAdvOpen = false;
+            this.state.invQuick = 'all';
+            this.state.invStart = '';
+            this.state.invEnd = '';
+            this.state.invStatus = [];
+            this.state.invDrafts = false;
+            this.state.invTagMode = 'any';
+            this.state.invTags = '';
+            this.state.invShow = '10';
+            this.state.invSearch = '';
+        }
+    }
+
+    // Quick Dates options, labelled from the current date like the reference.
+    get invQuickOptions() {
+        const now = new Date();
+        const mon = (offset) => new Date(now.getFullYear(), now.getMonth() + offset, 1).toLocaleString('en-US', { month: 'short' });
+        return [
+            { value: 'all', label: 'All' },
+            { value: 'today', label: 'Today' },
+            { value: 'yesterday', label: 'Yesterday' },
+            { value: 'tomorrow', label: 'Tomorrow' },
+            { value: 'past7', label: 'Past 7 Days' },
+            { value: 'past14', label: 'Past 14 Days' },
+            { value: 'past30', label: 'Past 30 Days' },
+            { value: 'next7', label: 'Next 7 days' },
+            { value: 'next3', label: 'Next 3 days' },
+            { value: 'next14', label: 'Next 14 days' },
+            { value: 'next30', label: 'Next 30 Days' },
+            { value: 'last_month', label: `Last Month (${mon(-1)})` },
+            { value: 'this_month', label: `This Month (${mon(0)})` },
+            { value: 'next_month', label: `Next Month (${mon(1)})` },
+            { value: 'this_year', label: `This Year (${now.getFullYear()})` },
+            { value: 'past3m', label: 'Past 3 Months' },
+            { value: 'past6m', label: 'Past 6 Months' },
+            { value: 'past1y', label: 'Past 1 Year' },
+            { value: 'next3m', label: 'Next 3 Months' },
+            { value: 'next6m', label: 'Next 6 Months' },
+            { value: 'next1y', label: 'Next 1 Year' },
+            { value: 'custom', label: 'Custom range' },
+        ];
+    }
+
+    toggleInvAdv() {
+        this.state.invAdvOpen = !this.state.invAdvOpen;
+    }
+
+    // ── Payments (Finance > Payments) ──
+    // No payment records exist in this module yet, so the list is always empty.
+    async fetchPayments() {
+        if (this.state.payAdvOpen === undefined) {
+            this.state.payAdvOpen = false;
+            this.state.payQuick = 'all';
+            this.state.payStart = '';
+            this.state.payEnd = '';
+            this.state.payMin = '';
+            this.state.payMax = '';
+            this.state.payOrderId = '';
+            this.state.payInvoiceId = '';
+            this.state.payCustomer = '';
+            this.state.payShow = '10';
+        }
+    }
+
+    togglePayAdv() {
+        this.state.payAdvOpen = !this.state.payAdvOpen;
+    }
+
+    // ── Accounting Exports (Finance > Accounting Exports) ──
+    // Xero is not connected and no export files exist yet, so Authorize, Save and Download only set local state.
+    async fetchAccountingExports() {
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        if (this.state.accTab === undefined) {
+            this.state.accTab = 'xero_sync';
+            this.state.accEnabled = false;
+            this.state.accStatuses = { unpaid: true, part_paid: true, paid: true };
+            this.state.accStart = '';
+            this.state.accEnd = '';
+            this.state.accQbStart = '';
+            this.state.accQbEnd = '';
+        }
+    }
+
+    get accTabs() {
+        return [
+            { key: 'xero_sync', label: 'Xero Sync' },
+            { key: 'xero_export', label: 'Xero Export' },
+            { key: 'quickbooks_export', label: 'Quickbooks Export' },
+            { key: 'freshbooks_sync', label: 'Freshbooks Sync' },
+            { key: 'freeagent_sync', label: 'Freeagent Sync' },
+            { key: 'sage_export', label: 'Sage Export' },
+            { key: 'myob_export', label: 'Myob Export' },
+        ];
+    }
+
+    get accExport() {
+        if (this.state.accTab === 'quickbooks_export') return { title: 'Quickbooks Export', start: 'accQbStart', end: 'accQbEnd' };
+        return { title: 'Xero Export', start: 'accStart', end: 'accEnd' };
+    }
+
+    get accSorry() {
+        const map = {
+            freshbooks_sync: ['Freshbooks Sync', 'Freshbooks'],
+            freeagent_sync: ['Freeagent Sync', 'Freeagent'],
+            sage_export: ['Sage Export', 'Sage'],
+            myob_export: ['MYOB Export', 'MYOB'],
+        };
+        const [title, name] = map[this.state.accTab] || ['', ''];
+        return { title, name };
+    }
+
+    setAccTab(key) {
+        this.state.accTab = key;
+        this.state.jobSheetCalField = null;
+    }
+
+    toggleAccEnabled(ev) { this.state.accEnabled = ev.target.checked; }
+
+    toggleAccStatus(key, ev) {
+        this.state.accStatuses = { ...this.state.accStatuses, [key]: ev.target.checked };
+    }
+
+    // ── Drivers Invoices (Finance > Drivers Invoices) ──
+    // No supplier/driver invoice records exist in this module yet, so the list is always empty.
+    async fetchDriverInvoices() {
+        if (this.state.dviAdvOpen === undefined) {
+            this.state.dviAdvOpen = false;
+            this.state.dviQuick = 'all';
+            this.state.dviStart = '';
+            this.state.dviEnd = '';
+            this.state.dviStatus = [];
+            this.state.dviSalesperson = [];
+            this.state.dviShow = '10';
+            this.state.dviSearch = '';
+        }
+    }
+
+    toggleDviAdv() {
+        this.state.dviAdvOpen = !this.state.dviAdvOpen;
+    }
+
+    setDviMulti(key, ev) {
+        this.state[key] = [...ev.target.selectedOptions].map((o) => o.value);
+    }
+
+    // Downloads the supplier invoice list as CSV, named like the reference (export-supplier-invoices-28-Nov-2026.csv).
+    exportDriverInvoices() {
+        const cols = ['ID', 'SUPPLIERS', 'REFERENCE', 'STATUS', 'DATE', 'DUE DATE', 'AMOUNT', 'VAT', 'BALANCE', 'STAFF'];
+        const rows = []; // no supplier invoice records exist yet
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [cols, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mon = d.toLocaleString('en-US', { month: 'short' });
+        const name = `export-supplier-invoices-${dd}-${mon}-${d.getFullYear()}.csv`;
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    setInvStatus(ev) {
+        this.state.invStatus = [...ev.target.selectedOptions].map((o) => o.value);
+    }
+
+    setInvTagMode(mode) {
+        this.state.invTagMode = mode;
+    }
+
+    get nvStatusFilter() {
+        const s = this.state;
+        const keep = [];
+        if (s.nvReserved) keep.push('unconfirmed');
+        if (s.nvConfirmed) keep.push('confirmed');
+        if (s.nvCompleted) keep.push('completed');
+        return keep;
+    }
+
+    get nvFiltered() {
+        const kw = (this.state.nvSearch || '').toLowerCase().trim();
+        const keep = this.nvStatusFilter;
+        return (this.state.nvRows || []).filter((r) => {
+            if (!keep.includes(r.state)) return false;
+            if (kw && !`${r.name} ${r.customer_id ? r.customer_id[1] : ''}`.toLowerCase().includes(kw)) return false;
+            return true;
+        });
+    }
+
+    get nvShown() {
+        return this.nvFiltered.slice(0, Number(this.state.nvShow) || 10);
+    }
+
+    nvStatusLabel(state) {
+        return { unconfirmed: 'Reserved', confirmed: 'Confirmed', completed: 'Completed' }[state] || state;
+    }
+
+    setNvField(field, ev) {
+        this.state[field] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    }
+
+    toggleNvRow(id, ev) {
+        const set = new Set(this.state.nvSelected || []);
+        if (ev.target.checked) set.add(id); else set.delete(id);
+        this.state.nvSelected = [...set];
+    }
+
+    toggleNvAll() {
+        const all = this.nvShown.map((r) => r.id);
+        const sel = this.state.nvSelected || [];
+        this.state.nvSelected = all.length && sel.length === all.length ? [] : all;
+    }
+
+    sendNvSelected() {
+        this.state.customersFlash = 'Sending selected jobs is not set up yet';
+    }
+
+    openAgedFromPayments() { this.state.activePage = 'aged_debtors'; this.loadPage('aged_debtors'); }
+
+    agedPageMove(delta) {
+        const pages = Math.max(1, Math.ceil(this.agedFiltered.length / this.agedPageSize));
+        const next = (this.state.agedPage || 0) + delta;
+        this.state.agedPage = Math.min(Math.max(next, 0), pages - 1);
+    }
+
+    toggleAgedRow(id) { this.state.agedOpen = this.state.agedOpen === id ? null : id; }
+
+    setAgedField(field, ev) {
+        this.state[field] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    }
+
+    agedBarWidth(r, key) {
+        const max = Math.max(1, ...this.agedTopRows.map((x) => x.total));
+        return Math.round((r[key] / max) * 100);
+    }
+
+    agedShare(key) {
+        const t = this.agedTotals.total || 0;
+        return t ? Math.round((this.agedTotals[key] / t) * 100) : 0;
+    }
+
+    exportAgedCsv() {
+        const head = ['Customer', 'Items', 'Oldest (days)', 'Not yet due', '0-30', '31-60', '61-90', '91-120', '120+', 'Total'];
+        const rows = this.agedFiltered.map((r) => [r.name, r.items, r.oldest, r.notYetDue, r.b0_30, r.b31_60, r.b61_90, r.b91_120, r.b120, r.total]);
+        const csv = [head, ...rows].map((line) => line.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ar-aging.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    notAgedYet(what) { this.state.customersFlash = `${what} is not set up yet`; }
+
     async fetchFinance() {
         const domain = [['payment_state', '=', this.state.financeTab], ['state', 'in', ['confirmed', 'unconfirmed', 'completed']]];
         this.state.financeRows = await this.orm.searchRead(
