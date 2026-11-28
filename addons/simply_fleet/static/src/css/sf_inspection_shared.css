@@ -5036,6 +5036,34 @@
 .sf-log-detail-icon-btn[title="Delete"]:hover {
     color: #dc3545;
 }
+/* Labeled "Edit" button in the Vehicle Details panel (was a bare pencil icon). */
+.sf-log-detail-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid #0d6efd;
+    border-radius: 6px;
+    background: #fff;
+    color: #0d6efd;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.sf-log-detail-edit-btn:hover {
+    background: #0d6efd;
+    color: #fff;
+}
+body.knk_night_mode .sf-log-detail-edit-btn {
+    background: transparent;
+    border-color: #6ea8fe;
+    color: #6ea8fe;
+}
+body.knk_night_mode .sf-log-detail-edit-btn:hover {
+    background: #6ea8fe;
+    color: #112b3c;
+}
 .sf-log-detail-more-wrap {
     position: relative;
     display: inline-flex;

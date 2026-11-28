@@ -329,9 +329,10 @@ class SfVehiclesShellView extends Component {
             <div class="sf-log-detail-hdr">
                 <span class="sf-log-detail-title">Vehicle Details</span>
                 <div class="sf-log-detail-actions">
-                    <span class="sf-log-detail-icon-btn" title="Edit" t-on-click="() => this.onEditVehicle(state.detail.id)">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </span>
+                    <button type="button" class="sf-log-detail-edit-btn" title="Edit this vehicle" t-on-click="() => this.onEditVehicle(state.detail.id)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        <span>Edit</span>
+                    </button>
                     <span t-if="state.canManage" class="sf-log-detail-icon-btn" title="Delete" t-on-click="() => this.onOpenDeleteConfirm(state.detail.id)">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </span>
