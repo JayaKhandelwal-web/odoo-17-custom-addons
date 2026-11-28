@@ -12331,21 +12331,30 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
         font-size: 15.5px;
         color: #5c5c5c;
     }
-    /* Quantity, cost and efficiency — plain black, matching the reference. */
+    /* Quantity, cost and efficiency — plain black, matching the reference.
+       Layout: date | MILEAGE (large, bold) on the first row, quantity | AMOUNT (small, plain)
+       on the second row — the mileage is the value people look for first. */
     #sf_fillup_shell_root .sf-mfc-qty {
         font-size: 15.5px;
         color: #1a1a1a;
     }
-    #sf_fillup_shell_root .sf-mfc-cost {
+    #sf_fillup_shell_root .sf-mfc-eff {
         font-size: 17px;
         font-weight: 600;
         color: #1a1a1a;
         flex-shrink: 0;
     }
-    #sf_fillup_shell_root .sf-mfc-eff {
+    #sf_fillup_shell_root .sf-mfc-cost {
         font-size: 15px;
         color: #1a1a1a;
         flex-shrink: 0;
+    }
+    /* Dark mode: keep the large value the brighter one (the theme colours eff dimmer, cost brighter). */
+    body.knk_night_mode #sf_fillup_shell_root .sf-mfc-eff {
+        color: #c9d1e0 !important;
+    }
+    body.knk_night_mode #sf_fillup_shell_root .sf-mfc-cost {
+        color: #94a2c7 !important;
     }
     #sf_fillup_shell_root .sf-mfc-empty {
         padding: 48px 24px;
