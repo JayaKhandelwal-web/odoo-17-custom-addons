@@ -411,12 +411,8 @@ class SfFillupFormView extends Component {
                                     <i class="fa fa-info-circle sf-info-icon"/>
                                 </span>
                             </label>
-                            <select class="sf-form-select" t-on-change="(ev) => this.onField('driver_id', ev.target.value)">
-                                <option value="">Select person</option>
-                                <t t-foreach="state.drivers" t-as="d" t-key="d.id">
-                                    <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.driver_id)"><t t-esc="d.name"/></option>
-                                </t>
-                            </select>
+                            <!-- Set automatically to the person who creates the fill-up; it cannot be changed here. -->
+                            <div class="sf-form-input sf-fuel-type-locked"><t t-esc="selectedDriverName || 'Unassigned User'"/></div>
                         </div>
 
                         <div class="sf-form-field">
@@ -1678,10 +1674,6 @@ class SfFillupFormView extends Component {
         }
         if (this.costUnitRequired && !parseFloat(f.price_per_liter)) {
             this._closeValidationNotif = this.notification.add("Please enter the Cost/unit", { type: "danger" });
-            return;
-        }
-        if (!f.driver_id) {
-            this._closeValidationNotif = this.notification.add("Please select who filled (Filled By)", { type: "danger" });
             return;
         }
         if (!f.vehicle_driver_id) {
