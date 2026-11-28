@@ -959,8 +959,11 @@ class SimplyFleetFuelLog(models.Model):
             # "Filled By" is always the user creating the fill-up.
             if not vals.get('driver_id'):
                 vals['driver_id'] = self.sf_current_employee()['id']
-            # Every new fill-up records who was driving (system scripts/tests are exempt).
-            if not self.env.su and not vals.get('vehicle_driver_id'):
+            # Every new fill-up records who was driving (system scripts/tests are exempt, and so are
+            # the fill-ups the Diesel Tanker dispensing screen creates: it has no Driver field and uses
+            # the vehicle's assigned driver when there is one).
+            if (not self.env.su and not self.env.context.get('from_dispensing')
+                    and not vals.get('vehicle_driver_id')):
                 raise UserError(_('Please select the Driver for this fill-up.'))
 
             # Auto-assign fuel type from vehicle first (takes priority)

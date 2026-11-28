@@ -222,7 +222,9 @@ class SimplyFleetTankerDispensing(models.Model):
                     # Create fuel log
                     fuel_log = self.env['simply.fleet.fuel.log'].with_context(from_dispensing=True).create({
                         'vehicle_id': vehicle_id,
-                        'driver_id': vehicle.driver_id.id,
+                        # "Filled By" is left out so it defaults to the user creating this entry; the vehicle's
+                        # assigned driver (if it has one) is recorded as the Driver of the fill-up.
+                        'vehicle_driver_id': vehicle.driver_id.id or False,
                         'datetime': vals.get('date'),
                         'liters': quantity,
                         'odometer': vals.get('odometer'),
@@ -239,7 +241,13 @@ class SimplyFleetTankerDispensing(models.Model):
                     # Link fuel log to dispensing record
                     vals['fuel_log_id'] = fuel_log.id
                 
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        # The fill-up made above was created first, so point it back at its dispensing entry
+        # (internal link only - done with sudo so it is not treated as a user editing a saved fill-up).
+        for rec in records:
+            if rec.fuel_log_id and not rec.fuel_log_id.tanker_dispensing_id:
+                rec.fuel_log_id.sudo().with_context(from_dispensing=True).write({'tanker_dispensing_id': rec.id})
+        return records
     
     def write(self, vals):
         for record in self:
@@ -263,7 +271,9 @@ class SimplyFleetTankerDispensing(models.Model):
                         
                     # Update the related fuel log if it exists
                     if record.fuel_log_id:
-                        record.fuel_log_id.with_context(from_dispensing=True).write({
+                        # internal sync of the linked fill-up (sudo: a user editing a dispensing entry is not
+                        # editing a saved fill-up by hand)
+                        record.fuel_log_id.sudo().with_context(from_dispensing=True).write({
                             'liters': new_quantity
                         })
                         

@@ -16,7 +16,10 @@ class SimplyFleetFuelLog(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             # Only process diesel tanker fuel logs
-            if vals.get('station_type') == 'diesel_tanker' and vals.get('fuel_type') == 'diesel':
+            # (not when the Diesel Tanker dispensing screen is creating this fill-up: the dispensing entry
+            #  has already lowered the tanker - doing it again would take the fuel twice and add a 2nd entry)
+            if (vals.get('station_type') == 'diesel_tanker' and vals.get('fuel_type') == 'diesel'
+                    and not self.env.context.get('from_dispensing')):
                 # If tanker ID is provided
                 if vals.get('diesel_tanker_id'):
                     tanker = self.env['simply.fleet.diesel.tanker'].browse(vals.get('diesel_tanker_id'))
@@ -108,7 +111,9 @@ class SimplyFleetFuelLog(models.Model):
     def write(self, vals):
         for record in self:
             # Only process diesel tanker fuel logs
-            if record.station_type == 'diesel_tanker' and record.fuel_type == 'diesel' and record.diesel_tanker_id:
+            # (a change that came from the dispensing entry has already been applied to the tanker there)
+            if (record.station_type == 'diesel_tanker' and record.fuel_type == 'diesel' and record.diesel_tanker_id
+                    and not self.env.context.get('from_dispensing')):
                 old_liters = record.liters
                 
                 # If liters value is being changed
