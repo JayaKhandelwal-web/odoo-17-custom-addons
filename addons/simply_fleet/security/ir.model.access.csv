@@ -1,5 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_simply_fleet_vehicle_user,simply.fleet.vehicle.user,model_simply_fleet_vehicle,simply_fleet.group_simply_fleet_user,1,0,0,0
+access_simply_fleet_vehicle_user,simply.fleet.vehicle.user,model_simply_fleet_vehicle,simply_fleet.group_simply_fleet_user,1,1,0,0
 access_simply_fleet_vehicle_manager,simply.fleet.vehicle.manager,model_simply_fleet_vehicle,simply_fleet.group_simply_fleet_manager,1,1,1,1
 access_simply_fleet_document_user,simply.fleet.document.user,model_simply_fleet_document,simply_fleet.group_simply_fleet_user,1,1,1,0
 access_simply_fleet_document_manager,simply.fleet.document.manager,model_simply_fleet_document,simply_fleet.group_simply_fleet_manager,1,1,1,0
