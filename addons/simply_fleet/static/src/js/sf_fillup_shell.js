@@ -847,6 +847,11 @@ class SfFillupShellView extends Component {
         this.logTableColRef = useRef("logTableCol");
         useExternalListener(window, "keydown", (ev) => { if (ev.key === "Escape" && this.state.vehicleModal) this.onCloseVehicleModal(); });
         useExternalListener(window, "click", (ev) => this.onGlobalDropdownClick(ev));
+        /* Scroll events do not bubble, so a listener on one element misses the scroll of another.
+           A capture-phase listener on window sees the scroll of whichever element actually scrolls
+           on this device (on phones that is .sf-log-panels-row, not .sf-log-table-col), which is
+           what loads the next cards of the mobile list. */
+        useExternalListener(window, "scroll", (ev) => this._onAnyScroll(ev), { capture: true });
 
         /* Mobile bottom-sheet drag (vehicle/group picker) — imperative,
            not state-driven, so dragging stays smooth (no re-render per
@@ -950,8 +955,6 @@ class SfFillupShellView extends Component {
             this._syncSelectAllIndeterminate();
             this._loadTanker();
             await this._load();
-            const scrollEl = this.logTableColRef.el;
-            if (scrollEl) scrollEl.addEventListener("scroll", () => this._onMobileListScroll(scrollEl));
         });
         onPatched(() => this._syncSelectAllIndeterminate());
         /* Any change to a filter, the sort, the page or the page size is a new server
@@ -1234,8 +1237,21 @@ class SfFillupShellView extends Component {
     get mobilePaged() {
         return this.state.fillups.slice(0, this.state.mobileVisibleCount);
     }
+    /** Any scroll on the page: react only to the scroller that holds the mobile card list. */
+    _onAnyScroll(ev) {
+        const list = document.querySelector("#sf_fillup_shell_root .sf-mobile-fillup-list");
+        if (!list || list.offsetParent === null) return;      // desktop layout: the card list is hidden
+        let scroller = ev.target;
+        if (scroller === document || scroller === document.documentElement || scroller === document.body) {
+            scroller = document.scrollingElement;
+        }
+        if (!scroller || !scroller.contains || !scroller.contains(list)) return;   // some other scroll area
+        this._onMobileListScroll(scroller);
+    }
     _onMobileListScroll(el) {
         if (this.state.mobileVisibleCount >= this.state.total) return;
+        /* wait for the cards already asked for to arrive, so a quick flick cannot request many pages at once */
+        if (this.state.fillups.length < this.state.mobileVisibleCount) return;
         const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 150;
         if (nearBottom) {
             this.state.mobileVisibleCount = Math.min(
