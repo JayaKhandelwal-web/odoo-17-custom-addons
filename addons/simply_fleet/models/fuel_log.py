@@ -983,8 +983,12 @@ class SimplyFleetFuelLog(models.Model):
                 vals['fuel_type'] = station_to_fuel.get(vals['station_type'], vals.get('fuel_type'))
 
             # Cost/unit is mandatory for every fill-up, whatever the fuel (system
-            # scripts/tests are exempt).
-            if not self.env.su and not vals.get('price_per_liter'):
+            # scripts/tests are exempt) - except fuel taken from the company's own diesel
+            # tanker, which has no pump price: there it is optional and stored as 0.
+            if vals.get('station_type') == 'diesel_tanker':
+                if not vals.get('price_per_liter'):
+                    vals['price_per_liter'] = 0.0      # the column cannot be empty
+            elif not self.env.su and not vals.get('price_per_liter'):
                 raise UserError(_('Please enter the Cost/unit for this fill-up.'))
 
             if not vals.get('name'):

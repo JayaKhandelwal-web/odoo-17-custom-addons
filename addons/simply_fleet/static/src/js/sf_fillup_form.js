@@ -1063,9 +1063,10 @@ class SfFillupFormView extends Component {
        record. Both conflicts point at "the odometer must not go below the
        highest existing reading" — showing them separately when both apply
        is redundant, so only the more restrictive (higher) one is surfaced. */
-    /* Cost/unit is mandatory for every fill-up, whatever the fuel. */
+    /* Cost/unit is mandatory for every fill-up, whatever the fuel - except when the fuel comes
+       from the company's own diesel tanker (Fuel Station Type = Diesel Tanker), which has no pump price. */
     get costUnitRequired() {
-        return true;
+        return this.state.form.station_type !== "diesel_tanker";
     }
 
     get odometerConflictMessage() {
