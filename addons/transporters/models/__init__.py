@@ -8,3 +8,4 @@ from . import transporters_customer
 from . import transporters_vehicle_type
 from . import transporters_driver_contact
 from . import transporters_driver_address
+from . import transporters_vehicle_check

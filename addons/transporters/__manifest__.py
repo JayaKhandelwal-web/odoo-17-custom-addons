@@ -1,6 +1,6 @@
 {
     'name': 'Transporters',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.3',
     'category': 'Operations/Transport',
     'summary': 'Transport booking, dispatch and billing dashboard',
     'sequence': 2,
