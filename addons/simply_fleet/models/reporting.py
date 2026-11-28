@@ -112,7 +112,10 @@ class SimplyFleetReporting(models.AbstractModel):
         window_start = datetime.combine(fields.Date.today() - timedelta(days=365), time.min)
         window_end = fields.Datetime.now()
 
-        tracking = self.env['mail.tracking.value'].search([
+        # sudo reason: mail.tracking.value is readable by the system group only. The read is
+        # limited to the 'state' field of vehicles the caller can already see (`vehicles`) and
+        # only timestamps / state values are used.
+        tracking = self.env['mail.tracking.value'].sudo().search([
             ('mail_message_id.model', '=', 'simply.fleet.vehicle'),
             ('mail_message_id.res_id', 'in', vehicles.ids),
             ('field_id.name', '=', 'state'),
