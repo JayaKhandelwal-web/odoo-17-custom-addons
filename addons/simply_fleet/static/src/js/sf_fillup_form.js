@@ -279,41 +279,9 @@ class SfFillupFormView extends Component {
                         <div class="sf-form-field sf-form-field-span2 sf-mob-only">
                             <label class="sf-form-label">Filled By</label>
                             <div class="sf-mob-filled-by-row">
+                                <!-- Set automatically to the person who creates the fill-up; it cannot be changed here. -->
                                 <span class="sf-mob-filled-by-name"><t t-esc="selectedDriverName || 'Unassigned User'"/></span>
-                                <a class="sf-mob-filled-by-change" t-on-click="onToggleDriverDropdown">Change</a>
                             </div>
-                            <t t-if="state.showDriverDropdown">
-                                <div class="sf-dd-panel sf-mob-only" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
-                                    <div class="sf-dd-handle-wrap" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
-                                    <div class="sf-dd-title">Select user</div>
-                                    <div class="sf-dd-search">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                        <input type="text" t-att-value="state.driverSearchText" t-on-input="onDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
-                                        <label class="sf-dd-search-label">Search</label>
-                                        <t t-if="state.driverSearchText">
-                                            <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearDriverSearch" aria-label="Clear search">&#10005;</button>
-                                        </t>
-                                    </div>
-                                    <div class="sf-dd-list">
-                                        <t t-foreach="filteredDrivers" t-as="d" t-key="d.id">
-                                            <div class="sf-dd-item sf-mob-driver-item" t-att-class="this.isSel(d.id, state.form.driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectDriver(d.id)">
-                                                <span class="sf-mob-driver-avatar">
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                                </span>
-                                                <span class="sf-mob-driver-info">
-                                                    <span class="sf-mob-driver-name"><t t-esc="d.name"/></span>
-                                                    <t t-if="d.work_email">
-                                                        <span class="sf-mob-driver-email"><t t-esc="d.work_email"/></span>
-                                                    </t>
-                                                </span>
-                                            </div>
-                                        </t>
-                                        <t t-if="filteredDrivers.length === 0">
-                                            <div class="sf-dd-empty">No matches</div>
-                                        </t>
-                                    </div>
-                                </div>
-                            </t>
                         </div>
 
                         </div>
