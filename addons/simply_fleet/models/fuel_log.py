@@ -1013,6 +1013,32 @@ class SimplyFleetFuelLog(models.Model):
         return records
 
     @api.model
+    def sf_link_attachment(self, res_id, attachment_id):
+        """Show an uploaded file in a fill-up's Attachments field.
+
+        Used by the background upload queue after it has stored a file. A plain
+        write() cannot be used: normal (non-manager) users are not allowed to edit
+        a saved fill-up, so their photos were stored but never linked and the
+        entry showed no attachments. Here the link is made on their behalf, but
+        only for a file they uploaded themselves to a fill-up they created
+        (managers: any fill-up they can see)."""
+        rec = self.browse(res_id).exists()
+        att = self.env['ir.attachment'].browse(attachment_id).exists()
+        if not rec or not att:
+            raise UserError(_("The fill-up or the attachment no longer exists."))
+        rec.check_access_rights('read')
+        rec.check_access_rule('read')
+        is_manager = self.env.user.has_group('simply_fleet.group_simply_fleet_manager')
+        if att.res_model != self._name or att.res_id != rec.id:
+            raise AccessError(_("This file does not belong to that fill-up."))
+        if not is_manager and (att.create_uid != self.env.user or rec.create_uid != self.env.user):
+            raise AccessError(_("You can only attach your own files to fill-ups you created."))
+        # sudo reason: non-managers may not write saved fill-ups (see write()); the checks
+        # above limit this to linking one file the caller uploaded to their own entry.
+        rec.sudo().with_context(fuel_log_creating=True).write({'attachment_ids': [(4, att.id)]})
+        return True
+
+    @api.model
     def sf_current_employee(self):
         """The signed-in user's employee record (created on first use), used
         as "Filled By" for the fill-ups they create."""

@@ -1742,6 +1742,7 @@ class SfFillupFormView extends Component {
                     resId,
                     files: newFiles,
                     label: "fill-up #" + resId,
+                    linkMethod: "sf_link_attachment",
                 });
             }
         } finally {

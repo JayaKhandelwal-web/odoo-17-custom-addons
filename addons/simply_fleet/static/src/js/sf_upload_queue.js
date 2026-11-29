@@ -150,7 +150,14 @@ const uploadQueueService = {
                         await refresh();
                         continue;
                     }
-                    await orm.write(job.model, [job.resId], { attachment_ids: [[4, f.attId]] });
+                    /* Fill-ups: a normal user may not write a saved fill-up, so the server links
+                       the file for them (jobs queued by older versions have no linkMethod). */
+                    const linkMethod = job.linkMethod || (job.model === "simply.fleet.fuel.log" ? "sf_link_attachment" : null);
+                    if (linkMethod) {
+                        await orm.call(job.model, linkMethod, [job.resId, f.attId]);
+                    } else {
+                        await orm.write(job.model, [job.resId], { attachment_ids: [[4, f.attId]] });
+                    }
                     f.done = true;
                     await storePut(job);
                     await refresh();
@@ -212,13 +219,14 @@ const uploadQueueService = {
         return {
             state,
             /** Store the files safely first, then upload in the background. */
-            async enqueue({ model, resId, files, label }) {
+            async enqueue({ model, resId, files, label, linkMethod }) {
                 if (!files || !files.length) return;
                 const job = {
                     uid: session.uid,
                     model,
                     resId,
                     label: label || "",
+                    linkMethod: linkMethod || "",
                     createdAt: Date.now(),
                     files: files.map((f) => ({
                         name: f.name,
