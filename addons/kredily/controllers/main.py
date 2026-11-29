@@ -256,30 +256,6 @@ class KredilyController(http.Controller):
         total = int(total_override) if str(total_override or '').isdigit() else len(out)
         return {'items': out[:3], 'more': max(total - 3, 0), 'total': total}
 
-    @http.route('/kredily/dashboard/promo', type='json', auth='user')
-    def dashboard_promo(self):
-        """Top-of-dashboard banner. Defaults mirror the Kredily app's festive offer; an admin can
-        change or hide it with system parameter `kredily.promo_banner` (JSON object; {} hides it)."""
-        default = {
-            'chip': 'DIWALI OFFER',
-            'title': 'This Diwali, step up to ',
-            'highlight': 'Elite',
-            'sub': u'Enterprise \u2192 Elite \u00b7 Offer ends 15 Nov',
-            'price': u'\u20b929',
-            'unit': '/user/mo',
-            'note': u'till your plan expiry \u00b7 min 25 users \u00b7 + GST',
-            'cta': u'Claim offer \u2192',
-        }
-        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.promo_banner')
-        if raw:
-            try:
-                val = json.loads(raw)
-            except ValueError:
-                val = default
-            if isinstance(val, dict):
-                return dict(default, **val) if val else {}
-        return default
-
     @http.route('/kredily/dashboard/insight', type='json', auth='user')
     def dashboard_insight(self):
         """CEO insight computed live from current records, phrased like the Kredily app."""
