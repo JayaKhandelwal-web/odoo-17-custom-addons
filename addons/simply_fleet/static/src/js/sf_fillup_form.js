@@ -421,12 +421,35 @@ class SfFillupFormView extends Component {
                                     <i class="fa fa-info-circle sf-info-icon"/>
                                 </span>
                             </label>
-                            <select class="sf-form-select" t-att-class="state.attemptedSave and !state.form.vehicle_driver_id ? 'sf-input-invalid' : ''" t-on-change="(ev) => this.onField('vehicle_driver_id', ev.target.value)">
-                                <option value="">Select driver</option>
-                                <t t-foreach="state.drivers" t-as="d" t-key="d.id">
-                                    <option t-att-value="d.id" t-att-selected="this.isSel(d.id, state.form.vehicle_driver_id)"><t t-esc="d.name"/></option>
+                            <div class="sf-dd-wrap sf-dd-wrap-driver">
+                                <button type="button" class="sf-form-select sf-dd-toggle" t-att-class="state.attemptedSave and !state.form.vehicle_driver_id ? 'sf-input-invalid' : ''" t-on-click="onToggleVehicleDriverDropdown">
+                                    <span><t t-esc="selectedVehicleDriverName || 'Select driver'"/></span>
+                                </button>
+                                <t t-if="state.showVehicleDriverDropdown">
+                                    <div class="sf-dd-panel" t-att-class="state.dropdownExpanded ? 'sf-dd-expanded' : ''" t-on-click.stop="() => {}">
+                                        <div class="sf-dd-handle-wrap sf-mob-only" t-on-pointerdown="onDdHandlePointerDown"><div class="sf-dd-handle"/></div>
+                                        <div class="sf-dd-title sf-mob-only">All drivers</div>
+                                        <div class="sf-dd-search">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                            <input type="text" t-att-value="state.vehicleDriverSearchText" t-on-input="onVehicleDriverSearchInput" placeholder="Search" autofocus="autofocus"/>
+                                            <label class="sf-dd-search-label">Search</label>
+                                            <t t-if="state.vehicleDriverSearchText">
+                                                <button type="button" class="sf-dd-search-clear" t-on-click.stop="onClearVehicleDriverSearch" aria-label="Clear search">&#10005;</button>
+                                            </t>
+                                        </div>
+                                        <div class="sf-dd-list">
+                                            <t t-foreach="filteredVehicleDrivers" t-as="d" t-key="d.id">
+                                                <div class="sf-dd-item" t-att-class="this.isSel(d.id, state.form.vehicle_driver_id) ? 'sf-dd-item-active' : ''" t-on-click="() => this.onSelectVehicleDriver(d.id)">
+                                                    <div class="sf-dd-veh-info"><div class="sf-dd-veh-name"><t t-esc="d.name"/></div></div>
+                                                </div>
+                                            </t>
+                                            <t t-if="filteredVehicleDrivers.length === 0">
+                                                <div class="sf-dd-empty">No matches</div>
+                                            </t>
+                                        </div>
+                                    </div>
                                 </t>
-                            </select>
+                            </div>
                         </div>
 
                         </div>
@@ -504,7 +527,7 @@ class SfFillupFormView extends Component {
                 </div>
             </t>
         </div>
-        <t t-if="state.showVehicleDropdown or state.showDriverDropdown">
+        <t t-if="state.showVehicleDropdown or state.showDriverDropdown or state.showVehicleDriverDropdown">
             <div class="sf-dd-backdrop sf-mob-only"/>
         </t>
         <t t-if="state.showSettingsSheet">
@@ -715,6 +738,7 @@ class SfFillupFormView extends Component {
             if (!ev.target.closest(".sf-cal-wrap")) this.state.showFillupDateCalendar = false;
             if (!ev.target.closest(".sf-time-picker-wrap")) this.state.showTimePicker = false;
             if (!ev.target.closest(".sf-mob-filled-by-row")) this.state.showDriverDropdown = false;
+            if (!ev.target.closest(".sf-dd-wrap-driver")) this.state.showVehicleDriverDropdown = false;
             if (!ev.target.closest(".sf-info-icon-wrap")) this.state.mobInfoTooltip = null;
             if (!ev.target.closest(".sf-mob-qty-suffix") && !ev.target.closest(".sf-mob-qty-unit-panel")) this.state.showQtyUnitDropdown = false;
             if (!ev.target.closest(".sf-mob-txn-toggle") && !ev.target.closest(".sf-mob-inline-panel")) {
@@ -746,6 +770,7 @@ class SfFillupFormView extends Component {
             if (h < vh * 0.32) {
                 this.state.showVehicleDropdown = false;
                 this.state.showDriverDropdown = false;
+                this.state.showVehicleDriverDropdown = false;
                 this.state.dropdownExpanded = false;
             } else {
                 this.state.dropdownExpanded = h > vh * 0.72;
@@ -763,6 +788,8 @@ class SfFillupFormView extends Component {
             showVehicleDropdown: false,
             vehicleSearchText: "",
             showDriverDropdown: false,
+            showVehicleDriverDropdown: false,
+            vehicleDriverSearchText: "",
             dropdownExpanded: false,
             /* 'partial' | 'missed' | null — which mobile info banner (tap
                the (i) icon) is currently shown, since :hover tooltips
@@ -1085,11 +1112,38 @@ class SfFillupFormView extends Component {
     onToggleVehicleDropdown(ev) {
         if (ev) ev.stopPropagation();
         this.state.showVehicleDropdown = !this.state.showVehicleDropdown;
+        this.state.showVehicleDriverDropdown = false;
         this.state.vehicleSearchText = "";
         this.state.dropdownExpanded = false;
     }
     onVehicleSearchInput(ev) { this.state.vehicleSearchText = ev.target.value; }
     onClearVehicleSearch() { this.state.vehicleSearchText = ""; }
+
+    /* Driver (who was driving) - searchable picker, same look as the Vehicle picker. */
+    get selectedVehicleDriverName() {
+        const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.vehicle_driver_id));
+        return d ? d.name : "";
+    }
+    onToggleVehicleDriverDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        this.state.showVehicleDriverDropdown = !this.state.showVehicleDriverDropdown;
+        this.state.showVehicleDropdown = false;
+        this.state.dropdownExpanded = false;
+        this.state.vehicleDriverSearchText = "";
+    }
+    onVehicleDriverSearchInput(ev) { this.state.vehicleDriverSearchText = ev.target.value; }
+    onClearVehicleDriverSearch() { this.state.vehicleDriverSearchText = ""; }
+    get filteredVehicleDrivers() {
+        const kw = (this.state.vehicleDriverSearchText || "").toLowerCase().trim();
+        if (!kw) return this.state.drivers;
+        return this.state.drivers.filter(d =>
+            (d.name || "").toLowerCase().includes(kw) || (d.work_email || "").toLowerCase().includes(kw)
+        );
+    }
+    onSelectVehicleDriver(id) {
+        this.state.form.vehicle_driver_id = id;
+        this.state.showVehicleDriverDropdown = false;
+    }
 
     get selectedDriverName() {
         const d = this.state.drivers.find(x => this.isSel(x.id, this.state.form.driver_id));
