@@ -11571,13 +11571,6 @@
             <span style="font-size:12px;color:var(--ink-subtle);" t-esc="formatDDMMYYYY(hol.date)"/>
           </div>
         </div>
-
-        <div class="knd2-side-card knd2-side-refer">
-          <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
-          <div class="knd2-side-note">&#9989; They get &#8377;40,000 plan free for 1 Year</div>
-          <div class="knd2-side-note">&#9989; You get &#8377;10,000 Amazon voucher</div>
-          <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
-        </div>
       </aside>
       </div>
     </div>
