@@ -5,6 +5,24 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+/* Fill-up times are always shown and entered in Indian Standard Time (UTC+5:30),
+   whatever timezone the device is set to; the server stores UTC. */
+const IST_OFFSET_MIN = 330;
+/* "YYYY-MM-DD HH:MM:SS" (UTC, from the server) -> Date shifted so its UTC fields read as IST */
+function serverToIstDate(s) {
+    const t = Date.parse(String(s).replace(" ", "T") + "Z");
+    return isNaN(t) ? null : new Date(t + IST_OFFSET_MIN * 60000);
+}
+/* "YYYY-MM-DDTHH:MM" typed in IST -> "YYYY-MM-DD HH:MM:00" in UTC for the server */
+function istInputToServer(v) {
+    const t = Date.parse(v + ":00Z");
+    if (isNaN(t)) return v.replace("T", " ") + ":00";
+    return new Date(t - IST_OFFSET_MIN * 60000).toISOString().slice(0, 19).replace("T", " ");
+}
+function istNowInput() {
+    return new Date(Date.now() + IST_OFFSET_MIN * 60000).toISOString().slice(0, 16);
+}
+
 /* Custom-styled Add/Edit Fill-up page (Simply Fleet reference look).
    Replaces the native ir.actions.act_window form for simply.fleet.fuel.log
    create/edit. Mirrors sf_service_form.js's structure.
@@ -851,9 +869,7 @@ class SfFillupFormView extends Component {
     }
 
     _nowLocal() {
-        const d = new Date();
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 16);
+        return istNowInput();
     }
 
     async _load() {
@@ -966,9 +982,8 @@ class SfFillupFormView extends Component {
     /* datetime field comes back as "YYYY-MM-DD HH:MM:SS" (UTC); the
        datetime-local input needs "YYYY-MM-DDTHH:MM" in local time. */
     _toLocalInput(serverDatetime) {
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 16);
+        const d = serverToIstDate(serverDatetime);
+        return d ? d.toISOString().slice(0, 16) : "";
     }
 
     isSel(id, formVal) { return String(id) === String(formVal); }
@@ -1493,7 +1508,7 @@ class SfFillupFormView extends Component {
             this.state.form.lastServiceDisplay = "";
             return;
         }
-        const serverDatetime = this.state.form.datetime.replace("T", " ") + ":00";
+        const serverDatetime = istInputToServer(this.state.form.datetime);
         const domain = [
             ["vehicle_id", "=", parseInt(this.state.form.vehicle_id)],
             ["datetime", "<", serverDatetime],
@@ -1542,17 +1557,17 @@ class SfFillupFormView extends Component {
 
     _formatDate(serverDatetime) {
         if (!serverDatetime) return "";
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        if (isNaN(d)) return "";
-        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+        const d = serverToIstDate(serverDatetime);
+        if (!d) return "";
+        return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     }
 
     _formatDateTime(serverDatetime) {
         if (!serverDatetime) return "";
-        const d = new Date(serverDatetime.replace(" ", "T") + "Z");
-        if (isNaN(d)) return "";
-        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        const d = serverToIstDate(serverDatetime);
+        if (!d) return "";
+        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" });
         return datePart + ", " + timePart;
     }
 
@@ -1746,7 +1761,7 @@ class SfFillupFormView extends Component {
         await new Promise(resolve => setTimeout(resolve, 400));
         const vals = {
             vehicle_id: f.vehicle_id ? parseInt(f.vehicle_id) : false,
-            datetime: f.datetime ? f.datetime.replace("T", " ") + ":00" : false,
+            datetime: f.datetime ? istInputToServer(f.datetime) : false,
             station_type: f.station_type || false,
             diesel_tanker_id: f.diesel_tanker_id ? parseInt(f.diesel_tanker_id) : false,
             filling_station: f.filling_station || false,

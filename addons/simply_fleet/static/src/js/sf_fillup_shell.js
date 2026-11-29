@@ -4,6 +4,19 @@ import { Component, useState, useRef, useEffect, onMounted, onPatched, useExtern
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+/* Fill-up times are shown in Indian Standard Time (UTC+5:30) whatever the
+   device timezone is; the server stores UTC. */
+const IST_OFFSET_MIN = 330;
+function serverToIstDate(s) {
+    const t = Date.parse(String(s).replace(" ", "T") + "Z");
+    return isNaN(t) ? null : new Date(t + IST_OFFSET_MIN * 60000);
+}
+/* IST calendar day boundary ("YYYY-MM-DD" + "HH:MM:SS") -> UTC string for a server domain */
+function istDayToServer(day, time) {
+    const t = Date.parse(day + "T" + time + "Z");
+    return isNaN(t) ? day + " " + time : new Date(t - IST_OFFSET_MIN * 60000).toISOString().slice(0, 19).replace("T", " ");
+}
+
 /* Content-only page for Fill-ups (Fuel Logs).
    The persistent sidebar + top bar are injected once, globally, by
    inspection_ui.js (buildSFSidebar/ensureSFSidebar) — this component must
@@ -1095,9 +1108,9 @@ class SfFillupShellView extends Component {
         if (kw) {
             d.push(["vehicle_id", "in", s.vehicles.filter(v => (v.name || "").toLowerCase().includes(kw)).map(v => v.id)]);
         }
-        /* dates are compared as UTC date strings, like the stored datetime */
-        if (mf.dateFrom) d.push(["datetime", ">=", mf.dateFrom + " 00:00:00"]);
-        if (mf.dateTo) d.push(["datetime", "<=", mf.dateTo + " 23:59:59"]);
+        /* the chosen days are Indian Standard Time days; the stored datetime is UTC */
+        if (mf.dateFrom) d.push(["datetime", ">=", istDayToServer(mf.dateFrom, "00:00:00")]);
+        if (mf.dateTo) d.push(["datetime", "<=", istDayToServer(mf.dateTo, "23:59:59")]);
         d.push(...this._numDomain("odometer", mf.odoOp, mf.odoValue, mf.odoValue2));
         d.push(...this._numDomain("fuel_distance_travelled", mf.distanceOp, mf.distanceValue, mf.distanceValue2));
         d.push(...this._numDomain("liters", mf.quantityOp, mf.quantityValue, mf.quantityValue2));
@@ -1157,7 +1170,7 @@ class SfFillupShellView extends Component {
             vehicle_driver_name: Array.isArray(r.vehicle_driver_id) ? r.vehicle_driver_id[1] : "-",
             transaction_type_val: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[0] : r.transaction_type_id,
             transaction_type_name: Array.isArray(r.transaction_type_id) ? r.transaction_type_id[1] : "-",
-            date_iso: r.datetime ? r.datetime.slice(0, 10) : "",
+            date_iso: r.datetime ? ((serverToIstDate(r.datetime) || new Date(0)).toISOString().slice(0, 10)) : "",
             date_display: this._formatDate(r.datetime),
             odo_display: r.odometer ? (this._fmtNum(r.odometer) + " Km") : "-",
             distance_display: r.missed_previous_fillup ? "Missed fill-up" : (r.fuel_distance_travelled ? (this._fmtNum(r.fuel_distance_travelled) + " Km") : "-"),
@@ -1171,9 +1184,9 @@ class SfFillupShellView extends Component {
 
     _formatDate(dtStr) {
         if (!dtStr) return "-";
-        const d = new Date(dtStr.replace(" ", "T") + "Z");  // server datetimes are UTC
-        if (isNaN(d)) return dtStr;
-        return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+        const d = serverToIstDate(dtStr);  // server datetimes are UTC
+        if (!d) return dtStr;
+        return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
     }
 
     _formatMoney(val, currency) {
@@ -1860,9 +1873,9 @@ class SfFillupShellView extends Component {
 
     _formatTime(dtStr) {
         if (!dtStr) return "-";
-        const d = new Date(dtStr.replace(" ", "T") + "Z");  // server datetimes are UTC
-        if (isNaN(d)) return "-";
-        return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        const d = serverToIstDate(dtStr);  // server datetimes are UTC
+        if (!d) return "-";
+        return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" });
     }
 }
 
