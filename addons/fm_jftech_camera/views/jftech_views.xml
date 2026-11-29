@@ -1,0 +1,110 @@
+<odoo>
+    <record id="view_jftech_device_tree" model="ir.ui.view">
+        <field name="name">jftech.device.tree</field>
+        <field name="model">jftech.device</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="device_serial"/>
+                <field name="channel_no"/>
+                <field name="model"/>
+                <field name="is_online" widget="boolean_toggle"/>
+                <field name="last_sync"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_jftech_device_form" model="ir.ui.view">
+        <field name="name">jftech.device.form</field>
+        <field name="model">jftech.device</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_refresh_info" type="object" string="Refresh Status" class="btn-secondary"/>
+                    <button name="action_refresh_snapshot" type="object" string="Refresh Snapshot" class="btn-secondary"/>
+                    <button name="action_open_live" type="object" string="Open Live View" class="btn-primary"/>
+                    <button name="action_subscribe_alarms" type="object" string="Subscribe to Alarms" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <field name="snapshot" widget="image" class="oe_avatar"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="device_serial"/>
+                            <field name="channel_no"/>
+                            <field name="model"/>
+                        </group>
+                        <group>
+                            <field name="is_online"/>
+                            <field name="status"/>
+                            <field name="live_url" widget="url"/>
+                            <field name="last_sync"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_jftech_device" model="ir.actions.act_window">
+        <field name="name">Cameras</field>
+        <field name="res_model">jftech.device</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="action_server_jftech_refresh_devices" model="ir.actions.server">
+        <field name="name">Refresh Status &amp; Snapshot</field>
+        <field name="model_id" ref="model_jftech_device"/>
+        <field name="binding_model_id" ref="model_jftech_device"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_refresh_info(); records.action_refresh_snapshot()</field>
+    </record>
+
+    <record id="view_jftech_event_tree" model="ir.ui.view">
+        <field name="name">jftech.event.tree</field>
+        <field name="model">jftech.event</field>
+        <field name="arch" type="xml">
+            <tree default_order="event_time desc">
+                <field name="event_time"/>
+                <field name="device_id"/>
+                <field name="device_serial"/>
+                <field name="channel"/>
+                <field name="event_type"/>
+                <field name="status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_jftech_event_form" model="ir.ui.view">
+        <field name="name">jftech.event.form</field>
+        <field name="model">jftech.event</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="image" widget="image" class="oe_avatar"/>
+                    <group>
+                        <field name="device_id"/>
+                        <field name="device_serial"/>
+                        <field name="channel"/>
+                        <field name="event_type"/>
+                        <field name="status"/>
+                        <field name="event_time"/>
+                        <field name="message"/>
+                    </group>
+                    <field name="raw_data"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_jftech_event" model="ir.actions.act_window">
+        <field name="name">Camera Events</field>
+        <field name="res_model">jftech.event</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <menuitem id="menu_jftech_root" name="JFtech Cameras" sequence="60"/>
+    <menuitem id="menu_jftech_devices" name="Cameras" parent="menu_jftech_root" action="action_jftech_device" sequence="10"/>
+    <menuitem id="menu_jftech_events" name="Events" parent="menu_jftech_root" action="action_jftech_event" sequence="20"/>
+</odoo>

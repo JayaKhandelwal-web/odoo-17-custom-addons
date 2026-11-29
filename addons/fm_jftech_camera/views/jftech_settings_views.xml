@@ -1,0 +1,33 @@
+<odoo>
+    <record id="res_config_settings_view_form_jftech" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.fm.jftech.camera</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="JFtech Camera" string="JFtech Camera" name="fm_jftech_camera">
+                    <block title="Connection" name="jftech_connection_setting_container">
+                        <setting id="jftech_region_setting" string="API Region"
+                                 help="Pick the region your devices were registered in (see Access Address in the JFtech docs). Most India/APAC accounts use Asia.">
+                            <field name="jftech_region"/>
+                        </setting>
+                        <setting id="jftech_credentials_setting" string="Application Credentials"
+                                 help="From your Application's details page on auth.jftech.com, after creating a Cloud-to-Cloud Application.">
+                            <field name="jftech_uuid" placeholder="Open Platform UUID"/>
+                            <field name="jftech_app_key" placeholder="AppKey"/>
+                            <field name="jftech_app_secret" password="True" placeholder="AppSecret"/>
+                            <field name="jftech_move_card" placeholder="moveCard"/>
+                        </setting>
+                    </block>
+                    <block title="Test" name="jftech_test_setting_container">
+                        <setting id="jftech_test_connection_setting" string="Test the connection"
+                                 help="Needs at least one camera added under JFtech Cameras > Cameras first.">
+                            <button name="jftech_action_test_connection" type="object" string="Test Connection" class="btn-primary"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
