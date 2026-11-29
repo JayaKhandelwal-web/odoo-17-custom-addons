@@ -1249,7 +1249,7 @@ export class KredilyDashboard extends Component {
             auditRecords: [],
             statSubTab: 'form16',
             form16Rows: [], form16Msg: '', form16Busy: false,
-            referCopied: false, planNote: '', couponNote: '',
+            planNote: '', couponNote: '',
             form16InnerTab: 'generation',
             financialYear: '2026-2027',
             form16Search: '',
@@ -6084,14 +6084,6 @@ export class KredilyDashboard extends Component {
         this.state.aiInsightDismissed = true;
     }
 
-    async shareReferral() {
-        const text = `Run payroll, attendance and compliance on Kredily: ${window.location.origin}`;
-        try {
-            await navigator.clipboard.writeText(text);
-            this.state.referCopied = true;
-            setTimeout(() => { this.state.referCopied = false; }, 2500);
-        } catch (e) { window.prompt('Copy your referral message:', text); }
-    }
     showPlanNote() { this.state.planNote = 'Your Enterprise plan is active (valid till 26/05/2027).'; }
     showCouponNote() { this.state.couponNote = 'No coupons are available for this account right now.'; }
     openFileManager() {
