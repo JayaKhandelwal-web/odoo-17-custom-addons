@@ -228,34 +228,6 @@ class KredilyController(http.Controller):
     def dashboard_last_cycle(self):
         return self._last_cycle() or {}
 
-    @http.route('/kredily/dashboard/vouchers', type='json', auth='user')
-    def dashboard_vouchers(self):
-        """Discount vouchers shown on the dashboard. Managed by an admin in
-        Settings > Technical > System Parameters, key `kredily.vouchers`, as JSON:
-        [{"brand": "Flipkart", "discount": 5, "color": "#2563eb"}, ...]. Empty by default."""
-        raw = request.env['ir.config_parameter'].sudo().get_param('kredily.vouchers') or '[]'
-        try:
-            items = json.loads(raw)
-        except ValueError:
-            items = []
-        total_override = None
-        if isinstance(items, dict):
-            total_override = items.get('total')
-            items = items.get('items') or []
-        out = []
-        for it in items if isinstance(items, list) else []:
-            brand = str((it or {}).get('brand') or '').strip()
-            if not brand:
-                continue
-            try:
-                discount = float(it.get('discount') or 0)
-            except (TypeError, ValueError):
-                discount = 0
-            out.append({'brand': brand, 'initial': brand[0].upper(),
-                        'discount': ('%g' % discount), 'color': str(it.get('color') or '#5b5bff')})
-        total = int(total_override) if str(total_override or '').isdigit() else len(out)
-        return {'items': out[:3], 'more': max(total - 3, 0), 'total': total}
-
     @http.route('/kredily/dashboard/insight', type='json', auth='user')
     def dashboard_insight(self):
         """CEO insight computed live from current records, phrased like the Kredily app."""

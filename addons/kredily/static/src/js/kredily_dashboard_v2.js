@@ -1395,7 +1395,6 @@ export class KredilyDashboard extends Component {
             aiInsightDismissed: false,
             compliance: null,
             lastCycle: null,
-            vouchers: { items: [], more: 0, total: 0 },
             verify: { loaded: false, loading: false, columns: [], rows: [], filter: 'all', selected: [], msg: '' },
             kai: { open: false, view: 'menu', messages: [], input: '', loading: false, wide: false, status: null,
                    settingsOpen: false,
@@ -12782,7 +12781,6 @@ export class KredilyDashboard extends Component {
         this.loadAttendanceSnapshot();
         this.loadCompliance();
         this.loadLastCycle();
-        this.loadVouchers();
     }
 
     async loadAttendanceSnapshot() {
@@ -12807,15 +12805,6 @@ export class KredilyDashboard extends Component {
             console.error('Dashboard trends load error:', e);
         }
         this.state.trendsLoading = false;
-    }
-
-    async loadVouchers() {
-        try {
-            const res = await this.rpc('/kredily/dashboard/vouchers', {});
-            if (res && res.items) this.state.vouchers = res;
-        } catch (e) {
-            console.error('Vouchers load error:', e);
-        }
     }
 
     async loadLastCycle() {

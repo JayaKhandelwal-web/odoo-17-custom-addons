@@ -11528,25 +11528,6 @@
         </div>
 
         <div class="knd2-side-card">
-          <div class="knd2-side-title-row">
-            <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
-            <span class="knd2-side-link" t-if="state.vouchers.total">All brands &#8594;</span>
-          </div>
-          <t t-if="!state.vouchers.items.length">
-            <div class="knd2-side-empty">No vouchers configured yet.</div>
-          </t>
-          <t t-else="">
-            <div class="knd2-vch-row">
-              <span class="knd2-vch-tile" t-foreach="state.vouchers.items" t-as="v" t-key="v_index" t-att-title="v.brand">
-                <b t-att-style="'color:' + v.color + ';'" t-esc="v.initial"/><i style="background:#22c55e;" t-esc="v.discount + '%'"/>
-              </span>
-              <span class="knd2-side-note" t-if="state.vouchers.more" t-esc="'+' + state.vouchers.more + ' more brands'"/>
-            </div>
-            <button type="button" class="knd2-refer-btn" t-esc="'Shop ' + (state.vouchers.total) + '+ Brands &#8594;'"/>
-          </t>
-        </div>
-
-        <div class="knd2-side-card">
           <div class="knd2-side-title"><i class="fa fa-birthday-cake"/> Upcoming Birthdays</div>
           <t t-if="!state.upcomingBirthdays.length">
             <div class="knd2-side-empty">No upcoming birthdays.</div>
