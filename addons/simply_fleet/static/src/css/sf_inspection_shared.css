@@ -5036,6 +5036,69 @@
 .sf-log-detail-icon-btn[title="Delete"]:hover {
     color: #dc3545;
 }
+/* Detail-panel action icons (pencil / bin / close): clearly visible boxed buttons.
+   Pencil is blue, bin is red, close is neutral; they were thin grey 15px glyphs that
+   nearly vanished on the panel (and in night mode). */
+.sf-log-detail-actions { gap: 8px; }
+.sf-log-detail-actions .sf-log-detail-icon-btn {
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #fff;
+    color: #343a40;
+    font-size: 16px;
+    line-height: 1;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.3;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn:hover {
+    background: #e9ecef;
+    color: #112b3c;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn[title="Edit"] {
+    color: #0d6efd;
+    border-color: #86b7fe;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn[title="Edit"]:hover {
+    background: #0d6efd;
+    color: #fff;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn[title="Delete"] {
+    color: #dc3545;
+    border-color: #f1aeb5;
+}
+.sf-log-detail-actions .sf-log-detail-icon-btn[title="Delete"]:hover {
+    background: #dc3545;
+    color: #fff;
+}
+body.knk_night_mode .sf-log-detail-actions .sf-log-detail-icon-btn {
+    background: transparent;
+    border-color: #6c7a89;
+    color: #e2e8f0;
+}
+body.knk_night_mode .sf-log-detail-actions .sf-log-detail-icon-btn[title="Edit"] {
+    color: #6ea8fe;
+    border-color: #6ea8fe;
+}
+body.knk_night_mode .sf-log-detail-actions .sf-log-detail-icon-btn[title="Edit"]:hover {
+    background: #6ea8fe;
+    color: #112b3c;
+}
+body.knk_night_mode .sf-log-detail-actions .sf-log-detail-icon-btn[title="Delete"] {
+    color: #ff8087;
+    border-color: #ff8087;
+}
+body.knk_night_mode .sf-log-detail-actions .sf-log-detail-icon-btn[title="Delete"]:hover {
+    background: #ff8087;
+    color: #2b0b0e;
+}
 /* Labeled "Edit" button in the Vehicle Details panel (was a bare pencil icon). */
 .sf-log-detail-edit-btn {
     display: inline-flex;
