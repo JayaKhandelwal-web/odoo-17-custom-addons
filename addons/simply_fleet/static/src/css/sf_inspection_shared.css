@@ -24425,3 +24425,10 @@ body.knk_night_mode .sf-log-detail-edit-btn:hover {
     border-radius: 0 0 8px 8px;
 }
 .sf-mob-attach-wrap, .sf-att-detail-wrap { display: inline-block; }
+
+/* Fill-up change history (under the attachments) */
+.sf-fu-history { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e3e6ea; }
+.sf-fu-history-item { margin: 8px 0; padding: 8px 10px; background: #f6f7f9; border-radius: 6px; font-size: 13px; }
+.sf-fu-history-head { color: #555; margin-bottom: 3px; }
+.sf-fu-history-line { color: #333; line-height: 1.5; font-size: 13px; }
+.sf-fu-history-old { color: #888; text-decoration: line-through; }

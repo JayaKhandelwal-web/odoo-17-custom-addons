@@ -438,6 +438,18 @@ class SfFillupShellView extends Component {
                         </div>
                     </div>
                 </t>
+                <div class="sf-log-detail-field sf-fu-history">
+                    <div class="sf-log-detail-label">Change history (<t t-esc="state.detail.history.count"/> change<t t-if="state.detail.history.count !== 1">s</t> made so far)</div>
+                    <t t-if="!state.detail.history.count"><div class="sf-fu-history-line">No changes since this entry was created.</div></t>
+                    <t t-foreach="state.detail.history.entries" t-as="h" t-key="h_index">
+                        <div class="sf-fu-history-item">
+                            <div class="sf-fu-history-head"><b><t t-esc="h.who"/></b> &#183; <t t-esc="h.when"/></div>
+                            <t t-foreach="h.changes" t-as="c" t-key="c_index">
+                                <div class="sf-fu-history-line"><t t-esc="c.label"/>: <span class="sf-fu-history-old"><t t-esc="c.old"/></span> &#8594; <b><t t-esc="c.new"/></b></div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
             </div>
         </div>
         </t>
@@ -1798,8 +1810,14 @@ class SfFillupShellView extends Component {
             }));
         } catch (e) { /* queue unavailable */ }
 
+        let history = { count: 0, entries: [] };
+        try {
+            history = await this.orm.call("simply.fleet.fuel.log", "sf_change_history", [id]);
+        } catch (e) { /* history is informational only */ }
+
         this.state.detail = {
             id,
+            history,
             vehicle_id_val: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : rec.vehicle_id,
             vehicle_name: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[1] : "-",
             vehicle_type_name: (() => {

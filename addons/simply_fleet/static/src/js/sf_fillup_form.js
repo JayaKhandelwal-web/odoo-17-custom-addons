@@ -522,6 +522,23 @@ class SfFillupFormView extends Component {
                                 </div>
                             </t>
                         </div>
+                        <t t-if="state.resId and state.history.count">
+                        <div class="sf-form-field sf-form-field-span2 sf-fu-history">
+                            <label class="sf-form-label">Change history (<t t-esc="state.history.count"/> change<t t-if="state.history.count !== 1">s</t> made so far)</label>
+                            <t t-foreach="state.history.entries" t-as="h" t-key="h_index">
+                                <div class="sf-fu-history-item">
+                                    <div class="sf-fu-history-head"><b><t t-esc="h.who"/></b> &#183; <t t-esc="h.when"/></div>
+                                    <t t-foreach="h.changes" t-as="c" t-key="c_index">
+                                        <div class="sf-fu-history-line"><t t-esc="c.label"/>: <span class="sf-fu-history-old"><t t-esc="c.old"/></span> &#8594; <b><t t-esc="c.new"/></b></div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                        </t>
+                        <div class="sf-form-field sf-form-field-span2" t-if="state.resId and !state.history.count">
+                            <label class="sf-form-label">Change history</label>
+                            <div class="sf-task-recurring-hint">No changes made since this entry was created.</div>
+                        </div>
                         </div>
                     </div>
 
@@ -834,6 +851,7 @@ class SfFillupFormView extends Component {
             entryMode: "odometer",
             tripDistanceValue: "",
             copyFromPrevious: false,
+            history: { count: 0, entries: [] },
             form: {
                 vehicle_id: "",
                 datetime: this._nowLocal(),
@@ -924,6 +942,10 @@ class SfFillupFormView extends Component {
                 await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell" });
                 return;
             }
+            this._origDatetime = rec.datetime ? this._toLocalInput(rec.datetime) : null;
+            try {
+                this.state.history = await this.orm.call("simply.fleet.fuel.log", "sf_change_history", [this.state.resId]);
+            } catch (e) { /* history is informational only */ }
             Object.assign(this.state.form, {
                 vehicle_id: Array.isArray(rec.vehicle_id) ? rec.vehicle_id[0] : "",
                 datetime: rec.datetime ? this._toLocalInput(rec.datetime) : this.state.form.datetime,
@@ -1785,6 +1807,8 @@ class SfFillupFormView extends Component {
 
         let resId = this.state.resId;
         const isNew = !resId;
+        /* the date and time of an entry only change when a person changes them */
+        if (resId && f.datetime === this._origDatetime) delete vals.datetime;
         try {
             if (resId) {
                 await this.orm.write("simply.fleet.fuel.log", [resId], vals);

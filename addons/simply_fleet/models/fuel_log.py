@@ -1,6 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError, AccessError
-from datetime import datetime
+from datetime import datetime, timedelta
 import pytz
 import logging
 
@@ -1011,6 +1011,70 @@ class SimplyFleetFuelLog(models.Model):
             records.with_context(fuel_log_creating=True)._update_chronological_chain(vehicle_id)
 
         return records
+
+    # Computed / system fields that change by themselves: not a "change by a person".
+    _SF_HISTORY_SKIP = {
+        'previous_odometer', 'distance_travelled', 'mileage', 'created_by', 'date', 'name',
+        'vehicle_root', 'fuel_distance_travelled',
+    }
+
+    @api.model
+    def sf_change_history(self, res_id):
+        """Edits made to one fill-up after it was created: who, when (IST) and
+        what changed (old -> new). Backs the "Change history" block under the
+        attachments of a fill-up."""
+        rec = self.browse(res_id).exists()
+        if not rec:
+            return {'count': 0, 'entries': []}
+        rec.check_access_rights('read')
+        rec.check_access_rule('read')
+        ist = pytz.timezone('Asia/Kolkata')
+
+        def to_ist(dt):
+            return pytz.UTC.localize(dt).astimezone(ist).strftime('%d %b %Y, %I:%M %p') if dt else ''
+
+        # sudo reason: mail.tracking.value is readable by the system group only;
+        # only the tracked changes of this one record (already readable above) are returned.
+        messages = self.env['mail.message'].sudo().search([
+            ('model', '=', self._name), ('res_id', '=', rec.id),
+            ('tracking_value_ids', '!=', False),
+            ('date', '>', rec.create_date + timedelta(seconds=30)),
+        ], order='id asc')
+        entries = []
+        for msg in messages:
+            changes = []
+            for tv in msg.tracking_value_ids:
+                fname = tv.field_id.name
+                if fname in self._SF_HISTORY_SKIP:
+                    continue
+                ttype = tv.field_id.ttype
+
+                def val(old):
+                    if ttype in ('datetime',):
+                        return to_ist(tv.old_value_datetime if old else tv.new_value_datetime)
+                    if ttype == 'date':
+                        d = tv.old_value_datetime if old else tv.new_value_datetime
+                        return d.strftime('%d %b %Y') if d else ''
+                    if ttype in ('float', 'monetary'):
+                        v = tv.old_value_float if old else tv.new_value_float
+                        return ('%.3f' % v).rstrip('0').rstrip('.')
+                    if ttype == 'integer':
+                        return str(tv.old_value_integer if old else tv.new_value_integer)
+                    return (tv.old_value_char if old else tv.new_value_char) or ''
+
+                changes.append({
+                    'label': tv.field_id.field_description,
+                    'old': val(True) or '-',
+                    'new': val(False) or '-',
+                    'is_time': ttype == 'datetime',
+                })
+            if changes:
+                entries.append({
+                    'who': msg.author_id.name or msg.create_uid.name or '-',
+                    'when': to_ist(msg.date),
+                    'changes': changes,
+                })
+        return {'count': len(entries), 'entries': entries[::-1]}
 
     @api.model
     def sf_link_attachment(self, res_id, attachment_id):
