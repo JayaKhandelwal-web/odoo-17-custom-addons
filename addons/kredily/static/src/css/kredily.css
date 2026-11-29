@@ -18764,6 +18764,27 @@ th.kd-cal-fixed-col {
 .knd2-brand-logo-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .knd2-home[data-theme="dark"] .knd2-brand-logo.knd2-brand-logo-img { background: #fff; }
 .knd2-brand-name { color: #4f46e5; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.knd2-odoo-home-btn {
+    width: 34px; height: 34px; flex-shrink: 0; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(79,70,229,.18); border-radius: 9px;
+    background: #fff; color: #4f46e5; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(20,20,50,.10);
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.knd2-odoo-home-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.knd2-home[data-theme="dark"] .knd2-odoo-home-btn { background: rgba(255,255,255,.08); color: #c7c4ff; border-color: rgba(255,255,255,.15); }
+.knd2-home[data-theme="dark"] .knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; }
+.knd2-brand.knd2-nav-collapsed .knd2-brand-logo { display: none !important; }
+/* Home button: show Odoo's navbar (and its apps menu) on top of Kredily */
+body.kredily-show-home.kredily-active .o_main_navbar,
+body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
+    display: flex !important; visibility: visible !important;
+    height: var(--o-navbar-height, 46px) !important; overflow: visible !important;
+    pointer-events: auto !important;
+    position: fixed !important; top: 0; left: 0; right: 0; z-index: 100001 !important;
+}
 .knd2-brand-sub { color: #9a9da5; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
 
 .knd2-nav {

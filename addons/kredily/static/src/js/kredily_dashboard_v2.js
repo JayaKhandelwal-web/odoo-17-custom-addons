@@ -2149,6 +2149,7 @@ export class KredilyDashboard extends Component {
         onWillUnmount(() => {
             document.removeEventListener('click', this._closeDropdowns);
             document.body.classList.remove('kredily-active');
+            document.body.classList.remove('kredily-show-home');
         });
 
         // Publishes the rendered height of the sticky payroll header+tabs so
@@ -12745,6 +12746,36 @@ export class KredilyDashboard extends Component {
             opts.push({ value: String(i), label: i < 10 ? '0' + i : String(i) });
         }
         return opts;
+    }
+
+    goOdooHome() {
+        // Open Odoo's apps menu (home screen) in place, the same way the navbar
+        // icon does in other apps — no page reload. Kredily hides the navbar, so
+        // un-hide it while the menu is open and hide it again if the menu closes
+        // without leaving Kredily.
+        const body = document.body;
+        const toggle = document.querySelector(
+            '.o_navbar_apps_menu > .dropdown-toggle, .o_navbar_apps_menu > button'
+        );
+        if (!toggle) {
+            window.location.href = '/web';
+            return;
+        }
+        body.classList.add('kredily-show-home');
+        // Wait until this click has finished bubbling, otherwise the dropdown
+        // sees it as an outside click and closes straight away.
+        setTimeout(() => {
+            toggle.click();
+            const menu = toggle.closest('.o_navbar_apps_menu');
+            if (!menu) return;
+            const observer = new MutationObserver(() => {
+                if (!menu.classList.contains('show') || !menu.isConnected) {
+                    observer.disconnect();
+                    body.classList.remove('kredily-show-home');
+                }
+            });
+            observer.observe(menu, { attributes: true, attributeFilter: ['class'] });
+        }, 0);
     }
 
     openAppLauncher() {
