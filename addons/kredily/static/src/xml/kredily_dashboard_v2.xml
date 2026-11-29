@@ -1087,21 +1087,6 @@
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
         </div>
 
-        <div class="knd2-festive" t-if="state.promo and state.dashRole === 'ceo' &amp;&amp; !state.festiveDismissed">
-          <div class="knd2-festive-lamp">&#129684;</div>
-          <div class="knd2-festive-body">
-            <span class="knd2-festive-chip" t-esc="state.promo.chip"/>
-            <div class="knd2-festive-title"><t t-esc="state.promo.title"/><span class="knd2-festive-hl" t-esc="state.promo.highlight"/></div>
-            <div class="knd2-festive-sub" t-esc="state.promo.sub"/>
-          </div>
-          <div class="knd2-festive-price">
-            <div class="knd2-festive-amt"><b t-esc="state.promo.price"/><span t-esc="state.promo.unit"/></div>
-            <div class="knd2-festive-note" t-esc="state.promo.note"/>
-          </div>
-          <button type="button" class="knd2-festive-cta" t-on-click="openSubscription" t-esc="state.promo.cta"/>
-          <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
-        </div>
-
         <t t-if="state.dashRole === 'ceo'">
         <div class="p2-ai" style="margin:0 0 18px;" t-if="!state.aiInsightDismissed">
           <div class="p2-ai-icon">&#10022;</div>

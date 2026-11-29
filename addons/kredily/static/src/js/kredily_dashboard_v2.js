@@ -1404,8 +1404,6 @@ export class KredilyDashboard extends Component {
                    dock: (() => { try { return localStorage.getItem('kd_kai_dock') !== '0'; } catch (e) { return true; } })() },
             onbDescribe: { open: false, rows: [], search: '', saving: false, msg: '' },
             onbMeta: { loaded: false, isNewSignup: false },
-            festiveDismissed: false,
-            promo: null,
             dashRole: 'ceo',
             onbTab: _onbDraft.tab || 'ai_setup',
             onbStep: _onbDraft.step || 1,
@@ -6082,10 +6080,6 @@ export class KredilyDashboard extends Component {
     }
 
     // ── Misc buttons ──
-    dismissFestive() {
-        this.state.festiveDismissed = true;
-    }
-
     dismissAiInsight() {
         this.state.aiInsightDismissed = true;
     }
@@ -12797,7 +12791,6 @@ export class KredilyDashboard extends Component {
         this.loadCompliance();
         this.loadLastCycle();
         this.loadVouchers();
-        this.loadPromo();
     }
 
     async loadAttendanceSnapshot() {
@@ -12822,15 +12815,6 @@ export class KredilyDashboard extends Component {
             console.error('Dashboard trends load error:', e);
         }
         this.state.trendsLoading = false;
-    }
-
-    async loadPromo() {
-        try {
-            const res = await this.rpc('/kredily/dashboard/promo', {});
-            this.state.promo = (res && res.title) ? res : null;
-        } catch (e) {
-            console.error('Promo load error:', e);
-        }
     }
 
     async loadVouchers() {
