@@ -5036,6 +5036,13 @@
 .sf-log-detail-icon-btn[title="Delete"]:hover {
     color: #dc3545;
 }
+/* Icons drawn as inline SVG with stroke="currentColor" (pencil, bin, etc.) take their colour from the
+   text colour. The hrms_dashboard add-on ships a global `path { stroke: #fff }` (for its charts)
+   which painted every such icon white - invisible on a white button until hover made the button
+   solid. Re-assert currentColor for Simply Fleet screens (children without their own stroke only). */
+body.sf-on-simply-fleet svg[stroke="currentColor"] :is(path, polyline, polygon, line, circle, rect, ellipse):not([stroke]) {
+    stroke: currentColor;
+}
 /* Detail-panel action icons (pencil / bin / close): clearly visible boxed buttons.
    Pencil is blue, bin is red, close is neutral; they were thin grey 15px glyphs that
    nearly vanished on the panel (and in night mode). */
