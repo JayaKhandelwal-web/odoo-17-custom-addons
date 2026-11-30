@@ -3523,3 +3523,113 @@ select.tp_jsx_input, .tp_ag_f select, .tp_vr_f select { -webkit-appearance: menu
 .tp_vl_chip > span { padding:3px 10px; background:#f0962d; color:#fff; }
 .tp_vl_chipdel { display:inline-flex; align-items:center; padding:0 7px; border:0; background:#dc2626; color:#fff; cursor:pointer; }
 .tp_vl_chipdel svg { width:12px; height:12px; }
+
+/* Job Calendar View: filter dropdowns show a dropdown arrow, as in the reference */
+.tp_jc_select { appearance:none; -webkit-appearance:none; padding:0 22px 0 6px; border:1px solid #767676; border-radius:3px; background-color:#fff; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23374151' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 7px center; background-size:10px 6px; cursor:pointer; }
+.tp_jc_select:focus { outline:2px solid #f0962d; outline-offset:0; }
+
+/* Job Calendar View: the date box opens the calendar; the calendar sits above the page backdrop */
+.tp_jc_date { position:relative; }
+.tp_jc_page > .tp_jsx_cal_back { z-index:60; }
+.tp_jc_date .tp_jsx_cal { z-index:70; }
+
+/* Job Calendar View: week and day time grid, as in the reference */
+.tp_jc_tg { width:100%; border-collapse:collapse; table-layout:fixed; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_jc_tg th, .tp_jc_tg td { border:1px solid #ddd; padding:0; background:#fefefc; }
+.tp_jc_tg thead th { height:27px; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; text-align:center; }
+.tp_jc_tg .tp_jc_tg_h { width:64px; text-align:right; padding:0 8px; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_jc_tg_all td { height:34px; }
+.tp_jc_tg tbody td { height:44px; }
+.tp_jc_tg tbody th { height:44px; vertical-align:top; padding-top:0; }
+
+/* Job Calendar View: navigation and today buttons, as in the reference */
+.tp_jc_nav { display:inline-flex; align-items:center; justify-content:center; width:40px; height:30px; padding:0; border:1px solid #ccc; background:#fff; color:#374151; cursor:pointer; }
+.tp_jc_nav svg { width:14px; height:14px; }
+.tp_jc_nav:hover { background:#f5f5f5; }
+.tp_jc_nav_l { border-radius:4px 0 0 4px; }
+.tp_jc_nav_r { border-radius:0 4px 4px 0; margin-left:-1px; }
+.tp_jc_today { height:30px; margin-left:8px; padding:0 10px; border:1px solid #ccc; border-radius:4px; background:#f5f5f5; color:#777; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_jc_today:hover { background:#e8e8e8; }
+
+/* Scheduler: match the reference toolbar, sidebar and grid */
+.tp_sc_toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 10px; }
+.tp_sc_grp { display:inline-flex; }
+.tp_sc_grp .tp_sc_btn { border-radius:0; }
+.tp_sc_grp .tp_sc_btn:first-child { border-radius:4px 0 0 4px; }
+.tp_sc_grp .tp_sc_btn:last-child { border-radius:0 4px 4px 0; }
+.tp_sc_datebox { position:relative; display:inline-flex; align-items:center; height:34px; width:216px; }
+.tp_sc_addon { display:inline-flex; align-items:center; justify-content:center; width:36px; height:34px; border:1px solid #d1d5db; border-right:0; border-radius:8px 0 0 8px; background:#fafaf7; color:#374151; }
+.tp_sc_addon svg { width:14px; height:14px; }
+.tp_sc_date { flex:1; min-width:0; height:34px; box-sizing:border-box; padding:6px 12px; border:1px solid #d1d5db; border-radius:0 8px 8px 0; background:#fefefc; color:#374151; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_datebox .tp_jsx_cal { z-index:70; }
+.tp_sc_page > .tp_sc_main > .tp_jsx_cal_back { z-index:60; }
+.tp_sc_right { margin-left:auto; display:inline-flex; align-items:center; gap:8px; }
+.tp_sc_today { height:30px; padding:0 10px; border:1px solid #ccc; border-radius:4px; background:#f5f5f5; color:#999; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_nav { display:inline-flex; align-items:center; justify-content:center; width:40px; height:30px; padding:0; border:1px solid #ccc; background:#fff; color:#374151; cursor:pointer; }
+.tp_sc_nav svg { width:14px; height:14px; }
+.tp_sc_nav:hover { background:#f5f5f5; }
+.tp_sc_nav_l { border-radius:4px 0 0 4px; }
+.tp_sc_nav_r { border-radius:0 4px 4px 0; margin-left:-1px; }
+.tp_sc_grid tbody td { background-image:linear-gradient(to right, transparent calc(50% - 0.5px), #eee calc(50%), transparent calc(50% + 0.5px)); }
+.tp_sc_side { padding:10px 12px; background:#fefefc; border:1px solid #e5e7eb; border-radius:6px; }
+.tp_sc_modes { display:flex; flex-direction:column; align-items:flex-start; gap:2px; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_mode { padding:0; border:0; background:transparent; color:#d97f1a; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_mode_on { font-weight:700; }
+.tp_sc_dash { color:#d97f1a; font-weight:700; }
+.tp_sc_btns { display:flex; gap:6px; margin:8px 0 0; }
+.tp_sc_filter, .tp_sc_send { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border:1px solid #f0962d; border-radius:8px; background:#f0962d; color:#fff; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_filter svg, .tp_sc_send svg { width:11px; height:11px; }
+.tp_sc_send:disabled { opacity:0.6; cursor:not-allowed; }
+
+/* Scheduler: the date box sits in the middle of the toolbar */
+.tp_sc_toolbar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; }
+.tp_sc_toolbar > .tp_sc_grp { justify-self:start; }
+.tp_sc_datebox { justify-self:center; }
+.tp_sc_right { justify-self:end; margin-left:0; }
+
+/* Scheduler: the timeline fills the page to the bottom, with a black line under Unassigned */
+.tp_sc_grid { height:calc(100vh - 210px); min-height:300px; }
+.tp_sc_grid tbody tr:not(.tp_sc_fill) > * { height:38px; }
+.tp_sc_grid tbody tr.tp_sc_fill > * { height:auto; }
+.tp_sc_grid tbody tr:first-child > * { border-bottom:2px solid #111 !important; }
+
+/* Scheduler: Filter opens a list of vehicle types with the selected one in blue */
+.tp_sc_list { margin-top:8px; max-height:230px; overflow-y:auto; border:1px solid #767676; background:#fff; font:400 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111; }
+.tp_sc_opt { padding:0 4px; white-space:nowrap; cursor:pointer; }
+.tp_sc_opt:hover { background:#e5f1fb; }
+.tp_sc_opt_on, .tp_sc_opt_on:hover { background:#0078d7; color:#fff; }
+
+/* Scheduler grid lines, measured from the reference: solid hour lines, dotted half-hour lines, light row lines, double divider after the Driver column */
+.tp_sc_grid tbody td { border:0; border-left:1px solid #ddd; border-bottom:1px solid #ddd; background-color:transparent; background-image:linear-gradient(to bottom, #ddd 50%, transparent 50%); background-size:1px 6px; background-repeat:repeat-y; background-position:50% 0; }
+.tp_sc_grid tbody td.tp_sc_res { border-left:0; border-right:4px double #ddd; background-image:none; }
+.tp_sc_grid th.tp_sc_res { border-right:4px double #ddd; }
+.tp_sc_grid thead th { border:1px solid #ddd; }
+.tp_sc_grid tbody tr:first-child > * { border-bottom:2px solid #111 !important; }
+
+/* Scheduler: wider hour columns (about 62px), with the timeline scrolling sideways as in the reference */
+.tp_sc_grid { width:max-content; min-width:100%; }
+.tp_sc_grid th:not(.tp_sc_res), .tp_sc_grid td:not(.tp_sc_res) { min-width:62px; width:62px; }
+
+/* Scheduler: the line under Unassigned is the same light line as the other rows */
+.tp_sc_grid tbody tr:first-child > * { border-bottom:1px solid #ddd !important; }
+
+/* Scheduler: Send all opens a Send to drivers dialog, as in the reference */
+.tp_sc_mback { position:fixed; inset:0; z-index:1000; background:rgba(15,23,42,0.35); }
+.tp_sc_modal { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; width:660px; max-width:calc(100vw - 32px); background:#fff; border-radius:6px; box-shadow:0 10px 30px rgba(0,0,0,0.2); font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+.tp_sc_mhead { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; border-bottom:1px solid #e5e7eb; font:600 16px/22px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_mclose { border:0; background:transparent; color:#6b7280; font:400 22px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_mbody { padding:22px; font:500 20px/28px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+
+/* Scheduler: Filter and Send all as larger, rounded orange buttons with clear white text, as in the reference */
+.tp_sc_btns { gap:8px; }
+.tp_sc_filter, .tp_sc_send { height:30px; padding:0 14px; border-radius:15px; font:500 14px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; gap:6px; background:#f0962d; border-color:#f0962d; color:#fff; }
+.tp_sc_filter svg, .tp_sc_send svg { width:13px; height:13px; }
+.tp_sc_filter:hover, .tp_sc_send:hover { background:#dd8420; border-color:#dd8420; }
+
+/* Scheduler sidebar: compact labels and pill buttons, as in the reference */
+.tp_sc_modes { gap:0; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_mode, .tp_sc_dash { font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_mode_on, .tp_sc_dash { font-weight:700; }
+.tp_sc_btns { gap:4px; margin:6px 0 0; }
+.tp_sc_filter, .tp_sc_send { height:24px; padding:0 8px; border-radius:12px; font:500 12px/16px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; gap:4px; }
+.tp_sc_filter svg, .tp_sc_send svg { width:11px; height:11px; }

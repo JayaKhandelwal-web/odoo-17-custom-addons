@@ -3147,6 +3147,7 @@ QR-AAA-112,Bob Jones,3C</div>
                     <!-- ═══════════ JOB CALENDAR VIEW (Transport) ═══════════ -->
                     <t t-if="state.activePage === 'job_calendar'">
                         <div class="tp_jc_page">
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_jc_head">
                                 <h1 class="tp_jc_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Job Calendar View</h1>
                                 <div class="tp_jc_filters">
@@ -3164,14 +3165,15 @@ QR-AAA-112,Bob Jones,3C</div>
                                 <div class="tp_jc_datebar">
                                     <div class="tp_jc_date">
                                         <span class="tp_jc_addon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-                                        <input type="text" class="tp_jc_input" t-att-value="state.jcDateText" t-on-change="(ev) => this.setJcDate(ev)"/>
+                                        <input type="text" class="tp_jc_input" readonly="1" t-att-value="state.jcDateText" t-on-click="() => this.openJobSheetCal('jcDateText')" t-on-focus="() => this.openJobSheetCal('jcDateText')"/>
+                                        <t t-if="state.jobSheetCalField === 'jcDateText'"><t t-call="tp_jobsheet_cal"/></t>
                                     </div>
                                 </div>
                                 <div class="tp_jc_toolbar">
                                     <div class="tp_jc_left">
-                                        <button type="button" class="tp_jc_btn tp_jc_btn_l" t-on-click="() => this.jcShift(-1)">‹</button>
-                                        <button type="button" class="tp_jc_btn tp_jc_btn_r" t-on-click="() => this.jcShift(1)">›</button>
-                                        <button type="button" class="tp_jc_btn tp_jc_btn_lr" t-on-click="jcToday">today</button>
+                                        <button type="button" class="tp_jc_nav tp_jc_nav_l" title="Previous" t-on-click="() => this.jcShift(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg></button>
+                                        <button type="button" class="tp_jc_nav tp_jc_nav_r" title="Next" t-on-click="() => this.jcShift(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>
+                                        <button type="button" class="tp_jc_today" t-on-click="jcToday">today</button>
                                     </div>
                                     <h2 class="tp_jc_center" t-esc="jcTitle"/>
                                     <div class="tp_jc_right">
@@ -3180,7 +3182,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <button type="button" t-attf-class="tp_jc_btn tp_jc_btn_r {{ state.jcView === 'day' ? 'tp_jc_btn_on' : '' }}" t-on-click="() => this.setJcView('day')">DAY</button>
                                     </div>
                                 </div>
-                                <table class="tp_jc_grid">
+                                <table class="tp_jc_grid" t-if="state.jcView === 'month'">
                                     <thead><tr><th t-foreach="jcHeaders" t-as="h" t-key="h.key" t-esc="h.label"/></tr></thead>
                                     <tbody>
                                         <tr t-foreach="jcRows" t-as="row" t-key="row_index">
@@ -3188,60 +3190,81 @@ QR-AAA-112,Bob Jones,3C</div>
                                         </tr>
                                     </tbody>
                                 </table>
+                                <table class="tp_jc_tg" t-if="state.jcView !== 'month'">
+                                    <thead>
+                                        <tr><th class="tp_jc_tg_h"></th><th t-foreach="jcDayCols" t-as="dc" t-key="dc.key" t-esc="dc.label"/></tr>
+                                        <tr class="tp_jc_tg_all"><th class="tp_jc_tg_h">all-day</th><td t-foreach="jcDayCols" t-as="dc" t-key="dc.key + 'all'"></td></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="jcHours" t-as="hr" t-key="hr.key"><th class="tp_jc_tg_h" t-esc="hr.label"/><td t-foreach="jcDayCols" t-as="dc" t-key="dc.key + hr.key"></td></tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </t>
 
-                    <!-- ═══════════ SCHEDULER (Transport) ═══════════ -->
+                                        <!-- ═══════════ SCHEDULER (Transport) ═══════════ -->
                     <t t-if="state.activePage === 'scheduler'">
                         <div class="tp_sc_page">
                             <div class="tp_sc_main">
+                                <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                                 <div class="tp_sc_toolbar">
                                     <div class="tp_sc_grp">
                                         <button t-foreach="schedViews" t-as="v" t-key="v.n" type="button" t-attf-class="tp_sc_btn {{ state.schedDays === v.n ? 'tp_sc_btn_on' : '' }}" t-on-click="() => this.setSchedDays(v.n)" t-esc="v.label"/>
-                                        <button type="button" class="tp_sc_btn tp_sc_btn_today" t-on-click="schedToday">today</button>
                                     </div>
-                                    <h2 class="tp_sc_center" t-esc="schedTitle"/>
-                                    <div class="tp_sc_grp">
-                                        <button type="button" class="tp_sc_btn" t-on-click="() => this.schedShift(-1)">‹</button>
-                                        <button type="button" class="tp_sc_btn" t-on-click="() => this.schedShift(1)">›</button>
+                                    <div class="tp_sc_datebox">
+                                        <span class="tp_sc_addon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                        <input type="text" class="tp_sc_date" readonly="1" t-att-value="schedDateLabel" t-on-click="() => this.openJobSheetCal('schedDate')" t-on-focus="() => this.openJobSheetCal('schedDate')"/>
+                                        <t t-if="state.jobSheetCalField === 'schedDate'"><t t-call="tp_jobsheet_cal"/></t>
+                                    </div>
+                                    <div class="tp_sc_right">
+                                        <button type="button" class="tp_sc_today" t-on-click="schedToday">today</button>
+                                        <div class="tp_sc_grp">
+                                            <button type="button" class="tp_sc_nav tp_sc_nav_l" title="Previous" t-on-click="() => this.schedShift(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg></button>
+                                            <button type="button" class="tp_sc_nav tp_sc_nav_r" title="Next" t-on-click="() => this.schedShift(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="tp_sc_scroll">
                                     <table class="tp_sc_grid">
                                         <thead>
-                                            <tr>
-                                                <th class="tp_sc_res" rowspan="2" t-esc="schedHeaderLabel"/>
-                                                <th t-foreach="schedDayHeads" t-as="dh" t-key="dh.key" colspan="24" t-esc="dh.label"/>
-                                            </tr>
-                                            <tr><th t-foreach="schedHourCols" t-as="hc" t-key="hc.key" t-esc="hc.label"/></tr>
+                                            <tr t-if="state.schedDays === 1"><th class="tp_sc_res" t-esc="schedHeaderLabel"/><th t-foreach="schedHourCols" t-as="hc" t-key="hc.key" t-esc="hc.label"/></tr>
+                                            <t t-else="">
+                                                <tr><th class="tp_sc_res" rowspan="2" t-esc="schedHeaderLabel"/><th t-foreach="schedDayHeads" t-as="dh" t-key="dh.key" colspan="24" t-esc="dh.label"/></tr>
+                                                <tr><th t-foreach="schedHourCols" t-as="hc" t-key="hc.key" t-esc="hc.label"/></tr>
+                                            </t>
                                         </thead>
                                         <tbody>
                                             <tr t-foreach="schedRows" t-as="rw" t-key="rw.id">
                                                 <td class="tp_sc_res" t-esc="rw.name"/>
                                                 <td t-foreach="schedHourCols" t-as="hc2" t-key="hc2.key + rw.id"/>
                                             </tr>
+                                        <tr class="tp_sc_fill"><td class="tp_sc_res"></td><td t-foreach="schedHourCols" t-as="hc3" t-key="hc3.key + 'fill'"></td></tr>
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
                             <div class="tp_sc_side">
-                                <label class="tp_sc_head">Drivers View - Vehicles View</label>
-                                <label class="tp_sc_radio"><input type="radio" name="tp_sc_mode" t-att-checked="state.schedMode === 'drivers'" t-on-change="() => this.setSchedMode('drivers')"/><span>Drivers View</span></label>
-                                <label class="tp_sc_radio"><input type="radio" name="tp_sc_mode" t-att-checked="state.schedMode === 'vehicles'" t-on-change="() => this.setSchedMode('vehicles')"/><span>Vehicles View</span></label>
-                                <div class="tp_sc_btns">
-                                    <button type="button" class="tp_sc_filter" t-on-click="toggleSchedFilter">Filter</button>
-                                    <button type="button" class="tp_sc_send" disabled="1">Send all</button>
+                                <div class="tp_sc_modes">
+                                    <button type="button" t-attf-class="tp_sc_mode {{ state.schedMode === 'drivers' ? 'tp_sc_mode_on' : '' }}" t-on-click="() => this.setSchedMode('drivers')">Drivers View</button>
+                                    <span class="tp_sc_dash">-</span>
+                                    <button type="button" t-attf-class="tp_sc_mode {{ state.schedMode === 'vehicles' ? 'tp_sc_mode_on' : '' }}" t-on-click="() => this.setSchedMode('vehicles')">Vehicles View</button>
                                 </div>
-                                <input t-if="state.schedFilterOpen" type="text" class="tp_sc_input" placeholder="Filter by name..." t-att-value="state.schedFilter" t-on-input="setSchedFilter"/>
-                                <hr class="tp_sc_hr"/>
-                                <div class="tp_sc_evh">Calendar Events</div>
-                                <p class="tp_sc_none">No events to schedule.</p>
+                                <div class="tp_sc_btns">
+                                    <button type="button" class="tp_sc_filter" t-on-click="toggleSchedFilter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>Filter</button>
+                                    <button type="button" class="tp_sc_send" t-on-click="() => this.setSchedSend(true)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>Send all</button>
+                                </div>
+                                <div t-if="state.schedSendOpen" class="tp_sc_mback" t-on-click="() => this.setSchedSend(false)"></div>
+                                <div t-if="state.schedSendOpen" class="tp_sc_modal">
+                                    <div class="tp_sc_mhead"><span>Send to drivers</span><button type="button" class="tp_sc_mclose" t-on-click="() => this.setSchedSend(false)">×</button></div>
+                                    <div class="tp_sc_mbody">Everything sent already!</div>
+                                </div>
+                                <div t-if="state.schedFilterOpen" class="tp_sc_list"><div t-foreach="(state.vehicleTypeRows || [])" t-as="vt" t-key="vt.id" t-attf-class="tp_sc_opt {{ (state.schedTypes || []).includes(vt.id) ? 'tp_sc_opt_on' : '' }}" t-on-click="() => this.toggleSchedType(vt.id)" t-esc="vt.name"/></div>
                             </div>
                         </div>
                     </t>
 
-                    <!-- ═══════════ OPS DASHBOARD (Transport) ═══════════ -->
+<!-- ═══════════ OPS DASHBOARD (Transport) ═══════════ -->
                     <t t-if="state.activePage === 'ops_dashboard'">
                         <div class="tp_ops_page">
                             <div class="tp_ops_head">
