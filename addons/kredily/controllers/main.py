@@ -1346,6 +1346,25 @@ class KredilyController(http.Controller):
         recs = request.env['kredily.letter.request'].sudo().search([('employee_id', 'in', team.ids)], order='id desc')
         return {'rows': [self._letter_row(r) for r in recs]}
 
+    @http.route('/kredily/letter/my_pdf', type='http', auth='user', methods=['GET'], csrf=False)
+    def letter_my_pdf(self, record_id, **kwargs):
+        me = request.env.user.employee_id
+        rec = request.env['kredily.letter.request'].sudo().browse(int(record_id))
+        if not rec.exists() or not rec.released or not rec.pdf_data:
+            return request.make_response('Letter not available.', status=404)
+        allowed = bool(me) and (rec.employee_id.id == me.id or rec.employee_id.parent_id.id == me.id)
+        if not allowed:
+            return request.make_response('Not allowed.', status=403)
+        pdf_bytes = base64.b64decode(rec.pdf_data)
+        filename = rec.pdf_filename or f'Letter_{rec.id}.pdf'
+        return request.make_response(
+            pdf_bytes,
+            headers=[
+                ('Content-Type', 'application/pdf'),
+                ('Content-Disposition', f'attachment; filename="{filename}"'),
+            ]
+        )
+
     @http.route('/kredily/letter/requests/list', type='json', auth='user')
     def letter_requests_list(self):
         return request.env['kredily.letter.request'].get_letter_requests()

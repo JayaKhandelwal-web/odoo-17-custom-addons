@@ -17541,6 +17541,17 @@ export class KredilyDashboard extends Component {
         }
     }
 
+    async releaseTeamLetter(row) {
+        try {
+            const res = await this.rpc('/kredily/letter/requests/release', { record_id: row.id });
+            if (res) {
+                Object.assign(row, res, { status: 'Released' });
+            }
+        } catch (e) {
+            console.error('Release letter error:', e);
+        }
+    }
+
     setMyLettersTab(tab) {
         this.state.myLetters.tab = tab;
         if (tab === 'team' && !this.state.myLetters.teamLoaded && !this.state.myLetters.teamLoading) {

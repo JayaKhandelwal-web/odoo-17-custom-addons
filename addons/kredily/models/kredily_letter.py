@@ -588,7 +588,31 @@ class KredilyLetterRequest(models.Model):
             'released': self.released,
         }
 
+    def _default_letter_body(self):
+        label = LETTER_TYPE_LABELS.get(self.letter_type, 'Letter')
+        reason = (self.reason or '').strip()
+        reason_line = (' Reason: ' + reason + '.') if reason else ''
+        return ('<p>To whom it may concern,</p>'
+                '<p>This is to confirm that the employee named below is currently associated with the company.'
+                ' Letter type: ' + label + '.' + reason_line + '</p>')
+
+    def _ensure_pdf(self):
+        self.ensure_one()
+        if self.pdf_data:
+            return
+        template = self.env['kredily.letter.template'].search([('letter_type', '=', self.letter_type)], limit=1)
+        body = template.body if template else self._default_letter_body()
+        rendered = self._render(body, self.employee_id)
+        pdf_bytes = self._generate_pdf(rendered)
+        filename = f"{self.employee_id.name}_{LETTER_TYPE_LABELS.get(self.letter_type, 'letter')}.pdf".replace(' ', '_')
+        self.write({
+            'rendered_body': rendered,
+            'pdf_data': base64.b64encode(pdf_bytes),
+            'pdf_filename': filename,
+        })
+
     def release_letter(self):
+        self._ensure_pdf()
         self.write({'released': True, 'release_date': fields.Datetime.now()})
         return self._to_dict()
 

@@ -25057,3 +25057,5 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-lm-studio { margin-top: 8px; }
 .knd2-lm-studio-btn { background: transparent; border: 1px dashed #c4b5fd; color: #6d28d9; border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
 .knd2-lm-back { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer; margin: 0 0 12px; }
+.knd2-lm-download { margin-left: 8px; font-size: 13px; color: #6d28d9; text-decoration: underline; }
+.knd2-lm-release { margin-left: 8px; background: #6d4aff; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
