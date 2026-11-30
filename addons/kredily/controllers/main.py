@@ -1251,6 +1251,49 @@ class KredilyController(http.Controller):
         pdf_bytes = preview_rec._generate_pdf(rendered)
         return {'pdf_data': base64.b64encode(pdf_bytes).decode('ascii')}
 
+    @staticmethod
+    def _letter_type_choices(Req):
+        sel = Req._fields['letter_type'].selection
+        return sel(Req) if callable(sel) else sel
+
+    @staticmethod
+    def _letter_row(rec):
+        d = rec._to_dict()
+        d['reason'] = rec.reason or ''
+        d['status'] = 'Released' if rec.released else 'Requested'
+        return d
+
+    @http.route('/kredily/letter/my_requests', type='json', auth='user')
+    def letter_my_requests(self):
+        employee = request.env.user.employee_id
+        Req = request.env['kredily.letter.request'].sudo()
+        types = [{'id': k, 'label': v} for k, v in self._letter_type_choices(Req)]
+        if not employee:
+            return {'rows': [], 'types': types}
+        recs = Req.search([('employee_id', '=', employee.id)], order='id desc')
+        return {'rows': [self._letter_row(r) for r in recs], 'types': types}
+
+    @http.route('/kredily/letter/my_requests/create', type='json', auth='user')
+    def letter_my_requests_create(self, letter_type, reason=''):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'error': 'No employee record linked to this user.'}
+        Req = request.env['kredily.letter.request'].sudo()
+        valid = [k for k, _ in self._letter_type_choices(Req)]
+        if letter_type not in valid:
+            return {'error': 'Please choose a valid letter type.'}
+        rec = Req.create({'employee_id': employee.id, 'letter_type': letter_type, 'reason': (reason or '').strip()})
+        return {'ok': True, 'row': self._letter_row(rec)}
+
+    @http.route('/kredily/letter/team_requests', type='json', auth='user')
+    def letter_team_requests(self):
+        employee = request.env.user.employee_id
+        if not employee:
+            return {'rows': []}
+        team = request.env['hr.employee'].sudo().search([('parent_id', '=', employee.id)])
+        recs = request.env['kredily.letter.request'].sudo().search([('employee_id', 'in', team.ids)], order='id desc')
+        return {'rows': [self._letter_row(r) for r in recs]}
+
     @http.route('/kredily/letter/requests/list', type='json', auth='user')
     def letter_requests_list(self):
         return request.env['kredily.letter.request'].get_letter_requests()
