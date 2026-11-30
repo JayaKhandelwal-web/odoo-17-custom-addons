@@ -1991,6 +1991,7 @@ export class KredilyDashboard extends Component {
                 .catch((e) => console.error('Employee name lookup error:', e));
             await Promise.all([nameLookup, this.loadData(false, _landsOnLauncher)]);
             this.loadMyLeaveBalance();
+            this.loadMyMonthlyForCard();
             const ctx = this.props.action && this.props.action.context;
             const initialModule = ctx && ctx.open_module;
             const hashApp = this.router.current.hash.kd_app;
@@ -3471,6 +3472,20 @@ export class KredilyDashboard extends Component {
         if (tab === 'monthly' && !this.state.myAttendanceMonthlyLog.rows.length) {
             this.loadMyAttendanceMonthlyLog();
         }
+    }
+
+    // Loads the employee's own id first (if not known yet), then the monthly log.
+    async loadMyMonthlyForCard() {
+        if (!this.state.myEmployeeId) {
+            try {
+                const res = await this.rpc('/kredily/my_employee_id', {});
+                this.state.myEmployeeId = (res && res.employee_id) || null;
+                this.state.myEmployeeName = (res && res.name) || '';
+            } catch (e) {
+                console.error('My employee id lookup error:', e);
+            }
+        }
+        return this.loadMyAttendanceMonthlyLog();
     }
 
     async loadMyAttendanceMonthlyLog() {
@@ -13243,6 +13258,9 @@ export class KredilyDashboard extends Component {
 
     setDashRole(role) {
         this.state.dashRole = role;
+        if (role === 'employee' && !this.state.myAttendanceMonthlyLog.rows.length && !this.state.myAttendanceMonthlyLog.loading) {
+            this.loadMyMonthlyForCard();
+        }
         if (role === 'employee' && !this.state.myPay.loaded && !this.state.myPay.loading) {
             this.loadMyPay();
         }
