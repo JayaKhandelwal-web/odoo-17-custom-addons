@@ -3266,9 +3266,10 @@ QR-AAA-112,Bob Jones,3C</div>
 
 <!-- ═══════════ OPS DASHBOARD (Transport) ═══════════ -->
                     <t t-if="state.activePage === 'ops_dashboard'">
-                        <div class="tp_ops_page">
+                        <div t-attf-class="tp_ops_page {{ state.opsTv ? 'tp_ops_page_tv' : '' }}">
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_ops_head">
-                                <input type="text" class="tp_ops_date" t-att-value="state.opsDateText" t-on-change="setOpsDate"/>
+                                <div class="tp_ops_datewrap"><span class="tp_ops_bigdate" t-esc="opsDateLong" t-on-click="() => this.openJobSheetCal('opsDateText')"/><t t-if="state.jobSheetCalField === 'opsDateText'"><t t-call="tp_jobsheet_cal"/></t></div>
                                 <span class="tp_ops_clock" t-esc="opsClock"/>
                                 <button type="button" class="tp_ops_settings"><i class="tp_ops_cog"></i>Settings</button>
                                 <button type="button" t-attf-class="tp_ops_tv {{ state.opsTv ? 'tp_ops_tv_on' : '' }}" t-on-click="toggleOpsTv">TV mode</button>
@@ -3288,15 +3289,15 @@ QR-AAA-112,Bob Jones,3C</div>
                                         <div class="tp_ops_empty">Nothing else today.</div>
                                     </div>
                                     <div class="tp_ops_card">
-                                        <div class="tp_ops_chead"><span>Today</span></div>
-                                        <div class="tp_ops_stats">
-                                            <div><span class="tp_ops_slabel">Legs</span><span class="tp_ops_svalue">0</span></div>
-                                            <div><span class="tp_ops_slabel">Orders</span><span class="tp_ops_svalue">0</span></div>
+                                        <div class="tp_ops_chead"><span>On-time today</span></div>
+                                        <div class="tp_ops_stats tp_ops_stats4">
+                                            <div><span class="tp_ops_slabel">Checked</span><span class="tp_ops_svalue">0</span></div><div><span class="tp_ops_slabel">On time</span><span class="tp_ops_svalue">0</span></div>
+                                            <div><span class="tp_ops_slabel">Late</span><span class="tp_ops_svalue">0</span></div><div><span class="tp_ops_slabel">%</span><span class="tp_ops_svalue">—</span></div>
                                         </div>
                                     </div>
                                     <div class="tp_ops_card">
                                         <div class="tp_ops_chead"><span>Missing driver info</span><span class="tp_ops_count">0</span></div>
-                                        <div class="tp_ops_empty">All jobs have driver name + phone.</div>
+                                        <div class="tp_ops_ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="7 12 10.5 15.5 17 9"/></svg>All jobs have driver name + phone.</div>
                                     </div>
                                     <div class="tp_ops_card">
                                         <div class="tp_ops_chead"><span>Holidays &amp; maintenance</span><span class="tp_ops_count">0</span></div>
