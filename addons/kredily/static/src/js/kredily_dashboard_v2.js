@@ -2009,6 +2009,7 @@ export class KredilyDashboard extends Component {
             } else if (hashApp && hashApp !== 'launcher' && this._SWITCHABLE_APPS.includes(hashApp)) {
                 this._activateAppFromHash(hashApp);
                 this._hashInitialized = true;
+                this.ensureAttHubLoaded();
             } else {
                 this._syncAppHash(this.state.activeApp);
                 if (this.state.activeApp === 'launcher') {
@@ -13258,6 +13259,7 @@ export class KredilyDashboard extends Component {
 
     setDashRole(role) {
         this.state.dashRole = role;
+        this.ensureAttHubLoaded();
         if (role === 'employee' && !this.state.myAttendanceMonthlyLog.rows.length && !this.state.myAttendanceMonthlyLog.loading) {
             this.loadMyMonthlyForCard();
         }
@@ -18104,6 +18106,16 @@ export class KredilyDashboard extends Component {
             console.error('Attendance hub summary load error:', e);
         } finally {
             this.state.attHub.loading = false;
+        }
+    }
+
+    // The Hub summary is only loaded by openAttendanceV2() (sidebar click).
+    // Load it here too when the Attendance screen is already active on page load
+    // or when switching to the Employee view.
+    ensureAttHubLoaded() {
+        if (this.state.activeApp === 'attendance_v2' && this.state.dashRole === 'employee'
+            && !this.state.attHub.loaded && !this.state.attHub.loading) {
+            this.loadAttHubSummary();
         }
     }
 
