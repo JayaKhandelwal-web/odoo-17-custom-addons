@@ -1419,6 +1419,8 @@ export class KredilyDashboard extends Component {
 
             letterTab: 'hub',
             letterDataLoaded: false,
+            letterStudioOpen: false,
+            myLetters: { tab: 'mine', rows: [], types: [], loaded: false, loading: false, letterType: '', reason: '', sending: false, msg: '', team: [], teamLoaded: false, teamLoading: false },
             letterRequests: [],
             letterTemplates: [],
             letterTypes: [],
@@ -2009,6 +2011,7 @@ export class KredilyDashboard extends Component {
             } else if (hashApp && hashApp !== 'launcher' && this._SWITCHABLE_APPS.includes(hashApp)) {
                 this._activateAppFromHash(hashApp);
                 this._hashInitialized = true;
+                this.ensureMyLettersLoaded();
                 this.ensureAttHubLoaded();
             } else {
                 this._syncAppHash(this.state.activeApp);
@@ -13259,6 +13262,7 @@ export class KredilyDashboard extends Component {
 
     setDashRole(role) {
         this.state.dashRole = role;
+        this.ensureMyLettersLoaded();
         this.ensureAttHubLoaded();
         if (role === 'employee' && !this.state.myAttendanceMonthlyLog.rows.length && !this.state.myAttendanceMonthlyLog.loading) {
             this.loadMyMonthlyForCard();
@@ -17470,9 +17474,99 @@ export class KredilyDashboard extends Component {
         alert(`Imported ${added} holiday(s).`);
     }
 
+    get letterShowSelfService() {
+        if (this.state.activeApp !== 'letter_v2') return false;
+        return this.state.dashRole !== 'ceo' || !this.state.letterStudioOpen;
+    }
+
+    openLetterStudio() {
+        this.state.letterStudioOpen = true;
+    }
+
+    closeLetterStudio() {
+        this.state.letterStudioOpen = false;
+    }
+
+    ensureMyLettersLoaded() {
+        if (this.state.activeApp === 'letter_v2' && !this.state.myLetters.loaded && !this.state.myLetters.loading) {
+            this.loadMyLetters();
+        }
+    }
+
+    async loadMyLetters() {
+        const m = this.state.myLetters;
+        m.loading = true;
+        try {
+            const res = await this.rpc('/kredily/letter/my_requests', {});
+            m.rows = (res && res.rows) || [];
+            m.types = (res && res.types) || [];
+            if (!m.letterType && m.types.length) m.letterType = m.types[0].id;
+            m.loaded = true;
+        } catch (e) {
+            console.error('My letters load error:', e);
+        } finally {
+            m.loading = false;
+        }
+    }
+
+    selectLetterType(id) {
+        this.state.myLetters.letterType = id;
+    }
+
+    onLetterReasonInput(ev) {
+        this.state.myLetters.reason = ev.target.value;
+    }
+
+    async sendMyLetterRequest() {
+        const m = this.state.myLetters;
+        if (!m.letterType) return;
+        m.sending = true;
+        m.msg = '';
+        try {
+            const res = await this.rpc('/kredily/letter/my_requests/create', {
+                letter_type: m.letterType, reason: m.reason,
+            });
+            if (res && res.error) {
+                m.msg = res.error;
+            } else if (res && res.row) {
+                m.rows = [res.row, ...m.rows];
+                m.reason = '';
+                m.msg = 'Request sent to HR.';
+            }
+        } catch (e) {
+            console.error('Letter request error:', e);
+            m.msg = 'Could not send the request. Please try again.';
+        } finally {
+            m.sending = false;
+        }
+    }
+
+    setMyLettersTab(tab) {
+        this.state.myLetters.tab = tab;
+        if (tab === 'team' && !this.state.myLetters.teamLoaded && !this.state.myLetters.teamLoading) {
+            this.loadTeamLetters();
+        }
+    }
+
+    async loadTeamLetters() {
+        const m = this.state.myLetters;
+        m.teamLoading = true;
+        try {
+            const res = await this.rpc('/kredily/letter/team_requests', {});
+            m.team = (res && res.rows) || [];
+            m.teamLoaded = true;
+        } catch (e) {
+            console.error('Team letters load error:', e);
+        } finally {
+            m.teamLoading = false;
+        }
+    }
+
     openLetterV2() {
         this._applyActiveApp('letter_v2');
         this._syncAppHash('letter_v2');
+        this.state.letterStudioOpen = false;
+        this.ensureMyLettersLoaded();
         if (!this.state.letterDataLoaded) {
             this.loadLetterData();
         }

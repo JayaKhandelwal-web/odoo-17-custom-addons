@@ -11343,8 +11343,87 @@
         </div>
       </t>
 
+      <t t-elif="letterShowSelfService">
+        <div class="knd2-lm">
+          <div class="knd2-lm-title-row">
+            <h1 class="knd2-lm-title" t-esc="state.dashRole === 'ceo' ? 'Letters' : 'My Letters'"></h1>
+            <span class="knd2-lm-pill" t-esc="state.dashRole === 'ceo' ? 'TEAM &amp; ME' : 'LETTER WALLET'"></span>
+          </div>
+          <div class="knd2-lm-sub" t-esc="state.dashRole === 'ceo' ? 'Request letters for yourself or on behalf of your team, and track every request to release.' : 'Request official letters and download them the moment HR releases them, with live status at every step.'"></div>
+          <div class="knd2-lm-toggle" t-if="state.dashRole === 'ceo'">
+            <button type="button" t-att-class="'knd2-lm-toggle-btn' + (state.myLetters.tab === 'mine' ? ' active' : '')" t-on-click="() => this.setMyLettersTab('mine')">My Letters</button>
+            <button type="button" t-att-class="'knd2-lm-toggle-btn' + (state.myLetters.tab === 'team' ? ' active' : '')" t-on-click="() => this.setMyLettersTab('team')">Team Letters</button>
+          </div>
+
+          <t t-if="state.dashRole !== 'ceo' || state.myLetters.tab === 'mine'">
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec">REQUEST A LETTER</div>
+              <div class="knd2-lm-label">Letter Type</div>
+              <div class="knd2-lm-chips">
+                <button type="button" t-foreach="state.myLetters.types" t-as="lty" t-key="lty.id" t-att-class="'knd2-lm-chip' + (state.myLetters.letterType === lty.id ? ' active' : '')" t-on-click="() => this.selectLetterType(lty.id)" t-esc="lty.label"/>
+              </div>
+              <div class="knd2-lm-form">
+                <label class="knd2-lm-field knd2-lm-grow">
+                  <span>Reason</span>
+                  <input type="text" class="knd2-lm-input" placeholder="Why do you need this letter?" t-model="state.myLetters.reason"/>
+                </label>
+                <button type="button" class="knd2-lm-send" t-att-disabled="state.myLetters.sending" t-on-click="sendMyLetterRequest">Send Request</button>
+              </div>
+              <div class="knd2-lm-note">HR typically releases letters within 3 working days. You'll get an email with a protected PDF.</div>
+              <div class="knd2-lm-msg" t-if="state.myLetters.msg" t-esc="state.myLetters.msg"></div>
+            </div>
+
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec">MY LETTERS <span class="knd2-lm-count" t-esc="state.myLetters.rows.length + ' TOTAL'"></span></div>
+              <table class="knd2-lm-table" t-if="state.myLetters.rows.length">
+                <thead>
+                  <tr><th>Letter Type</th><th>Reason</th><th>Requested</th><th>Released</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.myLetters.rows" t-as="r" t-key="r.id">
+                    <td class="knd2-lm-strong" t-esc="r.letter_type_label"></td>
+                    <td t-esc="r.reason || '&#8212;'"></td>
+                    <td t-esc="r.generated_date_display"></td>
+                    <td t-esc="r.release_date_display || '&#8212;'"></td>
+                    <td><span t-att-class="r.released ? 'knd2-lm-status knd2-lm-released' : 'knd2-lm-status knd2-lm-requested'" t-esc="r.status"></span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="knd2-lm-empty" t-if="!state.myLetters.rows.length &amp;&amp; state.myLetters.loaded">No letters requested yet.</div>
+            </div>
+          </t>
+
+          <t t-else="">
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec">TEAM LETTER REQUESTS</div>
+              <table class="knd2-lm-table" t-if="state.myLetters.team.length">
+                <thead>
+                  <tr><th>Team Member</th><th>Letter Type</th><th>Reason</th><th>Requested</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.myLetters.team" t-as="tm" t-key="tm.id">
+                    <td class="knd2-lm-strong" t-esc="tm.employee_name"></td>
+                    <td t-esc="tm.letter_type_label"></td>
+                    <td t-esc="tm.reason || '&#8212;'"></td>
+                    <td t-esc="tm.generated_date_display"></td>
+                    <td><span t-att-class="tm.released ? 'knd2-lm-status knd2-lm-released' : 'knd2-lm-status knd2-lm-requested'" t-esc="tm.status"></span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="knd2-lm-empty" t-if="!state.myLetters.team.length">No team requests yet</div>
+            </div>
+          </t>
+
+          <div class="knd2-lm-studio" t-if="state.dashRole === 'ceo'">
+            <button type="button" class="knd2-lm-studio-btn" t-on-click="openLetterStudio">Open Letter Studio (HR)</button>
+          </div>
+        </div>
+      </t>
+
+
       <t t-elif="state.activeApp === 'letter_v2'">
         <div class="knd2-ppl-page">
+          <button type="button" class="knd2-lm-back" t-on-click="closeLetterStudio">&#8592; Back to Letters</button>
           <div class="onb-hdr">
             <div>
               <span class="knd2-ppl-title" style="font-size:21px;font-weight:800;letter-spacing:-0.02em;">Letters</span>

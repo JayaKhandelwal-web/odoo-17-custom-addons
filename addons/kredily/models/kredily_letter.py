@@ -566,6 +566,7 @@ class KredilyLetterRequest(models.Model):
     template_id = fields.Many2one('kredily.letter.template', string='Template')
     generated_date = fields.Datetime(string='Requested On', default=fields.Datetime.now)
     requested_by = fields.Many2one('res.users', string='Requested By', default=lambda self: self.env.user)
+    reason = fields.Char(string='Reason')
     released = fields.Boolean(string='Released', default=False)
     release_date = fields.Datetime(string='Released On')
     rendered_body = fields.Text(string='Rendered Body')
