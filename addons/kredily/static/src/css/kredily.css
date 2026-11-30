@@ -25016,3 +25016,8 @@ td.ktbl-empty { padding: 32px 0 !important; }
 
 .p2-payroll-tabs .p2-stab { font-size: 15px !important; }
 .p2-ppl-tabs .p2-stab { font-size: 16px !important; }
+
+/* Employee dashboard: My Attendance monthly table */
+.knd2-att-month-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.knd2-att-month-table th { text-align: left; color: var(--ink-subtle); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid #e8ecf0; }
+.knd2-att-month-table td { padding: 8px 6px; border-bottom: 1px solid #f1f3f6; }

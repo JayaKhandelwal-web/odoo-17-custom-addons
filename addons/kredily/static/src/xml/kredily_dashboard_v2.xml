@@ -939,10 +939,6 @@
         </div>
 
         <div class="knd2-nav-footer">
-          <div class="knd2-sidebar-plan" t-if="state.myPlan.seatsTotal" t-on-click="() => { this.openSidebarModule('company'); this.setCompanyProfileTab('my_plan'); }">
-            <div class="knd2-sidebar-plan-label">Current Plan</div>
-            <div class="knd2-sidebar-plan-name"><t t-esc="sidebarPlanLabel"/> Plan &#183; <t t-esc="state.myPlan.seatsTotal"/> seats</div>
-          </div>
           <div class="knd2-profile-card">
             <img t-att-src="avatarUrl" class="knd2-profile-avatar" alt="User"/>
             <div class="knd2-profile-info">
@@ -1081,7 +1077,7 @@
           <div>
             <div class="knd2-welcome"><t t-esc="greetingLabel"/>, <t t-esc="userName"/> <span class="knd2-wave">&#128075;</span></div>
             <div class="knd2-company">
-              <t t-esc="dateLabelFull"/> &#183; <t t-esc="companyName"/> &#183; <t t-esc="state.data.total_employees"/> employees
+              <t t-esc="dateLabelFull"/> &#183; <t t-esc="state.dashRole === 'ceo' ? 'CEO' : 'Employee'"/> &#183; <t t-esc="companyName"/>
             </div>
           </div>
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
@@ -1317,25 +1313,31 @@
         </div>
         </div>
 
-        <div class="p2-card onb-lb" style="margin-bottom:18px;" t-if="state.dashRole === 'employee'">
-          <div class="p2-card-title">&#127966; My Leave Balance</div>
-          <t t-if="!state.myLeaveBalance.length">
-            <div class="onb-lb-empty">No leave types available.</div>
+        <div class="p2-card" style="margin-bottom:18px;" t-if="state.dashRole === 'employee'">
+          <div class="p2-card-title">
+            &#128197; My Attendance
+            <span class="p2-link" t-on-click="() => this.openSidebarModule('attendance')">View all &#8594;</span>
+          </div>
+          <t t-if="state.myAttendanceMonthlyLog.loading">
+            <div style="text-align:center;padding:16px;color:var(--ink-subtle);">Loading&#8230;</div>
           </t>
-          <div class="onb-lb-tiles" t-if="state.myLeaveBalance.length">
-            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-tile">
-              <div class="onb-lb-num" t-esc="fmtLeaveDays(lb.remaining)"/>
-              <div class="onb-lb-name" t-esc="lb.name"/>
-              <div class="onb-lb-used" t-esc="'Used: ' + fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
-            </div>
-          </div>
-          <div class="onb-lb-rows" t-if="state.myLeaveBalance.length">
-            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-row">
-              <span class="onb-lb-row-name" t-esc="lb.name"/>
-              <div class="onb-lb-bar"><div class="onb-lb-bar-fill" t-att-style="'width:' + leaveBalancePct(lb) + '%'"/></div>
-              <span class="onb-lb-row-val" t-esc="fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
-            </div>
-          </div>
+          <t t-elif="!state.myAttendanceMonthlyLog.rows.length">
+            <div style="text-align:center;padding:16px;color:var(--ink-subtle);">No attendance records for this period.</div>
+          </t>
+          <table class="knd2-att-month-table" t-if="!state.myAttendanceMonthlyLog.loading and state.myAttendanceMonthlyLog.rows.length">
+            <thead>
+              <tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr t-foreach="state.myAttendanceMonthlyLog.rows" t-as="r" t-key="r.iso || r_index">
+                <td t-esc="r.date"/>
+                <td t-esc="r.in_time || '—'"/>
+                <td t-esc="r.out_time || '—'"/>
+                <td t-esc="r.work_duration || '—'"/>
+                <td t-esc="r.status || '—'"/>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <t t-if="state.dashRole === 'ceo'">
