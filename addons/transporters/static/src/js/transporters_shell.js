@@ -2862,7 +2862,8 @@ export class TransportersShell extends Component {
         }
     }
 
-    get jcAnchorDate() { return this.vomParse(this.state.jcAnchor); }
+    // The date box (dd/mm/yyyy, set by the calendar or by typing) is the source of the shown month.
+    get jcAnchorDate() { return this.parseJobSheetDate(this.state.jcDateText) || this.vomParse(this.state.jcAnchor); }
 
     jcWeekStart() {
         const d = this.jcAnchorDate;
@@ -2873,10 +2874,10 @@ export class TransportersShell extends Component {
         const d = this.jcAnchorDate;
         const v = this.state.jcView;
         if (v === 'month') return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-        if (v === 'day') return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        if (v === 'day') return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
         const s = this.jcWeekStart();
         const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
-        return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+        return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
     }
 
     get jcHeaders() {
@@ -2912,6 +2913,24 @@ export class TransportersShell extends Component {
             rows.push(row);
         }
         return rows;
+    }
+
+    // Week and day views use a time grid: one row per hour, one column per day (as in the reference).
+    get jcDayCols() {
+        const v = this.state.jcView;
+        if (v === 'day') {
+            const d = this.jcAnchorDate;
+            return [{ key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'long' }) }];
+        }
+        const s = this.jcWeekStart();
+        return Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i);
+            return { key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (d.getMonth() + 1) + '/' + d.getDate() };
+        });
+    }
+
+    get jcHours() {
+        return Array.from({ length: 24 }, (_, i) => ({ key: 'h' + i, label: (i % 12 === 0 ? 12 : i % 12) + (i < 12 ? 'am' : 'pm') }));
     }
 
     setJcView(v) { this.state.jcView = v; }
@@ -2951,7 +2970,7 @@ export class TransportersShell extends Component {
         if (!this.state.vehiclesRows.length) await this.fetchVehicles();
         if (!this.state.driversRows.length) await this.fetchDrivers();
         if (this.state.schedDays === undefined) {
-            Object.assign(this.state, { schedDays: 1, schedAnchor: this.vomIso(new Date()), schedMode: 'drivers', schedFilterOpen: false, schedFilter: '' });
+            Object.assign(this.state, { schedDays: 1, schedDate: this.fmtJobSheetDate(new Date()), schedMode: 'drivers', schedFilterOpen: false, schedFilter: '', schedTypes: [] });
         }
     }
 
@@ -2959,22 +2978,27 @@ export class TransportersShell extends Component {
         return [{ n: 1, label: '1 day' }, { n: 2, label: '2 days' }, { n: 3, label: '3 days' }, { n: 7, label: 'week' }];
     }
 
+    get schedAnchorDate() {
+        return this.parseJobSheetDate(this.state.schedDate) || new Date();
+    }
+
+    // Shown in the date box as in the reference, e.g. "Mon, 30 Nov 2026".
+    get schedDateLabel() {
+        const d = this.schedAnchorDate;
+        const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const mon = d.toLocaleDateString('en-US', { month: 'short' });
+        return `${wd}, ${String(d.getDate()).padStart(2, '0')} ${mon} ${d.getFullYear()}`;
+    }
+
     get schedDates() {
-        const anchor = this.vomParse(this.state.schedAnchor);
+        const anchor = this.schedAnchorDate;
         const n = this.state.schedDays;
         const start = n === 7 ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - anchor.getDay()) : anchor;
         return Array.from({ length: n }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
     }
 
-    get schedTitle() {
-        const d = this.schedDates;
-        if (d.length === 1) return d[0].toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-        const last = d[d.length - 1];
-        return `${d[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${last.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-    }
-
     get schedDayHeads() {
-        return this.schedDates.map((d) => ({ key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) }));
+        return this.schedDates.map((d) => ({ key: this.vomIso(d), label: `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getMonth() + 1}/${d.getDate()}` }));
     }
 
     get schedHourCols() {
@@ -2988,7 +3012,7 @@ export class TransportersShell extends Component {
         const f = (this.state.schedFilter || '').toLowerCase();
         const base = this.state.schedMode === 'drivers' ? this.state.driversRows : this.state.vehiclesRows;
         const rows = base.filter((r) => (r.name || '').toLowerCase().includes(f)).map((r) => ({ id: `r${r.id}`, name: r.name }));
-        return [{ id: 'unassigned', name: 'Unassigned' }, ...rows];
+        return [{ id: 'unassigned', name: 'Unassigned' }, { id: 'events', name: 'Calendar Events' }, ...rows];
     }
 
     setSchedDays(n) { this.state.schedDays = n; }
@@ -2999,14 +3023,22 @@ export class TransportersShell extends Component {
 
     setSchedFilter(ev) { this.state.schedFilter = ev.target.value; }
 
-    schedShift(delta) {
-        const s = this.state;
-        const d = this.vomParse(s.schedAnchor);
-        const step = s.schedDays === 7 ? 7 : s.schedDays;
-        s.schedAnchor = this.vomIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * step));
+    setSchedSend(open) { this.state.schedSendOpen = open; }
+
+    // Filter list: click a vehicle type to select it (highlighted in blue, as in the reference).
+    toggleSchedType(id) {
+        const cur = this.state.schedTypes || [];
+        this.state.schedTypes = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
     }
 
-    schedToday() { this.state.schedAnchor = this.vomIso(new Date()); }
+    schedShift(delta) {
+        const s = this.state;
+        const d = this.schedAnchorDate;
+        const step = s.schedDays === 7 ? 7 : s.schedDays;
+        s.schedDate = this.fmtJobSheetDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * step));
+    }
+
+    schedToday() { this.state.schedDate = this.fmtJobSheetDate(new Date()); }
 
     // ── Ops Dashboard (Transport > Ops Dashboard) ──
     // Live day board. No jobs exist yet, so the counts are zero; the date box and TV mode work.
@@ -3057,6 +3089,7 @@ export class TransportersShell extends Component {
     }
 
     vomParse(iso) {
+        if (!iso) return new Date();
         const [y, m, d] = iso.split('-').map(Number);
         return new Date(y, m - 1, d);
     }
