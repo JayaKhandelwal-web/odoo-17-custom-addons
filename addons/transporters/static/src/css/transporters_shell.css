@@ -3258,3 +3258,268 @@ select.tp_jsx_input, .tp_ag_f select, .tp_vr_f select { -webkit-appearance: menu
 .tp_acc_help_body p { margin:0 0 4px; font:400 13px/19.5px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#6b7280; }
 .tp_acc_feedback { color:#d97f1a !important; }
 @media (max-width: 900px) { .tp_acc_grid, .tp_acc_two { grid-template-columns:minmax(0,1fr); row-gap:20px; } }
+
+/* Accounting Exports: hide the global checkbox tick so only one tick shows */
+.tp_acc_cb:checked::before { content:none !important; display:none !important; }
+
+/* Accounting Exports: selected tab shows a dark rounded box, as in the reference */
+.tp_acc_tab_on { background:#fff; border:2px solid #1f2937; border-radius:6px; color:#111827; }
+
+/* Accounting Exports: let the date calendar pop out of the card instead of being clipped */
+.tp_acc_card { overflow:visible; }
+.tp_acc_card_body, .tp_acc_pane { overflow:visible; }
+
+/* ── View on map (Transport > View on map) — matched to reference ── */
+.tp_vom_page { padding:0; }
+.tp_vom_head { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:0 0 14px; }
+.tp_vom_title { display:flex; align-items:center; gap:10px; margin:0; font:700 22px/26.4px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#111827; }
+.tp_vom_title svg { width:20px; height:20px; color:#f0962d; flex:0 0 auto; }
+.tp_vom_wrap { position:relative; }
+.tp_vom_range { display:flex; align-items:center; gap:8px; min-width:306px; height:33px; box-sizing:border-box; padding:5px 10px; border:1px solid #ccc; border-radius:0; background:#fff; color:#374151; font:400 14px/21px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_vom_range svg { width:14px; height:14px; color:#374151; flex:0 0 auto; }
+.tp_vom_range span:nth-child(2) { flex:1; text-align:left; white-space:nowrap; }
+.tp_vom_caret { width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:4px solid #374151; }
+.tp_vom_pop { position:absolute; top:100%; right:0; z-index:50; display:flex; gap:12px; margin-top:2px; box-sizing:border-box; width:178px; padding:4px; background:#fff; border:1px solid rgba(0,0,0,0.15); border-radius:4px; box-shadow:0 6px 12px rgba(0,0,0,0.176); }
+.tp_vom_pop_wide { width:auto; padding:12px; }
+.tp_vom_side { width:160px; flex:0 0 160px; display:flex; flex-direction:column; box-sizing:border-box; }
+.tp_vom_opt { display:block; width:100%; box-sizing:border-box; height:28px; margin:0 0 6px; padding:3px 12px; border:0; border-radius:3px; background:#f5f5f5; color:#0088cc; font:400 13px/19.5px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; text-align:left; cursor:pointer; }
+.tp_vom_opt:hover { background:#e8e8e8; }
+.tp_vom_opt_on, .tp_vom_opt_on:hover { background:#0088cc; color:#fff; }
+.tp_vom_actions { display:flex; justify-content:flex-end; gap:6px; margin:auto 0 2px; padding-top:6px; }
+.tp_vom_apply, .tp_vom_cancel { height:30px; padding:0 12px; border-radius:8px; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_vom_apply { border:1px solid #16a34a; background:#16a34a; color:#fff; }
+.tp_vom_apply:hover { background:#15803d; border-color:#15803d; }
+.tp_vom_cancel { border:1px solid #d1d5db; background:#fefefc; color:#374151; }
+.tp_vom_cal { width:470px; flex:0 0 470px; }
+.tp_vom_inputs { display:flex; gap:12px; margin:0 0 12px; }
+.tp_vom_in { position:relative; flex:1; min-width:0; }
+.tp_vom_in svg { position:absolute; left:8px; top:8px; width:14px; height:14px; color:#555; pointer-events:none; }
+.tp_vom_in input { width:100%; box-sizing:border-box; height:30px; padding:4px 8px 4px 30px; border:1px solid #ccc; border-radius:4px; background:#fff; color:#555; font:400 13px/20px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; }
+.tp_vom_months { display:flex; gap:16px; }
+.tp_vom_month { flex:1; min-width:0; }
+.tp_vom_mhead { display:flex; align-items:center; justify-content:space-between; height:26px; margin:0 0 6px; font:500 13px/20px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; color:#333; }
+.tp_vom_nav { width:26px; height:26px; border:0; border-radius:4px; background:transparent; color:#555; font-size:18px; line-height:1; cursor:pointer; }
+.tp_vom_nav:hover { background:#eee; }
+.tp_vom_nav_sp { width:26px; height:26px; }
+.tp_vom_dow, .tp_vom_grid { display:grid; grid-template-columns:repeat(7, 1fr); text-align:center; }
+.tp_vom_dow span { font:700 11px/20px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; color:#444; }
+.tp_vom_d { height:30px; padding:0; border:0; background:transparent; color:#333; font:400 12px/30px Roboto, Inter, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_vom_d:hover { background:#eee; }
+.tp_vom_out { color:#999; }
+.tp_vom_mid { background:#ebf4f8 !important; color:#333 !important; }
+.tp_vom_sel { background:#357ebd !important; color:#fff !important; }
+.tp_vom_map { height:calc(100vh - 170px); min-height:420px; border:1px solid #d1d5db; border-radius:10px; overflow:hidden; background:#e5e3df; box-shadow:0 1px 2px rgba(17,24,39,0.04); }
+.tp_vom_frame { display:block; width:100%; height:100%; border:0; }
+@media (max-width: 900px) { .tp_vom_pop_wide { flex-direction:column; width:260px; } .tp_vom_cal { width:auto; flex:none; } }
+
+/* ── View List (Transport > View List) — matched to reference ── */
+.tp_vl_page { padding:0; }
+.tp_vl_box { background:#fefefc; border:1px solid #d1d5db; border-radius:10px; box-shadow:0 1px 2px rgba(17,24,39,0.04); overflow:hidden; margin:0 0 16px; }
+.tp_vl_head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#fefefc; }
+.tp_vl_name { display:flex; align-items:center; gap:8px; font:600 14px/21px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#111827; }
+.tp_vl_name svg { width:16px; height:16px; color:#f0962d; }
+.tp_vl_icons { display:inline-flex; gap:8px; color:#9ca3af; }
+.tp_vl_icons svg { width:12px; height:12px; }
+.tp_vl_body { padding:15px; background:#fefefc; }
+.tp_vl_fav { display:flex; justify-content:flex-end; margin:0 0 12px; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#374151; }
+.tp_vl_wrap { border:1px solid #d1d5db; border-radius:10px; overflow:hidden; background:#fefefc; }
+.tp_vl_bar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:16px 20px; background:#fafaf7; font:400 12px/18px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#6b7280; }
+.tp_vl_show, .tp_vl_search { display:inline-flex; align-items:center; gap:8px; }
+.tp_vl_select { height:30px; padding:0 24px 0 8px; border:1px solid #d1d5db; border-radius:6px; background:#fefefc; color:#374151; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tp_vl_input { height:34px; box-sizing:border-box; width:100%; padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; background:#fefefc; color:#111827; font:400 13px/18px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tp_vl_search .tp_vl_input { width:220px; }
+.tp_vl_scroll { overflow-x:auto; background:#fefefc; }
+.tp_vl_table { width:100%; border-collapse:collapse; font:400 13px/19.5px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#374151; }
+.tp_vl_table th, .tp_vl_table td { border-bottom:1px solid #e5e7eb; }
+.tp_vl_table thead tr:first-child th { background:#fafaf7; color:#6b7280; font:600 11px/15.7px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing:0.44px; text-transform:uppercase; text-align:left; padding:12px 18px; white-space:nowrap; }
+.tp_vl_sort { display:inline-block; width:0; height:0; margin-left:8px; vertical-align:middle; }
+.tp_vl_table th.tp_vl_act { width:47px; }
+.tp_vl_filters td { background:#fafaf7; padding:8px 12px; vertical-align:top; }
+.tp_vl_filters .tp_vl_select { width:100%; box-sizing:border-box; height:34px; }
+.tp_vl_filters td > .tp_vl_input + .tp_vl_select { margin-top:6px; }
+.tp_vl_clear { width:30px; height:30px; border:1px solid #d1d5db; border-radius:8px; background:#fefefc; color:#374151; font:500 16px/1 Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_vl_empty { text-align:center; padding:24px 18px; color:#374151; }
+.tp_vl_foot { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:8px 20px 16px; background:#fafaf7; font:600 11px/16.5px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing:0.44px; text-transform:uppercase; color:#6b7280; }
+.tp_vl_pager { display:inline-flex; gap:6px; }
+.tp_vl_pager button { height:32px; padding:0 10px; border:1px solid #d1d5db; border-radius:8px; background:#fafaf7; color:#666; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:not-allowed; }
+
+/* ── Job Calendar View (Transport > Job Calendar View) — matched to reference ── */
+.tp_jc_page { padding:0; }
+.tp_jc_head { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:0 0 14px; }
+.tp_jc_title { display:flex; align-items:center; gap:10px; margin:0; font:700 22px/26.4px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#111827; }
+.tp_jc_title svg { width:20px; height:20px; color:#f0962d; flex:0 0 auto; }
+.tp_jc_filters { display:flex; gap:8px; }
+.tp_jc_select { height:24px; padding:0 22px 0 6px; border:1px solid #767676; border-radius:0; background:#fff; color:#374151; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_jc_box { background:#fefefc; border:1px solid #d1d5db; border-radius:10px; box-shadow:0 1px 2px rgba(17,24,39,0.04); padding:18px; }
+.tp_jc_datebar { display:flex; justify-content:flex-end; margin:0 0 14px; }
+.tp_jc_date { display:flex; width:216px; height:34px; }
+.tp_jc_addon { display:inline-flex; align-items:center; justify-content:center; width:37px; border:1px solid #d1d5db; border-right:0; border-radius:8px 0 0 8px; background:#fafaf7; color:#374151; }
+.tp_jc_addon svg { width:14px; height:14px; }
+.tp_jc_input { flex:1; min-width:0; height:34px; padding:6px 12px; border:1px solid #d1d5db; border-radius:0 8px 8px 0; background:#fefefc; color:#374151; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; box-sizing:border-box; }
+.tp_jc_toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
+.tp_jc_left, .tp_jc_right { display:inline-flex; }
+.tp_jc_center { margin:0; font:600 24px/28.8px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#111827; }
+.tp_jc_btn { height:29px; padding:0 8px; border:1px solid #ccc; border-radius:0; background:#f5f5f5; color:#333; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_jc_btn_l { border-radius:4px 0 0 4px; }
+.tp_jc_btn_r { border-radius:0 4px 4px 0; }
+.tp_jc_btn_lr { border-radius:4px; }
+.tp_jc_btn + .tp_jc_btn { margin-left:-1px; }
+.tp_jc_btn:hover { background:#e6e6e6; }
+.tp_jc_btn_on, .tp_jc_btn_on:hover { background:#ccc; }
+.tp_jc_grid { width:100%; border-collapse:collapse; table-layout:fixed; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_jc_grid th { padding:4px 6px; border:1px solid #ddd; background:#fff; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; text-align:center; }
+.tp_jc_day { height:56px; padding:0; border:1px solid #ddd; vertical-align:top; }
+.tp_jc_num { padding:2px 4px; text-align:right; color:#374151; }
+.tp_jc_out .tp_jc_num { color:#999; }
+.tp_jc_today { background:#fcf8e3; border-style:double; }
+@media (max-width: 900px) { .tp_jc_toolbar { flex-wrap:wrap; } .tp_jc_date { width:100%; } }
+
+/* ── Scheduler (Transport > Scheduler) — matched to reference ── */
+.tp_sc_page { display:flex; align-items:flex-start; gap:0; }
+.tp_sc_main { flex:1 1 auto; min-width:0; }
+.tp_sc_side { flex:0 0 137px; box-sizing:border-box; padding:0 10px; background:#fefefc; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#374151; }
+.tp_sc_toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 8px; }
+.tp_sc_grp { display:inline-flex; }
+.tp_sc_btn { height:29px; padding:0 8px; border:1px solid #ccc; border-radius:0; background:#f5f5f5; color:#333; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; margin-left:-1px; }
+.tp_sc_grp .tp_sc_btn:first-child { margin-left:0; border-radius:4px 0 0 4px; }
+.tp_sc_grp .tp_sc_btn:last-child { border-radius:0 4px 4px 0; }
+.tp_sc_btn:hover { background:#e6e6e6; }
+.tp_sc_btn_on, .tp_sc_btn_on:hover { background:#ccc; }
+.tp_sc_btn_today { background:#e6e6e6; }
+.tp_sc_center { margin:0; font:600 24px/28.8px Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:#111827; }
+.tp_sc_scroll { overflow-x:auto; border:1px solid #d1d5db; border-radius:6px; background:#fefefc; }
+.tp_sc_grid { border-collapse:collapse; width:100%; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_sc_grid th, .tp_sc_grid td { border:1px solid #ddd; padding:0; min-width:31px; height:38px; background:#fefefc; }
+.tp_sc_grid thead th { height:27px; padding:0 2px; background:#fefefc; font:700 12px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; text-align:center; white-space:nowrap; }
+.tp_sc_grid .tp_sc_res { width:150px; min-width:150px; padding:0 8px; text-align:left; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_sc_grid tbody .tp_sc_res { font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_head { display:block; margin:0 0 4px; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#d97f1a; }
+.tp_sc_radio { display:flex; align-items:center; gap:6px; margin:0 0 2px; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#d97f1a; cursor:pointer; }
+.tp_sc_radio input { margin:0; }
+.tp_sc_btns { display:flex; justify-content:space-between; margin:10px 0 0; }
+.tp_sc_filter, .tp_sc_send { height:22px; padding:1px 5px; border:1px solid #f0962d; border-radius:8px; background:#f0962d; color:#fff; font:500 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_sc_send:disabled { opacity:0.5; cursor:not-allowed; }
+.tp_sc_input { width:100%; box-sizing:border-box; height:30px; margin:8px 0 0; padding:4px 8px; border:1px solid #d1d5db; border-radius:6px; font:400 13px/20px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_sc_hr { border:0; border-top:1px solid #808080; margin:12px 0; }
+.tp_sc_evh { font:600 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; margin:0 0 6px; }
+.tp_sc_none { margin:0; color:#6b7280; }
+@media (max-width: 900px) { .tp_sc_page { flex-direction:column; } .tp_sc_side { flex:none; width:100%; } }
+
+/* ── Ops Dashboard (Transport > Ops Dashboard) — matched to reference ── */
+.tp_ops_page { background:#1f2a37; min-height:709px; padding:14px; box-sizing:border-box; font-family:Inter, Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tp_ops_head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:#2b3744; border-radius:14px; padding:12px 16px; margin:0 0 14px; }
+.tp_ops_date { width:308px; height:26px; padding:0; border:0; background:transparent; color:#fff; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; outline:none; }
+.tp_ops_clock { margin-left:auto; color:#f0962d; font:700 22px/26px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_ops_settings { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:0; background:transparent; color:rgba(255,255,255,0.45); font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_ops_cog { display:inline-block; width:12px; height:12px; border:2px solid currentColor; border-radius:50%; box-sizing:border-box; }
+.tp_ops_tv { height:32px; padding:6px 10px; border:1px solid rgba(255,255,255,0.15); border-radius:8px; background:transparent; color:rgba(255,255,255,0.7); font:600 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_ops_tv_on { background:rgba(255,255,255,0.1); color:#fff; }
+.tp_ops_shell { display:grid; grid-template-columns:266px minmax(0,447px) minmax(0,1fr); gap:14px; align-items:start; }
+.tp_ops_side { display:flex; flex-direction:column; gap:14px; }
+.tp_ops_card { background:#fff; border-radius:14px; overflow:hidden; color:#111827; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
+.tp_ops_jobs { min-height:611px; }
+.tp_ops_map { height:611px; display:flex; flex-direction:column; }
+.tp_ops_map .tp_ops_frame { flex:1 1 auto; width:100%; border:0; }
+.tp_ops_chead { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px 0; font:700 13px/15.6px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; color:#111827; }
+.tp_ops_count { display:inline-block; padding:2px 8px; border-radius:9999px; background:#f0962d; color:#fff; font:700 11px/16.5px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_ops_empty { padding:18px 6px; text-align:center; color:#9ca3af; font:400 13px/19.5px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_ops_stats { display:flex; justify-content:space-around; padding:12px 16px 18px; }
+.tp_ops_stats > div { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.tp_ops_slabel { font:600 11px/16.5px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#9ca3af; text-transform:uppercase; }
+.tp_ops_svalue { font:800 32px/40px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#111827; }
+@media (max-width: 1100px) { .tp_ops_shell { grid-template-columns:1fr; } .tp_ops_date { width:100%; } }
+
+/* View List: match the reference's compact filter row, sort arrows, favourite star and footer headers */
+.tp_vl_sort { display:inline-block; margin-left:6px; }
+.tp_vl_sort::before { content:"\21C5"; color:#9ca3af; font-size:11px; }
+.tp_vl_filters td > .tp_vl_input, .tp_vl_filters td > .tp_vl_select { width:100%; min-width:0; box-sizing:border-box; height:32px; padding:6px 8px; font-size:12px; line-height:18px; }
+.tp_vl_filters td > .tp_vl_input + .tp_vl_select { margin-top:6px; }
+.tp_vl_filters td { vertical-align:middle; }
+.tp_vl_star { width:22px; height:22px; padding:0; border:0; border-radius:50%; background:#f0962d; color:#fff; font:400 12px/22px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-align:center; cursor:pointer; }
+.tp_vl_table tfoot th { background:#fafaf7; color:#6b7280; font:600 11px/15.7px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; letter-spacing:0.44px; text-transform:uppercase; text-align:left; padding:12px 18px; white-space:nowrap; border-top:1px solid #e5e7eb; }
+
+/* View List: header divider and bordered inner panel, as in the reference */
+.tp_vl_head { border-bottom:1px solid #d1d5db; }
+.tp_vl_body { margin:15px; padding:15px; border:1px solid #d1d5db; border-radius:10px; background:#fefefc; }
+
+/* View List: column dividers and reference column widths */
+.tp_vl_table { table-layout:fixed; }
+.tp_vl_table th, .tp_vl_table td { border-right:1px solid #e5e7eb; }
+.tp_vl_table th:first-child, .tp_vl_table td:first-child { border-left:1px solid #e5e7eb; }
+.tp_vl_table thead tr:first-child th:nth-child(1) { width:13.9%; }
+.tp_vl_table thead tr:first-child th:nth-child(2) { width:9.1%; }
+.tp_vl_table thead tr:first-child th:nth-child(3) { width:11.2%; }
+.tp_vl_table thead tr:first-child th:nth-child(4) { width:8.1%; }
+.tp_vl_table thead tr:first-child th:nth-child(5) { width:7.4%; }
+.tp_vl_table thead tr:first-child th:nth-child(6) { width:11.9%; }
+.tp_vl_table thead tr:first-child th:nth-child(7) { width:13.2%; }
+.tp_vl_table thead tr:first-child th:nth-child(8) { width:9.1%; }
+.tp_vl_table thead tr:first-child th:nth-child(9) { width:11.6%; }
+.tp_vl_table thead tr:first-child th:nth-child(10) { width:4.4%; }
+.tp_vl_table th.tp_vl_act { width:4.4%; }
+
+/* View List: no outer box around Favourite Searches; only the table keeps its border */
+.tp_vl_body { margin:0; padding:15px; border:0; border-radius:0; background:transparent; }
+
+/* View List: horizontal line above the column headers */
+.tp_vl_table thead tr:first-child th { border-top:1px solid #e5e7eb; }
+
+/* View List: small stacked up/down sort arrows, as in the reference */
+.tp_vl_sort { display:inline-block; position:relative; width:6px; height:10px; margin-left:8px; vertical-align:middle; }
+.tp_vl_sort::before, .tp_vl_sort::after { content:""; position:absolute; left:0; border-left:3px solid transparent; border-right:3px solid transparent; }
+.tp_vl_sort::before { top:0; border-bottom:4px solid #9ca3af; }
+.tp_vl_sort::after { bottom:0; border-top:4px solid #9ca3af; }
+
+/* View List: travel date opens the calendar under its cell */
+.tp_vl_filters td:nth-child(2) { position:relative; }
+
+/* View List: searchable filter dropdowns (Vehicle Type, Supplier Assigned) */
+.tp_vl_dd { position:relative; }
+.tp_vl_ddbtn { width:100%; height:32px; box-sizing:border-box; padding:6px 22px 6px 8px; border:1px solid #d1d5db; border-radius:8px; background:#fefefc; color:#374151; font:400 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+.tp_vl_ddbtn_on { border-color:#f0962d; box-shadow:0 0 0 2px rgba(240,150,45,0.25); }
+.tp_vl_ddpop { position:absolute; top:100%; left:0; z-index:60; width:260px; margin-top:4px; padding:6px; box-sizing:border-box; background:#fff; border:1px solid #d1d5db; border-radius:6px; box-shadow:0 6px 16px rgba(0,0,0,0.15); }
+.tp_vl_ddsearch { width:100%; box-sizing:border-box; height:30px; margin:0 0 6px; padding:4px 8px; border:1px solid #d1d5db; border-radius:6px; font:400 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vl_ddlist { max-height:220px; overflow-y:auto; }
+.tp_vl_ddopt { display:block; width:100%; padding:6px 8px; border:0; background:transparent; text-align:left; font:400 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; cursor:pointer; }
+.tp_vl_ddopt:hover { background:#f3f4f6; }
+.tp_vl_ddhint { padding:8px; font:400 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#6b7280; }
+.tp_vl_scroll { overflow:visible; }
+
+/* View List: Travel date calendar styled like the reference date picker (scoped to the filter row) */
+.tp_vl_filters .tp_jsx_cal { position:absolute; top:100%; left:12px; z-index:70; width:228px; margin-top:2px; padding:4px; box-sizing:border-box; background:#fff; border:1px solid rgba(0,0,0,0.15); border-radius:4px; box-shadow:0 6px 12px rgba(0,0,0,0.176); font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_vl_filters .tp_jsx_cal_head { display:flex; align-items:center; justify-content:space-between; height:31px; }
+.tp_vl_filters .tp_jsx_cal_head button { width:30px; height:31px; padding:0; border:0; background:transparent; color:#374151; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; border-radius:4px; }
+.tp_vl_filters .tp_jsx_cal_head button:hover { background:#eee; }
+.tp_vl_filters .tp_jsx_cal_head span { font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; text-transform:uppercase; color:#374151; }
+.tp_vl_filters .tp_jsx_cal_grid { width:100%; border-collapse:collapse; }
+.tp_vl_filters .tp_jsx_cal_grid th { height:31px; padding:0; text-align:center; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; color:#374151; }
+.tp_vl_filters .tp_jsx_cal_grid td { padding:0; text-align:center; }
+.tp_vl_filters .tp_jsx_cal_day { width:30px; height:31px; padding:0; border:0; border-radius:4px; background:transparent; color:#374151; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; cursor:pointer; }
+.tp_vl_filters .tp_jsx_cal_day:hover { background:#eee; }
+.tp_vl_filters .tp_jsx_cal_other { color:#777; }
+.tp_vl_filters .tp_jsx_cal_sel, .tp_vl_filters .tp_jsx_cal_sel:hover { background:#006dcc; color:#fff; }
+
+/* View List calendar: undo the table header/cell styles it inherits from the list table */
+.tp_vl_table .tp_jsx_cal_grid th, .tp_vl_table .tp_jsx_cal_grid td { border:0 !important; padding:0 !important; background:transparent !important; white-space:normal !important; text-transform:none !important; letter-spacing:normal !important; min-width:0 !important; }
+.tp_vl_table .tp_jsx_cal_grid th { height:31px; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif !important; color:#374151 !important; text-align:center; }
+.tp_vl_table .tp_jsx_cal_grid td { text-align:center; }
+.tp_vl_table .tp_jsx_cal_day { width:30px !important; height:31px !important; padding:0 !important; border:0 !important; font:400 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif !important; color:#374151; background:transparent !important; border-radius:4px; }
+.tp_vl_table .tp_jsx_cal_day.tp_jsx_cal_other { color:#777 !important; }
+.tp_vl_table .tp_jsx_cal_day.tp_jsx_cal_sel { background:#006dcc !important; color:#fff !important; }
+.tp_vl_table .tp_jsx_cal_head span { text-transform:uppercase; font:700 14px/21px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vl_table .tp_jsx_cal_head button { min-width:0 !important; border:0 !important; background:transparent !important; padding:0 !important; }
+
+/* View List: let the date calendar extend past the table card instead of being cut off */
+.tp_vl_box, .tp_vl_wrap { overflow:visible; }
+
+/* View List: the calendar must sit above its click-catching backdrop so a day can be picked */
+.tp_vl_page > .tp_jsx_cal_back { z-index:60; }
+.tp_vl_filters .tp_jsx_cal { z-index:70; }
+
+/* View List: favourite search chips under the Favourite Searches label */
+.tp_vl_fav { flex-direction:column; align-items:flex-end; gap:8px; }
+.tp_vl_favs { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.tp_vl_chip { display:inline-flex; align-items:stretch; border-radius:4px; overflow:hidden; font:600 12px/18px Inter, Roboto, ui-sans-serif, system-ui, sans-serif; }
+.tp_vl_chip > span { padding:3px 10px; background:#f0962d; color:#fff; }
+.tp_vl_chipdel { display:inline-flex; align-items:center; padding:0 7px; border:0; background:#dc2626; color:#fff; cursor:pointer; }
+.tp_vl_chipdel svg { width:12px; height:12px; }

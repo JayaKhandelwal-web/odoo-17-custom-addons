@@ -70,11 +70,11 @@ const SIDEBAR_ITEMS = [
     },
     {
         key: 'transport', label: 'Transport', icon: 'truck', children: [
-            { label: 'View On Map' },
-            { label: 'View List', target: 'transport' },
-            { label: 'Job Calendar View' },
-            { label: 'Scheduler' },
-            { label: 'Ops Dashboard' },
+            { label: 'View On Map', target: 'view_on_map' },
+            { label: 'View List', target: 'transport_list' },
+            { label: 'Job Calendar View', target: 'job_calendar' },
+            { label: 'Scheduler', target: 'scheduler' },
+            { label: 'Ops Dashboard', target: 'ops_dashboard' },
         ],
     },
     {
@@ -302,7 +302,7 @@ export class TransportersShell extends Component {
         if (this.state.activePage === 'placeholder') return this.state.placeholderLabel;
         if (this.state.activePage === 'vehicle_new' && this.state.vehicleEditId) return 'Edit Vehicle';
         const labels = {
-            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors', outstanding_payments: 'Outstanding Payments', non_invoiced: 'Non-Invoiced', invoices: 'Invoices', payments: 'Payments', driver_invoices: 'Drivers Invoices', affiliates: 'Affiliate Referrals', accounting_exports: 'Accounting Exports',
+            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors', outstanding_payments: 'Outstanding Payments', non_invoiced: 'Non-Invoiced', invoices: 'Invoices', payments: 'Payments', driver_invoices: 'Drivers Invoices', affiliates: 'Affiliate Referrals', accounting_exports: 'Accounting Exports', view_on_map: 'View on map', transport_list: 'View List', job_calendar: 'Job Calendar View', scheduler: 'Scheduler', ops_dashboard: 'Ops Dashboard',
             customers: 'Customers', drivers: 'Drivers', transport: 'Vehicles', finance: 'Finance',
             settings: 'Settings',
         };
@@ -310,7 +310,7 @@ export class TransportersShell extends Component {
     }
 
     get pageParentLabel() {
-        const parents = { repeats: 'Orders', vehicle_new: 'Vehicles' };
+        const parents = { repeats: 'Orders', vehicle_new: 'Vehicles', view_on_map: 'Transport' };
         return parents[this.state.activePage] || null;
     }
 
@@ -384,6 +384,11 @@ export class TransportersShell extends Component {
         if (key === 'payments') return this.fetchPayments();
         if (key === 'driver_invoices') return this.fetchDriverInvoices();
         if (key === 'accounting_exports') return this.fetchAccountingExports();
+        if (key === 'view_on_map') return this.fetchViewOnMap();
+        if (key === 'transport_list') return this.fetchViewList();
+        if (key === 'job_calendar') return this.fetchJobCalendar();
+        if (key === 'scheduler') return this.fetchScheduler();
+        if (key === 'ops_dashboard') return this.fetchOpsDashboard();
         if (key === 'finance') return this.fetchFinance();
         if (key === 'dashboard') {
             await this.fetchDashboard();
@@ -2275,6 +2280,20 @@ export class TransportersShell extends Component {
 
     closeJobSheetCal() { this.state.jobSheetCalField = null; }
 
+    // The calendar backdrop covers the page, so forward wheel scrolling to the page's scroll container.
+    onJobSheetCalWheel(ev) {
+        const cal = document.querySelector('.tp_jsx_cal');
+        let el = cal ? cal.parentElement : null;
+        while (el && el !== document.body) {
+            const oy = getComputedStyle(el).overflowY;
+            if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) break;
+            el = el.parentElement;
+        }
+        const target = el && el !== document.body ? el : document.scrollingElement;
+        target.scrollBy(0, ev.deltaY);
+        ev.preventDefault();
+    }
+
     shiftJobSheetCal(delta) {
         const d = new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth + delta, 1);
         this.state.jobSheetCalYear = d.getFullYear();
@@ -2749,6 +2768,427 @@ export class TransportersShell extends Component {
 
     toggleAccStatus(key, ev) {
         this.state.accStatuses = { ...this.state.accStatuses, [key]: ev.target.checked };
+    }
+
+    // ── View List (Transport > View List) ──
+    // Lists transport jobs. No job rows are plotted yet, so the filters store their values and the table stays empty.
+    async fetchViewList() {
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.vlShow === undefined) {
+            Object.assign(this.state, {
+                vlShow: '10', vlFavs: [], vlSearch: '', vlOrder: '', vlDate: '', vlDateMode: 'exact',
+                vlCustomer: '', vlFrom: 'all', vlTo: 'all', vlVehicle: 'all', vlAssigned: 'all', vlDriverStatus: 'all', vlSalesDriver: 'all',
+            });
+        }
+    }
+
+    clearVlFilters() {
+        Object.assign(this.state, {
+            vlSearch: '', vlOrder: '', vlDate: '', vlDateMode: 'exact', vlCustomer: '',
+            vlFrom: 'all', vlTo: 'all', vlVehicle: 'all', vlAssigned: 'all', vlDriverStatus: 'all', vlSalesDriver: 'all',
+        });
+    }
+
+    // View List filter dropdowns: Vehicle Type and Supplier Assigned open a search box over a list (as in the reference).
+    toggleVlDd(key) {
+        this.state.vlDd = this.state.vlDd === key ? null : key;
+        this.state.vlDdSearch = '';
+    }
+
+    closeVlDd() { this.state.vlDd = null; }
+
+    // Favourite searches: the star asks for a name (as the reference does) and keeps it as a chip.
+    addVlFav() {
+        const name = window.prompt('Pease enter name of favourite searches');
+        if (!name || !name.trim()) return;
+        this.state.vlFavs = [...this.state.vlFavs, name.trim()];
+        window.alert('Saved');
+    }
+
+    removeVlFav(i) {
+        this.state.vlFavs = this.state.vlFavs.filter((_, j) => j !== i);
+    }
+
+    setVlDdSearch(ev) { this.state.vlDdSearch = ev.target.value; }
+
+    pickVlVehicle(id) {
+        this.state.vlVehicle = id;
+        this.state.vlDd = null;
+    }
+
+    pickVlSupplier(id) {
+        this.state.vlAssigned = id;
+        this.state.vlDd = null;
+    }
+
+    get vlVehicleLabel() {
+        const v = this.state.vehicleTypeRows.find((x) => String(x.id) === this.state.vlVehicle);
+        return v ? v.name : 'Vehicle Type...';
+    }
+
+    get vlVehicleOptions() {
+        const q = (this.state.vlDdSearch || '').toLowerCase();
+        return [{ id: 'all', name: 'No default' }, ...this.state.vehicleTypeRows.map((v) => ({ id: String(v.id), name: v.name }))]
+            .filter((o) => o.name.toLowerCase().includes(q));
+    }
+
+    get vlSupplierLabel() {
+        return this.state.vlAssigned === 'none' ? 'No default' : 'Supplier Assigned...';
+    }
+
+    // No supplier records exist yet, so a search can only match "No default".
+    get vlSupplierOptions() {
+        const q = (this.state.vlDdSearch || '').toLowerCase();
+        if (!q) return [];
+        return ['No default'].filter((n) => n.toLowerCase().includes(q)).map((n) => ({ id: 'none', name: n }));
+    }
+
+    setVlField(field, ev) { this.state[field] = ev.target.value; }
+
+    // Travel date: picked from the shared calendar (stored as yyyy-mm-dd, shown as dd/mm/yyyy).
+    get vlDateDisplay() {
+        return this.state.vlDate || '';
+    }
+
+    // ── Job Calendar View (Transport > Job Calendar View) ──
+    // Month, week and day grids. Jobs are not plotted yet, so the grids are empty; the filters store their values.
+    async fetchJobCalendar() {
+        if (!this.state.vehiclesRows.length) await this.fetchVehicles();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.jcView === undefined) {
+            const t = this.vomIso(new Date());
+            Object.assign(this.state, { jcView: 'month', jcAnchor: t, jcDateText: this.vomFmtUS(t).replace(/(\d+)\/(\d+)\/(\d+)/, '$2/$1/$3'), jcDriver: 'all', jcVehicle: 'all' });
+        }
+    }
+
+    get jcAnchorDate() { return this.vomParse(this.state.jcAnchor); }
+
+    jcWeekStart() {
+        const d = this.jcAnchorDate;
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    }
+
+    get jcTitle() {
+        const d = this.jcAnchorDate;
+        const v = this.state.jcView;
+        if (v === 'month') return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        if (v === 'day') return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const s = this.jcWeekStart();
+        const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
+        return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+
+    get jcHeaders() {
+        const v = this.state.jcView;
+        const d = this.jcAnchorDate;
+        if (v === 'day') return [{ key: 'day', label: d.toLocaleDateString('en-US', { weekday: 'short' }) }];
+        const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        if (v === 'month') return names.map((n) => ({ key: n, label: n }));
+        const s = this.jcWeekStart();
+        return names.map((n, i) => ({ key: n, label: `${n} ${new Date(s.getFullYear(), s.getMonth(), s.getDate() + i).getDate()}` }));
+    }
+
+    get jcRows() {
+        const v = this.state.jcView;
+        const anchor = this.jcAnchorDate;
+        const today = this.vomIso(new Date());
+        const cell = (d, out) => ({
+            iso: this.vomIso(d),
+            day: d.getDate(),
+            cls: (out ? ' tp_jc_out' : '') + (this.vomIso(d) === today ? ' tp_jc_today' : ''),
+        });
+        if (v === 'day') return [[cell(anchor, false)]];
+        const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        const start = v === 'week' ? this.jcWeekStart() : new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+        const rows = [];
+        const count = v === 'week' ? 1 : 6;
+        for (let r = 0; r < count; r++) {
+            const row = [];
+            for (let c = 0; c < 7; c++) {
+                const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7 + c);
+                row.push(cell(d, v === 'month' && d.getMonth() !== anchor.getMonth()));
+            }
+            rows.push(row);
+        }
+        return rows;
+    }
+
+    setJcView(v) { this.state.jcView = v; }
+
+    jcShift(delta) {
+        const s = this.state;
+        const d = this.jcAnchorDate;
+        let n;
+        if (s.jcView === 'month') n = new Date(d.getFullYear(), d.getMonth() + delta, 1);
+        else if (s.jcView === 'week') n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * delta);
+        else n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+        s.jcAnchor = this.vomIso(n);
+        s.jcDateText = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}/${n.getFullYear()}`;
+    }
+
+    jcToday() {
+        const now = new Date();
+        this.state.jcAnchor = this.vomIso(now);
+        this.state.jcDateText = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    }
+
+    // The date box takes dd/mm/yyyy; a valid value moves the calendar to that date.
+    setJcDate(ev) {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(ev.target.value.trim());
+        this.state.jcDateText = ev.target.value;
+        if (!m) return;
+        const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        if (isNaN(d.getTime())) return;
+        this.state.jcAnchor = this.vomIso(d);
+    }
+
+    setJcField(field, ev) { this.state[field] = ev.target.value; }
+
+    // ── Scheduler (Transport > Scheduler) ──
+    // Hour-by-hour timeline per driver or vehicle. No jobs are scheduled yet, so the rows are empty.
+    async fetchScheduler() {
+        if (!this.state.vehiclesRows.length) await this.fetchVehicles();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.schedDays === undefined) {
+            Object.assign(this.state, { schedDays: 1, schedAnchor: this.vomIso(new Date()), schedMode: 'drivers', schedFilterOpen: false, schedFilter: '' });
+        }
+    }
+
+    get schedViews() {
+        return [{ n: 1, label: '1 day' }, { n: 2, label: '2 days' }, { n: 3, label: '3 days' }, { n: 7, label: 'week' }];
+    }
+
+    get schedDates() {
+        const anchor = this.vomParse(this.state.schedAnchor);
+        const n = this.state.schedDays;
+        const start = n === 7 ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - anchor.getDay()) : anchor;
+        return Array.from({ length: n }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    }
+
+    get schedTitle() {
+        const d = this.schedDates;
+        if (d.length === 1) return d[0].toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const last = d[d.length - 1];
+        return `${d[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${last.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+
+    get schedDayHeads() {
+        return this.schedDates.map((d) => ({ key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) }));
+    }
+
+    get schedHourCols() {
+        const hours = Array.from({ length: 24 }, (_, i) => `${i % 12 === 0 ? 12 : i % 12}${i < 12 ? 'am' : 'pm'}`);
+        return this.schedDates.flatMap((d) => hours.map((h, i) => ({ key: `${this.vomIso(d)}-${i}`, label: h })));
+    }
+
+    get schedHeaderLabel() { return this.state.schedMode === 'drivers' ? 'Driver' : 'Vehicle'; }
+
+    get schedRows() {
+        const f = (this.state.schedFilter || '').toLowerCase();
+        const base = this.state.schedMode === 'drivers' ? this.state.driversRows : this.state.vehiclesRows;
+        const rows = base.filter((r) => (r.name || '').toLowerCase().includes(f)).map((r) => ({ id: `r${r.id}`, name: r.name }));
+        return [{ id: 'unassigned', name: 'Unassigned' }, ...rows];
+    }
+
+    setSchedDays(n) { this.state.schedDays = n; }
+
+    setSchedMode(mode) { this.state.schedMode = mode; }
+
+    toggleSchedFilter() { this.state.schedFilterOpen = !this.state.schedFilterOpen; }
+
+    setSchedFilter(ev) { this.state.schedFilter = ev.target.value; }
+
+    schedShift(delta) {
+        const s = this.state;
+        const d = this.vomParse(s.schedAnchor);
+        const step = s.schedDays === 7 ? 7 : s.schedDays;
+        s.schedAnchor = this.vomIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * step));
+    }
+
+    schedToday() { this.state.schedAnchor = this.vomIso(new Date()); }
+
+    // ── Ops Dashboard (Transport > Ops Dashboard) ──
+    // Live day board. No jobs exist yet, so the counts are zero; the date box and TV mode work.
+    fetchOpsDashboard() {
+        if (this.state.opsDateText === undefined) {
+            const now = new Date();
+            this.state.opsDateText = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            this.state.opsTv = false;
+        }
+    }
+
+    get opsClock() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    setOpsDate(ev) {
+        this.state.opsDateText = ev.target.value;
+    }
+
+    toggleOpsTv() {
+        const el = document.querySelector('.tp_ops_page');
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+            this.state.opsTv = false;
+        } else if (el && el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {});
+            this.state.opsTv = true;
+        }
+    }
+
+    // ── View on map (Transport > View on map) ──
+    // The map shows the default area; jobs are not plotted yet, so the date range only changes the label.
+    fetchViewOnMap() {
+        if (this.state.vomPreset === undefined) {
+            const now = new Date();
+            const t = this.vomIso(now);
+            Object.assign(this.state, {
+                vomPreset: 'today', vomPending: 'today', vomOpen: false,
+                vomStart: t, vomEnd: t, vomPStart: t, vomPEnd: t,
+                vomAwaitEnd: false, vomViewYear: now.getFullYear(), vomViewMonth: now.getMonth(),
+            });
+        }
+    }
+
+    vomIso(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    vomParse(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
+    vomFmtLong(iso) {
+        return this.vomParse(iso).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+    }
+
+    vomFmtUS(iso) {
+        const [y, m, d] = iso.split('-');
+        return `${m}/${d}/${y}`;
+    }
+
+    get vomPresets() {
+        return [
+            { key: 'today', label: 'Today' },
+            { key: 'yesterday', label: 'Yesterday' },
+            { key: 'last7', label: 'Last 7 Days' },
+            { key: 'last30', label: 'Last 30 Days' },
+            { key: 'this_month', label: 'This Month' },
+            { key: 'last_month', label: 'Last Month' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
+
+    vomPresetRange(key) {
+        const now = new Date();
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const ago = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+        switch (key) {
+            case 'yesterday': return [ago(1), ago(1)];
+            case 'last7': return [ago(6), t];
+            case 'last30': return [ago(29), t];
+            case 'this_month': return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+            case 'last_month': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+            default: return [t, t];
+        }
+    }
+
+    get vomLabel() {
+        return `${this.vomFmtLong(this.state.vomStart)} - ${this.vomFmtLong(this.state.vomEnd)}`;
+    }
+
+    get vomPStartUS() { return this.vomFmtUS(this.state.vomPStart); }
+    get vomPEndUS() { return this.vomFmtUS(this.state.vomPEnd); }
+
+    // Two month grids (6 rows each) for the Custom Range calendar.
+    get vomMonths() {
+        const s = this.state;
+        return [0, 1].map((k) => {
+            const first = new Date(s.vomViewYear, s.vomViewMonth + k, 1);
+            const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+            const days = [];
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                const iso = this.vomIso(d);
+                let cls = d.getMonth() !== first.getMonth() ? ' tp_vom_out' : '';
+                if (iso === s.vomPStart || iso === s.vomPEnd) cls += ' tp_vom_sel';
+                else if (iso > s.vomPStart && iso < s.vomPEnd) cls += ' tp_vom_mid';
+                days.push({ iso, day: d.getDate(), cls });
+            }
+            return {
+                key: `m${k}`,
+                title: first.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                days, first: k === 0, last: k === 1,
+            };
+        });
+    }
+
+    toggleVomRange() {
+        const s = this.state;
+        s.vomOpen = !s.vomOpen;
+        s.vomPending = s.vomPreset;
+        s.vomPStart = s.vomStart;
+        s.vomPEnd = s.vomEnd;
+        s.vomAwaitEnd = false;
+        const d = this.vomParse(s.vomStart);
+        s.vomViewYear = d.getFullYear();
+        s.vomViewMonth = d.getMonth();
+    }
+
+    setVomPending(key) {
+        const s = this.state;
+        s.vomPending = key;
+        s.vomAwaitEnd = false;
+        if (key !== 'custom') {
+            const [a, b] = this.vomPresetRange(key);
+            s.vomPStart = this.vomIso(a);
+            s.vomPEnd = this.vomIso(b);
+            s.vomViewYear = a.getFullYear();
+            s.vomViewMonth = a.getMonth();
+        }
+    }
+
+    // First click picks the start day, second click the end day (swapped if earlier).
+    pickVomDay(iso) {
+        const s = this.state;
+        s.vomPending = 'custom';
+        if (!s.vomAwaitEnd) {
+            s.vomPStart = iso;
+            s.vomPEnd = iso;
+            s.vomAwaitEnd = true;
+        } else {
+            if (iso < s.vomPStart) {
+                s.vomPEnd = s.vomPStart;
+                s.vomPStart = iso;
+            } else {
+                s.vomPEnd = iso;
+            }
+            s.vomAwaitEnd = false;
+        }
+    }
+
+    shiftVomMonth(delta) {
+        const s = this.state;
+        const d = new Date(s.vomViewYear, s.vomViewMonth + delta, 1);
+        s.vomViewYear = d.getFullYear();
+        s.vomViewMonth = d.getMonth();
+    }
+
+    applyVomRange() {
+        const s = this.state;
+        s.vomStart = s.vomPStart;
+        s.vomEnd = s.vomPEnd;
+        s.vomPreset = s.vomPending;
+        s.vomOpen = false;
+        s.vomAwaitEnd = false;
+    }
+
+    cancelVomRange() {
+        this.state.vomOpen = false;
+        this.state.vomAwaitEnd = false;
     }
 
     // ── Drivers Invoices (Finance > Drivers Invoices) ──
