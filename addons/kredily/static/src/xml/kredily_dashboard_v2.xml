@@ -5924,7 +5924,6 @@
                 <div class="knd2-cpv2-card" style="margin-top:16px;">
                   <div class="knd2-cpv2-section-title-row"><span>&#128202; <t t-esc="attCurrentMonthName"/> Summary</span></div>
                   <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;" t-if="!ah.absent_count">No absences this month</div>
-                  <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;" t-else=""><t t-esc="ah.absent_count"/> absent day(s) this month</div>
                 </div>
               </div>
               <div class="knd2-att-hub-side">
