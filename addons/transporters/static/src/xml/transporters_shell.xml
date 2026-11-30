@@ -1663,7 +1663,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <colgroup><col style="width:110px"/><col/></colgroup>
                                             <thead><tr><th></th><th>ALL VEHICLE TYPES</th></tr></thead>
                                             <tbody>
-                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                <t t-foreach="(state.vehicleTypeRows || [])" t-as="v" t-key="v.id">
                                                     <tr>
                                                         <td><input type="number" min="0" class="tp_dn_qty" t-att-value="state.driverLegacy.vehicleIds.includes(v.id) ? 1 : 0" disabled="disabled"/></td>
                                                         <td><t t-esc="v.name"/></td>
@@ -1985,7 +1985,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <colgroup><col style="width:110px"/><col/></colgroup>
                                             <thead><tr><th></th><th>ALL VEHICLE TYPES</th></tr></thead>
                                             <tbody>
-                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                <t t-foreach="(state.vehicleTypeRows || [])" t-as="v" t-key="v.id">
                                                     <tr>
                                                         <td><input type="number" min="0" class="tp_dn_qty" t-att-value="state.driverDraft.vehicle_ids.includes(v.id) ? 1 : 0" t-on-input="(ev) => this.setDriverVehicleQty(v.id, ev)"/></td>
                                                         <td><t t-esc="v.name"/></td>
@@ -2092,7 +2092,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                     <label class="tp_dv_label">SEARCH BY VEHICLE TYPE</label>
                                     <select class="tp_dv_input">
                                         <option value="">No default</option>
-                                        <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id"><option t-att-value="v.id + ''"><t t-esc="v.name"/></option></t>
+                                        <t t-foreach="(state.vehicleTypeRows || [])" t-as="v" t-key="v.id"><option t-att-value="v.id + ''"><t t-esc="v.name"/></option></t>
                                     </select>
                                 </div>
                                 <div class="tp_dv_field tp_dv_f_loc">
@@ -2252,7 +2252,7 @@ QR-AAA-112,Bob Jones,3C</div>
                         <div class="tp_jsx_grid">
                             <div class="tp_jsx_card">
                                 <div class="tp_jsx_dates">
-                                    <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                                    <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                                     <label class="tp_jsx_date">From
                                         <input type="text" class="tp_jsx_input" t-att-value="state.jobSheetFrom" t-on-click="() => this.openJobSheetCal('jobSheetFrom')" t-on-focus="() => this.openJobSheetCal('jobSheetFrom')" t-on-input="(ev) => this.onJobSheetInput('jobSheetFrom', ev)"/>
                                         <t t-if="state.jobSheetCalField === 'jobSheetFrom'"><t t-call="tp_jobsheet_cal"/></t>
@@ -2576,7 +2576,7 @@ QR-AAA-112,Bob Jones,3C</div>
                     <!-- ═══════════ INVOICES (Finance) ═══════════ -->
                     <t t-if="state.activePage === 'invoices'">
                         <div class="tp_ivl_page">
-                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_ivl_head">
                                 <h1 class="tp_ivl_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>List of Invoices</h1>
                             </div>
@@ -2663,7 +2663,7 @@ QR-AAA-112,Bob Jones,3C</div>
                     <!-- ═══════════ PAYMENTS (Finance) ═══════════ -->
                     <t t-if="state.activePage === 'payments'">
                         <div class="tp_pay_page">
-                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_pay_head">
                                 <h1 class="tp_pay_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>List of Payments</h1>
                             </div>
@@ -2748,7 +2748,7 @@ QR-AAA-112,Bob Jones,3C</div>
                     <!-- ═══════════ DRIVERS INVOICES (Finance) ═══════════ -->
                     <t t-if="state.activePage === 'driver_invoices'">
                         <div class="tp_dvi_page">
-                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_dvi_head">
                                 <h1 class="tp_dvi_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>List of Supplier invoices</h1>
                             </div>
@@ -2878,7 +2878,7 @@ QR-AAA-112,Bob Jones,3C</div>
                     <!-- ═══════════ ACCOUNTING EXPORTS (Finance) ═══════════ -->
                     <t t-if="state.activePage === 'accounting_exports'">
                         <div class="tp_acc_page">
-                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                             <div class="tp_acc_head">
                                 <h1 class="tp_acc_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Accounting Exports</h1>
                             </div>
@@ -2914,7 +2914,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                                 <p class="tp_acc_p tp_acc_muted">Invoices are not being sent to Xero. Tick <strong>Enabled</strong> and save to start the sync.</p>
                                                 <h4 class="tp_acc_h4">Please ensure all vehicle types have account codes and tax ID set</h4>
                                                 <div class="tp_acc_vtypes">
-                                                    <span t-foreach="state.vehicleTypeRows" t-as="vt" t-key="vt.id" class="tp_acc_vtype" t-esc="vt.name"/>
+                                                    <span t-foreach="(state.vehicleTypeRows || [])" t-as="vt" t-key="vt.id" class="tp_acc_vtype" t-esc="vt.name"/>
                                                 </div>
                                             </div>
                                             <div class="tp_acc_side">
@@ -2972,9 +2972,321 @@ QR-AAA-112,Bob Jones,3C</div>
                         </div>
                     </t>
 
+                    <!-- ═══════════ VIEW ON MAP (Transport) ═══════════ -->
+                    <t t-if="state.activePage === 'view_on_map'">
+                        <div class="tp_vom_page">
+                            <div class="tp_vom_head">
+                                <h1 class="tp_vom_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>View on map</h1>
+                                <div class="tp_vom_wrap">
+                                    <button type="button" class="tp_vom_range" t-on-click="toggleVomRange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span t-esc="vomLabel"/><span class="tp_vom_caret"></span></button>
+                                    <div t-if="state.vomOpen" t-attf-class="tp_vom_pop {{ state.vomPending === 'custom' ? 'tp_vom_pop_wide' : '' }}">
+                                        <div t-if="state.vomPending === 'custom'" class="tp_vom_cal">
+                                            <div class="tp_vom_inputs">
+                                                <label class="tp_vom_in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><input type="text" readonly="1" t-att-value="vomPStartUS"/></label>
+                                                <label class="tp_vom_in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><input type="text" readonly="1" t-att-value="vomPEndUS"/></label>
+                                            </div>
+                                            <div class="tp_vom_months">
+                                                <div t-foreach="vomMonths" t-as="m" t-key="m.key" class="tp_vom_month">
+                                                    <div class="tp_vom_mhead">
+                                                        <button t-if="m.first" type="button" class="tp_vom_nav" t-on-click="() => this.shiftVomMonth(-1)">‹</button>
+                                                        <span t-if="!m.first" class="tp_vom_nav_sp"></span>
+                                                        <span class="tp_vom_mtitle" t-esc="m.title"/>
+                                                        <button t-if="m.last" type="button" class="tp_vom_nav" t-on-click="() => this.shiftVomMonth(1)">›</button>
+                                                        <span t-if="!m.last" class="tp_vom_nav_sp"></span>
+                                                    </div>
+                                                    <div class="tp_vom_dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+                                                    <div class="tp_vom_grid">
+                                                        <button t-foreach="m.days" t-as="d" t-key="d.iso" type="button" t-attf-class="tp_vom_d{{ d.cls }}" t-on-click="() => this.pickVomDay(d.iso)" t-esc="d.day"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="tp_vom_side">
+                                            <button t-foreach="vomPresets" t-as="p" t-key="p.key" type="button" t-attf-class="tp_vom_opt {{ state.vomPending === p.key ? 'tp_vom_opt_on' : '' }}" t-on-click="() => this.setVomPending(p.key)" t-esc="p.label"/>
+                                            <div class="tp_vom_actions">
+                                                <button type="button" class="tp_vom_apply" t-on-click="applyVomRange">Apply</button>
+                                                <button type="button" class="tp_vom_cancel" t-on-click="cancelVomRange">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tp_vom_map">
+                                <iframe class="tp_vom_frame" title="Map" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&amp;layer=mapnik"></iframe>
+                            </div>
+                            </div>
+                            </t>
+
+
+                    <!-- ═══════════ VIEW LIST (Transport) ═══════════ -->
+                    <t t-if="state.activePage === 'transport_list'">
+                        <div class="tp_vl_page">
+                            <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                            <div class="tp_vl_box">
+                                <div class="tp_vl_head">
+                                    <span class="tp_vl_name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M8 19v2"/><path d="M16 19v2"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>List of Transport</span>
+                                    <span class="tp_vl_icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+                                </div>
+                                <div class="tp_vl_body">
+                                    <div class="tp_vl_fav"><span>Favourite Searches</span><div class="tp_vl_favs"><span t-foreach="(state.vlFavs || [])" t-as="f" t-key="f_index" class="tp_vl_chip"><span t-esc="f"/><button type="button" class="tp_vl_chipdel" title="Delete" t-on-click="() => this.removeVlFav(f_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></span></div></div>
+                                    <div class="tp_vl_wrap">
+                                        <div class="tp_vl_bar">
+                                            <label class="tp_vl_show">Show
+                                                <select class="tp_vl_select" t-on-change="(ev) => this.setVlField('vlShow', ev)">
+                                                    <option value="10" t-att-selected="state.vlShow === '10'">10</option>
+                                                    <option value="25" t-att-selected="state.vlShow === '25'">25</option>
+                                                    <option value="50" t-att-selected="state.vlShow === '50'">50</option>
+                                                    <option value="100" t-att-selected="state.vlShow === '100'">100</option>
+                                                </select>
+                                                entries
+                                            </label>
+                                            <label class="tp_vl_search">Search:
+                                                <input type="search" class="tp_vl_input" t-att-value="state.vlSearch" t-on-input="(ev) => this.setVlField('vlSearch', ev)"/>
+                                            </label>
+                                        </div>
+                                        <div class="tp_vl_scroll">
+                                            <table class="tp_vl_table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Order<span class="tp_vl_sort"></span></th>
+                                                        <th>Date<span class="tp_vl_sort"></span></th>
+                                                        <th>Customer</th>
+                                                        <th>From<span class="tp_vl_sort"></span></th>
+                                                        <th>To<span class="tp_vl_sort"></span></th>
+                                                        <th>Vehicle<span class="tp_vl_sort"></span></th>
+                                                        <th>Drivers</th>
+                                                        <th>Status</th>
+                                                        <th>Salesperson</th>
+                                                        <th class="tp_vl_act"></th>
+                                                    </tr>
+                                                    <tr class="tp_vl_filters">
+                                                        <td><input type="text" class="tp_vl_input" placeholder="# 123" t-att-value="state.vlOrder" t-on-input="(ev) => this.setVlField('vlOrder', ev)"/></td>
+                                                        <td>
+                                                            <input type="text" class="tp_vl_input" placeholder="Travel date..." readonly="1" t-att-value="vlDateDisplay" t-on-click="() => this.openJobSheetCal('vlDate')" t-on-focus="() => this.openJobSheetCal('vlDate')"/>
+                                                            <t t-if="state.jobSheetCalField === 'vlDate'"><t t-call="tp_jobsheet_cal"/></t>
+                                                            <select class="tp_vl_select" t-on-change="(ev) => this.setVlField('vlDateMode', ev)">
+                                                                <option value="exact" t-att-selected="state.vlDateMode === 'exact'">Exact Date</option>
+                                                                <option value="upcoming" t-att-selected="state.vlDateMode === 'upcoming'">Upcoming</option>
+                                                            </select>
+                                                        </td>
+                                                        <td><input type="text" class="tp_vl_input" placeholder="Customer..." t-att-value="state.vlCustomer" t-on-input="(ev) => this.setVlField('vlCustomer', ev)"/></td>
+                                                        <td>
+                                                            <select class="tp_vl_select" t-on-change="(ev) => this.setVlField('vlFrom', ev)">
+                                                                <option value="all">Order Status...</option>
+                                                                <option value="reserved" t-att-selected="state.vlFrom === 'reserved'">Reserved</option>
+                                                                <option value="confirmed" t-att-selected="state.vlFrom === 'confirmed'">Confirmed</option>
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <select class="tp_vl_select" t-on-change="(ev) => this.setVlField('vlTo', ev)">
+                                                                <option value="all">Supplier Status...</option>
+                                                                <option value="unassigned" t-att-selected="state.vlTo === 'unassigned'">Unassigned</option>
+                                                                <option value="assigned" t-att-selected="state.vlTo === 'assigned'">Assigned</option>
+                                                                <option value="confirmed" t-att-selected="state.vlTo === 'confirmed'">Confirmed</option>
+                                                                <option value="assigned_or_confirmed" t-att-selected="state.vlTo === 'assigned_or_confirmed'">Assigned or confirmed</option>
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <div class="tp_vl_dd">
+  <button type="button" t-attf-class="tp_vl_ddbtn {{ state.vlDd === 'vehicle' ? 'tp_vl_ddbtn_on' : '' }}" t-on-click="() => this.toggleVlDd('vehicle')" t-esc="vlVehicleLabel"/>
+  <div t-if="state.vlDd === 'vehicle'" class="tp_vl_ddpop">
+    <input type="text" class="tp_vl_ddsearch" t-att-value="state.vlDdSearch" t-on-input="setVlDdSearch"/>
+    <div class="tp_vl_ddlist">
+      <button t-foreach="vlVehicleOptions" t-as="o" t-key="o.id" type="button" class="tp_vl_ddopt" t-on-click="() => this.pickVlVehicle(o.id)" t-esc="o.name"/>
+    </div>
+  </div>
+</div>
+                                                        </td>
+                                                        <td>
+                                                            <div class="tp_vl_dd">
+  <button type="button" t-attf-class="tp_vl_ddbtn {{ state.vlDd === 'supplier' ? 'tp_vl_ddbtn_on' : '' }}" t-on-click="() => this.toggleVlDd('supplier')" t-esc="vlSupplierLabel"/>
+  <div t-if="state.vlDd === 'supplier'" class="tp_vl_ddpop">
+    <input type="text" class="tp_vl_ddsearch" t-att-value="state.vlDdSearch" t-on-input="setVlDdSearch"/>
+    <div t-if="!state.vlDdSearch" class="tp_vl_ddhint">Please enter 1 or more characters</div>
+    <div t-if="state.vlDdSearch and !vlSupplierOptions.length" class="tp_vl_ddhint">No results found</div>
+    <div class="tp_vl_ddlist">
+      <button t-foreach="vlSupplierOptions" t-as="o" t-key="o.id" type="button" class="tp_vl_ddopt" t-on-click="() => this.pickVlSupplier(o.id)" t-esc="o.name"/>
+    </div>
+  </div>
+</div>
+                                                        </td>
+                                                        <td>
+                                                            <select class="tp_vl_select" t-on-mousedown="closeVlDd" t-on-focus="closeVlDd" t-on-change="(ev) => this.setVlField('vlDriverStatus', ev)">
+  <option value="all">Driver...</option>
+  <option value="none" t-att-selected="state.vlDriverStatus === 'none'">No default</option>
+  <option value="every" t-att-selected="state.vlDriverStatus === 'every'">All</option>
+  <option value="have" t-att-selected="state.vlDriverStatus === 'have'">Have name &amp; number</option>
+  <option value="not_provided" t-att-selected="state.vlDriverStatus === 'not_provided'">Not Provided</option>
+</select>
+                                                        </td>
+                                                        <td>
+                                                            <select class="tp_vl_select" t-on-mousedown="closeVlDd" t-on-focus="closeVlDd" t-on-change="(ev) => this.setVlField('vlSalesDriver', ev)">
+  <option value="all">Driver...</option>
+  <option value="none" t-att-selected="state.vlSalesDriver === 'none'">No default</option>
+  <option t-foreach="(state.driversRows || [])" t-as="dr" t-key="dr.id" t-att-value="dr.id" t-att-selected="state.vlSalesDriver === ('' + dr.id)" t-esc="dr.name"/>
+</select>
+                                                        </td>
+                                                        <td><button type="button" class="tp_vl_star" title="Favourite" t-on-click="addVlFav">★</button></td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr><td colspan="10" class="tp_vl_empty">No data available in table</td></tr>
+                                                </tbody><tfoot><tr><th>Order</th><th>Date</th><th>Customer</th><th>From</th><th>To</th><th>Vehicle</th><th>Drivers</th><th>Status</th><th>Salesperson</th><th></th></tr></tfoot>
+                                            </table>
+                                        </div>
+                                        <div class="tp_vl_foot">
+                                            <span class="tp_vl_info">Showing 0 to 0 of 0 entries</span>
+                                            <div class="tp_vl_pager"><button type="button" disabled="1">Previous</button><button type="button" disabled="1">Next</button></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ JOB CALENDAR VIEW (Transport) ═══════════ -->
+                    <t t-if="state.activePage === 'job_calendar'">
+                        <div class="tp_jc_page">
+                            <div class="tp_jc_head">
+                                <h1 class="tp_jc_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Job Calendar View</h1>
+                                <div class="tp_jc_filters">
+                                    <select class="tp_jc_select" t-on-change="(ev) => this.setJcField('jcDriver', ev)">
+                                        <option value="all">All Drivers</option>
+                                        <option t-foreach="(state.driversRows || [])" t-as="dr" t-key="dr.id" t-att-value="dr.id" t-att-selected="state.jcDriver === ('' + dr.id)" t-esc="dr.name"/>
+                                    </select>
+                                    <select class="tp_jc_select" t-on-change="(ev) => this.setJcField('jcVehicle', ev)">
+                                        <option value="all">All Vehicles</option>
+                                        <option t-foreach="(state.vehiclesRows || [])" t-as="vh" t-key="vh.id" t-att-value="vh.id" t-att-selected="state.jcVehicle === ('' + vh.id)" t-esc="vh.name"/>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="tp_jc_box">
+                                <div class="tp_jc_datebar">
+                                    <div class="tp_jc_date">
+                                        <span class="tp_jc_addon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                        <input type="text" class="tp_jc_input" t-att-value="state.jcDateText" t-on-change="(ev) => this.setJcDate(ev)"/>
+                                    </div>
+                                </div>
+                                <div class="tp_jc_toolbar">
+                                    <div class="tp_jc_left">
+                                        <button type="button" class="tp_jc_btn tp_jc_btn_l" t-on-click="() => this.jcShift(-1)">‹</button>
+                                        <button type="button" class="tp_jc_btn tp_jc_btn_r" t-on-click="() => this.jcShift(1)">›</button>
+                                        <button type="button" class="tp_jc_btn tp_jc_btn_lr" t-on-click="jcToday">today</button>
+                                    </div>
+                                    <h2 class="tp_jc_center" t-esc="jcTitle"/>
+                                    <div class="tp_jc_right">
+                                        <button type="button" t-attf-class="tp_jc_btn tp_jc_btn_l {{ state.jcView === 'month' ? 'tp_jc_btn_on' : '' }}" t-on-click="() => this.setJcView('month')">MONTH</button>
+                                        <button type="button" t-attf-class="tp_jc_btn {{ state.jcView === 'week' ? 'tp_jc_btn_on' : '' }}" t-on-click="() => this.setJcView('week')">WEEK</button>
+                                        <button type="button" t-attf-class="tp_jc_btn tp_jc_btn_r {{ state.jcView === 'day' ? 'tp_jc_btn_on' : '' }}" t-on-click="() => this.setJcView('day')">DAY</button>
+                                    </div>
+                                </div>
+                                <table class="tp_jc_grid">
+                                    <thead><tr><th t-foreach="jcHeaders" t-as="h" t-key="h.key" t-esc="h.label"/></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="jcRows" t-as="row" t-key="row_index">
+                                            <td t-foreach="row" t-as="c" t-key="c.iso" t-attf-class="tp_jc_day{{ c.cls }}"><div class="tp_jc_num" t-esc="c.day"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ SCHEDULER (Transport) ═══════════ -->
+                    <t t-if="state.activePage === 'scheduler'">
+                        <div class="tp_sc_page">
+                            <div class="tp_sc_main">
+                                <div class="tp_sc_toolbar">
+                                    <div class="tp_sc_grp">
+                                        <button t-foreach="schedViews" t-as="v" t-key="v.n" type="button" t-attf-class="tp_sc_btn {{ state.schedDays === v.n ? 'tp_sc_btn_on' : '' }}" t-on-click="() => this.setSchedDays(v.n)" t-esc="v.label"/>
+                                        <button type="button" class="tp_sc_btn tp_sc_btn_today" t-on-click="schedToday">today</button>
+                                    </div>
+                                    <h2 class="tp_sc_center" t-esc="schedTitle"/>
+                                    <div class="tp_sc_grp">
+                                        <button type="button" class="tp_sc_btn" t-on-click="() => this.schedShift(-1)">‹</button>
+                                        <button type="button" class="tp_sc_btn" t-on-click="() => this.schedShift(1)">›</button>
+                                    </div>
+                                </div>
+                                <div class="tp_sc_scroll">
+                                    <table class="tp_sc_grid">
+                                        <thead>
+                                            <tr>
+                                                <th class="tp_sc_res" rowspan="2" t-esc="schedHeaderLabel"/>
+                                                <th t-foreach="schedDayHeads" t-as="dh" t-key="dh.key" colspan="24" t-esc="dh.label"/>
+                                            </tr>
+                                            <tr><th t-foreach="schedHourCols" t-as="hc" t-key="hc.key" t-esc="hc.label"/></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="schedRows" t-as="rw" t-key="rw.id">
+                                                <td class="tp_sc_res" t-esc="rw.name"/>
+                                                <td t-foreach="schedHourCols" t-as="hc2" t-key="hc2.key + rw.id"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="tp_sc_side">
+                                <label class="tp_sc_head">Drivers View - Vehicles View</label>
+                                <label class="tp_sc_radio"><input type="radio" name="tp_sc_mode" t-att-checked="state.schedMode === 'drivers'" t-on-change="() => this.setSchedMode('drivers')"/><span>Drivers View</span></label>
+                                <label class="tp_sc_radio"><input type="radio" name="tp_sc_mode" t-att-checked="state.schedMode === 'vehicles'" t-on-change="() => this.setSchedMode('vehicles')"/><span>Vehicles View</span></label>
+                                <div class="tp_sc_btns">
+                                    <button type="button" class="tp_sc_filter" t-on-click="toggleSchedFilter">Filter</button>
+                                    <button type="button" class="tp_sc_send" disabled="1">Send all</button>
+                                </div>
+                                <input t-if="state.schedFilterOpen" type="text" class="tp_sc_input" placeholder="Filter by name..." t-att-value="state.schedFilter" t-on-input="setSchedFilter"/>
+                                <hr class="tp_sc_hr"/>
+                                <div class="tp_sc_evh">Calendar Events</div>
+                                <p class="tp_sc_none">No events to schedule.</p>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ═══════════ OPS DASHBOARD (Transport) ═══════════ -->
+                    <t t-if="state.activePage === 'ops_dashboard'">
+                        <div class="tp_ops_page">
+                            <div class="tp_ops_head">
+                                <input type="text" class="tp_ops_date" t-att-value="state.opsDateText" t-on-change="setOpsDate"/>
+                                <span class="tp_ops_clock" t-esc="opsClock"/>
+                                <button type="button" class="tp_ops_settings"><i class="tp_ops_cog"></i>Settings</button>
+                                <button type="button" t-attf-class="tp_ops_tv {{ state.opsTv ? 'tp_ops_tv_on' : '' }}" t-on-click="toggleOpsTv">TV mode</button>
+                            </div>
+                            <div class="tp_ops_shell">
+                                <div class="tp_ops_card tp_ops_jobs">
+                                    <div class="tp_ops_chead"><span>Jobs today</span><span class="tp_ops_count">0</span></div>
+                                    <div class="tp_ops_empty">No jobs scheduled.</div>
+                                </div>
+                                <div class="tp_ops_card tp_ops_map">
+                                    <div class="tp_ops_chead"><span>Live map</span><span class="tp_ops_count">0</span></div>
+                                    <iframe class="tp_ops_frame" title="Live map" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&amp;layer=mapnik"></iframe>
+                                </div>
+                                <div class="tp_ops_side">
+                                    <div class="tp_ops_card">
+                                        <div class="tp_ops_chead"><span>Next up</span></div>
+                                        <div class="tp_ops_empty">Nothing else today.</div>
+                                    </div>
+                                    <div class="tp_ops_card">
+                                        <div class="tp_ops_chead"><span>Today</span></div>
+                                        <div class="tp_ops_stats">
+                                            <div><span class="tp_ops_slabel">Legs</span><span class="tp_ops_svalue">0</span></div>
+                                            <div><span class="tp_ops_slabel">Orders</span><span class="tp_ops_svalue">0</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="tp_ops_card">
+                                        <div class="tp_ops_chead"><span>Missing driver info</span><span class="tp_ops_count">0</span></div>
+                                        <div class="tp_ops_empty">All jobs have driver name + phone.</div>
+                                    </div>
+                                    <div class="tp_ops_card">
+                                        <div class="tp_ops_chead"><span>Holidays &amp; maintenance</span><span class="tp_ops_count">0</span></div>
+                                        <div class="tp_ops_empty">Nothing on.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
 <!-- ═══════════ REVIEW SUBMITTED CHECKS ═══════════ -->
                     <t t-if="state.activePage === 'vehicle_checks_review'">
-                        <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal"></div>
+                        <div t-if="state.jobSheetCalField" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                         <div class="tp_vr_filters">
                             <label class="tp_vr_f"><span>View Mode</span>
                                 <select class="tp_jsx_input" t-on-change="(ev) => this.setReviewField('reviewMode', ev)">
@@ -3236,7 +3548,7 @@ QR-AAA-112,Bob Jones,3C</div>
                                             <label>Vehicle types</label>
                                             <div class="tp_veh_hint">Pick every type this vehicle can be assigned as. Hold ⌘ / Ctrl to select multiple.</div>
                                             <select multiple="multiple" class="tp_cust_input tp_vn_types" t-on-change="onVehicleTypesChange">
-                                                <t t-foreach="state.vehicleTypeRows" t-as="v" t-key="v.id">
+                                                <t t-foreach="(state.vehicleTypeRows || [])" t-as="v" t-key="v.id">
                                                     <option t-att-value="v.id" t-att-selected="state.vehicleDraft.vehicle_type_ids.includes(v.id)"><t t-esc="v.name"/></option>
                                                 </t>
                                             </select>
