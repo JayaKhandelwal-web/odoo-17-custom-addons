@@ -3059,15 +3059,14 @@ export class TransportersShell extends Component {
         this.state.opsDateText = ev.target.value;
     }
 
+    // TV mode switches this page to a full-screen board in place (no browser full-screen).
     toggleOpsTv() {
-        const el = document.querySelector('.tp_ops_page');
-        if (document.fullscreenElement) {
-            document.exitFullscreen();
-            this.state.opsTv = false;
-        } else if (el && el.requestFullscreen) {
-            el.requestFullscreen().catch(() => {});
-            this.state.opsTv = true;
-        }
+        this.state.opsTv = !this.state.opsTv;
+    }
+
+    get opsDateLong() {
+        const d = this.parseJobSheetDate(this.state.opsDateText) || new Date();
+        return `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`;
     }
 
     // ── View on map (Transport > View on map) ──
