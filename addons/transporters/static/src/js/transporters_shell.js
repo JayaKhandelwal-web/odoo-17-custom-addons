@@ -59,22 +59,22 @@ const SIDEBAR_ITEMS = [
     {
         key: 'finance', label: 'Finance', icon: 'doc', children: [
             { label: 'Aged Debtors', target: 'aged_debtors' },
-            { label: 'Outstanding Payments', target: 'finance' },
-            { label: 'Non-Invoiced' },
-            { label: 'Invoices' },
-            { label: 'Payments' },
-            { label: 'Drivers Invoices' },
-            { label: 'Affiliate Referrals' },
-            { label: 'Accounting Exports' },
+            { label: 'Outstanding Payments', target: 'outstanding_payments' },
+            { label: 'Non-Invoiced', target: 'non_invoiced' },
+            { label: 'Invoices', target: 'invoices' },
+            { label: 'Payments', target: 'payments' },
+            { label: 'Drivers Invoices', target: 'driver_invoices' },
+            { label: 'Affiliate Referrals', target: 'affiliates' },
+            { label: 'Accounting Exports', target: 'accounting_exports' },
         ],
     },
     {
         key: 'transport', label: 'Transport', icon: 'truck', children: [
-            { label: 'View On Map' },
-            { label: 'View List', target: 'transport' },
-            { label: 'Job Calendar View' },
-            { label: 'Scheduler' },
-            { label: 'Ops Dashboard' },
+            { label: 'View On Map', target: 'view_on_map' },
+            { label: 'View List', target: 'transport_list' },
+            { label: 'Job Calendar View', target: 'job_calendar' },
+            { label: 'Scheduler', target: 'scheduler' },
+            { label: 'Ops Dashboard', target: 'ops_dashboard' },
         ],
     },
     {
@@ -146,6 +146,13 @@ export class TransportersShell extends Component {
             ordersStatus: 'all',
             ordersViewMode: 'list',
             ordersAdvancedSearchOpen: false,
+            ordersFavs: [],
+            pipeModalOpen: false,
+            ordersAdv: {
+                quickDate: '', startDate: '', endDate: '', dateType: 'travel_date',
+                orderStatus: [], salesStatus: [], paymentStatus: [], driverAssigned: [],
+                salesperson: [], tagsMode: 'any', tags: '', customer: '', instantPriced: '',
+            },
             ordersPage: 1,
             ordersPageSize: 10,
             ordersSortField: 'id',
@@ -165,6 +172,12 @@ export class TransportersShell extends Component {
             orderNewLineFormOpen: false,
             orderNewLineDraft: { name: '', quantity: 1, price_unit: 0 },
             orderNewSaving: false,
+            orderNewTried: false,
+            legSuggest: { start: [], end: [] },
+            legMap: {
+                start: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
+                end: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
+            },
 
             // customers
             customersRows: [],
@@ -302,7 +315,7 @@ export class TransportersShell extends Component {
         if (this.state.activePage === 'placeholder') return this.state.placeholderLabel;
         if (this.state.activePage === 'vehicle_new' && this.state.vehicleEditId) return 'Edit Vehicle';
         const labels = {
-            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors',
+            dashboard: 'Dashboard', orders: 'Orders', order_new: 'New Order', repeats: 'Repeats', vehicle_new: 'Add Vehicle', aged_debtors: 'Aged Debtors', outstanding_payments: 'Outstanding Payments', non_invoiced: 'Non-Invoiced', invoices: 'Invoices', payments: 'Payments', driver_invoices: 'Drivers Invoices', affiliates: 'Affiliate Referrals', accounting_exports: 'Accounting Exports', view_on_map: 'View on map', transport_list: 'View List', job_calendar: 'Job Calendar View', scheduler: 'Scheduler', ops_dashboard: 'Ops Dashboard',
             customers: 'Customers', drivers: 'Drivers', transport: 'Vehicles', finance: 'Finance',
             settings: 'Settings',
         };
@@ -310,7 +323,7 @@ export class TransportersShell extends Component {
     }
 
     get pageParentLabel() {
-        const parents = { repeats: 'Orders', vehicle_new: 'Vehicles' };
+        const parents = { repeats: 'Orders', vehicle_new: 'Vehicles', view_on_map: 'Transport' };
         return parents[this.state.activePage] || null;
     }
 
@@ -378,6 +391,17 @@ export class TransportersShell extends Component {
         if (key === 'vehicle_checks') return this.fetchVehicleChecks();
         if (key === 'vehicle_checks_review') return;
         if (key === 'aged_debtors') return this.fetchAgedDebtors();
+        if (key === 'outstanding_payments') return this.fetchOutstandingPayments();
+        if (key === 'non_invoiced') return this.fetchNonInvoiced();
+        if (key === 'invoices') return this.fetchInvoices();
+        if (key === 'payments') return this.fetchPayments();
+        if (key === 'driver_invoices') return this.fetchDriverInvoices();
+        if (key === 'accounting_exports') return this.fetchAccountingExports();
+        if (key === 'view_on_map') return this.fetchViewOnMap();
+        if (key === 'transport_list') return this.fetchViewList();
+        if (key === 'job_calendar') return this.fetchJobCalendar();
+        if (key === 'scheduler') return this.fetchScheduler();
+        if (key === 'ops_dashboard') return this.fetchOpsDashboard();
         if (key === 'finance') return this.fetchFinance();
         if (key === 'dashboard') {
             await this.fetchDashboard();
@@ -574,6 +598,7 @@ export class TransportersShell extends Component {
     goToOrdersPage(page) { this.state.ordersPage = page; }
 
     get ordersTotal() { return this.sortedOrdersRows.length; }
+    get ordersAllTotal() { return this.state.ordersRows.length; }
     get ordersTotalPages() { return Math.max(1, Math.ceil(this.ordersTotal / this.state.ordersPageSize)); }
     get ordersFromRecord() { return this.ordersTotal ? (this.state.ordersPage - 1) * this.state.ordersPageSize + 1 : 0; }
     get ordersToRecord() { return Math.min(this.state.ordersPage * this.state.ordersPageSize, this.ordersTotal); }
@@ -615,12 +640,14 @@ export class TransportersShell extends Component {
     async onOrdersBulkGo() {
         const ids = this.selectedOrderIds;
         if (!ids.length || !this.state.ordersBulkAction) return;
-        if (this.state.ordersBulkAction === 'delete') {
-            if (!window.confirm(`Delete ${ids.length} selected order(s)?`)) return;
-            await this.orm.unlink('transporters.order', ids);
-            this.state.ordersSelected = {};
-            await this.fetchOrders();
-        }
+        const target = this.state.ordersBulkAction;
+        const LABELS = { cancelled: 'Cancel', unconfirmed: 'Reserved', confirmed: 'Confirmed', completed: 'Completed' };
+        if (!LABELS[target]) return;
+        if (!window.confirm(`Set ${ids.length} selected order(s) to ${LABELS[target]}?`)) return;
+        await this.orm.write('transporters.order', ids, { state: target });
+        this.state.ordersSelected = {};
+        this.state.ordersBulkAction = '';
+        await this.fetchOrders();
     }
 
     // ── Orders list: row actions ──────────────────────────────────
@@ -667,6 +694,36 @@ export class TransportersShell extends Component {
         });
     }
 
+    // Pipeline popup (Orders > Pipeline): live values per stage, configured probabilities, and totals.
+    get pipelineSummary() {
+        const cols = this.kanbanColumns;
+        const byKey = (k) => cols.find((c) => c.key === k) || { count: 0, total: 0 };
+        const open = cols.filter((c) => c.key !== 'won' && c.key !== 'lost');
+        const openTotal = open.reduce((s, c) => s + c.total, 0);
+        const expectedWon = open.reduce((s, c) => s + c.weighted, 0);
+        const won = byKey('won').count;
+        const lost = byKey('lost').count;
+        const winRate = won + lost ? (won / (won + lost)) * 100 : 0;
+        let cumTotal = 0;
+        let cumWeighted = 0;
+        const rows = cols.map((c) => {
+            cumTotal += c.total;
+            cumWeighted += c.weighted;
+            return { key: c.key, label: c.label, count: c.count, total: c.total, cumTotal, prob: c.probability, cumWeighted };
+        });
+        const totalCount = cols.reduce((s, c) => s + c.count, 0);
+        return { rows, openTotal, expectedWon, won, lost, totalCount, winRate: winRate.toFixed(1) };
+    }
+
+    openPipelineModal() { this.state.pipeModalOpen = true; }
+    closePipelineModal() { this.state.pipeModalOpen = false; }
+
+    // The popup's "Full pipeline report" link opens the stage board (Kanban view).
+    pipelineFullReport() {
+        this.state.pipeModalOpen = false;
+        this.setOrdersViewMode('kanban');
+    }
+
     vehicleLabel(row) {
         return this.m2oName(row.vehicle_id);
     }
@@ -688,6 +745,7 @@ export class TransportersShell extends Component {
 
     get filteredOrdersRows() {
         const kw = (this.state.ordersSearch || '').toLowerCase().trim();
+        const a = this.state.ordersAdv;
         let rows = this.state.ordersRows;
         if (kw) {
             rows = rows.filter((r) =>
@@ -697,7 +755,76 @@ export class TransportersShell extends Component {
                 (this.m2oName(r.driver_id) || '').toLowerCase().includes(kw)
             );
         }
+        // Only options that have matching data in this module filter the list; the rest are shown but ignored.
+        const stateOpts = a.orderStatus.filter((v) => ['quote', 'unconfirmed', 'confirmed', 'completed', 'cancelled'].includes(v));
+        if (stateOpts.length) rows = rows.filter((r) => stateOpts.includes(r.state));
+        if (a.salesStatus.length) rows = rows.filter((r) => a.salesStatus.includes(r.stage));
+        const payOpts = a.paymentStatus.filter((v) => ['not_paid', 'partial', 'paid'].includes(v));
+        if (payOpts.length) rows = rows.filter((r) => payOpts.includes(r.payment_state));
+        const startIso = this.dmyToIso(a.startDate);
+        const endIso = this.dmyToIso(a.endDate);
+        if (startIso) rows = rows.filter((r) => (r.travel_date || '') >= startIso);
+        if (endIso) rows = rows.filter((r) => (r.travel_date || '') <= endIso);
+        if (a.salesperson.length) rows = rows.filter((r) => a.salesperson.includes(this.m2oName(r.user_id) || 'Unassigned'));
+        const driverOpts = a.driverAssigned.filter((v) => ['not_assigned', 'assigned'].includes(v));
+        if (driverOpts.length === 1) {
+            rows = driverOpts[0] === 'assigned' ? rows.filter((r) => !!r.driver_id) : rows.filter((r) => !r.driver_id);
+        }
+        if (a.customer) {
+            const c = a.customer.toLowerCase().trim();
+            rows = rows.filter((r) => (this.m2oName(r.customer_id) || '').toLowerCase().includes(c));
+        }
         return rows;
+    }
+
+    get quickDateOptions() {
+        return ['Today', 'Yesterday', 'Tomorrow', 'Past 7 Days', 'Past 14 Days', 'Past 30 Days',
+            'Next 7 days', 'Next 3 days', 'Next 14 days', 'Next 30 Days', 'Last Month (Nov)',
+            'This Month (Dec)', 'Next Month (Jan)', 'This Year (2026)', 'Past 3 Months', 'Past 6 Months',
+            'Past 1 Year', 'Next 3 Months', 'Next 6 Months', 'Next 1 Year', 'Custom range'];
+    }
+
+    get ordersSalespeople() {
+        const names = new Set();
+        (this.state.ordersRows || []).forEach((r) => { const n = this.m2oName(r.user_id); if (n) names.add(n); });
+        return [...names].sort();
+    }
+
+    // Favourite searches (Orders): the star asks for a name and keeps it as a chip, as on View List.
+    addOrdersFav() {
+        const name = window.prompt('Pease enter name of favourite searches');
+        if (!name || !name.trim()) return;
+        this.state.ordersFavs = [...this.state.ordersFavs, name.trim()];
+        window.alert('Saved');
+    }
+
+    removeOrdersFav(i) {
+        this.state.ordersFavs = this.state.ordersFavs.filter((_, j) => j !== i);
+    }
+
+    setOrdersAdv(key, value) {
+        this.state.ordersAdv[key] = value;
+        this.state.ordersPage = 1;
+    }
+
+    onOrdersAdvValue(key, ev) { this.setOrdersAdv(key, ev.target.value); }
+
+    openOrdersAdvDate(ev) {
+        // Open the browser's calendar as soon as the date field is clicked
+        try { if (ev.target.showPicker) ev.target.showPicker(); } catch (e) { /* not allowed in this browser state */ }
+    }
+
+    onOrdersAdvMulti(key, ev) {
+        this.setOrdersAdv(key, [...ev.target.selectedOptions].map((o) => o.value).filter(Boolean));
+    }
+
+    clearOrdersAdv() {
+        this.state.ordersAdv = {
+            quickDate: '', startDate: '', endDate: '', dateType: 'travel_date',
+            orderStatus: [], salesStatus: [], paymentStatus: [], driverAssigned: [],
+            salesperson: [], tagsMode: 'any', tags: '', customer: '', instantPriced: '',
+        };
+        this.state.ordersPage = 1;
     }
 
     // ── New order (full-page create flow) ─────────────────────────
@@ -719,6 +846,7 @@ export class TransportersShell extends Component {
         this.state.orderNewLineFormOpen = false;
         this.state.orderNewLineDraft = { name: '', quantity: 1, price_unit: 0 };
         this.state.orderNewSaving = false;
+        this.state.orderNewTried = false;
     }
 
     onCancelNewOrder() {
@@ -736,11 +864,52 @@ export class TransportersShell extends Component {
 
     // -- Transport leg mini-form --
     openLegForm() {
-        this.state.orderNewLegDraft = { pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '' };
+        this.state.orderNewLegDraft = {
+            pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '',
+            journey_price: '', notes: '', cargo: '', manifest: 'default', fixed_end: false, return_journey: false,
+        };
         this.state.orderNewLegFormOpen = true;
     }
 
     cancelLegForm() { this.state.orderNewLegFormOpen = false; }
+
+    onLegDraftCheck(field, ev) {
+        this.state.orderNewLegDraft[field] = ev.target.checked;
+    }
+
+    // Live map and location search for the Add Transport popup (OpenStreetMap, as on the Ops Dashboard).
+    mapSrcFor(lat, lon) {
+        const d = 0.08;
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${lon - d}%2C${lat - d}%2C${lon + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lon}`;
+    }
+
+    onLegLocInput(field, key, ev) {
+        const q = ev.target.value;
+        this.state.orderNewLegDraft[field] = q;
+        this._legTimers = this._legTimers || {};
+        clearTimeout(this._legTimers[key]);
+        if (!q || q.trim().length < 3) {
+            this.state.legSuggest[key] = [];
+            return;
+        }
+        this._legTimers[key] = setTimeout(() => this.searchLegLoc(q, key), 300);
+    }
+
+    async searchLegLoc(q, key) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+            const rows = await res.json();
+            this.state.legSuggest[key] = rows.map((r) => ({ key: r.place_id, name: r.display_name, lat: r.lat, lon: r.lon }));
+        } catch (e) {
+            this.state.legSuggest[key] = [];
+        }
+    }
+
+    pickLegLoc(field, key, p) {
+        this.state.orderNewLegDraft[field] = p.name;
+        this.state.legSuggest[key] = [];
+        this.state.legMap[key] = this.mapSrcFor(p.lat, p.lon);
+    }
 
     onLegDraftFieldInput(field, ev) {
         this.state.orderNewLegDraft[field] = ev.target.value;
@@ -771,8 +940,14 @@ export class TransportersShell extends Component {
 
     // -- Product mini-form --
     openLineForm() {
-        this.state.orderNewLineDraft = { name: '', quantity: 1, price_unit: 0 };
+        this.state.orderNewLineDraft = { name: '', category: '', quantity: 1, price_unit: 0, notes: '' };
         this.state.orderNewLineFormOpen = true;
+    }
+
+    // Price shown in the Add Product popup: quantity x unit price.
+    get lineDraftAmount() {
+        const d = this.state.orderNewLineDraft;
+        return ((parseFloat(d.quantity) || 0) * (parseFloat(d.price_unit) || 0)).toFixed(2);
     }
 
     cancelLineForm() { this.state.orderNewLineFormOpen = false; }
@@ -783,7 +958,7 @@ export class TransportersShell extends Component {
 
     saveLineForm() {
         const draft = this.state.orderNewLineDraft;
-        if (!draft.name) return;
+        if (!draft.name || !draft.name.trim()) return;
         this.state.orderNewDraft.lines = [...this.state.orderNewDraft.lines, { ...draft }];
         this.state.orderNewLineFormOpen = false;
     }
@@ -802,12 +977,20 @@ export class TransportersShell extends Component {
         return this.state.orderNewDraft.legs.length > 0 || this.state.orderNewDraft.lines.length > 0;
     }
 
+    // Required-field messages for the New order form; shown after Create order is clicked.
+    get orderNewErrors() {
+        const d = this.state.orderNewDraft;
+        return {
+            name: d.company_name || d.customer_name ? '' : 'Enter a company or customer name.',
+            email: d.customer_email ? '' : 'The email address field is required.',
+        };
+    }
+
     async onCreateOrder() {
         const draft = this.state.orderNewDraft;
-        if (!draft.customer_name && !draft.customer_email) {
-            window.alert('Please enter a customer name or email.');
-            return;
-        }
+        this.state.orderNewTried = true;
+        const errs = this.orderNewErrors;
+        if (errs.name || errs.email) return;
         this.state.orderNewSaving = true;
         try {
             let customerId;
@@ -833,7 +1016,7 @@ export class TransportersShell extends Component {
                 leg_ids: draft.legs.map((leg) => [0, 0, {
                     pickup_location: leg.pickup_location || '',
                     drop_location: leg.drop_location || '',
-                    travel_date: leg.travel_date || false,
+                    travel_date: this.dmyToIso(leg.travel_date) || false,
                     travel_time: leg.travel_time || '',
                     vehicle_id: leg.vehicle_id ? parseInt(leg.vehicle_id, 10) : false,
                     driver_id: leg.driver_id ? parseInt(leg.driver_id, 10) : false,
@@ -1031,8 +1214,8 @@ export class TransportersShell extends Component {
             past1y: [daysAgo(365), now],
         }[v];
         if (range) {
-            this.state.customersDateStart = fmt(range[0]);
-            this.state.customersDateEnd = fmt(range[1]);
+            this.state.customersDateStart = this.fmtJobSheetDate(range[0]);
+            this.state.customersDateEnd = this.fmtJobSheetDate(range[1]);
         }
         this.state.customersPage = 1;
     }
@@ -1100,13 +1283,15 @@ export class TransportersShell extends Component {
         if (nameEmail) {
             rows = rows.filter((r) => (r.name || '').toLowerCase().includes(nameEmail) || (r.email || '').toLowerCase().includes(nameEmail));
         }
-        if (s.customersDateStart || s.customersDateEnd) {
+        const custStartIso = this.dmyToIso(s.customersDateStart);
+        const custEndIso = this.dmyToIso(s.customersDateEnd);
+        if (custStartIso || custEndIso) {
             const field = s.customersDateType === 'last_order' ? 'transporters_last_order_date' : 'create_date';
             rows = rows.filter((r) => {
                 const day = (r[field] || '').split(' ')[0];
                 if (!day) return false;
-                if (s.customersDateStart && day < s.customersDateStart) return false;
-                if (s.customersDateEnd && day > s.customersDateEnd) return false;
+                if (custStartIso && day < custStartIso) return false;
+                if (custEndIso && day > custEndIso) return false;
                 return true;
             });
         }
@@ -2260,14 +2445,44 @@ export class TransportersShell extends Component {
         return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
+    // Calendar fields may be nested, e.g. 'ordersAdv.startDate'.
+    calGet(path) { return path.split('.').reduce((o, k) => (o ? o[k] : undefined), this.state); }
+
+    calSet(path, value) {
+        const parts = path.split('.');
+        const last = parts.pop();
+        const obj = parts.reduce((o, k) => o[k], this.state);
+        obj[last] = value;
+    }
+
+    // Calendar text (dd/mm/yyyy) to ISO (yyyy-mm-dd) for filters and saving; '' when empty or invalid.
+    dmyToIso(s) {
+        const d = this.parseJobSheetDate(s);
+        return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+    }
+
     openJobSheetCal(field) {
-        const d = this.parseJobSheetDate(this.state[field]) || new Date();
+        const d = this.parseJobSheetDate(this.calGet(field)) || new Date();
         this.state.jobSheetCalField = field;
         this.state.jobSheetCalYear = d.getFullYear();
         this.state.jobSheetCalMonth = d.getMonth();
     }
 
     closeJobSheetCal() { this.state.jobSheetCalField = null; }
+
+    // The calendar backdrop covers the page, so forward wheel scrolling to the page's scroll container.
+    onJobSheetCalWheel(ev) {
+        const cal = document.querySelector('.tp_jsx_cal');
+        let el = cal ? cal.parentElement : null;
+        while (el && el !== document.body) {
+            const oy = getComputedStyle(el).overflowY;
+            if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) break;
+            el = el.parentElement;
+        }
+        const target = el && el !== document.body ? el : document.scrollingElement;
+        target.scrollBy(0, ev.deltaY);
+        ev.preventDefault();
+    }
 
     shiftJobSheetCal(delta) {
         const d = new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth + delta, 1);
@@ -2276,7 +2491,7 @@ export class TransportersShell extends Component {
     }
 
     pickJobSheetDate(iso) {
-        this.state[this.state.jobSheetCalField] = iso;
+        this.calSet(this.state.jobSheetCalField, iso);
         this.state.jobSheetCalField = null;
     }
 
@@ -2288,7 +2503,7 @@ export class TransportersShell extends Component {
     get jobSheetCalWeeks() {
         const y = this.state.jobSheetCalYear;
         const m = this.state.jobSheetCalMonth;
-        const sel = this.state.jobSheetCalField ? this.state[this.state.jobSheetCalField] : '';
+        const sel = this.state.jobSheetCalField ? this.calGet(this.state.jobSheetCalField) : '';
         const todayIso = this.fmtJobSheetDate(new Date());
         let cur = new Date(y, m, 1 - new Date(y, m, 1).getDay());
         const weeks = [];
@@ -2579,6 +2794,724 @@ export class TransportersShell extends Component {
     }
 
     fix2(value) { return Number(value || 0).toFixed(2); }
+
+    // ── Outstanding Payments (Finance > Outstanding Payments) ──
+    // Unpaid orders from transporters.order.amount_due. There are no invoices yet.
+    async fetchOutstandingPayments() {
+        const orders = await this.orm.searchRead('transporters.order', [['amount_due', '>', 0]],
+            ['name', 'customer_id', 'amount_due', 'travel_date', 'order_date'], { order: 'id desc', limit: 500 });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        this.state.opOrders = orders.map((o) => {
+            const due = o.travel_date || o.order_date;
+            const dueDate = due ? new Date(`${due}T00:00:00`) : today;
+            const days = Math.max(0, Math.floor((today - dueDate) / 86400000));
+            return { id: o.id, name: o.name, customer: o.customer_id ? o.customer_id[1] : '', due: due || '', days, amount: o.amount_due || 0 };
+        }).sort((a, b) => b.days - a.days);
+        this.state.opLoaded = true;
+    }
+
+    get opTotal() { return (this.state.opOrders || []).reduce((s, o) => s + o.amount, 0); }
+
+    get opOverdueCount() { return (this.state.opOrders || []).filter((o) => o.days > 0).length; }
+
+    get opOldestDays() { return (this.state.opOrders || []).reduce((m, o) => Math.max(m, o.days), 0); }
+
+    // ── Non-Invoiced Jobs (Finance > Non-Invoiced) ──
+    // There are no invoices yet, so every confirmed or completed order is treated as non-invoiced.
+    async fetchNonInvoiced() {
+        if (this.state.nvReserved === undefined) {
+            this.state.nvReserved = false;
+            this.state.nvConfirmed = true;
+            this.state.nvCompleted = true;
+            this.state.nvShow = '10';
+            this.state.nvSearch = '';
+            this.state.nvSelected = [];
+        }
+        this.state.nvRows = await this.orm.searchRead('transporters.order',
+            [['state', 'in', ['unconfirmed', 'confirmed', 'completed']]],
+            ['name', 'state', 'customer_id', 'order_date', 'travel_date', 'amount_total'],
+            { order: 'id desc', limit: 500 });
+    }
+
+    // ── Invoices (Finance > Invoices) ──
+    // There is no invoice model in this module yet, so the list is always empty.
+    async fetchInvoices() {
+        if (this.state.invAdvOpen === undefined) {
+            this.state.invAdvOpen = false;
+            this.state.invQuick = 'all';
+            this.state.invStart = '';
+            this.state.invEnd = '';
+            this.state.invStatus = [];
+            this.state.invDrafts = false;
+            this.state.invTagMode = 'any';
+            this.state.invTags = '';
+            this.state.invShow = '10';
+            this.state.invSearch = '';
+        }
+    }
+
+    // Quick Dates options, labelled from the current date like the reference.
+    get invQuickOptions() {
+        const now = new Date();
+        const mon = (offset) => new Date(now.getFullYear(), now.getMonth() + offset, 1).toLocaleString('en-US', { month: 'short' });
+        return [
+            { value: 'all', label: 'All' },
+            { value: 'today', label: 'Today' },
+            { value: 'yesterday', label: 'Yesterday' },
+            { value: 'tomorrow', label: 'Tomorrow' },
+            { value: 'past7', label: 'Past 7 Days' },
+            { value: 'past14', label: 'Past 14 Days' },
+            { value: 'past30', label: 'Past 30 Days' },
+            { value: 'next7', label: 'Next 7 days' },
+            { value: 'next3', label: 'Next 3 days' },
+            { value: 'next14', label: 'Next 14 days' },
+            { value: 'next30', label: 'Next 30 Days' },
+            { value: 'last_month', label: `Last Month (${mon(-1)})` },
+            { value: 'this_month', label: `This Month (${mon(0)})` },
+            { value: 'next_month', label: `Next Month (${mon(1)})` },
+            { value: 'this_year', label: `This Year (${now.getFullYear()})` },
+            { value: 'past3m', label: 'Past 3 Months' },
+            { value: 'past6m', label: 'Past 6 Months' },
+            { value: 'past1y', label: 'Past 1 Year' },
+            { value: 'next3m', label: 'Next 3 Months' },
+            { value: 'next6m', label: 'Next 6 Months' },
+            { value: 'next1y', label: 'Next 1 Year' },
+            { value: 'custom', label: 'Custom range' },
+        ];
+    }
+
+    toggleInvAdv() {
+        this.state.invAdvOpen = !this.state.invAdvOpen;
+    }
+
+    // ── Payments (Finance > Payments) ──
+    // No payment records exist in this module yet, so the list is always empty.
+    async fetchPayments() {
+        if (this.state.payAdvOpen === undefined) {
+            this.state.payAdvOpen = false;
+            this.state.payQuick = 'all';
+            this.state.payStart = '';
+            this.state.payEnd = '';
+            this.state.payMin = '';
+            this.state.payMax = '';
+            this.state.payOrderId = '';
+            this.state.payInvoiceId = '';
+            this.state.payCustomer = '';
+            this.state.payShow = '10';
+        }
+    }
+
+    togglePayAdv() {
+        this.state.payAdvOpen = !this.state.payAdvOpen;
+    }
+
+    // ── Accounting Exports (Finance > Accounting Exports) ──
+    // Xero is not connected and no export files exist yet, so Authorize, Save and Download only set local state.
+    async fetchAccountingExports() {
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        if (this.state.accTab === undefined) {
+            this.state.accTab = 'xero_sync';
+            this.state.accEnabled = false;
+            this.state.accStatuses = { unpaid: true, part_paid: true, paid: true };
+            this.state.accStart = '';
+            this.state.accEnd = '';
+            this.state.accQbStart = '';
+            this.state.accQbEnd = '';
+        }
+    }
+
+    get accTabs() {
+        return [
+            { key: 'xero_sync', label: 'Xero Sync' },
+            { key: 'xero_export', label: 'Xero Export' },
+            { key: 'quickbooks_export', label: 'Quickbooks Export' },
+            { key: 'freshbooks_sync', label: 'Freshbooks Sync' },
+            { key: 'freeagent_sync', label: 'Freeagent Sync' },
+            { key: 'sage_export', label: 'Sage Export' },
+            { key: 'myob_export', label: 'Myob Export' },
+        ];
+    }
+
+    get accExport() {
+        if (this.state.accTab === 'quickbooks_export') return { title: 'Quickbooks Export', start: 'accQbStart', end: 'accQbEnd' };
+        return { title: 'Xero Export', start: 'accStart', end: 'accEnd' };
+    }
+
+    get accSorry() {
+        const map = {
+            freshbooks_sync: ['Freshbooks Sync', 'Freshbooks'],
+            freeagent_sync: ['Freeagent Sync', 'Freeagent'],
+            sage_export: ['Sage Export', 'Sage'],
+            myob_export: ['MYOB Export', 'MYOB'],
+        };
+        const [title, name] = map[this.state.accTab] || ['', ''];
+        return { title, name };
+    }
+
+    setAccTab(key) {
+        this.state.accTab = key;
+        this.state.jobSheetCalField = null;
+    }
+
+    toggleAccEnabled(ev) { this.state.accEnabled = ev.target.checked; }
+
+    toggleAccStatus(key, ev) {
+        this.state.accStatuses = { ...this.state.accStatuses, [key]: ev.target.checked };
+    }
+
+    // ── View List (Transport > View List) ──
+    // Lists transport jobs. No job rows are plotted yet, so the filters store their values and the table stays empty.
+    async fetchViewList() {
+        if (!this.state.vehicleTypeRows.length) await this.fetchVehicleTypes();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.vlShow === undefined) {
+            Object.assign(this.state, {
+                vlShow: '10', vlFavs: [], vlSearch: '', vlOrder: '', vlDate: '', vlDateMode: 'exact',
+                vlCustomer: '', vlFrom: 'all', vlTo: 'all', vlVehicle: 'all', vlAssigned: 'all', vlDriverStatus: 'all', vlSalesDriver: 'all',
+            });
+        }
+    }
+
+    clearVlFilters() {
+        Object.assign(this.state, {
+            vlSearch: '', vlOrder: '', vlDate: '', vlDateMode: 'exact', vlCustomer: '',
+            vlFrom: 'all', vlTo: 'all', vlVehicle: 'all', vlAssigned: 'all', vlDriverStatus: 'all', vlSalesDriver: 'all',
+        });
+    }
+
+    // View List filter dropdowns: Vehicle Type and Supplier Assigned open a search box over a list (as in the reference).
+    toggleVlDd(key) {
+        this.state.vlDd = this.state.vlDd === key ? null : key;
+        this.state.vlDdSearch = '';
+    }
+
+    closeVlDd() { this.state.vlDd = null; }
+
+    // Favourite searches: the star asks for a name (as the reference does) and keeps it as a chip.
+    addVlFav() {
+        const name = window.prompt('Pease enter name of favourite searches');
+        if (!name || !name.trim()) return;
+        this.state.vlFavs = [...this.state.vlFavs, name.trim()];
+        window.alert('Saved');
+    }
+
+    removeVlFav(i) {
+        this.state.vlFavs = this.state.vlFavs.filter((_, j) => j !== i);
+    }
+
+    setVlDdSearch(ev) { this.state.vlDdSearch = ev.target.value; }
+
+    pickVlVehicle(id) {
+        this.state.vlVehicle = id;
+        this.state.vlDd = null;
+    }
+
+    pickVlSupplier(id) {
+        this.state.vlAssigned = id;
+        this.state.vlDd = null;
+    }
+
+    get vlVehicleLabel() {
+        const v = this.state.vehicleTypeRows.find((x) => String(x.id) === this.state.vlVehicle);
+        return v ? v.name : 'Vehicle Type...';
+    }
+
+    get vlVehicleOptions() {
+        const q = (this.state.vlDdSearch || '').toLowerCase();
+        return [{ id: 'all', name: 'No default' }, ...this.state.vehicleTypeRows.map((v) => ({ id: String(v.id), name: v.name }))]
+            .filter((o) => o.name.toLowerCase().includes(q));
+    }
+
+    get vlSupplierLabel() {
+        return this.state.vlAssigned === 'none' ? 'No default' : 'Supplier Assigned...';
+    }
+
+    // No supplier records exist yet, so a search can only match "No default".
+    get vlSupplierOptions() {
+        const q = (this.state.vlDdSearch || '').toLowerCase();
+        if (!q) return [];
+        return ['No default'].filter((n) => n.toLowerCase().includes(q)).map((n) => ({ id: 'none', name: n }));
+    }
+
+    setVlField(field, ev) { this.state[field] = ev.target.value; }
+
+    // Travel date: picked from the shared calendar (stored as yyyy-mm-dd, shown as dd/mm/yyyy).
+    get vlDateDisplay() {
+        return this.state.vlDate || '';
+    }
+
+    // ── Job Calendar View (Transport > Job Calendar View) ──
+    // Month, week and day grids. Jobs are not plotted yet, so the grids are empty; the filters store their values.
+    async fetchJobCalendar() {
+        if (!this.state.vehiclesRows.length) await this.fetchVehicles();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.jcView === undefined) {
+            const t = this.vomIso(new Date());
+            Object.assign(this.state, { jcView: 'month', jcAnchor: t, jcDateText: this.vomFmtUS(t).replace(/(\d+)\/(\d+)\/(\d+)/, '$2/$1/$3'), jcDriver: 'all', jcVehicle: 'all' });
+        }
+    }
+
+    // The date box (dd/mm/yyyy, set by the calendar or by typing) is the source of the shown month.
+    get jcAnchorDate() { return this.parseJobSheetDate(this.state.jcDateText) || this.vomParse(this.state.jcAnchor); }
+
+    jcWeekStart() {
+        const d = this.jcAnchorDate;
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    }
+
+    get jcTitle() {
+        const d = this.jcAnchorDate;
+        const v = this.state.jcView;
+        if (v === 'month') return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        if (v === 'day') return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const s = this.jcWeekStart();
+        const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
+        return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+
+    get jcHeaders() {
+        const v = this.state.jcView;
+        const d = this.jcAnchorDate;
+        if (v === 'day') return [{ key: 'day', label: d.toLocaleDateString('en-US', { weekday: 'short' }) }];
+        const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        if (v === 'month') return names.map((n) => ({ key: n, label: n }));
+        const s = this.jcWeekStart();
+        return names.map((n, i) => ({ key: n, label: `${n} ${new Date(s.getFullYear(), s.getMonth(), s.getDate() + i).getDate()}` }));
+    }
+
+    get jcRows() {
+        const v = this.state.jcView;
+        const anchor = this.jcAnchorDate;
+        const today = this.vomIso(new Date());
+        const cell = (d, out) => ({
+            iso: this.vomIso(d),
+            day: d.getDate(),
+            cls: (out ? ' tp_jc_out' : '') + (this.vomIso(d) === today ? ' tp_jc_today' : ''),
+        });
+        if (v === 'day') return [[cell(anchor, false)]];
+        const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        const start = v === 'week' ? this.jcWeekStart() : new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+        const rows = [];
+        const count = v === 'week' ? 1 : 6;
+        for (let r = 0; r < count; r++) {
+            const row = [];
+            for (let c = 0; c < 7; c++) {
+                const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7 + c);
+                row.push(cell(d, v === 'month' && d.getMonth() !== anchor.getMonth()));
+            }
+            rows.push(row);
+        }
+        return rows;
+    }
+
+    // Week and day views use a time grid: one row per hour, one column per day (as in the reference).
+    get jcDayCols() {
+        const v = this.state.jcView;
+        if (v === 'day') {
+            const d = this.jcAnchorDate;
+            return [{ key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'long' }) }];
+        }
+        const s = this.jcWeekStart();
+        return Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i);
+            return { key: this.vomIso(d), label: d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (d.getMonth() + 1) + '/' + d.getDate() };
+        });
+    }
+
+    get jcHours() {
+        return Array.from({ length: 24 }, (_, i) => ({ key: 'h' + i, label: (i % 12 === 0 ? 12 : i % 12) + (i < 12 ? 'am' : 'pm') }));
+    }
+
+    setJcView(v) { this.state.jcView = v; }
+
+    jcShift(delta) {
+        const s = this.state;
+        const d = this.jcAnchorDate;
+        let n;
+        if (s.jcView === 'month') n = new Date(d.getFullYear(), d.getMonth() + delta, 1);
+        else if (s.jcView === 'week') n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * delta);
+        else n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+        s.jcAnchor = this.vomIso(n);
+        s.jcDateText = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}/${n.getFullYear()}`;
+    }
+
+    jcToday() {
+        const now = new Date();
+        this.state.jcAnchor = this.vomIso(now);
+        this.state.jcDateText = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    }
+
+    // The date box takes dd/mm/yyyy; a valid value moves the calendar to that date.
+    setJcDate(ev) {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(ev.target.value.trim());
+        this.state.jcDateText = ev.target.value;
+        if (!m) return;
+        const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        if (isNaN(d.getTime())) return;
+        this.state.jcAnchor = this.vomIso(d);
+    }
+
+    setJcField(field, ev) { this.state[field] = ev.target.value; }
+
+    // ── Scheduler (Transport > Scheduler) ──
+    // Hour-by-hour timeline per driver or vehicle. No jobs are scheduled yet, so the rows are empty.
+    async fetchScheduler() {
+        if (!this.state.vehiclesRows.length) await this.fetchVehicles();
+        if (!this.state.driversRows.length) await this.fetchDrivers();
+        if (this.state.schedDays === undefined) {
+            Object.assign(this.state, { schedDays: 1, schedDate: this.fmtJobSheetDate(new Date()), schedMode: 'drivers', schedFilterOpen: false, schedFilter: '', schedTypes: [] });
+        }
+    }
+
+    get schedViews() {
+        return [{ n: 1, label: '1 day' }, { n: 2, label: '2 days' }, { n: 3, label: '3 days' }, { n: 7, label: 'week' }];
+    }
+
+    get schedAnchorDate() {
+        return this.parseJobSheetDate(this.state.schedDate) || new Date();
+    }
+
+    // Shown in the date box as in the reference, e.g. "Mon, 30 Nov 2026".
+    get schedDateLabel() {
+        const d = this.schedAnchorDate;
+        const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const mon = d.toLocaleDateString('en-US', { month: 'short' });
+        return `${wd}, ${String(d.getDate()).padStart(2, '0')} ${mon} ${d.getFullYear()}`;
+    }
+
+    get schedDates() {
+        const anchor = this.schedAnchorDate;
+        const n = this.state.schedDays;
+        const start = n === 7 ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - anchor.getDay()) : anchor;
+        return Array.from({ length: n }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    }
+
+    get schedDayHeads() {
+        return this.schedDates.map((d) => ({ key: this.vomIso(d), label: `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getMonth() + 1}/${d.getDate()}` }));
+    }
+
+    get schedHourCols() {
+        const hours = Array.from({ length: 24 }, (_, i) => `${i % 12 === 0 ? 12 : i % 12}${i < 12 ? 'am' : 'pm'}`);
+        return this.schedDates.flatMap((d) => hours.map((h, i) => ({ key: `${this.vomIso(d)}-${i}`, label: h })));
+    }
+
+    get schedHeaderLabel() { return this.state.schedMode === 'drivers' ? 'Driver' : 'Vehicle'; }
+
+    get schedRows() {
+        const f = (this.state.schedFilter || '').toLowerCase();
+        const base = this.state.schedMode === 'drivers' ? this.state.driversRows : this.state.vehiclesRows;
+        const rows = base.filter((r) => (r.name || '').toLowerCase().includes(f)).map((r) => ({ id: `r${r.id}`, name: r.name }));
+        return [{ id: 'unassigned', name: 'Unassigned' }, { id: 'events', name: 'Calendar Events' }, ...rows];
+    }
+
+    setSchedDays(n) { this.state.schedDays = n; }
+
+    setSchedMode(mode) { this.state.schedMode = mode; }
+
+    toggleSchedFilter() { this.state.schedFilterOpen = !this.state.schedFilterOpen; }
+
+    setSchedFilter(ev) { this.state.schedFilter = ev.target.value; }
+
+    setSchedSend(open) { this.state.schedSendOpen = open; }
+
+    // Filter list: click a vehicle type to select it (highlighted in blue, as in the reference).
+    toggleSchedType(id) {
+        const cur = this.state.schedTypes || [];
+        this.state.schedTypes = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    }
+
+    schedShift(delta) {
+        const s = this.state;
+        const d = this.schedAnchorDate;
+        const step = s.schedDays === 7 ? 7 : s.schedDays;
+        s.schedDate = this.fmtJobSheetDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * step));
+    }
+
+    schedToday() { this.state.schedDate = this.fmtJobSheetDate(new Date()); }
+
+    // ── Ops Dashboard (Transport > Ops Dashboard) ──
+    // Live day board. No jobs exist yet, so the counts are zero; the date box and TV mode work.
+    fetchOpsDashboard() {
+        if (this.state.opsDateText === undefined) {
+            const now = new Date();
+            this.state.opsDateText = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            this.state.opsTv = false;
+        }
+    }
+
+    get opsClock() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    setOpsDate(ev) {
+        this.state.opsDateText = ev.target.value;
+    }
+
+    // TV mode switches this page to a full-screen board in place (no browser full-screen).
+    toggleOpsTv() {
+        this.state.opsTv = !this.state.opsTv;
+    }
+
+    get opsDateLong() {
+        const d = this.parseJobSheetDate(this.state.opsDateText) || new Date();
+        return `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`;
+    }
+
+    // ── View on map (Transport > View on map) ──
+    // The map shows the default area; jobs are not plotted yet, so the date range only changes the label.
+    fetchViewOnMap() {
+        if (this.state.vomPreset === undefined) {
+            const now = new Date();
+            const t = this.vomIso(now);
+            Object.assign(this.state, {
+                vomPreset: 'today', vomPending: 'today', vomOpen: false,
+                vomStart: t, vomEnd: t, vomPStart: t, vomPEnd: t,
+                vomAwaitEnd: false, vomViewYear: now.getFullYear(), vomViewMonth: now.getMonth(),
+            });
+        }
+    }
+
+    vomIso(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    vomParse(iso) {
+        if (!iso) return new Date();
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
+    vomFmtLong(iso) {
+        return this.vomParse(iso).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+    }
+
+    vomFmtUS(iso) {
+        const [y, m, d] = iso.split('-');
+        return `${m}/${d}/${y}`;
+    }
+
+    get vomPresets() {
+        return [
+            { key: 'today', label: 'Today' },
+            { key: 'yesterday', label: 'Yesterday' },
+            { key: 'last7', label: 'Last 7 Days' },
+            { key: 'last30', label: 'Last 30 Days' },
+            { key: 'this_month', label: 'This Month' },
+            { key: 'last_month', label: 'Last Month' },
+            { key: 'custom', label: 'Custom Range' },
+        ];
+    }
+
+    vomPresetRange(key) {
+        const now = new Date();
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const ago = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+        switch (key) {
+            case 'yesterday': return [ago(1), ago(1)];
+            case 'last7': return [ago(6), t];
+            case 'last30': return [ago(29), t];
+            case 'this_month': return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+            case 'last_month': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+            default: return [t, t];
+        }
+    }
+
+    get vomLabel() {
+        return `${this.vomFmtLong(this.state.vomStart)} - ${this.vomFmtLong(this.state.vomEnd)}`;
+    }
+
+    get vomPStartUS() { return this.vomFmtUS(this.state.vomPStart); }
+    get vomPEndUS() { return this.vomFmtUS(this.state.vomPEnd); }
+
+    // Two month grids (6 rows each) for the Custom Range calendar.
+    get vomMonths() {
+        const s = this.state;
+        return [0, 1].map((k) => {
+            const first = new Date(s.vomViewYear, s.vomViewMonth + k, 1);
+            const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+            const days = [];
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                const iso = this.vomIso(d);
+                let cls = d.getMonth() !== first.getMonth() ? ' tp_vom_out' : '';
+                if (iso === s.vomPStart || iso === s.vomPEnd) cls += ' tp_vom_sel';
+                else if (iso > s.vomPStart && iso < s.vomPEnd) cls += ' tp_vom_mid';
+                days.push({ iso, day: d.getDate(), cls });
+            }
+            return {
+                key: `m${k}`,
+                title: first.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                days, first: k === 0, last: k === 1,
+            };
+        });
+    }
+
+    toggleVomRange() {
+        const s = this.state;
+        s.vomOpen = !s.vomOpen;
+        s.vomPending = s.vomPreset;
+        s.vomPStart = s.vomStart;
+        s.vomPEnd = s.vomEnd;
+        s.vomAwaitEnd = false;
+        const d = this.vomParse(s.vomStart);
+        s.vomViewYear = d.getFullYear();
+        s.vomViewMonth = d.getMonth();
+    }
+
+    setVomPending(key) {
+        const s = this.state;
+        s.vomPending = key;
+        s.vomAwaitEnd = false;
+        if (key !== 'custom') {
+            const [a, b] = this.vomPresetRange(key);
+            s.vomPStart = this.vomIso(a);
+            s.vomPEnd = this.vomIso(b);
+            s.vomViewYear = a.getFullYear();
+            s.vomViewMonth = a.getMonth();
+        }
+    }
+
+    // First click picks the start day, second click the end day (swapped if earlier).
+    pickVomDay(iso) {
+        const s = this.state;
+        s.vomPending = 'custom';
+        if (!s.vomAwaitEnd) {
+            s.vomPStart = iso;
+            s.vomPEnd = iso;
+            s.vomAwaitEnd = true;
+        } else {
+            if (iso < s.vomPStart) {
+                s.vomPEnd = s.vomPStart;
+                s.vomPStart = iso;
+            } else {
+                s.vomPEnd = iso;
+            }
+            s.vomAwaitEnd = false;
+        }
+    }
+
+    shiftVomMonth(delta) {
+        const s = this.state;
+        const d = new Date(s.vomViewYear, s.vomViewMonth + delta, 1);
+        s.vomViewYear = d.getFullYear();
+        s.vomViewMonth = d.getMonth();
+    }
+
+    applyVomRange() {
+        const s = this.state;
+        s.vomStart = s.vomPStart;
+        s.vomEnd = s.vomPEnd;
+        s.vomPreset = s.vomPending;
+        s.vomOpen = false;
+        s.vomAwaitEnd = false;
+    }
+
+    cancelVomRange() {
+        this.state.vomOpen = false;
+        this.state.vomAwaitEnd = false;
+    }
+
+    // ── Drivers Invoices (Finance > Drivers Invoices) ──
+    // No supplier/driver invoice records exist in this module yet, so the list is always empty.
+    async fetchDriverInvoices() {
+        if (this.state.dviAdvOpen === undefined) {
+            this.state.dviAdvOpen = false;
+            this.state.dviQuick = 'all';
+            this.state.dviStart = '';
+            this.state.dviEnd = '';
+            this.state.dviStatus = [];
+            this.state.dviSalesperson = [];
+            this.state.dviShow = '10';
+            this.state.dviSearch = '';
+        }
+    }
+
+    toggleDviAdv() {
+        this.state.dviAdvOpen = !this.state.dviAdvOpen;
+    }
+
+    setDviMulti(key, ev) {
+        this.state[key] = [...ev.target.selectedOptions].map((o) => o.value);
+    }
+
+    // Downloads the supplier invoice list as CSV, named like the reference (export-supplier-invoices-28-Nov-2026.csv).
+    exportDriverInvoices() {
+        const cols = ['ID', 'SUPPLIERS', 'REFERENCE', 'STATUS', 'DATE', 'DUE DATE', 'AMOUNT', 'VAT', 'BALANCE', 'STAFF'];
+        const rows = []; // no supplier invoice records exist yet
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [cols, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mon = d.toLocaleString('en-US', { month: 'short' });
+        const name = `export-supplier-invoices-${dd}-${mon}-${d.getFullYear()}.csv`;
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    setInvStatus(ev) {
+        this.state.invStatus = [...ev.target.selectedOptions].map((o) => o.value);
+    }
+
+    setInvTagMode(mode) {
+        this.state.invTagMode = mode;
+    }
+
+    get nvStatusFilter() {
+        const s = this.state;
+        const keep = [];
+        if (s.nvReserved) keep.push('unconfirmed');
+        if (s.nvConfirmed) keep.push('confirmed');
+        if (s.nvCompleted) keep.push('completed');
+        return keep;
+    }
+
+    get nvFiltered() {
+        const kw = (this.state.nvSearch || '').toLowerCase().trim();
+        const keep = this.nvStatusFilter;
+        return (this.state.nvRows || []).filter((r) => {
+            if (!keep.includes(r.state)) return false;
+            if (kw && !`${r.name} ${r.customer_id ? r.customer_id[1] : ''}`.toLowerCase().includes(kw)) return false;
+            return true;
+        });
+    }
+
+    get nvShown() {
+        return this.nvFiltered.slice(0, Number(this.state.nvShow) || 10);
+    }
+
+    nvStatusLabel(state) {
+        return { unconfirmed: 'Reserved', confirmed: 'Confirmed', completed: 'Completed' }[state] || state;
+    }
+
+    setNvField(field, ev) {
+        this.state[field] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    }
+
+    toggleNvRow(id, ev) {
+        const set = new Set(this.state.nvSelected || []);
+        if (ev.target.checked) set.add(id); else set.delete(id);
+        this.state.nvSelected = [...set];
+    }
+
+    toggleNvAll() {
+        const all = this.nvShown.map((r) => r.id);
+        const sel = this.state.nvSelected || [];
+        this.state.nvSelected = all.length && sel.length === all.length ? [] : all;
+    }
+
+    sendNvSelected() {
+        this.state.customersFlash = 'Sending selected jobs is not set up yet';
+    }
+
+    openAgedFromPayments() { this.state.activePage = 'aged_debtors'; this.loadPage('aged_debtors'); }
 
     agedPageMove(delta) {
         const pages = Math.max(1, Math.ceil(this.agedFiltered.length / this.agedPageSize));
