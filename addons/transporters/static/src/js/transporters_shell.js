@@ -146,6 +146,13 @@ export class TransportersShell extends Component {
             ordersStatus: 'all',
             ordersViewMode: 'list',
             ordersAdvancedSearchOpen: false,
+            ordersFavs: [],
+            pipeModalOpen: false,
+            ordersAdv: {
+                quickDate: '', startDate: '', endDate: '', dateType: 'travel_date',
+                orderStatus: [], salesStatus: [], paymentStatus: [], driverAssigned: [],
+                salesperson: [], tagsMode: 'any', tags: '', customer: '', instantPriced: '',
+            },
             ordersPage: 1,
             ordersPageSize: 10,
             ordersSortField: 'id',
@@ -165,6 +172,12 @@ export class TransportersShell extends Component {
             orderNewLineFormOpen: false,
             orderNewLineDraft: { name: '', quantity: 1, price_unit: 0 },
             orderNewSaving: false,
+            orderNewTried: false,
+            legSuggest: { start: [], end: [] },
+            legMap: {
+                start: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
+                end: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
+            },
 
             // customers
             customersRows: [],
@@ -585,6 +598,7 @@ export class TransportersShell extends Component {
     goToOrdersPage(page) { this.state.ordersPage = page; }
 
     get ordersTotal() { return this.sortedOrdersRows.length; }
+    get ordersAllTotal() { return this.state.ordersRows.length; }
     get ordersTotalPages() { return Math.max(1, Math.ceil(this.ordersTotal / this.state.ordersPageSize)); }
     get ordersFromRecord() { return this.ordersTotal ? (this.state.ordersPage - 1) * this.state.ordersPageSize + 1 : 0; }
     get ordersToRecord() { return Math.min(this.state.ordersPage * this.state.ordersPageSize, this.ordersTotal); }
@@ -626,12 +640,14 @@ export class TransportersShell extends Component {
     async onOrdersBulkGo() {
         const ids = this.selectedOrderIds;
         if (!ids.length || !this.state.ordersBulkAction) return;
-        if (this.state.ordersBulkAction === 'delete') {
-            if (!window.confirm(`Delete ${ids.length} selected order(s)?`)) return;
-            await this.orm.unlink('transporters.order', ids);
-            this.state.ordersSelected = {};
-            await this.fetchOrders();
-        }
+        const target = this.state.ordersBulkAction;
+        const LABELS = { cancelled: 'Cancel', unconfirmed: 'Reserved', confirmed: 'Confirmed', completed: 'Completed' };
+        if (!LABELS[target]) return;
+        if (!window.confirm(`Set ${ids.length} selected order(s) to ${LABELS[target]}?`)) return;
+        await this.orm.write('transporters.order', ids, { state: target });
+        this.state.ordersSelected = {};
+        this.state.ordersBulkAction = '';
+        await this.fetchOrders();
     }
 
     // ── Orders list: row actions ──────────────────────────────────
@@ -678,6 +694,36 @@ export class TransportersShell extends Component {
         });
     }
 
+    // Pipeline popup (Orders > Pipeline): live values per stage, configured probabilities, and totals.
+    get pipelineSummary() {
+        const cols = this.kanbanColumns;
+        const byKey = (k) => cols.find((c) => c.key === k) || { count: 0, total: 0 };
+        const open = cols.filter((c) => c.key !== 'won' && c.key !== 'lost');
+        const openTotal = open.reduce((s, c) => s + c.total, 0);
+        const expectedWon = open.reduce((s, c) => s + c.weighted, 0);
+        const won = byKey('won').count;
+        const lost = byKey('lost').count;
+        const winRate = won + lost ? (won / (won + lost)) * 100 : 0;
+        let cumTotal = 0;
+        let cumWeighted = 0;
+        const rows = cols.map((c) => {
+            cumTotal += c.total;
+            cumWeighted += c.weighted;
+            return { key: c.key, label: c.label, count: c.count, total: c.total, cumTotal, prob: c.probability, cumWeighted };
+        });
+        const totalCount = cols.reduce((s, c) => s + c.count, 0);
+        return { rows, openTotal, expectedWon, won, lost, totalCount, winRate: winRate.toFixed(1) };
+    }
+
+    openPipelineModal() { this.state.pipeModalOpen = true; }
+    closePipelineModal() { this.state.pipeModalOpen = false; }
+
+    // The popup's "Full pipeline report" link opens the stage board (Kanban view).
+    pipelineFullReport() {
+        this.state.pipeModalOpen = false;
+        this.setOrdersViewMode('kanban');
+    }
+
     vehicleLabel(row) {
         return this.m2oName(row.vehicle_id);
     }
@@ -699,6 +745,7 @@ export class TransportersShell extends Component {
 
     get filteredOrdersRows() {
         const kw = (this.state.ordersSearch || '').toLowerCase().trim();
+        const a = this.state.ordersAdv;
         let rows = this.state.ordersRows;
         if (kw) {
             rows = rows.filter((r) =>
@@ -708,7 +755,76 @@ export class TransportersShell extends Component {
                 (this.m2oName(r.driver_id) || '').toLowerCase().includes(kw)
             );
         }
+        // Only options that have matching data in this module filter the list; the rest are shown but ignored.
+        const stateOpts = a.orderStatus.filter((v) => ['quote', 'unconfirmed', 'confirmed', 'completed', 'cancelled'].includes(v));
+        if (stateOpts.length) rows = rows.filter((r) => stateOpts.includes(r.state));
+        if (a.salesStatus.length) rows = rows.filter((r) => a.salesStatus.includes(r.stage));
+        const payOpts = a.paymentStatus.filter((v) => ['not_paid', 'partial', 'paid'].includes(v));
+        if (payOpts.length) rows = rows.filter((r) => payOpts.includes(r.payment_state));
+        const startIso = this.dmyToIso(a.startDate);
+        const endIso = this.dmyToIso(a.endDate);
+        if (startIso) rows = rows.filter((r) => (r.travel_date || '') >= startIso);
+        if (endIso) rows = rows.filter((r) => (r.travel_date || '') <= endIso);
+        if (a.salesperson.length) rows = rows.filter((r) => a.salesperson.includes(this.m2oName(r.user_id) || 'Unassigned'));
+        const driverOpts = a.driverAssigned.filter((v) => ['not_assigned', 'assigned'].includes(v));
+        if (driverOpts.length === 1) {
+            rows = driverOpts[0] === 'assigned' ? rows.filter((r) => !!r.driver_id) : rows.filter((r) => !r.driver_id);
+        }
+        if (a.customer) {
+            const c = a.customer.toLowerCase().trim();
+            rows = rows.filter((r) => (this.m2oName(r.customer_id) || '').toLowerCase().includes(c));
+        }
         return rows;
+    }
+
+    get quickDateOptions() {
+        return ['Today', 'Yesterday', 'Tomorrow', 'Past 7 Days', 'Past 14 Days', 'Past 30 Days',
+            'Next 7 days', 'Next 3 days', 'Next 14 days', 'Next 30 Days', 'Last Month (Nov)',
+            'This Month (Dec)', 'Next Month (Jan)', 'This Year (2026)', 'Past 3 Months', 'Past 6 Months',
+            'Past 1 Year', 'Next 3 Months', 'Next 6 Months', 'Next 1 Year', 'Custom range'];
+    }
+
+    get ordersSalespeople() {
+        const names = new Set();
+        (this.state.ordersRows || []).forEach((r) => { const n = this.m2oName(r.user_id); if (n) names.add(n); });
+        return [...names].sort();
+    }
+
+    // Favourite searches (Orders): the star asks for a name and keeps it as a chip, as on View List.
+    addOrdersFav() {
+        const name = window.prompt('Pease enter name of favourite searches');
+        if (!name || !name.trim()) return;
+        this.state.ordersFavs = [...this.state.ordersFavs, name.trim()];
+        window.alert('Saved');
+    }
+
+    removeOrdersFav(i) {
+        this.state.ordersFavs = this.state.ordersFavs.filter((_, j) => j !== i);
+    }
+
+    setOrdersAdv(key, value) {
+        this.state.ordersAdv[key] = value;
+        this.state.ordersPage = 1;
+    }
+
+    onOrdersAdvValue(key, ev) { this.setOrdersAdv(key, ev.target.value); }
+
+    openOrdersAdvDate(ev) {
+        // Open the browser's calendar as soon as the date field is clicked
+        try { if (ev.target.showPicker) ev.target.showPicker(); } catch (e) { /* not allowed in this browser state */ }
+    }
+
+    onOrdersAdvMulti(key, ev) {
+        this.setOrdersAdv(key, [...ev.target.selectedOptions].map((o) => o.value).filter(Boolean));
+    }
+
+    clearOrdersAdv() {
+        this.state.ordersAdv = {
+            quickDate: '', startDate: '', endDate: '', dateType: 'travel_date',
+            orderStatus: [], salesStatus: [], paymentStatus: [], driverAssigned: [],
+            salesperson: [], tagsMode: 'any', tags: '', customer: '', instantPriced: '',
+        };
+        this.state.ordersPage = 1;
     }
 
     // ── New order (full-page create flow) ─────────────────────────
@@ -730,6 +846,7 @@ export class TransportersShell extends Component {
         this.state.orderNewLineFormOpen = false;
         this.state.orderNewLineDraft = { name: '', quantity: 1, price_unit: 0 };
         this.state.orderNewSaving = false;
+        this.state.orderNewTried = false;
     }
 
     onCancelNewOrder() {
@@ -747,11 +864,52 @@ export class TransportersShell extends Component {
 
     // -- Transport leg mini-form --
     openLegForm() {
-        this.state.orderNewLegDraft = { pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '' };
+        this.state.orderNewLegDraft = {
+            pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '',
+            journey_price: '', notes: '', cargo: '', manifest: 'default', fixed_end: false, return_journey: false,
+        };
         this.state.orderNewLegFormOpen = true;
     }
 
     cancelLegForm() { this.state.orderNewLegFormOpen = false; }
+
+    onLegDraftCheck(field, ev) {
+        this.state.orderNewLegDraft[field] = ev.target.checked;
+    }
+
+    // Live map and location search for the Add Transport popup (OpenStreetMap, as on the Ops Dashboard).
+    mapSrcFor(lat, lon) {
+        const d = 0.08;
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${lon - d}%2C${lat - d}%2C${lon + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lon}`;
+    }
+
+    onLegLocInput(field, key, ev) {
+        const q = ev.target.value;
+        this.state.orderNewLegDraft[field] = q;
+        this._legTimers = this._legTimers || {};
+        clearTimeout(this._legTimers[key]);
+        if (!q || q.trim().length < 3) {
+            this.state.legSuggest[key] = [];
+            return;
+        }
+        this._legTimers[key] = setTimeout(() => this.searchLegLoc(q, key), 300);
+    }
+
+    async searchLegLoc(q, key) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+            const rows = await res.json();
+            this.state.legSuggest[key] = rows.map((r) => ({ key: r.place_id, name: r.display_name, lat: r.lat, lon: r.lon }));
+        } catch (e) {
+            this.state.legSuggest[key] = [];
+        }
+    }
+
+    pickLegLoc(field, key, p) {
+        this.state.orderNewLegDraft[field] = p.name;
+        this.state.legSuggest[key] = [];
+        this.state.legMap[key] = this.mapSrcFor(p.lat, p.lon);
+    }
 
     onLegDraftFieldInput(field, ev) {
         this.state.orderNewLegDraft[field] = ev.target.value;
@@ -782,8 +940,14 @@ export class TransportersShell extends Component {
 
     // -- Product mini-form --
     openLineForm() {
-        this.state.orderNewLineDraft = { name: '', quantity: 1, price_unit: 0 };
+        this.state.orderNewLineDraft = { name: '', category: '', quantity: 1, price_unit: 0, notes: '' };
         this.state.orderNewLineFormOpen = true;
+    }
+
+    // Price shown in the Add Product popup: quantity x unit price.
+    get lineDraftAmount() {
+        const d = this.state.orderNewLineDraft;
+        return ((parseFloat(d.quantity) || 0) * (parseFloat(d.price_unit) || 0)).toFixed(2);
     }
 
     cancelLineForm() { this.state.orderNewLineFormOpen = false; }
@@ -794,7 +958,7 @@ export class TransportersShell extends Component {
 
     saveLineForm() {
         const draft = this.state.orderNewLineDraft;
-        if (!draft.name) return;
+        if (!draft.name || !draft.name.trim()) return;
         this.state.orderNewDraft.lines = [...this.state.orderNewDraft.lines, { ...draft }];
         this.state.orderNewLineFormOpen = false;
     }
@@ -813,12 +977,20 @@ export class TransportersShell extends Component {
         return this.state.orderNewDraft.legs.length > 0 || this.state.orderNewDraft.lines.length > 0;
     }
 
+    // Required-field messages for the New order form; shown after Create order is clicked.
+    get orderNewErrors() {
+        const d = this.state.orderNewDraft;
+        return {
+            name: d.company_name || d.customer_name ? '' : 'Enter a company or customer name.',
+            email: d.customer_email ? '' : 'The email address field is required.',
+        };
+    }
+
     async onCreateOrder() {
         const draft = this.state.orderNewDraft;
-        if (!draft.customer_name && !draft.customer_email) {
-            window.alert('Please enter a customer name or email.');
-            return;
-        }
+        this.state.orderNewTried = true;
+        const errs = this.orderNewErrors;
+        if (errs.name || errs.email) return;
         this.state.orderNewSaving = true;
         try {
             let customerId;
@@ -844,7 +1016,7 @@ export class TransportersShell extends Component {
                 leg_ids: draft.legs.map((leg) => [0, 0, {
                     pickup_location: leg.pickup_location || '',
                     drop_location: leg.drop_location || '',
-                    travel_date: leg.travel_date || false,
+                    travel_date: this.dmyToIso(leg.travel_date) || false,
                     travel_time: leg.travel_time || '',
                     vehicle_id: leg.vehicle_id ? parseInt(leg.vehicle_id, 10) : false,
                     driver_id: leg.driver_id ? parseInt(leg.driver_id, 10) : false,
@@ -1042,8 +1214,8 @@ export class TransportersShell extends Component {
             past1y: [daysAgo(365), now],
         }[v];
         if (range) {
-            this.state.customersDateStart = fmt(range[0]);
-            this.state.customersDateEnd = fmt(range[1]);
+            this.state.customersDateStart = this.fmtJobSheetDate(range[0]);
+            this.state.customersDateEnd = this.fmtJobSheetDate(range[1]);
         }
         this.state.customersPage = 1;
     }
@@ -1111,13 +1283,15 @@ export class TransportersShell extends Component {
         if (nameEmail) {
             rows = rows.filter((r) => (r.name || '').toLowerCase().includes(nameEmail) || (r.email || '').toLowerCase().includes(nameEmail));
         }
-        if (s.customersDateStart || s.customersDateEnd) {
+        const custStartIso = this.dmyToIso(s.customersDateStart);
+        const custEndIso = this.dmyToIso(s.customersDateEnd);
+        if (custStartIso || custEndIso) {
             const field = s.customersDateType === 'last_order' ? 'transporters_last_order_date' : 'create_date';
             rows = rows.filter((r) => {
                 const day = (r[field] || '').split(' ')[0];
                 if (!day) return false;
-                if (s.customersDateStart && day < s.customersDateStart) return false;
-                if (s.customersDateEnd && day > s.customersDateEnd) return false;
+                if (custStartIso && day < custStartIso) return false;
+                if (custEndIso && day > custEndIso) return false;
                 return true;
             });
         }
@@ -2271,8 +2445,24 @@ export class TransportersShell extends Component {
         return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
+    // Calendar fields may be nested, e.g. 'ordersAdv.startDate'.
+    calGet(path) { return path.split('.').reduce((o, k) => (o ? o[k] : undefined), this.state); }
+
+    calSet(path, value) {
+        const parts = path.split('.');
+        const last = parts.pop();
+        const obj = parts.reduce((o, k) => o[k], this.state);
+        obj[last] = value;
+    }
+
+    // Calendar text (dd/mm/yyyy) to ISO (yyyy-mm-dd) for filters and saving; '' when empty or invalid.
+    dmyToIso(s) {
+        const d = this.parseJobSheetDate(s);
+        return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+    }
+
     openJobSheetCal(field) {
-        const d = this.parseJobSheetDate(this.state[field]) || new Date();
+        const d = this.parseJobSheetDate(this.calGet(field)) || new Date();
         this.state.jobSheetCalField = field;
         this.state.jobSheetCalYear = d.getFullYear();
         this.state.jobSheetCalMonth = d.getMonth();
@@ -2301,7 +2491,7 @@ export class TransportersShell extends Component {
     }
 
     pickJobSheetDate(iso) {
-        this.state[this.state.jobSheetCalField] = iso;
+        this.calSet(this.state.jobSheetCalField, iso);
         this.state.jobSheetCalField = null;
     }
 
@@ -2313,7 +2503,7 @@ export class TransportersShell extends Component {
     get jobSheetCalWeeks() {
         const y = this.state.jobSheetCalYear;
         const m = this.state.jobSheetCalMonth;
-        const sel = this.state.jobSheetCalField ? this.state[this.state.jobSheetCalField] : '';
+        const sel = this.state.jobSheetCalField ? this.calGet(this.state.jobSheetCalField) : '';
         const todayIso = this.fmtJobSheetDate(new Date());
         let cur = new Date(y, m, 1 - new Date(y, m, 1).getDay());
         const weeks = [];
