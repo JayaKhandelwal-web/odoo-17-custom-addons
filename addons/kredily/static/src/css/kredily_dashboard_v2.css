@@ -137,7 +137,18 @@ body.kredily-force-fullscreen .o_content {
 .knd2-nav-collapsed .knd2-nav-group-label:first-child { display: none !important; }
 .knd2-tb-menu { width: calc(34px / .8) !important; height: calc(34px / .8) !important; border-radius: calc(10px / .8); }
 .knd2-tb-search { width: calc(190px / .8) !important; height: calc(36px / .8); padding: 0 calc(12px / .8) !important; box-sizing: border-box; }
-.knd2-tb-role-btn { height: calc(28px / .8); padding: 0 calc(12px / .8); font-size: calc(13px / .8); }
+/* Role toggle: matched to the live Kredily page (computed styles: group 3px pad / 2px gap / 24px radius / white .52 bg; buttons 12px, 18px line-height, -0.14px tracking, 600 active / 500 inactive, .7 inactive ink, .95 white active with 0 2px 8px shadow) */
+.knd2-tb-roles { padding: calc(4px / .8); gap: calc(2px / .8); border-radius: calc(24px / .8); background: rgba(255,255,255,.52); border: 0.67px solid rgba(255,255,255,.7); }
+.knd2-tb-role-btn { height: calc(30px / .8); padding: 0 calc(12px / .8); font-size: calc(12px / .8); line-height: calc(18px / .8); letter-spacing: -0.14px; font-weight: 500; color: rgba(14,17,22,.7); transition: color .15s, background-color .15s, box-shadow .15s; }
+/* People tab bar (Overview / People / Org Chart ...): same font family, size and weight as the Attendance tabs (.knd2-att-tab: 13px, 600, Inter) */
+.knd2-pplv2-tab { font-family: Inter, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 600; }
+/* People tab container: matched to Kredily's sub-tab container (d2-subtabs: white 55%, 4px pad, 4px gap, 14px radius; active tab white 95% with 0 2px 10px shadow) */
+.knd2-pplv2-tabs { background: rgba(255,255,255,.55); padding: calc(4px / .8); gap: calc(4px / .8); border-radius: calc(14px / .8); border: 0.67px solid rgba(255,255,255,.75); box-shadow: 0 calc(6px / .8) calc(14px / .8) calc(-4px / .8) rgba(15,18,30,.1); }
+.knd2-pplv2-tab { letter-spacing: calc(-0.14px / .8); }
+.knd2-pplv2-tab.active { background: rgba(255,255,255,.95); box-shadow: 0 calc(2px / .8) calc(10px / .8) rgba(0,0,0,.06); }
+/* Company Profile tab bar: same font family, size and weight as the Attendance tabs */
+.knd2-cp2-tabs .knd2-ppl-tab, .knd2-cp2-tabs .knd2-ppl-tab.active { font-family: Inter, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 600; }
+.knd2-tb-role-btn.knd2-tb-role-active { font-weight: 600; background: rgba(255,255,255,.95); color: #0e1116; box-shadow: 0 calc(2px / .8) calc(8px / .8) rgba(0,0,0,.08); }
 .knd2-tb-icon-btn { width: calc(36px / .8) !important; height: calc(36px / .8) !important; border-radius: calc(10px / .8); }
 .knd2-tb-icon-btn.knd2-tb-weather { width: calc(54px / .8) !important; }
 .knd2-tb-avatar { width: calc(36px / .8) !important; height: calc(36px / .8) !important; }
@@ -154,8 +165,8 @@ body.kredily-force-fullscreen .o_content {
 .knd2-tb-search { margin-left: calc(-0.4px / .8) !important; }
 .knd2-tb-roles { margin-right: calc(4px / .8); }
 .knd2-tb-role-btn { text-align: center; }
-.knd2-tb-role-btn:first-child { width: calc(51px / .8); padding: 0; }
-.knd2-tb-role-btn:last-child { width: calc(81px / .8); padding: 0; }
+.knd2-tb-role-btn:first-child { width: calc(54px / .8); padding: 0; }
+.knd2-tb-role-btn:last-child { width: calc(86px / .8); padding: 0; }
 .knd2-tb-search { margin-left: calc(-3.4px / .8) !important; }
 .knd2-tb-roles { margin-right: calc(2px / .8); }
 
@@ -367,3 +378,192 @@ body.kredily-force-fullscreen .o_content {
 .onb-gantt-head { min-width: 0; grid-template-columns: 174px repeat(6, minmax(0, 1fr)); column-gap: 6px; }
 .onb-gantt-track { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .onb-gantt-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Company Profile read-only mode (non-admin): hide every write control.
+   Tabs and the page title stay visible; the server rejects writes anyway. */
+.knd2-cp-readonly button:not(.knd2-ppl-tab):not(.knd2-cp-keep) {
+    display: none !important;
+}
+
+/* Stationery (My Profile): selected ID card template */
+.knd2-stationery-card.active {
+    border-color: #6d3fe0 !important;
+    box-shadow: 0 0 0 2px rgba(109, 63, 224, 0.15);
+}
+
+/* Company Profile > Policies > eSign acknowledgement tables */
+.knd2-esign-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.knd2-esign-table th, .knd2-esign-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f6; }
+.knd2-esign-table th { font-weight: 600; opacity: 0.75; }
+
+/* Non-admins: policies are view and download only (no edit, delete or eSign management). */
+.knd2-cp-readonly .knd2-policy-icon-btn.fa-pencil,
+.knd2-cp-readonly .knd2-policy-delete-btn {
+    display: none !important;
+}
+
+/* Sidebar "Current Plan" card (matches Kredily's left-nav plan card) */
+.knd2-sidebar-plan {
+    margin: 0 12px 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #6d3fe0, #9b5cf6);
+    color: #fff;
+    cursor: pointer;
+}
+.knd2-sidebar-plan-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.knd2-sidebar-plan-name { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+/* My Pay tab bar (Hub / Payslips / Tax Center / Salary Structure / Reimbursements / Bank & Account): one consistent font size */
+.knd2-mp-payroll-tabs .p2-stab, .knd2-mypay-tabs .p2-stab { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; font-weight: 600; }
+
+
+/* My Pay > Payslips list: font sizes matched to Kredily's payslip list */
+.p2-card:has(> .p2-ps-row) > .p2-card-title { font-size: 13px; font-weight: 800; }
+.p2-ps-date span { font-size: 10px; }
+.p2-ps-date b { font-size: 14px; font-weight: 800; }
+.p2-ps-title { font-size: 13px; font-weight: 700; }
+.p2-ps-sub { font-size: 11.5px; }
+.p2-ps-net span { font-size: 10px; }
+.p2-ps-net b { font-size: 15px; font-weight: 800; }
+.p2-ps-btn { font-size: 11.5px; font-weight: 600; }
+
+/* My Pay > Payslips: in-page PDF viewer opened by "View" */
+.kp-pdf-overlay { position: fixed; inset: 0; background: rgba(15,18,30,.45); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+.kp-pdf-modal { background: #fff; border-radius: 16px; width: min(960px, 100%); height: min(90vh, 900px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.kp-pdf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #ececf3; }
+.kp-pdf-title { font-size: 14px; font-weight: 700; color: #0e1116; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-pdf-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.kp-pdf-btn { border: 0; background: #f3f3fb; color: #0e1116; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.kp-pdf-btn:hover { background: #e9e9ff; }
+.kp-pdf-frame { flex: 1; width: 100%; border: 0; background: #f5f5f8; }
+
+/* My Pay header: sizes matched to Kredily's My Pay page (title 15px/800, subtitle 12.5px, button 12px/600) */
+.p2-title:has(.p2-pill) h2 { font-size: 15px; font-weight: 800; }
+.p2-title:has(.p2-pill) p { font-size: 12.5px; }
+.p2-hdr-top:has(.p2-pill) .btn.bp.bsm { font-size: 12px; font-weight: 600; padding: 8px 14px; }
+
+/* My Profile > Stationery: live ID Card and Visiting Card with flip (matches Kredily layout) */
+.kp-stn { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(15,18,30,.06); }
+.kp-stn-title { font-size: 15px; font-weight: 800; color: #0e1116; margin-bottom: 16px; }
+.kp-stn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.kp-stn-panel { background: #fff; border: 1px solid #ececf3; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: stretch; }
+.kp-stn-phead { font-size: 14px; font-weight: 800; color: #0e1116; margin-bottom: 12px; }
+.kp-stn-stage { display: flex; justify-content: center; }
+.kp-stn-id { width: 292px; height: 440px; background: #f5f6fb; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; align-items: center; box-shadow: 0 6px 18px rgba(15,18,30,.12); position: relative; }
+.kp-stn-id-band { width: 100%; height: 175px; background: #5b5bff; position: relative; }
+.kp-stn-logo { position: absolute; top: 14px; right: 14px; width: 54px; height: 54px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+.kp-stn-id-photo { width: 120px; height: 120px; border-radius: 50%; border: 5px solid #fff; background: #dfe0f2; overflow: hidden; margin-top: -66px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+.kp-stn-id-photo img { width: 100%; height: 100%; object-fit: cover; }
+.kp-stn-initial { font-size: 56px; font-weight: 800; color: #5b5bff; }
+.kp-stn-id-name { margin-top: 16px; font-size: 20px; font-weight: 800; text-transform: uppercase; color: #0e1116; text-align: center; padding: 0 12px; }
+.kp-stn-id-role { margin-top: 4px; font-size: 13px; color: #5b5bff; font-weight: 600; text-align: center; }
+.kp-stn-back { justify-content: center; background: #fff; padding: 24px; }
+.kp-stn-back .kp-stn-logo { position: static; width: 96px; height: 96px; background: transparent; }
+.kp-stn-back-text { margin-top: 16px; font-size: 13px; color: #454a5c; text-align: center; line-height: 1.5; }
+.kp-stn-vc { width: 100%; max-width: 380px; min-height: 220px; background: #111329; color: #fff; border-radius: 16px; padding: 22px; position: relative; box-shadow: 0 6px 18px rgba(15,18,30,.18); border-top: 4px solid #5b5bff; box-sizing: border-box; }
+.kp-stn-vc-logo { position: absolute; top: 18px; right: 18px; width: 52px; height: 52px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+.kp-stn-vc-name { font-size: 22px; font-weight: 800; text-transform: uppercase; padding-right: 70px; }
+.kp-stn-vc-role { font-size: 13px; color: #a5a8ff; font-weight: 600; margin-top: 2px; }
+.kp-stn-vc-line { height: 1px; background: rgba(255,255,255,.15); margin: 62px 0 14px; }
+.kp-stn-vc-info { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.85); margin-top: 4px; }
+.kp-stn-vc-back { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.kp-stn-vc-back .kp-stn-vc-logo { position: static; width: 84px; height: 84px; }
+.kp-stn-vc-back .kp-stn-vc-name { padding-right: 0; margin-top: 12px; }
+.kp-stn-flip { margin-top: 14px; align-self: center; border: 0; background: #f3f3fb; color: #0e1116; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.kp-stn-flip:hover { background: #e9e9ff; }
+
+/* ID card info box (EMP ID / BLOOD GROUP), as in Kredily */
+.kp-stn-id-info { margin-top: auto; margin-bottom: 16px; width: calc(100% - 32px); background: #fff; border-radius: 12px; padding: 10px 14px; box-sizing: border-box; box-shadow: 0 1px 3px rgba(15,18,30,.08); }
+.kp-stn-id-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+.kp-stn-id-row + .kp-stn-id-row { border-top: 1px solid #ececf3; }
+.kp-stn-id-row span { font-size: 10px; font-weight: 700; letter-spacing: .6px; color: #6b7080; }
+.kp-stn-id-row b { font-size: 14px; font-weight: 800; color: #0e1116; }
+
+/* Stationery card headers with Share / Save (PNG download) */
+.kp-stn-phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kp-stn-save { border: 0; background: linear-gradient(135deg, #5b5bff, #7c6cff); color: #fff; border-radius: 20px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(91,91,255,.25); }
+.kp-stn-save:hover { filter: brightness(1.05); }
+
+/* Card text and logo sizes matched to Kredily's measured card (1280px-scale equivalents) */
+.kp-stn-id-name { font-size: 24px; line-height: 1.15; }
+.kp-stn-vc-name { font-size: 23px; }
+.kp-stn-vc-logo { width: 40px; height: 40px; top: 16px; right: 16px; }
+
+/* Photo circle must sit above the header band (it was hidden behind it) */
+.kp-stn-id-photo { position: relative; z-index: 2; }
+
+/* ID card templates: each picker template sets its own band, background, accent and band height */
+.kp-stn-id { --band: #5b5bff; --bg: #f5f6fb; --accent: #5b5bff; --band-h: 175px; --info-bg: #ffffff; --info-fg: #0e1116; --name-fg: #0e1116; }
+.kp-stn-id-band { background: var(--band); height: var(--band-h); }
+.kp-stn-id { background: var(--bg); }
+.kp-stn-id-role { color: var(--accent); }
+.kp-stn-id-info { background: var(--info-bg); }
+.kp-stn-id-info .kp-stn-id-row span { color: var(--info-fg); opacity: .7; }
+.kp-stn-id-info .kp-stn-id-row b { color: var(--info-fg); }
+.kp-stn-id-name { color: var(--name-fg); }
+.kp-tpl-glass_hero { --band: linear-gradient(135deg, #7c6cff, #3b82f6); }
+.kp-tpl-minimal_pro { --band: #5b5bff; }
+.kp-tpl-split_pro { --band: #0f766e; }
+.kp-tpl-modern_edge { --band: linear-gradient(90deg, #f97316, #ec4899); }
+.kp-tpl-corporate_bold { --band: #1e293b; --band-h: 210px; }
+.kp-tpl-vertical_band { --band: #0ea5e9; --band-h: 120px; }
+.kp-tpl-photo_focus { --band: #111827; --band-h: 230px; }
+.kp-tpl-mono_line { --band: #ffffff; --band-h: 120px; --accent: #0e1116; }
+.kp-tpl-wave_crest { --band: #14b8a6; --band-h: 190px; }
+.kp-tpl-grid_tech { --band: #0f172a; --accent: #22d3ee; --bg: #f1f5f9; }
+.kp-tpl-badge_classic { --band: #7c3aed; --band-h: 140px; }
+.kp-tpl-gradient_mesh { --band: linear-gradient(135deg, #a855f7, #ec4899, #f59e0b); }
+.kp-tpl-duotone { --band: #5b5bff; --bg: #eef0ff; }
+.kp-tpl-ribbon { --band: #dc2626; --band-h: 160px; }
+.kp-tpl-dark_executive { --band: #111827; --bg: #111827; --accent: #d4af37; --info-bg: #1f2937; --info-fg: #ffffff; --name-fg: #ffffff; }
+
+/* ID card template LAYOUTS (not just colours). Groups:
+   left rail: split_pro, vertical_band | top-right photo: minimal_pro, mono_line
+   photo header: photo_focus, gradient_mesh, duotone | curved header: wave_crest
+   ribbon: ribbon | dotted grid: grid_tech | others keep the centred layout */
+.kp-tpl-split_pro .kp-stn-id-band, .kp-tpl-vertical_band .kp-stn-id-band { position: absolute; left: 0; top: 0; width: 78px; height: 100%; }
+.kp-tpl-split_pro .kp-stn-logo, .kp-tpl-vertical_band .kp-stn-logo { top: 14px; right: 14px; width: 50px; height: 50px; }
+.kp-tpl-split_pro .kp-stn-id-photo, .kp-tpl-vertical_band .kp-stn-id-photo { margin: 40px 0 0 104px; align-self: flex-start; }
+.kp-tpl-split_pro .kp-stn-id-name, .kp-tpl-vertical_band .kp-stn-id-name, .kp-tpl-split_pro .kp-stn-id-role, .kp-tpl-vertical_band .kp-stn-id-role { align-self: stretch; text-align: left; padding-left: 104px; padding-right: 16px; font-size: 20px; }
+.kp-tpl-split_pro .kp-stn-id-info, .kp-tpl-vertical_band .kp-stn-id-info { align-self: stretch; width: auto; margin: auto 16px 16px 104px; }
+
+.kp-tpl-minimal_pro .kp-stn-id-band, .kp-tpl-mono_line .kp-stn-id-band { height: 120px; }
+.kp-tpl-minimal_pro .kp-stn-id-photo, .kp-tpl-mono_line .kp-stn-id-photo { margin: -56px 22px 0 auto; }
+.kp-tpl-minimal_pro .kp-stn-id-name, .kp-tpl-mono_line .kp-stn-id-name, .kp-tpl-minimal_pro .kp-stn-id-role, .kp-tpl-mono_line .kp-stn-id-role { align-self: stretch; text-align: left; padding-left: 24px; }
+.kp-tpl-minimal_pro .kp-stn-id-name, .kp-tpl-mono_line .kp-stn-id-name { margin-top: 18px; }
+.kp-tpl-minimal_pro .kp-stn-id-info, .kp-tpl-mono_line .kp-stn-id-info { width: calc(100% - 48px); }
+.kp-tpl-mono_line .kp-stn-id-name { font-weight: 600; letter-spacing: .5px; }
+
+.kp-tpl-photo_focus .kp-stn-id-photo, .kp-tpl-gradient_mesh .kp-stn-id-photo, .kp-tpl-duotone .kp-stn-id-photo { width: 100%; height: 300px; border-radius: 0; border: 0; margin: 0; z-index: 1; }
+.kp-tpl-photo_focus .kp-stn-id-band, .kp-tpl-gradient_mesh .kp-stn-id-band, .kp-tpl-duotone .kp-stn-id-band { position: absolute; top: 0; left: 0; width: 100%; height: 300px; background: linear-gradient(to bottom, rgba(0,0,0,.35), transparent 40%); z-index: 2; }
+.kp-tpl-photo_focus .kp-stn-id-photo img, .kp-tpl-gradient_mesh .kp-stn-id-photo img, .kp-tpl-duotone .kp-stn-id-photo img { width: 100%; height: 100%; }
+.kp-tpl-duotone .kp-stn-id-photo { background: #5b5bff; }
+.kp-tpl-photo_focus .kp-stn-id-name, .kp-tpl-gradient_mesh .kp-stn-id-name, .kp-tpl-duotone .kp-stn-id-name { margin-top: 18px; }
+.kp-tpl-photo_focus .kp-stn-logo, .kp-tpl-gradient_mesh .kp-stn-logo, .kp-tpl-duotone .kp-stn-logo { z-index: 3; }
+
+.kp-tpl-wave_crest .kp-stn-id-band { border-bottom-left-radius: 50% 40px; border-bottom-right-radius: 50% 40px; }
+.kp-tpl-ribbon .kp-stn-id-band { clip-path: polygon(0 0, 100% 0, 100% 62%, 0 100%); }
+.kp-tpl-grid_tech { background-color: #f1f5f9; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 14px 14px; }
+
+/* Education list: small grey edit / delete icons under each entry, as in Kredily */
+.kp-ed-icons { display: flex; gap: 10px; margin-top: 6px; }
+.kp-ed-ico { border: 0; background: none; padding: 0; color: #9aa0b4; font-size: 12px; cursor: pointer; line-height: 1; }
+.kp-ed-ico:hover { color: #5b5bff; }
+
+/* My Profile tabs: one consistent type scale */
+.knd2-cpv2-section-title, .kp-stn-title, .kp-stn-phead { font-size: 15px; font-weight: 800; }
+.knd2-ppl-mini-name { font-size: 14px; font-weight: 800; }
+.knd2-ppl-mini-role { font-size: 12px; }
+.knd2-mp-empty-text { font-size: 13px; }
+
+/* My Profile: sizes matched to Kredily's My Profile (measured on the Education tab) */
+.knd2-mp-tabs .p2-stab { font-size: 12.5px; font-weight: 600; }
+.knd2-cpv2-section-title, .kp-stn-title, .kp-stn-phead { font-size: 13px; font-weight: 800; }
+.knd2-ppl-mini-name { font-size: 13px; font-weight: 700; }
+.knd2-mp-add-link { font-size: 12.5px; font-weight: 700; }
+
+/* Education timeline: dot and connecting line per entry, as in Kredily */
+.kp-edu-list .knd2-mp-list-row { position: relative; padding-left: 26px; }
+.kp-edu-list .knd2-mp-list-row::before { content: ''; position: absolute; left: 4px; top: 6px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #8b8fff; background: #fff; box-sizing: border-box; }
+.kp-edu-list .knd2-mp-list-row:not(:last-of-type)::after { content: ''; position: absolute; left: 9px; top: 20px; bottom: -6px; width: 1px; background: #d9dbf5; }

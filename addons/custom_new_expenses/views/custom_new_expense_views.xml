@@ -71,7 +71,8 @@
                                     <field name="expense_date"/>
                                     <field name="name"/>
                                     <field name="subtotal"/>
-                                    <field name="receipt" filename="receipt_name" widget="binary"/>
+                                    <field name="receipt_ids" widget="many2many_binary" string="Attach Receipts"/>
+                                    <field name="receipt" column_invisible="True"/>
                                     <field name="receipt_name" column_invisible="True"/>
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="approval_status" column_invisible="parent.state == 'draft'" readonly="not parent.is_current_user_manager"/>
@@ -83,6 +84,7 @@
                                     <field name="subtotal"/>
                                     <field name="receipt"/>
                                     <field name="receipt_name"/>
+                                    <field name="receipt_count"/>
                                     <field name="currency_id"/>
                                     <field name="approval_status"/>
                                     <field name="rejection_reason"/>
@@ -111,16 +113,16 @@
                                                 </div>
                                                 <div class="custom_card_footer d-flex justify-content-between align-items-center pt-2 border-top">
                                                     <span class="custom_card_receipt small">
-                                                        <t t-if="record.receipt.raw_value">
+                                                        <t t-if="record.receipt_count.raw_value">
                                                             <i class="fa fa-paperclip me-1 text-success"/>
-                                                            <field name="receipt_name"/>
+                                                            <t t-esc="record.receipt_count.raw_value"/> receipt(s)
                                                         </t>
                                                         <t t-else="">
                                                             <i class="fa fa-exclamation-triangle me-1 text-warning"/> No receipt
                                                         </t>
                                                     </span>
                                                     <div class="custom_card_actions" onclick="event.stopPropagation();">
-                                                        <field name="receipt" filename="receipt_name" widget="binary"/>
+                                                        <field name="receipt_ids" widget="many2many_binary"/>
                                                     </div>
                                                 </div>
                                             </div>
@@ -136,7 +138,8 @@
                                             </group>
                                             <group>
                                                 <field name="subtotal"/>
-                                                <field name="receipt" filename="receipt_name" widget="binary"/>
+                                                <field name="receipt_ids" widget="many2many_binary" string="Attach Receipts"/>
+                                                <field name="receipt" filename="receipt_name" widget="binary" string="Old receipt" invisible="not receipt"/>
                                                 <field name="receipt_name" invisible="1"/>
                                                 <field name="currency_id" invisible="1"/>
                                             </group>

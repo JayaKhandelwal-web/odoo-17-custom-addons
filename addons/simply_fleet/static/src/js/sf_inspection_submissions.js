@@ -371,7 +371,6 @@ class SfInspectionSubmissionsView extends Component {
                 </div>
             </div>
         </div>
-        </div>
     </div>
 
     <!-- Main Content -->
@@ -567,8 +566,11 @@ class SfInspectionSubmissionsView extends Component {
                     </select>
                 </div>
             </div>
-        </div>
+        </t>
+
     </t>
+
+    </div>
 
     </div>
 
@@ -737,7 +739,7 @@ class SfInspectionSubmissionsView extends Component {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell", name: "Daily Mileage", target: "main" });
     }
     async goToFuelLogs() {
-        await this.action.doAction("simply_fleet.action_simply_fleet_fuel_log");
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell", name: "Fill-ups", target: "main" });
     }
     async goToTrips() {
         this.notification.add("Trips tracking is not active in this module.", { type: "info" });

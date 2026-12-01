@@ -110,7 +110,11 @@ class SimplyFleetDashboard(models.AbstractModel):
         window_end = min(window_end, fields.Datetime.now())
 
         label_to_state = {'Active': 'active', 'In Maintenance': 'maintenance', 'Inactive': 'inactive'}
-        tracking = self.env['mail.tracking.value'].search([
+        # sudo reason: mail.tracking.value is readable by the system group only, so a plain
+        # Simply Fleet user opening the dashboard got an Access Error. The read is limited to
+        # the 'state' field of vehicles in `vehicle_ids` (already restricted to vehicles the
+        # caller can see) and only timestamps / state values are used.
+        tracking = self.env['mail.tracking.value'].sudo().search([
             ('mail_message_id.model', '=', 'simply.fleet.vehicle'),
             ('mail_message_id.res_id', 'in', vehicle_ids),
             ('field_id.name', '=', 'state'),

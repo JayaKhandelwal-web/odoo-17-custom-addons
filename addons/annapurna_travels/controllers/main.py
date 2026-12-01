@@ -41,8 +41,27 @@ class AnnapurnaTravelsController(http.Controller):
             'testimonials': testimonials,
             'client_logos': client_logos,
             'tour_packages': tour_packages,
+            'kredily_stats': self._kredily_stats(),
+            'is_signed_in': not request.env.user._is_public(),
         }
         return request.render('annapurna_travels.homepage', values)
+
+    def _kredily_stats(self):
+        """Public-safe headline numbers from the Kredily dashboard.
+
+        Only headcount and average presence are exposed. Payroll, compliance
+        and other payroll figures are deliberately NOT shown on the public page.
+        """
+        if 'kredily.payroll' not in request.env.registry:
+            return None
+        try:
+            data = request.env['kredily.payroll'].sudo().get_dashboard_data(None, refresh=False)
+        except Exception:
+            return None
+        return {
+            'headcount': int(data.get('total_employees') or 0),
+            'presence': int(round(data.get('avg_presence_pct') or 0)),
+        }
 
     @http.route('/services', type='http', auth="public", website=True)
     def services(self, **kw):

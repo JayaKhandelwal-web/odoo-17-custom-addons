@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- ── View data modal ─────────────────────────────────────── -->
+    <t t-name="simply_fleet_dashboard.AiDataModal" owl="1">
+        <div class="sf_ai_backdrop" t-on-click="() => this.props.onClose()">
+            <div class="sf_ai_modal sf_ai_modal_data" role="dialog" aria-modal="true" aria-labelledby="sf_ai_data_title" tabindex="-1" t-ref="aiModal" t-on-click.stop="() => {}">
+                <div class="sf_ai_modal_head">
+                    <div id="sf_ai_data_title" class="sf_ai_modal_title sf_ai_data_title" t-esc="props.insight.title"/>
+                    <button type="button" class="sf_ai_icon_btn sf_ai_close_sm" title="Close" aria-label="Close" t-on-click="() => this.props.onClose()">✕</button>
+                </div>
+                <div class="sf_ai_modal_scroll">
+                    <t t-if="!rows.length or !columns.length">
+                        <div class="sf_ai_nodata">No data available</div>
+                    </t>
+                    <t t-elif="rows.length === 1">
+                        <dl class="sf_ai_kv">
+                            <t t-foreach="columns" t-as="col" t-key="col.key">
+                                <div class="sf_ai_kv_row">
+                                    <dt class="sf_ai_kv_label" t-esc="col.label"/>
+                                    <dd t-attf-class="sf_ai_kv_value {{ isRight(col) ? 'sf_ai_num' : '' }}" t-esc="cell(rows[0], col)"/>
+                                </div>
+                            </t>
+                        </dl>
+                    </t>
+                    <t t-else="">
+                        <table class="sf_ai_table">
+                            <thead>
+                                <tr><th t-foreach="columns" t-as="col" t-key="col.key" t-attf-class="{{ isRight(col) ? 'sf_ai_r' : '' }}" t-esc="col.label"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="rows" t-as="row" t-key="row_index">
+                                    <td t-foreach="columns" t-as="col" t-key="col.key" t-attf-class="{{ isRight(col) ? 'sf_ai_r sf_ai_num' : '' }}" t-esc="cell(row, col)"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ── Settings dialog ─────────────────────────────────────── -->
+    <t t-name="simply_fleet_dashboard.AiSettingsDialog" owl="1">
+        <div class="sf_ai_backdrop" t-on-click="() => this.cancel()">
+            <div class="sf_ai_modal sf_ai_modal_settings" role="dialog" aria-modal="true" aria-labelledby="sf_ai_set_title" tabindex="-1" t-ref="aiModal" t-on-click.stop="() => {}">
+                <div class="sf_ai_modal_head">
+                    <div>
+                        <div id="sf_ai_set_title" class="sf_ai_modal_title sf_ai_set_title">
+                            <span class="sf_ai_set_icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/><path d="M18 3v3M16.5 4.5h3"/></svg></span>
+                            AI Insights settings
+                        </div>
+                        <div class="sf_ai_modal_sub">Controls how often insights are generated for your account.</div>
+                    </div>
+                    <button type="button" class="sf_ai_icon_btn sf_ai_close_sm" title="Close" aria-label="Close" t-on-click="() => this.cancel()">✕</button>
+                </div>
+                <div class="sf_ai_modal_scroll sf_ai_modal_body">
+                    <div t-if="!state.isActive" class="sf_ai_paused_note" role="status"><span t-if="pausedInfo.name">Paused by <strong t-esc="pausedInfo.name"/> on <t t-esc="pausedInfo.date"/> · applies to everyone in your account.</span><span t-else="">Paused<t t-if="pausedInfo.date"> on <t t-esc="pausedInfo.date"/></t> · applies to everyone in your account.</span></div>
+                    <div class="sf_ai_set_row">
+                        <div>
+                            <div class="sf_ai_set_label" id="sf_ai_gen_label">Generate insights</div>
+                            <div class="sf_ai_set_hint">When paused, no insights are generated.</div>
+                        </div>
+                        <label class="sf_ai_switch">
+                            <input type="checkbox" role="switch" aria-labelledby="sf_ai_gen_label" t-att-checked="state.isActive" t-on-change="setActive"/>
+                            <span/>
+                        </label>
+                    </div>
+                    <div class="sf_ai_set_freq">
+                        <div class="sf_ai_set_label">Frequency</div>
+                        <div class="sf_ai_set_hint">How often AI Insights scans your fleet.</div>
+                        <div t-attf-class="sf_ai_seg {{ state.isActive ? '' : 'sf_ai_seg_off' }}" role="group" aria-label="Frequency">
+                            <button t-foreach="frequencies" t-as="f" t-key="f.key" type="button" t-att-disabled="!state.isActive" t-att-aria-pressed="state.frequency === f.key ? 'true' : 'false'" t-attf-class="sf_ai_seg_btn {{ state.frequency === f.key ? 'sf_ai_seg_on' : '' }}" t-on-click="() => this.setFrequency(f.key)" t-esc="f.label"/>
+                        </div>
+                        <div class="sf_ai_info" t-esc="runsText"/>
+                        <div t-if="!state.isActive" class="sf_ai_resume_note">Resuming will start generating insights again at the next scheduled run.</div>
+                    </div>
+                </div>
+                <div class="sf_ai_modal_foot">
+                    <button type="button" class="sf_ai_btn sf_ai_btn_outline" t-on-click="() => this.cancel()">Cancel</button>
+                    <button type="button" class="sf_ai_btn sf_ai_btn_dark" t-att-disabled="state.saving" t-on-click="() => this.save()">
+                        <i t-if="state.saving" class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/>
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ── Panel ───────────────────────────────────────────────── -->
+    <t t-name="simply_fleet_dashboard.AiInsightsPanel" owl="1">
+        <div class="sf_ai_root">
+            <aside class="sf_ai_panel" t-att-style="panelStyle" aria-label="AI Insights">
+                <div class="sf_ai_head">
+                    <div class="sf_ai_title_row">
+                        <div class="sf_ai_title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/><path d="M18 3v3M16.5 4.5h3"/></svg>
+                            <h2 class="sf_ai_h">AI Insights</h2>
+                            <span t-if="count > 0" class="sf_ai_badge" t-esc="count"/>
+                        </div>
+                        <div class="sf_ai_tools">
+                            <button t-if="showGear" type="button" class="sf_ai_icon_btn sf_ai_gear" title="Settings" aria-label="Settings" t-on-click="openSettings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                            <button type="button" class="sf_ai_icon_btn sf_ai_close" title="Close" aria-label="Close" t-on-click="() => this.props.onClose()">✕</button>
+                        </div>
+                    </div>
+                    <div t-if="subtitle" class="sf_ai_sub" t-esc="subtitle"/>
+                </div>
+                <div class="sf_ai_body">
+                    <t t-if="isLoading">
+                        <div class="sf_ai_skel" t-foreach="[1, 2, 3]" t-as="n" t-key="n" aria-hidden="true">
+                            <div class="sf_ai_skel_bar" style="height:13px;width:80%"/>
+                            <div class="sf_ai_skel_bar" style="height:13px;width:65%"/>
+                            <div class="sf_ai_skel_bar" style="height:13px;width:90%"/>
+                            <div class="sf_ai_skel_bar" style="height:11px;width:95%"/>
+                            <div class="sf_ai_skel_bar" style="height:11px;width:60%"/>
+                        </div>
+                    </t>
+                    <div t-elif="store.error" class="sf_ai_empty" role="alert">
+                        <div class="sf_ai_empty_text">Couldn't load insights. Please try again later.</div>
+                    </div>
+                    <t t-else="">
+                        <div t-if="isPaused" class="sf_ai_banner" role="status">
+                            <div class="sf_ai_banner_text">
+                                <div class="sf_ai_banner_title">Insights are paused</div>
+                                <div class="sf_ai_banner_desc">No insights are being generated.</div>
+                            </div>
+                            <button t-if="settings.can_manage" type="button" class="sf_ai_btn sf_ai_btn_purple" t-att-disabled="state.resuming" t-on-click="resume">
+                                <i t-if="state.resuming" class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/>
+                                Resume
+                            </button>
+                        </div>
+                        <t t-if="!insights.length">
+                            <div t-if="settings.has_run" class="sf_ai_empty">
+                                <div class="sf_ai_empty_title">Nothing needs your attention</div>
+                                <div class="sf_ai_empty_text">We didn't spot anything worth reviewing in the last run.</div>
+                            </div>
+                            <div t-else="" class="sf_ai_empty">
+                                <div class="sf_ai_empty_title">Insights are on the way</div>
+                                <div class="sf_ai_empty_text">Your first insights will appear here after the first run.</div>
+                            </div>
+                        </t>
+                        <t t-foreach="groups" t-as="grp" t-key="grp.sev">
+                            <div class="sf_ai_group">
+                                <span class="sf_ai_group_label" t-esc="grp.label"/>
+                                <span class="sf_ai_group_badge" t-esc="grp.items.length"/>
+                            </div>
+                            <div t-foreach="grp.items" t-as="ins" t-key="ins.id" t-attf-class="sf_ai_card sf_ai_card_{{ grp.sev }}">
+                                <div class="sf_ai_tag" t-esc="moduleLabel(ins.module)"/>
+                                <div class="sf_ai_ctitle" t-esc="ins.title"/>
+                                <div t-if="ins.narrative" t-attf-class="sf_ai_detail {{ isExpanded(ins) ? '' : 'sf_ai_clamp' }}" t-att-id="'sf_ai_detail_' + ins.id">
+                                    <t t-foreach="blocks(ins)" t-as="b" t-key="b_index">
+                                        <p t-if="b.type === 'p'" class="sf_ai_p"><t t-foreach="b.segs" t-as="s" t-key="s_index"><t t-if="s.bold"><strong t-esc="s.text"/></t><t t-else=""><t t-esc="s.text"/></t></t></p>
+                                        <ul t-else="" class="sf_ai_ul">
+                                            <li t-foreach="b.items" t-as="item" t-key="item_index"><t t-foreach="item" t-as="s" t-key="s_index"><t t-if="s.bold"><strong t-esc="s.text"/></t><t t-else=""><t t-esc="s.text"/></t></t></li>
+                                        </ul>
+                                    </t>
+                                </div>
+                                <div class="sf_ai_links">
+                                    <button t-if="ins.narrative" type="button" class="sf_ai_link sf_ai_more" t-att-aria-expanded="isExpanded(ins) ? 'true' : 'false'" t-att-aria-controls="'sf_ai_detail_' + ins.id" t-on-click="() => this.toggleExpand(ins)" t-esc="isExpanded(ins) ? 'Read less' : 'Read more'"/>
+                                    <button t-if="hasData(ins)" type="button" class="sf_ai_link sf_ai_data" t-on-click="() => this.viewData(ins)">View data →</button>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+                </div>
+            </aside>
+
+            <AiDataModal t-if="state.dataInsight" insight="state.dataInsight" currency="currency" onClose="() => this.closeData()"/>
+            <AiSettingsDialog t-if="state.showSettings" settings="settings" onSave="(a, f) => this.saveSettings(a, f)" onClose="() => this.closeSettings()"/>
+        </div>
+    </t>
+
+</templates>

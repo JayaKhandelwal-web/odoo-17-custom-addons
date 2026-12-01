@@ -231,6 +231,7 @@ export class KredilyDirectory extends Component {
             verifySelectAll: false,
             verifyPendingCount: 0,
             verifyLoading: false,
+            peopleSummary: { loading: false, data: null },
             verifyEditingKey: null,
             verifyEditValue: '',
         });
@@ -2145,6 +2146,30 @@ export class KredilyDirectory extends Component {
     openDirectoryTab() {
         this.state.view = 'list';
     }
+
+    // ── People sub-tabs (Kredily People tab) ──────────────────
+    async loadPeopleSummary() {
+        this.state.peopleSummary.loading = true;
+        try {
+            const res = await this.rpc('/kredily/directory/people_summary', {});
+            this.state.peopleSummary.data = res;
+            this.state.verifyPendingCount = res.pending_count;
+        } finally {
+            this.state.peopleSummary.loading = false;
+        }
+    }
+
+    async openPeopleSubTab(view) {
+        this.state.view = view;
+        if (view !== 'list' && view !== 'settings' && view !== 'verify') {
+            await this.loadPeopleSummary();
+        }
+    }
+
+    openOverviewTab() { return this.openPeopleSubTab('overview'); }
+    openOrgChartTab() { return this.openPeopleSubTab('orgchart'); }
+    openLifecycleTab() { return this.openPeopleSubTab('lifecycle'); }
+    openInsightsTab() { return this.openPeopleSubTab('insights'); }
 
     async openVerifyTab() {
         this.state.view = 'verify';

@@ -85,6 +85,7 @@ class Equipment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
+        records.filtered('group_id')._sf_sync_group_users()
         for equipment, vals in zip(records, vals_list):
             if vals.get('linked_vehicle_id'):
                 self.env['simply.fleet.equipment.vehicle.link'].create({
@@ -113,4 +114,17 @@ class Equipment(models.Model):
                             'equipment_id': equipment.id,
                             'vehicle_id': new_vehicle_id,
                         })
-        return super().write(vals)
+        result = super().write(vals)
+        if 'group_id' in vals:
+            self.filtered('group_id')._sf_sync_group_users()
+        return result
+
+    def _sf_sync_group_users(self):
+        """Users assigned to a whole group also get every asset that is (or
+        later becomes) part of that group."""
+        for rec in self:
+            users = rec.group_id.assigned_user_ids
+            missing = users - rec.assigned_user_ids
+            if missing:
+                rec.sudo().write({'assigned_user_ids': [(4, u.id) for u in missing]})
+

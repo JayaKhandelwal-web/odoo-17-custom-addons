@@ -1,0 +1,452 @@
+/* ==========================================================================
+   Users: Add/Edit User form matched to the reference Simply Fleet web app
+   (web.simplyfleet.app/users/addnew). Measured 2026-11-19 on a 1710px viewport:
+     - photo circle 120px, 1px solid #d8dfe9, transparent
+     - left fields 366px wide, right column (Role/Manager) 368px, starting
+       182px after the left column; Address/Comments 915px
+     - inputs 34px high, 14px text, 5px radius; labels 12px light
+     - Status switch 50x24 in green #198754
+   Scoped to #sf_user_form_root and desktop widths.
+   ========================================================================== */
+@media (min-width: 768px) {
+    #sf_user_form_root .sf-vehicle-details-row {
+        gap: 182px;
+        flex-wrap: nowrap;
+    }
+    #sf_user_form_root .sf-vehicle-details-col-primary {
+        max-width: 556px;
+        flex: 0 0 556px;
+    }
+    #sf_user_form_root .sf-vehicle-details-col:not(.sf-vehicle-details-col-primary) {
+        max-width: 368px;
+        flex: 0 0 368px;
+    }
+    #sf_user_form_root .sf-vehicle-photo-row {
+        gap: 20px;
+    }
+    #sf_user_form_root .sf-vehicle-fields-col {
+        flex: 0 0 366px;
+        max-width: 366px;
+        margin-left: 50px;
+    }
+    #sf_user_form_root .sf-photo-upload-circle {
+        width: 120px;
+        height: 120px;
+        background: transparent;
+        border: 1px solid #d8dfe9;
+    }
+    #sf_user_form_root .sf-form-label {
+        font-size: 12px;
+        font-weight: 300;
+    }
+    #sf_user_form_root .sf-form-input,
+    #sf_user_form_root .sf-form-select {
+        height: 34px;
+        font-size: 14px;
+        border-color: #d8dfe9;
+        border-radius: 5px;
+    }
+    #sf_user_form_root textarea.sf-form-input {
+        height: auto;
+        font-size: 12px;
+    }
+
+    /* Status switch */
+    #sf_user_form_root .sf-toggle-switch {
+        width: 50px;
+        height: 24px;
+    }
+    #sf_user_form_root .sf-toggle-slider {
+        border-radius: 24px;
+    }
+    #sf_user_form_root .sf-toggle-slider:before {
+        width: 20px;
+        height: 20px;
+        left: 2px;
+        bottom: 2px;
+    }
+    #sf_user_form_root .sf-toggle-switch input:checked + .sf-toggle-slider {
+        background: #198754;
+    }
+    #sf_user_form_root .sf-toggle-switch input:checked + .sf-toggle-slider:before {
+        transform: translateX(26px);
+    }
+
+    /* Joining Date: text box with a calendar icon */
+    #sf_user_form_root .sf-uf-date-wrap {
+        position: relative;
+        width: 100%;
+    }
+    #sf_user_form_root .sf-uf-date-wrap .sf-form-input {
+        width: 100%;
+        cursor: pointer;
+        padding-right: 36px;
+        background: #ffffff;
+    }
+    #sf_user_form_root .sf-uf-date-icon {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+        cursor: pointer;
+        display: flex;
+    }
+    #sf_user_form_root .sf-uf-date-native {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+/* ==========================================================================
+   Users > Documents and Asset Assignment tabs (reference measurements,
+   CSS px on a 1710px viewport): document list column 160px; Document Name box
+   591px; upload box 424x210 dashed #d8dfe9; License #/Expiry/Address boxes
+   179px; expiry block bordered 591px; Asset panels ~644px wide, 646px high.
+   ========================================================================== */
+@media (min-width: 768px) {
+    #sf_user_form_root .sf-ud-docs .sf-doc-list {
+        flex: 0 0 160px;
+        padding-right: 0;
+        gap: 0;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-doc-list-item {
+        padding: 10px 8px;
+        border-radius: 0;
+        border-left: none;
+        font-size: 14px;
+        color: #555555;
+        text-align: center;
+        white-space: normal;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-doc-list-item.sf-doc-list-item-active {
+        background: #eeeeee;
+        font-weight: 400;
+        color: #555555;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-doc-list-item.sf-doc-list-add {
+        margin-top: 0;
+        padding: 13px 22px;
+        line-height: 18px;
+        color: #000000;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-doc-detail {
+        width: 100%;
+        max-width: 619px;
+        box-sizing: border-box;
+    }
+    #sf_user_form_root .sf-ud-fixed-name {
+        font-size: 14px;
+        color: #000000;
+        padding-top: 4px;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-doc-detail > .sf-add-outline-btn,
+    #sf_user_form_root .sf-ud-docs .sf-doc-detail > div > .sf-add-outline-btn {
+        width: auto;
+        align-self: flex-start;
+        display: inline-flex;
+        height: 32px;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #000000;
+        background: #ffffff;
+        border: 1px solid #d8dfe9;
+        border-radius: 5px;
+    }
+    #sf_user_form_root .sf-ud-docs .sf-mf-checkbox-row2 {
+        margin: 6px 0 16px;
+        font-size: 14px;
+    }
+    #sf_user_form_root .sf-ud-dropzone,
+    #sf_user_form_root .sf-ud-preview {
+        width: 424px;
+        height: 210px;
+        border: 1px dashed #d8dfe9;
+        border-radius: 4px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    #sf_user_form_root .sf-ud-preview {
+        border-style: solid;
+    }
+    #sf_user_form_root .sf-ud-preview img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    #sf_user_form_root .sf-ud-drop-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        color: #000000;
+    }
+    #sf_user_form_root .sf-ud-file-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+    }
+    #sf_user_form_root .sf-ud-file-badge {
+        background: #14325c;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 4px;
+        padding: 6px 10px;
+    }
+    #sf_user_form_root .sf-ud-file-name {
+        font-size: 14px;
+        color: #112b3c;
+        max-width: 380px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sf_user_form_root .sf-ud-file-link {
+        font-size: 13px;
+        color: #2b7fff;
+        cursor: pointer;
+    }
+    #sf_user_form_root .sf-ud-license-rows {
+        margin-top: 18px;
+    }
+    #sf_user_form_root .sf-ud-row {
+        display: grid;
+        grid-template-columns: 205px 179px;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    #sf_user_form_root .sf-ud-row .sf-form-label {
+        margin: 0;
+    }
+    #sf_user_form_root .sf-ud-expiry-box {
+        margin-top: 18px;
+        width: 100%;
+        max-width: 591px;
+        box-sizing: border-box;
+        border: 1px solid #d8dfe9;
+        border-radius: 5px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    #sf_user_form_root .sf-ud-expiry-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 400;
+        margin: 0;
+    }
+    #sf_user_form_root .sf-ud-expiry-field {
+        width: 234px;
+    }
+    #sf_user_form_root .sf-ud-reminder-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #636c72;
+    }
+    #sf_user_form_root .sf-ud-reminder-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    #sf_user_form_root .sf-ud-reminder-btn {
+        background: #f2f4f7;
+        border: 1px solid #d8dfe9;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #000000;
+        cursor: pointer;
+    }
+    #sf_user_form_root .sf-ud-reminder-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+    #sf_user_form_root .sf-ud-reminder-editor {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        flex-wrap: wrap;
+    }
+    #sf_user_form_root .sf-ud-reminder-editor .sf-form-input {
+        width: 70px;
+    }
+    #sf_user_form_root .sf-ud-reminder-save {
+        background: #1d4f73;
+        color: #ffffff;
+        border-color: #1d4f73;
+    }
+    #sf_user_form_root .sf-ud-detail-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 131px;
+        margin-top: 18px;
+    }
+    #sf_user_form_root .sf-ud-detail-row .sf-form-field {
+        width: 177px;
+        flex: 0 0 177px;
+    }
+
+    /* Asset Assignment */
+    #sf_user_form_root .sf-ua-wrap {
+        display: flex;
+        gap: 64px;
+        padding: 20px 24px 0;
+    }
+    #sf_user_form_root .sf-ua-left,
+    #sf_user_form_root .sf-ua-right {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    #sf_user_form_root .sf-ua-title {
+        font-size: 14px;
+        font-weight: 400;
+        color: #000000;
+        margin-bottom: 8px;
+    }
+    #sf_user_form_root .sf-ua-panel {
+        border: 1px solid #d8dfe9;
+        border-radius: 4px;
+        height: 646px;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+    }
+    #sf_user_form_root .sf-ua-search {
+        border: none;
+        border-bottom: 1px solid #d8dfe9;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+        outline: none;
+        border-radius: 4px 4px 0 0;
+    }
+    #sf_user_form_root .sf-ua-selectall {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 12px;
+        font-size: 14px;
+        font-weight: 400;
+        border-bottom: 1px solid #d8dfe9;
+    }
+    #sf_user_form_root .sf-ua-list {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 4px 0;
+    }
+    #sf_user_form_root .sf-ua-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 2px 4px;
+        padding: 9px 12px 9px 6px;
+        font-size: 14px;
+        font-weight: 400;
+        cursor: default;
+    }
+    #sf_user_form_root .sf-ua-row-on {
+        background: #eef5ff;
+    }
+    #sf_user_form_root .sf-ua-child {
+        padding-left: 40px;
+    }
+    #sf_user_form_root .sf-ua-arrow {
+        flex: 0 0 14px;
+        width: 14px;
+        font-size: 14px;
+        line-height: 18px;
+        color: #495057;
+        cursor: pointer;
+        text-align: center;
+    }
+    #sf_user_form_root .sf-ua-name {
+        line-height: 18px;
+    }
+    #sf_user_form_root .sf-ua-note {
+        font-size: 12px;
+        color: #787985;
+        margin-top: 2px;
+    }
+    #sf_user_form_root .sf-ua-assigned {
+        height: 646px;
+        overflow-y: auto;
+        background: #fafafa;
+        border: 1px solid #d8dfe9;
+        border-radius: 4px;
+        padding: 6px 0;
+    }
+    #sf_user_form_root .sf-ua-assigned-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 14px;
+        font-size: 14px;
+    }
+    #sf_user_form_root .sf-ua-assigned-icon {
+        width: 20px;
+        height: 20px;
+    }
+    #sf_user_form_root .sf-ua-assigned-name {
+        flex: 1 1 auto;
+    }
+    #sf_user_form_root .sf-ua-assigned-x {
+        color: #6c757d;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 2px 6px;
+    }
+    #sf_user_form_root .sf-ua-assigned-x:hover {
+        color: #d92d20;
+    }
+}
+@media (max-width: 767px) {
+    #sf_user_form_root .sf-ua-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 12px;
+    }
+    #sf_user_form_root .sf-ua-panel,
+    #sf_user_form_root .sf-ua-assigned {
+        max-height: 60vh;
+    }
+    #sf_user_form_root .sf-ua-panel {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #d8dfe9;
+        border-radius: 4px;
+    }
+    #sf_user_form_root .sf-ua-list {
+        overflow-y: auto;
+    }
+    #sf_user_form_root .sf-ua-row {
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+    #sf_user_form_root .sf-ua-child {
+        padding-left: 32px;
+    }
+}
+

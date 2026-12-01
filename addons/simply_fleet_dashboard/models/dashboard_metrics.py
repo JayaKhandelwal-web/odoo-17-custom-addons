@@ -7,7 +7,6 @@ from odoo import models, api, fields
 KPI_MAX = 5
 GRID_MAX = 12
 PREF_PARAM = 'simply_fleet_dashboard.layout.%s'
-INSIGHTS_PARAM = 'simply_fleet_dashboard.insights'
 
 # Domains mirror the reference app (web.simplyfleet.app). Colours are the
 # reference app's domain colours; labels differ between the KPI bar
@@ -179,6 +178,27 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def get_dashboard_bundle(self, date_filter='last_90_days', group_id=0, vehicle_id=0,
+                             custom_from=False, custom_to=False, kpi_ids=None, grid_ids=None):
+        """Everything the desktop dashboard needs, in ONE round trip.
+
+        The dashboard used to ask for its data, then its layout and catalog, then
+        its metrics - three requests one after another. Each costs a full network
+        round trip, so they are answered together here. The layout and catalog are
+        only included when the caller does not already hold a layout (kpi_ids /
+        grid_ids not given), i.e. on the first load.
+        """
+        result = {'dashboard': self.get_dashboard_data(date_filter, group_id, vehicle_id, custom_from, custom_to)}
+        if kpi_ids is None or grid_ids is None:
+            layout = self.get_layout()
+            result['layout'] = layout
+            result['catalog'] = self.get_catalog()
+            kpi_ids, grid_ids = layout['kpi'], layout['grid']
+        result['metrics'] = self.get_metrics(kpi_ids, grid_ids, date_filter, group_id, vehicle_id,
+                                             custom_from, custom_to)
+        return result
+
+    @api.model
     def get_metrics(self, kpi_ids, grid_ids, date_filter='last_90_days', group_id=0, vehicle_id=0,
                     custom_from=False, custom_to=False):
         start, end = self._get_date_range(date_filter, custom_from, custom_to)
@@ -265,13 +285,15 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
         def current_odo():
             def calc():
                 out = {v.id: v.initial_odometer or 0.0 for v in vehicles}
-                for r in Fuel.search_read([('vehicle_id', 'in', vids)], ['vehicle_id', 'odometer']):
-                    vid = r['vehicle_id'][0]
-                    out[vid] = max(out.get(vid, 0.0), r['odometer'] or 0.0)
+                # The highest reading per vehicle, worked out by the database
+                # (loading every fill-up just to take a maximum was the slow part).
+                for vehicle, odo in Fuel._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['odometer:max']):
+                    if vehicle:
+                        out[vehicle.id] = max(out.get(vehicle.id, 0.0), odo or 0.0)
                 if Mileage is not None:
-                    for r in Mileage.search_read([('vehicle_id', 'in', vids)], ['vehicle_id', 'end_km']):
-                        vid = r['vehicle_id'][0]
-                        out[vid] = max(out.get(vid, 0.0), r['end_km'] or 0.0)
+                    for vehicle, end_km in Mileage._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['end_km:max']):
+                        if vehicle:
+                            out[vehicle.id] = max(out.get(vehicle.id, 0.0), end_km or 0.0)
                 return out
             return once('odo', calc)
 
@@ -297,14 +319,17 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
         def lifetime_by_vehicle():
             def calc():
                 out = {v.id: v.purchase_price or 0.0 for v in vehicles}
-                for r in Fuel.search([('vehicle_id', 'in', vids)]):
-                    out[r.vehicle_id.id] += r.total_amount or 0.0
+                # Fuel and renewal costs are plain sums per vehicle - let the database add them up.
+                for vehicle, amount in Fuel._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['total_amount:sum']):
+                    if vehicle:
+                        out[vehicle.id] += amount or 0.0
                 for r in Service.search([('vehicle_id', 'in', vids), ('state', '!=', 'cancelled')]):
                     out[r.vehicle_id.id] += r.grand_total or 0.0
                 for r in wos_all():
                     out[r.vehicle_id.id] += wo_cost(r)
-                for r in Doc.search([('vehicle_id', 'in', vids)]):
-                    out[r.vehicle_id.id] += r.renewal_cost or 0.0
+                for vehicle, cost in Doc._read_group([('vehicle_id', 'in', vids)], ['vehicle_id'], ['renewal_cost:sum']):
+                    if vehicle:
+                        out[vehicle.id] += cost or 0.0
                 return out
             return once('life', calc)
 
@@ -594,126 +619,3 @@ class SimplyFleetDashboardMetrics(models.AbstractModel):
             item.update(grid_data(key))
             grid.append(item)
         return {'kpi': kpis, 'grid': grid}
-
-    # ------------------------------------------------------------------
-    # AI Insights (rule based — no external AI service)
-    # ------------------------------------------------------------------
-
-    def _insight_settings(self):
-        raw = self.env['ir.config_parameter'].sudo().get_param(INSIGHTS_PARAM)
-        data = {}
-        if raw:
-            try:
-                data = json.loads(raw)
-            except ValueError:
-                data = {}
-        return {'enabled': data.get('enabled', True), 'frequency': data.get('frequency', 'weekly'),
-                'last_run': data.get('last_run')}
-
-    @api.model
-    def get_insight_settings(self):
-        return self._insight_settings()
-
-    @api.model
-    def save_insight_settings(self, enabled, frequency):
-        s = self._insight_settings()
-        s.update({'enabled': bool(enabled),
-                  'frequency': frequency if frequency in ('daily', 'weekly', 'monthly') else 'weekly'})
-        self.env['ir.config_parameter'].sudo().set_param(INSIGHTS_PARAM, json.dumps(s))
-        return s
-
-    @api.model
-    def get_insights(self):
-        settings = self._insight_settings()
-        if not settings['enabled']:
-            return {'insights': [], 'settings': settings}
-
-        today = fields.Date.today()
-        fmt_d = lambda d: f'{d.day} {d.strftime("%b %Y")}' if d else '-'
-        Vehicle = self.env['simply.fleet.vehicle']
-        insights = []
-
-        stalled = self.env['simply.vehicle.work.order'].search([
-            ('state', 'in', OPEN_WO_STATES),
-            ('date', '<=', today - timedelta(days=14))], order='date asc')
-        if stalled:
-            oldest = stalled[0]
-            age = (today - oldest.date).days
-            insights.append({
-                'severity': 'critical', 'category': 'WORK ORDERS',
-                'title': f'{plural(len(stalled), "work order")} stalled, oldest {age} days',
-                'body': f'{plural(len(stalled), "work order")} open 14+ days. Longest: {oldest.vehicle_id.name} '
-                        f'({age} days). Check for parts delays or shop capacity.',
-                'lines': [], 'footer': '',
-                'table': {
-                    'columns': ['Days Open', 'WO Number', 'Created Date', 'Vehicle Name', 'Status'],
-                    'align': ['right', 'left', 'left', 'left', 'left'],
-                    'rows': [[(today - w.date).days, w.name, fmt_d(w.date), w.vehicle_id.name,
-                              dict(w._fields['state'].selection).get(w.state, '')] for w in stalled],
-                },
-            })
-
-        docs = self.env['simply.fleet.document'].search([('expiry_date', '<', today)], order='expiry_date asc')
-        if docs:
-            lines = [f'{d.vehicle_id.name} — {d.document_name_id.name or "Document"} expired '
-                     f'{(today - d.expiry_date).days} days ago' for d in docs[:2]]
-            if len(docs) > 2:
-                lines.append(f'+{len(docs) - 2} more lapsed across {len(docs.mapped("vehicle_id"))} vehicles')
-            insights.append({
-                'severity': 'warning', 'category': 'REMINDERS',
-                'title': f'{plural(len(docs), "vehicle renewal")} lapsed',
-                'body': '', 'lines': lines,
-                'footer': 'Operating without current documents risks fines and voided claims.',
-                'table': {
-                    'columns': ['Vehicle Name', 'Renewal Type', 'Expiry Date', 'Days Overdue'],
-                    'align': ['left', 'left', 'left', 'right'],
-                    'rows': [[d.vehicle_id.name, d.document_name_id.name or '', fmt_d(d.expiry_date),
-                              (today - d.expiry_date).days] for d in docs],
-                },
-            })
-
-        old_docs = docs.filtered(lambda d: d.expiry_date < today - timedelta(days=365))
-        if old_docs:
-            insights.append({
-                'severity': 'info', 'category': 'REMINDERS',
-                'title': f'{plural(len(old_docs), "reminder")} abandoned past a full cycle',
-                'body': f'{plural(len(old_docs), "vehicle renewal")} {"is" if len(old_docs) == 1 else "are"} more than a full cycle past due, the longest '
-                        f'untouched since {old_docs[0].expiry_date.strftime("%B %Y")}.',
-                'lines': [],
-                'footer': 'Archiving or rescheduling them would cut notification volume and let the reminders '
-                          'you do act on stand out.',
-                'table': {
-                    'columns': ['Vehicle Name', 'Renewal Type', 'Expiry Date', 'Days Overdue'],
-                    'align': ['left', 'left', 'left', 'right'],
-                    'rows': [[d.vehicle_id.name, d.document_name_id.name or '', fmt_d(d.expiry_date),
-                              (today - d.expiry_date).days] for d in old_docs],
-                },
-            })
-
-        cutoff = fields.Datetime.now() - timedelta(days=90)
-        Fuel = self.env['simply.fleet.fuel.log']
-        stale = []
-        for v in Vehicle.search([('state', '=', 'active')]):
-            last = Fuel.search([('vehicle_id', '=', v.id)], order='datetime desc', limit=1)
-            if not last or last.datetime < cutoff:
-                stale.append((v, last.datetime.date() if last else None))
-        if stale:
-            total = Vehicle.search_count([('state', '=', 'active')])
-            insights.append({
-                'severity': 'info', 'category': 'DATA HEALTH',
-                'title': f'Odometer readings stale on {plural(len(stale), "vehicle")}',
-                'body': f'{len(stale)} of {total} active vehicles have no odometer reading in over 90 days.',
-                'lines': [f'{v.name} — last read {fmt_d(d) if d else "never"}' for v, d in stale[:3]],
-                'footer': '',
-                'table': {
-                    'columns': ['Vehicle Name', 'Last Reading'],
-                    'align': ['left', 'left'],
-                    'rows': [[v.name, fmt_d(d) if d else 'Never'] for v, d in stale],
-                },
-            })
-
-        order = {'critical': 0, 'warning': 1, 'info': 2}
-        insights.sort(key=lambda i: order[i['severity']])
-        settings['last_run'] = fields.Datetime.now().isoformat()
-        self.env['ir.config_parameter'].sudo().set_param(INSIGHTS_PARAM, json.dumps(settings))
-        return {'insights': insights, 'settings': settings}

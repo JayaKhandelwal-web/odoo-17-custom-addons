@@ -18462,7 +18462,7 @@ th.kd-cal-fixed-col {
     height: calc(58px + 0.3cm);
     min-height: calc(58px + 0.3cm);
     padding: 0 20px;
-    margin-left: calc(240px + 1.175cm);
+    margin-left: calc(240px + 2.3cm);
     background: linear-gradient(rgba(255,255,255,.74) 0%, rgba(255,255,255,.56) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid rgba(255,255,255,.55);
@@ -18732,8 +18732,8 @@ th.kd-cal-fixed-col {
     min-height: 0;
 }
 .knd2-nav {
-    width: calc(240px + 1.175cm);
-    min-width: calc(240px + 1.175cm);
+    width: calc(240px + 2.3cm);
+    min-width: calc(240px + 2.3cm);
     min-height: 0;
     background: linear-gradient(rgba(255,255,255,.78) 0%, rgba(255,255,255,.62) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -18745,7 +18745,7 @@ th.kd-cal-fixed-col {
 .knd2-brand {
     display: flex; align-items: center; gap: 10px;
     position: absolute; top: 0; left: 0;
-    width: calc(240px + 1.175cm); height: calc(58px + 0.3cm);
+    width: calc(240px + 2.3cm); height: calc(58px + 0.3cm);
     padding: 0 22px; box-sizing: border-box;
     background: linear-gradient(rgba(255,255,255,.78) 0%, rgba(255,255,255,.62) 100%);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -18764,6 +18764,27 @@ th.kd-cal-fixed-col {
 .knd2-brand-logo-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .knd2-home[data-theme="dark"] .knd2-brand-logo.knd2-brand-logo-img { background: #fff; }
 .knd2-brand-name { color: #4f46e5; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.knd2-odoo-home-btn {
+    width: 34px; height: 34px; flex-shrink: 0; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(79,70,229,.18); border-radius: 9px;
+    background: #fff; color: #4f46e5; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(20,20,50,.10);
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.knd2-odoo-home-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.knd2-home[data-theme="dark"] .knd2-odoo-home-btn { background: rgba(255,255,255,.08); color: #c7c4ff; border-color: rgba(255,255,255,.15); }
+.knd2-home[data-theme="dark"] .knd2-odoo-home-btn:hover { background: #4f46e5; color: #fff; }
+.knd2-brand.knd2-nav-collapsed .knd2-brand-logo { display: none !important; }
+/* Home button: show Odoo's navbar (and its apps menu) on top of Kredily */
+body.kredily-show-home.kredily-active .o_main_navbar,
+body.kredily-show-home.kredily-force-fullscreen .o_main_navbar {
+    display: flex !important; visibility: visible !important;
+    height: var(--o-navbar-height, 46px) !important; overflow: visible !important;
+    pointer-events: auto !important;
+    position: fixed !important; top: 0; left: 0; right: 0; z-index: 100001 !important;
+}
 .knd2-brand-sub { color: #9a9da5; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
 
 .knd2-nav {
@@ -22075,11 +22096,11 @@ th.kd-cal-fixed-col {
 .knd2-home[data-theme="dark"] .knd2-nav-item:hover { color: #ff6b6b; border-color: transparent; background: linear-gradient(90deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.04)); }
 .knd2-home[data-theme="dark"] .knd2-nav-item:hover i, .knd2-home[data-theme="dark"] .knd2-nav-item:hover svg { color: #ff6b6b; }
 
-/* Sidebar footer profile card: same blue hover as the menu items */
+/* Sidebar footer profile card: same lavender hover as the menu items (no border) */
 .knd2-profile-card { border: 1px solid transparent; cursor: pointer; transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
-.knd2-profile-card:hover { border-color: #2563eb; background: #dbeafe; }
-.knd2-profile-card:hover .knd2-profile-info, .knd2-profile-card:hover .knd2-profile-info * { color: #2563eb; }
-.knd2-home[data-theme="dark"] .knd2-profile-card:hover { border-color: #ff6b6b; background: rgba(255,107,107,.16); }
+.knd2-profile-card:hover { border-color: transparent; background: #f5f3fc; }
+.knd2-profile-card:hover .knd2-profile-info, .knd2-profile-card:hover .knd2-profile-info * { color: #6d3fe0; }
+.knd2-home[data-theme="dark"] .knd2-profile-card:hover { border-color: transparent; background: linear-gradient(90deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.04)); }
 .knd2-home[data-theme="dark"] .knd2-profile-card:hover .knd2-profile-info, .knd2-home[data-theme="dark"] .knd2-profile-card:hover .knd2-profile-info * { color: #ff6b6b; }
 
 /* Company Profile stat cards: hover effect */
@@ -24560,6 +24581,166 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-hol { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
 .knd2-hol-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .knd2-hol-title { font-size: 28px; font-weight: 800; color: var(--ink, #1f1f2b); }
+/* Attendance Command Center title: same size as Holiday/Kredily page titles */
+.knd2-ppl-title.knd2-att-cc-title { font-size: 28px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .knd2-ppl-title.knd2-att-cc-title { font-size: 20px; }
+
+/* Attendance Command Center: full layout matched to Holiday Calendar page */
+.knd2-att-cc { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-att-cc .knd2-ppl-header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.knd2-att-cc .knd2-cp2-badge { display: none; }
+.knd2-att-cc .knd2-att-sub { font-size: 15px; color: rgba(14, 17, 22, 0.7); }
+.knd2-att-cc .knd2-att-cc-title, .knd2-ppl-title.knd2-att-cc-title { font-family: inherit; color: var(--ink, #1f1f2b); }
+.knd2-att-cc .knd2-att-tabs.knd2-att-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; margin-top: 0; }
+.knd2-att-cc .knd2-att-tabs .knd2-att-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; cursor: pointer; }
+.knd2-att-cc .knd2-att-tabs .knd2-att-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-att-cc .knd2-cpv2-card { background: rgba(255,255,255,.9); border-radius: 22px; padding: 24px; border: 1px solid #fff; box-shadow: none; }
+.knd2-att-cc .knd2-att-cc-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 0; }
+.knd2-att-cc .knd2-att-cc-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-att-cc .knd2-att-cc-stat .knd2-cpv2-label { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-exp-num { font-size: 36px; font-weight: 800; line-height: 1.2; margin: 6px 0 2px; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-lb-sub { font-size: 14px; color: #6b6e78; }
+.knd2-att-cc .knd2-att-cc-stat:hover { transform: none; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-att-cc .knd2-att-cc-live { display: none; }
+.knd2-att-cc .knd2-att-cc-spark, .knd2-att-cc .knd2-att-cc-stat-ico { display: none; }
+.knd2-att-cc .knd2-att-cc-stat .knd2-mp-lb-sub { font-size: 14px; color: #6b6e78; }
+
+/* Letters (self-service): Holiday-page look */
+.knd2-lm-hol { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-lm-hol .knd2-lm-title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0; }
+.knd2-lm-hol .knd2-lm-title { font-size: 28px; font-weight: 800; letter-spacing: 0; color: var(--ink, #1f1f2b); font-family: inherit; }
+.knd2-lm-hol .knd2-lm-pill { display: inline-flex; align-items: center; background: #ede9fe; color: #6d28d9; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 6px 14px; border-radius: 999px; }
+.knd2-lm-hol .knd2-lm-sub { font-size: 15px; color: rgba(14, 17, 22, 0.7); margin: 0; }
+.knd2-lm-hol .knd2-lm-toggle { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; margin: 0; }
+.knd2-lm-hol .knd2-lm-toggle-btn { padding: 6px 16px; border-radius: 10px; font-size: 14px; color: #4a4458; }
+.knd2-lm-hol .knd2-lm-toggle-btn.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lm-hol .knd2-lm-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; margin: 0; }
+.knd2-lm-hol .knd2-lm-sec-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+.knd2-lm-hol .knd2-lm-label { font-size: 13px; font-weight: 800; letter-spacing: .4px; color: #5b5560; margin-bottom: 6px; }
+.knd2-lm-hol .knd2-lm-input { border: 1px solid #ece9fb; border-radius: 12px; padding: 10px 14px; font-size: 14px; background: #fff; color: #1f1f2b; }
+.knd2-lm-hol .knd2-lm-send { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; padding: 9px 20px; font-weight: 700; font-size: 14px; }
+.knd2-lm-hol .knd2-lm-studio-btn { border: 1px solid #ece9fb; border-style: solid; border-radius: 999px; background: #fff; color: #1f1f2b; font-size: 14px; font-weight: 700; padding: 9px 18px; }
+.knd2-lm-hol .knd2-lm-table th { font-size: 13px; letter-spacing: .6px; color: #5b5560; background: transparent; padding: 14px 12px; border-bottom: 1px solid #f0eef8; font-weight: 700; }
+.knd2-lm-hol .knd2-lm-table td { padding: 14px 12px; border-bottom: 1px solid #f6f5fa; font-size: 14px; }
+
+/* Letter Studio (HR): Holiday-page look */
+.knd2-lm-studio { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-lm-studio .onb-hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.knd2-lm-studio .knd2-ppl-title { font-family: inherit; color: var(--ink, #1f1f2b); }
+.knd2-lm-studio .p2-pill, .knd2-lm-studio .onb-export-chip { display: none; }
+.knd2-lm-studio .onb-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; }
+.knd2-lm-studio .onb-tabs .onb-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; }
+.knd2-lm-studio .onb-tabs .onb-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lm-studio .p2-kpi-tile { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lm-studio .p2-kpi-lbl { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; text-transform: uppercase; }
+.knd2-lm-studio .p2-kpi-val { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lm-studio .p2-kpi-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lm-studio .p2-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lm-studio .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+.knd2-lm-studio .knd2-lm-back { align-self: flex-start; width: auto; display: inline-flex; background: #fff; border: 1px solid #ece9fb; border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 700; color: #1f1f2b; cursor: pointer; }
+.knd2-lm-studio .btn.bp, .knd2-lm-studio .knd2-lm-send { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; font-weight: 700; }
+
+/* Letter Management (generate / requests / settings screens): Holiday-page look */
+.knd2-ltr-hol .kd-ltr-heading { font-size: 28px; font-weight: 800; color: var(--ink, #1f1f2b); font-family: inherit; letter-spacing: 0; }
+.knd2-ltr-hol .kd-ltr-subtitle { font-size: 15px; color: rgba(14, 17, 22, 0.7); }
+.knd2-ltr-hol .kd-ltr-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-ltr-hol .kd-ltr-table th { font-size: 13px; letter-spacing: .6px; color: #5b5560; background: transparent; padding: 14px 12px; border-bottom: 1px solid #f0eef8; font-weight: 700; }
+.knd2-ltr-hol .kd-ltr-table td { padding: 14px 12px; border-bottom: 1px solid #f6f5fa; font-size: 14px; }
+.knd2-ltr-hol .kd-ltr-field label { font-size: 13px; font-weight: 800; letter-spacing: .4px; color: #5b5560; }
+.knd2-ltr-hol .kd-ltr-field select, .knd2-ltr-hol .kd-ltr-field input { border: 1px solid #ece9fb; border-radius: 12px; background: #fff; }
+.knd2-ltr-hol .btn.bp { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); border-radius: 999px; font-weight: 700; }
+/* Global Kredily type scale: title 28/800, subtitle 15, card heading 20/800, label & table header 13, body 14 */
+.knd2-home .knd2-ppl-title, .knd2-home .knd2-hol-title, .knd2-home .knd2-lm-title, .knd2-home .kd-ltr-heading, .knd2-home .p2-title { font-size: 28px; font-weight: 800; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.knd2-home .knd2-lm-sub, .knd2-home .knd2-hol-sub, .knd2-home .knd2-att-sub, .knd2-home .kd-ltr-subtitle { font-size: 15px; }
+.knd2-home .knd2-lm-sec-title, .knd2-home .p2-card-title, .knd2-home .knd2-hol-card-t { font-size: 20px; font-weight: 800; }
+.knd2-home .knd2-lm-label, .knd2-home .knd2-lm-field > span, .knd2-home .knd2-lm-table th, .knd2-home .knd2-hol-table th { font-size: 13px; }
+.knd2-home .knd2-lm-table td, .knd2-home .knd2-hol-table td { font-size: 14px; }
+/* Payroll page: title is an h2 inside .p2-title, subtitle is a p; card titles use :has() rules */
+.knd2-home .p2-title h2, .knd2-home .p2-title:has(.p2-pill) h2 { font-size: 28px; font-weight: 800; }
+.knd2-home .p2-title p, .knd2-home .p2-title:has(.p2-pill) p { font-size: 15px; }
+.knd2-home .p2-card > .p2-card-title, .knd2-home .p2-card:has(> .p2-ps-row) > .p2-card-title { font-size: 20px; font-weight: 800; }
+
+/* Leave Operations page: Holiday-page tabs and table */
+.knd2-lv-hol .knd2-att-tabs { display: inline-flex; gap: 2px; padding: 4px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 14px; align-self: flex-start; flex-wrap: wrap; margin-top: 0; }
+.knd2-lv-hol .knd2-att-tabs .knd2-att-tab { border: none; background: none; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4a4458; }
+.knd2-lv-hol .knd2-att-tabs .knd2-att-tab.active { background: #fff; color: #1f1f2b; box-shadow: 0 1px 4px rgba(20,20,40,.1); }
+.knd2-lv-hol table th { font-size: 13px; font-weight: 700; letter-spacing: .6px; color: #5b5560; text-transform: none; }
+.knd2-lv-hol table td { font-size: 14px; }
+/* Leave Hub: Holiday stat tiles (4 across) and cards (22px radius, 24px padding) */
+.knd2-lv-hol .knd2-att-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.knd2-lv-hol .knd2-att-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lv-hol .knd2-att-stat-top span { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-lv-hol .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lv-hol .knd2-att-stat-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lv-hol .p2-card, .knd2-lv-hol .knd2-lv-org-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lv-hol .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; }
+/* Leave Hub insight bars: Holiday-style pill track with purple gradient fill */
+.knd2-lv-hol .knd2-cp2-bar-track { flex: 1; height: 10px; border-radius: 999px; background: #f0eef8; overflow: hidden; }
+.knd2-lv-hol .knd2-cp2-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d4cf5, #7b2ff7); }
+.knd2-lv-hol .knd2-insight-bar-row { gap: 12px; margin-bottom: 14px; }
+.knd2-lv-hol .knd2-insight-bar-lbl { font-size: 13px; font-weight: 700; color: #1f1f2b; }
+.knd2-lv-hol .knd2-insight-bar-val { font-size: 14px; font-weight: 800; color: #1f1f2b; }
+
+/* Letter Studio Insights tab: Holiday-style tiles, cards and bars */
+.knd2-lm-ins { display: flex; flex-direction: column; gap: 16px; }
+.knd2-lm-ins .knd2-lm-ins-tiles { grid-template-columns: repeat(5, 1fr); }
+.knd2-lm-ins .knd2-att-stat { background: rgba(255,255,255,.8); border: 1px solid #fff; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(20,20,40,.05); }
+.knd2-lm-ins .knd2-att-stat-top span { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
+.knd2-lm-ins .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-lm-ins .knd2-att-stat-sub { font-size: 14px; color: #6b6e78; }
+.knd2-lm-ins-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.knd2-lm-ins .p2-card { background: rgba(255,255,255,.9); border: 1px solid #fff; border-radius: 22px; padding: 24px; box-shadow: none; }
+.knd2-lm-ins .p2-card-title { font-size: 20px; font-weight: 800; color: #1f1f2b; margin-bottom: 16px; }
+.knd2-lm-ins .knd2-insight-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.knd2-lm-ins .knd2-insight-bar-lbl { font-size: 13px; font-weight: 700; color: #1f1f2b; flex-shrink: 0; }
+.knd2-lm-ins .knd2-insight-bar-val { font-size: 14px; font-weight: 800; color: #1f1f2b; width: 32px; text-align: right; flex-shrink: 0; }
+.knd2-lm-ins .knd2-cp2-bar-track { flex: 1; height: 10px; border-radius: 999px; background: #f0eef8; overflow: hidden; }
+.knd2-lm-ins .knd2-cp2-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d4cf5, #7b2ff7); }
+@media (max-width: 900px) { .knd2-lm-ins-cols { grid-template-columns: 1fr; } .knd2-lm-ins .knd2-lm-ins-tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* Dark mode: Payroll Payout (and shared pills/tabs) readable — no white cards with light text */
+.knd2-home[data-theme="dark"] .kd-po-wrapper,
+.knd2-home[data-theme="dark"] .kd-po-kyc-banner { background: #1c1f2b !important; color: #f0f0f8; border-color: #2e3145 !important; }
+.knd2-home[data-theme="dark"] .kd-po-mode-btn,
+.knd2-home[data-theme="dark"] .kd-po-bulk-btn,
+.knd2-home[data-theme="dark"] .kd-po-show-btn { background: #232636 !important; color: #f0f0f8 !important; border-color: #3a3d52 !important; }
+.knd2-home[data-theme="dark"] .kd-po-wrapper button:disabled { opacity: .55; }
+.knd2-home[data-theme="dark"] .p2-stab { color: #d6d8e6; }
+.knd2-home[data-theme="dark"] .p2-stab.active, .knd2-home[data-theme="dark"] .p2-stab[aria-selected="true"] { color: #ffffff; }
+.knd2-home[data-theme="dark"] .p2-btn-coral, .knd2-home[data-theme="dark"] button.knd2-run-payroll { background: #d94848 !important; color: #ffffff !important; }
+.knd2-home[data-theme="dark"] .kd-pr-table-wrap, .knd2-home[data-theme="dark"] .kd-pr-table-wrap td, .knd2-home[data-theme="dark"] .kd-pr-table-wrap th { color: #e8e9f3 !important; }
+.knd2-home[data-theme="dark"] .p2-stab-amber { color: #fcd34d !important; }
+.knd2-home[data-theme="dark"] button.btn.bp { background: #b83232 !important; color: #ffffff !important; }
+/* Payroll Declarations and People & Salaries: dark cards with light text */
+.knd2-home[data-theme="dark"] .kd-decl-page, .knd2-home[data-theme="dark"] .kd-cs-outer { background: #1c1f2b !important; color: #e8e9f3 !important; }
+.knd2-home[data-theme="dark"] .kd-cs-outer span, .knd2-home[data-theme="dark"] .kd-cs-outer div, .knd2-home[data-theme="dark"] .kd-cs-outer td, .knd2-home[data-theme="dark"] .kd-cs-outer th, .knd2-home[data-theme="dark"] .kd-cs-outer label { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-comp2-card, .knd2-home[data-theme="dark"] .kd-comp2-audit { background: #1c1f2b !important; border-color: #2e3145 !important; }
+.knd2-home[data-theme="dark"] .kd-comp2-card div, .knd2-home[data-theme="dark"] .kd-comp2-audit div, .knd2-home[data-theme="dark"] .kd-comp2-audit td, .knd2-home[data-theme="dark"] .kd-comp2-audit th { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-comp2-audit thead, .knd2-home[data-theme="dark"] .kd-comp2-audit thead th { background: #232636 !important; }
+.knd2-home[data-theme="dark"] .kex.kex .kex-stat-l, .knd2-home[data-theme="dark"] .kex.kex .kex-table th { color: #aeb1c2 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-reject-btn { background: #2a2d3f !important; color: #f0f0f8 !important; border-color: #3a3d52 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-page td, .knd2-home[data-theme="dark"] .kd-decl-page label, .knd2-home[data-theme="dark"] .kd-decl-page h1, .knd2-home[data-theme="dark"] .kd-decl-page h2, .knd2-home[data-theme="dark"] .kd-decl-page h3 { color: #e8e9f3; }
+.knd2-home[data-theme="dark"] .kd-decl-page thead, .knd2-home[data-theme="dark"] .kd-decl-page thead th { background: #232636 !important; color: #d6d8e6 !important; }
+.knd2-home[data-theme="dark"] .kd-decl-regime-pill { color: #c7c9ff !important; }
+
+/* Attendance employee view: Holiday-page banner, tabs, cards and radii */
+.knd2-att-emp { display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+.knd2-att-emp .knd2-cp2-badge { display: none; }
+.knd2-att-emp .knd2-att-tabs { border-radius: 14px; padding: 4px; }
+.knd2-att-emp .knd2-att-tabs .knd2-att-tab { border-radius: 10px; }
+.knd2-att-emp .knd2-att-clockcard { border-radius: 22px; }
+.knd2-att-emp .knd2-att-stat { border-radius: 16px; padding: 18px 20px; }
+.knd2-att-emp .knd2-att-stat-value { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.knd2-att-emp .knd2-cpv2-card, .knd2-att-emp .knd2-cpv2-card.knd2-cpv2-card { border-radius: 22px !important; padding: 24px !important; }
+/* Clock hero card: match the real Kredily clock card (timer size, meta text, status pill) */
+.knd2-att-emp .knd2-att-clockcard { border: 2px solid #ffffff; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-timer { font-size: 56px; font-weight: 800; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-worked { font-size: 14px; color: #3d3570; }
+.knd2-att-emp .knd2-att-clockcard .knd2-att-status-pill { font-size: 12px; }
+
+.knd2-lm-track.knd2-lm-track-eye { width: 34px; height: 34px; min-width: 34px; padding: 0; border: none; border-radius: 10px; background: #ede9fe; color: #6d3fe0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+.knd2-lm-track.knd2-lm-track-eye:hover { background: #ddd6fe; }
+.knd2-ltr-hol .kd-ltr-create-btn { background: linear-gradient(90deg, #6d4cf5, #7b2ff7); color: #fff; border: none; border-radius: 999px; padding: 9px 20px; font-weight: 700; font-size: 14px; }
 .knd2-hol-sub { font-size: 15px; color: var(--ink-muted, #6b6e78); }
 .knd2-hol-tabs { display: inline-flex; gap: 4px; padding: 6px; background: rgba(255,255,255,.7); border: 1px solid #ece9fb; border-radius: 18px; align-self: flex-start; }
 .knd2-hol-tab { border: none; background: none; padding: 10px 22px; border-radius: 12px; font-size: 16px; font-weight: 600; color: #4a4458; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
@@ -24571,6 +24752,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-hol-stat-l { font-size: 13px; font-weight: 800; letter-spacing: .6px; color: #5b5560; }
 .knd2-hol-stat-v { font-size: 36px; font-weight: 800; line-height: 1.2; color: #1f1f2b; }
 .knd2-hol-stat-v.c-green { color: #16a34a; }
+.knd2-hol-stat-v.c-red { color: #dc2626; }
 .knd2-hol-stat-v.c-purple { color: #6d4cf5; }
 .knd2-hol-stat-s { font-size: 14px; color: #6b6e78; }
 .knd2-hol-toolbar { display: flex; align-items: center; gap: 14px; }
@@ -24591,6 +24773,7 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-hol-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 600; box-shadow: 0 1px 3px rgba(20,20,40,.06); }
 .knd2-hol-chip i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
 .d-mand { background: #2563eb; } .d-opt { background: #d97706; }
+.knd2-hol-chip i.d-leave { background: #16a34a; } .knd2-hol-chip i.d-pending { background: #dc2626; } .knd2-hol-chip i.d-wfh { background: #1d4ed8; } .knd2-hol-chip i.d-duty { background: #ea580c; } .knd2-hol-chip i.d-event { background: #0ea5e9; }
 .knd2-hol-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 .knd2-hol-cal { background: rgba(255,255,255,.85); border-radius: 18px; overflow: hidden; border: 1px solid #fff; }
 .knd2-hol-wk { display: grid; grid-template-columns: repeat(7, 1fr); }
@@ -24649,6 +24832,236 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-hol-nodata-t { font-size: 18px; font-weight: 800; }
 .knd2-hol-nodata-s { color: #6b6e78; margin-top: 4px; }
 .knd2-hol-rules { line-height: 1.9; font-size: 16px; padding-left: 20px; }
+/* ===== Holiday Calendar: dark theme (matches Kredily dark cards) ===== */
+.knd2-home[data-theme="dark"] .knd2-hol-title { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .knd2-hol-sub { color: #9a9db0; }
+.knd2-home[data-theme="dark"] .knd2-hol-tabs { background: #14151f; border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .knd2-hol-tab { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .knd2-hol-tab.on { background: #2a2b3a; color: #f0f0f8; box-shadow: none; }
+.knd2-home[data-theme="dark"] .knd2-hol-count { background: rgba(109,76,245,.22); color: #c4b5fd; }
+.knd2-home[data-theme="dark"] .knd2-hol-tab.on .knd2-hol-count { background: #6d4cf5; color: #fff; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat,
+.knd2-home[data-theme="dark"] .knd2-hol-cal,
+.knd2-home[data-theme="dark"] .knd2-hol-details,
+.knd2-home[data-theme="dark"] .knd2-hol-card,
+.knd2-home[data-theme="dark"] .knd2-hol-ym,
+.knd2-home[data-theme="dark"] .hol-rail,
+.knd2-home[data-theme="dark"] .knd2-hol-modal { background: #1b1c29; border-color: #2a2b3a; box-shadow: none; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-l,
+.knd2-home[data-theme="dark"] .knd2-hol-wk div,
+.knd2-home[data-theme="dark"] .knd2-hol-filter-l,
+.knd2-home[data-theme="dark"] .knd2-hol-stat-s,
+.knd2-home[data-theme="dark"] .knd2-hol-details-loc,
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d,
+.knd2-home[data-theme="dark"] .hol-mday,
+.knd2-home[data-theme="dark"] .hol-note { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v,
+.knd2-home[data-theme="dark"] .knd2-hol-month,
+.knd2-home[data-theme="dark"] .knd2-hol-num,
+.knd2-home[data-theme="dark"] .knd2-hol-dayview-date,
+.knd2-home[data-theme="dark"] .knd2-hol-details-d,
+.knd2-home[data-theme="dark"] .knd2-hol-details-n,
+.knd2-home[data-theme="dark"] .knd2-hol-card-t,
+.knd2-home[data-theme="dark"] .knd2-hol-ym-name,
+.knd2-home[data-theme="dark"] .knd2-hol-ym-n,
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d,
+.knd2-home[data-theme="dark"] .knd2-hol-table td,
+.knd2-home[data-theme="dark"] .knd2-hol-nodata-t,
+.knd2-home[data-theme="dark"] .hol-rail-d,
+.knd2-home[data-theme="dark"] .hol-empty-t,
+.knd2-home[data-theme="dark"] .hol-mh-title,
+.knd2-home[data-theme="dark"] .hol-mcol label,
+.knd2-home[data-theme="dark"] .hol-applic,
+.knd2-home[data-theme="dark"] .hol-loc-l,
+.knd2-home[data-theme="dark"] .hol-count,
+.knd2-home[data-theme="dark"] .knd2-hol-modal label,
+.knd2-home[data-theme="dark"] .knd2-hol-modal-h,
+.knd2-home[data-theme="dark"] .knd2-hol-chip { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v.c-green { color: #4ade80; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v.c-red { color: #f87171; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v.c-purple { color: #a78bfa; }
+.knd2-home[data-theme="dark"] .knd2-hol-table th { color: #a3b0d6; background: #1c2243; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .knd2-hol-table thead th:first-child { border-top-left-radius: 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-table thead th:last-child { border-top-right-radius: 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-search { background: #161c38; border-color: #262e52; color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .knd2-hol-card-bar { background: rgba(28,34,62,.45); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 10px 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-card-bar .knd2-hol-search { background: rgba(28,34,62,.6); border-color: rgba(255,255,255,.12); }
+.knd2-home[data-theme="dark"] .knd2-hol-filter-wrap .knd2-hol-btn { background: transparent; border: 1px solid rgba(255,255,255,.14); color: #fafafa; }
+.knd2-home[data-theme="dark"] .knd2-hol-table td { border-bottom-color: #22233a; }
+.knd2-home[data-theme="dark"] .knd2-hol-pill,
+.knd2-home[data-theme="dark"] .knd2-hol-btn,
+.knd2-home[data-theme="dark"] .knd2-hol-chip,
+.knd2-home[data-theme="dark"] .knd2-hol-loc,
+.knd2-home[data-theme="dark"] .knd2-hol-year,
+.knd2-home[data-theme="dark"] .knd2-hol-search,
+.knd2-home[data-theme="dark"] .knd2-hol-modal input,
+.knd2-home[data-theme="dark"] .knd2-hol-modal select,
+.knd2-home[data-theme="dark"] .knd2-hol-filter-pop,
+.knd2-home[data-theme="dark"] .knd2-hol-filter-pop select,
+.knd2-home[data-theme="dark"] .hol-rail-btn,
+.knd2-home[data-theme="dark"] .hol-qbtns button,
+.knd2-home[data-theme="dark"] .hol-locrow,
+.knd2-home[data-theme="dark"] .hol-mh-x,
+.knd2-home[data-theme="dark"] .hol-cancel { background: #14151f; border-color: #2a2b3a; color: #e7e7f0; box-shadow: none; }
+.knd2-home[data-theme="dark"] .knd2-hol-chip { background: #1b1c29; }
+.knd2-home[data-theme="dark"] .knd2-hol-arrows,
+.knd2-home[data-theme="dark"] .knd2-hol-seg,
+.hol-seg { background: #14151f; }
+.knd2-home[data-theme="dark"] .knd2-hol-seg button,
+.knd2-home[data-theme="dark"] .knd2-hol-tab,
+.knd2-home[data-theme="dark"] .knd2-hol-ic { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .knd2-hol-arrows button { color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .knd2-hol-cell { border-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .knd2-hol-cell.out { background: #14151f; color: #5b5e75; }
+.knd2-home[data-theme="dark"] .knd2-hol-cell:hover { background: #202236; }
+.knd2-home[data-theme="dark"] .knd2-hol-details-item { border-top-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .knd2-hol-nodata { background: #14151f; }
+.knd2-home[data-theme="dark"] .knd2-hol-empty { color: #6b6e88; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-none { color: #3d4058; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d.out { color: #4b4e68; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d:hover,
+.knd2-home[data-theme="dark"] .hol-rail-btn:hover { background: #202236; }
+.knd2-home[data-theme="dark"] .knd2-hol-tag.mandatory { background: rgba(37,99,235,.2); color: #93c5fd; }
+.knd2-home[data-theme="dark"] .knd2-hol-tag.optional { background: rgba(217,119,6,.2); color: #fcd34d; }
+.knd2-home[data-theme="dark"] .knd2-hol-tag.event,
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d.h-event { background: rgba(14,165,233,.2); color: #7dd3fc; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d.h-mandatory { background: rgba(37,99,235,.2); color: #93c5fd; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d.h-optional { background: rgba(217,119,6,.2); color: #fcd34d; }
+.knd2-home[data-theme="dark"] .knd2-hol-ym-d.today { background: #6d4cf5; color: #fff; }
+.knd2-home[data-theme="dark"] .knd2-hol-details-t { color: #a78bfa; }
+.knd2-home[data-theme="dark"] .knd2-hol-details-acts button { color: #a78bfa; }
+.knd2-home[data-theme="dark"] .knd2-hol-details-acts button.del { color: #f87171; }
+.knd2-home[data-theme="dark"] .hol-rail-t { color: #a78bfa; }
+.knd2-home[data-theme="dark"] .hol-rail { background: #1b1c29; }
+.knd2-home[data-theme="dark"] .hol-mh-sub { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .knd2-hol-modal.wide { background: #1b1c29; }
+.knd2-home[data-theme="dark"] .hol-seg button { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .hol-seg button.on { background: #2a2b3a; color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .hol-cancel { border-color: #5a5e78; }
+.knd2-home[data-theme="dark"] .hol-applic,
+.knd2-home[data-theme="dark"] .hol-mcol label { color: #d6d8e6; }
+.knd2-home[data-theme="dark"] .knd2-hol-overlay { background: rgba(5,5,12,.6); }
+.knd2-home[data-theme="dark"] .knd2-hol-card-t,
+.knd2-home[data-theme="dark"] .knd2-hol-rules,
+.knd2-home[data-theme="dark"] .knd2-hol-rules li,
+.knd2-home[data-theme="dark"] .knd2-hol-rules b { color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .knd2-hol-rules li::marker { color: #8c90a8; }
+/* Match the real Kredily Holidays tab: translucent cards, outlined pills, navy search */
+.knd2-home[data-theme="dark"] .knd2-hol-card,
+.knd2-home[data-theme="dark"] .knd2-hol-stat,
+.knd2-home[data-theme="dark"] .knd2-hol-cal,
+.knd2-home[data-theme="dark"] .knd2-hol-details { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; }
+.knd2-home[data-theme="dark"] .knd2-hol-sub { color: #c7c7c9; }
+.knd2-home[data-theme="dark"] .knd2-hol-btn,
+.knd2-home[data-theme="dark"] .knd2-hol-pill { background: transparent; border: 1px solid rgba(255,255,255,.14); border-radius: 20px; color: #fafafa; font-size: 12px; font-weight: 600; padding: 5px 11px; }
+.knd2-home[data-theme="dark"] .knd2-hol-search { background: rgba(28,34,62,.6); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; color: #fafafa; font-size: 13px; }
+.knd2-home[data-theme="dark"] .knd2-hol-search::placeholder { color: #8c90a8; }
+.knd2-hol-loc-sub { font-size: 12px; color: #8c90a8; font-weight: 500; margin-top: 2px; }
+.knd2-hol-banner { display: flex; align-items: center; gap: 12px; background: #0f1830; border: 1px solid rgba(59,130,246,.25); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; color: #f0f0f8; font-size: 14px; font-weight: 600; }
+.knd2-hol-banner-t { flex: 1; min-width: 0; }
+.knd2-hol-banner-pill { display: inline-flex; align-items: center; gap: 6px; background: #8c90a8; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.knd2-hol-banner-pill i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+.knd2-hol-footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 28px; margin-top: 28px; padding: 22px 0 6px; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; color: #a3a6bd; }
+.knd2-hol-export { margin-left: auto; white-space: nowrap; }
+
+/* ===== Timesheet manager dashboard: dark theme (matches Kredily dark) ===== */
+.knd2-home[data-theme="dark"] .p2-kpi-lbl { color: #8c90a8; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.knd2-home[data-theme="dark"] .p2-kpi-sub { color: #c7c7c9; font-size: 11px; }
+.knd2-home[data-theme="dark"] .ts-kpi-val { font-size: 28px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .ts-kpi-val.v-brand { color: #ff5247; }
+.ts-kpi-val.v-purple { color: #7c3aed; }
+.ts-coral-btn { background: #ff5247 !important; color: #fff !important; border-color: #ff5247 !important; }
+.knd2-home[data-theme="dark"] .ts-banner { background: rgba(255,82,71,.08); border: 1px dashed rgba(255,82,71,.55); color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .ts-banner b { color: #ffffff; }
+.knd2-home[data-theme="dark"] .ts-banner span { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .ts-day { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .ts-entry { background: #1b1c29; border: 1px solid #2a2b3a; box-shadow: none; }
+.knd2-home[data-theme="dark"] .ts-entry.ts-disabled { background: rgba(255,82,71,.06); border-color: rgba(255,82,71,.35); }
+.knd2-home[data-theme="dark"] .ts-entry input, .knd2-home[data-theme="dark"] .ts-entry select { background: #14151f; color: #e7e7f0; border: 1px solid #2a2b3a; }
+.knd2-home[data-theme="dark"] .ts-entry input::placeholder { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .ts-weekbar, .knd2-home[data-theme="dark"] .ts-weekbar .ts-muted { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .ts-week-card { background: #1b1c29; border: 1px solid #2a2b3a; box-shadow: none; }
+.knd2-home[data-theme="dark"] .p2-card-title .kda-badge { background: rgba(148,163,184,.18); color: #cbd5e1; border: none; }
+.knd2-home[data-theme="dark"] .p2-count { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .ts-sort { color: #a3b0d6; }
+.ts-hint { font-size: 15px; color: rgba(14,17,22,.6); padding-top: 12px; margin: 0; }
+.ts-total-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 14px; background: rgba(91,91,255,.1); color: #4b4bd6; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.ts-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 10px; }
+.ts-entry .ts-input { width: auto; flex: 0 1 auto; min-width: 88px; }
+.ts-entry .ts-desc { flex: 0 1 310px; min-width: 140px; }
+.ts-entry .ts-time { width: 176px; }
+.ts-entry .ts-play { order: 99; }
+@media (max-width: 1400px) {
+  .ts-entry { gap: 14px 8px; }
+  .ts-entry .ts-desc { width: 165px; flex-basis: 165px; }
+  .ts-entry select.ts-input + select.ts-input { width: 112px; flex-basis: 112px; }
+  .ts-entry .ts-input:not(.ts-desc):not(.ts-time) { width: 86px; flex-basis: 86px; }
+  .ts-entry .ts-time { width: 110px; flex-basis: 110px; }
+  .ts-entry .ts-total-pill { min-width: 80px; }
+}
+.ts-entry input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+.ts-sortable { cursor: pointer; user-select: none; }
+.knd2-home[data-theme="dark"] .ts-day-card { background: #14151f; border: 1px solid #2a2b3a; box-shadow: none; }
+.knd2-home[data-theme="dark"] .ts-day-card .ts-day-lbl { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .ts-day-card .ts-day-hrs { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .ts-day-card.active { background: rgba(255,82,71,.12); border-color: #ff5247; }
+.knd2-home[data-theme="dark"] .ts-day-card.active .ts-day-lbl, .knd2-home[data-theme="dark"] .ts-day-card.active .ts-day-hrs { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .p2-card-title { color: #f0f0f8; font-size: 16px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .uni-bar { background: #151a30; border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
+.knd2-home[data-theme="dark"] .uni-search { background: transparent; color: #f0f0f8; border: none; }
+.knd2-home[data-theme="dark"] .uni-search::placeholder { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .ts-selectall { color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .ts-intro { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .kda-btn { background: #1b1c29; color: #e7e7f0; border: 1px solid #2a2b3a; }
+.knd2-home[data-theme="dark"] .tbl-std td { color: #e7e7f0; border-bottom-color: #22233a; }
+.uni-bar .uni-ic { background: #ff5247; color: #fff; border-radius: 8px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+.knd2-home[data-theme="dark"] .ts-kpi-val.v-purple { color: #ff5247; }
+.knd2-home[data-theme="dark"] .ts-kpi-val.v-amber { color: #f59e0b; }
+.knd2-home[data-theme="dark"] .ts-kpi-val.v-green { color: #4ade80; }
+.knd2-home[data-theme="dark"] .p2-card-title span { color: #f0f0f8; font-size: 16px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .ts-muted { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .p2-empty { color: #8c90a8; }
+.knd2-home[data-theme="dark"] .tbl-std th { color: #a3b0d6; background: #1c2243; border-bottom-color: #2a2b3a; }
+.knd2-home[data-theme="dark"] .ts-tabs { background: #14151f; border: 1px solid #2a2b3a; }
+.knd2-home[data-theme="dark"] .ts-tabs .p2-stab { color: #a3a6bd; }
+.knd2-home[data-theme="dark"] .ts-tabs .p2-stab.active { background: #2a2b3a; color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .ts-burn-row { color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .ts-burn-row b { color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .ts-dash-grid .kda-btn-primary { background: #ff5247; color: #fff; border-color: #ff5247; }
+.knd2-hol-count.knd2-hol-count-red, .knd2-hol-tab.on .knd2-hol-count.knd2-hol-count-red, .knd2-home[data-theme="dark"] .knd2-hol-count.knd2-hol-count-red, .knd2-home[data-theme="dark"] .knd2-hol-tab.on .knd2-hol-count.knd2-hol-count-red { background: #ff5247; color: #fff; }
+.knd2-hol-cov-panel { margin-top: 12px; }
+.knd2-hol-note { font-size: 13px; color: #8c90a8; margin-top: 14px; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v { font-size: 24px; }
+.knd2-hol-export:disabled { opacity: .45; cursor: not-allowed; }
+.knd2-home[data-theme="dark"] .knd2-hol-nodata { background: transparent; text-align: left; padding: 18px 12px; margin-top: 0; border-top: 1px solid #22233a; border-radius: 0; font-size: 15px; color: #e7e7f0; }
+.knd2-home[data-theme="dark"] .knd2-hol-nodata-t { font-size: 15px; font-weight: 500; }
+
+/* ===== Team Calendar: sizes measured from the real Kredily page (dark) ===== */
+.knd2-home[data-theme="dark"] .knd2-hol-title { font-size: 20px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .knd2-hol-sub { font-size: 14px; }
+.knd2-home[data-theme="dark"] .knd2-hol-stats { gap: 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat { padding: 14px 16px; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-l { font-size: 11px; font-weight: 800; letter-spacing: .5px; color: #8c90a8; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-v { font-size: 24px; line-height: 1.25; }
+.knd2-home[data-theme="dark"] .knd2-hol-stat-s { font-size: 11px; color: #c7c7c9; }
+.knd2-home[data-theme="dark"] .knd2-hol-toolbar { gap: 10px; }
+.knd2-home[data-theme="dark"] .knd2-hol-pill { font-size: 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-month { font-size: 17px; font-weight: 800; }
+.knd2-home[data-theme="dark"] .knd2-hol-showing { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 9px 14px; font-size: 14px; color: #f0f0f8; }
+.knd2-home[data-theme="dark"] .knd2-hol-showing .knd2-hol-loc { background: transparent; border: none; padding: 0; font-size: 14px; font-weight: 700; color: #f0f0f8; width: auto; }
+.knd2-home[data-theme="dark"] .knd2-hol-seg { background: transparent; padding: 0; gap: 4px; }
+.knd2-home[data-theme="dark"] .knd2-hol-seg button { font-size: 11.5px; font-weight: 700; padding: 6px 14px; border-radius: 8px; background: #1b1c29; }
+.knd2-home[data-theme="dark"] .knd2-hol-seg button.on { background: #ff5247; color: #fff; }
+.knd2-hol-legend-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.knd2-hol-weekstart { font-size: 11px; font-weight: 600; color: #c7c7c9; margin-left: auto; }
+.knd2-home[data-theme="dark"] .knd2-hol-chip { font-size: 12px; padding: 6px 12px; }
+.knd2-home[data-theme="dark"] .knd2-hol-wk { background: #1c2243; }
+.knd2-home[data-theme="dark"] .knd2-hol-wk div { font-size: 11px; padding: 10px 8px; color: #a3b0d6; }
+.knd2-home[data-theme="dark"] .knd2-hol-num { font-size: 13px; }
+.knd2-home[data-theme="dark"] .hol-rail-t { font-size: 11px; color: #ff5247; letter-spacing: 1px; }
+.knd2-home[data-theme="dark"] .hol-rail-d { font-size: 14.5px; }
+.knd2-hol-card-acts .knd2-hol-btn, .knd2-hol-card-acts .knd2-hol-add, .knd2-hol-card-bar .knd2-hol-btn { white-space: nowrap; }
+.knd2-hol-card-acts .knd2-hol-add { padding: 10px 18px; }
 .knd2-hol-overlay { position: fixed; inset: 0; background: rgba(20,20,40,.35); z-index: 1000; display: flex; align-items: center; justify-content: center; }
 .knd2-hol-modal { background: #fff; border-radius: 20px; padding: 22px 24px; width: 420px; max-width: 92vw; display: flex; flex-direction: column; gap: 6px; }
 .knd2-hol-modal label { font-size: 13px; font-weight: 700; color: #5b5560; margin-top: 6px; }
@@ -24760,3 +25173,61 @@ td.ktbl-empty { padding: 32px 0 !important; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-amount-lbl { color: #5b5e6b; letter-spacing: 1.2px; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-amount { color: #5b5bf0; }
 .knd2-home:not([data-theme="dark"]) .p2-hero-grid > div:last-child > div[style] { color: #4a4d5a !important; }
+
+.p2-payroll-tabs .p2-stab { font-size: 15px !important; }
+.p2-ppl-tabs .p2-stab { font-size: 16px !important; }
+
+/* Employee dashboard: My Attendance monthly table */
+.knd2-att-month-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.knd2-att-month-table th { text-align: left; color: var(--ink-subtle); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid #e8ecf0; }
+.knd2-att-month-table td { padding: 8px 6px; border-bottom: 1px solid #f1f3f6; }
+
+/* Letters screen (live-style) */
+.knd2-lm { padding: 24px 28px; max-width: 1100px; color: #1f2937; }
+.knd2-lm-title-row { display: flex; align-items: center; gap: 12px; }
+.knd2-lm-title { font-size: 28px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+.knd2-lm-pill { background: #ede9fe; color: #6d28d9; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 999px; }
+.knd2-lm-sub { color: #6b7280; margin: 6px 0 18px; font-size: 14px; }
+.knd2-lm-toggle { display: inline-flex; background: #f3f4f6; border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+.knd2-lm-toggle-btn { border: none; background: transparent; padding: 9px 18px; border-radius: 9px; font-weight: 600; color: #374151; cursor: pointer; }
+.knd2-lm-toggle-btn.active { background: #6d4aff; color: #fff; }
+.knd2-lm-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+.knd2-lm-sec { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 12px; display: flex; justify-content: space-between; }
+.knd2-lm-count { color: #6b7280; }
+.knd2-lm-label { font-size: 13px; color: #374151; margin-bottom: 8px; }
+.knd2-lm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.knd2-lm-chip { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; color: #374151; }
+.knd2-lm-chip.active { background: #6d4aff; border-color: #6d4aff; color: #fff; }
+.knd2-lm-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.knd2-lm-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #374151; min-width: 220px; }
+.knd2-lm-grow { flex: 1; min-width: 260px; }
+.knd2-lm-input { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; }
+.knd2-lm-send { background: #6d4aff; color: #fff; border: none; border-radius: 10px; padding: 11px 20px; font-weight: 600; cursor: pointer; }
+.knd2-lm-send[disabled] { opacity: .6; cursor: default; }
+.knd2-lm-note { color: #6b7280; font-size: 12.5px; margin: 14px 0 0; }
+.knd2-lm-msg { color: #4f46e5; font-size: 13px; margin: 8px 0 0; }
+.knd2-lm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.knd2-lm-table th { text-align: left; font-size: 11.5px; letter-spacing: 0.05em; color: #6b7280; font-weight: 700; padding: 10px 8px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+.knd2-lm-table td { padding: 12px 8px; border-bottom: 1px solid #f1f3f6; vertical-align: middle; }
+.knd2-lm-strong { font-weight: 700; }
+.knd2-lm-status { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.knd2-lm-requested { background: #fff7ed; color: #c2410c; }
+.knd2-lm-released { background: #ecfdf5; color: #047857; }
+.knd2-lm-empty { text-align: center; color: #6b7280; padding: 28px 0; font-size: 14px; }
+.knd2-lm-studio { margin-top: 8px; }
+.knd2-lm-studio-btn { background: transparent; border: 1px dashed #c4b5fd; color: #6d28d9; border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+.knd2-lm-back { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer; margin: 0 0 12px; }
+.knd2-lm-download { margin-left: 8px; font-size: 13px; color: #6d28d9; text-decoration: underline; }
+.knd2-lm-release { margin-left: 8px; background: #6d4aff; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.knd2-lm-sec-title { text-transform: none; font-size: 15px; color: #111827; letter-spacing: 0; }
+.knd2-lm-select { min-width: 280px; }
+.knd2-lm-track { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; color: #374151; }
+
+/* Consistent Kredily font: same family as the live app (Inter) */
+.kd-root, .knd2-home, .knd2-lm, .knd2-ppl-page, .kd-sidebar, .knd2-sidebar, .kd-home-layout, .kd-main {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.knd2-lm-av { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-size: 12px; font-weight: 700; margin-right: 10px; vertical-align: middle; }
+.knd2-lm-footnote { color: #6b7280; font-size: 13px; margin-top: 14px; }
+.knd2-lm-team-btn { margin-left: auto; background: #6d4aff; color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.knd2-lm-teamform { background: #faf5ff; border: 1px solid #ede9fe; border-radius: 12px; padding: 16px; margin-bottom: 16px; }

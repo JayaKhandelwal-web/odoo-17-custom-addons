@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_sf_vehicle_list" model="report.paperformat">
+        <field name="name">Simply Fleet Vehicle List (Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">12</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_spacing">10</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_sf_vehicle_list" model="ir.actions.report">
+        <field name="name">Vehicle List</field>
+        <field name="model">simply.fleet.vehicle</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">simply_fleet.report_sf_vehicle_list</field>
+        <field name="report_file">simply_fleet.report_sf_vehicle_list</field>
+        <field name="print_report_name">'Vehicles'</field>
+        <field name="paperformat_id" ref="paperformat_sf_vehicle_list"/>
+        <field name="groups_id" eval="[(4, ref('simply_fleet.group_simply_fleet_user'))]"/>
+        <!-- no binding_model_id: only reachable from the Vehicles list menu -->
+    </record>
+
+    <template id="report_sf_vehicle_list">
+        <t t-call="web.basic_layout">
+            <div class="page">
+                <h4>Vehicles</h4>
+                <p style="font-size: 11px; color: #666;">
+                    Generated <span t-esc="printed_on" t-options="{'widget': 'datetime'}"/>
+                    - <span t-esc="total"/> vehicle(s)
+                </p>
+                <p t-if="truncated" style="font-size: 11px; color: #b00;">
+                    Showing the first <span t-esc="cap"/> of <span t-esc="total"/> vehicles. Narrow the filters or use Export CSV for the full list.
+                </p>
+                <table class="table table-sm" style="font-size: 10px; width: 100%;">
+                    <thead>
+                        <tr>
+                            <t t-foreach="headers" t-as="header">
+                                <th style="border-bottom: 1px solid #000;"><t t-esc="header"/></th>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="lines" t-as="line">
+                            <tr>
+                                <t t-foreach="line" t-as="cell">
+                                    <td><t t-esc="cell"/></td>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>

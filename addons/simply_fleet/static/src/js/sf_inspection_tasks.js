@@ -748,6 +748,9 @@ class SfInspectionTasksView extends Component {
     async goToReporting() {
         this.notification.add("Reporting dashboard is under construction.", { type: "info" });
     }
+    async goToFuelLogs() {
+        await this.action.doAction({ type: "ir.actions.client", tag: "sf_fillup_shell", name: "Fill-ups", target: "main" });
+    }
     async goToDailyMileage() {
         await this.action.doAction({ type: "ir.actions.client", tag: "sf_mileage_shell", name: "Daily Mileage", target: "main" });
     }

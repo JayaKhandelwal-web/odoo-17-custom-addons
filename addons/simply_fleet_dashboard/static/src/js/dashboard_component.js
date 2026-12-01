@@ -5,6 +5,8 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadJS } from "@web/core/assets";
 import { NonInspectedDialog } from "./non_inspected_dialog";
+import { AiInsightsPanel } from "./ai_insights_panel";
+import { AiIntroModal } from "./ai_insights_intro";
 
 const VEHICLE_STATUS_META = {
     active: { label: "Active", cls: "sf_dd_status_active" },
@@ -80,7 +82,6 @@ export class FleetDashboard extends Component {
             showGroupDropdown: false,
             showVehicleDropdown: false,
             showDateDropdown: false,
-            showScannerSheet: false,
             showConfigureWidgets: false,
             showQuickActions: false,
             widgetVisible: this._loadWidgetVisibility(),
@@ -94,11 +95,13 @@ export class FleetDashboard extends Component {
                 kpi: [], grid: [], kpiData: [], gridData: [], catalog: { kpi: [], grid: [] },
                 showCustomize: false, draft: { kpi: [], grid: [] },
                 search: '', kpiSearch: '', showKpiPicker: false, openCats: {},
-                showInsights: false, insights: [], insightSettings: {}, insightsLoading: false, expanded: {},
-                showInsightSettings: false, settingsDraft: { enabled: true, frequency: 'weekly' },
-                dataModal: null,
             },
         });
+
+        /* AI Insights: the store is loaded once and owned here (the 20 s poll
+           never touches it); `ai` holds the open/intro UI flags. */
+        this.aiStore = useState({ loaded: false, loading: false, error: false, data: null });
+        this.ai = useState({ open: false, openSettings: false, intro: null });
 
         this.chartRef = useRef("statsChart");
         this.chartInstance = null;
@@ -183,8 +186,8 @@ export class FleetDashboard extends Component {
         };
 
         onWillStart(async () => {
-            await loadJS("/web/static/lib/Chart/Chart.js");
-            await this.fetchData();
+            /* the chart library and the data are independent - fetch them together */
+            await Promise.all([loadJS("/web/static/lib/Chart/Chart.js"), this.fetchData()]);
             this.state.isLoading = false;
         });
 
@@ -206,9 +209,11 @@ export class FleetDashboard extends Component {
                access from this header at all (by design); the burger
                drawer isn't part of this mobile experience. */
             document.body.classList.add("sf_dashboard_mobile_active");
+            this._loadAiIntro();
         });
 
         onWillUnmount(() => {
+            this._aiUnmounted = true;
             this._destroyV2Charts();
             if (this.chartInstance) {
                 this.chartInstance.destroy();
@@ -222,29 +227,47 @@ export class FleetDashboard extends Component {
 
     async _refreshDashboard() {
         if (this.state.isLoading) return;
+        /* A tab nobody is looking at does not need refreshing (it refreshes the
+           moment it regains focus) - polling hidden tabs only loads the server. */
+        if (document.hidden) return;
         await this.fetchData();
         this.renderChart();
     }
 
     async fetchData() {
-        const result = await this.orm.call(
+        /* One request returns the dashboard data, the KPI/grid metrics and (first
+           load only) the saved layout + catalog, instead of three requests one
+           after another. */
+        const v2 = this.state.v2;
+        const firstLoad = !v2.catalog.kpi.length;
+        const custom = this.state.dateFilter === 'custom';
+        const res = await this.orm.call(
             "simply.fleet.dashboard",
-            "get_dashboard_data",
+            "get_dashboard_bundle",
             [
                 this.state.dateFilter,
                 parseInt(this.state.groupFilter) || 0,
                 parseInt(this.state.vehicleFilter) || 0,
-                this.state.dateFilter === 'custom' ? this.state.rangeFrom : false,
-                this.state.dateFilter === 'custom' ? this.state.rangeTo : false,
+                custom ? this.state.rangeFrom : false,
+                custom ? this.state.rangeTo : false,
+                firstLoad ? null : v2.kpi,
+                firstLoad ? null : v2.grid,
             ]
         );
+        const result = res.dashboard;
         this.state.kpis = result.kpis;
         this.state.filters = result.filters;
         this.state.statsTabs = result.stats_tabs;
         this.state.maintenanceReminders = result.maintenance_reminders;
         this.state.vehicleRenewals = result.vehicle_renewals;
         this.state.missedInspections = result.missed_inspections;
-        await this.loadV2();
+        if (res.layout) {
+            v2.kpi = res.layout.kpi;
+            v2.grid = res.layout.grid;
+            v2.catalog = res.catalog;
+        }
+        v2.kpiData = res.metrics.kpi;
+        v2.gridData = res.metrics.grid;
     }
 
     /* ── Desktop dashboard: KPI bar + metrics grid ───────────────────
@@ -558,9 +581,7 @@ export class FleetDashboard extends Component {
 
     toggleKpiPicker() {
         const v2 = this.state.v2;
-        if (!v2.showKpiPicker && v2.draft.kpi.length >= 5) {
-            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
-        }
+        if (!v2.showKpiPicker && v2.draft.kpi.length >= 5) return;
         v2.kpiSearch = '';
         v2.showKpiPicker = !v2.showKpiPicker;
     }
@@ -579,9 +600,7 @@ export class FleetDashboard extends Component {
     addKpi(id) {
         const d = this.state.v2.draft;
         if (d.kpi.includes(id)) return;
-        if (d.kpi.length >= 5) {
-            return this.notification.add("The KPI bar is full (5 max).", { type: "warning" });
-        }
+        if (d.kpi.length >= 5) return;
         d.kpi.push(id);
         this.state.v2.showKpiPicker = false;
     }
@@ -606,11 +625,20 @@ export class FleetDashboard extends Component {
         return cat.metrics.filter((m) => d.grid.includes(m.id)).length;
     }
 
-    toggleGridMetric(id) {
+    get gridFull() { return this.state.v2.draft.grid.length >= 12; }
+    get kpiFull() { return this.state.v2.draft.kpi.length >= 5; }
+
+    get flatGridMetrics() {
+        return this.filteredGridCatalog.flatMap((c) => c.metrics);
+    }
+
+    toggleGridMetric(id, ev) {
         const d = this.state.v2.draft;
         if (d.grid.includes(id)) return this.removeByKey('grid', id);
         if (d.grid.length >= 12) {
-            return this.notification.add("The metrics grid is full (12 max).", { type: "warning" });
+            // At the limit: silently ignore (dimmed rows), keep the box unchecked.
+            if (ev && ev.target) ev.target.checked = false;
+            return;
         }
         d.grid.push(id);
     }
@@ -681,88 +709,72 @@ export class FleetDashboard extends Component {
         window.addEventListener("pointercancel", up);
     }
 
-    /* ── AI Insights side panel ─────────────────────────────────── */
+    /* ── AI Insights (panel / intro wiring; UI lives in ai_insights_*.js) ── */
 
-    async toggleInsights() {
-        const v2 = this.state.v2;
-        if (v2.showInsights) return this.closeInsights();
-        const root = document.querySelector('.sf_dashboard');
-        if (root) root.style.setProperty('--sf-ai-top', Math.max(root.getBoundingClientRect().top, 0) + 'px');
-        v2.showInsights = true;
-        v2.insightsLoading = true;
-        try {
-            const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
-            v2.insights = res.insights;
-            v2.insightSettings = res.settings;
-        } finally {
-            v2.insightsLoading = false;
+    toggleInsights() {
+        if (this.ai.open) {
+            return this.closeInsights();
         }
+        this.ai.open = true;
+        return this.loadInsights();
     }
 
     closeInsights() {
-        this.state.v2.showInsights = false;
-        this.state.v2.showInsightSettings = false;
-        this.state.v2.dataModal = null;
+        this.ai.open = false;
     }
 
-    insightsBySeverity(sev) {
-        return this.state.v2.insights.filter((i) => i.severity === sev);
-    }
-
-    toggleInsight(key) {
-        this.state.v2.expanded[key] = !this.state.v2.expanded[key];
-    }
-
-    get insightsMeta() {
-        const s = this.state.v2.insightSettings || {};
-        const freq = { daily: 'Runs daily', weekly: 'Runs weekly', monthly: 'Runs monthly' }[s.frequency] || 'Runs weekly';
-        if (s.enabled === false) return 'Paused · No insights are generated';
-        let when = 'just now';
-        if (s.last_run) {
-            const secs = Math.max(0, (Date.now() - new Date(s.last_run + 'Z').getTime()) / 1000);
-            if (secs >= 86400) when = `${Math.floor(secs / 86400)} day${secs >= 172800 ? 's' : ''} ago`;
-            else if (secs >= 3600) when = `${Math.floor(secs / 3600)} hour${secs >= 7200 ? 's' : ''} ago`;
-            else if (secs >= 60) when = `${Math.floor(secs / 60)} min ago`;
+    /* Loads once per page load; `force` is used after a settings save that
+       leaves insights active. Reopening the panel never refetches. */
+    async loadInsights(force = false) {
+        const store = this.aiStore;
+        if (store.loading || (store.loaded && !force)) {
+            return;
         }
-        return `Last run ${when} · ${freq}`;
-    }
-
-    openInsightData(ins) {
-        this.state.v2.dataModal = { title: ins.title, table: ins.table };
-    }
-
-    closeInsightData() {
-        this.state.v2.dataModal = null;
-    }
-
-    openInsightSettings() {
-        const s = this.state.v2.insightSettings || {};
-        this.state.v2.settingsDraft = { enabled: s.enabled !== false, frequency: s.frequency || 'weekly' };
-        this.state.v2.showInsightSettings = true;
-    }
-
-    closeInsightSettings() {
-        this.state.v2.showInsightSettings = false;
-    }
-
-    async saveInsightSettings() {
-        const d = this.state.v2.settingsDraft;
-        this.state.v2.insightSettings = await this.orm.call(
-            "simply.fleet.dashboard", "save_insight_settings", [d.enabled, d.frequency]);
-        this.state.v2.showInsightSettings = false;
-        this.state.v2.insightsLoading = true;
+        store.loading = true;
+        store.error = false;
         try {
-            const res = await this.orm.call("simply.fleet.dashboard", "get_insights", []);
-            this.state.v2.insights = res.insights;
-            this.state.v2.insightSettings = res.settings;
+            store.data = await this.orm.call("simply.fleet.dashboard", "get_insights_panel", []);
+            store.loaded = true;
+        } catch {
+            store.error = true;
         } finally {
-            this.state.v2.insightsLoading = false;
+            store.loading = false;
         }
     }
 
-    get settingsRunsText() {
-        const f = (this.state.v2.settingsDraft || {}).frequency;
-        return { daily: 'Insights refresh every day', weekly: 'Insights refresh once a week', monthly: 'Insights refresh once a month' }[f] || '';
+    async _loadAiIntro() {
+        /* One-time intro: desktop layout only, once per user (server-side flag). */
+        if (window.matchMedia("(max-width: 767px)").matches) {
+            return;
+        }
+        try {
+            const st = await this.orm.call("simply.fleet.dashboard", "get_insights_intro_state", []);
+            if (st && st.show && !this._aiUnmounted) {
+                this.ai.intro = { frequency: st.frequency, canManage: !!st.can_manage };
+            }
+        } catch {
+            /* the intro is optional; never block the dashboard */
+        }
+    }
+
+    async _markAiIntroSeen() {
+        this.ai.intro = null;
+        try {
+            await this.orm.call("simply.fleet.dashboard", "mark_insights_intro_seen", []);
+        } catch {
+            /* ignore: it will simply be offered again next time */
+        }
+    }
+
+    onAiIntroGotIt() {
+        return this._markAiIntroSeen();
+    }
+
+    onAiIntroAdjust() {
+        this.ai.openSettings = true;
+        this.ai.open = true;
+        this.loadInsights();
+        return this._markAiIntroSeen();
     }
 
     get dateFilterOptions() {
@@ -1182,19 +1194,27 @@ export class FleetDashboard extends Component {
         window.addEventListener("pointerup", this._ddDragUp);
     }
 
-    onToggleScannerSheet(ev) {
+    /**
+     * Go straight to Odoo's full-screen apps page (the same one the desktop
+     * apps button opens). The native navbar is hidden on Simply Fleet screens,
+     * so it is shown (zero-size) just while that page is open.
+     */
+    onOpenOdooApps(ev) {
         if (ev) ev.stopPropagation();
-        this.state.showScannerSheet = !this.state.showScannerSheet;
-    }
-
-    scanBarcode() {
-        this.state.showScannerSheet = false;
-        this.notification.add("Barcode scanning is coming soon.", { type: "info" });
-    }
-
-    scanReceipts() {
-        this.state.showScannerSheet = false;
-        this.notification.add("Receipt/invoice scanning is coming soon.", { type: "info" });
+        const toggle = document.querySelector(".o_main_navbar .o_navbar_apps_menu button");
+        if (!toggle) {
+            this.notification.add("The apps menu is not available.", { type: "warning" });
+            return;
+        }
+        document.body.classList.add("sf-apps-home-open");
+        toggle.click();
+        const watcher = setInterval(() => {
+            const open = document.querySelector(".o_main_navbar .o_navbar_apps_menu .o-dropdown--menu, .o_navbar_apps_menu .dropdown-menu.show");
+            if (!open) {
+                clearInterval(watcher);
+                document.body.classList.remove("sf-apps-home-open");
+            }
+        }, 300);
     }
 
     toggleQuickActions() {
@@ -1301,5 +1321,6 @@ export class FleetDashboard extends Component {
     }
 }
 
+FleetDashboard.components = { AiInsightsPanel, AiIntroModal };
 FleetDashboard.template = "simply_fleet_dashboard.DashboardTemplate";
 registry.category("actions").add("simply_fleet_dashboard_action", FleetDashboard);

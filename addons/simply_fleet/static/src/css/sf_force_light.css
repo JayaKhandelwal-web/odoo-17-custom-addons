@@ -1,0 +1,6 @@
+/* Simply Fleet has no dark mode: hide the dark_mode_knk toggle while an SF
+   screen is active (body.sf-force-light is set by sf_force_light.js). */
+body.sf-force-light .o_main_navbar .o_menu_systray > *:has(a[title="Toggle Dark/Light Mode"]),
+body.sf-force-light .o_main_navbar .o_menu_systray a[title="Toggle Dark/Light Mode"] {
+    display: none !important;
+}

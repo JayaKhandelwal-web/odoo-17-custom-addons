@@ -119,6 +119,8 @@ class KredilyPayRegister(models.Model):
     pt = fields.Float(string='PT', default=0.0)
     lop = fields.Float(string='LOP', default=0.0)
     net_pay = fields.Float(string='Net Pay', default=0.0)
+    loan_emi = fields.Float(string='Loan EMI', default=0.0)
+    reimbursement_amt = fields.Float(string='Reimbursement (payroll)', default=0.0)
     payout_pay_status = fields.Selection([
         ('paid', 'Paid'), ('initiated', 'Initiated'), ('failed', 'Failed'),
         ('unpaid', 'Unpaid'), ('pending', 'Pending'),
@@ -351,6 +353,7 @@ class KredilyPayRegister(models.Model):
             'special_allowance': int(self.special_allowance),
             'income_tax': int(self.income_tax),
             'pf_employer': int(self.pf_employer),
+            'loan_emi': int(self.loan_emi or 0),
             'pf_employee': int(self.pf_employee),
             'esi_employee': int(self.esi_employee),
             'esi_employer': int(self.esi_employer),
@@ -370,6 +373,21 @@ class KredilyPayRegister(models.Model):
         return self.search(domain).sorted(key=lambda r: (r.employee_id.id or 0, r.id))
 
     @api.model
+    def changed_row_ids(self, payroll_id):
+        """Calculated rows whose employee or contract was edited after the row was last
+        calculated. Kredily flags these as "changes in Employee Data" until recalculated."""
+        rows = self.search([('payroll_id', '=', payroll_id), ('employee_id.active', '=', True),
+                            ('payroll_status', '=', 'completed')])
+        changed = []
+        for row in rows:
+            emp = row.employee_id
+            contract = self.env['hr.contract'].sudo().search([('employee_id', '=', emp.id)],
+                                                            order='write_date desc, id desc', limit=1)
+            stamps = [emp.write_date] + ([contract.write_date] if contract else [])
+            if row.write_date and any(s and s > row.write_date for s in stamps):
+                changed.append(row.id)
+        return changed
+
     def get_list(self, payroll_id, page=1, per_page=100, search='', status_filter='', department=''):
         payroll = self.env['kredily.payroll'].browse(payroll_id)
         if not payroll.exists():
@@ -397,6 +415,7 @@ class KredilyPayRegister(models.Model):
         pages = max(1, -(-total // per_page))
         net_total = sum(r.net_pay for r in self.search(domain))
         return {
+            'changed_ids': self.changed_row_ids(payroll_id),
             'rows': [r._to_dict() for r in records],
             'total': total,
             'page': page,
@@ -843,10 +862,20 @@ class KredilyPayRegister(models.Model):
             else:
                 income_tax = 0.0
 
+            reimbursement_amt = 0.0
+            if emp and not is_on_hold and not joins_next_cycle:
+                _rc_start, _rc_end = cycle_dates(ps, settings.get('pay_cycle_from') or 1)
+                reimbursement_amt = round(sum(self.env['kredily.expense.claim'].sudo().search([
+                    ('employee_id', '=', emp.id), ('status', '=', 'reimbursed'),
+                    ('payout_mode', '=', 'payroll'),
+                    ('reimbursed_date', '>=', _rc_start), ('reimbursed_date', '<=', _rc_end)]).mapped('amount')), 2)
+            loan_emi_amt = 0.0
+            if emp and not is_on_hold and not joins_next_cycle:
+                loan_emi_amt, _loan_lines = self.env['kredily.loan'].emi_due(emp, ps)
             net_pay = (net_pay_baseline - lop_amount + overtime_pay + adhoc_earn - adhoc_deduct
                        + leave_encash
-                       + comp_ontop_amt - comp_deduct_amt
-                       - pt - income_tax + extra_deduction)
+                       - comp_deduct_amt + reimbursement_amt
+                       - pt - income_tax + extra_deduction - loan_emi_amt)
 
             # On Hold freezes payment (no LOP/overtime applied, Net Pay is 0
             # since nothing is being paid out this cycle) but the salary
@@ -854,7 +883,8 @@ class KredilyPayRegister(models.Model):
             # the normally-computed reference value, since it reflects the
             # employee's CTC/structure, not whether they're being paid.
             new_vals = {
-                'gross': formula_gross if ctc_known else row.gross,
+                'gross': (round(formula_gross + (0.0 if is_on_hold else overtime_pay) + adhoc_earn
+                          + leave_encash + reimbursement_amt, 2) if ctc_known else row.gross),
                 'basic': basic,
                 'hra': hra,
                 'da': da_amount,
@@ -884,6 +914,8 @@ class KredilyPayRegister(models.Model):
                 # Nothing is paid this cycle for a held salary, a joiner deferred to the next
                 # cycle, or an employee with no CTC yet; their breakup stays as a reference.
                 'net_pay': 0.0 if (is_on_hold or joins_next_cycle or not gross) else net_pay,
+                'loan_emi': loan_emi_amt,
+                'reimbursement_amt': reimbursement_amt,
                 'pay_status': ('On Hold' if is_on_hold else JOINS_NEXT_CYCLE if joins_next_cycle
                                else NO_SALARY if not gross else ''),
             }
@@ -1347,6 +1379,9 @@ class KredilyPayRegister(models.Model):
         if not (doj and cutoff):
             return False
         cs, ce = cycle_dates(period_start, settings.get('pay_cycle_from') or 1)
+        # Joined after this cycle ends: not payable this cycle either.
+        if doj > ce:
+            return True
         return bool(cs <= doj <= ce and (doj - cs).days + 1 > cutoff)
 
     @api.model
@@ -1363,6 +1398,9 @@ class KredilyPayRegister(models.Model):
             domain.append(('id', 'in', record_ids))
         processed = self.search(domain)
         processed.write({'payroll_status': 'completed'})
+        recovered_emps = processed.filtered(lambda r: r.loan_emi > 0).mapped('employee_id').ids
+        if recovered_emps:
+            self.env['kredily.loan'].set_period_recovered(payroll.period_start, recovered_emps, True)
         Audit = self.env['kredily.compliance.audit.log']
         if processed:
             Audit.record('Calculate Monthly Salary', len(processed))
@@ -1378,6 +1416,10 @@ class KredilyPayRegister(models.Model):
     def revert_payroll(self, payroll_id):
         reverted = self.search([('payroll_id', '=', payroll_id), ('payroll_status', '=', 'completed'),
                                 ('employee_id.active', '=', True)])
+        payroll = self.env['kredily.payroll'].browse(payroll_id)
+        loan_emps = reverted.filtered(lambda r: r.loan_emi > 0).mapped('employee_id').ids
+        if loan_emps and payroll.period_start:
+            self.env['kredily.loan'].set_period_recovered(payroll.period_start, loan_emps, False)
         reverted.write({'payroll_status': 'pending'})
         if reverted:
             self.env['kredily.compliance.audit.log'].record('Revert Payroll', len(reverted))

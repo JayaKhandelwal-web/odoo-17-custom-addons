@@ -175,6 +175,13 @@
             sequence="20"/>
 
         <menuitem
+            id="menu_simply_fleet_document_agents"
+            name="Document Agents"
+            parent="menu_simply_fleet_root"
+            action="action_document_agent"
+            sequence="21"/>
+
+        <menuitem
             id="menu_simply_fleet_services"
             name="Services"
             parent="menu_simply_fleet_root"

@@ -62,8 +62,8 @@ class SfUserFormView extends Component {
 
             <div class="sf-vehicle-tabs sf-desktop-only">
                 <button type="button" class="sf-tab" t-att-class="state.activeTab === 'details' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('details')">User Details</button>
-                <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')">Documents</button>
-                <button type="button" class="sf-tab" t-att-class="state.activeTab === 'assets' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('assets')">Asset Assignment</button>
+                <button type="button" class="sf-tab" t-att-class="state.activeTab === 'documents' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('documents')"><t t-esc="documentsTabLabel"/></button>
+                <button type="button" class="sf-tab" t-att-class="state.activeTab === 'assets' ? 'sf-tab-active' : ''" t-on-click="() => this.onSelectTab('assets')"><t t-esc="assetsTabLabel"/></button>
             </div>
 
             <!-- ═══════════════ MOBILE: single continuous scroll —
@@ -193,7 +193,7 @@ class SfUserFormView extends Component {
             <!-- ═══════════════ USER DETAILS TAB (desktop only —
                  mobile's version is the sf-eq-mob-scroll block above) ═══ -->
             <t t-if="state.activeTab === 'details'">
-                <div style="max-width:800px;" class="sf-desktop-only">
+                <div style="max-width:1110px;" class="sf-desktop-only">
                 <div class="sf-vehicle-details-row">
                     <div class="sf-vehicle-details-col sf-vehicle-details-col-primary">
                       <div class="sf-vehicle-photo-row">
@@ -247,7 +247,13 @@ class SfUserFormView extends Component {
 
                         <div class="sf-form-field">
                             <label class="sf-form-label">Joining Date</label>
-                            <input class="sf-form-input" type="date" t-att-value="state.form.joining_date" t-on-change="(ev) => this.onField('joining_date', ev.target.value)"/>
+                            <div class="sf-uf-date-wrap">
+                                <input class="sf-form-input" type="text" readonly="readonly" placeholder="Date" t-att-value="joiningDateDisplay" t-on-click="onOpenJoiningPicker"/>
+                                <span class="sf-uf-date-icon" t-on-click="onOpenJoiningPicker">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </span>
+                                <input type="date" class="sf-uf-date-native" tabindex="-1" t-ref="joiningDate" t-att-value="state.form.joining_date" t-on-change="(ev) => this.onField('joining_date', ev.target.value)"/>
+                            </div>
                         </div>
 
                         </div>
@@ -306,7 +312,7 @@ class SfUserFormView extends Component {
                     </div>
                 </div>
 
-                <div style="margin-left:180px;">
+                <div style="margin-left:190px;">
                 <div class="sf-form-field" style="padding-top:12px;">
                     <label class="sf-form-label">Address</label>
                     <input class="sf-form-input" name="sf-user-address" autocomplete="on" type="text" placeholder="Address" t-att-value="state.form.address" t-att-disabled="!state.form.active" t-on-input="(ev) => this.onField('address', ev.target.value)"/>
@@ -385,71 +391,144 @@ class SfUserFormView extends Component {
 
             <!-- ═══════════════ DOCUMENTS TAB ═══════════════ -->
             <t t-if="state.activeTab === 'documents'">
-                <div class="sf-doc-master-detail">
+                <div class="sf-doc-master-detail sf-ud-docs">
                     <div class="sf-doc-list">
                         <t t-foreach="state.documents" t-as="doc" t-key="doc.key">
                             <div class="sf-doc-list-item" t-att-class="doc.key === state.selectedDocKey ? 'sf-doc-list-item-active' : ''" t-on-click="() => this.onSelectDocument(doc.key)">
-                                <t t-esc="doc.document_name || 'Untitled Document'"/>
+                                <t t-esc="doc.is_license ? 'License' : (doc.document_name || 'Unnamed document')"/>
                             </div>
                         </t>
-                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+ Add New Document</div>
+                        <div class="sf-doc-list-item sf-doc-list-add" t-on-click="onAddNewDocument">+Add New Document</div>
                     </div>
 
                     <t t-if="selectedDocument">
                         <div class="sf-doc-detail">
                             <div class="sf-form-field">
                                 <label class="sf-form-label">Document Name</label>
-                                <input class="sf-form-input" t-att-class="state.attemptedSave and !selectedDocument.document_name ? 'sf-input-invalid' : ''" type="text" placeholder="Document Name" t-att-value="selectedDocument.document_name" t-on-input="(ev) => this.onDocField(selectedDocument, 'document_name', ev.target.value)"/>
-                                <t t-if="state.attemptedSave and !selectedDocument.document_name">
-                                    <div class="sf-required-msg">This is required</div>
+                                <t t-if="selectedDocument.is_license">
+                                    <div class="sf-ud-fixed-name">License</div>
+                                </t>
+                                <t t-else="">
+                                    <input class="sf-form-input" t-att-class="state.attemptedSave and !selectedDocument.document_name ? 'sf-input-invalid' : ''" type="text" placeholder="Document Name" t-att-value="selectedDocument.document_name" t-on-input="(ev) => this.onDocField(selectedDocument, 'document_name', ev.target.value)"/>
+                                    <t t-if="state.attemptedSave and !selectedDocument.document_name">
+                                        <div class="sf-required-msg">This is required</div>
+                                    </t>
                                 </t>
                             </div>
 
+                            <label class="sf-mf-checkbox-row2">
+                                <input type="checkbox" t-att-checked="selectedDocument.available_to_driver" t-att-disabled="selectedDocument.is_license" t-on-change="(ev) => this.onDocField(selectedDocument, 'available_to_driver', ev.target.checked)"/>
+                                Make this document available to the driver/operator
+                            </label>
+
                             <t t-if="selectedDocument.file_name">
                                 <div class="sf-doc-preview-row">
-                                    <div class="sf-doc-preview-box">
-                                        <t t-if="selectedDocument.file_data">
-                                            <div class="sf-doc-preview-imgwrap">
-                                                <img t-att-src="'data:image/*;base64,' + selectedDocument.file_data"/>
-                                                <div class="sf-doc-preview-overlay">
-                                                    <button type="button" class="sf-doc-preview-overlay-btn" title="View" t-on-click.stop="onOpenDocViewer">
-                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-                                                    </button>
-                                                    <button type="button" class="sf-doc-preview-overlay-btn" title="Remove" t-on-click.stop="() => this.onClearDocFile(selectedDocument)">
-                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
+                                    <div class="sf-doc-preview-box sf-ud-preview">
+                                        <t t-if="selectedDocument.file_data and isImageDoc(selectedDocument)">
+                                            <img t-att-src="'data:image/*;base64,' + selectedDocument.file_data"/>
                                         </t>
                                         <t t-else="">
-                                            <div class="sf-doc-preview-filename"><t t-esc="selectedDocument.file_name"/></div>
+                                            <div class="sf-ud-file-card">
+                                                <span class="sf-ud-file-badge">PDF</span>
+                                                <span class="sf-ud-file-name"><t t-esc="selectedDocument.file_name"/></span>
+                                                <t t-if="selectedDocument.file_data">
+                                                    <a class="sf-ud-file-link" t-on-click="onViewUserDoc">View</a>
+                                                </t>
+                                            </div>
                                         </t>
                                     </div>
                                     <button type="button" class="sf-add-outline-btn" t-on-click="onClickDocChangeZone">Change</button>
                                 </div>
                             </t>
                             <t t-else="">
-                                <div class="sf-attach-dropzone" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onDocFileDrop" t-on-click="onClickDocChangeZone">
-                                    <span>Drag &amp; drop your file here <a class="sf-attach-browse-link" t-on-click.stop="onClickDocChangeZone">or click to select file</a></span>
+                                <div class="sf-attach-dropzone sf-ud-dropzone" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onDocFileDrop" t-on-click="onClickDocChangeZone">
+                                    <span class="sf-ud-drop-inner">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Upload Document</span>
+                                    </span>
                                 </div>
                             </t>
                             <input type="file" class="sf-attach-file-input" t-ref="docFileInput" t-on-change="onDocFileChange" style="display:none;"/>
 
-                            <div class="sf-form-field" style="flex-direction:row;align-items:center;gap:16px;margin-top:12px;">
-                                <label class="sf-form-label" style="width:110px;flex-shrink:0;">License #</label>
-                                <input class="sf-form-input" style="flex:1;" type="text" placeholder="License #" t-att-value="selectedDocument.license_number" t-on-input="(ev) => this.onDocField(selectedDocument, 'license_number', ev.target.value)"/>
-                            </div>
-                            <div class="sf-form-field" style="flex-direction:row;align-items:center;gap:16px;">
-                                <label class="sf-form-label" style="width:110px;flex-shrink:0;">Expiry</label>
-                                <input class="sf-form-input" style="flex:1;" type="date" t-att-value="selectedDocument.expiry" t-on-change="(ev) => this.onDocField(selectedDocument, 'expiry', ev.target.value)"/>
-                            </div>
-                            <div class="sf-form-field" style="flex-direction:row;align-items:center;gap:16px;">
-                                <label class="sf-form-label" style="width:110px;flex-shrink:0;">Address</label>
-                                <input class="sf-form-input" style="flex:1;" type="text" placeholder="Address" t-att-value="selectedDocument.address" t-on-input="(ev) => this.onDocField(selectedDocument, 'address', ev.target.value)"/>
-                            </div>
+                            <t t-if="selectedDocument.is_license">
+                                <div class="sf-ud-license-rows">
+                                    <div class="sf-form-field sf-ud-row">
+                                        <label class="sf-form-label">License #</label>
+                                        <input class="sf-form-input" type="text" placeholder="License #" t-att-value="selectedDocument.license_number" t-on-input="(ev) => this.onDocField(selectedDocument, 'license_number', ev.target.value)"/>
+                                    </div>
+                                    <div class="sf-form-field sf-ud-row">
+                                        <label class="sf-form-label">Expiry</label>
+                                        <div class="sf-uf-date-wrap">
+                                            <input class="sf-form-input" type="text" readonly="readonly" placeholder="Expiry" t-att-value="fmtDate(selectedDocument.expiry)" t-on-click="onOpenDocDatePicker"/>
+                                            <span class="sf-uf-date-icon" t-on-click="onOpenDocDatePicker"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                            <input type="date" class="sf-uf-date-native" tabindex="-1" t-att-value="selectedDocument.expiry" t-on-change="(ev) => this.onDocField(selectedDocument, 'expiry', ev.target.value)"/>
+                                        </div>
+                                    </div>
+                                    <div class="sf-form-field sf-ud-row">
+                                        <label class="sf-form-label">Address</label>
+                                        <input class="sf-form-input" type="text" placeholder="Address" t-att-value="selectedDocument.address" t-on-input="(ev) => this.onDocField(selectedDocument, 'address', ev.target.value)"/>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="sf-ud-expiry-box">
+                                    <label class="sf-ud-expiry-check" t-att-title="docExpiryLocked(selectedDocument) ? 'Enter a user name, document name and upload a document to add or edit an expiry' : ''">
+                                        <input type="checkbox" t-att-checked="selectedDocument.has_expiry" t-att-disabled="docExpiryLocked(selectedDocument)" t-on-change="(ev) => this.onToggleExpiry(selectedDocument, ev.target.checked)"/>
+                                        This document has an expiry date
+                                    </label>
+                                    <t t-if="selectedDocument.has_expiry">
+                                        <div class="sf-form-field sf-ud-expiry-field">
+                                            <label class="sf-form-label">Expiry Date</label>
+                                            <div class="sf-uf-date-wrap">
+                                                <input class="sf-form-input" type="text" readonly="readonly" placeholder="Date" t-att-value="fmtDate(selectedDocument.expiry)" t-on-click="onOpenDocDatePicker"/>
+                                                <span class="sf-uf-date-icon" t-on-click="onOpenDocDatePicker"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                                <input type="date" class="sf-uf-date-native" tabindex="-1" t-att-value="selectedDocument.expiry" t-on-change="(ev) => this.onDocField(selectedDocument, 'expiry', ev.target.value)"/>
+                                            </div>
+                                        </div>
+                                        <div class="sf-ud-reminder-row">
+                                            <span class="sf-ud-reminder-status">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                                <t t-if="selectedDocument.has_reminder">Reminder set: <b><t t-esc="selectedDocument.reminder_days"/> day(s)</b> before expiry</t>
+                                                <t t-else="">No reminder set</t>
+                                            </span>
+                                            <button type="button" class="sf-ud-reminder-btn" t-att-disabled="!selectedDocument.expiry" t-on-click="onToggleReminderEditor">
+                                                <t t-esc="selectedDocument.has_reminder ? 'Edit Reminder' : 'Add Reminder'"/>
+                                            </button>
+                                        </div>
+                                        <t t-if="selectedDocument.reminderOpen">
+                                            <div class="sf-ud-reminder-editor">
+                                                <span>Remind me</span>
+                                                <input class="sf-form-input" type="number" min="1" t-att-value="selectedDocument.reminderDraft" t-on-input="(ev) => selectedDocument.reminderDraft = ev.target.value"/>
+                                                <span>days before the expiry date</span>
+                                                <button type="button" class="sf-add-outline-btn sf-ud-reminder-save" t-on-click="onSetReminder">Set</button>
+                                                <t t-if="selectedDocument.has_reminder">
+                                                    <button type="button" class="sf-add-outline-btn" t-on-click="onRemoveReminder">Remove</button>
+                                                </t>
+                                            </div>
+                                        </t>
+                                    </t>
+                                </div>
 
-                            <div class="sf-vehicle-divider-full sf-doc-details-hr"></div>
-                            <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onRemoveDocument(selectedDocument)">Remove Document</button>
+                                <t t-foreach="selectedDocument.details" t-as="dt" t-key="dt.key">
+                                    <div class="sf-ud-detail-row">
+                                        <div class="sf-form-field">
+                                            <label class="sf-form-label">Detail Title</label>
+                                            <input class="sf-form-input" type="text" t-att-value="dt.title" t-on-input="(ev) => dt.title = ev.target.value"/>
+                                        </div>
+                                        <div class="sf-form-field">
+                                            <label class="sf-form-label">Detail</label>
+                                            <input class="sf-form-input" type="text" t-att-value="dt.value" t-on-input="(ev) => dt.value = ev.target.value"/>
+                                        </div>
+                                        <button type="button" class="sf-task-remove-btn" t-on-click="() => this.onRemoveDocDetail(selectedDocument, dt)">&#10005;</button>
+                                    </div>
+                                </t>
+                                <div>
+                                    <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onAddDocDetail(selectedDocument)">+ Add Details</button>
+                                </div>
+
+                                <div class="sf-vehicle-divider-full sf-doc-details-hr"></div>
+                                <button type="button" class="sf-add-outline-btn" t-on-click="() => this.onRemoveDocument(selectedDocument)">Remove Document</button>
+                            </t>
                         </div>
                     </t>
                 </div>
@@ -461,37 +540,61 @@ class SfUserFormView extends Component {
                     <div style="text-align:center;padding:60px 0;color:#6c757d;">Admins have access to all assets</div>
                 </t>
                 <t t-else="">
-                    <div class="sf-userassign-row">
-                        <div class="sf-userassign-col">
-                            <div class="sf-form-label sf-userassign-heading">Vehicles</div>
-                            <div class="sf-userassign-box sf-userassign-assigned-box">
-                                <div class="sf-userassign-scroll">
-                                    <t t-foreach="state.vehicles" t-as="v" t-key="v.id">
-                                        <label class="sf-userassign-item">
-                                            <input type="checkbox" t-att-checked="state.form.assignedVehicleIds.includes(v.id)" t-on-change="() => this.onToggleAssignedVehicle(v.id)"/>
-                                            <t t-esc="v.name"/>
+                    <div class="sf-ua-wrap">
+                        <div class="sf-ua-left">
+                            <div class="sf-ua-title">Assets to be added to this user</div>
+                            <div class="sf-ua-panel">
+                                <input class="sf-ua-search" type="text" placeholder="Group / Asset Name" t-att-value="state.assetSearch" t-on-input="onAssetSearch"/>
+                                <label class="sf-ua-selectall">
+                                    <input type="checkbox" t-att-checked="allAssetsSelected" t-on-change="onToggleSelectAllAssets"/>
+                                    <span>Select All</span>
+                                </label>
+                                <div class="sf-ua-list">
+                                    <t t-foreach="visibleAssetGroups" t-as="g" t-key="'g' + g.id">
+                                        <div class="sf-ua-row" t-att-class="isGroupOn(g) ? 'sf-ua-row-on' : ''">
+                                            <span class="sf-ua-arrow" t-on-click="() => this.onToggleGroupExpand(g)">
+                                                <t t-if="g.assets.length"><t t-esc="isGroupExpanded(g) ? '&#8964;' : '&#8250;'"/></t>
+                                            </span>
+                                            <input type="checkbox" t-att-checked="isGroupOn(g)" t-on-change="() => this.onToggleGroup(g)"/>
+                                            <div class="sf-ua-name">
+                                                <div><t t-esc="g.name"/></div>
+                                                <t t-if="isGroupOn(g)">
+                                                    <div class="sf-ua-note">Future assets added to this group will also be automatically assigned.</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                        <t t-if="isGroupExpanded(g)">
+                                            <t t-foreach="g.assets" t-as="a" t-key="a.key">
+                                                <label class="sf-ua-row sf-ua-child">
+                                                    <input type="checkbox" t-att-checked="isAssetOn(a)" t-on-change="() => this.onToggleAsset(a)"/>
+                                                    <div class="sf-ua-name"><t t-esc="a.name"/></div>
+                                                </label>
+                                            </t>
+                                        </t>
+                                    </t>
+                                    <t t-foreach="visibleLooseAssets" t-as="a" t-key="a.key">
+                                        <label class="sf-ua-row">
+                                            <span class="sf-ua-arrow"/>
+                                            <input type="checkbox" t-att-checked="isAssetOn(a)" t-on-change="() => this.onToggleAsset(a)"/>
+                                            <div class="sf-ua-name"><t t-esc="a.name"/></div>
                                         </label>
                                     </t>
-                                    <t t-if="state.vehicles.length === 0">
-                                        <div class="sf-dd-empty">No vehicles found</div>
+                                    <t t-if="visibleAssetGroups.length === 0 and visibleLooseAssets.length === 0">
+                                        <div class="sf-dd-empty">No assets found</div>
                                     </t>
                                 </div>
                             </div>
                         </div>
-                        <div class="sf-userassign-col">
-                            <div class="sf-form-label sf-userassign-heading">Small Equipment</div>
-                            <div class="sf-userassign-box sf-userassign-assigned-box">
-                                <div class="sf-userassign-scroll">
-                                    <t t-foreach="state.equipmentList" t-as="e" t-key="e.id">
-                                        <label class="sf-userassign-item">
-                                            <input type="checkbox" t-att-checked="state.form.assignedEquipmentIds.includes(e.id)" t-on-change="() => this.onToggleAssignedEquipment(e.id)"/>
-                                            <t t-esc="e.name"/>
-                                        </label>
-                                    </t>
-                                    <t t-if="state.equipmentList.length === 0">
-                                        <div class="sf-dd-empty">No equipment found</div>
-                                    </t>
-                                </div>
+                        <div class="sf-ua-right">
+                            <div class="sf-ua-title">Assigned Assets</div>
+                            <div class="sf-ua-assigned">
+                                <t t-foreach="assignedAssets" t-as="a" t-key="a.key">
+                                    <div class="sf-ua-assigned-row">
+                                        <img src="/simply_fleet/static/src/img/vehicle_icon.png" alt="" class="sf-ua-assigned-icon"/>
+                                        <span class="sf-ua-assigned-name"><t t-esc="a.name"/></span>
+                                        <span class="sf-ua-assigned-x" t-on-click="() => this.onToggleAsset(a)">&#10005;</span>
+                                    </div>
+                                </t>
                             </div>
                         </div>
                     </div>
@@ -539,6 +642,7 @@ class SfUserFormView extends Component {
         this.notification = useService("notification");
         this.userService = useService("user");
         this.photoInputRef = useRef("photoInput");
+        this.joiningDateRef = useRef("joiningDate");
         this.docFileInputRef = useRef("docFileInput");
         useExternalListener(window, "click", (ev) => {
             if (!ev.target.closest(".sf-dd-wrap")) {
@@ -610,19 +714,29 @@ class SfUserFormView extends Component {
                 photoPreview: "",
                 assignedVehicleIds: [],
                 assignedEquipmentIds: [],
+                assignedGroupIds: [],
             },
+            groups: [],
+            assetSearch: "",
+            expandedGroups: {},
         });
 
         onWillStart(async () => { await this._load(); });
     }
 
     async _load() {
-        const [employees, vehicles, equipmentList] = await Promise.all([
+        const [employees, vehicles, equipmentList, groups] = await Promise.all([
             this.orm.searchRead("hr.employee", [], ["id", "name"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.vehicle", [], ["id", "name", "assigned_user_ids"], { limit: 0 }),
-            this.orm.searchRead("simply.fleet.equipment", [], ["id", "name", "assigned_user_ids"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.vehicle", [], ["id", "name", "assigned_user_ids", "group_id"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.equipment", [], ["id", "name", "assigned_user_ids", "group_id"], { limit: 0 }),
+            this.orm.searchRead("simply.fleet.vehicle.group", [], ["id", "name", "assigned_user_ids"], { order: "name", limit: 0 }),
         ]);
+        this.state.groups = groups;
         this.state.employees = employees;
+        if (!this.state.resId) {
+            const me = await this.orm.searchRead("hr.employee", [["user_id", "=", this.userService.userId]], ["id"], { limit: 1 });
+            if (me.length) this.state.form.manager_id = me[0].id;
+        }
         this.state.vehicles = vehicles;
         this.state.equipmentList = equipmentList;
 
@@ -656,7 +770,7 @@ class SfUserFormView extends Component {
             const docs = await this.orm.searchRead(
                 "simply.fleet.user.document",
                 [["user_id", "=", this.state.resId]],
-                ["id", "document_name", "document_file", "file_name", "license_number", "expiry", "address"],
+                ["id", "document_name", "document_file", "file_name", "license_number", "expiry", "address", "available_to_driver", "custom_details", "has_reminder", "reminder_days"],
                 { limit: 0 }
             );
 
@@ -674,25 +788,30 @@ class SfUserFormView extends Component {
                 photoPreview: rec.image_1920 ? ("data:image/png;base64," + rec.image_1920) : "",
                 assignedVehicleIds: vehicles.filter(v => (v.assigned_user_ids || []).includes(this.state.resId)).map(v => v.id),
                 assignedEquipmentIds: equipmentList.filter(e => (e.assigned_user_ids || []).includes(this.state.resId)).map(e => e.id),
+                assignedGroupIds: groups.filter(g => (g.assigned_user_ids || []).includes(this.state.resId)).map(g => g.id),
             });
             this.state.originalEmail = this.state.form.email;
-            this.state.documents = docs.map(d => ({
-                key: "d" + (_docSeq++),
-                id: d.id,
-                document_name: d.document_name || "",
-                file_name: d.file_name || "",
-                file_data: d.document_file || "",
-                fileChanged: false,
-                license_number: d.license_number || "",
-                expiry: d.expiry || "",
-                address: d.address || "",
-            }));
-            if (this.state.documents.length) this.state.selectedDocKey = this.state.documents[0].key;
+            this.state.documents = docs.map(d => this._docFromRecord(d));
         }
+        this._ensureLicenseDocument();
+        this.state.selectedDocKey = this.state.documents[0].key;
 
         this.state.loading = false;
     }
 
+    get joiningDateDisplay() {
+        const d = this.state.form.joining_date;
+        if (!d) return "";
+        const [y, m, day] = d.split("-");
+        return `${day}/${m}/${y}`;
+    }
+    onOpenJoiningPicker() {
+        const el = this.joiningDateRef.el;
+        if (!el) return;
+        if (el.showPicker) { try { el.showPicker(); return; } catch (e) { /* fall through */ } }
+        el.focus();
+        el.click();
+    }
     isSel(id, formVal) { return String(id) === String(formVal); }
     onField(key, value) { this.state.form[key] = value; }
     onSelectTab(tab) { this.state.activeTab = tab; }
@@ -771,11 +890,118 @@ class SfUserFormView extends Component {
         return this.state.documents.find(d => d.key === this.state.selectedDocKey) || this.state.documents[0];
     }
     onSelectDocument(key) { this.state.selectedDocKey = key; }
+    /* A document row. "License" is built in (always first, name fixed, with
+       License #, Expiry and Address); every other document has a free name,
+       an optional expiry (+ reminder) and extra Detail Title/Detail pairs. */
+    _blankDoc(extra) {
+        return Object.assign({
+            key: "d" + (_docSeq++), id: false, is_license: false,
+            document_name: "", file_name: "", file_data: "", fileChanged: false,
+            license_number: "", expiry: "", address: "",
+            available_to_driver: true, details: [],
+            has_expiry: false, has_reminder: false, reminder_days: 0,
+            reminderOpen: false, reminderDraft: 7,
+        }, extra || {});
+    }
+    _docFromRecord(d) {
+        const isLicense = (d.document_name || "").trim().toLowerCase() === "license";
+        let details = [];
+        try { details = JSON.parse(d.custom_details || "[]").map(x => ({ key: "dd" + (_docSeq++), title: x.title || "", value: x.value || "" })); } catch (e) { details = []; }
+        return this._blankDoc({
+            id: d.id, is_license: isLicense,
+            document_name: d.document_name || "",
+            file_name: d.file_name || "", file_data: d.document_file || "",
+            license_number: d.license_number || "", expiry: d.expiry || "", address: d.address || "",
+            available_to_driver: d.available_to_driver !== false, details,
+            has_expiry: !isLicense && !!d.expiry,
+            has_reminder: !!d.has_reminder, reminder_days: d.reminder_days || 0,
+            reminderDraft: d.reminder_days || 7,
+        });
+    }
+    _ensureLicenseDocument() {
+        let lic = this.state.documents.find(d => d.is_license);
+        if (!lic) {
+            lic = this._blankDoc({ is_license: true, document_name: "License" });
+            this.state.documents.unshift(lic);
+        } else {
+            this.state.documents = [lic, ...this.state.documents.filter(d => d !== lic)];
+        }
+        lic.available_to_driver = true;
+    }
+    get documentsTabLabel() {
+        const n = this.state.documents.filter(d => !d.is_license).length;
+        return n ? `${n} Document${n === 1 ? "" : "s"} Added` : "Documents";
+    }
+    get assetsTabLabel() {
+        const n = this.assignedAssets.length;
+        return n ? `${n} Asset${n === 1 ? "" : "s"} Assigned` : "Asset Assignment";
+    }
     onAddNewDocument() {
-        const doc = { key: "d" + (_docSeq++), id: false, document_name: "", file_name: "", file_data: "", fileChanged: false, license_number: "", expiry: "", address: "" };
+        const doc = this._blankDoc();
         this.state.documents.push(doc);
         this.state.selectedDocKey = doc.key;
     }
+    fmtDate(iso) {
+        if (!iso) return "";
+        const [y, m, d] = iso.split("-");
+        return `${d}/${m}/${y}`;
+    }
+    onOpenDocDatePicker(ev) {
+        const wrap = ev.currentTarget.closest(".sf-uf-date-wrap");
+        const el = wrap && wrap.querySelector("input[type=date]");
+        if (!el) return;
+        if (el.showPicker) { try { el.showPicker(); return; } catch (e) { /* fall through */ } }
+        el.focus();
+        el.click();
+    }
+    isImageDoc(doc) {
+        return /\.(png|jpe?g|gif|webp|bmp)$/i.test(doc.file_name || "");
+    }
+    onViewUserDoc() {
+        const doc = this.selectedDocument;
+        if (!doc || !doc.file_data) return;
+        const bytes = Uint8Array.from(atob(doc.file_data), c => c.charCodeAt(0));
+        const type = /\.pdf$/i.test(doc.file_name || "") ? "application/pdf" : "application/octet-stream";
+        window.open(URL.createObjectURL(new Blob([bytes], { type })), "_blank");
+    }
+    docExpiryLocked(doc) {
+        return !((this.state.form.name || "").trim() && (doc.document_name || "").trim() && doc.file_name);
+    }
+    onToggleExpiry(doc, on) {
+        doc.has_expiry = !!on;
+        if (!on) {
+            doc.expiry = "";
+            doc.has_reminder = false;
+            doc.reminder_days = 0;
+            doc.reminderOpen = false;
+        }
+    }
+    onToggleReminderEditor() {
+        const doc = this.selectedDocument;
+        if (!doc || !doc.expiry) return;
+        doc.reminderOpen = !doc.reminderOpen;
+        doc.reminderDraft = doc.reminder_days || 7;
+    }
+    onSetReminder() {
+        const doc = this.selectedDocument;
+        const days = parseInt(doc.reminderDraft);
+        if (!doc || !(days > 0)) {
+            this.notification.add("Enter the number of days before the expiry date.", { type: "warning" });
+            return;
+        }
+        doc.has_reminder = true;
+        doc.reminder_days = days;
+        doc.reminderOpen = false;
+    }
+    onRemoveReminder() {
+        const doc = this.selectedDocument;
+        if (!doc) return;
+        doc.has_reminder = false;
+        doc.reminder_days = 0;
+        doc.reminderOpen = false;
+    }
+    onAddDocDetail(doc) { doc.details.push({ key: "dd" + (_docSeq++), title: "", value: "" }); }
+    onRemoveDocDetail(doc, dt) { doc.details = doc.details.filter(x => x !== dt); }
     onDocField(doc, key, value) { doc[key] = value; }
     onClickDocChangeZone() {
         if (this.docFileInputRef.el) this.docFileInputRef.el.click();
@@ -808,6 +1034,7 @@ class SfUserFormView extends Component {
     onOpenDocViewer() { this.state.showDocViewer = true; }
     onCloseDocViewer() { this.state.showDocViewer = false; }
     onRemoveDocument(doc) {
+        if (doc.is_license) return;
         const idx = this.state.documents.findIndex(d => d.key === doc.key);
         if (idx === -1) return;
         if (doc.id) this.state.deletedDocumentIds.push(doc.id);
@@ -819,27 +1046,117 @@ class SfUserFormView extends Component {
             await this.orm.unlink("simply.fleet.user.document", [id]);
         }
         for (const d of this.state.documents) {
-            if (!d.document_name) continue;
+            const filled = d.is_license
+                ? !!(d.file_name || d.license_number || d.expiry || d.address)
+                : !!(d.document_name || "").trim();
+            if (!filled) continue;
             const vals = {
                 user_id: userId,
-                document_name: d.document_name,
-                license_number: d.license_number || false,
-                expiry: d.expiry || false,
-                address: d.address || false,
+                document_name: d.is_license ? "License" : d.document_name.trim(),
+                license_number: d.is_license ? (d.license_number || false) : false,
+                expiry: (d.is_license || d.has_expiry) ? (d.expiry || false) : false,
+                address: d.is_license ? (d.address || false) : false,
+                available_to_driver: d.is_license ? true : !!d.available_to_driver,
+                custom_details: JSON.stringify((d.details || []).filter(x => x.title || x.value).map(x => ({ title: x.title, value: x.value }))),
+                has_reminder: !!(!d.is_license && d.has_expiry && d.expiry && d.has_reminder),
+                reminder_days: d.has_reminder ? d.reminder_days : 0,
             };
             if (d.fileChanged) {
                 vals.document_file = d.file_data || false;
                 vals.file_name = d.file_name || false;
             }
-            if (d.id) {
-                await this.orm.write("simply.fleet.user.document", [d.id], vals);
+            let docId = d.id;
+            if (docId) {
+                await this.orm.write("simply.fleet.user.document", [docId], vals);
             } else {
-                await this.orm.create("simply.fleet.user.document", [vals]);
+                [docId] = await this.orm.create("simply.fleet.user.document", [vals]);
+                d.id = docId;
             }
+            if (!d.is_license) await this.orm.call("simply.fleet.user.document", "sf_sync_reminder", [[docId]]);
         }
     }
 
     /* ── Asset assignment ──────────────────────────────────────── */
+    /* Groups first (each with its vehicles and equipment), then assets that
+       belong to no group. Ticking a group assigns it as a whole, including
+       assets added to it later. */
+    get _allAssets() {
+        const veh = this.state.vehicles.map(v => ({ key: "v" + v.id, type: "vehicle", id: v.id, name: v.name, group_id: Array.isArray(v.group_id) ? v.group_id[0] : false }));
+        const eq = this.state.equipmentList.map(e => ({ key: "e" + e.id, type: "equipment", id: e.id, name: e.name, group_id: Array.isArray(e.group_id) ? e.group_id[0] : false }));
+        return veh.concat(eq);
+    }
+    get assetGroups() {
+        const all = this._allAssets;
+        return this.state.groups.map(g => ({
+            id: g.id, name: g.name,
+            assets: all.filter(a => a.group_id === g.id).sort((x, y) => x.name.localeCompare(y.name)),
+        }));
+    }
+    get looseAssets() {
+        const gids = new Set(this.state.groups.map(g => g.id));
+        return this._allAssets.filter(a => !a.group_id || !gids.has(a.group_id)).sort((x, y) => x.name.localeCompare(y.name));
+    }
+    get visibleAssetGroups() {
+        const kw = (this.state.assetSearch || "").toLowerCase().trim();
+        if (!kw) return this.assetGroups;
+        return this.assetGroups
+            .map(g => g.name.toLowerCase().includes(kw) ? g : { ...g, assets: g.assets.filter(a => a.name.toLowerCase().includes(kw)) })
+            .filter(g => g.name.toLowerCase().includes(kw) || g.assets.length);
+    }
+    get visibleLooseAssets() {
+        const kw = (this.state.assetSearch || "").toLowerCase().trim();
+        return kw ? this.looseAssets.filter(a => a.name.toLowerCase().includes(kw)) : this.looseAssets;
+    }
+    isAssetOn(a) {
+        const list = a.type === "vehicle" ? this.state.form.assignedVehicleIds : this.state.form.assignedEquipmentIds;
+        return list.includes(a.id);
+    }
+    isGroupOn(g) { return this.state.form.assignedGroupIds.includes(g.id); }
+    isGroupExpanded(g) {
+        return !!g.assets.length && (!!this.state.expandedGroups[g.id] || !!(this.state.assetSearch || "").trim());
+    }
+    onToggleGroupExpand(g) {
+        if (!g.assets.length) return;
+        this.state.expandedGroups[g.id] = !this.state.expandedGroups[g.id];
+    }
+    onAssetSearch(ev) { this.state.assetSearch = ev.target.value; }
+    _setAsset(a, on) {
+        const list = a.type === "vehicle" ? this.state.form.assignedVehicleIds : this.state.form.assignedEquipmentIds;
+        const idx = list.indexOf(a.id);
+        if (on && idx === -1) list.push(a.id);
+        else if (!on && idx !== -1) list.splice(idx, 1);
+    }
+    onToggleAsset(a) {
+        const turnOn = !this.isAssetOn(a);
+        this._setAsset(a, turnOn);
+        if (!turnOn && a.group_id) {
+            // The group is no longer assigned as a whole.
+            this.state.form.assignedGroupIds = this.state.form.assignedGroupIds.filter(id => id !== a.group_id);
+        }
+    }
+    onToggleGroup(g) {
+        const full = this.assetGroups.find(x => x.id === g.id) || g;
+        if (this.isGroupOn(g)) {
+            this.state.form.assignedGroupIds = this.state.form.assignedGroupIds.filter(id => id !== g.id);
+            full.assets.forEach(a => this._setAsset(a, false));
+        } else {
+            this.state.form.assignedGroupIds.push(g.id);
+            full.assets.forEach(a => this._setAsset(a, true));
+        }
+    }
+    get allAssetsSelected() {
+        const all = this._allAssets;
+        if (!all.length && !this.state.groups.length) return false;
+        return all.every(a => this.isAssetOn(a)) && this.state.groups.every(g => this.state.form.assignedGroupIds.includes(g.id));
+    }
+    onToggleSelectAllAssets() {
+        const on = !this.allAssetsSelected;
+        this._allAssets.forEach(a => this._setAsset(a, on));
+        this.state.form.assignedGroupIds = on ? this.state.groups.map(g => g.id) : [];
+    }
+    get assignedAssets() {
+        return this._allAssets.filter(a => this.isAssetOn(a));
+    }
     onToggleAssignedVehicle(id) {
         const ids = this.state.form.assignedVehicleIds;
         const idx = ids.indexOf(id);
@@ -853,6 +1170,12 @@ class SfUserFormView extends Component {
         else ids.splice(idx, 1);
     }
     async _saveAssetAssignments(userId) {
+        for (const g of this.state.groups) {
+            const shouldHave = this.state.form.assignedGroupIds.includes(g.id);
+            const has = (g.assigned_user_ids || []).includes(userId);
+            if (shouldHave && !has) await this.orm.write("simply.fleet.vehicle.group", [g.id], { assigned_user_ids: [[4, userId]] });
+            else if (!shouldHave && has) await this.orm.write("simply.fleet.vehicle.group", [g.id], { assigned_user_ids: [[3, userId]] });
+        }
         for (const v of this.state.vehicles) {
             const shouldHave = this.state.form.assignedVehicleIds.includes(v.id);
             const has = (v.assigned_user_ids || []).includes(userId);

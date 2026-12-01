@@ -413,6 +413,8 @@
                 <field name="document_name_id" string="Document Type"/>
                 <field name="vehicle_id"/>
                 <field name="document_number"/>
+                <field name="agent_id" optional="show"/>
+                <field name="agent_phone" optional="show"/>
                 <field name="issue_date"/>
                 <field name="expiry_date"/>
                 <field name="days_to_expire" widget="badge"/>
@@ -456,6 +458,8 @@
                         <group>
                             <field name="vehicle_id"/>
                             <field name="document_number"/>
+                            <field name="agent_id" options="{'no_quick_create': False}"/>
+                            <field name="agent_phone" widget="phone"/>
                             <!-- Changed to use issuing_authority_id with dropdown selection -->
                             <field name="issuing_authority_id"
                                    options="{'no_create_edit': True}"/>
@@ -508,6 +512,8 @@
                 <field name="document_name_id"/>
                 <field name="vehicle_id"/>
                 <field name="document_number"/>
+                <field name="agent_id"/>
+                <field name="agent_phone"/>
                 <field name="issuing_authority_id"/>
                 <separator/>
                 <filter name="valid" string="Valid" domain="[('state','=','valid')]"/>
@@ -601,6 +607,7 @@
                   decoration-info="is_odometer_replaced==True">
                 <field name="name" optional="hide"/>
                 <field name="vehicle_id"/>
+                <field name="vehicle_driver_id" optional="hide"/>
                 <field name="datetime" string="Date &amp; Time"/>
                 <field name="fuel_type" optional="hide"/>
                 <field name="fill_type" optional="hide"/>
@@ -655,6 +662,7 @@
                     <group>
                         <group>
                             <field name="vehicle_id" options="{'no_create': True, 'no_open': False}" readonly="id and not is_fleet_manager"/>
+                            <field name="vehicle_driver_id" options="{'no_create': True}" required="1"/>
                             <field name="datetime" string="Date &amp; Time" options="{'step': 1}" widget="datetime" readonly="id and not is_fleet_manager"/>
                             <field name="station_type" readonly="id and not is_fleet_manager"/>
                             <field name="filling_station" readonly="id and not is_fleet_manager"/>
@@ -832,6 +840,54 @@
         <field name="name">Fill-ups</field>
         <field name="tag">sf_fillup_shell</field>
         <field name="target">main</field>
+    </record>
+
+
+    <!-- Document Agents -->
+    <record id="view_document_agent_tree" model="ir.ui.view">
+        <field name="name">simply.fleet.document.agent.tree</field>
+        <field name="model">simply.fleet.document.agent</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="phone" widget="phone"/>
+                <field name="document_count"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_document_agent_form" model="ir.ui.view">
+        <field name="name">simply.fleet.document.agent.form</field>
+        <field name="model">simply.fleet.document.agent</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" required="1"/>
+                        <field name="phone" widget="phone" required="1"/>
+                        <field name="document_count"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_document_agent_search" model="ir.ui.view">
+        <field name="name">simply.fleet.document.agent.search</field>
+        <field name="model">simply.fleet.document.agent</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="phone"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_document_agent" model="ir.actions.act_window">
+        <field name="name">Document Agents</field>
+        <field name="res_model">simply.fleet.document.agent</field>
+        <field name="view_mode">tree,form</field>
     </record>
 
 </odoo>

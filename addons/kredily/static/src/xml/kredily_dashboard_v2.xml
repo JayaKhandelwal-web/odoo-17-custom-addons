@@ -305,10 +305,10 @@
     </t>
 
     <!-- New Dashboard: no legacy dark topbar, it has its own header -->
-    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
+    <t t-elif="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'"/>
 
     <!-- Topbar: Dashboard / Home (dark style) -->
-    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
+    <header class="kd-topbar" t-else="" t-att-style="((state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new') ? 'display:none' : ''">
       <div class="kd-topbar-left">
         <i class="fa fa-th-large kd-hamburger-icon" title="Go to Home" t-on-click="openAppLauncher" style="cursor:pointer;"/>
         <i class="fa fa-bars kd-hamburger-icon" t-on-click="toggleMenuDrawer"/>
@@ -509,7 +509,7 @@
     </div>
 
     <!-- Home Dashboard Module (new, redesigned) -->
-    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
+    <div class="knd2-home" t-att-data-theme="state.darkMode ? 'dark' : 'light'" t-att-data-scene="state.scene" t-if="(state.activeApp === 'launcher' || state.activeApp === 'people_discover' || state.activeApp === 'company_v2' || state.activeApp === 'my_profile_v2' || state.activeApp === 'onboarding_v2' || state.activeApp === 'reports_v2' || state.activeApp === 'compliance_v2' || state.activeApp === 'attendance_v2' || state.activeApp === 'payroll_v2' || state.activeApp === 'letter_v2' || state.activeApp === 'holiday_v2' || state.activeApp === 'expense_v2' || state.activeApp === 'assets_v2' || state.activeApp === 'timesheet_v2' || state.activeApp === 'peoplexp_v2' || state.activeApp === 'leave_v2' || state.activeApp === 'idstudio') &amp;&amp; state.uiVersion === 'new'">
 
       <!-- People 2.0: employee quick-view drawer -->
       <t t-if="state.personPanel">
@@ -770,7 +770,7 @@
             <kbd>&#8984;K</kbd>
           </div>
           <div class="knd2-tb-roles">
-            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'ceo' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('ceo')">CEO</button>
+            <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'ceo' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('ceo')">Manager</button>
             <button type="button" t-att-class="'knd2-tb-role-btn' + (state.dashRole === 'employee' ? ' knd2-tb-role-active' : '')" t-on-click="() => this.setDashRole('employee')">Employee</button>
           </div>
           <div class="knd2-scene-wrap">
@@ -849,6 +849,9 @@
       </t>
 
       <div t-att-class="'knd2-brand' + (state.sidebarCollapsed ? ' knd2-nav-collapsed' : '')">
+        <button type="button" class="knd2-odoo-home-btn" title="Back to Odoo home" aria-label="Back to Odoo home" t-on-click="goOdooHome">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 20 20" width="18" height="18"><rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="12" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="12" width="5" height="5" rx="1.2"/><rect x="12" y="12" width="5" height="5" rx="1.2"/></svg>
+        </button>
         <div class="knd2-brand-logo knd2-brand-logo-img"><img src="/kredily/static/src/img/annapurna_logo_sm.png" alt="annapurnatravels"/></div>
         <div class="knd2-brand-text">
           <div class="knd2-brand-name">annapurnatravels</div>
@@ -866,11 +869,8 @@
           </div>
 
           <div class="knd2-nav-group-label">Core HR</div>
-          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'onboarding_v2' ? ' knd2-nav-active' : '')" t-on-click="openOnboarding">
-            <svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 20 20" width="16" height="16"><path d="M3 5.5l1.2 1.2L6.5 4.2"/><path d="M9 5h8"/><path d="M3 10.5l1.2 1.2 2.3-2.5"/><path d="M9 10.5h8"/><path d="M3 15.5l1.2 1.2 2.3-2.5"/><path d="M9 15.5h8"/></svg><span>Onboarding 2.0</span>
-          </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'people_discover' ? ' knd2-nav-active' : '')" t-on-click="openPeopleDiscover">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="6" r="2.6"/><path d="M5 17c0-2.76 2.24-5 5-5s5 2.24 5 5"/><circle cx="4" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><path d="M1.5 14.5c.5-1.6 1.8-2.5 3-2.5M18.5 14.5c-.5-1.6-1.8-2.5-3-2.5"/></svg><span>People 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="6" r="2.6"/><path d="M5 17c0-2.76 2.24-5 5-5s5 2.24 5 5"/><circle cx="4" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><path d="M1.5 14.5c.5-1.6 1.8-2.5 3-2.5M18.5 14.5c-.5-1.6-1.8-2.5-3-2.5"/></svg><span>People</span>
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'company_v2' ? ' knd2-nav-active' : '')" t-on-click="openCompanyProfileV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="2" y="2" width="16" height="16" rx="3"/><path d="M6 7h8M6 10h8M6 13h5"/></svg><span>Company Profile</span>
@@ -882,68 +882,54 @@
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4.5" width="14" height="11" rx="2"/><path d="M3.5 5.5 10 11l6.5-5.5"/></svg><span>Letters</span>
           </div>
           <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('insurance')">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2.5l6 2.2v4.6c0 3.6-2.5 6.2-6 8.2-3.5-2-6-4.6-6-8.2V4.7z"/><path d="M7.6 10l1.8 1.8 3.2-3.6"/></svg><span>Insurance 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2.5l6 2.2v4.6c0 3.6-2.5 6.2-6 8.2-3.5-2-6-4.6-6-8.2V4.7z"/><path d="M7.6 10l1.8 1.8 3.2-3.6"/></svg><span>Insurance</span>
           </div>
 
           <div class="knd2-nav-group-label">Time &amp; Attendance</div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'attendance_v2' ? ' knd2-nav-active' : '')" t-on-click="openAttendanceV2">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M3 4h14M3 10h14M3 16h14"/><circle cx="6" cy="4" r="1.4" fill="currentColor"/><circle cx="13" cy="10" r="1.4" fill="currentColor"/><circle cx="9" cy="16" r="1.4" fill="currentColor"/></svg><span>Attendance 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M3 4h14M3 10h14M3 16h14"/><circle cx="6" cy="4" r="1.4" fill="currentColor"/><circle cx="13" cy="10" r="1.4" fill="currentColor"/><circle cx="9" cy="16" r="1.4" fill="currentColor"/></svg><span>Attendance</span>
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'leave_v2' ? ' knd2-nav-active' : '')" t-on-click="openLeaveV2">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M4 4h12v12H4z" opacity=".4"/><path d="M7 4v12M13 4v12M4 8h12M4 12h12"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/></svg><span>Leave 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M4 4h12v12H4z" opacity=".4"/><path d="M7 4v12M13 4v12M4 8h12M4 12h12"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/></svg><span>Leave</span>
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'holiday_v2' ? ' knd2-nav-active' : '')" t-on-click="openHolidayV2">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg><span>Holiday Calendar</span>
           </div>
-          <div class="knd2-nav-item">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'timesheet_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('timesheet')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg><span>Timesheet</span>
           </div>
 
           <div class="knd2-nav-group-label">Payroll &amp; Expenses</div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'payroll_v2' ? ' knd2-nav-active' : '')" t-on-click="openPayrollV2">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M6 8h8M6 11h5M10 14h4"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/></svg><span>Payroll 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M6 8h8M6 11h5M10 14h4"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/></svg><span>Payroll</span>
           </div>
           <div t-att-class="'knd2-nav-item' + (state.activeApp === 'expense_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('expense')">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M5 2.5h10v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2z"/><path d="M8 7h4M8 10h4"/></svg><span>Expense 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M5 2.5h10v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2z"/><path d="M8 7h4M8 10h4"/></svg><span>Expense</span>
           </div>
-          <div class="knd2-nav-item">
+          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('loans')">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="2.6" y="5" width="14.8" height="10.4" rx="2"/><circle cx="10" cy="10.2" r="2.5"/><path d="M5.2 7.6h.01M14.8 12.8h.01"/></svg><span>Loans</span>
           </div>
-          <div class="knd2-nav-item">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4" width="14" height="9" rx="1.5"/><path d="M7 16.5h6M10 13v3.5"/></svg><span>Assets 2.0</span>
+          <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('assets')">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="4" width="14" height="9" rx="1.5"/><path d="M7 16.5h6M10 13v3.5"/></svg><span>Assets</span>
           </div>
 
           <div class="knd2-nav-group-label">Talent</div>
-          <div class="knd2-nav-item">
+          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'peoplexp_v2' ? ' knd2-nav-active' : '')" t-on-click="() => this.openSidebarModule('peoplexp')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="7" r="2.5"/><path d="M5 17c0-2.76 2.24-5 5-5s5 2.24 5 5"/><path d="M10 14l2 3M10 14l-2 3" stroke-width="1" opacity=".5"/></svg><span>PeopleXP</span>
           </div>
           <div class="knd2-nav-item">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z"/></svg><span>Performance 2.0</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z"/></svg><span>Performance</span>
           </div>
           <div class="knd2-nav-item">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 3L2 7l8 4 8-4-8-4z"/><path d="M5.5 8.8V13c0 1.2 2 2.4 4.5 2.4s4.5-1.2 4.5-2.4V8.8M18 7v4.5"/></svg><span>Learn 2.0</span><span class="knd2-nav-new-badge">New</span>
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M10 3L2 7l8 4 8-4-8-4z"/><path d="M5.5 8.8V13c0 1.2 2 2.4 4.5 2.4s4.5-1.2 4.5-2.4V8.8M18 7v4.5"/></svg><span>Learn</span><span class="knd2-nav-new-badge">New</span>
           </div>
           <div class="knd2-nav-item">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M6 4h8a1 1 0 011 1v12l-5-2.4L5 17V5a1 1 0 011-1z"/><path d="M7.6 8.2h4.8M7.6 11h3.2"/></svg><span>Hiring OS</span>
           </div>
 
-          <div class="knd2-nav-group-label">Insights &amp; Reports</div>
-          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'reports_v2' ? ' knd2-nav-active' : '')" t-on-click="openReportsHub">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><rect x="3" y="2.5" width="14" height="15" rx="2"/><path d="M6.5 13v-3M10 13V7M13.5 13v-5"/></svg><span>Reports</span>
-          </div>
-
           <div class="knd2-nav-group-label">Administration</div>
-          <div t-att-class="'knd2-nav-item' + (state.activeApp === 'compliance_v2' ? ' knd2-nav-active' : '')" t-on-click="openCompliance">
-            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20" width="16" height="16"><path d="M6 2.5h6l3 3v11a1 1 0 01-1 1H6a1 1 0 01-1-1v-13a1 1 0 011-1z"/><path d="M12 2.5v3h3"/><path d="M7 10h6M7 13h4"/></svg><span>Compliance</span>
-          </div>
           <div class="knd2-nav-item" t-on-click="() => this.openSidebarModule('rewards')">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="8" width="14" height="8.6" rx="1.6"/><path d="M3 11h14M10 8v8.6"/><path d="M10 8C8.2 8 6.3 7.2 6.3 5.6 6.3 4.5 7.2 3.7 8.2 3.7c1.3 0 1.8 1.5 1.8 4.3 0-2.8.5-4.3 1.8-4.3 1 0 1.9.8 1.9 1.9C13.7 7.2 11.8 8 10 8z"/></svg><span>Referrals</span>
-          </div>
-          <div class="knd2-nav-item" t-on-click="openSubscription">
-            <svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 20 20" width="16" height="16"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M2.5 8.5h15M5.5 12.5h3"/></svg><span>Subscription</span>
-          </div>
-          <div class="knd2-nav-item">
-            <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M17 10h-2M5 10H3M14.7 5.3l-1.4 1.4M6.7 13.3l-1.4 1.4M14.7 14.7l-1.4-1.4M6.7 6.7L5.3 5.3"/></svg><span>Settings</span>
           </div>
 
           <div class="knd2-nav-group-label">More</div>
@@ -957,7 +943,7 @@
             <img t-att-src="avatarUrl" class="knd2-profile-avatar" alt="User"/>
             <div class="knd2-profile-info">
               <div class="knd2-profile-name" t-esc="userName"/>
-              <div class="knd2-profile-role" t-esc="state.dashRole === 'ceo' ? 'CEO' : 'Employee'"/>
+              <div class="knd2-profile-role" t-esc="state.dashRole === 'ceo' ? 'Manager' : 'Employee'"/>
             </div>
           </div>
         </div>
@@ -1091,25 +1077,10 @@
           <div>
             <div class="knd2-welcome"><t t-esc="greetingLabel"/>, <t t-esc="userName"/> <span class="knd2-wave">&#128075;</span></div>
             <div class="knd2-company">
-              <t t-esc="dateLabelFull"/> &#183; <t t-esc="companyName"/> &#183; <t t-esc="state.data.total_employees"/> employees
+              <t t-esc="dateLabelFull"/> &#183; <t t-esc="state.dashRole === 'ceo' ? 'CEO' : 'Employee'"/> &#183; <t t-esc="companyName"/>
             </div>
           </div>
           <div class="knd2-classic-link" t-on-click="switchToClassicDashboard"><i class="fa fa-undo"/> Classic View</div>
-        </div>
-
-        <div class="knd2-festive" t-if="state.promo and state.dashRole === 'ceo' &amp;&amp; !state.festiveDismissed">
-          <div class="knd2-festive-lamp">&#129684;</div>
-          <div class="knd2-festive-body">
-            <span class="knd2-festive-chip" t-esc="state.promo.chip"/>
-            <div class="knd2-festive-title"><t t-esc="state.promo.title"/><span class="knd2-festive-hl" t-esc="state.promo.highlight"/></div>
-            <div class="knd2-festive-sub" t-esc="state.promo.sub"/>
-          </div>
-          <div class="knd2-festive-price">
-            <div class="knd2-festive-amt"><b t-esc="state.promo.price"/><span t-esc="state.promo.unit"/></div>
-            <div class="knd2-festive-note" t-esc="state.promo.note"/>
-          </div>
-          <button type="button" class="knd2-festive-cta" t-on-click="openSubscription" t-esc="state.promo.cta"/>
-          <button type="button" class="knd2-festive-x" aria-label="Dismiss" t-on-click="dismissFestive">&#215;</button>
         </div>
 
         <t t-if="state.dashRole === 'ceo'">
@@ -1342,25 +1313,31 @@
         </div>
         </div>
 
-        <div class="p2-card onb-lb" style="margin-bottom:18px;" t-if="state.dashRole === 'employee'">
-          <div class="p2-card-title">&#127966; My Leave Balance</div>
-          <t t-if="!state.myLeaveBalance.length">
-            <div class="onb-lb-empty">No leave types available.</div>
+        <div class="p2-card" style="margin-bottom:18px;" t-if="state.dashRole === 'employee'">
+          <div class="p2-card-title">
+            &#128197; My Attendance
+            <span class="p2-link" t-on-click="() => this.openSidebarModule('attendance')">View all &#8594;</span>
+          </div>
+          <t t-if="state.myAttendanceMonthlyLog.loading">
+            <div style="text-align:center;padding:16px;color:var(--ink-subtle);">Loading&#8230;</div>
           </t>
-          <div class="onb-lb-tiles" t-if="state.myLeaveBalance.length">
-            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-tile">
-              <div class="onb-lb-num" t-esc="fmtLeaveDays(lb.remaining)"/>
-              <div class="onb-lb-name" t-esc="lb.name"/>
-              <div class="onb-lb-used" t-esc="'Used: ' + fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
-            </div>
-          </div>
-          <div class="onb-lb-rows" t-if="state.myLeaveBalance.length">
-            <div t-foreach="state.myLeaveBalance" t-as="lb" t-key="lb.id" class="onb-lb-row">
-              <span class="onb-lb-row-name" t-esc="lb.name"/>
-              <div class="onb-lb-bar"><div class="onb-lb-bar-fill" t-att-style="'width:' + leaveBalancePct(lb) + '%'"/></div>
-              <span class="onb-lb-row-val" t-esc="fmtLeaveDays(lb.used) + ' / ' + fmtLeaveDays(lb.total)"/>
-            </div>
-          </div>
+          <t t-elif="!state.myAttendanceMonthlyLog.rows.length">
+            <div style="text-align:center;padding:16px;color:var(--ink-subtle);">No attendance records for this period.</div>
+          </t>
+          <table class="knd2-att-month-table" t-if="!state.myAttendanceMonthlyLog.loading and state.myAttendanceMonthlyLog.rows.length">
+            <thead>
+              <tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr t-foreach="state.myAttendanceMonthlyLog.rows" t-as="r" t-key="r.iso || r_index">
+                <td t-esc="r.date"/>
+                <td t-esc="r.in_time || '—'"/>
+                <td t-esc="r.out_time || '—'"/>
+                <td t-esc="r.work_duration || '—'"/>
+                <td t-esc="r.status || '—'"/>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <t t-if="state.dashRole === 'ceo'">
@@ -2320,19 +2297,19 @@
       </t>
 
       <t t-elif="state.activeApp === 'company_v2'">
-        <div class="knd2-ppl-page">
+        <div t-att-class="'knd2-ppl-page' + (state.companyProfile &amp;&amp; state.companyProfile.can_edit === false ? ' knd2-cp-readonly' : '')">
           <h1 class="knd2-ppl-title" style="margin-bottom: 16px;">Company Profile</h1>
           <div class="knd2-ppl-tabs knd2-cp2-tabs">
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'overview' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('overview')">Overview</button>
             <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'address' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('address')">Address</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'custom_fields' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('custom_fields')">Employee Custom Fields</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'department' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('department')">Department</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'designation' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('designation')">Designation</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'announcements' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('announcements')">Announcements</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button>
-            <button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button>
+            <t t-if="companyTabVisible('custom_fields')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'custom_fields' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('custom_fields')">Employee Custom Fields</button></t>
+            <t t-if="companyTabVisible('department')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'department' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('department')">Department</button></t>
+            <t t-if="companyTabVisible('designation')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'designation' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('designation')">Designation</button></t>
+            <t t-if="companyTabVisible('announcements')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'announcements' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('announcements')">Announcements</button></t>
+            <t t-if="companyTabVisible('policies')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'policies' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('policies')">Policies</button></t>
+            <t t-if="companyTabVisible('admin')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'admin' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('admin')">Admin</button></t>
+            <t t-if="companyTabVisible('statutory')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'statutory' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('statutory')">Statutory</button></t>
+            <t t-if="companyTabVisible('my_plan')"><button type="button" t-att-class="'knd2-ppl-tab' + (state.companyProfileTab === 'my_plan' ? ' active' : '')" t-on-click="() => this.setCompanyProfileTab('my_plan')">My Plan</button></t>
           </div>
 
           <t t-if="state.companyProfileTab === 'overview' &amp;&amp; state.companyProfile">
@@ -2382,8 +2359,8 @@
                   <div class="knd2-ce-grid">
                     <label class="knd2-ce-field"><span>Registered Company Name</span><input type="text" t-model="state.companyProfileForm.name"/></label>
                     <label class="knd2-ce-field"><span>Brand Name</span><input type="text" t-model="state.companyProfileForm.brand_name"/></label>
-                    <label class="knd2-ce-field"><span>Company Official Email</span><input type="text" t-model="state.companyProfileForm.email"/></label>
-                    <label class="knd2-ce-field"><span>Company Official Contact</span><input type="text" t-model="state.companyProfileForm.phone"/></label>
+                    <label class="knd2-ce-field"><span>Company Official Email</span><input type="text" t-model="state.companyProfileForm.email"/><label><span class="knd2-cp2-verify"><input type="checkbox" t-model="state.companyProfileForm.email_verified"/> Verified</span></label></label>
+                    <label class="knd2-ce-field"><span>Company Official Contact</span><input type="text" t-model="state.companyProfileForm.phone"/><label><span class="knd2-cp2-verify"><input type="checkbox" t-model="state.companyProfileForm.phone_verified"/> Verified</span></label></label>
                     <label class="knd2-ce-field"><span>Website</span><input type="text" t-model="state.companyProfileForm.website"/></label>
                     <div class="knd2-ce-field">
                       <span>Domain Name</span>
@@ -2444,7 +2421,7 @@
                   </div>
                   <div class="knd2-cp2-fix-row" t-foreach="companyProfileFixItems" t-as="item" t-key="item.key">
                     <span>&#9888; <t t-esc="item.label"/></span>
-                    <span class="knd2-cp2-fix-link" t-on-click="startEditCompanyProfile">Fix &#8594;</span>
+                    <span class="knd2-cp2-fix-link" t-on-click="() => this.fixCompanyProfileItem(item)">Fix &#8594;</span>
                   </div>
                 </div>
 
@@ -3303,14 +3280,34 @@
           </t>
 
           <t t-if="state.companyProfileTab === 'my_plan'">
+            <div class="knd2-cpv2-card" t-if="state.myPlan.canEdit" style="margin-bottom: 16px;">
+              <div class="knd2-cpv2-section-title">Plan details</div>
+              <div class="knd2-mp-form-row">
+                <div class="knd2-mp-form-group">
+                  <label>Seats purchased</label>
+                  <input type="number" min="1" t-model.number="state.myPlan.seatsTotal"/>
+                </div>
+                <div class="knd2-mp-form-group">
+                  <label>Active since</label>
+                  <input type="date" t-model="state.myPlan.activeSince"/>
+                </div>
+                <div class="knd2-mp-form-group">
+                  <label>Valid till</label>
+                  <input type="date" t-model="state.myPlan.validTill"/>
+                </div>
+              </div>
+              <div class="knd2-mp-modal-actions">
+                <button type="button" class="knd2-mp-btn-save" t-on-click="saveMyPlanDetails">&#10003; Save plan details</button>
+              </div>
+            </div>
             <div class="knd2-plan-hero">
               <div class="knd2-plan-hero-icon">&#128640;</div>
               <div class="knd2-plan-hero-body">
                 <div class="knd2-plan-hero-title" t-esc="myPlanConfig.label + ' Plan'"/>
-                <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till 26-05-2027</div>
+                <div class="knd2-plan-hero-meta"><t t-esc="state.myPlan.seatsUsed"/> / <t t-esc="state.myPlan.seatsTotal"/> seats used &#160;&#183;&#160; Valid till <t t-esc="state.myPlan.validTill || '—'"/></div>
                 <div class="knd2-plan-hero-badges">
                   <span class="knd2-plan-pill green">ACTIVE</span>
-                  <span class="knd2-plan-pill blue">SINCE 27-05-2023</span>
+                  <span class="knd2-plan-pill blue" t-esc="'SINCE ' + (state.myPlan.activeSince || '—')"/>
                 </div>
               </div>
             </div>
@@ -3329,7 +3326,7 @@
                 <div class="knd2-plan-stat-sub">current tier</div>
               </div>
               <div class="knd2-plan-stat">
-                <div class="knd2-plan-stat-row"><span>Renews</span><b>26-05-2027</b></div>
+                <div class="knd2-plan-stat-row"><span>Renews</span><b t-esc="state.myPlan.validTill || '—'"/></div>
                 <div class="knd2-plan-stat-sub">next cycle</div>
               </div>
             </div>
@@ -3465,7 +3462,7 @@
           <t t-if="state.companyProfileTab === 'policies'">
             <div class="knd2-ppl-tabs" style="margin-bottom: 16px;">
               <button type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'company_policies' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('company_policies')">Company Policies</button>
-              <button type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'esign' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('esign')">eSign <i class="fa fa-certificate"/></button>
+              <button t-if="!state.companyProfile || state.companyProfile.can_edit !== false" type="button" t-att-class="'knd2-ppl-tab' + (state.policiesSubTab === 'esign' ? ' active' : '')" t-on-click="() => this.setPoliciesSubTab('esign')">eSign <i class="fa fa-certificate"/></button>
             </div>
 
             <t t-if="state.policiesSubTab === 'company_policies'">
@@ -3498,12 +3495,43 @@
             </t>
 
             <t t-if="state.policiesSubTab === 'esign'">
-              <div class="knd2-cpv2-card">
-                <div class="knd2-ppl-empty-state">
-                  <div class="knd2-ppl-empty-icon">&#128220;</div>
-                  <div class="knd2-ppl-empty-title">Coming soon</div>
-                  <div class="knd2-ppl-empty-sub">eSign configuration isn't wired up yet.</div>
+              <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
+                <div class="knd2-cpv2-section-title">eSign acknowledgements</div>
+                <div class="knd2-mp-empty-text" t-if="state.esign.error" t-esc="state.esign.error"/>
+                <div class="knd2-mp-empty-text" t-if="state.esign.loading">Loading...</div>
+                <table class="knd2-esign-table" t-if="state.esign.rows.length">
+                  <thead>
+                    <tr><th>Policy</th><th>Accepted</th><th>Pending</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.esign.rows" t-as="row" t-key="row.id">
+                      <td t-esc="row.name"/>
+                      <td t-esc="row.accepted + ' / ' + row.total"/>
+                      <td><span t-att-class="row.pending ? 'knd2-plan-pill' : 'knd2-plan-pill green'" t-esc="row.pending"/></td>
+                      <td><button type="button" class="knd2-mp-btn-save" t-on-click="() => this.selectEsignPolicy(row.id)">View</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="knd2-ppl-empty-line" t-if="!state.esign.loading and !state.esign.rows.length and !state.esign.error">No policies published yet.</div>
+              </div>
+              <div class="knd2-cpv2-card" t-if="state.esign.selectedId">
+                <div class="knd2-cpv2-section-title">
+                  <t t-esc="state.esign.detail ? state.esign.detail.policy : 'Loading...'"/>
+                  <button type="button" class="knd2-mp-btn-cancel" style="float: right;" t-on-click="closeEsignDetail">Close</button>
                 </div>
+                <table class="knd2-esign-table" t-if="state.esign.detail and state.esign.detail.rows">
+                  <thead>
+                    <tr><th>Employee</th><th>Department</th><th>Status</th><th>Accepted on</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr t-foreach="state.esign.detail.rows" t-as="emp" t-key="emp.employee_id">
+                      <td t-esc="emp.name"/>
+                      <td t-esc="emp.department || '—'"/>
+                      <td><span t-att-class="emp.status === 'accepted' ? 'knd2-plan-pill green' : 'knd2-plan-pill'" t-esc="emp.status === 'accepted' ? 'Accepted' : 'Pending'"/></td>
+                      <td t-esc="emp.accepted_on || '—'"/>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </t>
 
@@ -3556,7 +3584,7 @@
               </div>
               <div class="knd2-mp-tags">
                 <span class="knd2-mp-tag" t-esc="state.myProfileV2.data.employee_code || '—'"/>
-                <span class="knd2-mp-tag knd2-mp-tag-green" t-esc="state.myProfileV2.data.probation_status || 'Active'"/>
+                <span class="knd2-mp-tag knd2-mp-tag-green" t-esc="(state.myProfileV2.data.probation_status || 'Active').toUpperCase()"/>
                 <span class="knd2-mp-tag"><i class="fa fa-clock-o"/> <t t-esc="myProfileV2TenureLabel"/></span>
                 <span class="knd2-mp-tag">&#8593; REPORTS TO <t t-esc="(state.myProfileV2.data.reporting_managers[0] &amp;&amp; state.myProfileV2.data.reporting_managers[0].name) || '—'"/></span>
               </div>
@@ -3967,15 +3995,18 @@
           </t>
 
           <t t-if="state.myProfileV2.tab === 'education'">
-            <div class="knd2-cpv2-card">
+            <div class="knd2-cpv2-card kp-edu-list">
               <div class="knd2-cpv2-section-title">Educational Info</div>
               <div class="knd2-mp-list-row" t-foreach="state.myProfileV2.data.education" t-as="edu" t-key="edu.id">
                 <div>
                   <div class="knd2-ppl-mini-name" t-esc="edu.course_name || edu.qualification_type"/>
                   <div class="knd2-ppl-mini-role" t-esc="[edu.qualification_type, edu.course_type, edu.stream, edu.college_name || edu.university_name].filter((x) =&gt; x).join(' &#183; ')"/>
                   <div class="knd2-ppl-mini-role" t-if="edu.course_start_date || edu.course_end_date" t-esc="[edu.course_start_date, edu.course_end_date].filter((x) =&gt; x).join(' &#8211; ')"/>
+                  <div class="kp-ed-icons">
+                    <button type="button" class="kp-ed-ico" title="Edit" t-on-click="() => this.openEditEducationModal(edu)"><i class="fa fa-pencil"/></button>
+                    <button type="button" class="kp-ed-ico" title="Delete" t-on-click="() => this.deleteEducation(edu.id)"><i class="fa fa-trash-o"/></button>
+                  </div>
                 </div>
-                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteEducation(edu.id)"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.education.length">
                 <div class="knd2-mp-empty-icon">&#127891;</div>
@@ -3992,8 +4023,11 @@
                 <div>
                   <div class="knd2-ppl-mini-name" t-esc="fam.name"/>
                   <div class="knd2-ppl-mini-role" t-esc="[fam.relationship, fam.date_of_birth].filter((x) =&gt; x).join(' &#183; ')"/>
+                  <div class="kp-ed-icons">
+                    <button type="button" class="kp-ed-ico" title="Edit" t-on-click="() => this.openEditFamilyModal(fam, 'member')"><i class="fa fa-pencil"/></button>
+                    <button type="button" class="kp-ed-ico" title="Delete" t-on-click="() => this.deleteFamilyMember(fam.id, 'member')"><i class="fa fa-trash-o"/></button>
+                  </div>
                 </div>
-                <button type="button" class="knd2-ppl-dir-action-btn" t-on-click="() => this.deleteFamilyMember(fam.id, 'member')"><i class="fa fa-trash-o"/></button>
               </div>
               <div class="knd2-mp-empty" t-if="!state.myProfileV2.data.family_members.length">
                 <div class="knd2-mp-empty-text">No family members</div>
@@ -4088,8 +4122,22 @@
                     <tr t-foreach="state.myProfileV2.policies" t-as="pol" t-key="pol.id">
                       <td t-esc="pol_index + 1"/><td t-esc="pol.name"/><td t-esc="pol.added"/><td t-esc="pol.accepted || '—'"/>
                       <td>
-                        <button type="button" class="p2-md-accept" t-if="!pol.accepted" t-on-click="() => this.acceptMyPolicy(pol.id)">Accept</button>
-                        <span class="p2-md-accepted" t-else="">Accepted</span>
+                        <t t-if="pol.accepted"><span class="p2-md-accepted">Accepted</span></t>
+                        <t t-elif="state.myProfileV2.otp.policyId === pol.id">
+                          <div t-if="!state.myProfileV2.otp.sent">
+                            <span t-if="state.myProfileV2.otp.busy">Sending code...</span>
+                            <span t-if="state.myProfileV2.otp.error" class="p2-md-err" t-esc="state.myProfileV2.otp.error"/>
+                            <button type="button" class="p2-md-cancel" t-on-click="cancelMyPolicyOtp">Close</button>
+                          </div>
+                          <div t-if="state.myProfileV2.otp.sent">
+                            <div>Code sent to <t t-esc="state.myProfileV2.otp.masked"/></div>
+                            <input type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" t-model="state.myProfileV2.otp.code"/>
+                            <button type="button" class="p2-md-accept" t-on-click="verifyMyPolicyOtp" t-att-disabled="state.myProfileV2.otp.busy">Verify and accept</button>
+                            <button type="button" class="p2-md-cancel" t-on-click="cancelMyPolicyOtp">Cancel</button>
+                            <span t-if="state.myProfileV2.otp.error" class="p2-md-err" t-esc="state.myProfileV2.otp.error"/>
+                          </div>
+                        </t>
+                        <t t-else=""><button type="button" class="p2-md-accept" t-on-click="() => this.acceptMyPolicy(pol.id)">Accept</button></t>
                       </td>
                     </tr>
                   </tbody>
@@ -4313,23 +4361,42 @@
                 </div>
               </div>
             </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.addrModal.open" t-on-click.self="closeAddressModal">
+              <div class="p2-idm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#9998;</div>
+                  <div class="p2-idm-title">Permanent Address</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeAddressModal">&#215;</button>
+                </div>
+                <label class="p2-idm-lbl">Address Line 1</label>
+                <input class="p2-idm-input" type="text" placeholder="House no., street" t-att-value="state.myPay.addrModal.line1" t-on-input="(ev) => this.onAddrInput('line1', ev)"/>
+                <label class="p2-idm-lbl">Address Line 2</label>
+                <input class="p2-idm-input" type="text" placeholder="Area, landmark (optional)" t-att-value="state.myPay.addrModal.line2" t-on-input="(ev) => this.onAddrInput('line2', ev)"/>
+                <label class="p2-idm-lbl">City</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.city" t-on-input="(ev) => this.onAddrInput('city', ev)"/>
+                <label class="p2-idm-lbl">State</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.state" t-on-input="(ev) => this.onAddrInput('state', ev)"/>
+                <label class="p2-idm-lbl">Pincode</label>
+                <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 digits" t-att-value="state.myPay.addrModal.pincode" t-on-input="(ev) => this.onAddrInput('pincode', ev)"/>
+                <div class="p2-idm-err" t-if="state.myPay.addrModal.error" t-esc="state.myPay.addrModal.error"/>
+                <div class="p2-idm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeAddressModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.addrModal.saving" t-on-click="saveAddress">Save</button>
+                </div>
+              </div>
+            </div>
             <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
               <div class="p2-idm">
                 <div class="p2-idm-head">
                   <div class="p2-idm-ico">&#9998;</div>
-                  <div class="p2-idm-title">Identity &amp; Statutory</div>
+                  <div class="p2-idm-title">Edit Aadhaar</div>
                   <button type="button" class="p2-idm-x" t-on-click="closeIdentityModal">&#215;</button>
                 </div>
                 <t t-set="bk2" t-value="state.myPay.bank or {}"/>
                 <label class="p2-idm-lbl">Aadhaar Number</label>
                 <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="12" placeholder="Enter 12-digit Aadhaar" t-att-value="state.myPay.idModal.aadhaar" t-on-input="onIdentityAadhaarInput" t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; this.saveIdentity()"/>
                 <div class="p2-idm-dim">
-                  <label class="p2-idm-lbl">PAN <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.pan || 'Not on file'"/>
-                  <label class="p2-idm-lbl">UAN (PF) <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.uan || 'Not enrolled'"/>
-                  <label class="p2-idm-lbl">ESI Number <i class="p2-bk-ii">i</i></label>
-                  <div class="p2-idm-ro" t-esc="bk2.esi || 'Not enrolled'"/>
+                  <div class="p2-idm-ro" t-esc="'Current: ' + (bk2.aadhaar || 'Not on file')"/>
                 </div>
                 <div class="p2-idm-err" t-if="state.myPay.idModal.error" t-esc="state.myPay.idModal.error"/>
                 <div class="p2-idm-foot">
@@ -4602,7 +4669,70 @@
             </div>
           </t>
 
-          <t t-if="!['personal','work','team','education','family','documents','work_week','attendance','leave','payroll','expense','pms','file_manager','e_exit'].includes(state.myProfileV2.tab)">
+          <t t-if="state.myProfileV2.tab === 'stationery'">
+            <t t-set="stnD" t-value="state.myProfileV2.data || {}"/>
+            <div class="kp-stn">
+              <div class="kp-stn-title">STATIONERY</div>
+              <div class="kp-stn-grid">
+                <div class="kp-stn-panel">
+                  <div class="kp-stn-phead"><span>ID Card</span><button type="button" class="kp-stn-save" t-on-click="() => this.downloadCard('id')">&#8595; Share / Save</button></div>
+                  <div class="kp-stn-stage">
+                    <div t-if="!state.myProfileV2.stnFlipId" t-att-class="'kp-stn-id kp-tpl-' + (stnD.card_template || 'minimal_pro')">
+                      <div class="kp-stn-id-band"><img class="kp-stn-logo" src="/web/image/res.company/1/logo"/></div>
+                      <div class="kp-stn-id-photo">
+                        <img t-if="stnD.has_photo" t-attf-src="/web/image/hr.employee/#{state.myProfileV2.empId}/image_1920"/>
+                        <span t-else="" class="kp-stn-initial" t-esc="(stnD.name || '?').charAt(0).toUpperCase()"/>
+                      </div>
+                      <div class="kp-stn-id-name" t-esc="stnD.name"/>
+                      <div class="kp-stn-id-role" t-esc="stnD.designation || stnD.job_title || ''"/>
+                      <div class="kp-stn-id-info">
+                        <div class="kp-stn-id-row"><span>EMP ID</span><b t-esc="stnD.employee_code || '-'"/></div>
+                        <div class="kp-stn-id-row"><span>BLOOD GROUP</span><b t-esc="stnD.blood_group || '-'"/></div>
+                      </div>
+                    </div>
+                    <div t-else="" class="kp-stn-id kp-stn-back">
+                      <img class="kp-stn-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-back-text" t-esc="stnD.current_address || stnD.permanent_address || 'No address on file'"/>
+                    </div>
+                  </div>
+                  <button type="button" class="kp-stn-flip" t-on-click="flipIdCard">&#8599; Flip front / back</button>
+                </div>
+                <div class="kp-stn-panel">
+                  <div class="kp-stn-phead"><span>Visiting Card</span><button type="button" class="kp-stn-save" t-on-click="() => this.downloadCard('visiting')">&#8595; Share / Save</button></div>
+                  <div class="kp-stn-stage">
+                    <div t-if="!state.myProfileV2.stnFlipVc" class="kp-stn-vc">
+                      <img class="kp-stn-vc-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-vc-name" t-esc="stnD.name"/>
+                      <div class="kp-stn-vc-role" t-esc="stnD.designation || stnD.job_title || ''"/>
+                      <div class="kp-stn-vc-line"/>
+                      <div class="kp-stn-vc-info" t-if="stnD.mobile_phone">&#9742; <t t-esc="stnD.mobile_phone"/></div>
+                      <div class="kp-stn-vc-info" t-if="stnD.current_address || stnD.permanent_address">&#9737; <t t-esc="stnD.current_address || stnD.permanent_address"/></div>
+                    </div>
+                    <div t-else="" class="kp-stn-vc kp-stn-vc-back">
+                      <img class="kp-stn-vc-logo" src="/web/image/res.company/1/logo"/>
+                      <div class="kp-stn-vc-name">Annapurna Travels</div>
+                    </div>
+                  </div>
+                  <button type="button" class="kp-stn-flip" t-on-click="flipVisitingCard">&#8599; Flip front / back</button>
+                </div>
+              </div>
+            </div>
+            <div class="knd2-cpv2-card" style="margin-bottom: 16px;">
+              <div class="knd2-cpv2-section-title">My ID Card Template</div>
+              <div class="knd2-mp-empty-text" style="margin-bottom: 10px;">Current: <b t-esc="currentCardTemplateName"/></div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;">
+                <div t-foreach="stationeryTemplates" t-as="tpl" t-key="tpl.id"
+                     t-att-class="'knd2-stationery-card' + (state.myProfileV2.data.card_template === tpl.id ? ' active' : '')"
+                     style="cursor: pointer; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px;"
+                     t-on-click="() => this.saveMyCardTemplate(tpl.id)">
+                  <div style="font-weight: 600;" t-esc="tpl.name"/>
+                  <div style="font-size: 12px; opacity: 0.7;" t-esc="tpl.desc"/>
+                </div>
+              </div>
+            </div>
+          </t>
+
+          <t t-if="!['stationery','personal','work','team','education','family','documents','work_week','attendance','leave','payroll','expense','pms','file_manager','e_exit'].includes(state.myProfileV2.tab)">
             <div class="knd2-ppl-empty-state">
               <div class="knd2-ppl-empty-icon">&#128196;</div>
               <div class="knd2-ppl-empty-title">Coming soon</div>
@@ -4619,7 +4749,7 @@
           <div class="knd2-scene-overlay" t-on-click="closeEducationModal"/>
           <div class="knd2-mp-modal">
             <div class="knd2-mp-modal-header">
-              <span>Add Qualification</span>
+              <span t-esc="state.myProfileV2.eduEditId ? 'Edit Qualification' : 'Add Qualification'"/>
               <button type="button" class="knd2-mp-modal-close" t-on-click="closeEducationModal">&#10005;</button>
             </div>
             <div class="knd2-mp-form-group">
@@ -4681,7 +4811,7 @@
           <div class="knd2-scene-overlay" t-on-click="closeFamilyModal"/>
           <div class="knd2-mp-modal">
             <div class="knd2-mp-modal-header">
-              <span t-esc="state.myProfileV2.famKind === 'emergency' ? 'Add Emergency Contact' : 'Add Family Member'"/>
+              <span t-esc="(state.myProfileV2.famEditId ? 'Edit ' : 'Add ') + (state.myProfileV2.famKind === 'emergency' ? 'Emergency Contact' : 'Family Member')"/>
               <button type="button" class="knd2-mp-modal-close" t-on-click="closeFamilyModal">&#10005;</button>
             </div>
             <div class="knd2-mp-form-group">
@@ -5723,7 +5853,7 @@
         </div>
       </t>
       <t t-elif="state.activeApp === 'attendance_v2'">
-        <div class="knd2-ppl-page" t-if="state.dashRole === 'employee'">
+        <div class="knd2-ppl-page knd2-att-emp knd2-hol" t-if="state.dashRole === 'employee'">
           <div class="knd2-ppl-header">
             <div>
               <div class="knd2-ppl-title-row">
@@ -5779,7 +5909,6 @@
                 <div class="knd2-cpv2-card" style="margin-top:16px;">
                   <div class="knd2-cpv2-section-title-row"><span>&#128202; <t t-esc="attCurrentMonthName"/> Summary</span></div>
                   <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;" t-if="!ah.absent_count">No absences this month</div>
-                  <div class="knd2-ppl-empty-line" style="text-align:center;padding:24px;" t-else=""><t t-esc="ah.absent_count"/> absent day(s) this month</div>
                 </div>
               </div>
               <div class="knd2-att-hub-side">
@@ -5809,12 +5938,12 @@
           <t t-call="kredily.MyAttendanceContent"/>
         </div>
 
-        <div class="knd2-ppl-page" t-else="">
+        <div class="knd2-ppl-page knd2-hol knd2-att-cc" t-else="">
           <t t-set="cc" t-value="state.attCC.data or {}"/>
           <div class="knd2-ppl-header">
             <div>
               <div class="knd2-ppl-title-row">
-                <h1 class="knd2-ppl-title">Attendance &#183; Command Center</h1>
+                <h1 class="knd2-ppl-title knd2-att-cc-title">Attendance &#183; Command Center</h1>
                 <span class="knd2-cp2-badge knd2-cp2-badge-purple">PREVIEW &#183; 2.0</span>
               </div>
               <div class="knd2-att-sub">Real-time workforce presence intelligence &#183; all locations &#183; all shifts</div>
@@ -7878,7 +8007,7 @@
           </div>
         </t>
 
-        <div class="knd2-ppl-page" t-if="state.dashRole !== 'employee'">
+        <div class="knd2-ppl-page knd2-hol knd2-lv-hol" t-if="state.dashRole !== 'employee'">
           <div class="knd2-ppl-header">
             <div>
               <div class="knd2-ppl-title-row">
@@ -8844,13 +8973,14 @@
                       </div>
                     </div>
                   </div>
+                  <button class="btn bs bsm" type="button" title="Previous month" t-on-click="prevMonth">&#8249; Prev</button>
                   <button class="btn bs bsm" type="button" t-on-click="nextMonth">Next &#8250;</button>
                   <button class="btn bp bsm" type="button" t-on-click="() => this.setP2Tab('run')">&#9654; Run Payroll</button>
                 </div>
               </div>
             </div>
 
-            <div class="p2-subtabs">
+            <div class="p2-subtabs p2-payroll-tabs">
               <button type="button" t-att-class="'p2-stab' + (state.p2Tab === 'hub' ? ' active' : '')" t-on-click="() => this.setP2Tab('hub')">&#10022; Hub</button>
               <button type="button" t-att-class="'p2-stab' + (state.p2Tab === 'run' ? ' active' : '')" t-on-click="() => this.setP2Tab('run')">Run Payroll</button>
               <button type="button" t-att-class="'p2-stab' + (state.p2Tab === 'register' ? ' active' : '')" t-on-click="() => this.setP2Tab('register')">Pay Register</button>
@@ -10825,11 +10955,35 @@
                 </div>
               </div>
             </div>
+            <div class="p2-idm-overlay" t-if="state.myPay.addrModal.open" t-on-click.self="closeAddressModal">
+              <div class="p2-idm">
+                <div class="p2-idm-head">
+                  <div class="p2-idm-ico">&#9998;</div>
+                  <div class="p2-idm-title">Permanent Address</div>
+                  <button type="button" class="p2-idm-x" t-on-click="closeAddressModal">&#215;</button>
+                </div>
+                <label class="p2-idm-lbl">Address Line 1</label>
+                <input class="p2-idm-input" type="text" placeholder="House no., street" t-att-value="state.myPay.addrModal.line1" t-on-input="(ev) => this.onAddrInput('line1', ev)"/>
+                <label class="p2-idm-lbl">Address Line 2</label>
+                <input class="p2-idm-input" type="text" placeholder="Area, landmark (optional)" t-att-value="state.myPay.addrModal.line2" t-on-input="(ev) => this.onAddrInput('line2', ev)"/>
+                <label class="p2-idm-lbl">City</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.city" t-on-input="(ev) => this.onAddrInput('city', ev)"/>
+                <label class="p2-idm-lbl">State</label>
+                <input class="p2-idm-input" type="text" t-att-value="state.myPay.addrModal.state" t-on-input="(ev) => this.onAddrInput('state', ev)"/>
+                <label class="p2-idm-lbl">Pincode</label>
+                <input class="p2-idm-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 digits" t-att-value="state.myPay.addrModal.pincode" t-on-input="(ev) => this.onAddrInput('pincode', ev)"/>
+                <div class="p2-idm-err" t-if="state.myPay.addrModal.error" t-esc="state.myPay.addrModal.error"/>
+                <div class="p2-idm-foot">
+                  <button type="button" class="p2-idm-cancel" t-on-click="closeAddressModal">Cancel</button>
+                  <button type="button" class="p2-idm-save" t-att-disabled="state.myPay.addrModal.saving" t-on-click="saveAddress">Save</button>
+                </div>
+              </div>
+            </div>
             <div class="p2-idm-overlay" t-if="state.myPay.idModal.open" t-on-click.self="closeIdentityModal">
             <div class="p2-idm">
               <div class="p2-idm-head">
                 <div class="p2-idm-ico">&#9998;</div>
-                <div class="p2-idm-title">Identity &amp; Statutory</div>
+                <div class="p2-idm-title">Edit Aadhaar</div>
                 <button type="button" class="p2-idm-x" t-on-click="closeIdentityModal">&#215;</button>
               </div>
               <t t-set="bk2" t-value="state.myPay.bank or {}"/>
@@ -10861,7 +11015,7 @@
                 <button type="button" class="btn bp bsm" style="display:flex;align-items:center;gap:6px;" t-on-click="() => this.downloadMyPayslip(mp.latest_record_id)">&#11015; Download Payslip</button>
               </div>
             </div>
-            <div class="p2-subtabs">
+            <div class="p2-subtabs knd2-mypay-tabs">
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'hub' ? ' active' : '')" t-on-click="() => this.setMyPayTab('hub')">&#10022; Hub</button>
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'payslips' ? ' active' : '')" t-on-click="() => this.setMyPayTab('payslips')">Payslips</button>
               <button type="button" t-att-class="'p2-stab' + (state.myPay.tab === 'tax' ? ' active' : '')" t-on-click="() => this.setMyPayTab('tax')">Tax Center<span class="p2-stab-n p2-stab-amber">!</span></button>
@@ -10882,30 +11036,44 @@
         <div class="knd2-ppl-page"><KredilyExpenseAdmin/></div>
       </t>
 
+      <!-- Assets (embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'assets_v2'">
+        <div class="knd2-ppl-page"><KredilyAssetsHub embedded="true"/></div>
+      </t>
+
+      <!-- PeopleXP (embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'peoplexp_v2'">
+        <div class="knd2-ppl-page"><KredilyPeopleXP isManager="state.dashRole === 'ceo'"/></div>
+      </t>
+
+      <!-- Timesheet (MVP, embedded in the dashboard shell) -->
+      <t t-elif="state.activeApp === 'timesheet_v2'">
+        <div class="knd2-ppl-page"><KredilyTimesheet role="state.dashRole === 'ceo' ? 'manager' : 'employee'"/></div>
+      </t>
+
       <!-- Letters 2.0 -->
       <t t-elif="state.activeApp === 'holiday_v2'">
         <div class="knd2-ppl-page knd2-hol">
           <div class="knd2-hol-head">
             <span class="knd2-hol-title">Holiday Calendar</span>
-            <span class="knd2-hol-sub">Company holidays, multi-location calendars &amp; absence overlay</span>
+            <span class="knd2-hol-sub" t-esc="state.dashRole === 'employee' ? 'Your holidays, leave and long weekends' : 'Team calendar, coverage and company holidays'"/>
           </div>
           <div class="knd2-hol-tabs">
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'calendar' ? ' on' : '')" t-on-click="() => this.setHolTab('calendar')">Calendar</button>
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'list' ? ' on' : '')" t-on-click="() => this.setHolTab('list')">Holiday List <span class="knd2-hol-count" t-esc="holStats.total"/></button>
-            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'rules' ? ' on' : '')" t-on-click="() => this.setHolTab('rules')">Calendar Rules</button>
-          </div>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'calendar' ? ' on' : '')" t-on-click="() => this.setHolTab('calendar')"><t t-esc="state.dashRole === 'employee' ? 'My Calendar' : 'Team Calendar'"/></button>
+            <button t-if="state.dashRole !== 'employee'" type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'coverage' ? ' on' : '')" t-on-click="() => this.setHolTab('coverage')">Coverage <span class="knd2-hol-count knd2-hol-count-red" t-esc="holCoverage.bridge"/></button>
+            <button type="button" t-att-class="'knd2-hol-tab' + (state.hol.tab === 'list' ? ' on' : '')" t-on-click="() => this.setHolTab('list')"><t t-esc="state.dashRole === 'employee' ? 'My Holidays' : 'Holidays'"/><t t-if="state.dashRole === 'employee'"> <span class="knd2-hol-count knd2-hol-count-red" t-esc="holStats.total"/></t></button>          </div>
 
-          <div class="knd2-hol-stats" t-if="state.hol.tab !== 'rules' &amp;&amp; !(state.hol.tab === 'calendar' &amp;&amp; state.hol.view === 'year')">
+          <div class="knd2-hol-stats" t-if="state.hol.tab === 'calendar' &amp;&amp; state.hol.view !== 'year'">
             <t t-if="state.hol.tab === 'calendar'">
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">HOLIDAYS &#183; <t t-esc="state.hol.year"/></div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">across all locations</div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-red" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">THIS MONTH</div><div class="knd2-hol-stat-v" t-esc="holStats.thisMonth"/><div class="knd2-hol-stat-s" t-esc="holStats.monthName"/></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">WEEKEND CLASH</div><div class="knd2-hol-stat-v" t-esc="holStats.weekendClash"/><div class="knd2-hol-stat-s">holidays on Sat/Sun</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
             </t>
             <t t-else="">
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">TOTAL HOLIDAYS</div><div class="knd2-hol-stat-v" t-esc="holStats.total"/><div class="knd2-hol-stat-s">declared for <t t-esc="state.hol.year"/></div></div>
-              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-purple" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">MANDATORY</div><div class="knd2-hol-stat-v c-red" t-esc="holStats.mandatory"/><div class="knd2-hol-stat-s">company-wide off</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">OPTIONAL</div><div class="knd2-hol-stat-v c-green" t-esc="holStats.optional"/><div class="knd2-hol-stat-s">employee may avail</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LOCATIONS COVERED</div><div class="knd2-hol-stat-v" t-esc="holStats.covered"/><div class="knd2-hol-stat-s"><t t-esc="holStats.allLocs"/> location(s) in use</div></div>
               <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">LONG WEEKENDS</div><div class="knd2-hol-stat-v" t-esc="holStats.longWeekends"/><div class="knd2-hol-stat-s"><t t-esc="holStats.longWeekends ? 'this year' : 'none this year'"/></div></div>
@@ -10921,12 +11089,14 @@
                 <button type="button" t-on-click="() => this.holShift(1)">&#8250;</button>
               </div>
               <span class="knd2-hol-month" t-esc="holMonthLabel"/>
-              <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
             </div>
-            <select class="knd2-hol-loc" t-model="state.hol.location">
-              <option value="">All locations</option>
-              <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
-            </select>
+            <div class="knd2-hol-showing">
+              <span>Showing:</span>
+              <select class="knd2-hol-loc" t-model="state.hol.location">
+                <option value="">All locations</option>
+                <option t-foreach="holLocations" t-as="loc" t-key="loc" t-att-value="loc" t-esc="loc"/>
+              </select>
+            </div>
             <div class="knd2-hol-views">
               <div class="knd2-hol-seg">
                 <button type="button" t-att-class="state.hol.view === 'month' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'month'; }">Month</button>
@@ -10934,9 +11104,17 @@
                 <button type="button" t-att-class="state.hol.view === 'year' ? 'on' : ''" t-on-click="() => { this.state.hol.view = 'year'; }">Year</button>
               </div>
             </div>
-            <div class="knd2-hol-legend" t-if="state.hol.view !== 'year'">
-              <span class="knd2-hol-chip"><i class="d-mand"/> Mandatory Holiday</span>
-              <span class="knd2-hol-chip"><i class="d-opt"/> Optional Holiday</span>
+            <div class="knd2-hol-legend-row" t-if="state.hol.view !== 'year'">
+              <div class="knd2-hol-legend">
+                <span class="knd2-hol-chip"><i class="d-mand"/> Mandatory Holiday</span>
+                <span class="knd2-hol-chip"><i class="d-opt"/> Optional Holiday</span>
+                <span class="knd2-hol-chip"><i class="d-leave"/> Approved Leave</span>
+                <span class="knd2-hol-chip"><i class="d-pending"/> Pending Request</span>
+                <span class="knd2-hol-chip"><i class="d-wfh"/> Work From Home</span>
+                <span class="knd2-hol-chip"><i class="d-duty"/> On Duty</span>
+                <span class="knd2-hol-chip"><i class="d-event"/> Company Event</span>
+              </div>
+              <span class="knd2-hol-weekstart">Week starts Monday</span>
             </div>
 
             <div class="knd2-hol-body">
@@ -10986,12 +11164,12 @@
                   <div class="knd2-hol-details-n" t-esc="hh.name"/>
                   <span t-att-class="'knd2-hol-tag ' + hh.holiday_type" t-esc="hh.holiday_type === 'optional' ? 'Optional Holiday' : (hh.holiday_type === 'event' ? 'Company Event' : 'Mandatory Holiday')"/>
                   <div class="knd2-hol-details-loc" t-esc="hh.location || 'All locations'"/>
-                  <div class="knd2-hol-details-acts">
+                  <div class="knd2-hol-details-acts" t-if="state.dashRole !== 'employee'">
                     <button type="button" t-on-click="() => this.holOpenEdit(hh)">Edit</button>
                     <button type="button" class="del" t-on-click="() => this.holAskDelete(hh.id)">Delete</button>
                   </div>
                 </div>
-                <div class="hol-rail-btns">
+                <div class="hol-rail-btns" t-if="state.dashRole !== 'employee'">
                   <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'holiday')">&#65291; Holiday</button>
                   <button type="button" class="hol-rail-btn" t-on-click="() => this.holOpenAdd(this.state.hol.selected, 'event')">&#65291; Event</button>
                 </div>
@@ -11000,18 +11178,21 @@
           </t>
 
           <!-- LIST -->
+          <div class="knd2-hol-banner" t-if="state.hol.tab === 'list' and !state.hol.myLocation">
+            <span class="knd2-hol-banner-pin">&#128205;</span>
+            <span class="knd2-hol-banner-t">No work location is set on your profile, so we cannot tell which city&#8217;s holidays apply to you. Ask HR to set it.</span>
+            <span class="knd2-hol-banner-pill"><i></i> Assigned by HR</span>
+          </div>
           <div class="knd2-hol-card" t-if="state.hol.tab === 'list'">
             <div class="knd2-hol-card-head">
-              <div class="knd2-hol-card-t">Holiday list &#183; <t t-esc="state.hol.year"/></div>
+              <div class="knd2-hol-card-t">My holidays &#183; <t t-esc="state.hol.year"/></div>
               <div class="knd2-hol-card-acts">
-                <select class="knd2-hol-year" t-model.number="state.hol.year">
-                  <option t-foreach="holYears" t-as="yy" t-key="yy" t-att-value="yy" t-esc="yy"/>
-                </select>
-                <button type="button" class="knd2-hol-add" t-on-click="() => this.holOpenAdd()">+ Add Holiday</button>
+                <button type="button" class="knd2-hol-btn" t-on-click="() => this.holAddToCalendar()">&#128197; Add to calendar</button>
+                <button type="button" class="knd2-hol-btn" t-on-click="() => this.holPrint()">&#128424; Print</button>
               </div>
             </div>
             <div class="knd2-hol-card-bar">
-              <input class="knd2-hol-search" type="text" placeholder="Search holiday, location..." t-model="state.hol.search"/>
+              <input class="knd2-hol-search" type="text" placeholder="Search holiday..." t-model="state.hol.search"/>
               <div class="knd2-hol-filter-wrap">
                 <button type="button" class="knd2-hol-btn" t-on-click="() => { this.state.hol.showFilter = !this.state.hol.showFilter; }">&#9881; Filter</button>
                 <div class="knd2-hol-filter-pop" t-if="state.hol.showFilter">
@@ -11028,47 +11209,62 @@
                   </select>
                 </div>
               </div>
+              <button type="button" class="knd2-hol-btn knd2-hol-export" t-att-disabled="!holListRows.length" t-on-click="() => this.holExportCsv()">&#8595; Export</button>
             </div>
             <table class="knd2-hol-table">
               <thead><tr>
-                <th class="sortable" t-on-click="() => this.holSort('name')">NAME <span t-esc="holSortIcon('name')"/></th>
+                <th class="sortable" t-on-click="() => this.holSort('name')">HOLIDAY <span t-esc="holSortIcon('name')"/></th>
                 <th class="sortable" t-on-click="() => this.holSort('date')">DATE <span t-esc="holSortIcon('date')"/></th>
                 <th>DAY</th>
                 <th class="sortable" t-on-click="() => this.holSort('type')">TYPE <span t-esc="holSortIcon('type')"/></th>
-                <th>LOCATION(S)</th>
-                <th>ACTION</th>
               </tr></thead>
               <tbody>
                 <tr t-foreach="holListRows" t-as="x" t-key="x.id">
-                  <td class="n" t-esc="x.name"/>
+                  <td class="n"><span t-esc="x.name"/></td>
                   <td t-esc="x.date"/>
                   <td t-esc="holWeekday(x.date_iso)"/>
                   <td><span t-att-class="'knd2-hol-tag ' + x.holiday_type" t-esc="x.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></td>
-                  <td t-esc="x.location || 'All locations'"/>
-                  <td class="acts">
-                    <button type="button" class="knd2-hol-ic" title="Edit" t-on-click="() => this.holOpenEdit(x)">&#9998;</button>
-                    <button type="button" class="knd2-hol-ic" title="Delete" t-on-click="() => this.holAskDelete(x.id)">&#128465;</button>
-                  </td>
                 </tr>
               </tbody>
             </table>
             <div class="knd2-hol-nodata" t-if="!holListRows.length">
-              <div class="knd2-hol-nodata-t">No holidays yet</div>
-              <div class="knd2-hol-nodata-s">Add one, or import a sheet for <t t-esc="state.hol.year"/>.</div>
+              <div class="knd2-hol-nodata-t">No holidays for <t t-esc="state.hol.year"/></div>
             </div>
           </div>
+          <!-- COVERAGE -->
+          <t t-if="state.hol.tab === 'coverage'">
+            <div class="knd2-hol-stats">
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">TEAM SIZE</div><div class="knd2-hol-stat-v" t-esc="holCoverage.teamSize"/><div class="knd2-hol-stat-s">direct reportees</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">NEXT HOLIDAY</div><div class="knd2-hol-stat-v" t-esc="holCoverage.nextLabel"/><div class="knd2-hol-stat-s" t-esc="holCoverage.next ? holCoverage.next.name : 'none left this year'"/></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">BRIDGE DAYS AHEAD</div><div class="knd2-hol-stat-v" t-esc="holCoverage.bridge"/><div class="knd2-hol-stat-s">expect leave requests</div></div>
+              <div class="knd2-hol-stat"><div class="knd2-hol-stat-l">HOLIDAYS LEFT</div><div class="knd2-hol-stat-v" t-esc="holCoverage.left"/><div class="knd2-hol-stat-s">this year</div></div>
+            </div>
+            <div class="knd2-hol-card knd2-hol-cov-panel">
+              <div class="knd2-hol-nodata" t-if="!holCoverage.upcoming.length">
+                <div class="knd2-hol-nodata-t">No holidays left this year</div>
+                <div class="knd2-hol-nodata-s">Next year&#8217;s calendar appears here once HR publishes it.</div>
+              </div>
+              <table class="knd2-hol-table" t-if="holCoverage.upcoming.length">
+                <thead><tr><th>HOLIDAY</th><th>DATE</th><th>DAY</th><th>TYPE</th></tr></thead>
+                <tbody>
+                  <tr t-foreach="holCoverage.upcoming" t-as="x" t-key="x.id">
+                    <td class="n"><span t-esc="x.name"/></td>
+                    <td t-esc="x.date"/>
+                    <td t-esc="holWeekday(x.date_iso)"/>
+                    <td><span t-att-class="'knd2-hol-tag ' + x.holiday_type" t-esc="x.holiday_type === 'optional' ? 'Optional' : 'Mandatory'"/></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="knd2-hol-note">Bridge days assume a Saturday-Sunday weekend. Weekly offs are configured per employee, so an individual roster may differ.</div>
+          </t>
 
-          <!-- RULES -->
-          <div class="knd2-hol-card" t-if="state.hol.tab === 'rules'">
-            <div class="knd2-hol-card-t" style="margin-bottom:12px;">Calendar Rules</div>
-            <ul class="knd2-hol-rules">
-              <li><b>Mandatory holiday</b> &#8212; company-wide off; marked as Holiday (H) in attendance and not counted as a working day.</li>
-              <li><b>Optional holiday</b> &#8212; employees may choose to avail it; shown on the calendar but attendance is unaffected unless availed.</li>
-              <li><b>Locations</b> &#8212; a holiday with no location applies to every office; otherwise only to that location.</li>
-              <li><b>Long weekend</b> &#8212; any holiday falling on a Monday or Friday.</li>
-              <li><b>Weeks start on Monday.</b></li>
-            </ul>
+          <div class="knd2-hol-footer" t-if="state.hol.tab === 'list' || state.hol.tab === 'coverage'">
+            <span>&#169; PeopleProsper Technologies Pvt. Ltd. 2026</span>
+            <span>Terms &amp; Conditions</span>
+            <span>Privacy Policy</span>
           </div>
+
         </div>
 
         <div class="knd2-hol-overlay" t-if="state.hol.modal" t-on-click="holCloseModal">
@@ -11132,13 +11328,116 @@
         </div>
       </t>
 
+      <t t-elif="letterShowSelfService">
+        <div class="knd2-lm knd2-lm-hol">
+          <div class="knd2-lm-title-row">
+            <h1 class="knd2-lm-title" t-esc="state.dashRole === 'ceo' ? 'Letters' : 'My Letters'"></h1>
+            <span class="knd2-lm-pill" t-esc="state.dashRole === 'ceo' ? 'TEAM &amp; ME' : 'LETTER WALLET'"></span>
+          </div>
+          <div class="knd2-lm-sub" t-esc="state.dashRole === 'ceo' ? 'Request letters for yourself or on behalf of your team, and track every request to release.' : 'Request official letters and download them the moment HR releases them, with live status at every step.'"></div>
+          <div class="knd2-lm-toggle" t-if="state.dashRole === 'ceo'">
+            <button type="button" t-att-class="'knd2-lm-toggle-btn' + (state.myLetters.tab === 'mine' ? ' active' : '')" t-on-click="() => this.setMyLettersTab('mine')">My Letters</button>
+            <button type="button" t-att-class="'knd2-lm-toggle-btn' + (state.myLetters.tab === 'team' ? ' active' : '')" t-on-click="() => this.setMyLettersTab('team')">Team Letters</button>
+          </div>
+
+          <t t-if="state.dashRole !== 'ceo' || state.myLetters.tab === 'mine'">
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec knd2-lm-sec-title">Request a Letter</div>
+          <div class="knd2-lm-label">Letter Type</div>
+          <select class="knd2-lm-input knd2-lm-select" t-on-change="onLetterTypeChange">
+            <option t-foreach="myLetterTypeChoices" t-as="lty" t-key="lty.id" t-att-value="lty.id" t-esc="lty.label"/>
+          </select>
+          <div class="knd2-lm-form">
+            <label class="knd2-lm-field knd2-lm-grow">
+              <span>Reason</span>
+              <input type="text" class="knd2-lm-input" placeholder="Why do you need this letter?" t-model="state.myLetters.reason"/>
+            </label>
+            <button type="button" class="knd2-lm-send" t-att-disabled="state.myLetters.sending" t-on-click="sendMyLetterRequest">Send Request</button>
+          </div>
+              <div class="knd2-lm-note">HR typically releases letters within 3 working days. You'll get an email with a protected PDF.</div>
+              <div class="knd2-lm-note">&#128274; Downloaded PDFs are password protected. Password = the first 4 letters of your name in CAPITALS (your full first name if it is shorter) + your date of birth as DDMMYYYY, e.g. SASI01011990.</div>
+              <div class="knd2-lm-msg" t-if="state.myLetters.msg" t-esc="state.myLetters.msg"></div>
+            </div>
+
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec">MY LETTERS <span class="knd2-lm-count" t-esc="state.myLetters.rows.length + ' total'"></span></div>
+              <table class="knd2-lm-table" t-if="state.myLetters.rows.length">
+                <thead>
+                  <tr><th>Letter Type</th><th>Reason</th><th>Requested</th><th>Released</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.myLetters.rows" t-as="r" t-key="r.id">
+                    <td class="knd2-lm-strong" t-esc="r.letter_type_label"></td>
+                    <td t-esc="r.reason || '&#8212;'"></td>
+                    <td t-esc="r.generated_date_display"></td>
+                    <td t-esc="r.release_date_display || '&#8212;'"></td>
+                    <td><span t-att-class="r.released ? 'knd2-lm-status knd2-lm-released' : 'knd2-lm-status knd2-lm-requested'" t-esc="r.status"></span></td><td><a t-if="r.released" t-att-href="'/kredily/letter/my_pdf?record_id=' + r.id" class="knd2-lm-download">Download PDF</a><button t-if="!r.released" type="button" class="knd2-lm-track knd2-lm-track-eye" title="Track letter" aria-label="Track letter" t-on-click="() => this.trackLetter(r)"><i class="fa fa-eye"/></button></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="knd2-lm-empty" t-if="!state.myLetters.rows.length &amp;&amp; state.myLetters.loaded">No letters requested yet.</div>
+            </div>
+          </t>
+
+          <t t-else="">
+            <div class="knd2-lm-card">
+              <div class="knd2-lm-sec">TEAM LETTER REQUESTS<button type="button" class="knd2-lm-team-btn" t-on-click="openTeamRequestForm">+ Request for team member</button></div>
+          <div class="knd2-lm-teamform" t-if="state.myLetters.teamForm.open">
+            <div class="knd2-lm-empty" t-if="!state.myLetters.teamForm.members.length">No team members yet. Team members appear here once they report to you.</div>
+            <div class="knd2-lm-form" t-if="state.myLetters.teamForm.members.length">
+              <label class="knd2-lm-field">
+                <span>Team Member</span>
+                <select class="knd2-lm-input" t-on-change="onTeamMemberChange">
+                  <option t-foreach="state.myLetters.teamForm.members" t-as="tmem" t-key="tmem.id" t-att-value="tmem.id" t-esc="tmem.name"/>
+                </select>
+              </label>
+              <label class="knd2-lm-field">
+                <span>Letter Type</span>
+                <select class="knd2-lm-input" t-on-change="onTeamLetterTypeChange">
+                  <option t-foreach="myLetterTypeChoices" t-as="lty" t-key="lty.id" t-att-value="lty.id" t-esc="lty.label"/>
+                </select>
+              </label>
+              <label class="knd2-lm-field knd2-lm-grow">
+                <span>Reason</span>
+                <input type="text" class="knd2-lm-input" placeholder="Why does your team member need this letter?" t-model="state.myLetters.teamForm.reason"/>
+              </label>
+              <button type="button" class="knd2-lm-send" t-on-click="sendTeamRequest">Send Request</button>
+            </div>
+          </div>
+              <table class="knd2-lm-table" t-if="state.myLetters.team.length">
+                <thead>
+                  <tr><th>Team Member</th><th>Letter Type</th><th>Reason</th><th>Requested</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr t-foreach="state.myLetters.team" t-as="tm" t-key="tm.id">
+                    <td class="knd2-lm-strong"><span class="knd2-lm-av" t-esc="initialsOf(tm.employee_name)"></span><span t-esc="tm.employee_name"></span></td>
+                    <td t-esc="tm.letter_type_label"></td>
+                    <td t-esc="tm.reason || '&#8212;'"></td>
+                    <td t-esc="tm.generated_date_display"></td>
+                    <td><span t-att-class="tm.released ? 'knd2-lm-status knd2-lm-released' : 'knd2-lm-status knd2-lm-requested'" t-esc="tm.status"></span> <button t-if="!tm.released" type="button" class="knd2-lm-release" t-on-click="() => this.releaseTeamLetter(tm)">Release</button></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="knd2-lm-empty" t-if="!state.myLetters.team.length">No team requests yet</div>
+              <div class="knd2-lm-footnote">Requests you raise for your team route to HR exactly like employee self-requests, and you can track them here.</div>
+            </div>
+          </t>
+
+          <div class="knd2-lm-studio" t-if="state.dashRole === 'ceo'">
+            <button type="button" class="knd2-lm-studio-btn" t-on-click="openLetterStudio">Open Letter Studio (HR)</button>
+          </div>
+        </div>
+      </t>
+
+
       <t t-elif="state.activeApp === 'letter_v2'">
-        <div class="knd2-ppl-page">
+        <div class="knd2-ppl-page knd2-hol knd2-lm-studio">
+          <button type="button" class="knd2-lm-back" t-on-click="closeLetterStudio">&#8592; Back to Letters</button>
           <div class="onb-hdr">
             <div>
-              <span class="knd2-ppl-title" style="font-size:21px;font-weight:800;letter-spacing:-0.02em;">Letters</span>
+              <span class="knd2-ppl-title" style="font-size:28px;font-weight:800;letter-spacing:0;">Letters</span>
               <span class="p2-pill" style="margin-left:8px;">Letter Studio</span>
-              <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">Generate, personalize and release every employee letter &#8212; manually, in bulk, or with Kai.</div>
+              <div style="font-size:15px;color:rgba(14,17,22,0.7);margin-top:4px;">Generate, personalize and release every employee letter &#8212; manually, in bulk, or with Kai.</div>
             </div>
             <span class="onb-export-chip">&#128274; Protected PDF output</span>
           </div>
@@ -11286,7 +11585,35 @@
           </t>
 
           <t t-if="state.letterTab === 'insights'">
-            <div class="p2-card" style="text-align:center;padding:48px;color:var(--ink-subtle);">Letter Insights &amp; analytics are coming soon.</div>
+            <div class="knd2-lm-ins">
+              <div class="knd2-att-stats-row knd2-lm-ins-tiles">
+                <div class="knd2-att-stat"><div class="knd2-att-stat-top"><span>TOTAL REQUESTS</span></div><div class="knd2-att-stat-value" t-esc="letterInsightStats.total"/><div class="knd2-att-stat-sub">all letter requests</div></div>
+                <div class="knd2-att-stat"><div class="knd2-att-stat-top"><span>PENDING</span></div><div class="knd2-att-stat-value" style="color:#d97706;" t-esc="letterInsightStats.pending"/><div class="knd2-att-stat-sub">awaiting release</div></div>
+                <div class="knd2-att-stat"><div class="knd2-att-stat-top"><span>RELEASED</span></div><div class="knd2-att-stat-value" style="color:#16a34a;" t-esc="letterInsightStats.released"/><div class="knd2-att-stat-sub">released to employees</div></div>
+                <div class="knd2-att-stat"><div class="knd2-att-stat-top"><span>PENDING &gt; 7 DAYS</span></div><div class="knd2-att-stat-value" style="color:#dc2626;" t-esc="letterInsightStats.overWeek"/><div class="knd2-att-stat-sub">needs follow-up</div></div>
+                <div class="knd2-att-stat"><div class="knd2-att-stat-top"><span>RELEASE RATE</span></div><div class="knd2-att-stat-value" t-esc="letterInsightStats.rate + '%'"/><div class="knd2-att-stat-sub">of all requests</div></div>
+              </div>
+              <div class="knd2-lm-ins-cols">
+                <div class="p2-card">
+                  <div class="p2-card-title">Requests by letter type</div>
+                  <div class="knd2-ppl-empty-line" t-if="!letterInsightByType.length" style="text-align:center;padding:24px;">No letter requests yet.</div>
+                  <div class="knd2-insight-bar-row" t-foreach="letterInsightByType" t-as="bt" t-key="bt.name">
+                    <span class="knd2-insight-bar-lbl" style="width:150px;" t-esc="bt.name"/>
+                    <div class="knd2-cp2-bar-track"><div class="knd2-cp2-bar-fill" t-attf-style="width:{{ bt.pct }}%;"/></div>
+                    <span class="knd2-insight-bar-val" t-esc="bt.count"/>
+                  </div>
+                </div>
+                <div class="p2-card">
+                  <div class="p2-card-title">Requests by month</div>
+                  <div class="knd2-ppl-empty-line" t-if="!letterInsightByMonth.length" style="text-align:center;padding:24px;">No letter requests yet.</div>
+                  <div class="knd2-insight-bar-row" t-foreach="letterInsightByMonth" t-as="bm" t-key="bm.key">
+                    <span class="knd2-insight-bar-lbl" style="width:70px;" t-esc="bm.label"/>
+                    <div class="knd2-cp2-bar-track"><div class="knd2-cp2-bar-fill" t-attf-style="width:{{ bm.pct }}%;"/></div>
+                    <span class="knd2-insight-bar-val" t-esc="bm.count"/>
+                  </div>
+                </div>
+              </div>
+            </div>
           </t>
         </div>
       </t>
@@ -11333,25 +11660,6 @@
         </div>
 
         <div class="knd2-side-card">
-          <div class="knd2-side-title-row">
-            <div class="knd2-side-title"><i class="fa fa-tag"/> Discount Vouchers</div>
-            <span class="knd2-side-link" t-if="state.vouchers.total">All brands &#8594;</span>
-          </div>
-          <t t-if="!state.vouchers.items.length">
-            <div class="knd2-side-empty">No vouchers configured yet.</div>
-          </t>
-          <t t-else="">
-            <div class="knd2-vch-row">
-              <span class="knd2-vch-tile" t-foreach="state.vouchers.items" t-as="v" t-key="v_index" t-att-title="v.brand">
-                <b t-att-style="'color:' + v.color + ';'" t-esc="v.initial"/><i style="background:#22c55e;" t-esc="v.discount + '%'"/>
-              </span>
-              <span class="knd2-side-note" t-if="state.vouchers.more" t-esc="'+' + state.vouchers.more + ' more brands'"/>
-            </div>
-            <button type="button" class="knd2-refer-btn" t-esc="'Shop ' + (state.vouchers.total) + '+ Brands &#8594;'"/>
-          </t>
-        </div>
-
-        <div class="knd2-side-card">
           <div class="knd2-side-title"><i class="fa fa-birthday-cake"/> Upcoming Birthdays</div>
           <t t-if="!state.upcomingBirthdays.length">
             <div class="knd2-side-empty">No upcoming birthdays.</div>
@@ -11375,13 +11683,6 @@
             <span style="font-size:13px;font-weight:600;" t-esc="hol.name"/>
             <span style="font-size:12px;color:var(--ink-subtle);" t-esc="formatDDMMYYYY(hol.date)"/>
           </div>
-        </div>
-
-        <div class="knd2-side-card knd2-side-refer">
-          <div class="knd2-side-title"><i class="fa fa-gift"/> Refer &amp; Earn</div>
-          <div class="knd2-side-note">&#9989; They get &#8377;40,000 plan free for 1 Year</div>
-          <div class="knd2-side-note">&#9989; You get &#8377;10,000 Amazon voucher</div>
-          <button type="button" class="knd2-refer-btn" t-on-click="shareReferral" t-esc="state.referCopied ? 'Copied!' : 'Share Now'"/>
         </div>
       </aside>
       </div>
@@ -20860,9 +21161,21 @@
                   </div>
                   <div class="p2-ps-net"><span>NET</span><b t-esc="fmtInr(ps.net)"/></div>
                   <button type="button" class="p2-ps-btn" t-on-click="() => this.downloadMyPayslip(ps.id)">&#11015; PDF</button>
-                  <button type="button" class="p2-ps-btn" t-on-click="() => this.downloadMyPayslip(ps.id)">View</button>
+                  <button type="button" class="p2-ps-btn" t-on-click="() => this.viewMyPayslip(ps)">View</button>
                 </div>
                 <div t-if="!myPayPayslips.length" style="text-align:center;padding:28px;color:var(--ink-subtle);font-size:13px;">No payslips found.</div>
+              </div>
+              <div t-if="state.myPay.viewer" class="kp-pdf-overlay" t-on-click="closeMyPayViewer">
+                <div class="kp-pdf-modal" t-on-click="(ev) => ev.stopPropagation()">
+                  <div class="kp-pdf-head">
+                    <span class="kp-pdf-title" t-esc="state.myPay.viewer.title"/>
+                    <div class="kp-pdf-actions">
+                      <button type="button" class="kp-pdf-btn" t-on-click="() => this.downloadMyPayslip(state.myPay.viewer.id)">&#11015; Download</button>
+                      <button type="button" class="kp-pdf-btn" t-on-click="closeMyPayViewer">&#10005; Close</button>
+                    </div>
+                  </div>
+                  <iframe class="kp-pdf-frame" t-att-src="state.myPay.viewer.url" t-att-title="state.myPay.viewer.title"></iframe>
+                </div>
               </div>
             </t>
             <t t-elif="state.myPay.tab === 'tax'">
@@ -21082,7 +21395,7 @@
                 </div>
               </div>
               <div class="p2-card p2-bk-card" style="margin-top:20px;">
-                <div class="p2-bk-head"><span>Tax Identity &amp; Address</span><span class="p2-link">Edit &#8594;</span></div>
+                <div class="p2-bk-head"><span>Tax Identity &amp; Address</span><span class="p2-link" t-on-click="openAddressModal">Edit &#8594;</span></div>
                 <div class="p2-bk-addr">
                   <div>
                     <div class="p2-bk-addr-lbl">Communication Address</div>
@@ -21489,6 +21802,10 @@
 
     <!-- Reimagined filter row -->
     <t t-if="state.p2Tab === 'register'">
+      <div t-if="state.prChangedIds.length" class="p2-data-changed" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #f5c26b;">
+        <span>&#9888; There are changes in Employee Data for <b t-esc="state.prChangedIds.length"/> employee(s) since they were calculated. Recalculate to update their pay.</span>
+        <button type="button" class="btn bp bsm" t-on-click="prRecalcChanged">Recalculate changed</button>
+      </div>
       <div class="p2-filter-row" style="margin-bottom:10px;">
         <div class="srch" style="margin-right:4px;">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M11 11l3 3"/></svg>
@@ -21645,6 +21962,7 @@
             <th>ESI Employee</th>
             <th>PT</th>
             <th class="kd-pr-col-lop">LOP</th>
+            <th class="kd-pr-col-loan">Loan EMI</th>
             <th class="kd-pr-col-netpay">Net Pay</th>
             <th class="kd-pr-col-status">Payroll Status</th>
           </tr>
@@ -21722,6 +22040,7 @@
                   </t>
                 </div>
               </td>
+              <td class="kd-pr-col-loan" t-esc="formatNumber(row.loan_emi || 0)"/>
               <td class="kd-pr-netpay kd-pr-col-netpay" t-esc="formatNumber(row.net_pay)"/>
               <td class="kd-pr-col-status">
                 <div class="kd-pr-status-cell">
@@ -23640,7 +23959,7 @@
      the legacy Setup Payroll / Run Payroll flows) behind a segmented switch. -->
 <t t-name="kredily.PeopleSalariesSection">
   <div class="kd-ps-wrap">
-    <div class="p2-subrow" style="margin-bottom:16px;">
+    <div class="p2-subrow p2-ppl-tabs" style="margin-bottom:16px;">
       <button type="button" t-attf-class="p2-stab {{ state.pplTab === 'structures' ? 'active' : '' }}" t-on-click="() => this.setPplTab('structures')">Salary Structures</button>
       <button type="button" t-attf-class="p2-stab {{ state.pplTab === 'view' ? 'active' : '' }}" t-on-click="() => this.setPplTab('view')">Salary View</button>
       <button type="button" t-attf-class="p2-stab {{ state.pplTab === 'revisions' ? 'active' : '' }}" t-on-click="() => this.setPplTab('revisions')">Salary Revisions</button>

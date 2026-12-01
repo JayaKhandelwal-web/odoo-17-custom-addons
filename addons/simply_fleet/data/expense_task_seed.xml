@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Seeds the standard expense tasks on a database that has none (idempotent). -->
+    <function model="simply.fleet.expense.task" name="_sf_ensure_standard_tasks"/>
+</odoo>

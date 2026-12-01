@@ -34,3 +34,32 @@ class SimplyFleetExpenseTask(models.Model):
                 rec.vehicle_display = ', '.join(rec.vehicle_ids.mapped('name'))
             else:
                 rec.vehicle_display = '—'
+
+    # Standard tasks (names taken from the reference app's Expense Tasks list,
+    # leaving out its test entries and vehicle-specific ones). is_recurring marks
+    # the compliance documents that renew on a schedule.
+    _SF_STANDARD_TASKS = (
+        ('Insurance', True), ('Permit', True), ('PUC', True),
+        ('Fitness Certificate', True), ('Registration', True),
+        ('Toll', False), ('Parking', False), ('Parking Ticket', False),
+        ('Fine', False), ('Speeding', False), ('Ticket', False),
+        ('Battery Replacement', False), ('Air Filter Replacement', False),
+        ('Alternator Repair', False), ('Brake Line Repair', False),
+        ('Diesel Pump Repair', False), ('Injector Repairing', False),
+        ('Radiator Repair / Service', False), ('Engine Repair Labour Charges', False),
+        ('Clutch Repair Labour Charges', False), ('Denting And Painting Charges', False),
+        ('Headlight', False), ('Headlight Bulb', False), ('Side Glass', False),
+        ('Labour Charges', False),
+    )
+
+    @api.model
+    def _sf_ensure_standard_tasks(self):
+        """Seed the standard tasks, but only on a database that has none yet,
+        so existing data is never added to or duplicated."""
+        if self.sudo().with_context(active_test=False).search_count([]):
+            return True
+        self.sudo().create([
+            {'name': name, 'is_recurring': rec, 'apply_to_all': True}
+            for name, rec in self._SF_STANDARD_TASKS
+        ])
+        return True

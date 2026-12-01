@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Embeds the Kredily Company Profile / My Profile screens inside the website -->
+        <template id="profile_embed_page" name="Profile Embed">
+            <t t-call="website.layout">
+                <t t-set="page_title" t-value="title + ' - Annapurna Travels'"/>
+                <t t-set="title" t-value="page_title"/>
+
+                <div class="container-fluid py-3 px-lg-5">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                        <h1 class="h3 mb-0"><t t-esc="title"/></h1>
+                        <a class="btn btn-outline-primary btn-sm rounded-pill" t-att-href="embed_url" target="_blank" rel="noopener">Open full screen</a>
+                    </div>
+                    <iframe t-att-src="embed_url"
+                            title="Kredily"
+                            class="w-100 border rounded"
+                            style="height: calc(100vh - 200px); min-height: 600px;"
+                            loading="eager"></iframe>
+                </div>
+            </t>
+        </template>
+    </data>
+</odoo>

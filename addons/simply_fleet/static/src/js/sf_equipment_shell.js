@@ -63,6 +63,7 @@ class SfEquipmentShellView extends Component {
     <div class="sf-hdr">
         <div class="sf-title-wrap">
             <span class="sf-title">Small Equipment</span>
+            <a class="sf-explore-link">Explore</a>
         </div>
         <div class="sf-hdr-right">
             <button class="sf-add-btn sf-desktop-only" t-on-click="onAddEquipment">Add Equipment</button>
@@ -269,7 +270,7 @@ class SfEquipmentShellView extends Component {
                 </table>
             </div>
 
-            <div class="sf-pgbar">
+            <div class="sf-pgbar" t-if="total">
                 <ul class="pagination sf-pagination">
                     <li class="page-item" t-att-class="isFirstPage ? 'disabled' : ''">
                         <a class="page-link" t-on-click="() => this.gotoPage(1)"><i class="fa fa-angle-double-left"></i></a>

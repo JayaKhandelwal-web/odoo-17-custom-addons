@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="simply_fleet_dashboard.DashboardTemplate" owl="1">
-        <div t-attf-class="o_action_manager sf_dashboard {{ state.v2.showInsights ? 'sf_v2_ai_open' : '' }}">
+        <div t-attf-class="o_action_manager sf_dashboard {{ ai.open ? 'sf_v2_ai_open' : '' }}">
 
             <div class="sf_dashboard_sticky sf_v2_head">
                 <div class="sf_v2_titlebar">
                     <h3>Dashboard</h3>
                     <div class="sf_v2_actions">
-                        <button type="button" t-attf-class="sf_v2_btn sf_v2_btn_ai {{ state.v2.showInsights ? 'sf_v2_btn_ai_on' : '' }}" t-on-click="toggleInsights">
+                        <button type="button" t-attf-class="sf_v2_btn sf_v2_btn_ai {{ ai.open ? 'sf_v2_btn_ai_on' : '' }}" t-att-aria-pressed="ai.open ? 'true' : 'false'" t-on-click="toggleInsights">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/><path d="M18 3v3M16.5 4.5h3"/></svg>
                             AI Insights
                         </button>
@@ -155,7 +155,7 @@
                         <div class="sf_v2_section">
                             <div class="sf_v2_sec_title">KPI BAR</div>
                             <div class="sf_v2_sec_sub">Up to 5 key metrics displayed as compact cards at the top of your dashboard.</div>
-                            <div class="sf_v2_sel_head"><span>Selected</span><span class="sf_v2_count"><t t-esc="state.v2.draft.kpi.length"/> / 5</span></div>
+                            <div class="sf_v2_sel_head"><span>Selected</span><span t-attf-class="sf_v2_count {{ kpiFull ? 'sf_v2_count_full' : '' }}"><t t-esc="state.v2.draft.kpi.length"/> / 5</span></div>
                             <div t-foreach="state.v2.draft.kpi" t-as="k" t-key="k" class="sf_v2_sel_item" data-list="kpi">
                                 <span class="sf_v2_grip" t-on-pointerdown="(ev) => this.onGripDown(ev, 'kpi', k_index)">⠿</span>
                                 <span class="sf_v2_sel_text"><span class="sf_v2_sel_cat"><t t-esc="kpiItem(k).category"/></span><span class="sf_v2_sel_name"><t t-esc="kpiItem(k).label"/></span></span>
@@ -179,7 +179,7 @@
                         <div class="sf_v2_section">
                             <div class="sf_v2_sec_title">METRICS GRID</div>
                             <div class="sf_v2_sec_sub">Select up to 12 metrics to display as charts, gauges, and visualizations below the KPI bar. Drag to reorder.</div>
-                            <div class="sf_v2_sel_head"><span>Selected</span><span class="sf_v2_count"><t t-esc="state.v2.draft.grid.length"/> / 12</span></div>
+                            <div class="sf_v2_sel_head"><span>Selected</span><span t-attf-class="sf_v2_count {{ gridFull ? 'sf_v2_count_full' : '' }}"><t t-esc="state.v2.draft.grid.length"/> / 12</span></div>
                             <div t-foreach="state.v2.draft.grid" t-as="k" t-key="k" class="sf_v2_sel_item" data-list="grid">
                                 <span class="sf_v2_grip" t-on-pointerdown="(ev) => this.onGripDown(ev, 'grid', k_index)">⠿</span>
                                 <span class="sf_v2_sel_text"><span class="sf_v2_sel_cat"><t t-esc="gridItem(k).category"/></span><span class="sf_v2_sel_name"><t t-esc="gridItem(k).label"/></span></span>
@@ -194,6 +194,13 @@
                                 <input type="text" class="sf_v2_search" placeholder="Search metrics" t-att-value="state.v2.search" t-on-input="onMetricSearch"/>
                             </div>
                         </div>
+                        <t t-if="state.v2.search.trim()">
+                            <label t-foreach="flatGridMetrics" t-as="m" t-key="m.id" t-attf-class="sf_v2_metric {{ gridFull and !state.v2.draft.grid.includes(m.id) ? 'sf_v2_metric_disabled' : '' }}">
+                                <input type="checkbox" t-att-checked="state.v2.draft.grid.includes(m.id)" t-on-change="(ev) => this.toggleGridMetric(m.id, ev)"/>
+                                <span class="sf_v2_metric_name"><t t-esc="m.label"/></span>
+                            </label>
+                        </t>
+                        <t t-else="">
                         <t t-foreach="filteredGridCatalog" t-as="cat" t-key="cat.id">
                             <div class="sf_v2_cat_block">
                                 <div class="sf_v2_cat" t-on-click="() => this.toggleCat(cat.id)">
@@ -205,12 +212,13 @@
                                     <span t-attf-class="sf_v2_caret {{ isCatOpen(cat.id) ? 'sf_v2_caret_open' : '' }}">▾</span>
                                 </div>
                                 <t t-if="isCatOpen(cat.id)">
-                                    <label t-foreach="cat.metrics" t-as="m" t-key="m.id" class="sf_v2_metric">
-                                        <input type="checkbox" t-att-checked="state.v2.draft.grid.includes(m.id)" t-on-change="() => this.toggleGridMetric(m.id)"/>
+                                    <label t-foreach="cat.metrics" t-as="m" t-key="m.id" t-attf-class="sf_v2_metric {{ gridFull and !state.v2.draft.grid.includes(m.id) ? 'sf_v2_metric_disabled' : '' }}">
+                                        <input type="checkbox" t-att-checked="state.v2.draft.grid.includes(m.id)" t-on-change="(ev) => this.toggleGridMetric(m.id, ev)"/>
                                         <span class="sf_v2_metric_name"><t t-esc="m.label"/></span>
                                     </label>
                                 </t>
                             </div>
+                        </t>
                         </t>
                     </div>
                     <div class="sf_v2_drawer_foot">
@@ -220,125 +228,32 @@
                 </div>
             </div>
 
-            <!-- AI Insights side panel (pushes the dashboard, like the reference app) -->
-            <aside t-if="state.v2.showInsights" class="sf_v2_ai_panel">
-                <div class="sf_v2_ai_head">
-                    <div class="sf_v2_ai_title_row">
-                        <div class="sf_v2_ai_title">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/><path d="M18 3v3M16.5 4.5h3"/></svg>
-                            AI Insights <span class="sf_v2_badge"><t t-esc="state.v2.insights.length"/></span>
-                        </div>
-                        <div class="sf_v2_ai_tools">
-                            <button type="button" class="sf_v2_ai_gear" title="AI Insights settings" t-on-click="openInsightSettings">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                            </button>
-                            <button type="button" class="sf_v2_x sf_v2_x_lg" t-on-click="closeInsights">✕</button>
-                        </div>
-                    </div>
-                    <div class="sf_v2_ai_meta"><t t-esc="insightsMeta"/></div>
-                </div>
-                <div class="sf_v2_ai_body">
-                    <div t-if="state.v2.insightsLoading" class="sf_loading"><i class="fa fa-circle-o-notch fa-spin fa-2x"/></div>
-                    <div t-elif="!state.v2.insights.length" class="sf_v2_empty">Nothing needs attention right now.</div>
-                    <t t-else="">
-                        <t t-foreach="['critical', 'warning', 'info']" t-as="sev" t-key="sev">
-                            <t t-if="insightsBySeverity(sev).length">
-                                <div class="sf_v2_sev_title"><t t-esc="sev.toUpperCase()"/> <span class="sf_v2_sev_count"><t t-esc="insightsBySeverity(sev).length"/></span></div>
-                                <div t-foreach="insightsBySeverity(sev)" t-as="ins" t-key="ins_index" t-attf-class="sf_v2_ins sf_v2_ins_{{ sev }}">
-                                    <div class="sf_v2_ins_cat"><t t-esc="ins.category"/></div>
-                                    <div class="sf_v2_ins_title"><t t-esc="ins.title"/></div>
-                                    <div t-attf-class="sf_v2_ins_body {{ state.v2.expanded[sev + ins_index] ? '' : 'sf_v2_clamp' }}">
-                                        <div t-if="ins.body"><t t-esc="ins.body"/></div>
-                                        <ul t-if="ins.lines.length"><li t-foreach="ins.lines" t-as="ln" t-key="ln_index"><t t-esc="ln"/></li></ul>
-                                        <div t-if="ins.footer" class="sf_v2_ins_footer"><t t-esc="ins.footer"/></div>
-                                    </div>
-                                    <div class="sf_v2_ins_links">
-                                        <a href="#" class="sf_v2_ins_more" t-on-click.prevent="() => this.toggleInsight(sev + ins_index)"><t t-esc="state.v2.expanded[sev + ins_index] ? 'Read less' : 'Read more'"/></a>
-                                        <a href="#" class="sf_v2_ins_data" t-on-click.prevent="() => this.openInsightData(ins)">View data →</a>
-                                    </div>
-                                </div>
-                            </t>
-                        </t>
-                    </t>
-                </div>
-            </aside>
-
-            <!-- AI Insights: View data -->
-            <div t-if="state.v2.dataModal" class="sf_v2_modal_backdrop" t-on-click="closeInsightData">
-                <div class="sf_v2_modal sf_v2_modal_data" t-on-click.stop="() => {}">
-                    <div class="sf_v2_modal_head">
-                        <div class="sf_v2_modal_title"><t t-esc="state.v2.dataModal.title"/></div>
-                        <button type="button" class="sf_v2_x" t-on-click="closeInsightData">✕</button>
-                    </div>
-                    <div class="sf_v2_modal_table_wrap">
-                        <table class="sf_v2_table">
-                            <thead><tr><th t-foreach="state.v2.dataModal.table.columns" t-as="c" t-key="c_index" t-att-class="state.v2.dataModal.table.align[c_index] === 'right' ? 'sf_v2_r' : ''"><t t-esc="c"/></th></tr></thead>
-                            <tbody>
-                                <tr t-foreach="state.v2.dataModal.table.rows" t-as="row" t-key="row_index">
-                                    <td t-foreach="row" t-as="cell" t-key="cell_index" t-att-class="state.v2.dataModal.table.align[cell_index] === 'right' ? 'sf_v2_r' : ''"><t t-esc="cell"/></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- AI Insights settings -->
-            <div t-if="state.v2.showInsightSettings" class="sf_v2_modal_backdrop" t-on-click="closeInsightSettings">
-                <div class="sf_v2_modal sf_v2_modal_settings" t-on-click.stop="() => {}">
-                    <div class="sf_v2_modal_head">
-                        <div>
-                            <div class="sf_v2_modal_title sf_v2_modal_title_icon">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/></svg>
-                                AI Insights settings
-                            </div>
-                            <div class="sf_v2_modal_sub">Controls how often insights are generated for your account.</div>
-                        </div>
-                        <button type="button" class="sf_v2_x" t-on-click="closeInsightSettings">✕</button>
-                    </div>
-                    <div class="sf_v2_modal_body">
-                        <div class="sf_v2_set_row">
-                            <div>
-                                <div class="sf_v2_set_label">Generate insights</div>
-                                <div class="sf_v2_set_hint">When paused, no insights are generated.</div>
-                            </div>
-                            <label class="sf_v2_switch">
-                                <input type="checkbox" t-att-checked="state.v2.settingsDraft.enabled" t-on-change="(ev) => state.v2.settingsDraft.enabled = ev.target.checked"/>
-                                <span/>
-                            </label>
-                        </div>
-                        <div t-attf-class="sf_v2_set_freq {{ state.v2.settingsDraft.enabled ? '' : 'sf_v2_disabled' }}">
-                            <div class="sf_v2_set_label">Frequency</div>
-                            <div class="sf_v2_set_hint">How often AI Insights scans your fleet.</div>
-                            <div class="sf_v2_seg">
-                                <t t-foreach="[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']]" t-as="o" t-key="o[0]">
-                                    <button type="button" t-attf-class="sf_v2_seg_btn {{ state.v2.settingsDraft.frequency === o[0] ? 'sf_v2_seg_on' : '' }}" t-on-click="() => state.v2.settingsDraft.frequency = o[0]"><t t-esc="o[1]"/></button>
-                                </t>
-                            </div>
-                            <div class="sf_v2_set_note"><t t-esc="settingsRunsText"/></div>
-                        </div>
-                    </div>
-                    <div class="sf_v2_modal_foot">
-                        <button type="button" class="sf_v2_btn" t-on-click="closeInsightSettings">Cancel</button>
-                        <button type="button" class="sf_v2_btn sf_v2_btn_dark" t-on-click="saveInsightSettings">Save</button>
-                    </div>
-                </div>
-            </div>
+            <!-- AI Insights: side panel + data modal + settings dialog (see ai_insights_panel.xml) -->
+            <AiInsightsPanel t-if="ai.open" store="aiStore" ui="ai" load="() => this.loadInsights()" reload="() => this.loadInsights(true)" onClose="() => this.closeInsights()"/>
+            <!-- AI Insights: one-time intro (desktop only; gated in loadAiIntro) -->
+            <AiIntroModal t-if="ai.intro" frequency="ai.intro.frequency" canManage="ai.intro.canManage" onGotIt="() => this.onAiIntroGotIt()" onAdjust="() => this.onAiIntroAdjust()"/>
 
             <!-- ── Mobile-only dashboard (hidden on desktop) ─────────────── -->
             <div class="sf_mob_header sf-mob-only">
                 <div class="sf_mob_header_left">
                     <div class="sf_mob_title">Dashboard</div>
                 </div>
-                <button type="button" class="sf_mob_icon_btn" t-on-click="onToggleScannerSheet" aria-label="Scan">
+<div class="sf_mob_header_right">
+                <button type="button" class="sf_mob_icon_btn" t-on-click="toggleInsights" aria-label="AI Insights">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 8V5a2 2 0 0 1 2-2h3"/>
-                        <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
-                        <path d="M21 16v3a2 2 0 0 1-2 2h-3"/>
-                        <path d="M8 21H5a2 2 0 0 1-2-2v-3"/>
-                        <line x1="4" y1="12" x2="20" y2="12"/>
+                        <path d="M10 3l1.7 4.6L16.3 9.3l-4.6 1.7L10 15.6 8.3 11 3.7 9.3l4.6-1.7z"/>
+                        <path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1-2.1-.9 2.1-.9z"/>
+                        <path d="M18 3v3M16.5 4.5h3"/>
                     </svg>
                 </button>
+                <button type="button" class="sf_mob_icon_btn" t-on-click="onOpenOdooApps" aria-label="Other apps">
+                    <svg class="sf_mob_apps_svg" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+                        <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+                        <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+                    </svg>
+                </button>
+                </div>
             </div>
 
             <div class="sf_mob_filter_bar sf-mob-only">
@@ -514,33 +429,6 @@
             <button type="button" class="sf_mob_fab sf-mob-only" t-att-class="state.showQuickActions ? 'sf_mob_fab_open' : ''" t-on-click="toggleQuickActions" aria-label="Add">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-
-            <t t-if="state.showScannerSheet">
-                <div class="sf_mob_sheet_backdrop sf-mob-only" t-on-click="onToggleScannerSheet">
-                    <div class="sf_mob_sheet" t-on-click.stop="() => {}">
-                        <div class="sf_mob_sheet_handle"/>
-                        <div class="sf_mob_sheet_title">Scanner options</div>
-                        <div class="sf_mob_sheet_item" t-on-click="scanBarcode">
-                            <div class="sf_mob_sheet_icon">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="4" x2="3" y2="20"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="21" y1="4" x2="21" y2="20"/></svg>
-                            </div>
-                            <div class="sf_mob_sheet_text">
-                                <div class="sf_mob_sheet_item_title">Scan barcode</div>
-                                <div class="sf_mob_sheet_item_sub">Asset and parts</div>
-                            </div>
-                        </div>
-                        <div class="sf_mob_sheet_item" t-on-click="scanReceipts">
-                            <div class="sf_mob_sheet_icon">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v16l-2-1.3L14 19l-2-1.3L10 19l-2-1.3L6 19V3z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
-                            </div>
-                            <div class="sf_mob_sheet_text">
-                                <div class="sf_mob_sheet_item_title">Scan Receipts/Invoices</div>
-                                <div class="sf_mob_sheet_item_sub">Fill-up receipts and service invoice</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </t>
 
             <div t-attf-class="sf_mob_cw_panel sf-mob-only {{ state.showConfigureWidgets ? 'sf_mob_cw_open' : '' }}">
                 <div class="sf_mob_cw_header">

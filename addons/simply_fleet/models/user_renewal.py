@@ -7,6 +7,9 @@ class SimplyFleetUserRenewal(models.Model):
     _order = 'due_date'
 
     employee_id = fields.Many2one('hr.employee', string='Name', required=True)
+    user_document_id = fields.Many2one(
+        'simply.fleet.user.document', string='User Document', copy=False, index=True, ondelete='cascade',
+        help='Set when this renewal is the expiry reminder of a document on the user\'s profile.')
     document_name_id = fields.Many2one('simply.fleet.document.name', string='Document Name', required=True)
     is_recurring = fields.Boolean(string='Recurring', default=True)
     recurring_interval_days = fields.Integer(string='Recurring Interval (Days)')

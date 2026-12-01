@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Adds the standard vehicle types missing on a fresh install (idempotent). -->
+    <function model="simply.fleet.vehicle.type" name="_sf_ensure_standard_types"/>
+</odoo>

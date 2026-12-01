@@ -19,3 +19,5 @@ class ResCompany(models.Model):
     kredily_tan_verified = fields.Boolean(string='TAN Verified', default=False)
     kredily_gst = fields.Char(string='GST')
     kredily_gst_verified = fields.Boolean(string='GST Verified', default=False)
+    kredily_email_verified = fields.Boolean(string='Company Email Verified', default=False)
+    kredily_phone_verified = fields.Boolean(string='Company Contact Verified', default=False)

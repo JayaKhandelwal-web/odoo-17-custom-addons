@@ -1,6 +1,6 @@
 {
     'name': 'Simply Fleet - Diesel Tanker Management',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.2',
     'category': 'Fleet',
     'summary': 'Diesel Tanker Management for Simply Fleet',
     'description': """
@@ -29,6 +29,7 @@
         'web.assets_backend': [
             'simply_fleet_diesel_tanker/static/src/css/diesel_tanker.css',
             'simply_fleet_diesel_tanker/static/src/js/sf_tanker_form.js',
+            'simply_fleet_diesel_tanker/static/src/js/sf_logs_form.js',
             'simply_fleet_diesel_tanker/static/src/js/diesel_tanker_button.js',
             'simply_fleet_diesel_tanker/static/src/js/fuel_log_kanban.js',
         ],

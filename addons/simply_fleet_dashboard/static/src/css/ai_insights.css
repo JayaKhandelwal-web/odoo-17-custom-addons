@@ -1,0 +1,197 @@
+/* ============================================================
+   AI Insights (Dashboard) — panel, data modal, settings dialog,
+   intro modal. Everything is scoped with the sf_ai_ prefix.
+   Tokens measured from the reference app (see
+   replica-specs/simplyfleet/ai-insights-inventory.md).
+   z-index: panel 900, modals 1100; <=767px panel 1650, modals 1700.
+   ============================================================ */
+
+.sf_ai_root { display: contents; font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; }
+
+/* ── Panel shell ─────────────────────────────────────────── */
+.sf_ai_panel {
+    position: fixed; top: var(--sf-ai-top, 62px); right: 0; bottom: 0; width: 380px; z-index: 900;
+    display: flex; flex-direction: column; min-width: 0;
+    background: #ffffff; border-left: 1px solid #f2f4f7; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
+    color: #212529; animation: sf_ai_slide_in 0.22s ease-out;
+}
+@keyframes sf_ai_slide_in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+.sf_ai_head { padding: 20px 24px 16px; border-bottom: 1px solid #f2f4f7; flex: 0 0 auto; }
+.sf_ai_title_row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sf_ai_title { display: flex; align-items: center; gap: 8px; min-width: 0; color: #000000; }
+.sf_ai_h { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.2; color: inherit; }
+.sf_ai_badge {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px;
+    padding: 0 6px; border-radius: 11px; background: #d8dfe9; font-size: 11px; font-weight: 700; color: #212529;
+}
+.sf_ai_tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.sf_ai_icon_btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 6px; background: transparent; color: #646777; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.sf_ai_icon_btn:hover { background: #f2f4f7; color: #212529; }
+.sf_ai_icon_btn:focus-visible, .sf_ai_link:focus-visible, .sf_ai_btn:focus-visible, .sf_ai_seg_btn:focus-visible {
+    outline: 2px solid #6254c7; outline-offset: 1px;
+}
+.sf_ai_gear { border: 1px solid #f2f4f7; font-size: 13px; }
+.sf_ai_close_sm { width: 28px; height: 28px; font-size: 16px; flex: 0 0 auto; }
+.sf_ai_sub { margin-top: 4px; font-size: 11px; color: #646777; }
+
+.sf_ai_body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 0 16px; }
+
+/* ── Paused banner / empty / error ───────────────────────── */
+.sf_ai_banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 12px 16px 8px; padding: 12px 16px; border-radius: 8px; background: #f0f1f5;
+}
+.sf_ai_banner_text { min-width: 0; }
+.sf_ai_banner_title { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+.sf_ai_banner_desc { font-size: 12px; color: #646777; }
+.sf_ai_empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 24px; text-align: center; }
+.sf_ai_empty_title { font-size: 14px; font-weight: 600; color: #1a1a2e; }
+.sf_ai_empty_text { font-size: 13px; line-height: 1.5; color: #646777; }
+
+/* ── Skeleton ────────────────────────────────────────────── */
+.sf_ai_skel { margin: 0 16px 8px; padding: 12px 16px; border-left: 3px solid #e1e5ec; border-radius: 5px; background: #f6f7f9; }
+.sf_ai_skel_bar {
+    margin-bottom: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, #e9ecf1 25%, #f5f6f9 37%, #e9ecf1 63%); background-size: 400% 100%;
+    animation: sf_ai_shimmer 1.4s ease infinite;
+}
+.sf_ai_skel_bar:last-child { margin-bottom: 0; }
+@keyframes sf_ai_shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ── Groups & cards ──────────────────────────────────────── */
+.sf_ai_group { display: flex; align-items: center; gap: 8px; padding: 12px 24px 8px; }
+.sf_ai_group_label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #212529; }
+.sf_ai_group_badge { padding: 1px 7px; border-radius: 10px; background: #d8dfe9; font-size: 11px; font-weight: 600; color: #212529; }
+
+.sf_ai_card { margin: 0 16px 8px; padding: 12px 16px; border-radius: 5px; border: 0; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.sf_ai_card_critical { background: #ffebee; }
+.sf_ai_card_warning { background: #fff8e1; }
+.sf_ai_card_info { background: #bbdefb; }
+.sf_ai_tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+.sf_ai_card_critical .sf_ai_tag { color: #d32f2f; }
+.sf_ai_card_warning .sf_ai_tag { color: #e65100; }
+.sf_ai_card_info .sf_ai_tag { color: #1565c0; }
+.sf_ai_ctitle { font-size: 13px; font-weight: 600; color: #2b3240; letter-spacing: 0.2px; margin-bottom: 6px; }
+.sf_ai_detail { font-size: 12px; line-height: 19.2px; color: #000000; }
+.sf_ai_clamp { max-height: 40.8px; overflow: hidden; }
+.sf_ai_p { margin: 0 0 6px; }
+.sf_ai_p:last-child, .sf_ai_ul:last-child { margin-bottom: 0; }
+.sf_ai_p strong, .sf_ai_ul strong { font-weight: 600; }
+.sf_ai_ul { margin: 0 0 6px; padding-left: 16px; }
+.sf_ai_ul li { font-size: 12px; font-weight: 400; color: #000000; margin-bottom: 2px; }
+.sf_ai_links { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.sf_ai_link { padding: 0; border: 0; background: transparent; font-size: 12px; cursor: pointer; text-align: left; }
+.sf_ai_link:hover { text-decoration: underline; }
+.sf_ai_more { font-weight: 600; color: #646777; }
+.sf_ai_data { margin-left: auto; font-weight: 500; color: #1565c0; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.sf_ai_btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 18px;
+    border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 1.3; cursor: pointer; white-space: nowrap;
+}
+.sf_ai_btn[disabled] { opacity: 0.7; cursor: default; }
+.sf_ai_btn_outline { background: transparent; border-color: #f2f4f7; color: #212529; }
+.sf_ai_btn_outline:hover { background: #f7f8fb; }
+.sf_ai_btn_dark { background: #1b2a4a; border-color: #1b2a4a; color: #ffffff; }
+.sf_ai_btn_dark:hover:not([disabled]) { background: #253d6e; border-color: #253d6e; }
+.sf_ai_btn_purple { background: #6254c7; border-color: #6254c7; color: #ffffff; }
+.sf_ai_btn_purple:hover:not([disabled]) { background: #5245b0; border-color: #5245b0; }
+
+/* ── Modals (data, settings) ─────────────────────────────── */
+.sf_ai_backdrop {
+    position: fixed; inset: 0; z-index: 1100; padding: 24px; background: rgba(0, 0, 0, 0.45);
+    display: flex; align-items: center; justify-content: center;
+}
+.sf_ai_modal {
+    display: flex; flex-direction: column; width: 100%; max-height: 80vh; min-width: 0;
+    background: #ffffff; border-radius: 8px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18); color: #212529; outline: none;
+}
+.sf_ai_modal_data { max-width: 900px; }
+.sf_ai_modal_settings { max-width: 480px; }
+.sf_ai_modal_head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: 0 0 auto;
+    padding: 18px 20px 14px; border-bottom: 1px solid #f2f4f7;
+}
+.sf_ai_modal_title { font-size: 16px; font-weight: 700; color: #1b2a4a; min-width: 0; overflow-wrap: anywhere; }
+.sf_ai_set_title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #212529; }
+.sf_ai_set_icon { display: inline-flex; color: #6254c7; }
+.sf_ai_modal_sub { margin-top: 6px; font-size: 12px; color: #646777; }
+.sf_ai_modal_scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.sf_ai_modal_body { padding: 18px 20px; }
+.sf_ai_modal_foot { display: flex; justify-content: flex-end; gap: 10px; flex: 0 0 auto; padding: 14px 20px; border-top: 1px solid #f2f4f7; }
+
+.sf_ai_table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sf_ai_table th {
+    padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #646777;
+    text-align: left; white-space: nowrap; background: #ffffff; border-bottom: 1px solid #f2f4f7; position: sticky; top: 0;
+}
+.sf_ai_table td { padding: 10px 16px; font-size: 13px; font-weight: 400; color: #000000; border-bottom: 1px solid #f2f4f7; overflow-wrap: break-word; word-break: normal; white-space: normal; min-width: 72px; }
+.sf_ai_table .sf_ai_r { text-align: right; }
+.sf_ai_num { font-weight: 700 !important; }
+.sf_ai_nodata { padding: 32px 24px; text-align: center; font-size: 13px; color: #646777; }
+.sf_ai_kv { margin: 0; padding: 8px 20px; }
+.sf_ai_kv_row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #f2f4f7; }
+.sf_ai_kv_label { margin: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #646777; }
+.sf_ai_kv_value { margin: 0; font-size: 13px; text-align: right; color: #000000; overflow-wrap: anywhere; }
+
+/* ── Settings dialog ─────────────────────────────────────── */
+.sf_ai_paused_note { margin-bottom: 16px; padding: 12px 14px; border-radius: 6px; background: #f8f8fa; border: 1px solid #f2f4f7; font-size: 12px; color: #212529; }
+.sf_ai_set_row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.sf_ai_set_label { font-size: 14px; font-weight: 500; color: #212529; }
+.sf_ai_set_hint { margin-top: 2px; font-size: 12px; color: #646777; }
+.sf_ai_switch { position: relative; flex: 0 0 auto; width: 42px; height: 24px; margin: 0; }
+.sf_ai_switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.sf_ai_switch span { position: absolute; inset: 0; border-radius: 12px; background: #c5cbd3; transition: background 0.15s; }
+.sf_ai_switch span::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; transition: transform 0.15s; }
+.sf_ai_switch input:checked + span { background: #6254c7; }
+.sf_ai_switch input:checked + span::before { transform: translateX(18px); }
+.sf_ai_switch input:focus-visible + span { outline: 2px solid #6254c7; outline-offset: 2px; }
+.sf_ai_seg { display: flex; gap: 8px; margin-top: 12px; }
+.sf_ai_seg_btn { flex: 1; height: 40px; padding: 9px 12px; border: 1px solid #f2f4f7; border-radius: 6px; background: #ffffff; font-size: 13px; color: #212529; cursor: pointer; }
+.sf_ai_seg_on { background: #6254c7; border-color: #6254c7; color: #ffffff; font-weight: 600; }
+.sf_ai_seg_off .sf_ai_seg_btn { pointer-events: none; cursor: default; color: #c5cbd3; }
+.sf_ai_seg_off .sf_ai_seg_on { background: #eae8f5; border-color: #b0a8e0; color: #9b94d0; }
+.sf_ai_info { margin-top: 12px; padding: 12px 14px 13px; border-radius: 6px; background: #d8dfe9; font-size: 13px; color: #212529; }
+.sf_ai_resume_note { margin-top: 8px; font-size: 12px; color: #646777; }
+
+/* ── Intro modal ─────────────────────────────────────────── */
+.sf_ai_intro {
+    width: 100%; max-width: 560px; padding: 32px 36px 24px; border-radius: 12px; background: #ffffff;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18); outline: none; color: #212529;
+}
+.sf_ai_intro_tile {
+    display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 16px;
+    border-radius: 12px; background: linear-gradient(135deg, #7b6ad4, #5b4b9e); color: #ffffff;
+}
+.sf_ai_intro_title { margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #1a1a2e; }
+.sf_ai_intro_body { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #212529; }
+.sf_ai_intro_hint { padding: 12px 14px; border: 1px solid #f2f4f7; border-radius: 8px; background: #f7f8fb; font-size: 13px; line-height: 1.5; color: #646777; }
+.sf_ai_intro_foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+/* ── Mobile (<=767px): full-screen panel, fitted dialogs ── */
+@media (max-width: 767px) {
+    .sf_ai_panel { top: 0 !important; width: 100%; z-index: 1650; border-left: 0; box-shadow: none; }
+    .sf_ai_backdrop { z-index: 1700; padding: 12px; }
+    .sf_ai_modal { max-height: 80%; max-width: 100%; }
+    .sf_ai_intro { padding: 24px 20px 20px; }
+    .sf_ai_icon_btn, .sf_ai_close_sm { width: 40px; height: 40px; }
+    .sf_ai_btn, .sf_ai_seg_btn { min-height: 40px; }
+    .sf_ai_link { min-height: 40px; display: inline-flex; align-items: center; }
+    .sf_ai_head { padding-top: calc(env(safe-area-inset-top, 0px) + 16px); }
+    .sf_ai_banner { flex-wrap: wrap; }
+    .sf_ai_table td, .sf_ai_table th { padding: 10px 12px; }
+}
+
+
+/* night_mode.scss forces h2 / table colours with !important; win by specificity */
+
+
+/* Dashboard header button / date-range pills: the base .sf_v2_btn / .sf_v2_range rules are
+   white-on-light only; keep them readable in night mode (light mode untouched). */
+
+
