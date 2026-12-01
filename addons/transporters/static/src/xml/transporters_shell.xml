@@ -819,10 +819,12 @@
                                     <select t-att-value="state.orderNewDraft.enquiry_source" t-on-change="(ev) => this.onOrderNewFieldInput('enquiry_source', ev)">
                                         <option value="">Select...</option>
                                         <option value="website">Website</option>
-                                        <option value="phone">Phone</option>
                                         <option value="email">Email</option>
-                                        <option value="referral">Referral</option>
-                                        <option value="repeat_customer">Repeat Customer</option>
+                                        <option value="phone">Phone</option>
+                                        <option value="walk_in">Walk-in</option>
+                                        <option value="live_chat">Live chat</option>
+                                        <option value="ai_chatbot">AI chatbot</option>
+                                        <option value="hire_a_bus">Hire A Bus</option>
                                         <option value="other">Other</option>
                                     </select>
                                 </label>
@@ -860,6 +862,7 @@
                                 <div class="tp_neworder_card_actions">
                                     <button type="button" class="tp_btn_outline" t-on-click="openLineForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>Add product</button>
                                     <button type="button" class="tp_btn_outline tp_neworder_leg_btn" t-on-click="openLegForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add transport leg</button>
+                                    <a href="javascript:;" class="tp_neworder_viewroute" t-on-click="viewRoute">View Route</a>
                                 </div>
                             </div>
 
@@ -875,7 +878,10 @@
                                             <span class="tp_neworder_itin_badge">Leg <t t-esc="leg_index + 1"/></span>
                                             <span class="tp_neworder_itin_text"><t t-esc="leg.pickup_location || 'N/A'"/> → <t t-esc="leg.drop_location || 'N/A'"/></span>
                                             <span t-if="leg.travel_date" class="tp_neworder_itin_sub"><t t-esc="leg.travel_date"/><t t-if="leg.travel_time"> · <t t-esc="leg.travel_time"/></t></span>
-                                            <span t-if="legVehicleLabel(leg)" class="tp_neworder_itin_sub">Vehicle: <t t-esc="legVehicleLabel(leg)"/></span>
+                                            <t t-foreach="leg.via_stops || []" t-as="vs" t-key="vs_index"><span class="tp_neworder_itin_sub">Via: <t t-esc="vs.name"/></span></t>
+                                            <span t-if="leg.fixed_end and leg.end_date" class="tp_neworder_itin_sub">Ends: <t t-esc="leg.end_date"/><t t-if="leg.end_time"> · <t t-esc="leg.end_time"/></t></span>
+                                            <span t-if="leg.duration_min" class="tp_neworder_itin_sub"><t t-esc="leg.distance_km"/> km · <t t-esc="leg.duration_min"/> min</span>
+                                            <span t-if="leg.vehicle_type" class="tp_neworder_itin_sub">Vehicle: <t t-esc="leg.vehicle_type"/></span>
                                             <span t-if="legDriverLabel(leg)" class="tp_neworder_itin_sub">Driver: <t t-esc="legDriverLabel(leg)"/></span>
                                         </div>
                                         <button type="button" class="tp_neworder_itin_remove" t-on-click="() => this.removeLeg(leg_index)">
@@ -902,7 +908,7 @@
 
                             <!-- ── Add Transport popup (matches reference) ──────── -->
                             <div t-if="state.orderNewLegFormOpen" class="tp_ap_back" t-on-click="cancelLegForm"></div>
-                            <div t-if="state.orderNewLegFormOpen" class="tp_at_modal" role="dialog">
+                            <div t-if="state.orderNewLegFormOpen" t-attf-class="tp_at_modal {{ state.legMaxed ? 'tp_at_max' : '' }}" role="dialog">
                                 <div class="tp_ap_head">
                                     <span class="tp_ap_title">Add Transport</span>
                                     <span class="tp_ap_head_btns">
@@ -922,59 +928,137 @@
                                         </div>
                                         <div class="tp_at_box">
                                             <div class="tp_at_grid">
-                                                <div class="tp_at_locs">
+                                                <div t-attf-class="tp_at_locs {{ state.orderNewLegDraft.via_open ? 'tp_at_locs3' : '' }}">
                                                     <div class="tp_at_loc">
-                                                        <div class="tp_at_lab">START LOCATION</div>
+                                                        <div class="tp_at_lab"><span>START LOCATION</span><button type="button" class="tp_at_pinbtn" title="Edit start location" t-on-click="() => this.toggleLegEdit('start')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></button></div>
                                                         <div class="tp_at_locwrap">
-                                                            <input type="text" class="tp_at_search" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.pickup_location" t-on-input="(ev) => this.onLegLocInput('pickup_location', 'start', ev)"/>
+                                                            <input type="text" class="tp_at_search" data-leg-input="start" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.pickup_location" t-on-input="(ev) => this.onLegLocInput('pickup_location', 'start', ev)"/>
                                                             <div t-if="state.legSuggest.start.length" class="tp_at_sugg">
                                                                 <div t-foreach="state.legSuggest.start" t-as="p" t-key="p.key" class="tp_at_sugg_item" t-on-mousedown.prevent="() => this.pickLegLoc('pickup_location', 'start', p)"><t t-esc="p.name"/></div>
                                                             </div>
                                                         </div>
                                                         <iframe class="tp_at_mapframe" title="Start location map" t-att-src="state.legMap.start"></iframe>
+                                                        <div t-if="state.legEdit.start" class="tp_at_editbar">
+                                                            <button type="button" class="tp_at_ok" t-on-click="() => this.toggleLegEdit('start')">Confirm</button>
+                                                            <button type="button" class="tp_at_cx" t-on-click="() => this.cancelLegEdit('start')">Cancel</button>
+                                                        </div>
                                                     </div>
-                                                    <div class="tp_at_loc">
-                                                        <div class="tp_at_lab">END LOCATION <span class="tp_at_via">+ Add Via Stop</span></div>
+                                                    <div t-if="state.orderNewLegDraft.via_open" class="tp_at_loc">
+                                                        <div class="tp_at_lab">VIA STOPS</div>
+                                                        <t t-foreach="state.orderNewLegDraft.via_stops" t-as="vs" t-key="vs_index">
+                                                            <div class="tp_at_viachip">
+                                                                <button type="button" class="tp_at_chipedit" title="Edit via stop" t-on-click="() => this.editLegVia(vs_index)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+                                                                <span class="tp_at_chiptxt"><t t-esc="vs.name"/></span>
+                                                                <button type="button" class="tp_at_chipdel" title="Remove via stop" t-on-click="() => this.removeLegVia(vs_index)">×</button>
+                                                            </div>
+                                                        </t>
+                                                        <div class="tp_at_viarow tp_at_locwrap">
+                                                            <input type="text" class="tp_at_search" data-leg-input="via" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.via_stop" t-on-input="(ev) => this.onLegLocInput('via_stop', 'via', ev)"/>
+                                                            <div t-if="state.legSuggest.via.length" class="tp_at_sugg">
+                                                                <div t-foreach="state.legSuggest.via" t-as="p" t-key="p.key" class="tp_at_sugg_item" t-on-mousedown.prevent="() => this.pickLegLoc('via_stop', 'via', p)"><t t-esc="p.name"/></div>
+                                                            </div>
+                                                            <button type="button" class="tp_at_searchbtn" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+                                                        </div>
+                                                    </div>
+                                                                                                        <div class="tp_at_loc">
+                                                        <div class="tp_at_lab"><span>END LOCATION</span><a href="#" class="tp_at_via" t-on-click.prevent="toggleLegVia">+ Add Via Stop</a><button type="button" class="tp_at_pinbtn" title="Edit end location" t-on-click="() => this.toggleLegEdit('end')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></button></div>
                                                         <div class="tp_at_locwrap">
-                                                            <input type="text" class="tp_at_search" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.drop_location" t-on-input="(ev) => this.onLegLocInput('drop_location', 'end', ev)"/>
+                                                            <input type="text" class="tp_at_search" data-leg-input="end" placeholder="Enter a location" t-att-value="state.orderNewLegDraft.drop_location" t-on-input="(ev) => this.onLegLocInput('drop_location', 'end', ev)"/>
                                                             <div t-if="state.legSuggest.end.length" class="tp_at_sugg">
                                                                 <div t-foreach="state.legSuggest.end" t-as="p" t-key="p.key" class="tp_at_sugg_item" t-on-mousedown.prevent="() => this.pickLegLoc('drop_location', 'end', p)"><t t-esc="p.name"/></div>
                                                             </div>
                                                         </div>
                                                         <iframe class="tp_at_mapframe" title="End location map" t-att-src="state.legMap.end"></iframe>
+                                                        <div t-if="state.legEdit.end" class="tp_at_editbar">
+                                                            <button type="button" class="tp_at_ok" t-on-click="() => this.toggleLegEdit('end')">Confirm</button>
+                                                            <button type="button" class="tp_at_cx" t-on-click="() => this.cancelLegEdit('end')">Cancel</button>
+                                                        </div>
                                                     </div>
                                                 </div>                                                <div class="tp_at_side">
                                                     <div class="tp_at_row2">
                                                         <div class="tp_at_dt">
                                                             <div class="tp_at_lab">START DATE</div>
                                                             <div class="tp_date_wrap">
-                                                                <input type="text" class="tp_at_input tp_date_input" placeholder="dd/mm/yyyy" t-att-value="state.orderNewLegDraft.travel_date" t-on-click="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-focus="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-input="(ev) => this.onLegDraftFieldInput('travel_date', ev)"/>
+                                                                <input type="text" class="tp_at_input tp_date_input" data-leg-input="date" placeholder="dd/mm/yyyy" t-att-value="state.orderNewLegDraft.travel_date" t-on-click="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-focus="() => this.openJobSheetCal('orderNewLegDraft.travel_date')" t-on-input="(ev) => this.onLegDraftFieldInput('travel_date', ev)"/>
                                                                 <div t-if="state.jobSheetCalField === 'orderNewLegDraft.travel_date'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
                                                                 <t t-if="state.jobSheetCalField === 'orderNewLegDraft.travel_date'"><t t-call="tp_jobsheet_cal"/></t>
                                                             </div>
                                                         </div>
                                                         <div class="tp_at_tm">
                                                             <div class="tp_at_lab">START TIME</div>
-                                                            <input type="text" class="tp_at_input" placeholder="0:00" t-att-value="state.orderNewLegDraft.travel_time" t-on-input="(ev) => this.onLegDraftFieldInput('travel_time', ev)"/>
+                                                            <div class="tp_time_wrap">
+                                                                <input type="text" class="tp_at_input" placeholder="0:00" t-att-value="state.orderNewLegDraft.travel_time" t-on-click="() => this.openLegTime('travel_time')" t-on-focus="() => this.openLegTime('travel_time')" t-on-input="(ev) => this.onLegDraftFieldInput('travel_time', ev)"/>
+                                                                <t t-if="state.legTimeField === 'travel_time'">
+                                                                    <div class="tp_jsx_cal_back" t-on-click="closeLegTime"></div>
+                                                                    <div class="tp_time_pop">
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('travel_time', 'h', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('travel_time').h" t-on-change="(ev) => this.setLegTimePart('travel_time', 'h', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('travel_time', 'h', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                        <span class="tp_time_colon">:</span>
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('travel_time', 'm', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('travel_time').m" t-on-change="(ev) => this.setLegTimePart('travel_time', 'm', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('travel_time', 'm', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                    </div>
+                                                                </t>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.fixed_end" t-on-change="(ev) => this.onLegDraftCheck('fixed_end', ev)"/> FIXED END TIME</label>
+                                                    <div t-if="state.orderNewLegDraft.fixed_end" class="tp_at_row2">
+                                                        <div class="tp_at_dt">
+                                                            <div class="tp_at_lab">END DATE</div>
+                                                            <div class="tp_date_wrap">
+                                                                <input type="text" class="tp_at_input tp_date_input" placeholder="dd/mm/yyyy" t-att-value="state.orderNewLegDraft.end_date" t-on-click="() => this.openJobSheetCal('orderNewLegDraft.end_date')" t-on-focus="() => this.openJobSheetCal('orderNewLegDraft.end_date')" t-on-input="(ev) => this.onLegDraftFieldInput('end_date', ev)"/>
+                                                                <div t-if="state.jobSheetCalField === 'orderNewLegDraft.end_date'" class="tp_jsx_cal_back" t-on-click="closeJobSheetCal" t-on-wheel="onJobSheetCalWheel"></div>
+                                                                <t t-if="state.jobSheetCalField === 'orderNewLegDraft.end_date'"><t t-call="tp_jobsheet_cal"/></t>
+                                                            </div>
+                                                        </div>
+                                                        <div class="tp_at_tm">
+                                                            <div class="tp_at_lab">END TIME</div>
+                                                            <div class="tp_time_wrap">
+                                                                <input type="text" class="tp_at_input" placeholder="0:00" t-att-value="state.orderNewLegDraft.end_time" t-on-click="() => this.openLegTime('end_time')" t-on-focus="() => this.openLegTime('end_time')" t-on-input="(ev) => this.onLegDraftFieldInput('end_time', ev)"/>
+                                                                <t t-if="state.legTimeField === 'end_time'">
+                                                                    <div class="tp_jsx_cal_back" t-on-click="closeLegTime"></div>
+                                                                    <div class="tp_time_pop">
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('end_time', 'h', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('end_time').h" t-on-change="(ev) => this.setLegTimePart('end_time', 'h', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('end_time', 'h', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                        <span class="tp_time_colon">:</span>
+                                                                        <div class="tp_time_col">
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('end_time', 'm', 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg></button>
+                                                                            <input type="text" class="tp_time_box" t-att-value="legTimeParts('end_time').m" t-on-change="(ev) => this.setLegTimePart('end_time', 'm', ev)"/>
+                                                                            <button type="button" class="tp_time_arr" t-on-click="() => this.stepLegTime('end_time', 'm', -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                                                                        </div>
+                                                                    </div>
+                                                                </t>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                     <div class="tp_at_lab">DISTANCE</div>
-                                                    <div class="tp_at_money"><span class="tp_at_ro">0.00</span><i>KILOMETRE</i></div>
+                                                    <div class="tp_at_money"><span class="tp_at_ro"><t t-esc="state.orderNewLegDraft.distance_km"/></span><i>KILOMETRE</i></div>
                                                     <div class="tp_at_lab">DURATION</div>
-                                                    <div class="tp_at_money"><span class="tp_at_ro">0 minutes</span><i>MINUTE</i></div>
+                                                    <div class="tp_at_money"><span class="tp_at_ro"><t t-esc="legDurationValue"/></span><i>MINUTE</i></div>
                                                     <label class="tp_at_check"><input type="checkbox" t-att-checked="state.orderNewLegDraft.return_journey" t-on-change="(ev) => this.onLegDraftCheck('return_journey', ev)"/> RETURN JOURNEY NEEDED?</label>
                                                 </div>
                                             </div>
                                             <div class="tp_at_bottom">
                                                 <div class="tp_at_col">
-                                                    <div class="tp_at_lab">VEHICLE</div>
-                                                    <div class="tp_at_lab2">VEHICLE TYPE</div>
-                                                    <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_id', ev)">
+                                                    <div class="tp_at_lab">VEHICLE TYPE</div>
+                                                    <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('vehicle_type', ev)">
                                                         <option value="">Select...</option>
-                                                        <t t-foreach="vehicleOptions" t-as="v" t-key="v.id">
-                                                            <option t-att-value="v.id" t-att-selected="state.orderNewLegDraft.vehicle_id == v.id"><t t-esc="v.name"/></option>
+                                                        <t t-foreach="vehicleTypeChoices" t-as="vt" t-key="vt">
+                                                            <option t-att-value="vt" t-att-selected="state.orderNewLegDraft.vehicle_type === vt"><t t-esc="vt"/></option>
                                                         </t>
+                                                    </select>
+                                                    <div class="tp_at_lab2">BASE LOCATION</div>
+                                                    <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('base_location', ev)">
+                                                        <option value="">No base</option>
                                                     </select>
                                                 </div>
                                                 <div class="tp_at_col">
@@ -982,14 +1066,14 @@
                                                     <div class="tp_at_lab2">JOURNEY PRICE</div>
                                                     <div class="tp_at_pricerow">
                                                         <input type="number" step="0.01" class="tp_at_input" t-att-value="state.orderNewLegDraft.journey_price" t-on-input="(ev) => this.onLegDraftFieldInput('journey_price', ev)"/>
-                                                        <button type="button" class="tp_at_icon_btn" title="Recalculate">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
+                                                        <button type="button" class="tp_at_icon_btn" title="Journey pricing (calculator not connected in this app yet)" disabled="disabled">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="18"/></svg>
                                                         </button>
-                                                        <button type="button" class="tp_at_icon_btn" title="Help">?</button>
+                                                        <button type="button" class="tp_at_icon_btn" title="Print journey" t-on-click="printLegJourney"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
                                                     </div>
                                                 </div>
                                                 <div class="tp_at_col tp_at_notes">
-                                                    <div class="tp_at_lab tp_at_notes_head"><span>TRANSPORT NOTES</span><button type="button" class="tp_at_icon_btn tp_at_expand" title="Expand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></div>
+                                                    <div class="tp_at_lab tp_at_notes_head"><span>TRANSPORT NOTES</span><button type="button" class="tp_at_icon_btn tp_at_expand" title="Maximize" t-on-click="toggleLegMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></div>
                                                     <textarea rows="3" t-on-input="(ev) => this.onLegDraftFieldInput('notes', ev)"><t t-esc="state.orderNewLegDraft.notes"/></textarea>
                                                 </div>
                                             </div>
@@ -1009,10 +1093,17 @@
                                                 <select class="tp_at_input" t-on-change="(ev) => this.onLegDraftFieldInput('manifest', ev)">
                                                     <option value="default">No default</option>
                                                 </select>
-                                                <button type="button" class="tp_at_view_btn">View Manifest</button>
+                                                <button type="button" class="tp_at_view_btn" t-att-disabled="state.orderNewLegDraft.manifest === 'default'">View Manifest</button>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                                <div t-if="legSearchResults" class="tp_at_searchres">
+                                    <div class="tp_at_searchres_head">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        SEARCH RESULT <span class="tp_at_pill"><t t-esc="legSearchResults.label"/></span>
+                                    </div>
+                                    <div t-foreach="legSearchResults.items" t-as="p" t-key="p.key" class="tp_at_searchres_item" t-on-click="() => this.pickLegLoc(legSearchResults.field, legSearchResults.key, p)"><t t-esc="p.name"/></div>
                                 </div>
                                 <div class="tp_at_foot">
                                     <button type="button" class="tp_at_confirm" t-on-click="saveLegForm">Confirm</button>
@@ -3985,23 +4076,53 @@ QR-AAA-112,Bob Jones,3C</div>
     <t t-name="tp_jobsheet_cal">
         <div class="tp_jsx_cal">
             <div class="tp_jsx_cal_head">
-                <button type="button" title="Previous month" t-on-click.prevent="() => this.shiftJobSheetCal(-1)">«</button>
-                <span><t t-esc="jobSheetCalTitle"/></span>
-                <button type="button" title="Next month" t-on-click.prevent="() => this.shiftJobSheetCal(1)">»</button>
+                <button type="button" title="Previous" t-on-click.prevent="() => this.shiftJobSheetCal(-1)">«</button>
+                <span class="tp_jsx_cal_title">
+                    <t t-if="!state.jobSheetCalView or state.jobSheetCalView === 'day'">
+                        <a href="#" class="tp_jsx_cal_link" t-on-click.prevent="() => this.setJobSheetCalView('month')"><t t-esc="jobSheetCalMonthName"/></a>
+                        <a href="#" class="tp_jsx_cal_link" t-on-click.prevent="() => this.setJobSheetCalView('year')"><t t-esc="state.jobSheetCalYear"/></a>
+                    </t>
+                    <t t-if="state.jobSheetCalView === 'month'">
+                        <a href="#" class="tp_jsx_cal_link" t-on-click.prevent="() => this.setJobSheetCalView('year')"><t t-esc="state.jobSheetCalYear"/></a>
+                    </t>
+                    <t t-if="state.jobSheetCalView === 'year'">
+                        <a href="#" class="tp_jsx_cal_link" t-on-click.prevent="() => this.setJobSheetCalView('decade')"><t t-esc="jobSheetCalYearRange.label"/></a>
+                    </t>
+                    <t t-if="state.jobSheetCalView === 'decade'">
+                        <span><t t-esc="jobSheetCalDecadeRange.label"/></span>
+                    </t>
+                </span>
+                <button type="button" title="Next" t-on-click.prevent="() => this.shiftJobSheetCal(1)">»</button>
             </div>
-            <table class="tp_jsx_cal_grid">
-                <thead><tr><th>SU</th><th>MO</th><th>TU</th><th>WE</th><th>TH</th><th>FR</th><th>SA</th></tr></thead>
-                <tbody>
-                    <tr t-foreach="jobSheetCalWeeks" t-as="week" t-key="week.key">
-                        <td t-foreach="week.cells" t-as="cell" t-key="cell.key">
-                            <button type="button" t-attf-class="tp_jsx_cal_day {{ cell.other ? 'tp_jsx_cal_other' : '' }} {{ cell.selected ? 'tp_jsx_cal_sel' : '' }} {{ cell.today ? 'tp_jsx_cal_today' : '' }}" t-on-click.prevent="() => this.pickJobSheetDate(cell.iso)"><t t-esc="cell.day"/></button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <t t-if="!state.jobSheetCalView or state.jobSheetCalView === 'day'">
+                <table class="tp_jsx_cal_grid">
+                    <thead><tr><th>SU</th><th>MO</th><th>TU</th><th>WE</th><th>TH</th><th>FR</th><th>SA</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="jobSheetCalWeeks" t-as="week" t-key="week.key">
+                            <td t-foreach="week.cells" t-as="cell" t-key="cell.key">
+                                <button type="button" t-attf-class="tp_jsx_cal_day {{ cell.other ? 'tp_jsx_cal_other' : '' }} {{ cell.selected ? 'tp_jsx_cal_sel' : '' }} {{ cell.today ? 'tp_jsx_cal_today' : '' }}" t-on-click.prevent="() => this.pickJobSheetDate(cell.iso)"><t t-esc="cell.day"/></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+            <t t-if="state.jobSheetCalView === 'month'">
+                <div class="tp_jsx_cal_pick">
+                    <button type="button" t-foreach="jobSheetCalMonths" t-as="m" t-key="m.key" t-attf-class="tp_jsx_cal_pickbtn {{ m.selected ? 'tp_jsx_cal_pick_sel' : '' }}" t-on-click.prevent="() => this.pickJobSheetMonth(m.key)"><t t-esc="m.label"/></button>
+                </div>
+            </t>
+            <t t-if="state.jobSheetCalView === 'year'">
+                <div class="tp_jsx_cal_pick">
+                    <button type="button" t-foreach="jobSheetCalYears" t-as="y" t-key="y.key" t-attf-class="tp_jsx_cal_pickbtn {{ y.selected ? 'tp_jsx_cal_pick_sel' : '' }}" t-on-click.prevent="() => this.pickJobSheetYear(y.key)"><t t-esc="y.label"/></button>
+                </div>
+            </t>
+            <t t-if="state.jobSheetCalView === 'decade'">
+                <div class="tp_jsx_cal_pick">
+                    <button type="button" t-foreach="jobSheetCalDecades" t-as="d" t-key="d.key" class="tp_jsx_cal_pickbtn" t-on-click.prevent="() => this.pickJobSheetDecade(d.key)"><t t-esc="d.label"/></button>
+                </div>
+            </t>
         </div>
-    </t>
-    <t t-name="tp_rich_toolbar">
+    </t>    <t t-name="tp_rich_toolbar">
         <div class="tp_jsx_tb">
                                             <button type="button" t-attf-class="{{ fmtOn('p') }}" title="Paragraph" t-on-mousedown.prevent="() => this.jsBlock('p')">P</button>
                                             <button type="button" t-attf-class="{{ fmtOn('h1') }}" title="Heading 1" t-on-mousedown.prevent="() => this.jsBlock('h1')">H1</button>

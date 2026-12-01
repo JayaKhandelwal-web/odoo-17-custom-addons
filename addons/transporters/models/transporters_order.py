@@ -24,11 +24,16 @@ class TransportersOrder(models.Model):
     company_name = fields.Char(string='Company Name')
     enquiry_source = fields.Selection([
         ('website', 'Website'),
-        ('phone', 'Phone'),
         ('email', 'Email'),
+        ('phone', 'Phone'),
+        ('walk_in', 'Walk-in'),
+        ('live_chat', 'Live chat'),
+        ('ai_chatbot', 'AI chatbot'),
+        ('hire_a_bus', 'Hire A Bus'),
+        ('other', 'Other'),
+        # Legacy values kept so existing orders still display; no longer offered in New Order.
         ('referral', 'Referral'),
         ('repeat_customer', 'Repeat Customer'),
-        ('other', 'Other'),
     ], string='Enquiry Source')
 
     passenger_name = fields.Char(string='Lead Passenger Name')
