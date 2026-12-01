@@ -15,3 +15,12 @@ class TransportersOrderLeg(models.Model):
     travel_time = fields.Char(string='Travel Time')
     vehicle_id = fields.Many2one('transporters.vehicle', string='Vehicle')
     driver_id = fields.Many2one('transporters.driver', string='Driver')
+
+    vehicle_type = fields.Char(string='Vehicle Type')
+    base_location = fields.Char(string='Base Location')
+    fixed_end = fields.Boolean(string='Fixed End Time')
+    end_date = fields.Date(string='End Date')
+    end_time = fields.Char(string='End Time')
+    via_stops = fields.Text(string='Via Stops', help='One via stop per line, in journey order.')
+    distance_km = fields.Float(string='Distance (km)', digits=(12, 2))
+    duration_min = fields.Integer(string='Duration (min)')

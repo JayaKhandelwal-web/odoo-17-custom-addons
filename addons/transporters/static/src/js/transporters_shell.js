@@ -169,11 +169,15 @@ export class TransportersShell extends Component {
             },
             orderNewLegFormOpen: false,
             orderNewLegDraft: { pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '' },
+            legTimeField: null,
             orderNewLineFormOpen: false,
             orderNewLineDraft: { name: '', quantity: 1, price_unit: 0 },
             orderNewSaving: false,
             orderNewTried: false,
-            legSuggest: { start: [], end: [] },
+            legSuggest: { start: [], end: [], via: [] },
+            legCoords: { start: null, end: null, via: null },
+            legEdit: { start: false, end: false, via: false },
+            legMaxed: false,
             legMap: {
                 start: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
                 end: 'https://www.openstreetmap.org/export/embed.html?bbox=-0.2%2C51.42%2C0.05%2C51.60&layer=mapnik',
@@ -865,13 +869,58 @@ export class TransportersShell extends Component {
     // -- Transport leg mini-form --
     openLegForm() {
         this.state.orderNewLegDraft = {
-            pickup_location: '', drop_location: '', travel_date: '', travel_time: '', vehicle_id: '', driver_id: '',
+            pickup_location: '', drop_location: '', travel_date: '', travel_time: '00:00', vehicle_id: '', driver_id: '',
+            vehicle_type: '', base_location: '', end_time: '00:00',
             journey_price: '', notes: '', cargo: '', manifest: 'default', fixed_end: false, return_journey: false,
+            distance_km: '0.00', duration_min: 0, via_stop: '', via_stops: [],
         };
+        this.state.legCoords = { start: null, end: null, via: null };
+        this.state.legSuggest = { start: [], end: [], via: [] };
         this.state.orderNewLegFormOpen = true;
     }
 
     cancelLegForm() { this.state.orderNewLegFormOpen = false; }
+
+    toggleLegVia() {
+        this.state.orderNewLegDraft.via_open = !this.state.orderNewLegDraft.via_open;
+    }
+
+    toggleLegMax() { this.state.legMaxed = !this.state.legMaxed; }
+
+    // The SEARCH RESULT panel shows the results of whichever location search is active.
+    get legSearchResults() {
+        const fields = { start: 'pickup_location', end: 'drop_location', via: 'via_stop' };
+        const labels = { start: 'START', end: 'END', via: 'VIA' };
+        for (const key of ['start', 'end', 'via']) {
+            const items = this.state.legSuggest[key];
+            if (items && items.length) return { key, field: fields[key], label: labels[key], items };
+        }
+        return null;
+    }
+
+    // The small pin beside START / END LOCATION opens an edit bar with Confirm and Cancel under the map.
+    toggleLegEdit(key) { this.state.legEdit[key] = !this.state.legEdit[key]; }
+
+    cancelLegEdit(key) { this.state.legEdit[key] = false; }
+
+    // The × on a via stop chip removes it and recalculates the route without it.
+    removeLegVia(index) {
+        this.state.orderNewLegDraft.via_stops = this.state.orderNewLegDraft.via_stops.filter((_, i) => i !== index);
+        this.updateLegRoute();
+    }
+
+    // The pencil on a via stop chip moves its name back into the search box so it can be re-picked.
+    editLegVia(index) {
+        const stop = this.state.orderNewLegDraft.via_stops[index];
+        if (!stop) return;
+        this.removeLegVia(index);
+        this.state.orderNewLegDraft.via_stop = stop.name;
+        this.onLegLocInput('via_stop', 'via', { target: { value: stop.name } });
+        setTimeout(() => {
+            const el = document.querySelector('.tp_at_modal [data-leg-input="via"]');
+            if (el) el.focus();
+        }, 0);
+    }
 
     onLegDraftCheck(field, ev) {
         this.state.orderNewLegDraft[field] = ev.target.checked;
@@ -888,11 +937,11 @@ export class TransportersShell extends Component {
         this.state.orderNewLegDraft[field] = q;
         this._legTimers = this._legTimers || {};
         clearTimeout(this._legTimers[key]);
-        if (!q || q.trim().length < 3) {
+        if (!q || q.trim().length < 2) {
             this.state.legSuggest[key] = [];
             return;
         }
-        this._legTimers[key] = setTimeout(() => this.searchLegLoc(q, key), 300);
+        this._legTimers[key] = setTimeout(() => this.searchLegLoc(q, key), 150);
     }
 
     async searchLegLoc(q, key) {
@@ -905,14 +954,125 @@ export class TransportersShell extends Component {
         }
     }
 
+    // Driving distance and time between the chosen points (OSRM road routing).
+    async updateLegRoute() {
+        const c = this.state.legCoords;
+        if (!c.start || !c.end) return;
+        const pts = [c.start, ...(this.state.orderNewLegDraft.via_stops || []), c.end].filter(Boolean);
+        const coords = pts.map((p) => `${p.lon},${p.lat}`).join(';');
+        try {
+            const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false`);
+            const data = await res.json();
+            const route = data.routes && data.routes[0];
+            if (!route) return;
+            this.state.orderNewLegDraft.distance_km = (route.distance / 1000).toFixed(2);
+            this.state.orderNewLegDraft.duration_min = Math.round(route.duration / 60);
+        } catch (e) {
+            // Keep the current values if routing is unavailable.
+        }
+    }
+
+    get legDurationLabel() {
+        const m = this.state.orderNewLegDraft.duration_min || 0;
+        const h = Math.floor(m / 60);
+        const rest = m % 60;
+        return h ? `${h} hours ${rest} minutes` : `${rest} minutes`;
+    }
+
+    // Fixed vehicle types from the reference Add Transport popup.
+    get vehicleTypeChoices() {
+        return ['Saloon car', 'Executive car', 'MPV / People carrier', 'Minibus', 'Coach'];
+    }
+
+    // DURATION is shown as a number of minutes with two decimals, as on the reference.
+    get legDurationValue() {
+        return Number(this.state.orderNewLegDraft.duration_min || 0).toFixed(2);
+    }
+
+    // Journey print: prints the current New Order page, which holds the itinerary.
+    printLegJourney() {
+        window.print();
+    }
+
+    // View Route opens the first leg's route in OpenStreetMap directions (a new tab).
+    viewRoute() {
+        const leg = this.state.orderNewDraft.legs[0];
+        if (!leg || !leg.pickup_location || !leg.drop_location) return;
+        const url = `https://www.openstreetmap.org/directions?from=${encodeURIComponent(leg.pickup_location)}&to=${encodeURIComponent(leg.drop_location)}`;
+        window.open(url, '_blank', 'noopener');
+    }
+
     pickLegLoc(field, key, p) {
+        if (key === 'via') {
+            // Each picked via stop is appended to the list; the search box clears for the next one.
+            const stop = { name: p.name, lat: parseFloat(p.lat), lon: parseFloat(p.lon) };
+            this.state.orderNewLegDraft.via_stops = [...(this.state.orderNewLegDraft.via_stops || []), stop];
+            this.state.orderNewLegDraft.via_stop = '';
+            this.state.legSuggest.via = [];
+            this.updateLegRoute();
+            setTimeout(() => {
+                const el = document.querySelector('.tp_at_modal [data-leg-input="end"]');
+                if (el) el.focus();
+            }, 0);
+            return;
+        }
         this.state.orderNewLegDraft[field] = p.name;
+        this.state.legCoords[key] = { lat: parseFloat(p.lat), lon: parseFloat(p.lon) };
+        this.updateLegRoute();
         this.state.legSuggest[key] = [];
         this.state.legMap[key] = this.mapSrcFor(p.lat, p.lon);
+        // Picking a start location opens the end location's edit bar (Confirm / Cancel) and dims the other columns.
+        if (key === 'start') {
+            this.state.legEdit.start = false;
+            this.state.legEdit.end = true;
+        } else {
+            this.state.legEdit.end = false;
+        }
+        // Move the cursor to the next blank field: start -> end, end -> start date.
+        const next = key === 'start' ? 'end' : 'date';
+        setTimeout(() => {
+            const el = document.querySelector(`.tp_at_modal [data-leg-input="${next}"]`);
+            if (el) el.focus();
+        }, 0);
     }
 
     onLegDraftFieldInput(field, ev) {
         this.state.orderNewLegDraft[field] = ev.target.value;
+    }
+
+    // Leg-form time picker: stores "H:MM" in orderNewLegDraft[field] (travel_time or end_time).
+    legTimeNums(field) {
+        const m = /^\s*(\d{1,2})(?::(\d{1,2}))?\s*$/.exec(this.state.orderNewLegDraft[field] || '');
+        let h = m ? parseInt(m[1], 10) : 0;
+        let mi = m && m[2] !== undefined ? parseInt(m[2], 10) : 0;
+        if (isNaN(h) || h > 23) h = 0;
+        if (isNaN(mi) || mi > 59) mi = 0;
+        return [h, mi];
+    }
+
+    legTimeParts(field) {
+        const [h, mi] = this.legTimeNums(field);
+        return { h: String(h), m: String(mi).padStart(2, '0') };
+    }
+
+    openLegTime(field) { this.state.legTimeField = field; }
+
+    closeLegTime() { this.state.legTimeField = null; }
+
+    stepLegTime(field, part, delta) {
+        const [h, mi] = this.legTimeNums(field);
+        const nh = part === 'h' ? (h + delta + 24) % 24 : h;
+        const nm = part === 'm' ? (mi + delta + 60) % 60 : mi;
+        this.state.orderNewLegDraft[field] = `${nh}:${String(nm).padStart(2, '0')}`;
+    }
+
+    setLegTimePart(field, part, ev) {
+        const [h, mi] = this.legTimeNums(field);
+        let v = parseInt(ev.target.value, 10);
+        if (isNaN(v)) v = 0;
+        const nh = part === 'h' ? Math.min(23, Math.max(0, v)) : h;
+        const nm = part === 'm' ? Math.min(59, Math.max(0, v)) : mi;
+        this.state.orderNewLegDraft[field] = `${nh}:${String(nm).padStart(2, '0')}`;
     }
 
     saveLegForm() {
@@ -940,7 +1100,7 @@ export class TransportersShell extends Component {
 
     // -- Product mini-form --
     openLineForm() {
-        this.state.orderNewLineDraft = { name: '', category: '', quantity: 1, price_unit: 0, notes: '' };
+        this.state.orderNewLineDraft = { name: '', category: '', quantity: 1, price_unit: 1, notes: '' };
         this.state.orderNewLineFormOpen = true;
     }
 
@@ -1020,6 +1180,14 @@ export class TransportersShell extends Component {
                     travel_time: leg.travel_time || '',
                     vehicle_id: leg.vehicle_id ? parseInt(leg.vehicle_id, 10) : false,
                     driver_id: leg.driver_id ? parseInt(leg.driver_id, 10) : false,
+                    vehicle_type: leg.vehicle_type || '',
+                    base_location: leg.base_location || '',
+                    fixed_end: !!leg.fixed_end,
+                    end_date: leg.fixed_end ? (this.dmyToIso(leg.end_date) || false) : false,
+                    end_time: leg.fixed_end ? (leg.end_time || '') : '',
+                    via_stops: (leg.via_stops || []).map((v) => v.name).join('\n'),
+                    distance_km: parseFloat(leg.distance_km) || 0,
+                    duration_min: parseInt(leg.duration_min, 10) || 0,
                 }]),
                 line_ids: draft.lines.map((line) => [0, 0, {
                     name: line.name,
@@ -2466,6 +2634,7 @@ export class TransportersShell extends Component {
         this.state.jobSheetCalField = field;
         this.state.jobSheetCalYear = d.getFullYear();
         this.state.jobSheetCalMonth = d.getMonth();
+        this.state.jobSheetCalView = 'day';
     }
 
     closeJobSheetCal() { this.state.jobSheetCalField = null; }
@@ -2485,9 +2654,67 @@ export class TransportersShell extends Component {
     }
 
     shiftJobSheetCal(delta) {
-        const d = new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth + delta, 1);
-        this.state.jobSheetCalYear = d.getFullYear();
-        this.state.jobSheetCalMonth = d.getMonth();
+        // The « » arrows move one unit of the current view: month, year, decade or century.
+        const view = this.state.jobSheetCalView || 'day';
+        if (view === 'day') {
+            const d = new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth + delta, 1);
+            this.state.jobSheetCalYear = d.getFullYear();
+            this.state.jobSheetCalMonth = d.getMonth();
+        } else if (view === 'month') {
+            this.state.jobSheetCalYear += delta;
+        } else if (view === 'year') {
+            this.state.jobSheetCalYear += delta * 10;
+        } else {
+            this.state.jobSheetCalYear += delta * 100;
+        }
+    }
+
+    setJobSheetCalView(view) { this.state.jobSheetCalView = view; }
+
+    pickJobSheetMonth(m) {
+        this.state.jobSheetCalMonth = m;
+        this.state.jobSheetCalView = 'day';
+    }
+
+    pickJobSheetYear(y) {
+        this.state.jobSheetCalYear = y;
+        this.state.jobSheetCalView = 'month';
+    }
+
+    pickJobSheetDecade(start) {
+        this.state.jobSheetCalYear = start;
+        this.state.jobSheetCalView = 'year';
+    }
+
+    get jobSheetCalMonthName() {
+        return new Date(this.state.jobSheetCalYear, this.state.jobSheetCalMonth, 1)
+            .toLocaleString('en-US', { month: 'long' }).toUpperCase();
+    }
+
+    get jobSheetCalYearRange() {
+        const start = Math.floor(this.state.jobSheetCalYear / 10) * 10;
+        return { start, label: `${start}-${start + 9}` };
+    }
+
+    get jobSheetCalDecadeRange() {
+        const start = Math.floor(this.state.jobSheetCalYear / 100) * 100;
+        return { start, label: `${start}-${start + 90}` };
+    }
+
+    get jobSheetCalMonths() {
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return names.map((label, i) => ({ key: i, label, selected: i === this.state.jobSheetCalMonth }));
+    }
+
+    get jobSheetCalYears() {
+        const { start } = this.jobSheetCalYearRange;
+        const now = new Date().getFullYear();
+        return Array.from({ length: 10 }, (_, i) => ({ key: start + i, label: String(start + i), selected: start + i === this.state.jobSheetCalYear, current: start + i === now }));
+    }
+
+    get jobSheetCalDecades() {
+        const { start } = this.jobSheetCalDecadeRange;
+        return Array.from({ length: 12 }, (_, i) => ({ key: start - 10 + i * 10, label: String(start - 10 + i * 10) }));
     }
 
     pickJobSheetDate(iso) {
